@@ -1,8 +1,7 @@
 #include "pack_sprite.h"
 #include "gif.h"
 #include "lzss.h"
-#include "vec.h"
-#include "../../inc/kit/res.h"
+#include "../../inc/kit.h"
 #include <stdlib.h>
 #include <string.h>
 

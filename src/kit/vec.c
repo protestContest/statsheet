@@ -1,6 +1,4 @@
-#include "kit/vec.h"
-#include "kit/mem.h"
-#include "kit/debug.h"
+#include "kit.h"
 
 void *ResizeVec(void *vec, u32 numItems, u32 itemSize)
 {

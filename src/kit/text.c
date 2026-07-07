@@ -1,7 +1,4 @@
-#include "kit/text.h"
-#include "kit/canvas.h"
-#include "kit/res.h"
-#include "kit/debug.h"
+#include "kit.h"
 
 #define propFont  (i16)0x9000
 #define fixedFont (i16)0xB000

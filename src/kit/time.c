@@ -1,7 +1,4 @@
-#include "kit/time.h"
-#include "kit/hardware.h"
-#include "kit/interrupt.h"
-#include "kit/mem.h"
+#include "kit.h"
 
 static u32 ticks = 0;
 

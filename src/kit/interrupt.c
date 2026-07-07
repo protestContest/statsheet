@@ -1,5 +1,4 @@
-#include "kit/interrupt.h"
-#include "kit/hardware.h"
+#include "kit.h"
 
 static FnPtr handlers[14] = {0};
 

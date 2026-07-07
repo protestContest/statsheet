@@ -12,7 +12,7 @@ DEPS := $(OBJS:.o=.d)
 
 IFLAGS := -I$(INC_DIR) -include ../../inc/prefix.h
 # CFLAGS := -Wall -O3
-CFLAGS := -O0 -g -fsanitize=address -fno-omit-frame-pointer $(IFLAGS)
+CFLAGS := -O0 -g -fno-omit-frame-pointer $(IFLAGS)
 LDFLAGS =
 
 .PHONY: all clean

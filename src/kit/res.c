@@ -1,8 +1,4 @@
-#include "kit/res.h"
-#include "kit/math.h"
-#include "kit/str.h"
-#include "kit/mem.h"
-#include "kit/debug.h"
+#include "kit.h"
 
 extern const ResFile __Resources__;
 #define resFile (&__Resources__)
@@ -19,7 +15,7 @@ static void *FindResource(char *name)
       return ((u8*)resFile) + resFile->resMap[i].offset;
     }
   }
-  Assert(false);
+  AssertMsg(false, name);
   return 0;
 }
 

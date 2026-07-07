@@ -1,0 +1,86 @@
+#pragma once
+#include "view.h"
+
+#define BG      RGB(128,184,128)
+#define WIN_BG  RGB(200,200,200)
+
+typedef struct {
+  View asView;
+  View **pages;
+  u32 curPage;
+} PageList;
+
+void InitPageList(void);
+void AddPage(View *page);
+void SelectPage(u32 pageNum);
+View *GetPageList(void);
+void RedrawPage(void);
+void DrawPageShell(char *title);
+
+/*
+A scroll view draws its child translated up by the scroll offset and clipped
+to the scroll view's bounds, with a scroll bar on the right edge. The child's
+bounds are in content coordinates: (0,0) is the top-left of the scrollable
+content, which appears at the scroll view's top-left when the offset is 0.
+
+The scroll view handles no input itself; its owner drives the offset through
+the Scroll* functions, which redraw when the offset changes.
+*/
+
+#define SCROLL_BAR_WIDTH 3
+
+typedef struct {
+  View asView;
+  View *child;
+  i16 offset;
+  i16 contentHeight;
+} ScrollView;
+
+void InitScrollView(ScrollView *view, Rect *bounds, View *child, i16 contentHeight);
+void ScrollTo(ScrollView *view, i16 offset);
+void ScrollBy(ScrollView *view, i16 delta);
+void ScrollToVisible(ScrollView *view, Rect *rect);
+
+struct StatPage;
+
+typedef struct {
+  View asView;
+  struct StatPage *page;
+} StatGrid;
+
+typedef struct StatPage {
+  View asView;
+  char *title;
+  struct EditStatView **stats;
+  u32 selected;
+  u32 cursorSprite;
+  StatGrid grid;
+  ScrollView scroll;
+} StatPage;
+
+void InitStatPage(StatPage *page);
+
+typedef i32 (*GetNumFn)(View *view);
+typedef void (*SetNumFn)(View *view, i32 value);
+
+typedef struct {
+  View asView;
+  GetNumFn getDisplayValue;
+  GetNumFn getEditValue;
+  SetNumFn setValue;
+  bool showSign;
+  void *data;  // context for the get/set callbacks
+  bool editing;
+  i32 editValue;
+} EditNumView;
+
+void InitEditNumView(EditNumView *view, Rect *bounds);
+
+typedef struct EditStatView {
+  View asView;
+  EditNumView numView;
+  char *label;
+  char *statName;
+} EditStatView;
+
+EditStatView *NewEditStatView(char *label, char *statName, bool editAdj, Rect *bounds);

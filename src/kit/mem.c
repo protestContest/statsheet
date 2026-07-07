@@ -1,6 +1,4 @@
-#include "kit/mem.h"
-#include "kit/debug.h"
-#include "prefix.h"
+#include "kit.h"
 
 /*
 The heap is divided into free or allocated blocks. Each block begins with a 32-bit header. If the

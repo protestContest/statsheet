@@ -1,13 +1,7 @@
 #include "traps.h"
-#include "kit/debug.h"
-#include "kit/hashmap.h"
-#include "kit/math.h"
-#include "kit/mem.h"
-#include "kit/res.h"
-#include "kit/str.h"
+#include "kit.h"
 #include "ui.h"
 
-static void TrapRoll(CalcState *state);
 static void TrapAlert(CalcState *state);
 
 typedef void (*TrapFn)(CalcState *state);
@@ -17,7 +11,6 @@ typedef struct {
 } TrapDef;
 
 static TrapDef trapDefs[] = {
-  {"Roll", TrapRoll},
   {"Alert", TrapAlert},
 };
 
@@ -36,18 +29,6 @@ void DoTrap(u32 trapNum, CalcState *state)
   u32 index;
   Assert(HashMapFetch(&trapMap, trapNum, &index));
   trapDefs[index].fn(state);
-}
-
-static void TrapRoll(CalcState *state)
-{
-  Assert(state->top >= 2);
-  u32 dieType = state->stack[--state->top];
-  u32 dieNum = state->stack[--state->top];
-  i32 sum = 0;
-  for (u32 i = 0; i < dieNum; i++) {
-    sum += RandomBetween(0, dieType) + 1;
-  }
-  state->stack[state->top++] = sum;
 }
 
 static void TrapAlert(CalcState *state)

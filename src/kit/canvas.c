@@ -1,9 +1,8 @@
-#include "kit/canvas.h"
-#include "kit/mem.h"
-#include "kit/hardware.h"
+#include "kit.h"
 
 static PenState pen = {{0,0}, {1,1}, 0};
 static u16 bgColor = WHITE;
+static DrawState draw = {{0, 0}, {0, 0, SCREEN_W, SCREEN_H}};
 
 void ClearScreen(void)
 {
@@ -172,8 +171,35 @@ void FillRoundRect(Rect *rect, i16 ovalWidth, i16 ovalHeight, u16 color)
 {
 }
 
+void GetDrawState(DrawState *state)
+{
+  *state = draw;
+}
+
+void SetDrawState(DrawState *state)
+{
+  draw = *state;
+}
+
+void OffsetOrigin(i16 dx, i16 dy)
+{
+  draw.origin.h += dx;
+  draw.origin.v += dy;
+}
+
+void ClipRect(Rect *rect)
+{
+  Rect r = *rect;
+  OffsetRect(&r, draw.origin.h, draw.origin.v);
+  SectRect(&draw.clip, &r);
+}
+
 void WritePixel(i16 x, i16 y, u16 color)
 {
+  x += draw.origin.h;
+  y += draw.origin.v;
+  if (x < draw.clip.left || x >= draw.clip.right ||
+      y < draw.clip.top || y >= draw.clip.bottom) return;
   PixelAt(x, y) = color;
 }
 

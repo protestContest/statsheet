@@ -1,8 +1,4 @@
-#include "kit/input.h"
-#include "kit/hardware.h"
-#include "kit/interrupt.h"
-#include "kit/debug.h"
-#include "kit/time.h"
+#include "kit.h"
 
 static void Wake(void)
 {
@@ -26,11 +22,17 @@ void WaitForInput(void)
   IntrWait(true, INT_KEYPAD);
 }
 
+#define AUTOKEY_DELAY 20  // ticks a key is held before repeating starts
+#define AUTOKEY_RATE  5   // ticks between repeats
+
 static u16 keys = 0;
 static u16 lastKeys = 0;
 static u32 autokeyStart = 0;
-static u32 autoKeyTime = 10;
+static u32 autoKeyTime = AUTOKEY_DELAY;
 
+// The repeat timer is global, not per-key: any new press re-arms it. Holding
+// one key and tapping another therefore restarts the held key's repeat, which
+// is fine for one-finger D-pad use.
 u16 GetInput(void)
 {
   lastKeys = keys;
@@ -38,10 +40,10 @@ u16 GetInput(void)
 
   if (KeyPressed(BTN_ANY)) {
     autokeyStart = TickCount();
-    autoKeyTime = 20;
+    autoKeyTime = AUTOKEY_DELAY;
   } else if (TickCount() - autokeyStart > autoKeyTime) {
     autokeyStart = TickCount();
-    autoKeyTime = 5;
+    autoKeyTime = AUTOKEY_RATE;
   }
 
   return keys;
@@ -57,8 +59,18 @@ bool KeyReleased(u16 btn)
   return (lastKeys ^ keys) & lastKeys & btn;
 }
 
-bool AutoKey(u16 btn)
+// Pulses true for exactly one tick per repeat period, so it must be checked
+// every frame, after that frame's GetInput call.
+static bool AutoKey(u16 btn)
 {
   if (!(btn & keys)) return false;
   return TickCount() - autokeyStart == autoKeyTime;
+}
+
+// True when the key was just pressed or is auto-repeating. Use for keys that
+// should repeat while held (cursor movement, value adjustment); keep
+// KeyPressed for one-shot keys (commit, cancel, page cycling).
+bool KeyFired(u16 btn)
+{
+  return KeyPressed(btn) || AutoKey(btn);
 }

@@ -1,35 +1,21 @@
-#include "kit/init.h"
-#include "kit/sprite.h"
-#include "kit/text.h"
-#include "pages/overview_page.h"
+#include "kit.h"
+#include "sprite.h"
 #include "ui.h"
-#include "views/page_list.h"
+#include "views.h"
+#include "stats.h"
 
 int main(void)
 {
+  StatPage statPage;
+
   InitKit();
-  InitSprites("sprites.tga");
   InitUI();
-  SetFont("Geneva");
+  InitSpritesheet("sprites.tga");
+  InitStats();
 
-  // InitStats();
-  // InitSpells();
+  InitPageList();
+  InitStatPage(&statPage);
+  AddPage((View*)&statPage);
 
-  // InitPageList();
-
-  // Page overviewPage;
-  // InitOverviewPage(&overviewPage);
-  // AddPage(&overviewPage);
-
-/*
-  Page skillsPage;
-  InitSkillsPage(&skillsPage);
-  AddPage(&skillsPage);
-
-  Page spellsPage;
-  InitSpellListPage(&spellsPage);
-  AddPage(&spellsPage);
-*/
-
-  // Run(GetPageList());
+  Run(GetPageList());
 }

@@ -1,7 +1,7 @@
 #include "lzss.h"
 #include "manifest.h"
 #include "util.h"
-#include "../../inc/kit/res.h"
+#include "../../inc/kit.h"
 #include <string.h>
 
 /*

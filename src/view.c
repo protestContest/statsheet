@@ -1,12 +1,9 @@
 #include "view.h"
-#include "kit/input.h"
-#include "kit/interrupt.h"
-#include "kit/vec.h"
-#include "ui.h"
 
 static View **runStack = 0;
 
-void InitView(View *view, Rect *bounds, ViewDraw draw, ViewInput onInput, ViewActivate activate, ViewDestroy destroy)
+void InitView(View *view, Rect *bounds, ViewDrawFn draw, ViewInputFn onInput,
+    ViewActivateFn activate, ViewDestroyFn destroy)
 {
   view->bounds = *bounds;
   view->draw = draw;
@@ -34,10 +31,4 @@ void Run(View *view)
     if (VecCount(runStack) > 0) {
     ActivateView(runStack[VecCount(runStack)-1], true);
   }
-}
-
-void SelectView(View *view)
-{
-  PlaceCursor(view->bounds.left, (view->bounds.top+view->bounds.bottom)/2);
-  ShowCursor();
 }

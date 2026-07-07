@@ -1,8 +1,8 @@
 Level = 6
 
-MaxHP = ModCON 4 + Level * 2 + TmpMaxHP +
-TmpMaxHP = 0
-HP = 0
+MaxHP = ModCON 4 + Level * 2 +
+HP = TmpHP
+TmpHP = 0
 NumHitDie = Level
 HitDieType = 6
 AC = 10 ModDEX + ArmorMod +

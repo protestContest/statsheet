@@ -1,6 +1,4 @@
-#include "kit/str.h"
-#include "kit/mem.h"
-#include "kit/res.h"
+#include "kit.h"
 
 void ClearStr(char *str)
 {

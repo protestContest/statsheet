@@ -1,9 +1,4 @@
-#include "kit/debug.h"
-#include "kit/canvas.h"
-#include "kit/text.h"
-#include "kit/mem.h"
-#include "kit/str.h"
-#include "kit/res.h"
+#include "kit.h"
 
 #define MGBA_LOG_FATAL 0
 #define MGBA_LOG_ERROR 1
@@ -69,11 +64,12 @@ void Error(char *msg)
   IntrWait(true, 0);
 }
 
-void AssertFail(char *file, u32 line)
+void AssertFail(char *file, u32 line, char *expr)
 {
   char msg[256] = {0};
-  CopyStr("Assertion failed\n^:^", msg);
+  CopyStr("Assertion failed\n^:^\n^", msg);
   FormatStr(msg, file, 256);
   FormatInt(msg, line, 256);
+  FormatStr(msg, expr, 256);
   Error(msg);
 }

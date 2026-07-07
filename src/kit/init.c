@@ -1,8 +1,4 @@
-#include "kit/init.h"
-#include "kit/hardware.h"
-#include "kit/interrupt.h"
-#include "kit/time.h"
-#include "kit/debug.h"
+#include "kit.h"
 
 void InitKit(void)
 {

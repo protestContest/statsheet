@@ -1,5 +1,4 @@
-#include "kit/hashmap.h"
-#include "kit/mem.h"
+#include "kit.h"
 
 #define HashMapMinSize        8
 

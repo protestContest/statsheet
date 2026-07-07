@@ -1,0 +1,171 @@
+#include "views.h"
+#include "kit.h"
+#include "sprite.h"
+
+#define cursorTile  512
+#define cellMargin  10
+
+static SpriteDef cursorDef = {
+  SpriteSize8x8,
+  0,  // static sheet palette bank
+  0,  // no animation
+  1,
+  {cursorTile}
+};
+
+// Stats lay out in two columns, row-major: even indices in the left column,
+// odd in the right. Row bounds are in the scroll view's content coordinates.
+
+static Rect *SelectedBounds(StatPage *page)
+{
+  return &((View*)page->stats[page->selected])->bounds;
+}
+
+// Sprites position in screen coordinates, so translate out of content space.
+static void PlaceCursor(StatPage *page)
+{
+  Rect r = *SelectedBounds(page);
+  Rect *sb = &page->scroll.asView.bounds;
+  OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
+
+  i16 rowHeight = r.bottom - r.top;
+  PlaceSprite(page->cursorSprite, r.left - cellMargin, r.top + (rowHeight - 8)/2 + 1);
+}
+
+static void MoveSelection(StatPage *page, u32 selected)
+{
+  page->selected = selected;
+  ScrollToVisible(&page->scroll, SelectedBounds(page));
+  PlaceCursor(page);
+}
+
+static void StatGridDraw(View *view)
+{
+  StatGrid *grid = (StatGrid*)view;
+  StatPage *page = grid->page;
+
+  for (u32 i = 0; i < VecCount(page->stats); i++) {
+    DrawView((View*)page->stats[i]);
+  }
+}
+
+static void StatPageDraw(View *view)
+{
+  StatPage *page = (StatPage*)view;
+  DrawPageShell(page->title);
+  DrawView((View*)&page->scroll);
+}
+
+static bool StatPageInput(View *view, u16 input)
+{
+  StatPage *page = (StatPage*)view;
+  u32 count = VecCount(page->stats);
+  if (count == 0) return false;
+
+  u32 sel = page->selected;
+
+  if (KeyFired(BTN_UP)) {
+    if (sel >= 2) {
+      MoveSelection(page, sel - 2);
+    } else {
+      // wrap to the bottom of the same column
+      u32 last = count - 1;
+      if (last % 2 != sel % 2) last--;
+      MoveSelection(page, last);
+    }
+  }
+  if (KeyFired(BTN_DOWN)) {
+    MoveSelection(page, sel + 2 < count ? sel + 2 : sel % 2);
+  }
+  if (KeyFired(BTN_LEFT) || KeyFired(BTN_RIGHT)) {
+    // both directions toggle between the two columns
+    if (sel % 2) {
+      MoveSelection(page, sel - 1);
+    } else if (sel + 1 < count) {
+      MoveSelection(page, sel + 1);
+    }
+  }
+  if (KeyPressed(BTN_A)) {
+    // the modal edit runs outside the scroll draw context, so give the num
+    // view screen bounds for the duration
+    EditNumView *num = &page->stats[page->selected]->numView;
+    Rect *sb = &page->scroll.asView.bounds;
+    Rect saved = num->asView.bounds;
+    OffsetRect(&num->asView.bounds, sb->left, sb->top - page->scroll.offset);
+    Run((View*)num);
+    num->asView.bounds = saved;
+    RedrawPage();
+  }
+  return false;
+}
+
+static void StatPageActivate(View *view, bool active)
+{
+  StatPage *page = (StatPage*)view;
+  if (active && VecCount(page->stats) > 0) {
+    PlaceCursor(page);
+    ShowSprite(page->cursorSprite);
+  } else {
+    HideSprite(page->cursorSprite);
+  }
+}
+
+void InitStatPage(StatPage *page)
+{
+  i16 lineHeight = LineHeight();
+  Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
+  InitView(&page->asView, &bounds, StatPageDraw, StatPageInput, StatPageActivate, nil);
+  page->title = "Stats";
+  page->stats = 0;
+  page->selected = 0;
+  page->cursorSprite = NewSprite(&cursorDef);
+  page->grid.page = page;
+
+  // two entries per line = one on-screen row (layout is row-major)
+  // adj: edit mode shows the signed adjustment instead of the total value.
+  // stats with a constant base (the number is the state) edit as totals;
+  // derived stats edit as adjustments on top of their calculated value.
+  struct {char *label; char *stat; bool adj;} stats[] = {
+    {"HP", "HP", false},              {"Max HP", "MaxHP", true},
+    {"Temp HP", "TmpHP", false},      {"AC", "AC", true},
+    {"Level", "Level", false},        {"Prof Bonus", "PB", true},
+    {"Speed", "Speed", false},        {"Initiative", "Initiative", true},
+    {"Hit Dice", "NumHitDie", true},  {"Hit Die", "HitDieType", false},
+    {"STR", "STR", false},            {"DEX", "DEX", false},
+    {"CON", "CON", false},            {"INT", "INT", false},
+    {"WIS", "WIS", false},            {"CHA", "CHA", false},
+    {"Melee Atk", "MeleeAttackMod", true},  {"Range Atk", "RangeAttackMod", true},
+    {"Spell Atk", "SpellAttackMod", true},  {"Save DC", "SpellSaveDC", true},
+    {"Pasv Percep", "PasvPercep", true},    {"Inspiration", "Inspiration", false},
+    {"Armor Mod", "ArmorMod", false},       {"Cantrip Bonus", "CantripBonus", true},
+    {"Cantrips", "PreparedCantrips", true}, {"Spells", "PreparedSpells", true},
+    {"L1 Slots", "L1Slots", true},    {"L1 Used", "L1SlotsUsed", false},
+    {"L2 Slots", "L2Slots", true},    {"L2 Used", "L2SlotsUsed", false},
+    {"L3 Slots", "L3Slots", true},    {"L3 Used", "L3SlotsUsed", false},
+    {"Acrobatics", "Acrobatics", true},     {"Animal Hdl", "AnimalHandling", true},
+    {"Arcana", "Arcana", true},       {"Athletics", "Athletics", true},
+    {"Deception", "Deception", true}, {"History", "History", true},
+    {"Insight", "Insight", true},     {"Intimidation", "Intimidation", true},
+    {"Investigation", "Investigation", true}, {"Medicine", "Medicine", true},
+    {"Nature", "Nature", true},       {"Perception", "Perception", true},
+    {"Performance", "Performance", true},   {"Persuasion", "Persuasion", true},
+    {"Religion", "Religion", true},   {"Sleight", "SleightOfHand", true},
+    {"Stealth", "Stealth", true},     {"Survival", "Survival", true},
+  };
+
+  i16 colWidth = (SCREEN_W - SCROLL_BAR_WIDTH)/2;
+  for (u32 i = 0; i < ArrayCount(stats); i++) {
+    i16 col = i % 2;
+    i16 row = i / 2;
+    SetRect(&bounds, col*colWidth + cellMargin, row*lineHeight,
+        (col + 1)*colWidth - 4, (row + 1)*lineHeight);
+    VecPush(page->stats, NewEditStatView(stats[i].label, stats[i].stat, stats[i].adj, &bounds));
+  }
+
+  i16 numRows = (VecCount(page->stats) + 1)/2;
+  Rect gridBounds = {0, 0, SCREEN_W - SCROLL_BAR_WIDTH, numRows*lineHeight};
+  InitView((View*)&page->grid, &gridBounds, StatGridDraw, nil, nil, nil);
+
+  Rect scrollBounds = {0, lineHeight + 2, SCREEN_W, SCREEN_H};
+  InitScrollView(&page->scroll, &scrollBounds, (View*)&page->grid, numRows*lineHeight);
+}

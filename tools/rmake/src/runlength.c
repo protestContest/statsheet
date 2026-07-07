@@ -1,5 +1,5 @@
 #include "runlength.h"
-#include "../../inc/kit/res.h"
+#include "../../inc/kit.h"
 
 void PackRunLength(ResInfo *info)
 {
