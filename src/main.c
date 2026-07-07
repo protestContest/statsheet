@@ -1,33 +1,27 @@
-#include "kit/debug.h"
 #include "kit/init.h"
 #include "kit/sprite.h"
 #include "kit/text.h"
 #include "pages/overview_page.h"
-#include "pages/skills_page.h"
-#include "pages/spell_list.h"
-#include "spell.h"
-#include "stat.h"
 #include "ui.h"
 #include "views/page_list.h"
 
 int main(void)
 {
-  EnableDebug();
   InitKit();
   InitSprites("sprites.tga");
   InitUI();
-
   SetFont("Geneva");
 
-  InitStats();
-  InitSpells();
+  // InitStats();
+  // InitSpells();
 
-  InitPageList();
+  // InitPageList();
 
-  Page overviewPage;
-  InitOverviewPage(&overviewPage);
-  AddPage(&overviewPage);
+  // Page overviewPage;
+  // InitOverviewPage(&overviewPage);
+  // AddPage(&overviewPage);
 
+/*
   Page skillsPage;
   InitSkillsPage(&skillsPage);
   AddPage(&skillsPage);
@@ -35,6 +29,7 @@ int main(void)
   Page spellsPage;
   InitSpellListPage(&spellsPage);
   AddPage(&spellsPage);
+*/
 
-  Run(GetPageList());
+  // Run(GetPageList());
 }

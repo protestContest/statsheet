@@ -1,3 +1,5 @@
+#if 0
+
 #pragma once
 #include "stat.h"
 #include "view.h"
@@ -14,3 +16,4 @@ typedef struct {
 } NumStatView;
 
 void InitNumStatView(NumStatView *view, Rect *bounds, char *title, char *statName, char *editStatName);
+#endif

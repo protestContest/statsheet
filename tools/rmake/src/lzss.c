@@ -8,7 +8,9 @@
 The compressed stream contains a sequence of "blocks". Each block is either a literal byte, or a
 16-bit backreference. The backreference is split into a 4-bit length and 12-bit offset. The length
 is the backreference length minus 3, and the offset is the distance backwards minus one, giving a
-length range of 3-18 and a distance range of 1-4096.
+length range of 3-18 and a distance range of 1-4096. This encoder never emits distance 1: the BIOS
+16-bit (VRAM) decompressor buffers output in halfwords, so a backreference must never read the byte
+immediately before the write position.
 
 Blocks appear in the stream in groups of eight. Each group is preceded by a byte whose bits indicate
 the type of each block: 0 for byte literal or 1 for backreference.
@@ -97,10 +99,18 @@ static Match FindMatch(u16 hash, HashChain *chain, DataStream *input, u32 index)
   Match match, longest;
 
   // no match
-  if (chain->head[hash] == NO_MATCH) return EMPTY_MATCH;
+  u32 pos = chain->head[hash];
+  if (pos == NO_MATCH) return EMPTY_MATCH;
+
+  // the BIOS 16-bit (VRAM) decompressor can't copy from the byte before the write position
+  // (it's still in the halfword buffer), so matches must reach at least 2 bytes back
+  if (index - pos < 2) {
+    pos = chain->prev[pos % WINDOW_SIZE];
+    if (pos == NO_MATCH) return EMPTY_MATCH;
+  }
 
   // build first match from head
-  match = BuildMatch(chain->head[hash], input, index);
+  match = BuildMatch(pos, input, index);
   if (OutsideWindow(match.pos, index)) return EMPTY_MATCH;
   longest = match;
 

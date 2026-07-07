@@ -5,16 +5,65 @@
 #include "kit/res.h"
 #include "kit/debug.h"
 
-void InitSprites(char *tileSheet)
+#define NUM_OBJS  128
+
+#define ObjShow   0x0
+#define ObjHide   0x2
+
+// OAM attribute writers
+
+static void InitObj(u32 obj)
 {
-  TGA *tiles = GetResource(tileSheet);
-  Assert(tiles);
-  u8 *colors = (u8*)tiles->data;
-  SetTiles(tiles);
-  SetPalette(0, colors, tiles->paletteSize, tiles->paletteDepth);
+  OAM[obj*4] = 0;
+  OAM[obj*4+1] = 0;
+  OAM[obj*4+2] = 0;
 }
 
-void SetPalette(u32 n, u8 *colors, u32 numColors, u32 depth)
+static void PlaceObj(u32 obj, i16 x, i16 y)
+{
+  OAM[obj*4] = SetBits(OAM[obj*4], 0x00FF, y);
+  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0x01FF, x);
+}
+
+static void SetObjDisplay(u32 obj, u32 display)
+{
+  OAM[obj*4] = SetBits(OAM[obj*4], 0x0300, display << 8);
+}
+
+static void SetObjFlipH(u32 obj, bool flip)
+{
+  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0x1000, flip << 12);
+}
+
+static void SetObjFlipV(u32 obj, bool flip)
+{
+  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0x2000, flip << 13);
+}
+
+static void SetObjSize(u32 obj, u32 size)
+{
+  OAM[obj*4] = SetBits(OAM[obj*4], 0xC000, size << 14);
+  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0xC000, size << 12);
+}
+
+static void SetObjSprite(u32 obj, u32 tile)
+{
+  OAM[obj*4+2] = SetBits(OAM[obj*4+2], 0x03FF, tile);
+}
+
+static void SetObjPalette(u32 obj, u32 palette)
+{
+  OAM[obj*4+2] = SetBits(OAM[obj*4+2], 0xF000, palette << 12);
+}
+
+// Palettes
+
+static void SetPaletteColor(u32 palette, u32 index, u16 color)
+{
+  OBJ_PALETTE[16*palette + index] = color;
+}
+
+static void SetPalette(u32 n, u8 *colors, u32 numColors, u32 depth)
 {
   u16 color = BLACK;
   for (u32 i = 0; i < Min(numColors, 16); i++) {
@@ -30,97 +79,12 @@ void SetPalette(u32 n, u8 *colors, u32 numColors, u32 depth)
   }
 }
 
-void SetPaletteColor(u32 palette, u32 index, u16 color)
-{
-  OBJ_PALETTE[16*palette + index] = color;
-}
+// TGA tile loading (the static sprite sheet)
 
-void InitObj(u32 obj)
+static void LoadTiles(TGA *tga, Rect *src, u32 tileNum)
 {
-  OAM[obj*4] = 0;
-  OAM[obj*4+1] = 0;
-  OAM[obj*4+2] = 0;
-}
-
-void PlaceObj(u32 obj, i16 x, i16 y)
-{
-  OAM[obj*4] = SetBits(OAM[obj*4], 0x00FF, y);
-  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0x01FF, x);
-}
-
-void SetObjDisplay(u32 obj, u32 display)
-{
-  OAM[obj*4] = SetBits(OAM[obj*4], 0x0300, display << 8);
-}
-
-void SetObjMode(u32 obj, u32 mode)
-{
-  OAM[obj*4] = SetBits(OAM[obj*4], 0x0C00, mode << 10);
-}
-
-void SetObjMosaic(u32 obj, bool enable)
-{
-  OAM[obj*4] = SetBit(OAM[obj*4], 12, enable);
-}
-
-void SetObjColors(u32 obj, bool hicolor)
-{
-  OAM[obj*4] = SetBit(OAM[obj*4], 13, hicolor);
-}
-
-void SetObjFlipH(u32 obj, bool flip)
-{
-  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0x1000, flip << 12);
-}
-
-void SetObjFlipV(u32 obj, bool flip)
-{
-  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0x2000, flip << 13);
-}
-
-void SetObjTfm(u32 obj, u8 attrNum)
-{
-  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0x3E00, (attrNum & 0x1F) << 9);
-  SetObjDisplay(obj, ObjTfm);
-}
-
-void SetObjSize(u32 obj, u32 size)
-{
-  OAM[obj*4] = SetBits(OAM[obj*4], 0xC000, size << 14);
-  OAM[obj*4+1] = SetBits(OAM[obj*4+1], 0xC000, size << 12);
-}
-
-void SetObjSprite(u32 obj, u32 tile)
-{
-  OAM[obj*4+2] = SetBits(OAM[obj*4+2], 0x03FF, tile);
-}
-
-void SetObjPriority(u32 obj, u32 priority)
-{
-  OAM[obj*4+2] = SetBits(OAM[obj*4+2], 0x0C00, priority << 10);
-}
-
-void SetObjPalette(u32 obj, u32 palette)
-{
-  OAM[obj*4+2] = SetBits(OAM[obj*4+2], 0xF000, palette << 12);
-}
-
-#define PA(tfm) ((tfm)*32+3)
-#define PB(tfm) ((tfm)*32+7)
-#define PC(tfm) ((tfm)*32+11)
-#define PD(tfm) ((tfm)*32+15)
-void SetTfmScale(u8 tfm, i16 sx, i16 sy)
-{
-  OAM[PA(tfm)] = sx;
-  OAM[PB(tfm)] = 0;
-  OAM[PC(tfm)] = 0;
-  OAM[PD(tfm)] = sy;
-}
-
-void LoadTiles(TGA *tga, Rect *src, u32 tileNum)
-{
-  // Given a rect describing the source pixels, copies the pixel data into CRAM.
-  // CRAM is laid out in sequential 8x8 tiles.
+  // Given a rect describing the source pixels, copies the pixel data into OBJ_VRAM.
+  // OBJ_VRAM is laid out in sequential 8x8 tiles.
 
   u8 *pixels = ((u8*)tga->data) + tga->paletteSize*tga->paletteDepth/8;
   u32 width = tga->width;
@@ -129,7 +93,7 @@ void LoadTiles(TGA *tga, Rect *src, u32 tileNum)
   u32 tilesWide = (src->right - src->left) / 8;
   u32 tilesHigh = (src->bottom - src->top) / 8;
 
-  u32 *tileWords = (u32*)CRAM;
+  u32 *tileWords = (u32*)OBJ_VRAM;
   for (u32 ty = 0; ty < tilesHigh; ty++) {
     for (u32 tx = 0; tx < tilesWide; tx++) {
       u32 destTile = tileNum + ty*tilesWide + tx;
@@ -145,78 +109,131 @@ void LoadTiles(TGA *tga, Rect *src, u32 tileNum)
   }
 }
 
-void SetTiles(TGA *tga)
+// Sprite instances
+
+static Sprite sprites[NUM_OBJS] = {0};
+
+static Sprite *GetSprite(u32 sprite)
 {
-  Rect r = {0, 0, tga->width, tga->height};
-  LoadTiles(tga, &r, 512);
+  Assert(sprite < NUM_OBJS && sprites[sprite].def);
+  return &sprites[sprite];
 }
 
-static void SetSpriteFlip(u32 obj, AnimatedSprite *sprite)
+void InitSprites(char *tileSheet)
 {
-  if (sprite->frames[sprite->curFrame].dirX < 0) {
-    SetObjFlipH(obj, false);
-  } else if (sprite->frames[sprite->curFrame].dirX > 0) {
-    SetObjFlipH(obj, true);
+  for (u32 i = 0; i < NUM_OBJS; i++) {
+    sprites[i].def = 0;
+    InitObj(i);
+    SetObjDisplay(i, ObjHide);
   }
-  if (sprite->frames[sprite->curFrame].dirY < 0) {
-    SetObjFlipV(obj, false);
-  } else if (sprite->frames[sprite->curFrame].dirY > 0) {
-    SetObjFlipV(obj, true);
+
+  // load the static sheet into the bottom of usable OBJ VRAM, and its palette into bank 0
+  TGA *tiles = GetResource(tileSheet);
+  Assert(tiles);
+  Rect r = {0, 0, tiles->width, tiles->height};
+  LoadTiles(tiles, &r, 512);
+  SetPalette(0, (u8*)tiles->data, tiles->paletteSize, tiles->paletteDepth);
+}
+
+u32 NewSprite(SpriteDef *def)
+{
+  Assert(def && def->numFrames > 0);
+
+  for (u32 i = 0; i < NUM_OBJS; i++) {
+    if (sprites[i].def) continue;
+
+    sprites[i].def = def;
+    sprites[i].curFrame = 0;
+    sprites[i].next = TickCount() + def->speed;
+
+    InitObj(i);
+    SetObjDisplay(i, ObjHide);
+    SetObjSize(i, def->size);
+    SetObjSprite(i, def->frames[0]);
+    SetObjPalette(i, def->palette);
+    return i;
   }
+
+  Assert(false);
+  return 0;
 }
 
-void InitSprite(AnimatedSprite *sprite, u32 size, u32 speed, u32 numFrames, SpriteFrame *frames)
+void FreeSprite(u32 sprite)
 {
-  sprite->size = size;
-  sprite->speed = speed;
-  sprite->numFrames = numFrames;
-  sprite->next = 0;
-  sprite->curFrame = 0;
-  sprite->frames = frames;
+  GetSprite(sprite)->def = 0;
+  SetObjDisplay(sprite, ObjHide);
 }
 
-static AnimatedSprite *objSprites[128] = {0};
-
-void AssignSprite(u32 obj, AnimatedSprite *sprite)
+void PlaceSprite(u32 sprite, i16 x, i16 y)
 {
-  if (objSprites[obj] != sprite) {
-    objSprites[obj] = sprite;
-    SetObjSize(obj, sprite->size);
-    SetObjSprite(obj, sprite->frames[sprite->curFrame].baseTile);
-    SetSpriteFlip(obj, sprite);
-    sprite->next = TickCount() + sprite->speed;
-  }
+  GetSprite(sprite);
+  PlaceObj(sprite, x, y);
 }
 
-bool UpdateSprite(u32 obj)
+void FlipSprite(u32 sprite, bool x, bool y)
 {
-  if (!objSprites[obj]) return false;
+  GetSprite(sprite);
+  SetObjFlipH(sprite, x);
+  SetObjFlipV(sprite, y);
+}
+
+void ShowSprite(u32 sprite)
+{
+  GetSprite(sprite);
+  SetObjDisplay(sprite, ObjShow);
+}
+
+void HideSprite(u32 sprite)
+{
+  GetSprite(sprite);
+  SetObjDisplay(sprite, ObjHide);
+}
+
+void AdvanceSprite(u32 sprite)
+{
+  Sprite *s = GetSprite(sprite);
   u32 now = TickCount();
-  AnimatedSprite *sprite = objSprites[obj];
+  if (now < s->next) return;
 
-  if (now > sprite->next) {
-    sprite->next = now + sprite->speed;
-    sprite->curFrame = (sprite->curFrame+1) % sprite->numFrames;
-    SetObjSprite(obj, sprite->frames[sprite->curFrame].baseTile);
-    SetSpriteFlip(obj, sprite);
-    return true;
-  }
-
-  return false;
+  s->next = now + s->def->speed;
+  s->curFrame = (s->curFrame + 1) % s->def->numFrames;
+  SetObjSprite(sprite, s->def->frames[s->curFrame]);
 }
 
-void SetSpriteFrame(u32 obj, u32 frame)
-{
-  if (!objSprites[obj]) return;
-  AnimatedSprite *sprite = objSprites[obj];
-  sprite->curFrame = frame % sprite->numFrames;
-  SetObjSprite(obj, sprite->frames[sprite->curFrame].baseTile);
-  SetSpriteFlip(obj, sprite);
-}
+/*
+Loads a packed sprite resource's tiles and palette for an existing sprite. The resource (see
+tools/rmake/inc/pack_sprite.h) is:
 
-void UpdateSprites(void)
+- u32 flags: shape/size, bpp, color count, frame count
+- u16 palette colors (entry 0/transparent omitted)
+- padding to align to 4 bytes
+- tile data blob, prefixed with a compression header (see res.h)
+
+The tiles decompress directly into VRAM at the def's first base tile; frames are consecutive, so
+the def's frame tiles must match the resource's frame stride. The palette loads into the def's
+palette bank, entries 1..numColors.
+*/
+void SetSpriteTiles(u32 sprite, char *tileSheet)
 {
-  for (u32 i = 0; i < ArrayCount(objSprites); i++) {
-    UpdateSprite(i);
+  Sprite *s = GetSprite(sprite);
+  SpriteDef *def = s->def;
+
+  u32 *res = GetResource(tileSheet);
+  u32 flags = res[0];
+  u32 size = flags & 0x0F;
+  bool is8bpp = flags & 0x10;
+  u32 numColors = (flags >> 8) & 0xFF;
+  u32 numFrames = flags >> 16;
+
+  Assert(size == def->size);
+  Assert(numFrames == def->numFrames);
+  Assert(!is8bpp && numColors <= 15);
+
+  u16 *palette = (u16*)(res + 1);
+  for (u32 i = 0; i < numColors; i++) {
+    SetPaletteColor(def->palette, i+1, palette[i]);
   }
+
+  u8 *blob = ((u8*)palette) + Align(2*numColors, 4);
+  Uncompress(blob, (u8*)OBJ_VRAM + def->frames[0]*32);
 }

@@ -1,0 +1,163 @@
+
+# attackMod -- hitMultiplier
+# rolls a d20
+# returns 0 on a miss, 1 on a hit, 2 on a crit
+RollAttack =
+  [
+    1 20 ^Roll
+    : 20 = [__ "Spell attack: Nat 20" ^Alert 2] ?
+    : 1 = [__ "Spell attack: Nat 1" ^Alert 0] ?
+    +
+      "Spell attack: %d"
+      "Hit"
+      "Miss"
+    ^Prompt
+  ]
+
+RollSpellAttack =
+  [
+    ModINT PB +
+    RollAttack.
+  ]
+
+# numDice diceSize -- damage
+# Rolls to attack, rolls damage, and returns the damage amount.
+SpellAttack =
+  [
+    RollSpellAttack.
+    ; * \ ^Roll
+  ]
+
+AcidSplash =
+  [
+    SpellSaveDC
+    CantripBonus 6 ^Roll
+    "Each creature failing a DEX save (DC %d) takes %d acid damage"
+    ^Alert
+  ]
+
+BladeWard = ["Blade Ward" ^Concentrate]
+
+ChillTouch =
+  [
+    CantripBonus
+    10
+    SpellAttack.
+    : [
+      "Creature takes %d necrotic damage and can't regain HP until the end of your next turn"
+      ^Alert
+    ] ?
+    _
+  ]
+
+DancingLights = ["Dancing Lights" ^Concentrate]
+
+FireBolt =
+  [
+    CantripBonus
+    10
+    SpellAttack.
+    : ["Target takes %d fire damage" ^Alert] ?
+    _
+  ]
+
+Friends =
+  [
+    "Friends" ^Concentrate
+    SpellSaveDC
+    "Target must succeed a WIS saving throw (DC %d) or be charmed"
+    ^Alert
+  ]
+
+MindSliver =
+  [
+    SpellSaveDC
+      "Target must succeed an INT saving throw (DC %d)"
+      "Pass"
+      "Fail"
+    ^Prompt
+    0 =
+    [
+        CantripBonus 6 ^Roll
+        "Target takes %d damage and must subtract 1d4 from the next saving throw it makes before the end of your next turn"
+      ^Alert
+    ] ?
+  ]
+
+PoisonSpray =
+  [
+    CantripBonus
+    12
+    SpellAttack.
+    : ["Target takes %d poison damage" ^Alert] ?
+    _
+  ]
+
+RayOfFrost =
+  [
+    CantripBonus
+    8
+    SpellAttack.
+    : [
+      "Target takes %d cold damage and its speed is reduced by 10 until the start of your next turn"
+      ^Alert
+    ] ?
+    _
+  ]
+
+Resistance = ["Resistance" ^Concentrate]
+
+ShockingGrasp =
+  [
+    CantripBonus
+    8
+    SpellAttack.
+    : [
+      "Target takes %d lightning damage and cannot make opportunity attacks until the start of its next turn"
+      ^Alert
+    ] ?
+    _
+  ]
+
+Thunderclap =
+  [
+    SpellSaveDC
+    CantripBonus 6 ^Roll
+    "Each creature failing a CON save (DC %d) takes %d thunder damage"
+    ^Alert
+  ]
+
+TollTheDead =
+  [
+      SpellSaveDC
+      "Target must succeed a WIS saving throw (DC %d)"
+      "Pass"
+      "Fail"
+    ^Prompt
+    0 =
+    [
+      CantripBonus
+          "Is the target at full health?"
+          "Yes"
+          "No"
+        ^Prompt
+        [[8] ? 12] .
+      ^Roll
+        "Target takes %d necrotic damage"
+      ^Alert
+    ] ?
+  ]
+
+TrueStrike =
+  [
+    RollSpellAttack.
+    : [
+        CantripBonus 1 - *
+        6
+      ^Roll
+      ModINT \
+      "Target takes weapon damage + %d (radiant or normal type), plus %d radiant damage"
+      ^Alert
+    ] ?
+    _
+  ]

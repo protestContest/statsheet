@@ -1,3 +1,4 @@
+#if 0
 #include "pages/skills_page.h"
 #include "kit/canvas.h"
 #include "kit/text.h"
@@ -176,3 +177,4 @@ void InitSkillsPage(Page *page)
 
   SelectPageView(page, &acrobatics->asView);
 }
+#endif

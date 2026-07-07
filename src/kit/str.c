@@ -1,5 +1,6 @@
 #include "kit/str.h"
 #include "kit/mem.h"
+#include "kit/res.h"
 
 void ClearStr(char *str)
 {
@@ -135,4 +136,10 @@ i32 CompareStr(char *s1, char *s2)
     s2++;
   }
   return *s1 - *s2;
+}
+
+char *GetString(u32 offset)
+{
+  char *strings = GetResource("Strings");
+  return strings + offset;
 }

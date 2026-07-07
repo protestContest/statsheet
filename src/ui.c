@@ -4,42 +4,24 @@
 #include "kit/sprite.h"
 #include "kit/text.h"
 
-#define cursorObj 0
+// static const SpriteDef hCursorDef = {
+//   SpriteSize8x8,
+//   1,
+//   0,
+//   {512}
+// };
 
-#define arrowTile     512
-#define arrowVertTile 513
+// static const SpriteDef vCursorDef = {
+//   SpriteSize8x8,
+//   1,
+//   0,
+//   {513}
+// };
 
 void InitUI(void)
 {
   SetBackground(BG);
   ClearScreen();
-
-  InitObj(arrowLeftObj);
-  HideObj(arrowLeftObj);
-  SetObjSize(arrowLeftObj, Obj8x8);
-  SetObjSprite(arrowLeftObj, arrowTile);
-  SetObjFlipH(arrowLeftObj, true);
-
-  InitObj(arrowRightObj);
-  HideObj(arrowRightObj);
-  SetObjSize(arrowRightObj, Obj8x8);
-  SetObjSprite(arrowRightObj, arrowTile);
-
-  InitObj(arrowUpObj);
-  HideObj(arrowUpObj);
-  SetObjSize(arrowUpObj, Obj8x8);
-  SetObjSprite(arrowUpObj, arrowVertTile);
-  SetObjFlipV(arrowUpObj, true);
-
-  InitObj(arrowDownObj);
-  HideObj(arrowDownObj);
-  SetObjSize(arrowDownObj, Obj8x8);
-  SetObjSprite(arrowDownObj, arrowVertTile);
-
-  InitObj(cursorObj);
-  HideObj(cursorObj);
-  SetObjSize(cursorObj, Obj8x8);
-  SetObjSprite(cursorObj, arrowTile);
 }
 
 void DrawWindow(Rect *bounds)
@@ -82,21 +64,7 @@ void Alert(char *text)
   EraseRect(&bounds);
 }
 
-void ShowCursor(void)
-{
-  ShowObj(cursorObj);
-}
-
-void HideCursor(void)
-{
-  HideObj(cursorObj);
-}
-
-void PlaceCursor(i16 x, i16 y)
-{
-  PlaceObj(cursorObj, x-8, y-4);
-}
-
+#if 0
 void ShowArrows(Rect *bounds, VHSelect selectDir)
 {
   if (selectDir == dirH) {
@@ -160,3 +128,4 @@ void HideAllObjs(void)
     HideObj(i);
   }
 }
+#endif

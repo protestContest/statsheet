@@ -1,3 +1,5 @@
+#if 0
+
 #pragma once
 #include "view.h"
 #include "views/dice_view.h"
@@ -16,3 +18,5 @@ typedef struct {
 } DiceCheckView;
 
 void InitDiceCheckView(DiceCheckView *view, Rect *bounds, char *title, u32 die, i32 mod);
+
+#endif

@@ -1,3 +1,5 @@
+#if 0
+
 #include "views/num_stat_view.h"
 #include "kit/input.h"
 #include "kit/observe.h"
@@ -76,3 +78,5 @@ void InitNumStatView(NumStatView *view, Rect *bounds, char *title, char *statNam
   }
   view->active = false;
 }
+
+#endif

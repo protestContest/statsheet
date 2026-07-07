@@ -1,3 +1,5 @@
+#if 0
+
 #include "dice_check.h"
 #include "views/dice_check_view.h"
 
@@ -17,3 +19,4 @@ void StatDiceCheck(char *title, Stat *stat)
   DiceCheck(title, d20, stat->value);
 }
 
+#endif

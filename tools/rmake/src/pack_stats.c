@@ -8,7 +8,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
-
+#include "strings.h"
 
 /*
 A stat file has this format:
@@ -33,7 +33,7 @@ static bool ValidOp(u8 op)
   case opAnd:
   case opOr:
   case opNot:
-  case opIf:
+  case opGuard:
   case opEq:
   case opLt:
   case opGt:
@@ -46,6 +46,7 @@ static bool ValidOp(u8 op)
   case opRot:
   case opStr:
   case opStore:
+  case opTrap:
     return true;
   default:
     return false;
@@ -54,6 +55,7 @@ static bool ValidOp(u8 op)
 
 typedef struct StatDep {
   u32 id;
+  char *name;
   struct StatDep *next;
 } StatDep;
 
@@ -74,6 +76,7 @@ void FreeStats(StatInfo *stats)
     StatDep *dep = stats[i].deps;
     while (dep) {
       StatDep *next = dep->next;
+      free(dep->name);
       free(dep);
       dep = next;
     }
@@ -81,9 +84,10 @@ void FreeStats(StatInfo *stats)
   FreeVec(stats);
 }
 
-void AddDep(u32 id, StatDep **deps)
+static void AddDep(char *name, u32 len, StatDep **deps)
 {
   StatDep *dep = *deps;
+  u32 id = Hash(name, len);
   while (dep) {
     if (dep->id == id) {
       return;
@@ -92,6 +96,9 @@ void AddDep(u32 id, StatDep **deps)
   }
   dep = malloc(sizeof(StatDep));
   dep->id = id;
+  dep->name = malloc(len+1);
+  memcpy(dep->name, name, len);
+  dep->name[len] = 0;
   dep->next = *deps;
   *deps = dep;
 }
@@ -107,20 +114,48 @@ char *ParseCalculation(Parser *p, StatDep **deps)
         Adv(p);
       }
       VecPush(code, opNoop);
-      SkipSpaces(p);
+      SkipExprSpaces(p);
     } else if (IsAlpha(Peek(p))) {
       char *start = p->cur;
-      while (!AtEnd(p) && IsSymChar(Peek(p))) {
+      while (!AtEnd(p) && (IsAlpha(Peek(p)) || IsDigit(Peek(p)))) {
         VecPush(code, Peek(p));
         Adv(p);
       }
-      AddDep(Hash(start, p->cur - start), deps);
+      AddDep(start, p->cur - start, deps);
 
       VecPush(code, opNoop);
-      SkipSpaces(p);
+      SkipExprSpaces(p);
     } else if (Peek(p) == opStore) {
       fprintf(stderr, "Store not allowed in stat definitions\n");
       exit(99);
+    } else if (Peek(p) == opStr) {
+      Adv(p);
+      char *start = p->cur;
+      while (!AtEnd(p) && Peek(p) != opStr) Adv(p);
+      u32 offset = AddString(start, p->cur-start);
+      char numStr[16] = {0};
+      u32 numDigits = NumDigits(offset, 10);
+      VecMakeRoom(code, numDigits);
+      NumToString(offset, numStr);
+      for (u32 i = 0; i < numDigits; i++) {
+        VecPush(code, numStr[i]);
+      }
+      VecPush(code, opNoop);
+      Expect(p, "\"");
+      SkipExprSpaces(p);
+    } else if (Peek(p) == opTrap) {
+      VecPush(code, Peek(p));
+      Adv(p);
+      if (AtEnd(p) || !IsAlpha(Peek(p))) {
+        fprintf(stderr, "Trap syntax error at %s:%d:%d\n", p->file, p->line+1, p->col+1);
+        exit(99);
+      }
+      while (!AtEnd(p) && IsAlpha(Peek(p))) {
+        VecPush(code, Peek(p));
+        Adv(p);
+      }
+      VecPush(code, opNoop);
+      SkipExprSpaces(p);
     } else {
       if (!ValidOp(Peek(p))) {
         fprintf(stderr, "Unknown op \"%c\" at %s:%d:%d\n", Peek(p), p->file, p->line+1, p->col+1);
@@ -128,10 +163,10 @@ char *ParseCalculation(Parser *p, StatDep **deps)
       }
       VecPush(code, Peek(p));
       Adv(p);
-      SkipSpaces(p);
+      SkipExprSpaces(p);
     }
   }
-  VecPush(code, opHalt);
+  if (code) VecPush(code, opHalt);
 
   return code;
 }
@@ -168,8 +203,7 @@ StatInfo *ParseStatFile(char *path, u32 size)
     SkipSpaces(&p);
     Expect(&p, "=");
 
-    SkipSpaces(&p);
-    Expect(&p, "");
+    SkipExprSpaces(&p);
 
     stat.deps = 0;
     stat.reverseDeps = 0;
@@ -195,13 +229,11 @@ void ValidateStats(StatInfo *stats, HashMap *map)
 {
   for (u32 i = 0; i < VecCount(stats); i++) {
     StatDep *deps = stats[i].deps;
-    u32 depNum = 1;
     while (deps) {
       if (!HashMapContains(map, deps->id)) {
-        fprintf(stderr, "Missing dependency #%d for \"%s\"\n", depNum, stats[i].name);
+        fprintf(stderr, "Missing dependency \"%s\" for \"%s\"\n", deps->name, stats[i].name);
         exit(99);
       }
-      depNum++;
       deps = deps->next;
     }
   }

@@ -1,3 +1,5 @@
+#if 0
+
 #include "views/dice_view.h"
 #include "kit/canvas.h"
 #include "kit/input.h"
@@ -99,3 +101,5 @@ u32 RollDice(u32 die)
 
   return RandomBetween(0, diceSides[die]) + 1;
 }
+
+#endif

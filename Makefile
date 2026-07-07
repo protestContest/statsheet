@@ -24,13 +24,13 @@ MAP := $(BUILD_DIR)/$(NAME).map
 ROMFIX := tools/romfix/romfix
 RMAKE := tools/rmake/rmake
 
-RES_MANIFEST := res/Manifest
+RES_MANIFEST := res/Manifest.txt
 
 SRC_S := $(wildcard $(SRC_DIR)/*.s $(SRC_DIR)/**/*.s)
 SRC_C := $(wildcard $(SRC_DIR)/*.c $(SRC_DIR)/**/*.c)
 RES_R := $(wildcard $(RES_DIR)/*)
 
-DEFINES += -D__GBA__
+DEFINES += -D__GBA__ -DDEBUG
 ARCH := -mcpu=arm7tdmi -mtune=arm7tdmi
 
 IFLAGS := -I$(INC_DIR) -include prefix.h
@@ -47,7 +47,8 @@ OBJS := \
 
 DEPS := $(OBJS:.o=.d)
 
-.PHONY: all clean dump run
+.PHONY: all clean dump run FORCE
+.DELETE_ON_ERROR:
 
 all: $(ROM)
 
@@ -75,7 +76,7 @@ $(BUILD_DIR)/Resources.o: $(BUILD_DIR)/Resources
 $(ROMFIX):
 	@make -C tools/romfix
 
-$(RMAKE):
+$(RMAKE): FORCE
 	@make -C tools/rmake rmake
 
 $(ELF): $(OBJS)
@@ -105,3 +106,5 @@ clean:
 run: $(ROM)
 	@echo "  RUN     $<"
 	@open $(ROM)
+
+-include $(DEPS)

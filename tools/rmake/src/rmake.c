@@ -7,7 +7,9 @@
 #include "huffman.h"
 #include "lzss.h"
 #include "runlength.h"
+#include "pack_sprite.h"
 #include "pack_stats.h"
+#include "strings.h"
 #include "util.h"
 
 /*
@@ -16,9 +18,10 @@ resource specs, one per line. Each resource spec specifies the relative path of 
 followed by an optional packing method:
 
   Z: Compress with LZSS
-  h: Compress with Huffman, 4-bit
   H: Compress with Huffman, 8-bit
   R: Compress with run-length
+  PackStats: Stats file (see pack_stats.h)
+  PackSprite: Sprite GIF (see pack_sprite.h)
 
 */
 
@@ -34,6 +37,7 @@ static PackMethod methods[] = {
   {"H", PackHuffman},
   {"R", PackRunLength},
   {"PackStats", PackStats},
+  {"PackSprite", PackSprite},
 };
 
 void Filter(u8 *data, u32 size, u32 dataSize)
@@ -80,22 +84,45 @@ void EncodeItem(ResInfo *info)
   }
 }
 
-ResFile *NewResFile(Manifest *manifest)
+static int CompareItems(const void *a, const void *b)
 {
-  u32 mapSize = sizeof(ResMapItem)*manifest->count;
-  u32 length = sizeof(ResFile) + mapSize;
-  ResFile *resFile = malloc(length);
-  resFile->count = manifest->count;
-  resFile->length = length;
-  return resFile;
+  const ResInfo *itemA = a;
+  const ResInfo *itemB = b;
+  if (itemA->id < itemB->id) return -1;
+  if (itemA->id > itemB->id) return 1;
+  return 0;
+}
+
+/* item names, null-terminated in map order, as a normal data block with ID 0 */
+static ResInfo MakeNamesItem(Manifest *manifest)
+{
+  ResInfo info = {0};
+  u32 namesLen = 0;
+  for (u32 i = 0; i < manifest->count; i++) {
+    namesLen += strlen(manifest->items[i].name) + 1;
+  }
+
+  info.id = 0;
+  info.size = sizeof(u32) + namesLen;
+  info.data = malloc(info.size);
+  WriteHeader(info.data, ResHeader(namesLen, Uncompressed, 0));
+
+  u8 *cur = info.data + sizeof(u32);
+  for (u32 i = 0; i < manifest->count; i++) {
+    u32 len = strlen(manifest->items[i].name) + 1;
+    memcpy(cur, manifest->items[i].name, len);
+    cur += len;
+  }
+  return info;
 }
 
 int main(int argc, char *argv[])
 {
   if (argc < 2) {
-    fprintf(stderr, "Usage: rmake Manifest\n");
+    fprintf(stderr, "Usage: rmake Manifest [-n]\n");
     return 1;
   }
+  bool emitNames = argc > 2 && strcmp(argv[2], "-n") == 0;
 
   Manifest *manifest = ParseManifest(argv[1]);
 
@@ -103,20 +130,66 @@ int main(int argc, char *argv[])
     EncodeItem(&manifest->items[i]);
   }
 
-  ResFile *resFile = NewResFile(manifest);
-  for (u32 i = 0; i < manifest->count; i++) {
-    resFile->resMap[i].id = manifest->items[i].id;
-    resFile->resMap[i].offset = resFile->length;
-    resFile->length += Align(manifest->items[i].size, 4);
+  char *strs;
+  u32 strLen = GetStrings(&strs);
+  if (strLen > 0) {
+    ResInfo stringInfo = {0};
+    stringInfo.name = "Strings";
+    stringInfo.id = Hash(stringInfo.name, strlen(stringInfo.name));
+    stringInfo.size = sizeof(u32) + strLen;
+    stringInfo.data = malloc(stringInfo.size);
+    WriteHeader(stringInfo.data, ResHeader(strLen, Uncompressed, 0));
+    memcpy(stringInfo.data + sizeof(u32), strs, strLen);
+    ManifestAppend(manifest, stringInfo);
   }
-  fwrite(resFile, sizeof(ResFile) + sizeof(ResMapItem)*manifest->count, 1, stdout);
+
+  qsort(manifest->items, manifest->count, sizeof(ResInfo), CompareItems);
 
   for (u32 i = 0; i < manifest->count; i++) {
-    u32 zero = 0;
-    u32 padSize = Align(manifest->items[i].size, 4) - manifest->items[i].size;
-    fwrite(manifest->items[i].data, manifest->items[i].size, 1, stdout);
-    fwrite(&zero, padSize, 1, stdout);
+    if (manifest->items[i].id == 0 || manifest->items[i].id == 0xFFFFFFFF) {
+      fprintf(stderr, "\"%s\" hashes to a reserved ID\n", manifest->items[i].name);
+      return 1;
+    }
+    if (i > 0 && manifest->items[i].id == manifest->items[i-1].id) {
+      fprintf(stderr, "ID collision between \"%s\" and \"%s\"\n",
+              manifest->items[i-1].name, manifest->items[i].name);
+      return 1;
+    }
   }
+
+  if (emitNames) {
+    // names sort first (ID 0), and don't include their own entry
+    ResInfo namesInfo = MakeNamesItem(manifest);
+    ManifestAppend(manifest, namesInfo);
+    qsort(manifest->items, manifest->count, sizeof(ResInfo), CompareItems);
+  }
+
+  // lay out the archive: header, map with end-of-file sentinel, data blocks
+  u32 count = manifest->count;
+  u32 offset = sizeof(ResFile) + sizeof(ResMapItem)*(count + 1);
+  u32 *offsets = malloc(sizeof(u32)*count);
+  for (u32 i = 0; i < count; i++) {
+    offsets[i] = offset;
+    offset += Align(manifest->items[i].size, 4);
+  }
+  u32 total = offset;
+
+  u8 *file = calloc(1, total);
+  ResFile *resFile = (ResFile*)file;
+  memcpy(resFile->magic, "RES", 4);
+  resFile->flags = 0;
+  resFile->crc32 = 0;
+  resFile->count = count;
+  for (u32 i = 0; i < count; i++) {
+    resFile->resMap[i].id = manifest->items[i].id;
+    resFile->resMap[i].offset = offsets[i];
+    memcpy(file + offsets[i], manifest->items[i].data, manifest->items[i].size);
+  }
+  resFile->resMap[count].id = 0xFFFFFFFF;
+  resFile->resMap[count].offset = total;
+
+  resFile->crc32 = CRC32(file, total);
+  fwrite(file, total, 1, stdout);
 
   return 0;
 }

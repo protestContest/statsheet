@@ -23,3 +23,4 @@ typedef struct {
 #define ResLength(data)             (*((u32*)(data)) >> 8)
 
 Manifest *ParseManifest(char *path);
+void ManifestAppend(Manifest *manifest, ResInfo info);

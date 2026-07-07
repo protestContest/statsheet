@@ -18,7 +18,7 @@ void InitView(View *view, Rect *bounds, ViewDraw draw, ViewInput onInput, ViewAc
 void Run(View *view)
 {
   u16 input;
-  HideAllObjs();
+
   if (VecCount(runStack) > 0) {
     ActivateView(runStack[VecCount(runStack)-1], false);
   }

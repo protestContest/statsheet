@@ -1,3 +1,5 @@
+#if 0
+
 #include "views/dice_check_view.h"
 #include "kit/canvas.h"
 #include "kit/input.h"
@@ -125,3 +127,5 @@ void InitDiceCheckView(DiceCheckView *view, Rect *bounds, char *title, u32 die, 
   Rect btnBounds = {cx+20, cy + LineHeight(), cx+20+BTN_WIDTH, cy + LineHeight() + BTN_HEIGHT};
   InitButton(&view->btn, &btnBounds, "Roll");
 }
+
+#endif

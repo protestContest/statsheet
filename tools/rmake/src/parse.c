@@ -25,6 +25,24 @@ void Adv(Parser *p)
   p->cur++;
 }
 
+void SkipExprSpaces(Parser *p)
+{
+  while (p->cur < p->end) {
+    if (Peek(p) == '#') {
+      while (p->cur < p->end && Peek(p) != '\n') Adv(p);
+      continue;
+    }
+    if (Peek(p) == '\n') {
+      if (p->cur+1 == p->end || !IsSpace(*(p->cur+1))) {
+        return;
+      }
+    } else if (!IsSpace(*p->cur)) {
+      return;
+    }
+    Adv(p);
+  }
+}
+
 void SkipWhitespace(Parser *p)
 {
   while (!AtEnd(p) && IsWhitespace(Peek(p))) {

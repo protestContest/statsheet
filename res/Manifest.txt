@@ -1,6 +1,6 @@
-Stats   PackStats
+Stats.txt   PackStats
 stop.tga
-sprites.tga
+sprites.tga Z
 Geneva
 Venice
 d20.tga

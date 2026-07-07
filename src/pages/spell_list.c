@@ -1,3 +1,4 @@
+#if 0
 #include "pages/spell_list.h"
 #include "kit/canvas.h"
 #include "kit/input.h"
@@ -76,3 +77,4 @@ void InitSpellListPage(Page *page)
     }
   }
 }
+#endif

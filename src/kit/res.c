@@ -7,17 +7,36 @@
 extern const ResFile __Resources__;
 #define resFile (&__Resources__)
 
-void *GetResource(char *name)
+static void *FindResource(char *name)
 {
+  Assert(resFile->magic[0] == 'R' && resFile->magic[1] == 'E' &&
+         resFile->magic[2] == 'S' && resFile->magic[3] == 0);
+  Assert(resFile->flags == 0);  // version 0, no encryption
+
   u32 id = Hash(name, StrLen(name));
   for (u32 i = 0; i < resFile->count; i++) {
     if (resFile->resMap[i].id == id) {
-      u8 *data = ((u8*)resFile) + resFile->resMap[i].offset;
-      return Uncompress(data, 0);
+      return ((u8*)resFile) + resFile->resMap[i].offset;
     }
   }
   Assert(false);
   return 0;
+}
+
+void *GetResource(char *name)
+{
+  return Uncompress(FindResource(name), 0);
+}
+
+void *LoadResource(char *name, void *dst)
+{
+  return Uncompress(FindResource(name), dst);
+}
+
+u32 ResourceSize(char *name)
+{
+  u32 header = *((u32*)FindResource(name));
+  return header >> 8;
 }
 
 void *Uncompress(void *src, void *dst)
@@ -52,10 +71,12 @@ void *Uncompress(void *src, void *dst)
     } else if ((header & 0x0F) == 2) {
       Diff16bitUnFilter(src, dst);
     } else {
+      Assert(false);
       return 0;
     }
     break;
   default:
+    Assert(false);
     return 0;
   }
 

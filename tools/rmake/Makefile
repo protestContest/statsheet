@@ -8,6 +8,7 @@ BUILD_DIR := build
 
 SRC_C := $(wildcard $(SRC_DIR)/*.c $(SRC_DIR)/**/*.c)
 OBJS := $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.c.o,$(SRC_C))
+DEPS := $(OBJS:.o=.d)
 
 IFLAGS := -I$(INC_DIR) -include ../../inc/prefix.h
 # CFLAGS := -Wall -O3
@@ -21,7 +22,7 @@ all: $(TARGET)
 $(BUILD_DIR)/%.c.o: $(SRC_DIR)/%.c
 	@echo "  CC      $<"
 	@mkdir -p $(@D)
-	@$(CC) $(CFLAGS) -c -o $@ $<
+	@$(CC) $(CFLAGS) -MMD -MP -c -o $@ $<
 
 $(TARGET): $(OBJS)
 	@echo "  LD      $@"
@@ -35,3 +36,5 @@ res-extract: res_extract.c
 clean:
 	@echo "  CLEAN   $(TARGET) res-extract $(BUILD_DIR)"
 	@rm -rf $(TARGET) res-extract $(BUILD_DIR)
+
+-include $(DEPS)

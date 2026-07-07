@@ -104,6 +104,7 @@ Stat names can only include alpha-numeric characters or underscores. Definitions
 - A constant decimal number, which is pushed onto the stack
 - A reference to another stat, whose value is pushed onto the stack
 - A quoted string, whose hash value is pushed onto the stack
+- A caret-prefixed trap name, e.g. `^MyTrap`. This calls out to a defined trap function.
 - An opcode:
   - `+`: Adds the top two values
   - `-`: Subtracts the top two values
@@ -113,8 +114,7 @@ Stat names can only include alpha-numeric characters or underscores. Definitions
   - `&`: Bitwise "and" the top two values
   - `|`: Bitwise "or" the top two values
   - `~`: Bitwise "not" the top value
-  - `?`: Conditional: `<if-true> <if-false> <condition> ?`. Leaves `<if-false>` if `<condition>` is
-         `0`, otherwise leaves `<if-true>`.
+  - `?`: Guard: `<condition> <if-true> ?`. When `<condition>` is not `0`, executes the quoted expression `<if-true>`. The rest of the current call is abandoned.
   - `=`: Pushes `1` if the top two values are equal, `0` otherwise
   - `<`: Pushes `1` if the second-top value is less than the top value, `0` otherwise
   - `>`: Pushes `1` if the second-top value is greater than the top value, `0` otherwise

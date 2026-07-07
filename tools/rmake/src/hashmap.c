@@ -150,13 +150,13 @@ void HashMapDelete(HashMap *map, u32 key)
     if (IsEmpty(map->buckets[index])) return;
     if (map->buckets[index].key == key) {
       u32 next_index = IndexFor(index + 1, map->capacity);
-      map->buckets[index].probe = -1;
       while (map->buckets[next_index].probe > 0) {
         map->buckets[index] = map->buckets[next_index];
         map->buckets[index].probe--;
         index = next_index;
         next_index = IndexFor(next_index + 1, map->capacity);
       }
+      map->buckets[index].probe = -1;
       map->count--;
       if (TooBig(map)) ResizeMap(map, map->capacity/2);
       return;

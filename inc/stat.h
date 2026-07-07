@@ -11,7 +11,7 @@ typedef enum {
   opAnd = '&',
   opOr = '|',
   opNot = '~',
-  opIf = '?',
+  opGuard = '?',
   opEq = '=',
   opLt = '<',
   opGt = '>',
@@ -25,15 +25,26 @@ typedef enum {
   opStr = '"',
   opFetch = '@',
   opStore = '!',
+  opTrap = '^',
 } OpCode;
 
 typedef struct {
   u32 id;
   i32 value;
+  i32 adj;
   u8 *calc;
   u32 numDeps;
   u32 *deps;
 } Stat;
+
+typedef struct {
+  Stat *stat;
+  u8 *pc;
+  u8 *callStack[256];
+  i32 stack[256];
+  u32 callTop;
+  u32 top;
+} CalcState;
 
 void InitStats(void);
 Stat *GetStat(char *name);

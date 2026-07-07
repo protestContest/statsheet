@@ -2,53 +2,9 @@
 
 /*
 Binary resources are embedded in the ROM by including them in a resource file. The resource file is
-generated at build time from all files in the "res" folder by the `rmake` command. This is the
-format of the resource file:
+generated at build time from all files in the "res" folder by the `rmake` command.
 
-     +---------------+
-     | count         |
-     | totalLength   |
-     +===============+
-     | res1 ID       |  \
-  +-╴| res1 offset   |  |
-  |  +---------------+  +- Resource map
-  |  | res2 ID       |  |
-+-|--| res2 offset   |  /
-| |  +===============+
-| +->| res1 header   |
-|    | res1 data     |
-|    /               /
-|    +---------------+
-+--->| res2 header   |
-     | res2 data     |
-     /               /
-     +---------------+
-
-The `offset` properties in the resource map are offsets from the beginning of the resource file.
-Offsets are aligned to 4 bytes. The resource IDs are hashes of the resource file names.
-
-Resource data begins with a header. The high 24 bits are the resource's uncompressed size. The low
-8 bits are flags:
-
-  3         2         1
- 109876543210987654321098 7654 3210
-+------------------------+----+----+
-|                        |    |    |
-+------------------------+----+----+
-                       |    |    |
-Uncompressed Size------+    |    |
-Compression type------------+    |
-Argument-------------------------+
-
-Bit 0-3: Compression argument
-  For huffman, data bit size (usually 4 or 8)
-  For sub-filter, data size in bytes (1 or 2)
-Bit 4-7: Compression type:
-  Uncompressed: 0
-  LZSS: 1
-  Huffman: 2
-  Run length: 3
-  Sub-filter: 8
+See "res archive.md" for the file format.
 */
 
 enum {
@@ -65,13 +21,30 @@ typedef struct {
 } ResMapItem;
 
 typedef struct {
-  u32 count;
-  u32 length;
-  ResMapItem resMap[];
-  /* resource data follows resMap */
+  u8 magic[4];  // "RES\0"
+  u32 flags;    // version and encryption; always 0 in version 0
+  u32 crc32;    // standard CRC32 of the whole file, computed with this field set to 0
+  u32 count;    // number of items, excluding the end-of-file sentinel
+  ResMapItem resMap[];  // count entries sorted by id; resMap[count] is the end-of-file sentinel
+  /* item data follows the map */
 } ResFile;
 
+/*
+GetResource returns a resource's data. Uncompressed resources are returned as a pointer directly
+into ROM; compressed resources are decompressed into a heap allocation. Either way the caller may
+Free the result when done (Free ignores pointers outside the heap).
+
+LoadResource does the same, but copies/decompresses into dst instead of allocating. When loading
+into VRAM, the caller is responsible for knowing that its resource suits VRAM's write behavior
+(halfword-aligned dst, even sizes; byte writes to OBJ VRAM are dropped).
+
+Decompression is a single pass: the payload is returned verbatim. A caller whose resource was
+packed with multiple passes (e.g. filtered then compressed) receives the inner blob - headers and
+all - and runs the remaining passes itself.
+*/
 void *GetResource(char *name);
+void *LoadResource(char *name, void *dst);
+u32 ResourceSize(char *name);
 void *Uncompress(void *src, void *dst);
 
 

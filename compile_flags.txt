@@ -3,6 +3,7 @@
 -mthumb
 -std=c99
 -D__GBA__
+-DDEBUG
 -Iinc
 -include
 prefix.h

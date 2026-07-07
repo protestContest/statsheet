@@ -1,3 +1,4 @@
+#if 0
 #include "pages/overview_page.h"
 #include "kit/canvas.h"
 #include "kit/text.h"
@@ -82,3 +83,4 @@ void InitOverviewPage(Page *page)
 
   SelectPageView(page, &hp->asView);
 }
+#endif

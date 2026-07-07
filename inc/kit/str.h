@@ -19,3 +19,5 @@ char *StrCat(char *a, char *b);
 u32 ParseInt(char **s);
 bool StrEq(char *s1, char *s2);
 i32 CompareStr(char *s1, char *s2);
+
+char *GetString(u32 offset);

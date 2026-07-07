@@ -2,6 +2,7 @@
 #include "kit/hardware.h"
 #include "kit/interrupt.h"
 #include "kit/time.h"
+#include "kit/debug.h"
 
 void InitKit(void)
 {
@@ -9,8 +10,8 @@ void InitKit(void)
   EnableDebug();
 #endif
   OnInterrupt(INT_VBLANK, UpdateTime);
-  GraphicsMode(3);
-  ObjMapMode(ObjMap1D);
-  ShowLayer(DISP_BG2);
-  ShowLayer(DISP_OBJ);
+  GraphicsMode(3); // full frame bitmap mode
+  ObjMapMode(ObjMap1D); // tile map layout
+  ShowLayer(DISP_BG2); // enable the only BG layer in mode 3
+  ShowLayer(DISP_OBJ); // enable sprite layer
 }

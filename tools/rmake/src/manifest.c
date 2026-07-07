@@ -4,7 +4,7 @@
 #include <string.h>
 #include <libgen.h>
 
-static void ManifestAppend(Manifest *manifest, ResInfo info)
+void ManifestAppend(Manifest *manifest, ResInfo info)
 {
   if (!manifest->capacity) {
     manifest->capacity = 4;

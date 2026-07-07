@@ -25,6 +25,7 @@ typedef struct {
 } Parser;
 
 void Adv(Parser *p);
+void SkipExprSpaces(Parser *p);
 void SkipWhitespace(Parser *p);
 void SkipLine(Parser *p);
 void Expect(Parser *p, char *expected);

@@ -15,12 +15,14 @@
 #define REG_DEBUG_FLAGS (volatile u16*) 0x4FFF700
 #define REG_DEBUG_STRING (char*) 0x4FFF600
 
+/* Signal mGBA to enable debugging features */
 bool EnableDebug(void)
 {
-  *REG_DEBUG_ENABLE = 0xC0DE;
-  return *REG_DEBUG_ENABLE == 0x1DEA;
+  *REG_DEBUG_ENABLE = 0xC0DE; // get it? "CODE"
+  return *REG_DEBUG_ENABLE == 0x1DEA; // get it? "IDEA"
 }
 
+/* mGBA debug logging */
 void Log(char *msg)
 {
   u32 len = StrLen(msg);
@@ -42,13 +44,16 @@ void LogHex(u32 hex)
   Log(msg);
 }
 
+/* Show an error screen */
 void Error(char *msg)
 {
   SetBackground(GRAY);
   ClearScreen();
   HideLayer(DISP_OBJ);
 
-  TGA *stop = Uncompress(GetResource("stop.tga"), 0);
+  // stop.tga must stay uncompressed in the manifest: Error can run inside the
+  // out-of-memory path, so fetching this resource must never allocate
+  TGA *stop = GetResource("stop.tga");
   ShowImage(stop, SCREEN_W/2 - stop->width/2, SCREEN_H/2 - stop->height/2);
 
   if (msg) {
