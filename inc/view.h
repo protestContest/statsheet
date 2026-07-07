@@ -23,3 +23,9 @@ void InitView(View *view, Rect *bounds, ViewDrawFn draw, ViewInputFn onInput,
   ViewActivateFn activate, ViewDestroyFn destroy);
 void Run(View *view);
 void SelectView(View *view);
+
+// Repaints the accumulated update region (see InvalRect): every running view
+// intersecting it redraws, clipped to it, bottom of the stack up. Run calls
+// this each frame and after a view exits; call it directly to force a repaint
+// mid-handler.
+void UpdateScreen(void);

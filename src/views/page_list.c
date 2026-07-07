@@ -1,6 +1,7 @@
 #include "kit.h"
 #include "sprite.h"
 #include "stats.h"
+#include "ui.h"
 #include "views.h"
 
 #define heartTile   514
@@ -8,9 +9,39 @@
 
 static PageList pageList;
 
+// action menu stubs; each will grow into its dialog flow
+static void SkillCheckAction(void)  { Alert("Not implemented"); }
+static void SavingThrowAction(void) { Alert("Not implemented"); }
+static void AttackAction(void)      { Alert("Not implemented"); }
+static void CastSpellAction(void)   { Alert("Not implemented"); }
+static void DamageHealAction(void)  { Alert("Not implemented"); }
+static void RollDiceAction(void)    { Alert("Not implemented"); }
+static void InitiativeAction(void)  { Alert("Not implemented"); }
+static void ShortRestAction(void)   { Alert("Not implemented"); }
+static void LongRestAction(void)    { Alert("Not implemented"); }
+
+static MenuItem actionItems[] = {
+  {"Skill check", SkillCheckAction},
+  {"Saving throw", SavingThrowAction},
+  {"Attack", AttackAction},
+  {"Cast spell", CastSpellAction},
+  {"Damage/heal", DamageHealAction},
+  {"Roll dice", RollDiceAction},
+  {"Initiative", InitiativeAction},
+  {"Short rest", ShortRestAction},
+  {"Long rest", LongRestAction},
+};
+
+static Menu actionMenu;
+
 static void PageListDraw(View *view)
 {
   PageList *list = (PageList*)view;
+
+  // the page list owns the screen background; pages draw content over it
+  SetBackground(BG);
+  EraseRect(&view->bounds);
+
   if (VecCount(list->pages) == 0) return;
   DrawView(list->pages[list->curPage]);
 }
@@ -35,7 +66,10 @@ static bool PageListInput(View *view, u16 input)
   }
 
   if (KeyPressed(BTN_START)) {
-    // TODO: action menu
+    // Run repaints the menu's hole on exit, so the action starts on a clean
+    // page, and anything it draws repaints via the update region afterward
+    i32 choice = RunMenu(&actionMenu);
+    if (choice >= 0) actionItems[choice].handler();
     return false;
   }
 
@@ -56,6 +90,8 @@ void InitPageList(void)
   InitView((View*)&pageList, &bounds, PageListDraw, PageListInput, PageListActivate, nil);
   pageList.pages = 0;
   pageList.curPage = 0;
+
+  InitMenu(&actionMenu, actionItems, ArrayCount(actionItems));
 }
 
 void AddPage(View *page)
@@ -78,8 +114,9 @@ View *GetPageList(void)
 
 void RedrawPage(void)
 {
-  ClearScreen();
-  DrawView(GetPageList());
+  Rect screen = {0, 0, SCREEN_W, SCREEN_H};
+  InvalRect(&screen);
+  UpdateScreen();
 }
 
 void DrawPageShell(char *title)
@@ -88,6 +125,7 @@ void DrawPageShell(char *title)
   GetFontInfo(&info);
   // u32 width = TextWidth(title);
   Rect rect = {0, 0, SCREEN_W, LineHeight()};
+  if (!RectVisible(&rect)) return;
   FillRect(&rect, DK_GRAY);
 
   PenSize(1, 2);

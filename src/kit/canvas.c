@@ -3,6 +3,9 @@
 static PenState pen = {{0,0}, {1,1}, 0};
 static u16 bgColor = WHITE;
 static DrawState draw = {{0, 0}, {0, 0, SCREEN_W, SCREEN_H}};
+static Rect dirty = {0, 0, 0, 0};
+
+#define RectEmpty(r) ((r).left >= (r).right || (r).top >= (r).bottom)
 
 void ClearScreen(void)
 {
@@ -99,10 +102,15 @@ void SetRect(Rect *rect, i16 left, i16 top, i16 right, i16 bottom)
 
 void FillRect(Rect *rect, u16 color)
 {
+  // translate and clip the whole rect up front instead of per pixel
+  Rect r = *rect;
+  OffsetRect(&r, draw.origin.h, draw.origin.v);
+  SectRect(&r, &draw.clip);
+
   i16 x, y;
-  for (y = rect->top; y < rect->bottom; y++) {
-    for (x = rect->left; x < rect->right; x++) {
-      WritePixel(x, y, color);
+  for (y = r.top; y < r.bottom; y++) {
+    for (x = r.left; x < r.right; x++) {
+      PixelAt(x, y) = color;
     }
   }
 }
@@ -127,6 +135,14 @@ void SectRect(Rect *rect, Rect *obj)
   rect->right = Min(rect->right, obj->right);
   rect->top = Max(rect->top, obj->top);
   rect->bottom = Min(rect->bottom, obj->bottom);
+}
+
+void UnionRect(Rect *rect, Rect *obj)
+{
+  rect->left = Min(rect->left, obj->left);
+  rect->right = Max(rect->right, obj->right);
+  rect->top = Min(rect->top, obj->top);
+  rect->bottom = Max(rect->bottom, obj->bottom);
 }
 
 void OffsetRect(Rect *rect, i16 x, i16 y)
@@ -201,6 +217,96 @@ void WritePixel(i16 x, i16 y, u16 color)
   if (x < draw.clip.left || x >= draw.clip.right ||
       y < draw.clip.top || y >= draw.clip.bottom) return;
   PixelAt(x, y) = color;
+}
+
+static void InvalScreen(Rect *rect)
+{
+  Rect screen = {0, 0, SCREEN_W, SCREEN_H};
+  Rect r = *rect;
+  SectRect(&r, &screen);
+  if (RectEmpty(r)) return;
+
+  if (RectEmpty(dirty)) {
+    dirty = r;
+  } else {
+    UnionRect(&dirty, &r);
+  }
+}
+
+void InvalRect(Rect *rect)
+{
+  Rect r = *rect;
+  OffsetRect(&r, draw.origin.h, draw.origin.v);
+  InvalScreen(&r);
+}
+
+bool RectVisible(Rect *rect)
+{
+  Rect r = *rect;
+  OffsetRect(&r, draw.origin.h, draw.origin.v);
+  SectRect(&r, &draw.clip);
+  return !RectEmpty(r);
+}
+
+bool GetInvalRect(Rect *rect)
+{
+  *rect = dirty;
+  return !RectEmpty(dirty);
+}
+
+void ClearInvalRect(void)
+{
+  SetRect(&dirty, 0, 0, 0, 0);
+}
+
+/*
+Shifts rect's pixels by (dx, dy) within the framebuffer and invalidates the
+area the shift exposed. The rect is in current local coordinates, and only
+the part inside the clip participates. Row copy order follows the shift
+direction so overlapping regions move safely.
+*/
+void ScrollRect(Rect *rect, i16 dx, i16 dy)
+{
+  Rect r = *rect;
+  OffsetRect(&r, draw.origin.h, draw.origin.v);
+  SectRect(&r, &draw.clip);
+  if (RectEmpty(r)) return;
+
+  Rect dst = r;
+  OffsetRect(&dst, dx, dy);
+  SectRect(&dst, &r);
+
+  if (RectEmpty(dst)) {
+    // shifted completely out; everything is exposed
+    InvalScreen(&r);
+    return;
+  }
+
+  u32 rowBytes = (dst.right - dst.left)*2;
+  if (dy <= 0) {
+    for (i16 y = dst.top; y < dst.bottom; y++) {
+      Copy(&PixelAt(dst.left - dx, y - dy), &PixelAt(dst.left, y), rowBytes);
+    }
+  } else {
+    for (i16 y = dst.bottom - 1; y >= dst.top; y--) {
+      Copy(&PixelAt(dst.left - dx, y - dy), &PixelAt(dst.left, y), rowBytes);
+    }
+  }
+
+  if (dy > 0) {
+    Rect s = {r.left, r.top, r.right, dst.top};
+    InvalScreen(&s);
+  } else if (dy < 0) {
+    Rect s = {r.left, dst.bottom, r.right, r.bottom};
+    InvalScreen(&s);
+  }
+  if (dx > 0) {
+    Rect s = {r.left, r.top, dst.left, r.bottom};
+    InvalScreen(&s);
+  } else if (dx < 0) {
+    Rect s = {dst.right, r.top, r.right, r.bottom};
+    InvalScreen(&s);
+  }
 }
 
 void ShowImage(TGA *image, i16 x, i16 y)

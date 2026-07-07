@@ -45,7 +45,8 @@ static void StatGridDraw(View *view)
   StatPage *page = grid->page;
 
   for (u32 i = 0; i < VecCount(page->stats); i++) {
-    DrawView((View*)page->stats[i]);
+    View *row = (View*)page->stats[i];
+    if (RectVisible(&row->bounds)) DrawView(row);
   }
 }
 
@@ -64,10 +65,11 @@ static bool StatPageInput(View *view, u16 input)
 
   u32 sel = page->selected;
 
+  // autokey stops at the ends; wrapping around takes a fresh press
   if (KeyFired(BTN_UP)) {
     if (sel >= 2) {
       MoveSelection(page, sel - 2);
-    } else {
+    } else if (KeyPressed(BTN_UP)) {
       // wrap to the bottom of the same column
       u32 last = count - 1;
       if (last % 2 != sel % 2) last--;
@@ -75,10 +77,15 @@ static bool StatPageInput(View *view, u16 input)
     }
   }
   if (KeyFired(BTN_DOWN)) {
-    MoveSelection(page, sel + 2 < count ? sel + 2 : sel % 2);
+    if (sel + 2 < count) {
+      MoveSelection(page, sel + 2);
+    } else if (KeyPressed(BTN_DOWN)) {
+      MoveSelection(page, sel % 2);
+    }
   }
-  if (KeyFired(BTN_LEFT) || KeyFired(BTN_RIGHT)) {
-    // both directions toggle between the two columns
+  if (KeyPressed(BTN_LEFT) || KeyPressed(BTN_RIGHT)) {
+    // both directions toggle between the two columns; no repeat, since
+    // holding would just ping-pong
     if (sel % 2) {
       MoveSelection(page, sel - 1);
     } else if (sel + 1 < count) {

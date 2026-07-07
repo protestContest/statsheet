@@ -171,11 +171,13 @@ void Copy(void *src, void *dst, u32 size)
   u8 *dstBytes = (u8*)dst;
 
   if (CanBlockCopy(src, dst, size)) {
-    BlockCopy(srcBytes, dstBytes, size/4);
-    srcBytes += size & ~3;
-    dstBytes += size & ~3;
+    // CpuFastSet copies in 8-word chunks and rounds up, so hand it only a
+    // multiple of 8 words and copy the tail manually
+    BlockCopy(srcBytes, dstBytes, (size & ~31)/4);
+    srcBytes += size & ~31;
+    dstBytes += size & ~31;
 
-    for (u32 i = 0; i < (size & 0x3); i++) {
+    for (u32 i = 0; i < (size & 31); i++) {
       *dstBytes++ = *srcBytes++;
     }
     return;

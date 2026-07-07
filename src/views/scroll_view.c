@@ -6,15 +6,16 @@ static void DrawScrollBar(ScrollView *sv)
   Rect *b = &sv->asView.bounds;
   i16 viewHeight = b->bottom - b->top;
 
+  // black border and track, so the bar reads as one black strip with a
+  // light gray thumb riding in it
   Rect bar;
   SetRect(&bar, b->right - SCROLL_BAR_WIDTH, b->top, b->right, b->bottom);
-  FillRect(&bar, WHITE);
+  FillRect(&bar, BLACK);
 
   if (sv->contentHeight <= viewHeight) return;
 
   Rect track;
   SetRect(&track, bar.left + 1, bar.top + 1, bar.left + 2, bar.bottom - 1);
-  FillRect(&track, GRAY);
 
   i16 trackHeight = track.bottom - track.top;
   i16 thumbHeight = Max(1, trackHeight * viewHeight / sv->contentHeight);
@@ -23,12 +24,13 @@ static void DrawScrollBar(ScrollView *sv)
 
   Rect thumb;
   SetRect(&thumb, track.left, thumbTop, track.right, thumbTop + thumbHeight);
-  FillRect(&thumb, DK_GRAY);
+  FillRect(&thumb, LT_GRAY);
 }
 
 static void ScrollViewDraw(View *view)
 {
   ScrollView *sv = (ScrollView*)view;
+  if (!RectVisible(&view->bounds)) return;
 
   DrawState saved;
   GetDrawState(&saved);
@@ -65,8 +67,21 @@ void ScrollTo(ScrollView *view, i16 offset)
   offset = Max(0, Min(offset, maxOffset));
 
   if (offset == view->offset) return;
+  i16 delta = offset - view->offset;
   view->offset = offset;
-  DrawView((View*)view);
+
+  if (Abs(delta) >= viewHeight) {
+    // nothing on screen survives the jump
+    DrawView((View*)view);
+    return;
+  }
+
+  // shift the surviving pixels, then repaint only the exposed strip
+  Rect content = view->asView.bounds;
+  content.right -= SCROLL_BAR_WIDTH;
+  ScrollRect(&content, 0, -delta);
+  UpdateScreen();
+  DrawScrollBar(view);
 }
 
 void ScrollBy(ScrollView *view, i16 delta)
@@ -74,17 +89,16 @@ void ScrollBy(ScrollView *view, i16 delta)
   ScrollTo(view, view->offset + delta);
 }
 
-// Brings a content-space rect into view, jumping by full pages: a rect below
-// the view lands at the top, one above lands at the bottom. Redraws are slow
-// enough that walking a selection through a long list should scroll once per
-// page, not once per row.
+// Scrolls the minimum amount to bring a content-space rect fully into view.
+// ScrollRect makes small steps cheap, so this scrolls line by line rather
+// than jumping by pages.
 void ScrollToVisible(ScrollView *view, Rect *rect)
 {
   i16 viewHeight = view->asView.bounds.bottom - view->asView.bounds.top;
 
   if (rect->top < view->offset) {
-    ScrollTo(view, rect->bottom - viewHeight);
-  } else if (rect->bottom > view->offset + viewHeight) {
     ScrollTo(view, rect->top);
+  } else if (rect->bottom > view->offset + viewHeight) {
+    ScrollTo(view, rect->bottom - viewHeight);
   }
 }

@@ -44,5 +44,5 @@ void Alert(char *text)
   Print(text);
 
   WaitForInput();
-  EraseRect(&bounds);
+  InvalRect(&bounds);
 }

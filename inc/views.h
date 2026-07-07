@@ -18,6 +18,30 @@ void RedrawPage(void);
 void DrawPageShell(char *title);
 
 /*
+A menu is a modal dialog showing a vertical list of options. [Up] and [Down]
+move the cursor, [A] chooses the selected option, [B] dismisses. Run one with
+RunMenu, which returns the chosen item index (or -1 on dismiss) — the caller
+dispatches on the result after the menu has closed, so handlers are free to
+run dialogs of their own. The caller redraws whatever the menu covered.
+*/
+
+typedef struct {
+  char *label;
+  void (*handler)(void);
+} MenuItem;
+
+typedef struct {
+  View asView;
+  MenuItem *items;
+  u32 numItems;
+  u32 selected;
+  bool chosen;
+} Menu;
+
+void InitMenu(Menu *menu, MenuItem *items, u32 numItems);
+i32 RunMenu(Menu *menu);
+
+/*
 A scroll view draws its child translated up by the scroll offset and clipped
 to the scroll view's bounds, with a scroll bar on the right edge. The child's
 bounds are in content coordinates: (0,0) is the top-left of the scrollable

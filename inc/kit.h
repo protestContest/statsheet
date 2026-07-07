@@ -356,6 +356,7 @@ void FrameRect(Rect *rect);
 void EraseRect(Rect *rect);
 
 void SectRect(Rect *rect, Rect *obj);
+void UnionRect(Rect *rect, Rect *obj);
 void OffsetRect(Rect *rect, i16 x, i16 y);
 void InsetRect(Rect *rect, i16 x, i16 y);
 bool PtInRect(Rect *rect, Point p);
@@ -396,6 +397,23 @@ void GetDrawState(DrawState *state);
 void SetDrawState(DrawState *state);
 void OffsetOrigin(i16 dx, i16 dy);
 void ClipRect(Rect *rect);
+
+/*
+Update region: InvalRect marks a rect (in current local coordinates) as
+needing repaint; the accumulated dirty rect is their screen-space union.
+UpdateScreen (see view.h) repaints it, clipped, and clears it. RectVisible
+tests whether any of a rect survives the current origin and clip — use it to
+skip drawing whole views during a clipped repaint.
+*/
+
+void InvalRect(Rect *rect);
+bool RectVisible(Rect *rect);
+bool GetInvalRect(Rect *rect);
+void ClearInvalRect(void);
+
+// Shifts rect's pixels by (dx, dy) in the framebuffer and invalidates the
+// uncovered area, so scrolling repaints only what the shift exposed.
+void ScrollRect(Rect *rect, i16 dx, i16 dy);
 
 // Input
 
