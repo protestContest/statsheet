@@ -179,8 +179,41 @@ void FillArc(Rect *rect, i16 startAngle, i16 arcAngle, u16 color)
 {
 }
 
+// A rectangle with rounded corners. ovalWidth is the corner oval's diameter, as
+// in QuickDraw; each corner is one quadrant, scan-converted with the midpoint
+// circle algorithm so the arc steps the fast axis and stays gap-free. The frame
+// is pen.size.v thick, drawn as concentric 1px outlines growing inward (the
+// canvas pen grows down-right, so it can't thicken the frame symmetrically).
 void FrameRoundRect(Rect *rect, i16 ovalWidth, i16 ovalHeight)
 {
+  (void)ovalHeight;
+  i16 thick = Max((i16)1, pen.size.v);
+
+  for (i16 i = 0; i < thick; i++) {
+    i16 l = rect->left + i, t = rect->top + i;
+    i16 rt = rect->right - 1 - i, b = rect->bottom - 1 - i;
+    if (rt < l || b < t) break;
+    i16 r = ovalWidth/2 - i;
+    if (r < 0) r = 0;
+
+    Rect e;
+    SetRect(&e, l + r, t, rt - r + 1, t + 1);  FillRect(&e, pen.color);  // top
+    SetRect(&e, l + r, b, rt - r + 1, b + 1);  FillRect(&e, pen.color);  // bottom
+    SetRect(&e, l, t + r, l + 1, b - r + 1);   FillRect(&e, pen.color);  // left
+    SetRect(&e, rt, t + r, rt + 1, b - r + 1); FillRect(&e, pen.color);  // right
+
+    i16 cl = l + r, cr = rt - r, ct = t + r, cb = b - r;
+    i16 x = r, y = 0, err = 1 - r;
+    while (x >= y) {
+      WritePixel(cl - x, ct - y, pen.color); WritePixel(cr + x, ct - y, pen.color);
+      WritePixel(cl - y, ct - x, pen.color); WritePixel(cr + y, ct - x, pen.color);
+      WritePixel(cl - x, cb + y, pen.color); WritePixel(cr + x, cb + y, pen.color);
+      WritePixel(cl - y, cb + x, pen.color); WritePixel(cr + y, cb + x, pen.color);
+      y++;
+      if (err < 0) err += 2*y + 1;
+      else { x--; err += 2*(y - x) + 1; }
+    }
+  }
 }
 
 void FillRoundRect(Rect *rect, i16 ovalWidth, i16 ovalHeight, u16 color)

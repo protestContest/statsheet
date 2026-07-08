@@ -44,6 +44,9 @@ void Run(View *view)
     VSync();
     input = GetInput();
   } while (!InputView(view, input));
+  // clear the input edge that dismissed this view so a handler resuming
+  // underneath (this Run may be nested inside one) doesn't misread it
+  FlushInput();
   ActivateView(view, false);
   VecPop(runStack);
   if (VecCount(runStack) > 0) {

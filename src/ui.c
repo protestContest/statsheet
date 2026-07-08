@@ -22,6 +22,106 @@ void DrawWindow(Rect *bounds)
   EraseRect(&r);
 }
 
+// The classic beveled button: rounded corners, highlight/shadow bevel that
+// inverts when pressed, dark gray face. The caller draws the label (white,
+// centered, nudged up 1px when pressed).
+static void DrawButtonUp(Rect *bounds)
+{
+  Rect r = *bounds;
+  SetColor(RGB(48, 48, 48));
+  MoveTo(r.left, r.bottom-3);
+  LineTo(r.left, r.top+2);
+  LineTo(r.left+2, r.top);
+  LineTo(r.right-3, r.top);
+  LineTo(r.right-1, r.top+2);
+  LineTo(r.right-1, r.bottom-3);
+  SetColor(BLACK);
+  LineTo(r.right-3, r.bottom-1);
+  LineTo(r.left+2, r.bottom-1);
+  InsetRect(&r, 1, 1);
+  SetColor(RGB(128, 128, 128));
+  MoveTo(r.left, r.bottom-2);
+  LineTo(r.left, r.top+1);
+  LineTo(r.left+1, r.top);
+  LineTo(r.right-2, r.top);
+  SetColor(RGB(48, 48, 48));
+  LineTo(r.right-1, r.top+1);
+  LineTo(r.right-1, r.bottom-2);
+  LineTo(r.right-2, r.bottom-1);
+  LineTo(r.left, r.bottom-1);
+  InsetRect(&r, 1, 1);
+  FillRect(&r, RGB(90, 90, 90));
+}
+
+static void DrawButtonDown(Rect *bounds)
+{
+  Rect r = *bounds;
+  InsetRect(&r, 2, 2);
+  FillRect(&r, RGB(90,90,90));
+  InsetRect(&r, -2, -2);
+
+  SetColor(BLACK);
+  MoveTo(r.left, r.bottom-3);
+  LineTo(r.left, r.top+2);
+  LineTo(r.left+2, r.top);
+  LineTo(r.right-3, r.top);
+
+  SetColor(RGB(48,48,48));
+  MoveTo(r.left+1, r.bottom-2);
+  LineTo(r.left+1, r.top+2);
+  LineTo(r.left+2, r.top+2);
+  LineTo(r.left+2, r.top+1);
+  LineTo(r.right-2, r.top+1);
+  LineTo(r.right-1, r.top+2);
+  LineTo(r.right-1, r.bottom-3);
+  LineTo(r.right-3, r.bottom-1);
+  LineTo(r.left+2, r.bottom-1);
+  LineTo(r.left+2, r.bottom-2);
+
+  SetColor(RGB(128,128,128));
+  MoveTo(r.right-2, r.top+2);
+  LineTo(r.right-2, r.bottom-3);
+  LineTo(r.right-3, r.bottom-2);
+  LineTo(r.left+3, r.bottom-2);
+}
+
+void DrawButtonFrame(Rect *bounds, bool pressed)
+{
+  if (pressed) {
+    DrawButtonDown(bounds);
+  } else {
+    DrawButtonUp(bounds);
+  }
+}
+
+// The height a dialog title bar occupies below the top border.
+i16 DialogTitleHeight(void)
+{
+  return LineHeight() + 3;
+}
+
+// A centered title bar across the top interior of a dialog window, styled like
+// the page title bar: dark gray fill, white text, a divider line below.
+void DrawDialogTitle(Rect *bounds, char *title)
+{
+  FontInfo info;
+  GetFontInfo(&info);
+
+  Rect bar;
+  SetRect(&bar, bounds->left + 3, bounds->top + 3,
+      bounds->right - 3, bounds->top + 3 + DialogTitleHeight());
+  FillRect(&bar, DK_GRAY);
+
+  PenSize(1, 1);
+  SetColor(RGB(56, 64, 56));
+  MoveTo(bar.left, bar.bottom - 1);
+  LineTo(bar.right - 1, bar.bottom - 1);
+
+  SetColor(WHITE);
+  MoveTo((bar.left + bar.right)/2 - (i16)TextWidth(title)/2, bar.top + info.ascent);
+  Print(title);
+}
+
 void Alert(char *text)
 {
   FontInfo info;

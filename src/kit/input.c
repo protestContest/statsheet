@@ -49,6 +49,14 @@ u16 GetInput(void)
   return keys;
 }
 
+// Collapse the press/release edge so no button reads as newly pressed until the
+// next GetInput. A modal that exits mid-frame calls this so the input that
+// dismissed it isn't misread by the handler resuming underneath it.
+void FlushInput(void)
+{
+  lastKeys = keys;
+}
+
 bool KeyPressed(u16 btn)
 {
   return (lastKeys ^ keys) & keys & btn;

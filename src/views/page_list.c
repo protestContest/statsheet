@@ -15,8 +15,8 @@ static void SavingThrowAction(void) { Alert("Not implemented"); }
 static void AttackAction(void)      { Alert("Not implemented"); }
 static void CastSpellAction(void)   { Alert("Not implemented"); }
 static void DamageHealAction(void)  { Alert("Not implemented"); }
-static void RollDiceAction(void)    { Alert("Not implemented"); }
-static void InitiativeAction(void)  { Alert("Not implemented"); }
+static void RollDiceAction(void)    { RunDiceDialog(); }
+static void InitiativeAction(void)  { RunD20Test("Initiative", StatValue("Initiative")); }
 static void ShortRestAction(void)   { Alert("Not implemented"); }
 static void LongRestAction(void)    { Alert("Not implemented"); }
 
@@ -123,9 +123,11 @@ void DrawPageShell(char *title)
 {
   FontInfo info;
   GetFontInfo(&info);
-  // u32 width = TextWidth(title);
+  // the drawn shell spans the fill plus the 2px divider below it; guard on the
+  // full height so a modal flush with the bar's bottom edge still repaints it
+  Rect full = {0, 0, SCREEN_W, LineHeight() + 2};
+  if (!RectVisible(&full)) return;
   Rect rect = {0, 0, SCREEN_W, LineHeight()};
-  if (!RectVisible(&rect)) return;
   FillRect(&rect, DK_GRAY);
 
   PenSize(1, 2);

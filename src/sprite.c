@@ -3,6 +3,11 @@
 
 #define NUM_OBJS  128
 
+// tile rows of the static sheet kept resident (32 tiles each); the rest of
+// OBJ VRAM from tile FIRST_FREE_TILE up is available for dynamic tiles
+#define STATIC_SHEET_ROWS 2
+#define FIRST_FREE_TILE   (512 + STATIC_SHEET_ROWS*32)
+
 #define ObjShow   0x0
 #define ObjHide   0x2
 
@@ -123,10 +128,12 @@ void InitSpritesheet(char *tileSheet)
     SetObjDisplay(i, ObjHide);
   }
 
-  // load the static sheet into the bottom of usable OBJ VRAM, and its palette into bank 0
+  // In mode 3 only OBJ tiles 512..1023 exist. Load just the used rows of the
+  // static sheet into bank 0; the rest of OBJ VRAM is left free for tiles
+  // loaded dynamically at runtime (see SetSpriteTiles), such as the dice.
   TGA *tiles = GetResource(tileSheet);
   Assert(tiles);
-  Rect r = {0, 0, tiles->width, tiles->height};
+  Rect r = {0, 0, tiles->width, STATIC_SHEET_ROWS*8};
   LoadTiles(tiles, &r, 512);
   SetPalette(0, (u8*)tiles->data, tiles->paletteSize, tiles->paletteDepth);
 }
@@ -140,6 +147,7 @@ u32 NewSprite(SpriteDef *def)
 
     sprites[i].def = def;
     sprites[i].curFrame = 0;
+    sprites[i].numFrames = def->numFrames;
     sprites[i].next = TickCount() + def->speed;
 
     InitObj(i);
@@ -185,6 +193,14 @@ void HideSprite(u32 sprite)
   SetObjDisplay(sprite, ObjHide);
 }
 
+void SetSpriteFrame(u32 sprite, u32 frame)
+{
+  Sprite *s = GetSprite(sprite);
+  s->curFrame = frame % s->numFrames;
+  s->next = TickCount() + s->def->speed;
+  SetObjSprite(sprite, s->def->frames[s->curFrame]);
+}
+
 void AdvanceSprite(u32 sprite)
 {
   Sprite *s = GetSprite(sprite);
@@ -192,7 +208,7 @@ void AdvanceSprite(u32 sprite)
   if (now < s->next) return;
 
   s->next = now + s->def->speed;
-  s->curFrame = (s->curFrame + 1) % s->def->numFrames;
+  s->curFrame = (s->curFrame + 1) % s->numFrames;
   SetObjSprite(sprite, s->def->frames[s->curFrame]);
 }
 
@@ -206,8 +222,9 @@ tools/rmake/inc/pack_sprite.h) is:
 - tile data blob, prefixed with a compression header (see res.h)
 
 The tiles decompress directly into VRAM at the def's first base tile; frames are consecutive, so
-the def's frame tiles must match the resource's frame stride. The palette loads into the def's
-palette bank, entries 1..numColors.
+the def's frame tiles must be contiguous with the resource's frame stride. The resource's frame
+count becomes the sprite's live frame count (up to the def's reserved capacity), so one sprite can
+be repointed at different animations. The palette loads into the def's bank, entries 1..numColors.
 */
 void SetSpriteTiles(u32 sprite, char *tileSheet)
 {
@@ -222,7 +239,7 @@ void SetSpriteTiles(u32 sprite, char *tileSheet)
   u32 numFrames = flags >> 16;
 
   Assert(size == def->size);
-  Assert(numFrames == def->numFrames);
+  Assert(numFrames <= def->numFrames);  // reserved capacity
   Assert(!is8bpp && numColors <= 15);
 
   u16 *palette = (u16*)(res + 1);
@@ -232,6 +249,12 @@ void SetSpriteTiles(u32 sprite, char *tileSheet)
 
   u8 *blob = ((u8*)palette) + Align(2*numColors, 4);
   Uncompress(blob, (u8*)OBJ_VRAM + def->frames[0]*32);
+
+  // adopt the new animation and restart it on frame 0
+  s->numFrames = numFrames;
+  s->curFrame = 0;
+  s->next = TickCount() + def->speed;
+  SetObjSprite(sprite, def->frames[0]);
 }
 
 // Draws a 4bpp tile from the OBJ tilesheet directly onto the mode 3 bitmap,

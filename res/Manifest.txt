@@ -3,9 +3,9 @@ stop.tga
 sprites.tga Z
 Geneva
 Venice
-d20.tga
-d12.tga
-d10.tga
-d8.tga
-d6.tga
-d4.tga
+d4.gif   PackSprite
+d6.gif   PackSprite
+d8.gif   PackSprite
+d10.gif  PackSprite
+d12.gif  PackSprite
+d20.gif  PackSprite

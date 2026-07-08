@@ -42,6 +42,30 @@ void InitMenu(Menu *menu, MenuItem *items, u32 numItems);
 i32 RunMenu(Menu *menu);
 
 /*
+The dice roller: rows of "N dX + C" hot fields, a Roll button, and a result
+readout. The action-menu entry point (RunDiceDialog) keeps its own persistent
+groups and shows a roll history when there's a single row. Flows call
+RunPoolDialog with pre-filled groups (still editable in the dialog); it
+returns the last-rolled total, or -1 if dismissed without rolling.
+*/
+
+#define MAX_DICE_GROUPS 4
+
+typedef struct {
+  char *label;   // drawn left of the row; nil for none
+  i16 count;
+  i16 dieIndex;  // index into the die type table (d4..d100), not a die size
+  i16 mod;
+} DiceGroup;
+
+void RunDiceDialog(void);
+i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups);
+
+// A d20 test: one d20 + modifier, with advantage/disadvantage. The modifier is
+// pre-filled but adjustable. Used for skill checks, saves, and initiative.
+void RunD20Test(char *title, i32 modifier);
+
+/*
 A scroll view draws its child translated up by the scroll offset and clipped
 to the scroll view's bounds, with a scroll bar on the right edge. The child's
 bounds are in content coordinates: (0,0) is the top-left of the scrollable

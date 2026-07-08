@@ -437,6 +437,7 @@ u16 GetInput(void);
 bool KeyPressed(u16 btn);
 bool KeyReleased(u16 btn);
 bool KeyFired(u16 btn);
+void FlushInput(void);
 
 // Interrupts
 

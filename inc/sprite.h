@@ -17,13 +17,14 @@ typedef struct {
   u32 size;
   u32 palette;  // OBJ palette bank this sprite's colors live in
   u32 speed;
-  u32 numFrames;
-  u16 frames[]; // base tile of each frame
+  u32 numFrames; // reserved capacity; frames[] must have this many entries
+  u16 frames[]; // base tile of each frame (contiguous for dynamically loaded tiles)
 } SpriteDef;
 
 typedef struct {
   u32 next;
   u32 curFrame;
+  u32 numFrames;  // frames actually loaded (<= def->numFrames)
   SpriteDef *def;
 } Sprite;
 
@@ -37,6 +38,7 @@ void FlipSprite(u32 sprite, bool x, bool y);
 void ShowSprite(u32 sprite);
 void HideSprite(u32 sprite);
 void AdvanceSprite(u32 sprite);
+void SetSpriteFrame(u32 sprite, u32 frame);
 void SetSpriteTiles(u32 sprite, char *tileSheet);
 
 void DrawTile(u16 tileNum, i16 x, i16 y);
