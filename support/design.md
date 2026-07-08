@@ -42,6 +42,34 @@ A spell requiring concentration can add this effect. If concentration is already
 
 Features are permanant capabilities a player has. A feature may control one or more stats, may draw itself as a widget on the features page, and may be activated by the player.
 
+A feature is defined by its name, description, view expression, activate expression, and hook behaviors — all expressible in the data card format.
+
+### Feature Views
+
+Features must be expressible on a data card, so a feature's view can't be custom code. Instead, a feature's view is a Statlang expression that builds the feature's row on the features page out of widget primitives. The expression is executed once, when the row is built: each primitive is a trap that pops its arguments, creates a view, and pushes it. The views left on the stack when the expression finishes become the row's widgets, laid out left to right.
+
+A widget argument that reflects stat values is a quoted expression, not a value: the widget keeps the quote as a live binding and re-evaluates it whenever it redraws. A quote can push more than one value, so one quote can bind a widget's whole value shape:
+
+- `^Label`: a static string
+- `^Spacing`: blank space between widgets
+- `^Value`: a number: `[expr] ^Value`
+- `^Check`: a checkbox: `[toggle] ^Check`
+- `^Charges`: a row of pips showing a used count against a total: `[L1Slots L1SlotsUsed] ^Charges`
+- `^Fraction`: the same used/total binding drawn as "3/15", for pools too large for pips
+- `^Spent`: a number paired with a toggle, drawn dimmed when the toggle is set: `[Portent1 Portent1Used] ^Spent`
+- `^Options`: a string chosen from a list by a stat value (e.g. The Third Eye's active effect)
+
+For example:
+
+```
+"Heroic Inspiration" ^Label ^Spacing [Inspiration] ^Check
+"Portent" ^Label ^Spacing [Portent1 Portent1Used] ^Spent [Portent2 Portent2Used] ^Spent
+```
+
+These widgets are the same view types used in the rest of the UI, not parallel "dynamic" types. A control view reads its value through a "get value" callback; a widget built by a trap is the same view with its callback bound to the quote, evaluated in a fresh calc state on each draw. Dynamic construction is the only difference: trap-built views are heap-allocated and owned by the feature row, which releases them through the view's destroy callback, while statically-defined views leave it unset.
+
+Widgets are not editable — they only reflect stat values. The features page owns the cursor: the D-pad selects a feature row, and [A] runs the selected feature's activate expression. An activate expression can update stats directly, or call traps that run arbitrary dialog flows (choosing a spell to cast, picking an effect to add). When activation completes, the page repaints, so widgets reflect the new stat values. To correct a value manually, the player adjusts the underlying stat on the stats page.
+
 ### Spells
 
 Each spell level has an equivalent feature, for example, "Level 1 Spells". Each of these will show the total spell slots, with some number used. Activating this feature will show a "Cast spell" dialog, allowing the player to choose a prepared spell of that level or lower to cast.
@@ -50,7 +78,7 @@ These features add a "long rest" hook that clears the used spell count. It also 
 
 ### Heroic Inspiration
 
-This controls a toggle stat, which can be cleared under certain conditions. It adds a "post-roll" hook, allowing the player to reroll an ability check, attack roll, or saving throw, expending the toggle.
+This controls a toggle stat, which can be cleared under certain conditions. It adds a "postroll" hook, allowing the player to reroll any one die of any roll, expending the toggle. (The 2024 rule is per-die, not per-roll: with advantage the player rerolls one of the two d20s, and a single damage die can be rerolled out of a pool.)
 
 ### Arcane Recovery
 
@@ -58,7 +86,7 @@ This adds a "short rest" hook that shows a dialog allowing the player to reclaim
 
 ### Portent
 
-This controls two "portent die" stats, which are rerolled on a "long rest" hook. It also controls two "portent used" toggles, which are cleared on "long rest". On the "pre-roll" hook, it prompts the user to instead use one of the portent dies for ability checks, attack rolls, and saving throws. The feature can be activated to expend one of the rolls for another player.
+This controls two "portent die" stats, which are rerolled on a "long rest" hook. It also controls two "portent used" toggles, which are cleared on "long rest". On the "preroll" hook, it offers an alternative roll action on any D20 Test (including death saves), substituting a portent die for the test die (see "Mode traps"). The feature can be activated to expend one of the rolls for another player.
 
 ### Memorize Spell
 
@@ -74,24 +102,79 @@ This can be activated to allow the player to choose an effect to add. On a "long
 
 ## Rolling Dice
 
-Dice rolls are common. A roll is composed of two parts: the "test roll" and a "pool roll". The test roll is a d20 test, which can be done with advantage/disadvantage, and can result in a nat 1 or nat 20. The pool roll is any combination of any number of dice, plus a constant modifier. A "crit" flag can double the number of dice in the pool roll.
+Dice rolls are common. A roll is described by a spec: a list holding the roll type (which includes options such as advantage or crit damage) followed by any number of dice groups. Each dice group is a (num, die, mod) list, so a spec is a nested list, e.g. `{type {1 20 0} {1 4 2}}`. Putting the type in the spec list means hooks can read it (`spec 0 @`) and traps can change it.
 
-The "roll dice" flow is called with a base spec and controls user dice rolls:
+Roll type is a bitmask, with one bit for each of:
 
-- The "pre-roll" hook fires with a "type" attribute. Behaviors for this hook return a pool roll spec, advantage/disadvantage vote, and a list of actions. The pool specs are combined, advantages are combined into one advantage/disadvantage/neither, and the list of actions collected in addition to the "Roll" action.
-- The roll dialog is shown. It allows the player to manually adjust the roll spec parameters, and to choose one of the actions.
+- Bit 0: Ability check
+- Bit 1: Saving throw
+- Bit 2: Attack roll
+- Bit 3: Damage roll
+- Bit 4: Healing roll
+- Bit 5: Hit dice roll
+- Bit 6: Death save
+- Bit 8-9: advantage:
+  - 0: normal
+  - 1: with advantage
+  - 2: with disadvantage
+  - 3: normal
+- Bit 10: with crit damage (double dice result)
 
-The "Roll" action performs the following:
+When bits 0-7 are all zero, the roll is a generic roll.
 
-- The dice are rolled and the result is shown, along with whether it was a nat 20 or nat 1.
-- The "post-roll" hook fires with "type", "spec", and "value" attributes. Behaviors for this hook return a list of actions.
-- The player can choose one of the actions, or dismiss the dialog. Each action accepts the original spec as a parameter. For example, the "Use Inspiration" action would repeat the "Roll" action.
+The "roll dice" flow begins with a spec:
+
+- The "preroll" hook fires. Each handler is given (spec, results) and can transform the roll arbitrarily — writing group slots directly, or reshaping through traps. Each handler can also offer an alternative roll action.
+- The roll dialog is shown. It allows the player to edit each group spec and options. Each roll action is shown as a button. The default action is simply "Roll".
+- If the "Roll" action is chosen, the dice are rolled. If exactly one of the advantage bits is set, and the first dice group is 1d20, 2d20 are included in the results. If crit is set, the dice are rolled twice and all are included. So for (1d20, 1d4+2, advantage), the results might be (8, 17, 3). For (2d8+4, crit), the results might be (2, 4, 8, 5). The results are a flat list, in order of the spec's groups; its length comes from the list itself, but the spec is needed to interpret positions (which slot is the test die, where groups begin, what die a slot rerolls as).
+- The "postroll" hook fires. Each handler is given (spec, results). The handler can modify the results, and can offer post-roll actions.
+- The roll results are shown, along with each post-roll action as a button. The default action is "OK". It returns the result sum. If exactly one of the advantage bits is set, it only includes the higher/lower of the first two d20 results.
+
+The results list exists from the start of the flow, sized by the spec with every slot 0 (unrolled). Every mutation of the roll maintains this invariant: the results list always matches the spec. The roll dialog maintains it in C — toggling advantage or editing a group's dice inserts or removes 0 slots — and statlang code maintains it through traps: since `!` can't reshape a list, the invariant can only be changed through the shape-changing traps, which do the bookkeeping (see "Mode traps" below).
+
+Pre-roll and post-roll actions have the same contract: each is given (spec, results) and either ends the flow (perhaps showing a message) or continues it with `^Reroll`. Pre-roll actions see all-zero results — "Roll" is just the default one. Post-roll actions may mutate the roll before continuing: reroll a die by zeroing its slot, add a die through a group-adding trap, or transform result values.
+
+Between hook callbacks and actions, the flow claims the spec and results back from each evaluation context and re-adds them to the next (see "Lists"), so each callback sees all mutations before it.
+
+### Rerolling
+
+A post-roll action is the end of its roll flow; anything rolled after that is a new flow started with `^Reroll`. `^Reroll` takes (spec, results), claims or copies them into the new flow's own storage (so an action may pass either the roll it was given or lists it built itself), and enters the flow at the roll step, skipping the preroll hook and the roll dialog: every result slot equal to 0 is rolled, and nonzero slots are kept (die results are always at least 1, so 0 marks a slot as unrolled). The flow then proceeds normally — the postroll hook fires on the new results, and the result state is shown with whatever actions the hooks offer.
+
+This one primitive covers the reroll cases:
+
+- The "Roll" action is `^Reroll` with an all-zero results list.
+- Heroic Inspiration rerolls one die: zero the chosen die's slot and `^Reroll`.
+- Bardic Inspiration adds a die to a failed test: add a (1, d6, 0) group through the group-adding trap (which appends the group and its 0 slot together) and `^Reroll`.
+
+Because the new flow's postroll hook re-fires against the new results, offers recompute naturally: a feature that expended itself no longer offers its action, and value-triggered offers (e.g. a reroll landing on a 1) appear.
+
+### Mode traps
+
+The advantage bits partly define how many results are present, so setting a mode bit may add or remove result slots. Statlang code changes mode through traps that take (spec, results) and keep them consistent:
+
+- `^SetAdv` / `^SetDisadv`: ORs the advantage/disadvantage bit into the spec's type. When the effective mode changes between one and two test dice, a 0 slot is inserted at index 1, or slot 1 is removed (never slot 0).
+- `^SetCrit`: ORs the crit bit in; each pool group gains 0 slots adjacent to its own. (In practice crit is known when a damage roll starts, so this may never occur mid-flow.)
+- `^AddGroup`: appends a (num, die, mod) group to the spec and its 0 slots to the results.
+
+Because the traps are ORs, they are order-independent and follow the set-only convention: hooks and actions may set mode bits but never clear them. Both advantage bits set reads as an effective-normal roll everywhere, including the roll step, which rolls a single test die.
+
+Portent's pre-roll action shows how these compose: `^SetAdv ^SetDisadv` forces an effective-normal roll with a single test slot from any starting mode, the foretold value is written into the test die's slot, and `^Reroll` rolls the rest — other dice (e.g. a Bless d4) still roll, and group modifiers apply as usual. Since the foretold value occupies a nonzero slot, `^Reroll` never rerolls it; not choosing it in a later reroll picker is left to the player, who knows which die they foretold.
+
+Post-roll advantage falls out of the same primitives: an action that grants advantage after seeing the roll (e.g. the Lucky feat) is `^SetAdv` — inserting a 0 slot — then `^Reroll`, and the sum takes the higher test die.
+
+### The roll dialog
+
+One dialog serves every roll; the type bits select its options. The top is two columns: the die sprite on the left, with space below it for a [NAT 20]/[NAT 1] badge (shown for test rolls whose first group is 1d20), and the dice groups with option checkboxes on the right. Test rolls show Advantage/Disadvantage checkboxes; other rolls show a Crit checkbox. The checkboxes map directly to the mode bits — the player may check or clear either, including both at once (an effective-normal roll). For d20 tests the 1d20 group is an ordinary editable row; if the player edits it away from 1d20, advantage handling and the NAT badge simply don't apply.
+
+Below the columns is a single results row: each die result with space between, the kept test die boxed, "..." when they don't all fit, and the total as "= N" at the far right. Results are in spec order, so the test dice lead the row and are never truncated. The results row can be selected; activating it opens the results grid — a scrollable dialog showing every result. The same grid doubles as a die picker: a trap (`results ^PickDie`) runs it in picking mode and returns the chosen slot index (or -1 on dismiss), which is how Heroic Inspiration's action selects the die to reroll.
+
+The bottom row holds the action buttons, right-aligned: "Roll" plus any alternative pre-roll actions before rolling; "OK" plus post-roll offers after. "Roll" remains available in the result state — pressing it starts a new flow with the current spec, re-firing the preroll hook. The dialog resizes when the spec changes shape.
 
 ### Make an attack
 
 A player can choose "Attack" from the action menu. The player chooses an attack - usually a weapon or spell, or a generic attack. Some weapons allow the player to choose an option, e.g. two-handed. Each attack has a roll spec for attack and damage rolls. The attack flow:
 
-- A "post-roll" hook is added to allow the user to advance from the attack roll.
+- A "postroll" hook is added to allow the user to advance from the attack roll.
 - The attack roll is done with the attack spec (almost always including a head roll).
 - The earlier hook added the "Hit" and "Miss" actions. The player selects which based on the target.
 - On "Hit", the damage roll is done with the damage spec. If the player rolled a nat 20, the crit flag is enabled.
@@ -112,6 +195,28 @@ Items, spells, features, effects, and stats can be scanned in via a barcode. A c
 Stats are written in a DSL called Statlang. The stat calculation DAG is defined in ROM, and includes each stat's ID, calculation expression, and a list of stat IDs that depend on it. At startup, a hashmap is created mapping each ID to its ROM address. An array of each stat's calculated value and adjustment value is also allocated and computed.
 
 Stats in the DAG aren't the only symbols in the namespace, though. Other objects, like spells and effects, can also have Statlang expression, which can reference DAG stats by name. However, these symbols don't have computed/adjustment values, and aren't included in the recalculation DAG. Their expressions are executed based on some external trigger. Another hashmap is created at startup that maps the IDs of all Statlang symbols to their expressions in ROM.
+
+### Strings
+
+A quoted string in Statlang compiles to the string's 32-bit hash, pushed on the stack like any other value. The strings themselves live wherever their bytes are resident, and a single interned-string map (hash → address) finds them: the resource packer dedupes the ROM's strings into a packed blob of NUL-terminated strings, which is walked and hashed into the map at startup; a loaded card's strings are registered the same way, pointing into the card's data in save RAM; and the interpreter interns inline strings automatically when it executes them, so source-authored expressions need no separate registration. Traps that display or match strings look up the address by hash.
+
+Because a string value is its hash, it's stable regardless of where the string came from: it can be stored in a stat and persisted in the save file, compared for equality against strings from other sources, and passed between ROM and card expressions. The packer fails on a hash collision between ROM strings; a collision with a card string is statistically negligible at this scale.
+
+### Lists
+
+A list is created with `{ <items> }`: each item is evaluated and appended to a vec. The vec's address is stored in the evaluation context's list table, and the list's ID — its index in the table — is pushed on the stack. Lists nest: an element can be another list's ID. Three ops work on lists:
+
+- `<list> #`: pushes the list's length
+- `<list> <index> @`: pushes the value at an index
+- `<list> <index> <value> !`: sets the value at an index
+
+Both `@` and `!` assert that the ID and index are in range. `!` can only set an existing slot — it can't change a list's shape — so reshaping is only possible through traps, which can maintain invariants between related lists. Since `!` no longer stores stats, stats are written through a trap instead (e.g. `0 "Inspiration" ^Set`). This keeps a clean split: ops act on the interpreter's own data (the stack, quotes, lists), and traps act on the host environment.
+
+Lists live in an evaluation context, created per evaluation. Lists made with `{}` are owned by the context: when evaluation completes, the caller reads its results off the stack and destroys the context, which frees every list still in its table. List IDs are transient — valid only within their context, never stored in a stat (the same contract as quote addresses).
+
+A caller passes lists in by transferring ownership: it builds a vec, adds it to the context with AddList (receiving an ID), and pushes the ID. For nested lists, children are added first and their IDs become the parent's elements. Adding is a transfer — the caller must not use the vec's address afterwards. After evaluation, the caller takes data back with ClaimList, which removes a list from the table without copying; for nested lists it claims recursively, replacing each child ID with the claimed child's address. Anything left unclaimed — including list nodes a callback orphaned by replacing them — is freed with the context.
+
+When a sequence of evaluations shares data (a hook firing several handlers), the caller claims the lists after each evaluation, destroys the context, and re-adds them to the next one. This is a move, not a copy — only the nested IDs are rewritten — and it means each handler sees its predecessors' mutations.
 
 ## UI Architecture
 
@@ -134,3 +239,26 @@ Another view is the scroll view. A scroll view can operate horizontally or verti
 One important view is the text view. This simply contains a block of text, drawing it in the view's bounds, wrapping words in a greedy fashion. Text is clipped to the bounding rectangle.
 
 Sprites are a separate UI object. Sprites use the GBA's object system to render. A sprite is instantiated from a "sprite definition". The sprite def includes the sprite size, palette number, animation speed, and a list of frames, each simply the base tile of the frame. In the input loop, active sprites are advanced by one frame based on their speed. Sprites are drawn on top of all other UI elements. A sprite's tiles are not bound to its def; they are loaded into the sprite's frame region at runtime from a compressed tile resource, and can be swapped for a different resource later - for example, the dice sprite loads the art for the currently selected die type. The tile resource includes its size, palette, frame count, and pixel data in tilesheet format, and the loaded resource sets the sprite's live frame count. Because tiles are only resident while needed, the static sprite sheet loads only its used tiles, leaving the rest of object VRAM free for dynamically loaded tiles.
+
+## Hooks
+
+Hooks are certain events that components can register a callback for. A callback is a statlang expression. Some hooks expect the callback to return some data.
+
+When a hook fires, each registered expression runs in its own fresh calc state and evaluation context: the hook's list inputs are added to the context, the inputs are pushed, the expression is evaluated, and its results are read off the stack; then the lists are claimed back and the context destroyed (see "Lists"). Callbacks are isolated from each other — a misbehaving expression can't corrupt the other callbacks — and when a hook allows results of different shapes, the shape is determined by the stack depth after the run. Shared lists move from context to context between callbacks, so each callback sees its predecessors' mutations.
+
+Because quotes don't capture their environment, a callback that needs context beyond the hook's inputs must reach it through the global symbol namespace (for example, an attack flow setting a "current attack" symbol before its rolls).
+
+### "postroll"
+
+```
+spec results -- action label
+spec results -- 0
+```
+
+The "postroll" hook fires with the roll spec and results lists on the stack. It expects the callback to place an action callback and a label on the stack. The label is used to show a button in the roll dialog, which executes the action when pressed. A hook callback can instead return 0 on the stack to not offer a button.
+
+An action takes the same arguments as the hook, so it has the full roll context available, and leaves nothing on the stack:
+
+```
+spec results --
+```

@@ -94,6 +94,19 @@ void DrawButtonFrame(Rect *bounds, bool pressed)
   }
 }
 
+// A button's selection ring: drawn black to select, or repainted in the
+// surrounding background color (modal or page) to unselect — so selection
+// changes touch only the ring's pixels.
+void DrawButtonSelect(Rect *bounds, bool selected, u16 bg)
+{
+  Rect ring = *bounds;
+  InsetRect(&ring, -3, -3);
+  SetColor(selected ? BLACK : bg);
+  PenSize(1, 2);
+  FrameRoundRect(&ring, 6, 6);
+  PenSize(1, 1);
+}
+
 // The height a dialog title bar occupies below the top border.
 i16 DialogTitleHeight(void)
 {

@@ -90,8 +90,8 @@ static void EditNumActivate(View *view, bool active)
 
   i16 rowHeight = view->bounds.bottom - view->bounds.top;
   i16 y = view->bounds.top + (rowHeight - 8)/2 + 1;
-  PlaceSprite(leftArrow, view->bounds.left - 10, y);
-  PlaceSprite(rightArrow, view->bounds.right + 2, y);
+  PlaceSprite(leftArrow, view->bounds.left - 6, y);
+  PlaceSprite(rightArrow, view->bounds.right - 2, y);
   ShowSprite(leftArrow);
   ShowSprite(rightArrow);
 }

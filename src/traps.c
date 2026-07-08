@@ -1,8 +1,15 @@
 #include "traps.h"
 #include "kit.h"
 #include "ui.h"
+#include "views.h"
+#include "stats.h"
+
+#define RequireArgs(state, n)  Assert((state)->top >= (n))
+#define Pop(state)  ((state)->stack[--(state)->top])
+#define Push(state, val) do {(state)->stack[(state)->top++] = (val);} while (0)
 
 static void TrapAlert(CalcState *state);
+static void TrapSet(CalcState *state);
 
 typedef void (*TrapFn)(CalcState *state);
 typedef struct {
@@ -12,6 +19,9 @@ typedef struct {
 
 static TrapDef trapDefs[] = {
   {"Alert", TrapAlert},
+  {"Set", TrapSet},
+  {"Reroll", TrapReroll},
+  {"PickDie", TrapPickDie},
 };
 
 static HashMap trapMap = EmptyHashMap;
@@ -33,7 +43,7 @@ void DoTrap(u32 trapNum, CalcState *state)
 
 static void TrapAlert(CalcState *state)
 {
-  Assert(state->top >= 1);
+  RequireArgs(state, 1);
   char *fmt = GetString(state->stack[--state->top]);
   u32 numItems = 0;
   u32 fmtLen = 0;
@@ -46,7 +56,7 @@ static void TrapAlert(CalcState *state)
     }
   }
 
-  Assert(state->top >= numItems);
+  RequireArgs(state, numItems);
   u32 firstItem = state->top - numItems;
   u32 itemsLen = 0;
   for (u32 i = 0; i < numItems; i++) {
@@ -71,4 +81,25 @@ static void TrapAlert(CalcState *state)
 
   Alert(msg);
   Free(msg);
+}
+
+/* WIP, needs NewLabelView: restore with the feature system
+
+static void TrapLabel(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u32 strHash = Pop(state);
+  LabelView *label = NewLabelView(GetString(strHash));
+  Push(state, (i32)label);
+}
+
+*/
+
+// stores a value to a stat: <value> <name> ^Set
+static void TrapSet(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u32 id = Pop(state);
+  i32 value = Pop(state);
+  UpdateStat(GetStatByID(id), value);
 }

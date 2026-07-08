@@ -12,16 +12,35 @@ void InitView(View *view, Rect *bounds, ViewDrawFn draw, ViewInputFn onInput,
   view->destroy = destroy;
 }
 
+// whether inner lies entirely within outer
+static bool RectContains(Rect *outer, Rect *inner)
+{
+  return inner->left >= outer->left && inner->right <= outer->right &&
+         inner->top >= outer->top && inner->bottom <= outer->bottom;
+}
+
 void UpdateScreen(void)
 {
   Rect dirty;
   if (!GetInvalRect(&dirty)) return;
   ClearInvalRect();
 
+  // Views are opaque within their bounds, so anything under a view that fully
+  // covers the dirty rect is hidden. Start from the topmost such view: this
+  // skips repainting the page (and its background erase) under a modal, which
+  // is what makes the background flash through during a partial redraw.
+  u32 start = 0;
+  for (u32 i = VecCount(runStack); i-- > 0; ) {
+    if (RectContains(&runStack[i]->bounds, &dirty)) {
+      start = i;
+      break;
+    }
+  }
+
   DrawState saved;
   GetDrawState(&saved);
   ClipRect(&dirty);
-  for (u32 i = 0; i < VecCount(runStack); i++) {
+  for (u32 i = start; i < VecCount(runStack); i++) {
     if (RectVisible(&runStack[i]->bounds)) {
       DrawView(runStack[i]);
     }

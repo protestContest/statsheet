@@ -1,6 +1,7 @@
 #include "views.h"
 #include "kit.h"
 #include "sprite.h"
+#include "stats.h"
 
 #define cursorTile  512
 #define cellMargin  10
@@ -15,6 +16,30 @@ static SpriteDef cursorDef = {
 
 // Stats lay out in two columns, row-major: even indices in the left column,
 // odd in the right. Row bounds are in the scroll view's content coordinates.
+
+static StatPage *statPage = 0;  // the single instance, for observer callbacks
+
+/*
+Each row observes its stat: when the value changes — directly, through a
+dependent recalculation, or from a hook's ^Set — the row invalidates its
+on-screen rect so the next update repaints it, even under an open dialog.
+Rows observe permanently; the current-page guard keeps a row from
+invalidating regions that belong to another page.
+*/
+static void StatChanged(void *ctx)
+{
+  EditStatView *row = (EditStatView*)ctx;
+  StatPage *page = statPage;
+  if (!page || !PageIsCurrent((View*)page)) return;
+
+  Rect r = row->asView.bounds;  // content coordinates
+  Rect *sb = &page->scroll.asView.bounds;
+  OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
+  if (r.bottom <= sb->top || r.top >= sb->bottom) return;
+  r.top = Max(r.top, sb->top);
+  r.bottom = Min(r.bottom, sb->bottom);
+  InvalRect(&r);
+}
 
 static Rect *SelectedBounds(StatPage *page)
 {
@@ -121,6 +146,7 @@ void InitStatPage(StatPage *page)
 {
   i16 lineHeight = LineHeight();
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
+  statPage = page;
   InitView(&page->asView, &bounds, StatPageDraw, StatPageInput, StatPageActivate, nil);
   page->title = "Stats";
   page->stats = 0;
@@ -160,13 +186,18 @@ void InitStatPage(StatPage *page)
     {"Stealth", "Stealth", true},     {"Survival", "Survival", true},
   };
 
-  i16 colWidth = (SCREEN_W - SCROLL_BAR_WIDTH)/2;
+  // equal padding at the left edge, between the columns, and at the right
+  // edge before the scroll bar — the side margins also hold the selection
+  // cursor and the edit arrows
+  i16 colWidth = (SCREEN_W - SCROLL_BAR_WIDTH - 3*cellMargin)/2;
   for (u32 i = 0; i < ArrayCount(stats); i++) {
     i16 col = i % 2;
     i16 row = i / 2;
-    SetRect(&bounds, col*colWidth + cellMargin, row*lineHeight,
-        (col + 1)*colWidth - 4, (row + 1)*lineHeight);
-    VecPush(page->stats, NewEditStatView(stats[i].label, stats[i].stat, stats[i].adj, &bounds));
+    i16 left = cellMargin + col*(colWidth + cellMargin);
+    SetRect(&bounds, left, row*lineHeight, left + colWidth, (row + 1)*lineHeight);
+    EditStatView *esv = NewEditStatView(stats[i].label, stats[i].stat, stats[i].adj, &bounds);
+    VecPush(page->stats, esv);
+    ObserveStat(HashStr(stats[i].stat), StatChanged, esv);
   }
 
   i16 numRows = (VecCount(page->stats) + 1)/2;

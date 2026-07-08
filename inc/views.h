@@ -1,5 +1,6 @@
 #pragma once
 #include "view.h"
+#include "calc.h"
 
 #define BG      RGB(128,184,128)
 #define WIN_BG  RGB(200,200,200)
@@ -14,6 +15,7 @@ void InitPageList(void);
 void AddPage(View *page);
 void SelectPage(u32 pageNum);
 View *GetPageList(void);
+bool PageIsCurrent(View *page);
 void RedrawPage(void);
 void DrawPageShell(char *title);
 
@@ -35,19 +37,35 @@ typedef struct {
   MenuItem *items;
   u32 numItems;
   u32 selected;
+  u32 offset;      // index of the first visible item
+  u32 maxVisible;  // rows that fit; the list scrolls when numItems exceeds it
   bool chosen;
 } Menu;
 
 void InitMenu(Menu *menu, MenuItem *items, u32 numItems);
 i32 RunMenu(Menu *menu);
 
+void InitActionMenu(void);
+void RunActionMenu(void);
+
 /*
-The dice roller: rows of "N dX + C" hot fields, a Roll button, and a result
-readout. The action-menu entry point (RunDiceDialog) keeps its own persistent
-groups and shows a roll history when there's a single row. Flows call
-RunPoolDialog with pre-filled groups (still editable in the dialog); it
-returns the last-rolled total, or -1 if dismissed without rolling.
+The roll dialog: one dialog serves every roll, and the roll type selects its
+options. The type is a bitmask of a category plus mode bits: advantage and
+disadvantage OR in independently (both set reads as a normal roll), and crit
+doubles each pool group's dice. A type with no category is a generic roll.
 */
+
+#define ROLL_CHECK     0x001
+#define ROLL_SAVE      0x002
+#define ROLL_ATTACK    0x004
+#define ROLL_DAMAGE    0x008
+#define ROLL_HEALING   0x010
+#define ROLL_HITDICE   0x020
+#define ROLL_DEATHSAVE 0x040
+#define ROLL_D20TEST   (ROLL_CHECK | ROLL_SAVE | ROLL_ATTACK | ROLL_DEATHSAVE)
+#define ROLL_ADV       0x100
+#define ROLL_DISADV    0x200
+#define ROLL_CRIT      0x400
 
 #define MAX_DICE_GROUPS 4
 
@@ -58,12 +76,20 @@ typedef struct {
   i16 mod;
 } DiceGroup;
 
+// Runs the roll dialog with the caller's groups (pre-filled but editable).
+// Returns the last-rolled total, or -1 if dismissed without rolling.
+i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups);
+
 void RunDiceDialog(void);
 i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups);
 
-// A d20 test: one d20 + modifier, with advantage/disadvantage. The modifier is
-// pre-filled but adjustable. Used for skill checks, saves, and initiative.
+// A d20 test: 1d20 + modifier as an editable group, with advantage and
+// disadvantage. Used for skill checks, saves, and initiative.
 void RunD20Test(char *title, i32 modifier);
+
+// roll flow traps, implemented with the roll dialog, registered in traps.c
+void TrapReroll(CalcState *state);
+void TrapPickDie(CalcState *state);
 
 /*
 A scroll view draws its child translated up by the scroll offset and clipped
@@ -132,3 +158,10 @@ typedef struct EditStatView {
 } EditStatView;
 
 EditStatView *NewEditStatView(char *label, char *statName, bool editAdj, Rect *bounds);
+
+typedef struct {
+  View asView;
+  char *text;
+} LabelView;
+
+LabelView *NewLabelView(char *text);

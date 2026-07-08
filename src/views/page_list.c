@@ -9,31 +9,6 @@
 
 static PageList pageList;
 
-// action menu stubs; each will grow into its dialog flow
-static void SkillCheckAction(void)  { Alert("Not implemented"); }
-static void SavingThrowAction(void) { Alert("Not implemented"); }
-static void AttackAction(void)      { Alert("Not implemented"); }
-static void CastSpellAction(void)   { Alert("Not implemented"); }
-static void DamageHealAction(void)  { Alert("Not implemented"); }
-static void RollDiceAction(void)    { RunDiceDialog(); }
-static void InitiativeAction(void)  { RunD20Test("Initiative", StatValue("Initiative")); }
-static void ShortRestAction(void)   { Alert("Not implemented"); }
-static void LongRestAction(void)    { Alert("Not implemented"); }
-
-static MenuItem actionItems[] = {
-  {"Skill check", SkillCheckAction},
-  {"Saving throw", SavingThrowAction},
-  {"Attack", AttackAction},
-  {"Cast spell", CastSpellAction},
-  {"Damage/heal", DamageHealAction},
-  {"Roll dice", RollDiceAction},
-  {"Initiative", InitiativeAction},
-  {"Short rest", ShortRestAction},
-  {"Long rest", LongRestAction},
-};
-
-static Menu actionMenu;
-
 static void PageListDraw(View *view)
 {
   PageList *list = (PageList*)view;
@@ -66,10 +41,7 @@ static bool PageListInput(View *view, u16 input)
   }
 
   if (KeyPressed(BTN_START)) {
-    // Run repaints the menu's hole on exit, so the action starts on a clean
-    // page, and anything it draws repaints via the update region afterward
-    i32 choice = RunMenu(&actionMenu);
-    if (choice >= 0) actionItems[choice].handler();
+    RunActionMenu();
     return false;
   }
 
@@ -91,7 +63,7 @@ void InitPageList(void)
   pageList.pages = 0;
   pageList.curPage = 0;
 
-  InitMenu(&actionMenu, actionItems, ArrayCount(actionItems));
+  InitActionMenu();
 }
 
 void AddPage(View *page)
@@ -112,6 +84,12 @@ View *GetPageList(void)
   return &pageList.asView;
 }
 
+bool PageIsCurrent(View *page)
+{
+  if (VecCount(pageList.pages) == 0) return false;
+  return pageList.pages[pageList.curPage] == page;
+}
+
 void RedrawPage(void)
 {
   Rect screen = {0, 0, SCREEN_W, SCREEN_H};
@@ -123,16 +101,16 @@ void DrawPageShell(char *title)
 {
   FontInfo info;
   GetFontInfo(&info);
-  // the drawn shell spans the fill plus the 2px divider below it; guard on the
-  // full height so a modal flush with the bar's bottom edge still repaints it
-  Rect full = {0, 0, SCREEN_W, LineHeight() + 2};
-  if (!RectVisible(&full)) return;
-  Rect rect = {0, 0, SCREEN_W, LineHeight()};
-  FillRect(&rect, DK_GRAY);
+
+  Rect titleBarRect = {0, 0, SCREEN_W, LineHeight() + 2};
+  if (!RectVisible(&titleBarRect)) return;
+
+  Rect bgRect = titleBarRect;
+  bgRect.bottom -= 2;
+  FillRect(&bgRect, DK_GRAY);
 
   PenSize(1, 2);
-  // SetColor(RGB(40,56,40));
-  SetColor(RGB(56, 64, 56));
+  SetColor(RGB(40,56,40));
 
   MoveTo(0, info.ascent+info.descent);
   LineTo(SCREEN_W-1, info.ascent+info.descent);

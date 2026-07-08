@@ -1,33 +1,5 @@
 #pragma once
 
-typedef enum {
-  opHalt = 0,
-  opNoop = ' ',
-  opAdd = '+',
-  opSub = '-',
-  opMul = '*',
-  opDiv = '/',
-  opRem = '%',
-  opAnd = '&',
-  opOr = '|',
-  opNot = '~',
-  opGuard = '?',
-  opEq = '=',
-  opLt = '<',
-  opGt = '>',
-  opQuote = '[',
-  opReturn = ']',
-  opCall = '.',
-  opDup = ':',
-  opDrop = '_',
-  opSwap = '\\',
-  opRot = ';',
-  opStr = '"',
-  opFetch = '@',
-  opStore = '!',
-  opTrap = '^',
-} OpCode;
-
 typedef struct {
   u32 id;
   i32 value;
@@ -37,15 +9,6 @@ typedef struct {
   u32 *deps;
 } Stat;
 
-typedef struct {
-  Stat *stat;
-  u8 *pc;
-  u8 *callStack[256];
-  i32 stack[256];
-  u32 callTop;
-  u32 top;
-} CalcState;
-
 void InitStats(void);
 Stat *AllStats(void);
 Stat *GetStat(char *name);
@@ -53,5 +16,14 @@ Stat *GetStatByID(u32 id);
 i32 StatValue(char *name);
 
 void UpdateStat(Stat *stat, i32 value);
+
+/*
+Observers are notified when a stat's effective value changes, from any path:
+a direct update, a dependent recalculation, or a hook's ^Set. Callbacks run
+at mutation time, so they should only mark work (e.g. InvalRect), not draw.
+*/
+typedef void (*StatObserver)(void *ctx);
+void ObserveStat(u32 id, StatObserver fn, void *ctx);
+void UnobserveStat(u32 id, void *ctx);
 
 void SaveStats(void);

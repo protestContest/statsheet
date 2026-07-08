@@ -136,8 +136,54 @@ i32 CompareStr(char *s1, char *s2)
   return *s1 - *s2;
 }
 
-char *GetString(u32 offset)
+/*
+Interned strings: one map from a string's hash to its address, wherever the
+bytes live. The Strings resource — the ROM's strings, NUL-terminated back to
+back — is walked into the map on first use; card strings and C literals
+register through RegisterString.
+*/
+static HashMap strMap = EmptyHashMap;
+static bool strsLoaded = false;
+
+void RegisterString(char *str)
 {
-  char *strings = GetResource("Strings");
-  return strings + offset;
+  HashMapSet(&strMap, Hash(str, StrLen(str)), (u32)str);
+}
+
+static void EnsureStrings(void)
+{
+  if (strsLoaded) return;
+  strsLoaded = true;
+  if (HasResource("Strings")) {
+    char *cur = GetResource("Strings");
+    char *end = cur + ResourceSize("Strings");
+    while (cur < end) {
+      RegisterString(cur);
+      cur += StrLen(cur) + 1;
+    }
+  }
+}
+
+// Interns a string that may not be NUL-terminated (e.g. an inline string in
+// an expression): already-known strings cost nothing, new ones are copied.
+// Returns the string's hash.
+u32 InternString(char *str, u32 len)
+{
+  EnsureStrings();
+  u32 hash = Hash(str, len);
+  if (!HashMapContains(&strMap, hash)) {
+    char *copy = Alloc(len + 1);
+    Copy(str, copy, len);
+    copy[len] = 0;
+    HashMapSet(&strMap, hash, (u32)copy);
+  }
+  return hash;
+}
+
+char *GetString(u32 hash)
+{
+  EnsureStrings();
+  u32 addr;
+  Assert(HashMapFetch(&strMap, hash, &addr));
+  return (char*)addr;
 }

@@ -315,14 +315,21 @@ void ScrollRect(Rect *rect, i16 dx, i16 dy)
     return;
   }
 
-  u32 rowBytes = (dst.right - dst.left)*2;
-  if (dy <= 0) {
-    for (i16 y = dst.top; y < dst.bottom; y++) {
-      Copy(&PixelAt(dst.left - dx, y - dy), &PixelAt(dst.left, y), rowBytes);
-    }
-  } else {
-    for (i16 y = dst.bottom - 1; y >= dst.top; y--) {
-      Copy(&PixelAt(dst.left - dx, y - dy), &PixelAt(dst.left, y), rowBytes);
+  // Copy pixels as 16-bit halfwords: VRAM ignores 8-bit writes (a byte write is
+  // duplicated across the halfword), so a byte-granular copy would corrupt the
+  // odd tail pixel of each row. Row order follows dy and within-row order
+  // follows dx so overlapping regions move without clobbering their source.
+  i16 w = dst.right - dst.left;
+  i16 yStart = dy <= 0 ? dst.top : dst.bottom - 1;
+  i16 yEnd   = dy <= 0 ? dst.bottom : dst.top - 1;
+  i16 yStep  = dy <= 0 ? 1 : -1;
+  for (i16 y = yStart; y != yEnd; y += yStep) {
+    u16 *src = &PixelAt(dst.left - dx, y - dy);
+    u16 *d = &PixelAt(dst.left, y);
+    if (dx > 0) {
+      for (i16 x = w - 1; x >= 0; x--) d[x] = src[x];
+    } else {
+      for (i16 x = 0; x < w; x++) d[x] = src[x];
     }
   }
 

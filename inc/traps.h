@@ -1,5 +1,5 @@
 #pragma once
-#include "stats.h"
+#include "calc.h"
 
 void InitTraps(void);
 void DoTrap(u32 trapNum, CalcState *state);

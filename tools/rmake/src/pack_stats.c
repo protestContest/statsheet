@@ -3,7 +3,7 @@
 #include "vec.h"
 #include "hashmap.h"
 #include "util.h"
-#include "../../__old/inc/stat.h"
+#include "../../../inc/calc.h"
 #include <string.h>
 #include <assert.h>
 #include <stdio.h>
@@ -45,8 +45,12 @@ static bool ValidOp(u8 op)
   case opSwap:
   case opRot:
   case opStr:
+  case opFetch:
   case opStore:
   case opTrap:
+  case opLen:
+  case opList:
+  case opListEnd:
     return true;
   default:
     return false;
@@ -125,20 +129,17 @@ char *ParseCalculation(Parser *p, StatDep **deps)
 
       VecPush(code, opNoop);
       SkipExprSpaces(p);
-    } else if (Peek(p) == opStore) {
-      fprintf(stderr, "Store not allowed in stat definitions\n");
-      exit(99);
     } else if (Peek(p) == opStr) {
+      // a string literal compiles to its hash; the text is collected into the
+      // Strings resource so the interned-string map can find it at runtime
       Adv(p);
       char *start = p->cur;
       while (!AtEnd(p) && Peek(p) != opStr) Adv(p);
-      u32 offset = AddString(start, p->cur-start);
+      AddString(start, p->cur-start);
       char numStr[16] = {0};
-      u32 numDigits = NumDigits(offset, 10);
-      VecMakeRoom(code, numDigits);
-      NumToString(offset, numStr);
-      for (u32 i = 0; i < numDigits; i++) {
-        VecPush(code, numStr[i]);
+      sprintf(numStr, "%u", Hash(start, p->cur-start));
+      for (char *c = numStr; *c; c++) {
+        VecPush(code, *c);
       }
       VecPush(code, opNoop);
       Expect(p, "\"");
@@ -273,6 +274,10 @@ void PackStats(ResInfo *info)
   HashMap map = EmptyHashMap;
 
   for (u32 i = 0; i < VecCount(stats); i++) {
+    if (HashMapContains(&map, stats[i].id)) {
+      fprintf(stderr, "Duplicate stat \"%s\"\n", stats[i].name);
+      exit(99);
+    }
     HashMapSet(&map, stats[i].id, i);
   }
   ValidateStats(stats, &map);

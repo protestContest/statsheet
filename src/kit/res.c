@@ -19,6 +19,15 @@ static void *FindResource(char *name)
   return 0;
 }
 
+bool HasResource(char *name)
+{
+  u32 id = Hash(name, StrLen(name));
+  for (u32 i = 0; i < resFile->count; i++) {
+    if (resFile->resMap[i].id == id) return true;
+  }
+  return false;
+}
+
 void *GetResource(char *name)
 {
   return Uncompress(FindResource(name), 0);

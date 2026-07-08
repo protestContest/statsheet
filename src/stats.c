@@ -1,6 +1,6 @@
 #include "stats.h"
+#include "calc.h"
 #include "kit.h"
-#include "traps.h"
 
 typedef struct {
   u32 id;
@@ -11,7 +11,41 @@ typedef struct {
 static HashMap statMap = EmptyHashMap;
 static Stat *statList = 0;
 
+typedef struct {
+  u32 id;
+  StatObserver fn;
+  void *ctx;
+} StatWatch;
+
+static StatWatch *watches = 0;
+
 static void StatUpdated(Stat *stat);
+
+void ObserveStat(u32 id, StatObserver fn, void *ctx)
+{
+  StatWatch watch;
+  watch.id = id;
+  watch.fn = fn;
+  watch.ctx = ctx;
+  VecPush(watches, watch);
+}
+
+void UnobserveStat(u32 id, void *ctx)
+{
+  for (u32 i = 0; i < VecCount(watches); i++) {
+    if (watches[i].id == id && watches[i].ctx == ctx) {
+      VecDelete(watches, i);
+      return;
+    }
+  }
+}
+
+static void NotifyStat(Stat *stat)
+{
+  for (u32 i = 0; i < VecCount(watches); i++) {
+    if (watches[i].id == stat->id) watches[i].fn(watches[i].ctx);
+  }
+}
 
 void AddStat(Stat *stat)
 {
@@ -19,34 +53,10 @@ void AddStat(Stat *stat)
   HashMapSet(&statMap, stat->id, VecCount(statList)-1);
 }
 
-static u8 *MatchBracket(u8 *pc)
+i32 CalcFetch(u32 id)
 {
-  u32 count = 0;
-  while (*pc != opHalt) {
-    if (*pc == opReturn) {
-      if (count == 0) return pc+1;
-      count--;
-    } else if (*pc == opQuote) {
-      count++;
-    }
-    pc++;
-  }
-  Assert(false);
-  return 0;
-}
-
-static u8 *FindHalt(u8 *pc)
-{
-  while (*pc != opHalt) pc++;
-  return pc;
-}
-
-static void InitCalcState(CalcState *state, Stat *stat)
-{
-  state->stat = stat;
-  state->callTop = 0;
-  state->top = 0;
-  state->pc = stat->calc;
+  Stat *stat = GetStatByID(id);
+  return stat->value + stat->adj;
 }
 
 void CalcStat(Stat *stat)
@@ -54,188 +64,13 @@ void CalcStat(Stat *stat)
   CalcState state;
   if (!stat->calc) return;
 
-  InitCalcState(&state, stat);
-
-  Stat **modified = 0;
-
-  while (*state.pc != opHalt) {
-    if (IsDigit(*state.pc)) {
-      Assert(state.top < ArrayCount(state.stack));
-      i32 n = *state.pc - '0';
-      state.pc++;
-      while (IsDigit(*state.pc)) {
-        n = n*10 + *state.pc - '0';
-        state.pc++;
-      }
-      state.stack[state.top++] = n;
-      continue;
-    }
-    if (IsAlpha(*state.pc)) {
-      u8 *start = state.pc;
-      u32 index;
-      Assert(state.top < ArrayCount(state.stack));
-      while (IsAlpha(*state.pc) || IsDigit(*state.pc)) state.pc++;
-      u32 hash = Hash(start, state.pc-start);
-      Assert(HashMapFetch(&statMap, hash, &index));
-      Stat *s = &statList[index];
-      state.stack[state.top++] = s->value + s->adj;
-      continue;
-    }
-    if (*state.pc == opTrap) {
-      state.pc++;
-      u8 *start = state.pc;
-      while (IsAlpha(*state.pc) || IsDigit(*state.pc)) state.pc++;
-      u32 trapNum = Hash(start, state.pc-start);
-      DoTrap(trapNum, &state);
-      continue;
-    }
-    switch (*state.pc++) {
-    case opNoop:
-      break;
-    case opAdd:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = state.stack[state.top-2] + state.stack[state.top-1];
-      state.top--;
-      break;
-    case opSub:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = state.stack[state.top-2] - state.stack[state.top-1];
-      state.top--;
-      break;
-    case opMul:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = state.stack[state.top-2] * state.stack[state.top-1];
-      state.top--;
-      break;
-    case opDiv:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = state.stack[state.top-2] / state.stack[state.top-1];
-      state.top--;
-      break;
-    case opRem:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = state.stack[state.top-2] % state.stack[state.top-1];
-      state.top--;
-      break;
-    case opAnd:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = state.stack[state.top-2] & state.stack[state.top-1];
-      state.top--;
-      break;
-    case opOr:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = state.stack[state.top-2] | state.stack[state.top-1];
-      state.top--;
-      break;
-    case opNot:
-      Assert(state.top >= 1);
-      state.stack[state.top-1] = ~state.stack[state.top-1];
-      break;
-    case opGuard: {
-      Assert(state.top >= 2);
-      u8 *quote = (u8*)state.stack[--state.top];
-      if (state.stack[--state.top]) {
-        state.pc = quote;
-      }
-      break;
-    }
-    case opEq:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = (state.stack[state.top-2] == state.stack[state.top-1]) ? 1 : 0;
-      state.top--;
-      break;
-    case opLt:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = (state.stack[state.top-2] < state.stack[state.top-1]) ? 1 : 0;
-      state.top--;
-      break;
-    case opGt:
-      Assert(state.top >= 2);
-      state.stack[state.top-2] = (state.stack[state.top-2] > state.stack[state.top-1]) ? 1 : 0;
-      state.top--;
-      break;
-    case opQuote:
-      Assert(state.top < ArrayCount(state.stack));
-      state.stack[state.top++] = (i32)state.pc;
-      state.pc = MatchBracket(state.pc);
-      break;
-    case opReturn:
-      if (state.callTop == 0) {
-        state.pc = FindHalt(state.pc);
-      } else {
-        state.pc = state.callStack[--state.callTop];
-      }
-      break;
-    case opCall:
-      Assert(state.top >= 1);
-      if (*state.pc != opReturn) {
-        Assert(state.callTop < ArrayCount(state.callStack));
-        state.callStack[state.callTop++] = state.pc;
-      }
-      state.pc = (u8*)state.stack[--state.top];
-      break;
-    case opDup:
-      Assert(state.top >= 1);
-      Assert(state.top < ArrayCount(state.stack));
-      state.stack[state.top] = state.stack[state.top-1];
-      state.top++;
-      break;
-    case opDrop:
-      Assert(state.top >= 1);
-      state.top--;
-      break;
-    case opSwap: {
-      Assert(state.top >= 2);
-      i32 n = state.stack[state.top-1];
-      state.stack[state.top-1] = state.stack[state.top-2];
-      state.stack[state.top-2] = n;
-      break;
-    }
-    case opRot: {
-      Assert(state.top >= 3);
-      i32 n = state.stack[state.top-3];
-      state.stack[state.top-3] = state.stack[state.top-2];
-      state.stack[state.top-2] = state.stack[state.top-1];
-      state.stack[state.top-1] = n;
-      break;
-    }
-    case opStr: {
-      Assert(state.top < ArrayCount(state.stack));
-      u8 *start = state.pc;
-      while (*state.pc != opStr) state.pc++;
-      state.stack[state.top++] = Hash(start, state.pc-start);
-      state.pc++;
-      break;
-    }
-    case opFetch: {
-      u32 index;
-      Assert(state.top >= 1);
-      Assert(HashMapFetch(&statMap, state.stack[state.top-1], &index));
-      Stat *s = &statList[index];
-      state.stack[state.top-1] = s->value + s->adj;
-      break;
-    }
-    case opStore: {
-      u32 index;
-      Assert(state.top >= 2);
-      Assert(HashMapFetch(&statMap, state.stack[--state.top], &index));
-      Stat *s = &statList[index];
-      s->adj = s->value - state.stack[--state.top];
-      VecPush(modified, s);
-      break;
-    }
-    default:
-      Assert(false);
-    }
-  }
-
-  for (u32 i = 0; i < VecCount(modified); i++) {
-    StatUpdated(modified[i]);
-  }
-  FreeVec(modified);
+  InitCalcState(&state);
+  state.pc = stat->calc;
+  Eval(&state);
 
   Assert(state.top == 1);
   stat->value = state.stack[0];
+  FreeContext(&state);
 }
 
 static SavedStat *GetSavedStat(u32 id, u32 numStats)
@@ -332,6 +167,7 @@ static void UpdateStatRec(StatList *queue, StatList *end)
     CalcStat(child);
 
     if (child->value != oldValue) {
+      NotifyStat(child);
       StatList *childNode = Alloc(sizeof(StatList));
       childNode->stat = child;
       childNode->next = 0;
@@ -364,6 +200,7 @@ void UpdateStat(Stat *stat, i32 value)
   i32 adj = value - stat->value;
   if (stat->adj == adj) return;
   stat->adj = adj;
+  NotifyStat(stat);
   StatUpdated(stat);
 }
 

@@ -268,7 +268,10 @@ u32 ParseInt(char **s);
 bool StrEq(char *s1, char *s2);
 i32 CompareStr(char *s1, char *s2);
 
-char *GetString(u32 offset);
+// interned strings: hash → address of the string's bytes, wherever they live
+void RegisterString(char *str);
+u32 InternString(char *str, u32 len);
+char *GetString(u32 hash);
 
 // Hashmap
 
@@ -529,6 +532,7 @@ Decompression is a single pass: the payload is returned verbatim. A caller whose
 packed with multiple passes (e.g. filtered then compressed) receives the inner blob - headers and
 all - and runs the remaining passes itself.
 */
+bool HasResource(char *name);
 void *GetResource(char *name);
 void *LoadResource(char *name, void *dst);
 u32 ResourceSize(char *name);

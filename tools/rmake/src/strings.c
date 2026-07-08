@@ -1,6 +1,7 @@
 #include "strings.h"
 #include "hashmap.h"
 #include "util.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,7 +14,15 @@ u32 AddString(char *str, u32 len)
   u32 key = Hash(str, len);
   u32 offset;
 
-  if (HashMapFetch(&strMap, key, &offset)) return offset;
+  if (HashMapFetch(&strMap, key, &offset)) {
+    // dedup hit: make sure it's the same text, not a hash collision
+    if (strncmp(strs + offset, str, len) != 0 || strs[offset + len] != 0) {
+      fprintf(stderr, "String hash collision: \"%.*s\" vs \"%s\"\n",
+              (int)len, str, strs + offset);
+      exit(99);
+    }
+    return offset;
+  }
   offset = strLen;
   HashMapSet(&strMap, key, strLen);
 

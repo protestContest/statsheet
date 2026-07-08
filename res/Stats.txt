@@ -32,6 +32,13 @@ ModINT = INT Mod .
 ModWIS = WIS Mod .
 ModCHA = CHA Mod .
 
+SaveSTR = ModSTR
+SaveDEX = ModDEX
+SaveCON = ModCON
+SaveINT = ModINT PB +
+SaveWIS = ModWIS PB +
+SaveCHA = ModCHA
+
 Acrobatics = ModDEX
 AnimalHandling = ModWIS
 Arcana = ModINT PB +
