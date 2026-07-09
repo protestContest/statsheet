@@ -10,6 +10,9 @@
 
 static void TrapAlert(CalcState *state);
 static void TrapSet(CalcState *state);
+static void TrapLabel(CalcState *state);
+static void TrapSpacing(CalcState *state);
+static void TrapCheck(CalcState *state);
 
 typedef void (*TrapFn)(CalcState *state);
 typedef struct {
@@ -22,6 +25,9 @@ static TrapDef trapDefs[] = {
   {"Set", TrapSet},
   {"Reroll", TrapReroll},
   {"PickDie", TrapPickDie},
+  {"Label", TrapLabel},
+  {"Spacing", TrapSpacing},
+  {"Check", TrapCheck},
 };
 
 static HashMap trapMap = EmptyHashMap;
@@ -83,7 +89,11 @@ static void TrapAlert(CalcState *state)
   Free(msg);
 }
 
-/* WIP, needs NewLabelView: restore with the feature system
+/*
+Widget traps: each pops its arguments, builds a view, and pushes it. A
+feature's view expression leaves its widgets on the stack, and the feature
+row collects them (see BuildFeatureView).
+*/
 
 static void TrapLabel(CalcState *state)
 {
@@ -93,7 +103,18 @@ static void TrapLabel(CalcState *state)
   Push(state, (i32)label);
 }
 
-*/
+static void TrapSpacing(CalcState *state)
+{
+  Push(state, (i32)NewSpacer());
+}
+
+// <binding quote> ^Check: a checkbox reflecting the quote's value
+static void TrapCheck(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u8 *binding = (u8*)Pop(state);
+  Push(state, (i32)NewCheckboxView(binding));
+}
 
 // stores a value to a stat: <value> <name> ^Set
 static void TrapSet(CalcState *state)

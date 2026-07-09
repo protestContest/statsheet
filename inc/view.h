@@ -6,6 +6,7 @@ typedef void (*ViewDrawFn)(struct View *view);
 typedef bool (*ViewInputFn)(struct View *view, u16 input);
 typedef void (*ViewActivateFn)(struct View *view, bool active);
 typedef void (*ViewDestroyFn)(struct View *view);
+typedef Point (*ViewLayoutFn)(struct View *view, Point proposed);
 
 typedef struct View {
   Rect bounds;
@@ -13,6 +14,8 @@ typedef struct View {
   ViewInputFn onInput;
   ViewActivateFn activate;
   ViewDestroyFn destroy;
+  ViewLayoutFn layout;   // nil = rigid: the view keeps its bounds size
+  i16 layoutPriority;    // stacks offer space to higher priorities first
 } View;
 #define InputView(v,i)    ((v)->onInput && (v)->onInput(v,i))
 #define DrawView(v)       ((v)->draw && ((v)->draw(v),0))
@@ -21,6 +24,16 @@ typedef struct View {
 
 void InitView(View *view, Rect *bounds, ViewDrawFn draw, ViewInputFn onInput,
   ViewActivateFn activate, ViewDestroyFn destroy);
+
+/*
+Layout: a container proposes a size to each child and the child answers with
+the size it takes, resizing its bounds to match (position unchanged). Views
+without a layout method are rigid — they keep their current size. PlaceView
+moves a view's top-left without resizing it.
+*/
+Point LayoutView(View *view, Point proposed);
+void PlaceView(View *view, i16 x, i16 y);
+
 void Run(View *view);
 void SelectView(View *view);
 

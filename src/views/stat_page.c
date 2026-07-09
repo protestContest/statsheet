@@ -20,17 +20,18 @@ static SpriteDef cursorDef = {
 static StatPage *statPage = 0;  // the single instance, for observer callbacks
 
 /*
-Each row observes its stat: when the value changes — directly, through a
-dependent recalculation, or from a hook's ^Set — the row invalidates its
-on-screen rect so the next update repaints it, even under an open dialog.
-Rows observe permanently; the current-page guard keeps a row from
-invalidating regions that belong to another page.
+Each row observes its stat while the page is shown: when the value changes —
+directly, through a dependent recalculation, or from a hook's ^Set — the row
+invalidates its on-screen rect so the next update repaints it, even under an
+open dialog. Observation follows shown/hidden, not activation: a page under
+a modal is still showing, so a modal's deactivation leaves observers
+attached (see StatPageActivate).
 */
 static void StatChanged(void *ctx)
 {
   EditStatView *row = (EditStatView*)ctx;
   StatPage *page = statPage;
-  if (!page || !PageIsCurrent((View*)page)) return;
+  if (!page) return;
 
   Rect r = row->asView.bounds;  // content coordinates
   Rect *sb = &page->scroll.asView.bounds;
@@ -125,15 +126,35 @@ static bool StatPageInput(View *view, u16 input)
     Rect saved = num->asView.bounds;
     OffsetRect(&num->asView.bounds, sb->left, sb->top - page->scroll.offset);
     Run((View*)num);
+    // Run's pop repaint ran while the editor still had screen bounds, so it
+    // drew the num view double-translated; repaint its area now that the
+    // content bounds are back (commits also repaint via the stat observers)
+    Rect hole = num->asView.bounds;
     num->asView.bounds = saved;
-    RedrawPage();
+    InvalRect(&hole);
   }
   return false;
+}
+
+static bool observed = false;
+
+static void ObserveRows(StatPage *page, bool on)
+{
+  for (u32 i = 0; i < VecCount(page->stats); i++) {
+    u32 id = HashStr(page->stats[i]->statName);
+    if (on) ObserveStat(id, StatChanged, page->stats[i]);
+    else UnobserveStat(id, page->stats[i]);
+  }
 }
 
 static void StatPageActivate(View *view, bool active)
 {
   StatPage *page = (StatPage*)view;
+
+  bool shown = PageIsCurrent(view);
+  if (shown && !observed) { ObserveRows(page, true); observed = true; }
+  if (!shown && observed) { ObserveRows(page, false); observed = false; }
+
   if (active && VecCount(page->stats) > 0) {
     PlaceCursor(page);
     ShowSprite(page->cursorSprite);
@@ -195,9 +216,7 @@ void InitStatPage(StatPage *page)
     i16 row = i / 2;
     i16 left = cellMargin + col*(colWidth + cellMargin);
     SetRect(&bounds, left, row*lineHeight, left + colWidth, (row + 1)*lineHeight);
-    EditStatView *esv = NewEditStatView(stats[i].label, stats[i].stat, stats[i].adj, &bounds);
-    VecPush(page->stats, esv);
-    ObserveStat(HashStr(stats[i].stat), StatChanged, esv);
+    VecPush(page->stats, NewEditStatView(stats[i].label, stats[i].stat, stats[i].adj, &bounds));
   }
 
   i16 numRows = (VecCount(page->stats) + 1)/2;

@@ -165,3 +165,36 @@ typedef struct {
 } LabelView;
 
 LabelView *NewLabelView(char *text);
+
+/*
+An HStack lays out its children left to right, offering space by layout
+priority (see LayoutView). A spacer accepts whatever it's offered at priority
+-1, absorbing leftover space and pushing later children right. Feature rows
+are HStacks built by widget traps.
+*/
+
+typedef struct {
+  View asView;
+  View **children;  // vec; the stack owns them and destroys them with itself
+  i16 spacing;
+} HStack;
+
+HStack *NewHStack(i16 spacing);
+void HStackAdd(HStack *stack, View *child);
+View *NewSpacer(void);
+
+// a read-only checkbox bound to a quoted expression, evaluated per draw
+typedef struct {
+  View asView;
+  u8 *binding;
+} CheckboxView;
+
+CheckboxView *NewCheckboxView(u8 *binding);
+
+typedef struct {
+  View asView;
+  u32 selected;
+  u32 cursorSprite;
+} FeaturePage;
+
+void InitFeaturePage(FeaturePage *page);

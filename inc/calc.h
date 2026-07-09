@@ -44,6 +44,13 @@ typedef struct {
 
 void InitCalcState(CalcState *state);
 void Eval(CalcState *state);
+i32 EvalQuote(u8 *quote);
+
+// Calls fn for each symbol an expression references, including inside quotes
+// (strings and trap names are skipped). Used to find an expression's stat
+// dependencies, e.g. to observe them.
+typedef void (*SymbolFn)(u32 id, void *ctx);
+void ScanSymbols(u8 *code, SymbolFn fn, void *ctx);
 
 /*
 Lists live in the state's list table and are freed with it. A caller passes

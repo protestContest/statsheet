@@ -16,6 +16,17 @@ void RegisterHook(char *name, char *code)
   VecPush(hooks, entry);
 }
 
+void UnregisterHook(char *name, char *code)
+{
+  u32 hookId = HashStr(name);
+  for (u32 i = 0; i < VecCount(hooks); i++) {
+    if (hooks[i].hookId == hookId && hooks[i].code == (u8*)code) {
+      VecDelete(hooks, i);
+      return;
+    }
+  }
+}
+
 u32 NumHooks(u32 hookId)
 {
   u32 count = 0;

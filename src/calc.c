@@ -62,6 +62,41 @@ void FreeContext(CalcState *state)
   state->lists = 0;
 }
 
+void ScanSymbols(u8 *code, SymbolFn fn, void *ctx)
+{
+  u8 *pc = code;
+  while (*pc != opHalt) {
+    if (*pc == opStr) {
+      pc++;
+      while (*pc != opStr && *pc != opHalt) pc++;
+      if (*pc) pc++;
+    } else if (*pc == opTrap) {
+      pc++;
+      while (IsAlpha(*pc) || IsDigit(*pc)) pc++;
+    } else if (IsAlpha(*pc)) {
+      u8 *start = pc;
+      while (IsAlpha(*pc) || IsDigit(*pc)) pc++;
+      fn(Hash(start, pc - start), ctx);
+    } else {
+      pc++;
+    }
+  }
+}
+
+// Evaluates a quoted expression in a fresh state and context, returning the
+// single value it leaves. Used for widget bindings, evaluated per draw.
+i32 EvalQuote(u8 *quote)
+{
+  CalcState state;
+  InitCalcState(&state);
+  state.pc = quote;
+  Eval(&state);
+  Assert(state.top == 1);
+  i32 value = state.stack[0];
+  FreeContext(&state);
+  return value;
+}
+
 void Eval(CalcState *state)
 {
   while (*state->pc != opHalt) {

@@ -94,6 +94,17 @@ void DrawButtonFrame(Rect *bounds, bool pressed)
   }
 }
 
+// A checkbox: a framed square with an X when checked
+void DrawCheckbox(Rect *box, bool on)
+{
+  SetColor(BLACK);
+  FrameRect(box);
+  if (on) {
+    MoveTo(box->left + 1, box->top + 1); LineTo(box->right - 2, box->bottom - 2);
+    MoveTo(box->right - 2, box->top + 1); LineTo(box->left + 1, box->bottom - 2);
+  }
+}
+
 // A button's selection ring: drawn black to select, or repainted in the
 // surrounding background color (modal or page) to unselect — so selection
 // changes touch only the ring's pixels.

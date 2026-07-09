@@ -73,9 +73,12 @@ void AddPage(View *page)
 
 void SelectPage(u32 pageNum)
 {
-  ActivateView(pageList.pages[pageList.curPage], false);
+  // curPage changes first: in the activate calls below, PageIsCurrent tells
+  // a page whether it's being shown/hidden or just passed over by a modal
+  u32 oldPage = pageList.curPage;
   pageList.curPage = pageNum;
-  ActivateView(pageList.pages[pageList.curPage], true);
+  ActivateView(pageList.pages[oldPage], false);
+  ActivateView(pageList.pages[pageNum], true);
   RedrawPage();
 }
 

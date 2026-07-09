@@ -68,7 +68,9 @@ For example:
 
 These widgets are the same view types used in the rest of the UI, not parallel "dynamic" types. A control view reads its value through a "get value" callback; a widget built by a trap is the same view with its callback bound to the quote, evaluated in a fresh calc state on each draw. Dynamic construction is the only difference: trap-built views are heap-allocated and owned by the feature row, which releases them through the view's destroy callback, while statically-defined views leave it unset.
 
-Widgets are not editable — they only reflect stat values. The features page owns the cursor: the D-pad selects a feature row, and [A] runs the selected feature's activate expression. An activate expression can update stats directly, or call traps that run arbitrary dialog flows (choosing a spell to cast, picking an effect to add). When activation completes, the page repaints, so widgets reflect the new stat values. To correct a value manually, the player adjusts the underlying stat on the stats page.
+Widgets are not editable — they only reflect stat values. The features page owns the cursor: the D-pad selects a feature row, and [A] runs the selected feature's activate expression. An activate expression can update stats directly, or call traps that run arbitrary dialog flows (choosing a spell to cast, picking an effect to add). To correct a value manually, the player adjusts the underlying stat on the stats page.
+
+A granted feature observes the stats its view expression references — found by scanning the expression for symbol references — and invalidates its row when one changes. Widgets therefore stay current no matter what changed the stat: the feature's own activation, a hook fired by some flow, or a manual adjustment.
 
 ### Spells
 

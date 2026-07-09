@@ -10,6 +10,27 @@ void InitView(View *view, Rect *bounds, ViewDrawFn draw, ViewInputFn onInput,
   view->onInput = onInput;
   view->activate = activate;
   view->destroy = destroy;
+  view->layout = nil;
+  view->layoutPriority = 0;
+}
+
+Point LayoutView(View *view, Point proposed)
+{
+  Point size;
+  if (view->layout) {
+    size = view->layout(view, proposed);
+  } else {
+    size.h = view->bounds.right - view->bounds.left;
+    size.v = view->bounds.bottom - view->bounds.top;
+  }
+  view->bounds.right = view->bounds.left + size.h;
+  view->bounds.bottom = view->bounds.top + size.v;
+  return size;
+}
+
+void PlaceView(View *view, i16 x, i16 y)
+{
+  OffsetRect(&view->bounds, x - view->bounds.left, y - view->bounds.top);
 }
 
 // whether inner lies entirely within outer
