@@ -77,11 +77,19 @@ static void DrawItems(Menu *menu)
   EraseRect(&area);
 
   u32 last = Min(menu->offset + menu->maxVisible, menu->numItems);
-  SetColor(BLACK);
   for (u32 i = menu->offset; i < last; i++) {
+    MenuItem *item = &menu->items[i];
     i16 row = i - menu->offset;
-    MoveTo(b->left + windowPad + gutterWidth, b->top + windowPad + row*lineHeight + info.ascent);
-    Print(menu->items[i].label);
+    i16 baseline = b->top + windowPad + row*lineHeight + info.ascent;
+
+    SetColor(item->disabled ? DK_GRAY : BLACK);
+    MoveTo(b->left + windowPad + gutterWidth, baseline);
+    Print(item->label);
+
+    if (item->detail) {
+      MoveTo(area.right - 4 - (i16)TextWidth(item->detail), baseline);
+      Print(item->detail);
+    }
   }
 }
 
@@ -110,7 +118,13 @@ static bool MenuInput(View *view, u16 input)
     if (EnsureVisible(menu)) { DrawItems(menu); DrawScrollbar(menu); }
     PlaceMenuCursor(menu);
   }
-  if (KeyPressed(BTN_A)) {
+  if (KeyPressed(BTN_SELECT) && menu->onSelect) {
+    menu->onSelect(menu, menu->selected);
+    DrawItems(menu);
+    DrawScrollbar(menu);
+    PlaceMenuCursor(menu);
+  }
+  if (KeyPressed(BTN_A) && !menu->items[menu->selected].disabled) {
     menu->chosen = true;
     return true;
   }
@@ -145,9 +159,14 @@ void InitMenu(Menu *menu, MenuItem *items, u32 numItems)
 
   i16 lineHeight = LineHeight();
   i16 labelWidth = 0;
+  i16 detailWidth = 0;
   for (u32 i = 0; i < numItems; i++) {
     labelWidth = Max(labelWidth, (i16)TextWidth(items[i].label));
+    if (items[i].detail) {
+      detailWidth = Max(detailWidth, (i16)TextWidth(items[i].detail) + 10);
+    }
   }
+  labelWidth += detailWidth;
 
   // cap the visible rows to what fits on screen; the rest scroll
   u32 maxVisible = (SCREEN_H - 2*windowPad - 8) / lineHeight;
@@ -171,6 +190,7 @@ void InitMenu(Menu *menu, MenuItem *items, u32 numItems)
   menu->offset = 0;
   menu->maxVisible = maxVisible;
   menu->chosen = false;
+  menu->onSelect = nil;
 }
 
 // The selection persists between runs, so reopening a menu starts on the

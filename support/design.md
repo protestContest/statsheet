@@ -42,7 +42,9 @@ A spell requiring concentration can add this effect. If concentration is already
 
 Features are permanant capabilities a player has. A feature may control one or more stats, may draw itself as a widget on the features page, and may be activated by the player.
 
-A feature is defined by its name, description, view expression, activate expression, and hook behaviors — all expressible in the data card format.
+A feature is defined by its name, description, the stats it owns, view expression, activate expression, and hook behaviors — all expressible in the data card format.
+
+A feature's state lives in the stats it owns: granting a feature registers them (as constants — state holders like toggles, counters, and foretold dice), and revoking it removes them, so a regrant starts fresh. This keeps features self-contained — a scanned card brings its stats with it — and keeps feature state on the same rails as everything else: observers, ^Set, and the save file. A dynamic stat with a calc expression depending on other stats would need runtime extension of the ROM-packed dependency lists; nothing needs that yet.
 
 ### Feature Views
 
@@ -72,11 +74,13 @@ Widgets are not editable — they only reflect stat values. The features page ow
 
 A granted feature observes the stats its view expression references — found by scanning the expression for symbol references — and invalidates its row when one changes. Widgets therefore stay current no matter what changed the stat: the feature's own activation, a hook fired by some flow, or a manual adjustment.
 
-### Spells
+### Spellcasting
 
-Each spell level has an equivalent feature, for example, "Level 1 Spells". Each of these will show the total spell slots, with some number used. Activating this feature will show a "Cast spell" dialog, allowing the player to choose a prepared spell of that level or lower to cast.
+The Spellcasting feature is the main casting flow — "I know the spell I want to cast." Activating it opens the spell picker: the prepared spells with their levels, dimming any the remaining slots can't cast. Choosing one asks for the slot level when more than one could serve (the upcast choice); a single option casts directly, and cantrips are free. For "is there a good spell I can cast here?", [Select] in the picker opens a spell's detail, so the player can browse what's prepared before committing.
 
-These features add a "long rest" hook that clears the used spell count. It also reminds the player to replace any prepared spells.
+Each spell level also has a feature ("L1 Spells"), showing its slots as charge pips. Activating one is the upcast shortcut: the picker pinned to that slot level, listing prepared leveled spells of that level or lower. Each clears its own used-slot count on the "longrest" hook — so rests restore exactly the slots the character has. Casting from a spell's detail in the spellbook is the other shortcut: the lowest available slot that fits.
+
+Casting expends the slot and fires the "spellcast" hook with the spell and slot level (Expert Divination's trigger).
 
 ### Heroic Inspiration
 
@@ -194,7 +198,9 @@ Spells are data, defined like features are: the ROM carries a spell database, an
 - an activate expression, run when the spell is cast (deferred until casting lands)
 - a description (see "Descriptions")
 
-The spellbook page is a reference: it lists every defined spell, sorted by level. Selecting one opens the spell detail — the structured fields as a header, the description as wrapped, scrollable text.
+The spellbook page is a reference: it lists every defined spell, sorted by level, with a "*" marking prepared ones; [Select] toggles a prepared-only filter. Selecting a spell opens the spell detail — the structured fields as a header, the description as wrapped, scrollable text — and [Start] there offers the spell's actions: Cast, and Prepare or Unprepare.
+
+Prepared spells can change at any time, for flexibility. Preparing past the maximum (the PreparedSpells and PreparedCantrips stats — cantrips count separately) offers a swap: choose a prepared spell of the same kind to unprepare in its place.
 
 ## Descriptions
 
@@ -282,6 +288,14 @@ An action takes the same arguments as the hook, so it has the full roll context 
 ```
 spec results --
 ```
+
+### "spellcast"
+
+```
+spellId slotLevel --
+```
+
+Fired when a spell is cast, after its slot is expended (slotLevel is 0 for a cantrip). Callbacks take the spell's id and the slot level and leave nothing.
 
 ### "longrest"
 

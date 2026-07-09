@@ -53,6 +53,34 @@ void AddStat(Stat *stat)
   HashMapSet(&statMap, stat->id, VecCount(statList)-1);
 }
 
+void DefineStat(char *name, i32 value)
+{
+  u32 id = HashStr(name);
+  AssertMsg(!HashMapContains(&statMap, id), name);
+
+  Stat stat;
+  stat.id = id;
+  stat.value = value;
+  stat.adj = 0;
+  stat.calc = nil;
+  stat.numDeps = 0;
+  stat.deps = nil;
+  AddStat(&stat);
+}
+
+void RemoveStat(char *name)
+{
+  u32 index;
+  if (!HashMapFetch(&statMap, HashStr(name), &index)) return;
+  VecDelete(statList, index);
+
+  // the vec indices shifted; rebuild the map
+  DestroyHashMap(&statMap);
+  for (u32 i = 0; i < VecCount(statList); i++) {
+    HashMapSet(&statMap, statList[i].id, i);
+  }
+}
+
 i32 CalcFetch(u32 id)
 {
   Stat *stat = GetStatByID(id);
@@ -129,6 +157,12 @@ Stat *AllStats(void)
   return statList;
 }
 
+bool StatExists(char *name)
+{
+  u32 index;
+  return HashMapFetch(&statMap, HashStr(name), &index);
+}
+
 Stat *GetStat(char *name)
 {
   return GetStatByID(Hash(name, StrLen(name)));
@@ -147,7 +181,14 @@ Stat *GetStatByID(u32 id)
   if (HashMapFetch(&statMap, id, &index)) {
     return statList + index;
   }
-  Error("Stat not found");
+
+  char msg[40] = {0};
+  char hex[16] = {0};
+  HexToString(id, hex);
+  CopyStr("Stat not found: ^", msg);
+  FormatStr(msg, hex, sizeof(msg));
+  Log(msg);
+  Error(msg);
   return 0;
 }
 

@@ -1,6 +1,7 @@
 #include "kit.h"
 #include "sprite.h"
 #include "spells.h"
+#include "stats.h"
 #include "ui.h"
 #include "views.h"
 
@@ -18,6 +19,33 @@ description as wrapped text, scrolled with up/down.
 static SpellbookPage *spellbook = 0;  // the single instance
 
 static i16 ContentTop(void) { return LineHeight() + 2; }
+
+static u32 VisibleCount(void) { return VecCount(spellbook->visible); }
+
+static Spell *VisibleSpell(u32 n)
+{
+  return GetSpellAt(spellbook->visible[n]);
+}
+
+// rebuilds the listed spells for the filter, resizing the scroll content
+static void RebuildVisible(SpellbookPage *page)
+{
+  FreeVec(page->visible);
+  page->visible = 0;
+  for (u32 i = 0; i < NumSpells(); i++) {
+    if (page->filterPrepared && !SpellPrepared(GetSpellAt(i)->id)) continue;
+    VecPush(page->visible, i);
+  }
+
+  u32 count = VecCount(page->visible);
+  if (page->selected >= count) page->selected = count ? count - 1 : 0;
+
+  i16 contentH = (i16)count*rowHeight;
+  i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
+  page->list.bounds.bottom = contentH;
+  page->scroll.contentHeight = contentH;
+  if (page->scroll.offset > contentH - viewH) page->scroll.offset = 0;
+}
 
 // list ------------------------------------------------------------------
 
@@ -93,8 +121,8 @@ static void SpellListDraw(View *view)
   i16 timeW = (i16)TextWidth("10 min");
   i16 levelW = (i16)TextWidth("2");
 
-  for (u32 i = 0; i < NumSpells(); i++) {
-    Spell *spell = GetSpellAt(i);
+  for (u32 i = 0; i < VisibleCount(); i++) {
+    Spell *spell = VisibleSpell(i);
     Rect row;
     SetRect(&row, sideMargin, i*rowHeight,
         SCREEN_W - SCROLL_BAR_WIDTH - sideMargin, (i + 1)*rowHeight);
@@ -108,9 +136,11 @@ static void SpellListDraw(View *view)
 
     SetColor(BLACK);
 
-    // the prepared marker: blank until prepared spells exist
     i16 nameX = row.left + starW + 3;
-    // if (SpellPrepared(spell->id)) { MoveTo(row.left, baseline); Print("*"); }
+    if (SpellPrepared(spell->id)) {
+      MoveTo(row.left, baseline);
+      Print("*");
+    }
 
     char buf[40];
     TruncateTo(GetString(spell->id), buf, sizeof(buf), levelX - colGap - nameX);
@@ -174,26 +204,80 @@ static bool detailInited = false;
 
 #define detailPad    6
 
-// dummy spell actions, until casting and prepared spells land
-static void CastAction(void)    { Alert("Not implemented"); }
-static void PrepareAction(void) { Alert("Not implemented"); }
-
-static MenuItem spellActionItems[] = {
-  {"Cast", CastAction},
-  {"Prepare", PrepareAction},
-};
-
-static Menu spellActionMenu;
-static bool actionMenuInited = false;
-
-static void RunSpellActions(void)
+// Cast from the detail is the spell-first shortcut: the lowest slot that
+// fits (cantrips are free); no slot menu.
+static void CastFromDetail(Spell *spell)
 {
-  if (!actionMenuInited) {
-    InitMenu(&spellActionMenu, spellActionItems, ArrayCount(spellActionItems));
-    actionMenuInited = true;
+  if (!SpellPrepared(spell->id)) {
+    Alert("Not prepared");
+    return;
   }
-  i32 choice = RunMenu(&spellActionMenu);
-  if (choice >= 0) spellActionItems[choice].handler();
+  if (spell->level == 0) {
+    CastSpell(spell, 0);
+    return;
+  }
+  for (i16 n = spell->level; n <= MaxSlotLevel(); n++) {
+    if (SlotsAvailable(n) > 0) {
+      CastSpell(spell, n);
+      return;
+    }
+  }
+  Alert("No slot available");
+}
+
+/*
+Preparing past the maximum (the PreparedSpells / PreparedCantrips stats)
+offers a swap: choose a prepared spell of the same kind to unprepare.
+*/
+static void PrepareWithSwap(Spell *spell)
+{
+  bool cantrip = spell->level == 0;
+  u32 max = StatValue(cantrip ? "PreparedCantrips" : "PreparedSpells");
+  if (NumPreparedOfKind(cantrip) < max) {
+    PrepareSpell(spell->id);
+    return;
+  }
+
+  Spell *swappable[32];
+  MenuItem items[32];
+  u32 count = 0;
+  for (u32 i = 0; i < NumSpells() && count < 32; i++) {
+    Spell *other = GetSpellAt(i);
+    if (!SpellPrepared(other->id)) continue;
+    if ((other->level == 0) != cantrip) continue;
+    swappable[count] = other;
+    items[count].label = GetString(other->id);
+    items[count].handler = nil;
+    items[count].detail = nil;
+    items[count].disabled = false;
+    count++;
+  }
+
+  Menu menu;
+  InitMenu(&menu, items, count);
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) {
+    UnprepareSpell(swappable[choice]->id);
+    PrepareSpell(spell->id);
+  }
+}
+
+static void RunSpellActions(Spell *spell)
+{
+  MenuItem items[2] = {0};
+  items[0].label = "Cast";
+  items[1].label = SpellPrepared(spell->id) ? "Unprepare" : "Prepare";
+
+  Menu menu;
+  InitMenu(&menu, items, 2);
+  i32 choice = RunMenu(&menu);
+
+  if (choice == 0) {
+    CastFromDetail(spell);
+  } else if (choice == 1) {
+    if (SpellPrepared(spell->id)) UnprepareSpell(spell->id);
+    else PrepareWithSwap(spell);
+  }
 }
 
 // the scrolling content: metadata header, a rule, then the description
@@ -265,13 +349,13 @@ static bool DetailInput(View *view, u16 input)
   if (KeyFired(BTN_LEFT)) ScrollBy(&d->scroll, -viewH);
   if (KeyFired(BTN_RIGHT)) ScrollBy(&d->scroll, viewH);
 
-  if (KeyPressed(BTN_START)) RunSpellActions();
+  if (KeyPressed(BTN_START)) RunSpellActions(d->spell);
 
   if (KeyPressed(BTN_B)) return true;
   return false;
 }
 
-static void RunSpellDetail(Spell *spell)
+void RunSpellDetail(Spell *spell)
 {
   if (!detailInited) {
     Rect z = {0, 0, 0, 0};
@@ -337,17 +421,32 @@ static void MoveSelection(SpellbookPage *page, u32 selected)
 static bool SpellbookPageInput(View *view, u16 input)
 {
   SpellbookPage *page = (SpellbookPage*)view;
-  u32 count = NumSpells();
+
+  // [Select] toggles the prepared-only filter
+  if (KeyPressed(BTN_SELECT)) {
+    page->filterPrepared = !page->filterPrepared;
+    page->selected = 0;
+    page->scroll.offset = 0;
+    RebuildVisible(page);
+    RedrawPage();
+    PlaceCursor(page);
+    return false;
+  }
+
+  u32 count = VisibleCount();
   if (count == 0) return false;
 
   Rect *sb = &page->scroll.asView.bounds;
   u32 pageRows = (sb->bottom - sb->top)/rowHeight;
 
-  if (KeyFired(BTN_UP) && page->selected > 0) {
-    MoveSelection(page, page->selected - 1);
+  // autokey stops at the ends; wrapping around takes a fresh press
+  if (KeyFired(BTN_UP)) {
+    if (page->selected > 0) MoveSelection(page, page->selected - 1);
+    else if (KeyPressed(BTN_UP)) MoveSelection(page, count - 1);
   }
-  if (KeyFired(BTN_DOWN) && page->selected < count - 1) {
-    MoveSelection(page, page->selected + 1);
+  if (KeyFired(BTN_DOWN)) {
+    if (page->selected < count - 1) MoveSelection(page, page->selected + 1);
+    else if (KeyPressed(BTN_DOWN)) MoveSelection(page, 0);
   }
   // left/right move by a full page of rows
   if (KeyFired(BTN_LEFT) && page->selected > 0) {
@@ -357,7 +456,14 @@ static bool SpellbookPageInput(View *view, u16 input)
     MoveSelection(page, Min(page->selected + pageRows, count - 1));
   }
   if (KeyPressed(BTN_A)) {
-    RunSpellDetail(GetSpellAt(page->selected));
+    u32 version = PreparedVersion();
+    RunSpellDetail(VisibleSpell(page->selected));
+    if (version != PreparedVersion()) {
+      // the stars changed, or the filtered list itself
+      RebuildVisible(page);
+      RedrawPage();
+      PlaceCursor(page);
+    }
   }
   return false;
 }
@@ -383,6 +489,8 @@ void InitSpellbookPage(SpellbookPage *page)
       SpellbookPageActivate, nil);
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
+  page->filterPrepared = false;
+  page->visible = 0;
   page->list.bounds.left = 0;
   page->list.bounds.top = 0;
   page->list.bounds.right = SCREEN_W;
@@ -393,4 +501,5 @@ void InitSpellbookPage(SpellbookPage *page)
   scrollBounds.top = ContentTop();
   InitScrollView(&page->scroll, &scrollBounds, &page->list,
       NumSpells()*rowHeight);
+  RebuildVisible(page);
 }

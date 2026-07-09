@@ -6,6 +6,12 @@ typedef struct {
   char *action;
 } HookDef;
 
+// a stat a feature owns: registered at grant, removed at revoke
+typedef struct {
+  char *name;
+  i32 value;
+} StatDef;
+
 typedef struct {
   char *name;
   char *description;
@@ -13,6 +19,8 @@ typedef struct {
   char *onActivate;
   u32 numHooks;
   HookDef *hooks;
+  u32 numStats;
+  StatDef *stats;
   View *view;  // the built row; nil until granted
 } Feature;
 

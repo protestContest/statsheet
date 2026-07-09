@@ -30,9 +30,14 @@ run dialogs of their own. The caller redraws whatever the menu covered.
 typedef struct {
   char *label;
   void (*handler)(void);
+  char *detail;    // optional right-aligned secondary text
+  bool disabled;   // drawn dim; [A] won't choose it (still browsable)
 } MenuItem;
 
-typedef struct {
+struct Menu;
+typedef void (*MenuSelectFn)(struct Menu *menu, i32 index);
+
+typedef struct Menu {
   View asView;
   MenuItem *items;
   u32 numItems;
@@ -40,6 +45,7 @@ typedef struct {
   u32 offset;      // index of the first visible item
   u32 maxVisible;  // rows that fit; the list scrolls when numItems exceeds it
   bool chosen;
+  MenuSelectFn onSelect;  // optional [Select] handler; items redraw after
 } Menu;
 
 void InitMenu(Menu *menu, MenuItem *items, u32 numItems);
@@ -93,6 +99,8 @@ void TrapReroll(CalcState *state);
 void TrapPickDie(CalcState *state);
 void TrapSetAdv(CalcState *state);
 void TrapSetDisadv(CalcState *state);
+void TrapCastSpell(CalcState *state);
+void TrapCastLevel(CalcState *state);
 
 /*
 A scroll view draws its child translated up by the scroll offset and clipped
@@ -203,6 +211,15 @@ typedef struct {
 
 SpentView *NewSpentView(u8 *binding);
 
+// a row of pips showing a used count against a total;
+// the binding pushes (total, used)
+typedef struct {
+  View asView;
+  u8 *binding;
+} ChargesView;
+
+ChargesView *NewChargesView(u8 *binding);
+
 typedef struct {
   View asView;
   u32 selected;
@@ -233,6 +250,16 @@ typedef struct {
   u32 cursorSprite;
   View list;
   ScrollView scroll;
+  bool filterPrepared;  // [Select] toggles showing only prepared spells
+  u32 *visible;         // vec of spell indices currently listed
 } SpellbookPage;
 
 void InitSpellbookPage(SpellbookPage *page);
+
+struct Spell;
+void RunSpellDetail(struct Spell *spell);
+
+// The spell picker: the main casting flow (see spell_picker.c). pinnedLevel 0
+// lists all prepared spells and asks for the slot; a positive level is a
+// level feature's flow, pinned to that slot.
+void RunSpellPicker(i16 pinnedLevel);

@@ -14,6 +14,7 @@ static void TrapLabel(CalcState *state);
 static void TrapSpacing(CalcState *state);
 static void TrapCheck(CalcState *state);
 static void TrapSpent(CalcState *state);
+static void TrapCharges(CalcState *state);
 static void TrapRand(CalcState *state);
 static void TrapDismissModal(CalcState *state);
 
@@ -33,7 +34,10 @@ static TrapDef trapDefs[] = {
   {"Spacing", TrapSpacing},
   {"Check", TrapCheck},
   {"Spent", TrapSpent},
+  {"Charges", TrapCharges},
   {"Rand", TrapRand},
+  {"CastSpell", TrapCastSpell},
+  {"CastLevel", TrapCastLevel},
   {"SetAdv", TrapSetAdv},
   {"SetDisadv", TrapSetDisadv},
   {"DismissModal", TrapDismissModal},
@@ -139,6 +143,14 @@ static void TrapSpent(CalcState *state)
 static void TrapDismissModal(CalcState *state)
 {
   DismissModal();
+}
+
+// <binding quote> ^Charges: slot pips; the quote pushes (total, used)
+static void TrapCharges(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u8 *binding = (u8*)Pop(state);
+  Push(state, (i32)NewChargesView(binding));
 }
 
 // <n> ^Rand: a random roll, 1..n

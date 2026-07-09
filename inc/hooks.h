@@ -11,6 +11,9 @@ void RegisterHook(char *name, char *code);
 
 // fires a hook whose callbacks take no inputs and leave nothing
 void FireHook(char *name);
+
+// fires a hook with two scalar inputs; callbacks leave nothing
+void FireHook2(char *name, i32 a, i32 b);
 void UnregisterHook(char *name, char *code);
 u32 NumHooks(u32 hookId);
 u8 *GetHook(u32 hookId, u32 n);

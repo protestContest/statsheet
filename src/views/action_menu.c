@@ -43,8 +43,9 @@ static void InitiativeAction(void)  { RunD20Test("Initiative", StatValue("Initia
 static void ShortRestAction(void)   { Alert("Not implemented"); }
 /*
 2024 Long Rest: "You regain all lost Hit Points and all spent Hit Point
-Dice"; temporary hit points end; spell slots return (the Spellcasting
-feature); then features recharge through the "longrest" hook. Ability score
+Dice"; temporary hit points end; then features recharge through the
+"longrest" hook — spell slots return there, via the spell-level features, so
+rests do the right thing for casters and non-casters alike. Ability score
 and HP-maximum restoration wait for the effects system — a negative
 adjustment isn't distinguishable from character customization, so reductions
 will be modeled as effects.
@@ -57,22 +58,18 @@ static void LongRestAction(void)
   Stat *hitDice = GetStat("NumHitDie");
   if (hitDice->adj < 0) UpdateStat(hitDice, hitDice->value);
 
-  UpdateStat(GetStat("L1SlotsUsed"), 0);
-  UpdateStat(GetStat("L2SlotsUsed"), 0);
-  UpdateStat(GetStat("L3SlotsUsed"), 0);
-
   FireHook("longrest");
 }
 
 static MenuItem actionItems[] = {
-  {"Skill check", SkillCheckAction},
-  {"Saving throw", SavingThrowAction},
-  {"Attack", AttackAction},
-  {"Damage/heal", DamageHealAction},
-  {"Roll dice", RollDiceAction},
-  {"Initiative", InitiativeAction},
-  {"Short rest", ShortRestAction},
-  {"Long rest", LongRestAction},
+  {"Skill check", SkillCheckAction, nil, false},
+  {"Saving throw", SavingThrowAction, nil, false},
+  {"Attack", AttackAction, nil, false},
+  {"Damage/heal", DamageHealAction, nil, false},
+  {"Roll dice", RollDiceAction, nil, false},
+  {"Initiative", InitiativeAction, nil, false},
+  {"Short rest", ShortRestAction, nil, false},
+  {"Long rest", LongRestAction, nil, false},
 };
 
 static Menu actionMenu;
@@ -84,12 +81,16 @@ void InitActionMenu(void)
   for (u32 i = 0; i < ArrayCount(saves); i++) {
     saveItems[i].label = saves[i].label;
     saveItems[i].handler = nil;  // dispatched by index in SavingThrowAction
+    saveItems[i].detail = nil;
+    saveItems[i].disabled = false;
   }
   InitMenu(&saveMenu, saveItems, ArrayCount(saveItems));
 
   for (u32 i = 0; i < ArrayCount(skills); i++) {
     skillItems[i].label = skills[i].label;
     skillItems[i].handler = nil;
+    skillItems[i].detail = nil;
+    skillItems[i].disabled = false;
   }
   InitMenu(&skillMenu, skillItems, ArrayCount(skillItems));
 }

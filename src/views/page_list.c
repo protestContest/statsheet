@@ -56,12 +56,25 @@ static void PageListActivate(View *view, bool active)
   ActivateView(list->pages[list->curPage], active);
 }
 
+// the title bar shows HP/MaxHP/AC; repaint its stat region when they change
+static void ShellStatChanged(void *ctx)
+{
+  Rect r = {148, 0, SCREEN_W, 0};
+  r.bottom = LineHeight() + 2;
+  InvalRect(&r);
+}
+
 void InitPageList(void)
 {
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
   InitView((View*)&pageList, &bounds, PageListDraw, PageListInput, PageListActivate, nil);
   pageList.pages = 0;
   pageList.curPage = 0;
+
+  // the page list is the root and always showing, so it observes permanently
+  ObserveStat(HashStr("HP"), ShellStatChanged, &pageList);
+  ObserveStat(HashStr("MaxHP"), ShellStatChanged, &pageList);
+  ObserveStat(HashStr("AC"), ShellStatChanged, &pageList);
 
   InitActionMenu();
 }

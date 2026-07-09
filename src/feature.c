@@ -67,6 +67,9 @@ void GrantFeature(Feature *feat)
     if (granted[i] == feat) return;
   }
 
+  for (u32 i = 0; i < feat->numStats; i++) {
+    DefineStat(feat->stats[i].name, feat->stats[i].value);
+  }
   if (!feat->view) BuildFeatureView(feat);
   for (u32 i = 0; i < feat->numHooks; i++) {
     RegisterHook(feat->hooks[i].name, feat->hooks[i].action);
@@ -90,6 +93,10 @@ void RevokeFeature(Feature *feat)
   if (feat->view) {
     DestroyView(feat->view);
     feat->view = nil;
+  }
+  // owned stats go with the feature; a regrant starts fresh
+  for (u32 i = 0; i < feat->numStats; i++) {
+    RemoveStat(feat->stats[i].name);
   }
 }
 
@@ -117,6 +124,10 @@ Heroic Inspiration: a toggle the DM grants; activating flips it. Its postroll
 callback offers "Use Inspiration" while the toggle is set; the action picks a
 die, zeroes its slot, expends the toggle, and rerolls.
 */
+static StatDef inspStats[] = {
+  {"Inspiration", 0},
+};
+
 static HookDef inspHooks[] = {
   {"postroll",
       "_ _ Inspiration"
@@ -132,6 +143,8 @@ static Feature heroicInsp = {
   "1 Inspiration - \"Inspiration\" ^Set",
   ArrayCount(inspHooks),
   inspHooks,
+  ArrayCount(inspStats),
+  inspStats,
   nil,
 };
 
@@ -143,6 +156,13 @@ the test die's slot, marks it used, and rerolls — the nonzero slot survives
 the roll step, and group modifiers still apply. Activation expends the first
 unused die (foretelling for another player).
 */
+static StatDef portentStats[] = {
+  {"Portent1", 0},
+  {"Portent2", 0},
+  {"Portent1Used", 0},
+  {"Portent2Used", 0},
+};
+
 static HookDef portentHooks[] = {
   {"preroll",
       "_ 0 @ 71 & 0 >"
@@ -167,6 +187,59 @@ static Feature portent = {
   nil,
   ArrayCount(portentHooks),
   portentHooks,
+  ArrayCount(portentStats),
+  portentStats,
+  nil,
+};
+
+/*
+Spellcasting: the main casting flow — activation runs the spell picker
+(spell first, then the slot). The per-level features are the upcast
+shortcuts: activation casts a prepared spell of that level or lower using
+that level's slot, and each clears its own pool on a long rest. Slots stay
+in Stats.txt as core sheet values.
+*/
+static Feature spellcasting = {
+  "Spellcasting",
+  "Cast a prepared spell",
+  "\"Spellcasting\" ^Label",
+  "^CastSpell",
+  0, nil,
+  0, nil,
+  nil,
+};
+
+static HookDef spellsL1Hooks[] = {{"longrest", "0 \"L1SlotsUsed\" ^Set"}};
+static HookDef spellsL2Hooks[] = {{"longrest", "0 \"L2SlotsUsed\" ^Set"}};
+static HookDef spellsL3Hooks[] = {{"longrest", "0 \"L3SlotsUsed\" ^Set"}};
+
+static Feature spellsL1 = {
+  "L1 Spells",
+  "Cast a prepared spell with a level 1 slot",
+  "\"L1 Spells\" ^Label ^Spacing [L1Slots L1SlotsUsed] ^Charges",
+  "1 ^CastLevel",
+  ArrayCount(spellsL1Hooks), spellsL1Hooks,
+  0, nil,
+  nil,
+};
+
+static Feature spellsL2 = {
+  "L2 Spells",
+  "Cast a prepared spell with a level 2 slot",
+  "\"L2 Spells\" ^Label ^Spacing [L2Slots L2SlotsUsed] ^Charges",
+  "2 ^CastLevel",
+  ArrayCount(spellsL2Hooks), spellsL2Hooks,
+  0, nil,
+  nil,
+};
+
+static Feature spellsL3 = {
+  "L3 Spells",
+  "Cast a prepared spell with a level 3 slot",
+  "\"L3 Spells\" ^Label ^Spacing [L3Slots L3SlotsUsed] ^Charges",
+  "3 ^CastLevel",
+  ArrayCount(spellsL3Hooks), spellsL3Hooks,
+  0, nil,
   nil,
 };
 
@@ -176,4 +249,12 @@ void InitFeatures(void)
   GrantFeature(&heroicInsp);
   DefineFeature(&portent);
   GrantFeature(&portent);
+  DefineFeature(&spellcasting);
+  GrantFeature(&spellcasting);
+  DefineFeature(&spellsL1);
+  GrantFeature(&spellsL1);
+  DefineFeature(&spellsL2);
+  GrantFeature(&spellsL2);
+  DefineFeature(&spellsL3);
+  GrantFeature(&spellsL3);
 }

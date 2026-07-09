@@ -31,6 +31,22 @@ void FireHook(char *name)
   }
 }
 
+void FireHook2(char *name, i32 a, i32 b)
+{
+  u32 hookId = HashStr(name);
+  u32 count = NumHooks(hookId);
+  for (u32 n = 0; n < count; n++) {
+    CalcState state;
+    InitCalcState(&state);
+    state.stack[state.top++] = a;
+    state.stack[state.top++] = b;
+    state.pc = GetHook(hookId, n);
+    Eval(&state);
+    Assert(state.top == 0);
+    FreeContext(&state);
+  }
+}
+
 void UnregisterHook(char *name, char *code)
 {
   u32 hookId = HashStr(name);
