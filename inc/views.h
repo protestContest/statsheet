@@ -104,6 +104,7 @@ void TrapSetDisadv(CalcState *state);
 void TrapCastSpell(CalcState *state);
 void TrapCastLevel(CalcState *state);
 void TrapPrepareSpell(CalcState *state);
+void TrapSwapSpell(CalcState *state);
 void TrapPreparedList(CalcState *state);
 void TrapSlotOffers(CalcState *state);
 void TrapExpendCast(CalcState *state);
@@ -227,6 +228,15 @@ typedef struct {
 } ChargesView;
 
 ChargesView *NewChargesView(u8 *binding);
+
+// the charges drawing, shared with the slot-recovery dialog's rows; the
+// caller sets the background for the erase
+i16 ChargeCellSize(void);
+i16 ChargesWidth(i32 total);
+void DrawCharges(i16 left, i16 top, i32 total, i32 used);
+
+// the slot-recovery dialog (slot_dialog.c)
+void TrapPickSlots(CalcState *state);
 
 typedef struct {
   View asView;

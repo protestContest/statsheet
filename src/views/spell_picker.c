@@ -213,10 +213,15 @@ Spellcasting's Prepare Spell flow: every spell in the book, prepared ones
 starred in the detail column, feature-claimed (locked) ones dimmed.
 Selecting a spell toggles it, with the swap flow past the maximum; [Select]
 browses the detail.
+
+Single-swap mode is Memorize Spell's flow: leveled spells only, already-
+prepared ones dimmed (the swap flow chooses what they replace), and the
+picker closes after one successful prepare.
 */
 
 static Spell **prepSpells = 0;   // vec, parallel to the menu items
 static MenuItem *prepItems = 0;  // vec
+static bool prepSingle = false;
 
 static void PrepRefresh(void)
 {
@@ -224,7 +229,7 @@ static void PrepRefresh(void)
     Spell *spell = prepSpells[i];
     bool prep = SpellPrepared(spell->id);
     prepItems[i].detail = prep ? prepStrs[spell->level] : levelStrs[spell->level];
-    prepItems[i].disabled = SpellLocked(spell->id);
+    prepItems[i].disabled = prepSingle ? prep : SpellLocked(spell->id);
   }
 }
 
@@ -234,13 +239,15 @@ static void PrepSelect(Menu *menu, i32 index)
   PrepRefresh();
 }
 
-void RunPreparePicker(void)
+static void RunPrepare(bool single)
 {
   prepSpells = 0;
   prepItems = 0;
+  prepSingle = single;
 
   for (u32 i = 0; i < NumSpells(); i++) {
     Spell *spell = GetSpellAt(i);
+    if (single && spell->level == 0) continue;
     VecPush(prepSpells, spell);
     MenuItem item;
     item.label = GetString(spell->id);
@@ -258,15 +265,22 @@ void RunPreparePicker(void)
   i32 choice;
   while ((choice = RunMenu(&menu)) >= 0) {
     Spell *spell = prepSpells[choice];
+    u32 version = PreparedVersion();
     if (SpellPrepared(spell->id)) UnprepareSpell(spell->id);
     else PrepareWithSwap(spell);
     PrepRefresh();
+    if (single && PreparedVersion() != version) break;
   }
 
   FreeVec(prepSpells);
   FreeVec(prepItems);
   prepSpells = 0;
   prepItems = 0;
+}
+
+void RunPreparePicker(void)
+{
+  RunPrepare(false);
 }
 
 // traps -------------------------------------------------------------------
@@ -289,6 +303,12 @@ void TrapCastLevel(CalcState *state)
 void TrapPrepareSpell(CalcState *state)
 {
   RunPreparePicker();
+}
+
+// ^SwapSpell: Memorize Spell's single-swap prepare flow
+void TrapSwapSpell(CalcState *state)
+{
+  RunPrepare(true);
 }
 
 // ^PreparedList: pushes the user-edited prepared list — Spellcasting's

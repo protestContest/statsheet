@@ -40,15 +40,66 @@ static void AttackAction(void)      { Alert("Not implemented"); }
 static void DamageHealAction(void)  { Alert("Not implemented"); }
 static void RollDiceAction(void)    { RunDiceDialog(); }
 static void InitiativeAction(void)  { RunD20Test("Initiative", StatValue("Initiative")); }
-static void ShortRestAction(void)   { Alert("Not implemented"); }
+
+/*
+A short rest changes nothing by itself — hit-die spending will be its own
+flow — but features offer follow-ups through the "shortrest" hook (Arcane
+Recovery's dialog, Memorize Spell's swap). The offers show as a menu the
+player can run any number of before dismissing it; offers recollect after
+each action, so a feature that expended itself drops out.
+*/
+static void ShortRestAction(void)
+{
+  while (true) {
+    u8 *actions[8];
+    MenuItem items[8];
+    u32 num = 0;
+
+    u32 hookId = HashStr("shortrest");
+    u32 count = NumHooks(hookId);
+    for (u32 n = 0; n < count && num < ArrayCount(actions); n++) {
+      CalcState st;
+      InitCalcState(&st);
+      st.pc = GetHook(hookId, n);
+      Eval(&st);
+      if (st.top == 2) {
+        u32 label = st.stack[--st.top];
+        actions[num] = (u8*)st.stack[--st.top];
+        items[num].label = GetString(label);
+        items[num].handler = nil;
+        items[num].detail = nil;
+        items[num].disabled = false;
+        num++;
+      } else {
+        Assert(st.top == 1 && st.stack[0] == 0);
+        st.top = 0;
+      }
+      FreeContext(&st);
+    }
+    if (num == 0) break;
+
+    Menu menu;
+    InitMenu(&menu, items, num);
+    i32 choice = RunMenu(&menu);
+    if (choice < 0) break;
+
+    CalcState st;
+    InitCalcState(&st);
+    st.pc = actions[choice];
+    Eval(&st);
+    Assert(st.top == 0);
+    FreeContext(&st);
+  }
+}
+
 /*
 2024 Long Rest: "You regain all lost Hit Points and all spent Hit Point
 Dice"; temporary hit points end; then features recharge through the
-"longrest" hook — spell slots return there, via the spell-level features, so
-rests do the right thing for casters and non-casters alike. Ability score
-and HP-maximum restoration wait for the effects system — a negative
-adjustment isn't distinguishable from character customization, so reductions
-will be modeled as effects.
+"longrest" hook — Spellcasting restores every spell slot there, so rests do
+the right thing for casters and non-casters alike. Ability score and
+HP-maximum restoration wait for the effects system — a negative adjustment
+isn't distinguishable from character customization, so reductions will be
+modeled as effects.
 */
 static void LongRestAction(void)
 {

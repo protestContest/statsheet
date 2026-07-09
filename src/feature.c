@@ -246,6 +246,60 @@ static Feature ritualAdept = {
 };
 
 /*
+Arcane Recovery: once per long rest, on a short rest recover expended slots
+with a combined level up to half the wizard level rounded up, none above
+level 5. Offered on "shortrest" while unused; the action runs the slot-
+recovery dialog (rows of label/total/used/cost, cost = the slot's level)
+and applies the counts it returns when confirmed.
+*/
+static StatDef arcaneRecStats[] = {
+  {"ArcaneRecoveryUsed", 0},
+};
+
+static HookDef arcaneRecHooks[] = {
+  {"shortrest",
+      "1 ArcaneRecoveryUsed -"
+      " [[{\"L1\" L1Slots L1SlotsUsed 1 \"L2\" L2Slots L2SlotsUsed 2"
+      " \"L3\" L3Slots L3SlotsUsed 3 \"L4\" L4Slots L4SlotsUsed 4"
+      " \"L5\" L5Slots L5SlotsUsed 5}"
+      " Level 1 + 2 / ^PickSlots"
+      " [: 0 @ \"L1SlotsUsed\" ^Set : 1 @ \"L2SlotsUsed\" ^Set"
+      " : 2 @ \"L3SlotsUsed\" ^Set : 3 @ \"L4SlotsUsed\" ^Set"
+      " 4 @ \"L5SlotsUsed\" ^Set 1 \"ArcaneRecoveryUsed\" ^Set] ?"
+      " _] \"Arcane Recovery\"] ? 0"},
+  {"longrest", "0 \"ArcaneRecoveryUsed\" ^Set"},
+};
+
+static Feature arcaneRecovery = {
+  "Arcane Recovery",
+  "Recover spell slots on a short rest",
+  "\"Arcane Recovery\" ^Label ^Spacing [1 ArcaneRecoveryUsed -] ^Check",
+  nil,
+  ArrayCount(arcaneRecHooks), arcaneRecHooks,
+  ArrayCount(arcaneRecStats), arcaneRecStats,
+  nil,
+};
+
+/*
+Memorize Spell: on a short rest, replace one prepared level 1+ spell with
+another from the book. Always offered — the once-per-rest shape is the
+offer itself; the action is the prepare picker in single-swap mode.
+*/
+static HookDef memorizeHooks[] = {
+  {"shortrest", "[^SwapSpell] \"Memorize Spell\""},
+};
+
+static Feature memorizeSpell = {
+  "Memorize Spell",
+  "Swap one prepared spell on a short rest",
+  "\"Memorize Spell\" ^Label",
+  nil,
+  ArrayCount(memorizeHooks), memorizeHooks,
+  0, nil,
+  nil,
+};
+
+/*
 The per-level features are display and upcast shortcuts only — slot
 lifecycle belongs to Spellcasting. Activation runs the picker pinned to the
 level: cast a prepared spell of that level or lower with that level's slot.
@@ -290,6 +344,10 @@ void InitFeatures(void)
   GrantFeature(&spellcasting);
   DefineFeature(&ritualAdept);
   GrantFeature(&ritualAdept);
+  DefineFeature(&arcaneRecovery);
+  GrantFeature(&arcaneRecovery);
+  DefineFeature(&memorizeSpell);
+  GrantFeature(&memorizeSpell);
   DefineFeature(&spellsL1);
   GrantFeature(&spellsL1);
   DefineFeature(&spellsL2);
