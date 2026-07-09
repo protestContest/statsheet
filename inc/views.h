@@ -99,8 +99,16 @@ void TrapReroll(CalcState *state);
 void TrapPickDie(CalcState *state);
 void TrapSetAdv(CalcState *state);
 void TrapSetDisadv(CalcState *state);
+
+// cast flow traps (spell_picker.c) and the generic chooser (menu.c)
 void TrapCastSpell(CalcState *state);
 void TrapCastLevel(CalcState *state);
+void TrapPrepareSpell(CalcState *state);
+void TrapPreparedList(CalcState *state);
+void TrapSlotOffers(CalcState *state);
+void TrapExpendCast(CalcState *state);
+void TrapSpellAttrs(CalcState *state);
+void TrapMenu(CalcState *state);
 
 /*
 A scroll view draws its child translated up by the scroll offset and clipped
@@ -224,9 +232,15 @@ typedef struct {
   View asView;
   u32 selected;
   u32 cursorSprite;
+  View list;
+  ScrollView scroll;
 } FeaturePage;
 
 void InitFeaturePage(FeaturePage *page);
+
+// Feature rows live in the scroll view's content coordinates; observers
+// invalidate their on-screen rect through this translation.
+void InvalFeatureRow(View *row);
 
 /*
 A block of text, wrapped greedily at word boundaries within the view's
@@ -259,7 +273,19 @@ void InitSpellbookPage(SpellbookPage *page);
 struct Spell;
 void RunSpellDetail(struct Spell *spell);
 
+// Preparing past the maximum offers a swap: choose a prepared spell of the
+// same kind to unprepare in its place. Shared by the spellbook detail and
+// the prepare picker.
+void PrepareWithSwap(struct Spell *spell);
+
 // The spell picker: the main casting flow (see spell_picker.c). pinnedLevel 0
-// lists all prepared spells and asks for the slot; a positive level is a
-// level feature's flow, pinned to that slot.
+// lists all prepared spells and collects cast offers after the spell; a
+// positive level is a level feature's flow, pinned to that slot.
 void RunSpellPicker(i16 pinnedLevel);
+
+// Runs the cast-offer flow for a spell, from any entry point.
+// Returns 1 = cast, 0 = cancelled, -1 = no offers (not castable).
+i32 RunCastOffers(struct Spell *spell);
+
+// Spellcasting's Prepare Spell flow: toggle prepared spells across the book.
+void RunPreparePicker(void);

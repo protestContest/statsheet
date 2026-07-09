@@ -1,37 +1,45 @@
 #include "kit.h"
-#include "ui.h"
 #include "views.h"
 
 /*
-A row of pips showing a used count against a total (e.g. spell slots):
-filled pips are available, hollow ones spent. The binding quote pushes
-(total, used). The row is sized for the total at creation; a total that
-grows relayouts on the next grant/show.
+Charge slots against a total (e.g. spell slots): a rectangle divided into
+checkbox-sized squares, one per charge. A spent slot draws a filled square
+inside its cell, leaving 1px of space; available slots are empty. The binding
+quote pushes (total, used). The widget is sized for the total at creation; a
+total that grows relayouts on the next grant/show.
 */
 
-#define pipSize  6
-#define pipGap   3
+static i16 CellSize(void) { return LineHeight() - 2; }
 
 static void ChargesDraw(View *view)
 {
   ChargesView *charges = (ChargesView*)view;
   i32 total, used;
   EvalQuote2(charges->binding, &total, &used);
-  i32 avail = total - used;
 
-  i16 x = view->bounds.left;
-  i16 top = view->bounds.top + (view->bounds.bottom - view->bounds.top - pipSize)/2;
+  i16 sz = CellSize();
+  i16 left = view->bounds.left;
+  i16 top = view->bounds.top + (view->bounds.bottom - view->bounds.top - sz)/2;
+
+  Rect frame;
+  SetRect(&frame, left, top, left + total*(sz - 1) + 1, top + sz);
   SetColor(BLACK);
+  SetBackground(BG);
+  EraseRect(&frame);
+  FrameRect(&frame);
+
   for (i32 i = 0; i < total; i++) {
-    Rect pip;
-    SetRect(&pip, x, top, x + pipSize, top + pipSize);
-    if (i < avail) FillRect(&pip, BLACK);
-    else {
-      SetBackground(BG);
-      EraseRect(&pip);
-      FrameRect(&pip);
+    i16 x = left + i*(sz - 1);
+    if (i > 0) {
+      Rect divider;
+      SetRect(&divider, x, top, x + 1, top + sz);
+      FillRect(&divider, BLACK);
     }
-    x += pipSize + pipGap;
+    if (i < used) {  // spent slots fill from the left
+      Rect fill;
+      SetRect(&fill, x + 2, top + 2, x + sz - 2, top + sz - 2);
+      FillRect(&fill, BLACK);
+    }
   }
 }
 
@@ -43,8 +51,9 @@ ChargesView *NewChargesView(u8 *binding)
   i32 total, used;
   EvalQuote2(binding, &total, &used);
 
+  i16 sz = CellSize();
   Rect bounds;
-  SetRect(&bounds, 0, 0, (i16)(total*(pipSize + pipGap) - pipGap), LineHeight());
+  SetRect(&bounds, 0, 0, (i16)(total*(sz - 1) + 1), LineHeight());
   InitView((View*)charges, &bounds, ChargesDraw, nil, nil, ChargesDestroy);
   charges->binding = binding;
   return charges;

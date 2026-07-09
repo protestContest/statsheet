@@ -5,34 +5,58 @@
 
 #define cursorTile  512
 #define sideMargin  10
-#define rowGap      4
+#define rowGap      2
+#define topPad      4
 
 #define rowPitch (LineHeight() + 4 + rowGap)
 
 /*
-The features page: one row per granted feature, laid out on activation (the
-granted list is dynamic). The cursor selects a row; [A] runs the feature's
-activate expression. Widgets are read-only, so the page repaints after an
-activation to reflect whatever stats it changed.
+The features page: one row per granted feature in a scroll view, laid out on
+activation (the granted list is dynamic). Rows are in the scroll view's
+content coordinates. The cursor selects a row, wrapping at the ends; [A]
+runs the feature's activate expression. Widgets are read-only, so the page
+repaints after an activation to reflect whatever stats it changed.
 */
 
 static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
 
-static i16 ContentTop(void) { return LineHeight() + 2 + 6; }
+static FeaturePage *featurePage = 0;  // the single instance, for observers
+
+// Observers invalidate a row's on-screen rect; rows are in content
+// coordinates, so translate and clip to the scroll view.
+void InvalFeatureRow(View *row)
+{
+  FeaturePage *page = featurePage;
+  if (!page) return;
+  Rect r = row->bounds;
+  if (r.right <= r.left || r.bottom <= r.top) return;  // not laid out yet
+  Rect *sb = &page->scroll.asView.bounds;
+  OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
+  if (r.bottom <= sb->top || r.top >= sb->bottom) return;
+  r.top = Max(r.top, sb->top);
+  r.bottom = Min(r.bottom, sb->bottom);
+  InvalRect(&r);
+}
 
 static void LayoutRows(FeaturePage *page)
 {
   Feature **feats = GrantedFeatures();
-  for (u32 i = 0; i < VecCount(feats); i++) {
+  u32 count = VecCount(feats);
+  for (u32 i = 0; i < count; i++) {
     View *row = feats[i]->view;
     Point proposed;
-    proposed.h = SCREEN_W - 2*sideMargin;
+    proposed.h = SCREEN_W - SCROLL_BAR_WIDTH - 2*sideMargin;
     proposed.v = LineHeight() + 4;
-    PlaceView(row, sideMargin, ContentTop() + i*rowPitch);
+    PlaceView(row, sideMargin, topPad + i*rowPitch);
     LayoutView(row, proposed);
   }
+
+  i16 contentHeight = topPad + count*rowPitch;
+  SetRect(&page->list.bounds, 0, 0, SCREEN_W - SCROLL_BAR_WIDTH, contentHeight);
+  page->scroll.contentHeight = contentHeight;
 }
 
+// Sprites position in screen coordinates, so translate out of content space.
 static void PlaceCursor(FeaturePage *page)
 {
   Feature **feats = GrantedFeatures();
@@ -40,20 +64,33 @@ static void PlaceCursor(FeaturePage *page)
     HideSprite(page->cursorSprite);
     return;
   }
-  Rect *r = &feats[page->selected]->view->bounds;
-  PlaceSprite(page->cursorSprite, r->left - sideMargin,
-      (r->top + r->bottom)/2 - 4);
+  Rect r = feats[page->selected]->view->bounds;
+  Rect *sb = &page->scroll.asView.bounds;
+  OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
+  PlaceSprite(page->cursorSprite, r.left - sideMargin, (r.top + r.bottom)/2 - 4);
   ShowSprite(page->cursorSprite);
 }
 
-static void FeaturePageDraw(View *view)
+static void MoveSelection(FeaturePage *page, u32 selected)
 {
-  DrawPageShell("Features");
+  page->selected = selected;
+  ScrollToVisible(&page->scroll, &GrantedFeatures()[selected]->view->bounds);
+  PlaceCursor(page);
+}
 
+static void FeatureListDraw(View *view)
+{
   Feature **feats = GrantedFeatures();
   for (u32 i = 0; i < VecCount(feats); i++) {
     if (RectVisible(&feats[i]->view->bounds)) DrawView(feats[i]->view);
   }
+}
+
+static void FeaturePageDraw(View *view)
+{
+  FeaturePage *page = (FeaturePage*)view;
+  DrawPageShell("Features");
+  DrawView((View*)&page->scroll);
 }
 
 static bool FeaturePageInput(View *view, u16 input)
@@ -62,13 +99,16 @@ static bool FeaturePageInput(View *view, u16 input)
   u32 count = VecCount(GrantedFeatures());
   if (count == 0) return false;
 
-  if (KeyFired(BTN_UP) && page->selected > 0) {
-    page->selected--;
-    PlaceCursor(page);
+  u32 sel = page->selected;
+
+  // autokey stops at the ends; wrapping around takes a fresh press
+  if (KeyFired(BTN_UP)) {
+    if (sel > 0) MoveSelection(page, sel - 1);
+    else if (KeyPressed(BTN_UP)) MoveSelection(page, count - 1);
   }
-  if (KeyFired(BTN_DOWN) && page->selected < count - 1) {
-    page->selected++;
-    PlaceCursor(page);
+  if (KeyFired(BTN_DOWN)) {
+    if (sel + 1 < count) MoveSelection(page, sel + 1);
+    else if (KeyPressed(BTN_DOWN)) MoveSelection(page, 0);
   }
   if (KeyPressed(BTN_A)) {
     // whatever the activation changes repaints through the dep observers
@@ -111,14 +151,24 @@ static void FeaturePageActivate(View *view, bool active)
   LayoutRows(page);
   u32 count = VecCount(GrantedFeatures());
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
+  if (count > 0) {
+    ScrollToVisible(&page->scroll, &GrantedFeatures()[page->selected]->view->bounds);
+  }
   PlaceCursor(page);
 }
 
 void InitFeaturePage(FeaturePage *page)
 {
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
+  featurePage = page;
   InitView(&page->asView, &bounds, FeaturePageDraw, FeaturePageInput,
       FeaturePageActivate, nil);
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
+
+  Rect listBounds = {0, 0, SCREEN_W - SCROLL_BAR_WIDTH, 0};
+  InitView(&page->list, &listBounds, FeatureListDraw, nil, nil, nil);
+
+  Rect scrollBounds = {0, LineHeight() + 2, SCREEN_W, SCREEN_H};
+  InitScrollView(&page->scroll, &scrollBounds, &page->list, 0);
 }

@@ -1,65 +1,122 @@
 #include "kit.h"
+#include "hooks.h"
 #include "spells.h"
-#include "ui.h"
 #include "views.h"
 
 /*
-The spell picker: the main casting flow, built on Menu. It lists the
-prepared spells with their levels, dimming (disabling) any the remaining
-slots can't cast. Choosing one casts it — via a slot menu when more than one
-slot level could serve — and [Select] opens the spell detail, for browsing.
-A level feature runs the picker pinned to its slot level ("cast with an L2
-slot"): only leveled spells of that level or lower show, and the slot choice
-is implied.
+The spell picker and the cast-offer flow.
+
+Casting is offer-driven: every entry point (the picker, a pinned level
+feature, the spell detail) fires the "castoffers" hook with the spell's id,
+and each feature answers with a list of (action, label, data) triples — its
+ways of casting this spell. Spellcasting offers the castable slot levels,
+Ritual Adept offers "Ritual" for book spells with the Ritual attribute, and
+free-cast features offer their gated casts. One offer in total runs
+directly; several show a menu; none means the spell can't currently be
+cast. A chosen action runs with (spellId, data) and performs its own
+expenditure and the cast — consumption stays with the feature that offered.
+
+The picker lists the prepared spells with their levels, dimming any with no
+offers. A level feature runs it pinned to its slot level ("cast with an L2
+slot"): only leveled spells of that level or lower show, and the slot is
+implied, bypassing the offers.
 */
+
+typedef struct {
+  u8 *action;  // a quote in the callback's code
+  u32 label;   // string hash for the menu
+  i32 data;    // the action's second argument (e.g. the slot level)
+} CastOffer;
+
+static CastOffer *CollectCastOffers(Spell *spell)  // vec; caller frees
+{
+  CastOffer *offers = 0;
+  u32 hookId = HashStr("castoffers");
+  u32 count = NumHooks(hookId);
+  for (u32 n = 0; n < count; n++) {
+    CalcState st;
+    InitCalcState(&st);
+    st.stack[st.top++] = (i32)spell->id;
+    st.pc = GetHook(hookId, n);
+    Eval(&st);
+    Assert(st.top == 1);
+    i32 *list = ClaimList(&st, st.stack[--st.top]);
+    Assert(VecCount(list) % 3 == 0);
+    for (u32 i = 0; i < VecCount(list); i += 3) {
+      CastOffer offer = {(u8*)list[i], (u32)list[i+1], list[i+2]};
+      VecPush(offers, offer);
+    }
+    FreeVec(list);
+    FreeContext(&st);
+  }
+  return offers;
+}
+
+static void RunOffer(Spell *spell, CastOffer *offer)
+{
+  CalcState st;
+  InitCalcState(&st);
+  st.stack[st.top++] = (i32)spell->id;
+  st.stack[st.top++] = offer->data;
+  st.pc = offer->action;
+  Eval(&st);
+  Assert(st.top == 0);
+  FreeContext(&st);
+}
+
+#define maxCastOffers 16
+
+// Runs the cast flow for a spell: 1 = cast, 0 = cancelled, -1 = no offers.
+i32 RunCastOffers(Spell *spell)
+{
+  CastOffer *offers = CollectCastOffers(spell);
+  u32 count = Min(VecCount(offers), maxCastOffers);
+  i32 result;
+
+  if (count == 0) {
+    result = -1;
+  } else if (count == 1) {
+    RunOffer(spell, &offers[0]);
+    result = 1;
+  } else {
+    MenuItem items[maxCastOffers];
+    for (u32 i = 0; i < count; i++) {
+      items[i].label = GetString(offers[i].label);
+      items[i].handler = nil;
+      items[i].detail = nil;
+      items[i].disabled = false;
+    }
+    Menu menu;
+    InitMenu(&menu, items, count);
+    i32 choice = RunMenu(&menu);
+    if (choice >= 0) {
+      RunOffer(spell, &offers[choice]);
+      result = 1;
+    } else {
+      result = 0;
+    }
+  }
+
+  FreeVec(offers);
+  return result;
+}
+
+// the picker --------------------------------------------------------------
 
 static Spell **pickerSpells = 0;  // vec, parallel to the menu items
 static MenuItem *pickerItems = 0; // vec
 static i16 pickerPinned = 0;
 
 static char *levelStrs[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
+static char *prepStrs[] = {"*-", "*1", "*2", "*3", "*4", "*5", "*6", "*7", "*8", "*9"};
 
 static bool PickerCastable(Spell *spell)
 {
   if (pickerPinned > 0) return SlotsAvailable(pickerPinned) > 0;
-  return SpellCastable(spell);
-}
-
-// the slot choice: a menu when several slot levels could cast the spell.
-// Returns whether a cast happened.
-static bool CastWithSlotChoice(Spell *spell)
-{
-  if (spell->level == 0) {
-    CastSpell(spell, 0);
-    return true;
-  }
-
-  i16 levels[9];
-  i16 numLevels = 0;
-  for (i16 n = spell->level; n <= MaxSlotLevel(); n++) {
-    if (SlotsAvailable(n) > 0) levels[numLevels++] = n;
-  }
-  Assert(numLevels > 0);
-
-  if (numLevels == 1) {
-    CastSpell(spell, levels[0]);
-    return true;
-  }
-
-  MenuItem items[9];
-  for (i16 i = 0; i < numLevels; i++) {
-    items[i].label = "Level";
-    items[i].detail = levelStrs[levels[i]];
-    items[i].handler = nil;
-    items[i].disabled = false;
-  }
-
-  Menu menu;
-  InitMenu(&menu, items, numLevels);
-  i32 choice = RunMenu(&menu);
-  if (choice < 0) return false;
-  CastSpell(spell, levels[choice]);
-  return true;
+  CastOffer *offers = CollectCastOffers(spell);
+  bool any = VecCount(offers) > 0;
+  FreeVec(offers);
+  return any;
 }
 
 static int CompareSpellPtrs(Spell *a, Spell *b)
@@ -94,9 +151,9 @@ static void PickerSelect(Menu *menu, i32 index)
 
 /*
 Runs the picker over the prepared spells. pinnedLevel 0 is the main flow:
-every prepared spell listed, the slot chosen after the spell. A positive
-pinnedLevel is a level feature's flow: leveled spells of that level or
-lower, cast with that slot.
+every prepared spell listed, the cast offers collected after the spell. A
+positive pinnedLevel is a level feature's flow: leveled spells of that level
+or lower, cast with that slot.
 */
 void RunSpellPicker(i16 pinnedLevel)
 {
@@ -127,17 +184,17 @@ void RunSpellPicker(i16 pinnedLevel)
     InitMenu(&menu, pickerItems, VecCount(pickerItems));
     menu.onSelect = PickerSelect;
 
-    // a cancelled slot choice returns to the picker, selection intact
+    // a cancelled offer menu returns to the picker, selection intact
     while (true) {
       i32 choice = RunMenu(&menu);
       if (choice < 0) break;
       Spell *spell = pickerSpells[choice];
       bool cast;
       if (pinnedLevel > 0) {
-        CastSpell(spell, spell->level == 0 ? 0 : pinnedLevel);
+        CastSpell(spell, pinnedLevel);
         cast = true;
       } else {
-        cast = CastWithSlotChoice(spell);
+        cast = RunCastOffers(spell) == 1;
       }
       if (cast) break;
     }
@@ -149,18 +206,160 @@ void RunSpellPicker(i16 pinnedLevel)
   pickerItems = 0;
 }
 
+// the prepare picker --------------------------------------------------------
+
+/*
+Spellcasting's Prepare Spell flow: every spell in the book, prepared ones
+starred in the detail column, feature-claimed (locked) ones dimmed.
+Selecting a spell toggles it, with the swap flow past the maximum; [Select]
+browses the detail.
+*/
+
+static Spell **prepSpells = 0;   // vec, parallel to the menu items
+static MenuItem *prepItems = 0;  // vec
+
+static void PrepRefresh(void)
+{
+  for (u32 i = 0; i < VecCount(prepSpells); i++) {
+    Spell *spell = prepSpells[i];
+    bool prep = SpellPrepared(spell->id);
+    prepItems[i].detail = prep ? prepStrs[spell->level] : levelStrs[spell->level];
+    prepItems[i].disabled = SpellLocked(spell->id);
+  }
+}
+
+static void PrepSelect(Menu *menu, i32 index)
+{
+  RunSpellDetail(prepSpells[index]);
+  PrepRefresh();
+}
+
+void RunPreparePicker(void)
+{
+  prepSpells = 0;
+  prepItems = 0;
+
+  for (u32 i = 0; i < NumSpells(); i++) {
+    Spell *spell = GetSpellAt(i);
+    VecPush(prepSpells, spell);
+    MenuItem item;
+    item.label = GetString(spell->id);
+    item.handler = nil;
+    item.detail = nil;
+    item.disabled = false;
+    VecPush(prepItems, item);
+  }
+  PrepRefresh();
+
+  Menu menu;
+  InitMenu(&menu, prepItems, VecCount(prepItems));
+  menu.onSelect = PrepSelect;
+
+  i32 choice;
+  while ((choice = RunMenu(&menu)) >= 0) {
+    Spell *spell = prepSpells[choice];
+    if (SpellPrepared(spell->id)) UnprepareSpell(spell->id);
+    else PrepareWithSwap(spell);
+    PrepRefresh();
+  }
+
+  FreeVec(prepSpells);
+  FreeVec(prepItems);
+  prepSpells = 0;
+  prepItems = 0;
+}
+
 // traps -------------------------------------------------------------------
 
-// ^CastSpell: the main casting flow
+// ^CastSpell: the main casting flow (Spellcasting's Cast Spell)
 void TrapCastSpell(CalcState *state)
 {
   RunSpellPicker(0);
 }
 
-// <level> ^CastLevel: a level feature's flow
+// <level> ^CastLevel: a level feature's pinned flow
 void TrapCastLevel(CalcState *state)
 {
   Assert(state->top >= 1);
   i16 level = state->stack[--state->top];
   RunSpellPicker(level);
+}
+
+// ^PrepareSpell: Spellcasting's Prepare Spell flow
+void TrapPrepareSpell(CalcState *state)
+{
+  RunPreparePicker();
+}
+
+// ^PreparedList: pushes the user-edited prepared list — Spellcasting's
+// answer to "preparedspells"
+void TrapPreparedList(CalcState *state)
+{
+  u32 *user = UserPrepared();
+  i32 *copy = 0;
+  VecMakeRoom(copy, 1);  // allocate even when empty; nil table entries mean claimed
+  for (u32 i = 0; i < VecCount(user); i++) {
+    VecPush(copy, (i32)user[i]);
+  }
+  state->stack[state->top++] = AddList(state, copy);
+}
+
+static char *slotLabels[] = {
+  "Cast", "Level 1", "Level 2", "Level 3", "Level 4",
+  "Level 5", "Level 6", "Level 7", "Level 8", "Level 9",
+};
+
+// <spellId> <action> ^SlotOffers: Spellcasting's "castoffers" answer — an
+// offer per castable slot level, when the spell is prepared. The one action
+// quote serves every offer; the offer's data is the slot level.
+void TrapSlotOffers(CalcState *state)
+{
+  static bool registered = false;
+  if (!registered) {
+    for (u32 i = 0; i < ArrayCount(slotLabels); i++) {
+      RegisterString(slotLabels[i]);
+    }
+    registered = true;
+  }
+
+  Assert(state->top >= 2);
+  u8 *action = (u8*)state->stack[--state->top];
+  u32 spellId = (u32)state->stack[--state->top];
+  Spell *spell = GetSpell(spellId);
+
+  i32 *offers = 0;
+  VecMakeRoom(offers, 1);  // allocate even when empty; nil table entries mean claimed
+  if (SpellPrepared(spellId)) {
+    if (spell->level == 0) {
+      VecPush(offers, (i32)action);
+      VecPush(offers, (i32)HashStr(slotLabels[0]));
+      VecPush(offers, 0);
+    } else {
+      for (i16 n = spell->level; n <= MaxSlotLevel(); n++) {
+        if (SlotsAvailable(n) == 0) continue;
+        VecPush(offers, (i32)action);
+        VecPush(offers, (i32)HashStr(slotLabels[n]));
+        VecPush(offers, n);
+      }
+    }
+  }
+  state->stack[state->top++] = AddList(state, offers);
+}
+
+// <spellId> <level> ^ExpendCast: expends the slot (0 expends nothing) and
+// casts, firing "spellcast"
+void TrapExpendCast(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i16 level = (i16)state->stack[--state->top];
+  u32 spellId = (u32)state->stack[--state->top];
+  CastSpell(GetSpell(spellId), level);
+}
+
+// <spellId> ^SpellAttrs: the spell's attribute bits
+void TrapSpellAttrs(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 spellId = (u32)state->stack[state->top - 1];
+  state->stack[state->top - 1] = GetSpell(spellId)->attrs;
 }

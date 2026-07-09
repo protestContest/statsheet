@@ -139,7 +139,7 @@ static void SpellListDraw(View *view)
     i16 nameX = row.left + starW + 3;
     if (SpellPrepared(spell->id)) {
       MoveTo(row.left, baseline);
-      Print("*");
+      Print(SpellLocked(spell->id) ? "+" : "*");  // + = feature-claimed
     }
 
     char buf[40];
@@ -204,32 +204,19 @@ static bool detailInited = false;
 
 #define detailPad    6
 
-// Cast from the detail is the spell-first shortcut: the lowest slot that
-// fits (cantrips are free); no slot menu.
+// Cast from the detail collects offers like any other entry point — an
+// unprepared ritual spell offers just "Ritual".
 static void CastFromDetail(Spell *spell)
 {
-  if (!SpellPrepared(spell->id)) {
-    Alert("Not prepared");
-    return;
-  }
-  if (spell->level == 0) {
-    CastSpell(spell, 0);
-    return;
-  }
-  for (i16 n = spell->level; n <= MaxSlotLevel(); n++) {
-    if (SlotsAvailable(n) > 0) {
-      CastSpell(spell, n);
-      return;
-    }
-  }
-  Alert("No slot available");
+  if (RunCastOffers(spell) < 0) Alert("Not castable");
 }
 
 /*
 Preparing past the maximum (the PreparedSpells / PreparedCantrips stats)
 offers a swap: choose a prepared spell of the same kind to unprepare.
+Feature-claimed spells aren't swappable — they were never in the user list.
 */
-static void PrepareWithSwap(Spell *spell)
+void PrepareWithSwap(Spell *spell)
 {
   bool cantrip = spell->level == 0;
   u32 max = StatValue(cantrip ? "PreparedCantrips" : "PreparedSpells");
@@ -243,7 +230,7 @@ static void PrepareWithSwap(Spell *spell)
   u32 count = 0;
   for (u32 i = 0; i < NumSpells() && count < 32; i++) {
     Spell *other = GetSpellAt(i);
-    if (!SpellPrepared(other->id)) continue;
+    if (!SpellPrepared(other->id) || SpellLocked(other->id)) continue;
     if ((other->level == 0) != cantrip) continue;
     swappable[count] = other;
     items[count].label = GetString(other->id);
@@ -267,6 +254,7 @@ static void RunSpellActions(Spell *spell)
   MenuItem items[2] = {0};
   items[0].label = "Cast";
   items[1].label = SpellPrepared(spell->id) ? "Unprepare" : "Prepare";
+  items[1].disabled = SpellLocked(spell->id);
 
   Menu menu;
   InitMenu(&menu, items, 2);

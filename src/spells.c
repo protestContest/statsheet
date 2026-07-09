@@ -1,4 +1,5 @@
 #include "spells.h"
+#include "calc.h"
 #include "hooks.h"
 #include "kit.h"
 #include "stats.h"
@@ -47,7 +48,17 @@ Spell *GetSpell(u32 id)
 
 // prepared spells -------------------------------------------------------
 
-static u32 *prepared = 0;  // vec of spell ids
+/*
+The prepared set is the union of every answer to the "preparedspells" hook
+(see spells.h). The union is cached; InvalidatePrepared drops it when a
+contributor changes — the user list here, a granted or revoked feature, or
+an edited claim stat. Before Spellcasting is granted no callback answers,
+so the union is empty; granting invalidates and the user list flows in.
+*/
+
+static u32 *prepared = 0;   // vec: the user-edited list
+static u32 *unionIds = 0;   // vec: the collected union, while valid
+static bool unionValid = false;
 static u32 preparedVersion = 0;
 
 u32 PreparedVersion(void)
@@ -55,7 +66,18 @@ u32 PreparedVersion(void)
   return preparedVersion;
 }
 
-bool SpellPrepared(u32 id)
+u32 *UserPrepared(void)
+{
+  return prepared;
+}
+
+void InvalidatePrepared(void)
+{
+  unionValid = false;
+  preparedVersion++;
+}
+
+static bool InUserList(u32 id)
 {
   for (u32 i = 0; i < VecCount(prepared); i++) {
     if (prepared[i] == id) return true;
@@ -63,11 +85,53 @@ bool SpellPrepared(u32 id)
   return false;
 }
 
+static bool InUnion(u32 id)
+{
+  for (u32 i = 0; i < VecCount(unionIds); i++) {
+    if (unionIds[i] == id) return true;
+  }
+  return false;
+}
+
+static void CollectPrepared(void)
+{
+  FreeVec(unionIds);
+  unionIds = 0;
+
+  u32 hookId = HashStr("preparedspells");
+  u32 count = NumHooks(hookId);
+  for (u32 n = 0; n < count; n++) {
+    CalcState st;
+    InitCalcState(&st);
+    st.pc = GetHook(hookId, n);
+    Eval(&st);
+    Assert(st.top == 1);
+    i32 *ids = ClaimList(&st, st.stack[--st.top]);
+    for (u32 i = 0; i < VecCount(ids); i++) {
+      if (!InUnion((u32)ids[i])) VecPush(unionIds, (u32)ids[i]);
+    }
+    FreeVec(ids);
+    FreeContext(&st);
+  }
+  unionValid = true;
+}
+
+bool SpellPrepared(u32 id)
+{
+  if (!unionValid) CollectPrepared();
+  return InUnion(id);
+}
+
+bool SpellLocked(u32 id)
+{
+  return SpellPrepared(id) && !InUserList(id);
+}
+
 void PrepareSpell(u32 id)
 {
-  if (SpellPrepared(id)) return;
+  if (InUserList(id) || SpellLocked(id)) return;
   VecPush(prepared, id);
-  preparedVersion++;
+  InvalidatePrepared();
 }
 
 void UnprepareSpell(u32 id)
@@ -75,7 +139,7 @@ void UnprepareSpell(u32 id)
   for (u32 i = 0; i < VecCount(prepared); i++) {
     if (prepared[i] == id) {
       VecDelete(prepared, i);
-      preparedVersion++;
+      InvalidatePrepared();
       return;
     }
   }
@@ -132,7 +196,8 @@ bool SpellCastable(Spell *spell)
 
 void CastSpell(Spell *spell, i16 slotLevel)
 {
-  if (spell->level > 0) {
+  // slotLevel 0 for a leveled spell is a free cast: nothing expended
+  if (spell->level > 0 && slotLevel > 0) {
     Assert(slotLevel >= (i16)spell->level && SlotsAvailable(slotLevel) > 0);
     Stat *usedStat = GetStat(SlotStatName(slotLevel, true));
     UpdateStat(usedStat, usedStat->value + usedStat->adj + 1);

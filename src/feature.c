@@ -2,6 +2,7 @@
 #include "kit.h"
 #include "calc.h"
 #include "hooks.h"
+#include "spells.h"
 #include "stats.h"
 #include "views.h"
 
@@ -14,14 +15,14 @@ scanning the expression for symbols, and invalidates itself when one changes
 — so its widgets stay current no matter what changed the stat. The features
 page drives observation (rows are observed while it's shown); revocation
 also unobserves as a safety, which no-ops when the page wasn't showing.
+Rows live in the features page's scroll content, so invalidation translates
+through the page (InvalFeatureRow).
 */
 static void FeatureStatChanged(void *ctx)
 {
   Feature *feat = (Feature*)ctx;
   if (!feat->view) return;
-  Rect *r = &feat->view->bounds;
-  if (r->right <= r->left || r->bottom <= r->top) return;  // not laid out yet
-  InvalRect(r);
+  InvalFeatureRow(feat->view);
 }
 
 static void ObserveDep(u32 id, void *ctx) { ObserveStat(id, FeatureStatChanged, ctx); }
@@ -75,6 +76,7 @@ void GrantFeature(Feature *feat)
     RegisterHook(feat->hooks[i].name, feat->hooks[i].action);
   }
   VecPush(granted, feat);
+  InvalidatePrepared();  // its hooks may contribute prepared spells
 }
 
 void RevokeFeature(Feature *feat)
@@ -98,6 +100,7 @@ void RevokeFeature(Feature *feat)
   for (u32 i = 0; i < feat->numStats; i++) {
     RemoveStat(feat->stats[i].name);
   }
+  InvalidatePrepared();
 }
 
 Feature **GrantedFeatures(void)
@@ -193,32 +196,66 @@ static Feature portent = {
 };
 
 /*
-Spellcasting: the main casting flow — activation runs the spell picker
-(spell first, then the slot). The per-level features are the upcast
-shortcuts: activation casts a prepared spell of that level or lower using
-that level's slot, and each clears its own pool on a long rest. Slots stay
-in Stats.txt as core sheet values.
+Spellcasting: owns the prepared list and the casting flow. Activation is a
+menu of Cast Spell (the picker; spell first, then the offer) and Prepare
+Spell (the prepare picker). It answers "preparedspells" with the user-edited
+list, offers every castable slot level on "castoffers" (one action quote
+serves all the offers; the offer's data is the slot level), and restores
+every slot on "longrest". Slots stay in Stats.txt as core sheet values.
 */
+static HookDef spellcastingHooks[] = {
+  {"preparedspells", "^PreparedList"},
+  {"castoffers", "[^ExpendCast] ^SlotOffers"},
+  {"longrest",
+      "0 \"L1SlotsUsed\" ^Set 0 \"L2SlotsUsed\" ^Set 0 \"L3SlotsUsed\" ^Set"
+      " 0 \"L4SlotsUsed\" ^Set 0 \"L5SlotsUsed\" ^Set 0 \"L6SlotsUsed\" ^Set"
+      " 0 \"L7SlotsUsed\" ^Set 0 \"L8SlotsUsed\" ^Set 0 \"L9SlotsUsed\" ^Set"},
+};
+
 static Feature spellcasting = {
   "Spellcasting",
-  "Cast a prepared spell",
+  "Cast or prepare a spell",
   "\"Spellcasting\" ^Label",
-  "^CastSpell",
-  0, nil,
+  "{\"Cast Spell\" \"Prepare Spell\"} ^Menu"
+  " : 0 = [_ ^CastSpell] ? 1 = [^PrepareSpell] ?",
+  ArrayCount(spellcastingHooks), spellcastingHooks,
   0, nil,
   nil,
 };
 
-static HookDef spellsL1Hooks[] = {{"longrest", "0 \"L1SlotsUsed\" ^Set"}};
-static HookDef spellsL2Hooks[] = {{"longrest", "0 \"L2SlotsUsed\" ^Set"}};
-static HookDef spellsL3Hooks[] = {{"longrest", "0 \"L3SlotsUsed\" ^Set"}};
+/*
+Ritual Adept: offers "Ritual" on "castoffers" for any spell in the book
+with the Ritual attribute, prepared or not ("You needn't have the spell
+prepared"). The cast expends nothing — the action casts with slot level 0.
+*/
+static HookDef ritualHooks[] = {
+  {"castoffers",
+      ": ^SpellAttrs 8 & 0 >"
+      " [_ {[_ 0 ^ExpendCast] \"Ritual\" 0}] ?"
+      " _ {}"},
+};
 
+static Feature ritualAdept = {
+  "Ritual Adept",
+  "Cast any ritual in the book without a slot",
+  "\"Ritual Adept\" ^Label",
+  nil,
+  ArrayCount(ritualHooks), ritualHooks,
+  0, nil,
+  nil,
+};
+
+/*
+The per-level features are display and upcast shortcuts only — slot
+lifecycle belongs to Spellcasting. Activation runs the picker pinned to the
+level: cast a prepared spell of that level or lower with that level's slot.
+*/
 static Feature spellsL1 = {
   "L1 Spells",
   "Cast a prepared spell with a level 1 slot",
   "\"L1 Spells\" ^Label ^Spacing [L1Slots L1SlotsUsed] ^Charges",
   "1 ^CastLevel",
-  ArrayCount(spellsL1Hooks), spellsL1Hooks,
+  0, nil,
   0, nil,
   nil,
 };
@@ -228,7 +265,7 @@ static Feature spellsL2 = {
   "Cast a prepared spell with a level 2 slot",
   "\"L2 Spells\" ^Label ^Spacing [L2Slots L2SlotsUsed] ^Charges",
   "2 ^CastLevel",
-  ArrayCount(spellsL2Hooks), spellsL2Hooks,
+  0, nil,
   0, nil,
   nil,
 };
@@ -238,7 +275,7 @@ static Feature spellsL3 = {
   "Cast a prepared spell with a level 3 slot",
   "\"L3 Spells\" ^Label ^Spacing [L3Slots L3SlotsUsed] ^Charges",
   "3 ^CastLevel",
-  ArrayCount(spellsL3Hooks), spellsL3Hooks,
+  0, nil,
   0, nil,
   nil,
 };
@@ -251,6 +288,8 @@ void InitFeatures(void)
   GrantFeature(&portent);
   DefineFeature(&spellcasting);
   GrantFeature(&spellcasting);
+  DefineFeature(&ritualAdept);
+  GrantFeature(&ritualAdept);
   DefineFeature(&spellsL1);
   GrantFeature(&spellsL1);
   DefineFeature(&spellsL2);

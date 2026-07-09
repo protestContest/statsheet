@@ -56,7 +56,7 @@ A widget argument that reflects stat values is a quoted expression, not a value:
 - `^Spacing`: blank space between widgets
 - `^Value`: a number: `[expr] ^Value`
 - `^Check`: a checkbox: `[toggle] ^Check`
-- `^Charges`: a row of pips showing a used count against a total: `[L1Slots L1SlotsUsed] ^Charges`
+- `^Charges`: charge slots against a total — a rectangle divided into checkbox-sized squares, one per charge; a spent charge draws a filled square inside its slot, leaving 1px of space: `[L1Slots L1SlotsUsed] ^Charges`
 - `^Fraction`: the same used/total binding drawn as "3/15", for pools too large for pips
 - `^Spent`: a number paired with a toggle, struck through when the toggle is set: `[Portent1 Portent1Used] ^Spent`
 - `^Options`: a string chosen from a list by a stat value (e.g. The Third Eye's active effect)
@@ -76,35 +76,76 @@ A granted feature observes the stats its view expression references — found by
 
 ### Spellcasting
 
-The Spellcasting feature is the main casting flow — "I know the spell I want to cast." Activating it opens the spell picker: the prepared spells with their levels, dimming any the remaining slots can't cast. Choosing one asks for the slot level when more than one could serve (the upcast choice); a single option casts directly, and cantrips are free. For "is there a good spell I can cast here?", [Select] in the picker opens a spell's detail, so the player can browse what's prepared before committing.
+The Spellcasting feature owns the prepared-spells list and the main casting flow. Activating it offers a two-item menu:
 
-Each spell level also has a feature ("L1 Spells"), showing its slots as charge pips. Activating one is the upcast shortcut: the picker pinned to that slot level, listing prepared leveled spells of that level or lower. Each clears its own used-slot count on the "longrest" hook — so rests restore exactly the slots the character has. Casting from a spell's detail in the spellbook is the other shortcut: the lowest available slot that fits.
+- **Cast Spell** opens the spell picker: the prepared spells with their levels, dimming any that no offer can cast. Choosing one collects its cast offers (see the "castoffers" hook); a single offer runs directly, several show a menu — the upcast choice among slot levels, a ritual, a free cast. For "is there a good spell I can cast here?", [Select] in the picker opens a spell's detail, so the player can browse before committing.
+- **Prepare Spell** opens the prepare picker: every spell in the book, prepared ones marked, feature-claimed ones dimmed. Selecting a spell toggles it, with the swap flow past the maximum.
 
-Casting expends the slot and fires the "spellcast" hook with the spell and slot level (Expert Divination's trigger).
+The list the player edits here is Spellcasting's answer to the "preparedspells" hook; features with always-prepared spells answer with their own (see "The Spellbook").
+
+On "castoffers", Spellcasting offers each castable slot level — "Level N" for each level at or above the spell's level with slots remaining, enumerated by a trap; a cantrip gets a single free offer. The offer's action expends the slot. On "longrest", Spellcasting clears all nine used-slot counters ("You regain all expended slots when you finish a Long Rest") — slot lifecycle belongs here, not to the level features.
+
+Each spell level also has a feature ("L1 Spells"), showing its slots as a charges widget. These are display and shortcut only: activating one is the upcast shortcut — the picker pinned to that slot level, listing prepared leveled spells of that level or lower.
+
+The PreparedSpells and PreparedCantrips maximums are semantically Spellcasting's, but they're formulas over Level, so they stay in the core sheet until dynamic stats support calc expressions.
+
+### Ritual Adept
+
+Offers "Ritual" on the "castoffers" hook for any spell in the book with the Ritual attribute — prepared or not ("You needn't have the spell prepared"). The action expends nothing; the cast fires "spellcast" with slot level 0.
+
+### Scholar
+
+Expertise in one chosen skill. Each skill folds proficiency and expertise flag stats into its formula (`Arcana = ModINT ArcanaProf PB * + ArcanaExp PB * +`), so the bonus tracks PB as it grows. Scholar owns a claim stat holding the chosen skill's expertise-flag id; since `^Set` pops its target hash from the stack, `1 ScholarSkill ^Set` sets whichever flag is claimed. Changing the choice clears the old flag and sets the new one — and never touches proficiency, which isn't Scholar's to manage.
+
+Activation picks the skill from a menu of the six options via `^Menu`, a generic chooser trap taking a list of labels and pushing the chosen index (the quote indexes a parallel list of flag ids with `@`). Eligibility — "in which you have proficiency" — is left to the player.
+
+### Magic Initiate (Wizard, Cleric)
+
+One feature per spell list — the feat is repeatable, and this character has both. Each claims three spells in owned stats: two cantrips and one level-1 spell. The claims answer the "preparedspells" hook, so the spells are always prepared, don't count against the maximums, and can't be accidentally swapped out.
+
+The level-1 spell gets one free cast per long rest: a "castoffers" offer gated on a used toggle, which its action sets and "longrest" clears.
+
+Activating the feature corrects a mistaken claim: a menu of the three claim slots, each opening the spell picker to store a new id in the claim stat.
 
 ### Heroic Inspiration
 
 This controls a toggle stat, which can be cleared under certain conditions. It adds a "postroll" hook, allowing the player to reroll any one die of any roll, expending the toggle. (The 2024 rule is per-die, not per-roll: with advantage the player rerolls one of the two d20s, and a single damage die can be rerolled out of a pool.)
 
+### The slot-recovery dialog
+
+A reusable chooser for restoring expended slots, shared by Arcane Recovery and Expert Divination. It's driven by a budget and rows of (label, total, used, cost); a trap (`rows budget ^PickSlots`) runs it and pushes the resulting used counts (or nothing on cancel), and the caller applies them with `^Set` — the dialog chooses, the feature spends.
+
+Each row mirrors the features-page charges element: all of that level's slots as squares, spent ones marked by the inner fill. [Up]/[Down] select a row; [Left]/[Right] adjust its used count. Decreasing recovers a slot — its inner fill clears — when the row's cost fits the remaining budget; increasing undoes a recovery, refunding the budget. Used never rises above where it started: the dialog only restores. A footer shows the remaining budget live.
+
 ### Arcane Recovery
 
-This adds a "short rest" hook that shows a dialog allowing the player to reclaim some spell slots. It controls an `ArcaneRecoveryUsed` toggle stat, which is cleared on a "long rest" hook.
+Offers itself on the "shortrest" hook while its `ArcaneRecoveryUsed` toggle is clear. The action opens the slot-recovery dialog with a budget of half the wizard's level rounded up, one row per slot level from 1 to 5, and cost equal to each row's level, then sets the toggle; "longrest" clears it.
 
 ### Portent
 
-This controls two "portent die" stats, which are rerolled on a "long rest" hook. It also controls two "portent used" toggles, which are cleared on "long rest". On the "preroll" hook, it offers an alternative roll action on any D20 Test (including death saves), substituting a portent die for the test die (see "Mode traps"). The feature can be activated to expend one of the rolls for another player.
+This controls two "portent die" stats, which are rerolled on a "long rest" hook. It also controls two "portent used" toggles, which are cleared on "long rest". On the "preroll" hook, it offers an alternative roll action on any D20 Test (including death saves), substituting a portent die for the test die (see "Mode traps").
+
+Portent also applies to D20 Tests "made by you or a creature that you can see" — rolls that never touch the app. Activating the feature covers those: a trap runs an inline selection over the row's own Spent widgets, so the cursor moves between the two foretold values right on the features page, [A] toggles a value's used state, and [B] ends.
 
 ### Memorize Spell
 
-This adds a "short rest" hook to remind the player to replace one prepared spell.
+Offers itself on the "shortrest" hook; the action is the prepare flow restricted to a single swap of a level-1+ spell. No owned stats — the once-per-rest shape is the offer itself.
 
 ### Expert Divination
 
-This adds a "spell cast" hook that shows a dialog to allow the user to recover a spell slot when they cast a divination spell.
+A "spellcast" consumer: when the cast expended a level 2+ slot and the spell's school is Divination (`^SpellSchool` reads the record), it opens the slot-recovery dialog with a budget of 1, cost 1, and rows limited to expended slots below the cast's level and no higher than 5. No owned stats — it isn't rest-limited; it fires on every qualifying cast, and silently skips when no slot qualifies.
 
 ### The Third Eye
 
 This can be activated to allow the player to choose an effect to add. On a "long rest" or "short rest" hook, the effect is removed and the toggle cleared. The effects available are "darkvision", "greater comprehension", and "see invisibility free cast".
+
+### Spell Mastery
+
+Two claim stats — a level-1 and a level-2 spell — answered to "preparedspells", each with an at-will free-cast offer on "castoffers" (no charge tracking; it's at will). Activation edits the claims, like Magic Initiate.
+
+### Signature Spells
+
+Two claim stats for level-3 spells, answered to "preparedspells"; each gets a free-cast offer gated on its own used toggle, cleared on both rest hooks.
 
 ## Rolling Dice
 
@@ -198,7 +239,11 @@ Spells are data, defined like features are: the ROM carries a spell database, an
 - an activate expression, run when the spell is cast (deferred until casting lands)
 - a description (see "Descriptions")
 
-The spellbook page is a reference: it lists every defined spell, sorted by level, with a "*" marking prepared ones; [Select] toggles a prepared-only filter. Selecting a spell opens the spell detail — the structured fields as a header, the description as wrapped, scrollable text — and [Start] there offers the spell's actions: Cast, and Prepare or Unprepare.
+The database is the character's actual book, and learning a spell is scanning its card — scan it, learn it. Level-up picks, Divination Savant's free spells, and copying a found scroll are all cards; the ROM database is the book's starting contents.
+
+The prepared set is the union of every answer to the "preparedspells" hook. Spellcasting answers with the user-edited list (held in RAM, pushed by a trap); features with always-prepared spells — Magic Initiate, Spell Mastery, Signature Spells — answer with lists built from their claim stats. A spell in the union but not the user list is locked: it can't be unprepared, because it was never in the editable list, and can't be redundantly prepared, and it doesn't count against the maximums, which measure the user list alone. The union is collected once and cached, invalidated by prepare/unprepare, grant/revoke, and claim-stat changes.
+
+The spellbook page is a reference: it lists every defined spell, sorted by level, with a "*" marking prepared ones and a distinct mark for locked ones; [Select] toggles a prepared-only filter. Selecting a spell opens the spell detail — the structured fields as a header, the description as wrapped, scrollable text — and [Start] there offers the spell's actions: Cast, which collects cast offers like every other entry point (an unprepared ritual spell shows just the Ritual offer), and Prepare or Unprepare, the same swap flow as Spellcasting's Prepare Spell. Prepare here is deliberately hardcoded rather than hooked — Spellcasting is always granted, and a "spellactions" hook can wait for a second consumer (Spell Mastery's claim editing is the likely one).
 
 Prepared spells can change at any time, for flexibility. Preparing past the maximum (the PreparedSpells and PreparedCantrips stats — cantrips count separately) offers a swap: choose a prepared spell of the same kind to unprepare in its place.
 
@@ -214,7 +259,7 @@ A player can add any pre-defined item to their inventory. They can also add a cu
 
 ## Data Cards
 
-Items, spells, features, effects, and stats can be scanned in via a barcode. A custom scanning device will scan a QR code (or other code of some kind) and transmit the item data over a link cable. The item data will include the type (item, spell, feature, effect, stat), name, description, and other data depending on the type. Most will include some statlang code - for example, an item might have "equip" and "unequip" expressions - a weapon would add/remove an attack in these. Custom items will be saved in the save file.
+Items, spells, features, effects, and stats can be scanned in via a barcode. Scanning is the runtime path for acquisition generally — learning a spell in particular is scanning its card into the spellbook. A custom scanning device will scan a QR code (or other code of some kind) and transmit the item data over a link cable. The item data will include the type (item, spell, feature, effect, stat), name, description, and other data depending on the type. Most will include some statlang code - for example, an item might have "equip" and "unequip" expressions - a weapon would add/remove an attack in these. Custom items will be saved in the save file.
 
 ## Stat Calculation
 
@@ -289,13 +334,39 @@ An action takes the same arguments as the hook, so it has the full roll context 
 spec results --
 ```
 
+### "preparedspells"
+
+```
+-- ids
+```
+
+Fired to collect the prepared-spell set. Each callback returns a list of spell ids: Spellcasting pushes the user-edited list through a trap, and claim features build theirs from their claim stats. The union is cached (see "The Spellbook").
+
+### "castoffers"
+
+```
+spellId -- offers
+spellId -- 0
+```
+
+Fired when the player chooses to cast a spell, from any entry point (the picker, a pinned level feature, the spell detail). Each callback returns a list of (action, label) pairs — its ways of casting this spell — or 0 for none. One offer in total runs directly; several show a menu; none means the spell can't currently be cast (entry points dim accordingly). Each action performs its own expenditure and the cast, which fires "spellcast" — consumption stays with the feature that offered it.
+
 ### "spellcast"
 
 ```
 spellId slotLevel --
 ```
 
-Fired when a spell is cast, after its slot is expended (slotLevel is 0 for a cantrip). Callbacks take the spell's id and the slot level and leave nothing.
+Fired when a spell is cast, after the offer's expenditure. slotLevel is the slot expended — 0 when none was (a cantrip, a ritual, a free cast). Callbacks take the spell's id and the slot level and leave nothing.
+
+### "shortrest"
+
+```
+-- action label
+-- 0
+```
+
+Fired when the player takes a short rest (hit-dice spending is part of the rest flow itself, not an offer). Callbacks may offer actions — Arcane Recovery's dialog, Memorize Spell's swap — shown as a menu the player can run any of before dismissing it.
 
 ### "longrest"
 
@@ -303,4 +374,4 @@ Fired when a spell is cast, after its slot is expended (slotLevel is 0 for a can
 --
 ```
 
-Fired when the player takes a long rest, after the standard rulebook effects are applied in C (regain all HP and spent hit dice, temporary hit points end, spell slots return). Callbacks take no inputs and leave nothing — features recharge themselves here (e.g. Portent rerolling its foretold dice). Ability score and HP-maximum restoration belong to the effects system, since reductions will be effects.
+Fired when the player takes a long rest, after the standard rulebook effects are applied in C (regain all HP and spent hit dice, temporary hit points end). Callbacks take no inputs and leave nothing — features recharge themselves here (e.g. Portent rerolling its foretold dice, Spellcasting restoring every spell slot). Ability score and HP-maximum restoration belong to the effects system, since reductions will be effects.

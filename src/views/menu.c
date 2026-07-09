@@ -200,3 +200,24 @@ i32 RunMenu(Menu *menu)
   Run((View*)menu);
   return menu->chosen ? (i32)menu->selected : -1;
 }
+
+// <labels> ^Menu: a menu built from a list of label hashes; pushes the
+// chosen index, or -1 on dismiss. The generic chooser for feature code.
+void TrapMenu(CalcState *state)
+{
+  Assert(state->top >= 1);
+  i32 *labels = GetList(state, state->stack[--state->top]);
+
+  MenuItem items[16];
+  u32 count = Min(VecCount(labels), ArrayCount(items));
+  for (u32 i = 0; i < count; i++) {
+    items[i].label = GetString((u32)labels[i]);
+    items[i].handler = nil;
+    items[i].detail = nil;
+    items[i].disabled = false;
+  }
+
+  Menu menu;
+  InitMenu(&menu, items, count);
+  state->stack[state->top++] = RunMenu(&menu);
+}

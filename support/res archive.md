@@ -134,15 +134,18 @@ Argument-------------------------+
 - Bit 0-3: Compression argument
   - For huffman, data bit size
   - For sub-filter, data unit size in bytes (1 or 2)
-- Bit 4-7: Compression type:
+- Bit 4-5: Compression type/options:
   - Uncompressed: 0
   - LZSS: 1
   - Huffman: 2
   - Run length: 3
-  - Sub-filter: 8
+- Bit 6: set if the data includes another compression header
+- Bit 7: data is sub-filtered (applied before compression)
 
 > In version 0, LZSS compression must not specify a distance of 1.
 > In version 0, huffman data bit size must be 4 or 8.
+> In version 0, bit 6 must be 0
+> In version 0, bit 7 is exclusive with bits 4-5
 
 ### Compression: LZSS
 
