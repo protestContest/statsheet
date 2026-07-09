@@ -32,6 +32,11 @@ ModINT = INT Mod .
 ModWIS = WIS Mod .
 ModCHA = CHA Mod .
 
+Portent1 = 0
+Portent2 = 0
+Portent1Used = 0
+Portent2Used = 0
+
 SaveSTR = ModSTR
 SaveDEX = ModDEX
 SaveCON = ModCON

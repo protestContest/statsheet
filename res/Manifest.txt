@@ -9,3 +9,5 @@ d8.gif   PackSprite
 d10.gif  PackSprite
 d12.gif  PackSprite
 d20.gif  PackSprite
+Spells      PackSpells
+

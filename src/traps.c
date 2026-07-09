@@ -13,6 +13,9 @@ static void TrapSet(CalcState *state);
 static void TrapLabel(CalcState *state);
 static void TrapSpacing(CalcState *state);
 static void TrapCheck(CalcState *state);
+static void TrapSpent(CalcState *state);
+static void TrapRand(CalcState *state);
+static void TrapDismissModal(CalcState *state);
 
 typedef void (*TrapFn)(CalcState *state);
 typedef struct {
@@ -23,11 +26,17 @@ typedef struct {
 static TrapDef trapDefs[] = {
   {"Alert", TrapAlert},
   {"Set", TrapSet},
+  {"Roll", TrapRoll},
   {"Reroll", TrapReroll},
   {"PickDie", TrapPickDie},
   {"Label", TrapLabel},
   {"Spacing", TrapSpacing},
   {"Check", TrapCheck},
+  {"Spent", TrapSpent},
+  {"Rand", TrapRand},
+  {"SetAdv", TrapSetAdv},
+  {"SetDisadv", TrapSetDisadv},
+  {"DismissModal", TrapDismissModal},
 };
 
 static HashMap trapMap = EmptyHashMap;
@@ -114,6 +123,33 @@ static void TrapCheck(CalcState *state)
   RequireArgs(state, 1);
   u8 *binding = (u8*)Pop(state);
   Push(state, (i32)NewCheckboxView(binding));
+}
+
+// <binding quote> ^Spent: a number dimmed by its paired toggle;
+// the quote pushes (value, used)
+static void TrapSpent(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u8 *binding = (u8*)Pop(state);
+  Push(state, (i32)NewSpentView(binding));
+}
+
+// ^DismissModal: dismisses the modal the running expression was invoked
+// over, once control returns to it. An action uses this before ^Reroll.
+static void TrapDismissModal(CalcState *state)
+{
+  DismissModal();
+}
+
+// <n> ^Rand: a random roll, 1..n
+static void TrapRand(CalcState *state)
+{
+  static bool seeded = false;
+  RequireArgs(state, 1);
+  i32 n = Pop(state);
+  Assert(n > 0);
+  if (!seeded) { SeedRandom(TickCount()); seeded = true; }
+  Push(state, 1 + Random() % n);
 }
 
 // stores a value to a stat: <value> <name> ^Set

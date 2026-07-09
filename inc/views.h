@@ -88,8 +88,11 @@ i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups);
 void RunD20Test(char *title, i32 modifier);
 
 // roll flow traps, implemented with the roll dialog, registered in traps.c
+void TrapRoll(CalcState *state);
 void TrapReroll(CalcState *state);
 void TrapPickDie(CalcState *state);
+void TrapSetAdv(CalcState *state);
+void TrapSetDisadv(CalcState *state);
 
 /*
 A scroll view draws its child translated up by the scroll offset and clipped
@@ -191,6 +194,15 @@ typedef struct {
 
 CheckboxView *NewCheckboxView(u8 *binding);
 
+// a number paired with a toggle, dimmed when the toggle is set;
+// the binding pushes (value, used)
+typedef struct {
+  View asView;
+  u8 *binding;
+} SpentView;
+
+SpentView *NewSpentView(u8 *binding);
+
 typedef struct {
   View asView;
   u32 selected;
@@ -198,3 +210,29 @@ typedef struct {
 } FeaturePage;
 
 void InitFeaturePage(FeaturePage *page);
+
+/*
+A block of text, wrapped greedily at word boundaries within the view's
+width; newlines force breaks. Line starts are computed at init for the
+bounds' width and cached, so drawing touches only visible lines. TextViewHeight
+gives the wrapped height, for sizing scrollable content.
+*/
+typedef struct {
+  View asView;
+  char *text;
+  u32 *lineStarts;  // vec; FreeTextView releases it
+} TextView;
+
+void InitTextView(TextView *tv, Rect *bounds, char *text);
+void FreeTextView(TextView *tv);
+i16 TextViewHeight(TextView *tv);
+
+typedef struct {
+  View asView;
+  u32 selected;
+  u32 cursorSprite;
+  View list;
+  ScrollView scroll;
+} SpellbookPage;
+
+void InitSpellbookPage(SpellbookPage *page);

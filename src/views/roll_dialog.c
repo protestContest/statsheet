@@ -39,9 +39,10 @@ editing the spec afterward doesn't disturb them until the next roll.
 
 The dialog is also the roll flow from design.md: the preroll hook fires
 before it opens and the postroll hook when the dice land; offered actions
-appear as buttons beside the default one. Choosing an offer dismisses the
-dialog and then runs the action, whose ^Reroll starts a new flow that skips
-preroll and rolls immediately.
+appear as buttons beside the default one. Choosing an offer runs the action
+over the open dialog, so dialogs the action shows (a die picker) stack above
+it. An action that cancels just returns, leaving the dialog intact; one that
+proceeds calls ^DismissModal and starts the next flow with ^Reroll.
 */
 
 typedef struct {
@@ -72,7 +73,6 @@ typedef struct {
   HookOffer preOffers[maxOffers];
   HookOffer postOffers[maxOffers];
   i16 numPreOffers, numPostOffers;
-  i16 chosenOffer;  // offer button that dismissed the dialog, -1 otherwise
   bool autoRoll;    // a ^Reroll entry: roll immediately on activation
   // layout, computed per visit
   i16 rowsTop, checksTop, dieY, natTop, resultsTop, buttonTop, colCenter;
@@ -640,6 +640,7 @@ static void GridDraw(View *view)
     for (i16 col = 0; col < gridCols; col++) {
       i16 i = gridRow*gridCols + col;
       if (i >= g->count) break;
+      if (g->picking && g->values[i] == 0) continue;  // unavailable: blank
 
       char buf[8];
       *NumToString(g->values[i], buf) = 0;
@@ -677,16 +678,24 @@ static void GridDraw(View *view)
   }
 }
 
+// steps the picker selection, skipping unavailable (zero) cells
+static i16 GridStep(ResultsGrid *g, i16 from, i16 delta)
+{
+  i16 sel = from + delta;
+  while (sel >= 0 && sel < g->count && g->values[sel] == 0) sel += delta;
+  return (sel >= 0 && sel < g->count) ? sel : from;
+}
+
 static bool GridInput(View *view, u16 input)
 {
   ResultsGrid *g = (ResultsGrid*)view;
 
   if (g->picking) {
     i16 sel = g->sel;
-    if (KeyFired(BTN_LEFT) && sel % gridCols > 0) sel--;
-    if (KeyFired(BTN_RIGHT) && sel % gridCols < gridCols - 1 && sel + 1 < g->count) sel++;
-    if (KeyFired(BTN_UP) && sel >= gridCols) sel -= gridCols;
-    if (KeyFired(BTN_DOWN) && sel + gridCols < g->count) sel += gridCols;
+    if (KeyFired(BTN_LEFT)) sel = GridStep(g, sel, -1);
+    if (KeyFired(BTN_RIGHT)) sel = GridStep(g, sel, 1);
+    if (KeyFired(BTN_UP)) sel = GridStep(g, sel, -gridCols);
+    if (KeyFired(BTN_DOWN)) sel = GridStep(g, sel, gridCols);
     if (sel != g->sel) {
       g->sel = sel;
       i16 row = sel / gridCols;
@@ -724,6 +733,7 @@ static void RunGrid(i32 *values, i16 count, i16 keptSlot, bool picking)
   grid.keptSlot = keptSlot;
   grid.picking = picking;
   grid.sel = 0;
+  while (picking && grid.sel < count - 1 && values[grid.sel] == 0) grid.sel++;
   grid.choice = -1;
   grid.rows = (count + gridCols - 1)/gridCols;
   grid.visRows = Min(grid.rows, gridMaxRows);
@@ -942,8 +952,10 @@ static bool RollDialogInput(View *view, u16 input)
       d->pressed = false;
       DrawButtons(d);
       if (btn < CurNumOffers(d)) {
-        d->chosenOffer = btn;
-        return true;  // dismiss; the flow runs the action afterward
+        // capture first: a flow the action starts reuses this record
+        u8 *action = CurOffers(d)[btn].action;
+        RunRollAction(d, action);
+        return false;  // the action decides dismissal via ^DismissModal
       }
       if (ButtonRolls(d)) {
         RecomputeShape(d);  // fresh slots for a fresh roll
@@ -1017,8 +1029,13 @@ static void RollDialogActivate(View *view, bool active)
   if (d->autoRoll) {
     d->autoRoll = false;
     if (!seeded) { SeedRandom(TickCount()); seeded = true; }
+    bool anyUnrolled = false;
+    for (i16 i = 0; i < d->numResults; i++) {
+      if (d->results[i] == 0) anyUnrolled = true;
+    }
     d->animating = true;
-    d->animEnd = TickCount() + animTicks;
+    // skip the tumble when there's nothing to roll
+    d->animEnd = TickCount() + (anyUnrolled ? animTicks : 0);
   }
 }
 
@@ -1074,20 +1091,13 @@ static void EnsureInited(void)
   inited = true;
 }
 
-// Runs the dialog, and afterward the action of whichever offer dismissed it.
-// The action may start a new flow through ^Reroll, so the returned total is
-// the last flow's outcome.
+// Runs the dialog. Actions run inline from the input handler, and their
+// flows may reuse this record — the returned total is the last flow's.
 static i32 RunFlow(RollDialog *d)
 {
   PrepareDialog(d);
   Run((View*)d);
   if (spritesMade) { HideSprite(dieSprite); HideSprite(cursor); }
-
-  if (d->chosenOffer >= 0) {
-    u8 *action = CurOffers(d)[d->chosenOffer].action;
-    d->chosenOffer = -1;
-    RunRollAction(d, action);
-  }
   return d->rolled ? d->total : -1;
 }
 
@@ -1107,7 +1117,6 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
   dialog.rolled = false;
   dialog.keptSlot = -1;
   dialog.nat = 0;
-  dialog.chosenOffer = -1;
   dialog.autoRoll = false;
   dialog.numPreOffers = 0;
   dialog.numPostOffers = 0;
@@ -1117,6 +1126,34 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
   CollectOffers(&dialog, "preroll", dialog.preOffers, &dialog.numPreOffers);
 
   return RunFlow(&dialog);
+}
+
+/*
+^Roll: <spec> <results> ^Roll starts a new flow from the top — the preroll
+hook re-fires and the edit state shows. Used by an action cancelling out of
+a pre-roll offer, returning the player to the dialog they came from. (When
+preroll handlers that transform the spec exist, re-firing them will need the
+base spec retained; today's handlers only offer actions.)
+*/
+void TrapRoll(CalcState *state)
+{
+  RollDialog *d = &dialog;
+  Assert(state->top >= 2);
+  u32 resultsID = state->stack[--state->top];
+  u32 specID = state->stack[--state->top];
+
+  ClaimRollArgs(state, d, specID, resultsID);
+
+  d->rolled = false;
+  d->keptSlot = -1;
+  d->nat = 0;
+  d->autoRoll = false;
+  d->numPreOffers = 0;
+  d->numPostOffers = 0;
+
+  RecomputeShape(d);
+  CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
+  RunFlow(d);
 }
 
 /*
@@ -1137,7 +1174,6 @@ void TrapReroll(CalcState *state)
   d->rolled = false;
   d->keptSlot = -1;
   d->nat = 0;
-  d->chosenOffer = -1;
   d->autoRoll = true;
   d->numPreOffers = 0;
   d->numPostOffers = 0;
@@ -1145,15 +1181,71 @@ void TrapReroll(CalcState *state)
   RunFlow(d);
 }
 
-// ^PickDie: <results> ^PickDie runs the results grid as a die picker and
-// pushes the chosen slot index, or -1 if dismissed. A single die picks itself.
+/*
+Mode traps: <spec> <results> ^SetAdv / ^SetDisadv OR an advantage bit into
+the spec's type, keeping the results list consistent — when the effective
+mode changes between one and two test dice, a 0 slot is inserted at index 1
+or slot 1 is removed (never slot 0). The traps peek their arguments rather
+than popping, so they can be called in sequence: Portent's "^SetAdv
+^SetDisadv" forces an effective-normal roll from any starting mode.
+*/
+
+static bool SpecTwoTest(CalcState *state, i32 *spec)
+{
+  u32 type = spec[0];
+  u32 mode = type & (ROLL_ADV | ROLL_DISADV);
+  if (!(type & ROLL_D20TEST)) return false;
+  if (mode != ROLL_ADV && mode != ROLL_DISADV) return false;
+  i32 *g0 = GetList(state, spec[1]);
+  return VecCount(g0) == 3 && g0[0] == 1 && g0[1] == 20;
+}
+
+static void SetModeBit(CalcState *state, u32 bit)
+{
+  Assert(state->top >= 2);
+  u32 resultsID = state->stack[state->top - 1];
+  u32 specID = state->stack[state->top - 2];
+  i32 *spec = GetList(state, specID);
+  Assert(VecCount(spec) >= 2);
+
+  bool before = SpecTwoTest(state, spec);
+  spec[0] |= bit;
+  bool after = SpecTwoTest(state, spec);
+
+  i32 *res = GetList(state, resultsID);
+  if (after && !before) {
+    VecPush(res, 0);
+    for (u32 i = VecCount(res) - 1; i > 1; i--) res[i] = res[i - 1];
+    res[1] = 0;
+    state->lists[resultsID] = res;  // the push may have moved the vec
+  } else if (before && !after) {
+    Assert(VecCount(res) >= 2);
+    VecDelete(res, 1);
+  }
+}
+
+void TrapSetAdv(CalcState *state) { SetModeBit(state, ROLL_ADV); }
+void TrapSetDisadv(CalcState *state) { SetModeBit(state, ROLL_DISADV); }
+
+// ^PickDie: <list> ^PickDie runs the grid as a die picker and pushes the
+// chosen slot index, or -1 if dismissed. Zero entries are unavailable and
+// skipped; a single available die picks itself.
 void TrapPickDie(CalcState *state)
 {
   Assert(state->top >= 1);
   i32 *res = GetList(state, state->stack[--state->top]);
-  i16 choice = 0;
-  if (VecCount(res) > 1) {
-    RunGrid(res, VecCount(res), -1, true);
+  i16 count = VecCount(res);
+
+  i16 avail = 0, lastAvail = -1;
+  for (i16 i = 0; i < count; i++) {
+    if (res[i]) { avail++; lastAvail = i; }
+  }
+
+  i32 choice = -1;
+  if (avail == 1) {
+    choice = lastAvail;
+  } else if (avail > 1) {
+    RunGrid(res, count, -1, true);
     choice = grid.choice;
   }
   Assert(state->top < ArrayCount(state->stack));

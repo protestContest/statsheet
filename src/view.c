@@ -69,6 +69,29 @@ void UpdateScreen(void)
   SetDrawState(&saved);
 }
 
+static u32 dismissMask = 0;  // run-stack depths marked for dismissal
+
+/*
+Dismisses the modal running when this is called (the top of the run stack)
+once its current input handler returns. Modals pushed deeper in the meantime
+— e.g. a flow the handler starts — are unaffected: the mark is a stack
+depth, not the view, since one view instance can run at two depths.
+*/
+void DismissModal(void)
+{
+  dismissMask |= 1 << VecCount(runStack);
+}
+
+static bool CheckDismiss(void)
+{
+  u32 bit = 1 << VecCount(runStack);
+  if (dismissMask & bit) {
+    dismissMask &= ~bit;
+    return true;
+  }
+  return false;
+}
+
 void Run(View *view)
 {
   u16 input;
@@ -83,7 +106,7 @@ void Run(View *view)
     UpdateScreen();
     VSync();
     input = GetInput();
-  } while (!InputView(view, input));
+  } while (!InputView(view, input) && !CheckDismiss());
   // clear the input edge that dismissed this view so a handler resuming
   // underneath (this Run may be nested inside one) doesn't misread it
   FlushInput();

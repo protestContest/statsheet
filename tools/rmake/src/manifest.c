@@ -1,4 +1,5 @@
 #include "manifest.h"
+#include <sys/stat.h>
 #include "parse.h"
 #include "util.h"
 #include <string.h>
@@ -80,9 +81,12 @@ Manifest *ParseManifest(char *path)
     }
 
     info.path = PathJoin(manifest->path, info.name);
-    info.size = FileSize(info.path);
+    // folder items (e.g. the Spells folder) are sized by their pack method
+    struct stat st;
+    bool isFolder = stat(info.path, &st) == 0 && S_ISDIR(st.st_mode);
+    info.size = isFolder ? 0 : FileSize(info.path);
 
-    if (info.size == 0) {
+    if (info.size == 0 && !isFolder) {
       fprintf(stderr, "Skipping empty resource \"%s\"\n", info.path);
       free(info.path);
       free(info.name);

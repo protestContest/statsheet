@@ -56,7 +56,7 @@ A widget argument that reflects stat values is a quoted expression, not a value:
 - `^Check`: a checkbox: `[toggle] ^Check`
 - `^Charges`: a row of pips showing a used count against a total: `[L1Slots L1SlotsUsed] ^Charges`
 - `^Fraction`: the same used/total binding drawn as "3/15", for pools too large for pips
-- `^Spent`: a number paired with a toggle, drawn dimmed when the toggle is set: `[Portent1 Portent1Used] ^Spent`
+- `^Spent`: a number paired with a toggle, struck through when the toggle is set: `[Portent1 Portent1Used] ^Spent`
 - `^Options`: a string chosen from a list by a stat value (e.g. The Third Eye's active effect)
 
 For example:
@@ -134,13 +134,13 @@ The "roll dice" flow begins with a spec:
 
 The results list exists from the start of the flow, sized by the spec with every slot 0 (unrolled). Every mutation of the roll maintains this invariant: the results list always matches the spec. The roll dialog maintains it in C — toggling advantage or editing a group's dice inserts or removes 0 slots — and statlang code maintains it through traps: since `!` can't reshape a list, the invariant can only be changed through the shape-changing traps, which do the bookkeeping (see "Mode traps" below).
 
-Pre-roll and post-roll actions have the same contract: each is given (spec, results) and either ends the flow (perhaps showing a message) or continues it with `^Reroll`. Pre-roll actions see all-zero results — "Roll" is just the default one. Post-roll actions may mutate the roll before continuing: reroll a die by zeroing its slot, add a die through a group-adding trap, or transform result values.
+Pre-roll and post-roll actions have the same contract: each is given (spec, results) and runs over the open roll dialog, so any dialog the action shows (e.g. a die picker) stacks above it and [B] backs out one level at a time. An action that cancels simply returns, leaving nothing on the stack and the dialog intact. An action that proceeds dismisses the dialog with `^DismissModal` and starts a new flow with `^Roll` or `^Reroll`, after mutating the roll as needed: reroll a die by zeroing its slot, add a die through a group-adding trap, or transform result values. Pre-roll actions see all-zero results — "Roll" is just the default one.
 
 Between hook callbacks and actions, the flow claims the spec and results back from each evaluation context and re-adds them to the next (see "Lists"), so each callback sees all mutations before it.
 
 ### Rerolling
 
-A post-roll action is the end of its roll flow; anything rolled after that is a new flow started with `^Reroll`. `^Reroll` takes (spec, results), claims or copies them into the new flow's own storage (so an action may pass either the roll it was given or lists it built itself), and enters the flow at the roll step, skipping the preroll hook and the roll dialog: every result slot equal to 0 is rolled, and nonzero slots are kept (die results are always at least 1, so 0 marks a slot as unrolled). The flow then proceeds normally — the postroll hook fires on the new results, and the result state is shown with whatever actions the hooks offer.
+Anything rolled after a roll completes is a new flow, started by an action that has dismissed the dialog with `^DismissModal`. `^Roll` starts a flow from the top — the preroll hook fires and the edit state shows. `^Reroll` takes (spec, results), claims or copies them into the new flow's own storage (so an action may pass either the roll it was given or lists it built itself), and enters the flow at the roll step, skipping the preroll hook and the roll dialog: every result slot equal to 0 is rolled, and nonzero slots are kept (die results are always at least 1, so 0 marks a slot as unrolled). The flow then proceeds normally — the postroll hook fires on the new results, and the result state is shown with whatever actions the hooks offer.
 
 This one primitive covers the reroll cases:
 
@@ -181,6 +181,24 @@ A player can choose "Attack" from the action menu. The player chooses an attack 
 - The earlier hook added the "Hit" and "Miss" actions. The player selects which based on the target.
 - On "Hit", the damage roll is done with the damage spec. If the player rolled a nat 20, the crit flag is enabled.
 - The player announces the damage result.
+
+## The Spellbook
+
+Spells are data, defined like features are: the ROM carries a spell database, and scanned cards can add more. Prepared spells are to defined spells as granted features are to defined features. Each spell record holds what code dispatches on — everything else is prose in its description:
+
+- name (the record's ID is its hash)
+- school (an interned string, so cards can carry any school)
+- level (0 for cantrips)
+- casting time, range, and duration, as interned strings
+- attributes: a bitmask of Verbal, Somatic, Concentration, Ritual (Material later)
+- an activate expression, run when the spell is cast (deferred until casting lands)
+- a description (see "Descriptions")
+
+The spellbook page is a reference: it lists every defined spell, sorted by level. Selecting one opens the spell detail — the structured fields as a header, the description as wrapped, scrollable text.
+
+## Descriptions
+
+Spells, features, items, and effects all carry long prose that's only ever read one at a time, so descriptions are stored individually, compressed, and fetched on demand. This is the resource system doing what it already does: the packer emits one LZSS-compressed resource per description (named under a suffix so "Fireball" the description can't collide with another resource), and GetDescription decompresses one into the heap for display; the caller frees it when the dialog closes. A scanned card's descriptions live uncompressed in the card's data instead, and can be returned directly — freeing a pointer outside the heap is defined to be a no-op, so the caller's contract doesn't change.
 
 ## Inventory
 
@@ -264,3 +282,11 @@ An action takes the same arguments as the hook, so it has the full roll context 
 ```
 spec results --
 ```
+
+### "longrest"
+
+```
+--
+```
+
+Fired when the player takes a long rest, after the standard rulebook effects are applied in C (regain all HP and spent hit dice, temporary hit points end, spell slots return). Callbacks take no inputs and leave nothing — features recharge themselves here (e.g. Portent rerolling its foretold dice). Ability score and HP-maximum restoration belong to the effects system, since reductions will be effects.

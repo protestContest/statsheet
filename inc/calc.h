@@ -45,6 +45,7 @@ typedef struct {
 void InitCalcState(CalcState *state);
 void Eval(CalcState *state);
 i32 EvalQuote(u8 *quote);
+void EvalQuote2(u8 *quote, i32 *a, i32 *b);
 
 // Calls fn for each symbol an expression references, including inside quotes
 // (strings and trap names are skipped). Used to find an expression's stat

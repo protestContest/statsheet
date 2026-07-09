@@ -3,20 +3,25 @@
 extern const ResFile __Resources__;
 #define resFile (&__Resources__)
 
-static void *FindResource(char *name)
+static void *FindResourceById(u32 id)
 {
   Assert(resFile->magic[0] == 'R' && resFile->magic[1] == 'E' &&
          resFile->magic[2] == 'S' && resFile->magic[3] == 0);
   Assert(resFile->flags == 0);  // version 0, no encryption
 
-  u32 id = Hash(name, StrLen(name));
   for (u32 i = 0; i < resFile->count; i++) {
     if (resFile->resMap[i].id == id) {
       return ((u8*)resFile) + resFile->resMap[i].offset;
     }
   }
-  AssertMsg(false, name);
   return 0;
+}
+
+static void *FindResource(char *name)
+{
+  void *res = FindResourceById(Hash(name, StrLen(name)));
+  AssertMsg(res, name);
+  return res;
 }
 
 bool HasResource(char *name)
@@ -31,6 +36,19 @@ bool HasResource(char *name)
 void *GetResource(char *name)
 {
   return Uncompress(FindResource(name), 0);
+}
+
+/*
+Fetches a description by its resource id, decompressed into the heap; free
+it when done. (Descriptions from a scanned card will return their resident
+address instead — Free ignores pointers outside the heap, so the caller's
+contract is the same.)
+*/
+char *GetDescription(u32 descId)
+{
+  void *res = FindResourceById(descId);
+  Assert(res);
+  return Uncompress(res, 0);
 }
 
 void *LoadResource(char *name, void *dst)

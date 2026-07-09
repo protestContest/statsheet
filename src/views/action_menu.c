@@ -1,6 +1,7 @@
 #include "views.h"
 #include "ui.h"
 #include "stats.h"
+#include "hooks.h"
 
 // action menu stubs; each will grow into its dialog flow
 static const struct { char *label; char *stat; } saves[] = {
@@ -36,18 +37,37 @@ static void SavingThrowAction(void)
   if (choice >= 0) RunD20Test(saves[choice].label, StatValue(saves[choice].stat));
 }
 static void AttackAction(void)      { Alert("Not implemented"); }
-static void CastSpellAction(void)   { Alert("Not implemented"); }
 static void DamageHealAction(void)  { Alert("Not implemented"); }
 static void RollDiceAction(void)    { RunDiceDialog(); }
 static void InitiativeAction(void)  { RunD20Test("Initiative", StatValue("Initiative")); }
 static void ShortRestAction(void)   { Alert("Not implemented"); }
-static void LongRestAction(void)    { Alert("Not implemented"); }
+/*
+2024 Long Rest: "You regain all lost Hit Points and all spent Hit Point
+Dice"; temporary hit points end; spell slots return (the Spellcasting
+feature); then features recharge through the "longrest" hook. Ability score
+and HP-maximum restoration wait for the effects system — a negative
+adjustment isn't distinguishable from character customization, so reductions
+will be modeled as effects.
+*/
+static void LongRestAction(void)
+{
+  UpdateStat(GetStat("TmpHP"), 0);  // first: HP's calc depends on TmpHP
+  UpdateStat(GetStat("HP"), StatValue("MaxHP"));
+
+  Stat *hitDice = GetStat("NumHitDie");
+  if (hitDice->adj < 0) UpdateStat(hitDice, hitDice->value);
+
+  UpdateStat(GetStat("L1SlotsUsed"), 0);
+  UpdateStat(GetStat("L2SlotsUsed"), 0);
+  UpdateStat(GetStat("L3SlotsUsed"), 0);
+
+  FireHook("longrest");
+}
 
 static MenuItem actionItems[] = {
   {"Skill check", SkillCheckAction},
   {"Saving throw", SavingThrowAction},
   {"Attack", AttackAction},
-  {"Cast spell", CastSpellAction},
   {"Damage/heal", DamageHealAction},
   {"Roll dice", RollDiceAction},
   {"Initiative", InitiativeAction},

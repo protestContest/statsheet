@@ -1,4 +1,5 @@
 #include "../../inc/kit.h"
+#include <sys/stat.h>
 #include <libgen.h>
 #include <string.h>
 #include <stdlib.h>
@@ -10,6 +11,8 @@
 #include "pack_sprite.h"
 #include "pack_stats.h"
 #include "strings.h"
+#include "descriptions.h"
+#include "pack_spells.h"
 #include "util.h"
 
 /*
@@ -38,6 +41,7 @@ static PackMethod methods[] = {
   {"R", PackRunLength},
   {"PackStats", PackStats},
   {"PackSprite", PackSprite},
+  {"PackSpells", PackSpells},
 };
 
 void Filter(u8 *data, u32 size, u32 dataSize)
@@ -64,7 +68,13 @@ void Filter(u8 *data, u32 size, u32 dataSize)
 
 void EncodeItem(ResInfo *info)
 {
-  info->size = FileSize(info->path);
+  // a folder item is traversed by its pack method (e.g. PackSpells)
+  struct stat st;
+  if (stat(info->path, &st) == 0 && S_ISDIR(st.st_mode)) {
+    info->size = 0;
+  } else {
+    info->size = FileSize(info->path);
+  }
 
   if (info->packMethod) {
     for (u32 i = 0; i < ArrayCount(methods); i++) {
@@ -128,6 +138,17 @@ int main(int argc, char *argv[])
 
   for (u32 i = 0; i < manifest->count; i++) {
     EncodeItem(&manifest->items[i]);
+  }
+
+  // each description becomes its own compressed resource
+  for (u32 i = 0; i < NumDescriptions(); i++) {
+    ResInfo descInfo = {0};
+    char *text;
+    u32 len;
+    GetDescriptionInfo(i, &descInfo.name, &text, &len);
+    descInfo.id = Hash(descInfo.name, strlen(descInfo.name));
+    descInfo.size = CompressLZSS(text, len, &descInfo.data);
+    ManifestAppend(manifest, descInfo);
   }
 
   char *strs;

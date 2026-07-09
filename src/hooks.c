@@ -1,4 +1,5 @@
 #include "hooks.h"
+#include "calc.h"
 #include "kit.h"
 
 typedef struct {
@@ -14,6 +15,20 @@ void RegisterHook(char *name, char *code)
   entry.hookId = HashStr(name);
   entry.code = (u8*)code;
   VecPush(hooks, entry);
+}
+
+void FireHook(char *name)
+{
+  u32 hookId = HashStr(name);
+  u32 count = NumHooks(hookId);
+  for (u32 n = 0; n < count; n++) {
+    CalcState state;
+    InitCalcState(&state);
+    state.pc = GetHook(hookId, n);
+    Eval(&state);
+    Assert(state.top == 0);
+    FreeContext(&state);
+  }
 }
 
 void UnregisterHook(char *name, char *code)

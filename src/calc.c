@@ -97,6 +97,19 @@ i32 EvalQuote(u8 *quote)
   return value;
 }
 
+// as EvalQuote, for bindings that push two values
+void EvalQuote2(u8 *quote, i32 *a, i32 *b)
+{
+  CalcState state;
+  InitCalcState(&state);
+  state.pc = quote;
+  Eval(&state);
+  Assert(state.top == 2);
+  *a = state.stack[0];
+  *b = state.stack[1];
+  FreeContext(&state);
+}
+
 void Eval(CalcState *state)
 {
   while (*state->pc != opHalt) {

@@ -120,7 +120,8 @@ die, zeroes its slot, expends the toggle, and rerolls.
 static HookDef inspHooks[] = {
   {"postroll",
       "_ _ Inspiration"
-      " [[: ^PickDie : 0 < [_ _ _] ? \\ : ; 0 ! 0 \"Inspiration\" ^Set ^Reroll]"
+      " [[: ^PickDie : 0 < [_ _ _] ?"
+      " \\ : ; 0 ! 0 \"Inspiration\" ^Set ^DismissModal ^Reroll]"
       " \"Use Inspiration\"] ? 0"},
 };
 
@@ -134,8 +135,45 @@ static Feature heroicInsp = {
   nil,
 };
 
+/*
+Portent: two foretold d20s, rolled fresh on a long rest. On any D20 Test with
+a die unused, preroll offers "Use Portent": the action forces an effective-
+normal roll (^SetAdv ^SetDisadv), writes the first unused foretold value into
+the test die's slot, marks it used, and rerolls — the nonzero slot survives
+the roll step, and group modifiers still apply. Activation expends the first
+unused die (foretelling for another player).
+*/
+static HookDef portentHooks[] = {
+  {"preroll",
+      "_ 0 @ 71 & 0 >"
+      " Portent1 1 Portent1Used - * Portent2 1 Portent2Used - * + 0 > &"
+      " [[{Portent1 1 Portent1Used - * Portent2 1 Portent2Used - *} ^PickDie"
+      " : 0 < [_ _ _] ?"
+      " : 0 = [_ ^SetAdv ^SetDisadv : 0 Portent1 !"
+      " 1 \"Portent1Used\" ^Set ^DismissModal ^Reroll] ?"
+      " _ ^SetAdv ^SetDisadv : 0 Portent2 !"
+      " 1 \"Portent2Used\" ^Set ^DismissModal ^Reroll]"
+      " \"Use Portent\"] ? 0"},
+  {"longrest",
+      "20 ^Rand \"Portent1\" ^Set 20 ^Rand \"Portent2\" ^Set"
+      " 0 \"Portent1Used\" ^Set 0 \"Portent2Used\" ^Set"},
+};
+
+static Feature portent = {
+  "Portent",
+  "Replace a D20 Test with a foretold roll",
+  "\"Portent\" ^Label ^Spacing"
+  " [Portent1 Portent1Used] ^Spent [Portent2 Portent2Used] ^Spent",
+  nil,
+  ArrayCount(portentHooks),
+  portentHooks,
+  nil,
+};
+
 void InitFeatures(void)
 {
   DefineFeature(&heroicInsp);
   GrantFeature(&heroicInsp);
+  DefineFeature(&portent);
+  GrantFeature(&portent);
 }

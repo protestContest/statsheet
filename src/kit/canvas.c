@@ -326,7 +326,19 @@ void ScrollRect(Rect *rect, i16 dx, i16 dy)
   for (i16 y = yStart; y != yEnd; y += yStep) {
     u16 *src = &PixelAt(dst.left - dx, y - dy);
     u16 *d = &PixelAt(dst.left, y);
-    if (dx > 0) {
+    if (dx == 0) {
+      // a vertical scroll's rows never self-overlap, so the aligned middle
+      // can go through CpuFastSet (in its required 8-word chunks), with
+      // halfword copies at the edges — this is what makes scrolling fast
+      i16 x = 0;
+      if (((u32)d & 2) && x < w) { d[x] = src[x]; x++; }
+      i16 blockWords = ((w - x)/2) & ~7;
+      if (blockWords > 0) {
+        BlockCopy(src + x, d + x, blockWords);
+        x += blockWords*2;
+      }
+      for (; x < w; x++) d[x] = src[x];
+    } else if (dx > 0) {
       for (i16 x = w - 1; x >= 0; x--) d[x] = src[x];
     } else {
       for (i16 x = 0; x < w; x++) d[x] = src[x];

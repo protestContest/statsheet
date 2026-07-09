@@ -534,6 +534,7 @@ all - and runs the remaining passes itself.
 */
 bool HasResource(char *name);
 void *GetResource(char *name);
+char *GetDescription(u32 descId);
 void *LoadResource(char *name, void *dst);
 u32 ResourceSize(char *name);
 void *Uncompress(void *src, void *dst);
