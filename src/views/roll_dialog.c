@@ -6,10 +6,9 @@
 
 #define maxDice     40
 #define maxResults  (2*MAX_DICE_GROUPS*maxDice + 1)
-#define maxOffers   3
+#define maxOffers   10
 
 #define cursorTile  512
-#define arrowTile   513  // down arrow; the up arrow is the same tile V-flipped
 #define dieBaseTile 576  // first OBJ tile past the resident static sheet
 #define dieFrames   4
 #define dieTiles    64   // 64x64 object = 8x8 tiles per frame
@@ -22,8 +21,9 @@
 #define colDie      1
 #define colMod      2
 
-#define fieldPitch  (LineHeight() + 14)
-#define checkPitch  (LineHeight() + 6)
+// rows are one line height: field controls use horizontal arrows
+#define fieldPitch  (LineHeight() + 2)
+#define checkPitch  (LineHeight() + 2)
 #define labelGap    5   // between a checkbox and its label
 
 static const i16 dieTypes[] = {4, 6, 8, 10, 12, 20, 100};
@@ -53,13 +53,13 @@ typedef struct {
 typedef struct {
   View asView;
   char *title;
+  char *info;  // provenance line under the title; see "Dialog info text"
   u32 type;
   DiceGroup groups[MAX_DICE_GROUPS];
   i16 numGroups;
   i16 sel;
-  bool editing;    // the selected field is being edited
-  i16 editSaved;   // field value on entering edit, for cancel
   bool pressed;    // a button is held down
+  bool inlineEdit; // a field control is running: not a covering modal
   bool animating;
   u32 animEnd;
   // the roll, snapshotted when the dice land
@@ -73,10 +73,17 @@ typedef struct {
   HookOffer preOffers[maxOffers];
   HookOffer postOffers[maxOffers];
   i16 numPreOffers, numPostOffers;
+  i32 dc;           // nonzero: the roll is judged (see HasVerdict)
+  i16 outcome;      // 1 pass, 0 fail, -1 undecided/dismissed
   bool autoRoll;    // a ^Reroll entry: roll immediately on activation
   // layout, computed per visit
   i16 rowsTop, checksTop, dieY, natTop, resultsTop, buttonTop, colCenter;
+  i16 infoTop, infoLines;
   i16 dieLoaded;   // die index currently in the sprite, -1 if none
+  // the group fields, as standard controls run modally on [A]
+  EditNumView counts[MAX_DICE_GROUPS];
+  SelectView dies[MAX_DICE_GROUPS];
+  EditNumView mods[MAX_DICE_GROUPS];
 } RollDialog;
 
 static RollDialog dialog;
@@ -84,15 +91,12 @@ static bool inited = false;
 static bool seeded = false;
 
 static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
-static SpriteDef arrowDef = { SpriteSize8x8, 0, 0, 1, {arrowTile} };
 static SpriteDef dieDef = {
   SpriteSize64x64, 1, 5, dieFrames,
   {dieBaseTile, dieBaseTile + dieTiles, dieBaseTile + 2*dieTiles, dieBaseTile + 3*dieTiles},
 };
 
 static u32 cursor;
-static u32 upArrow;
-static u32 downArrow;
 static u32 dieSprite;
 static bool spritesMade = false;
 
@@ -115,7 +119,47 @@ static i16 CurNumOffers(RollDialog *d)
   return d->rolled ? d->numPostOffers : d->numPreOffers;
 }
 
-static i16 NumButtons(RollDialog *d) { return CurNumOffers(d) + 1; }
+/*
+A DC'd roll ends in a judged outcome: Fail and Pass replace OK, with the
+total-vs-DC suggestion pre-selected. The player examines the roll (NAT
+badge included) and decides — the app suggests, the human judges, and
+house rules stay with the human.
+*/
+static bool HasVerdict(RollDialog *d) { return d->rolled && d->dc != 0; }
+
+static char *DefaultLabel(RollDialog *d);
+
+static i16 ButtonFit(char *label)
+{
+  return Max(44, (i16)TextWidth(label) + 14);
+}
+
+/*
+When the offers don't fit beside the primary buttons (Roll/OK, or
+Fail/Pass), they collapse into one "Use Feature" button that opens them as
+a menu — the primaries always stay direct.
+*/
+static bool OffersCollapsed(RollDialog *d)
+{
+  i16 n = CurNumOffers(d);
+  if (n == 0) return false;
+
+  i16 avail = (d->asView.bounds.right - 10) - (d->asView.bounds.left + 8);
+  i16 total = 0;
+  for (i16 i = 0; i < n; i++) {
+    total += ButtonFit(GetString(CurOffers(d)[i].label)) + 8;
+  }
+  if (HasVerdict(d)) total += ButtonFit("Fail") + 8 + ButtonFit("Pass");
+  else total += ButtonFit(DefaultLabel(d));
+  return total > avail;
+}
+
+static i16 OfferButtons(RollDialog *d)
+{
+  return OffersCollapsed(d) ? 1 : CurNumOffers(d);
+}
+
+static i16 NumButtons(RollDialog *d) { return OfferButtons(d) + (HasVerdict(d) ? 2 : 1); }
 
 static char *DefaultLabel(RollDialog *d)
 {
@@ -125,11 +169,18 @@ static char *DefaultLabel(RollDialog *d)
 
 static char *ButtonLabel(RollDialog *d, i16 button)
 {
-  if (button < CurNumOffers(d)) return GetString(CurOffers(d)[button].label);
+  if (button < OfferButtons(d)) {
+    if (OffersCollapsed(d)) return "Use Feature";
+    return GetString(CurOffers(d)[button].label);
+  }
+  if (HasVerdict(d)) return button == OfferButtons(d) ? "Fail" : "Pass";
   return DefaultLabel(d);
 }
 
-static bool ButtonRolls(RollDialog *d) { return !d->rolled || d->type == 0; }
+static bool ButtonRolls(RollDialog *d)
+{
+  return !d->rolled || (d->type == 0 && d->dc == 0);
+}
 
 // selection indices, in navigation order
 static i16 SelChecks(RollDialog *d) { return NumFields(d); }
@@ -140,6 +191,7 @@ static bool OnResults(RollDialog *d) { return d->rolled && d->sel == SelResults(
 static bool OnButtons(RollDialog *d) { return d->sel >= SelButtons(d); }
 
 static void PlaceCursor(RollDialog *d);
+static i16 SlotSign(RollDialog *d, i16 slot);
 
 /* Roll shape: a test with exactly one advantage bit set rolls two test dice
 (when the first group is still 1d20); crit doubles every pool group's dice. */
@@ -183,7 +235,7 @@ static void FieldRect(RollDialog *d, i16 field, Rect *out)
   i16 group = field / 3;
   i16 col = field % 3;
   i16 top = d->rowsTop + group*fieldPitch;
-  i16 h = LineHeight() + 4;
+  i16 h = LineHeight();
 
   i16 countW = (i16)TextWidth("00") + 6;
   i16 dieW = (i16)TextWidth("d100") + 6;
@@ -201,7 +253,7 @@ static void CheckRect(RollDialog *d, i16 check, Rect *out)
 {
   i16 top = d->checksTop + check*checkPitch;
   i16 left = RowsLeft(d);
-  SetRect(out, left - 3, top - 1, d->asView.bounds.right - 9, top + LineHeight() + 2);
+  SetRect(out, left - 3, top, d->asView.bounds.right - 9, top + LineHeight());
 }
 
 static void ResultsRect(RollDialog *d, Rect *out)
@@ -242,28 +294,15 @@ static void DrawFields(RollDialog *d)
   GetFontInfo(&info);
   SetBackground(WIN_BG);
 
-  for (i16 f = 0; f < NumFields(d); f++) {
-    DiceGroup *g = &d->groups[f/3];
-    Rect r;
-    FieldRect(d, f, &r);
-    EraseRect(&r);
-
-    char buf[8] = {0};
-    switch (f % 3) {
-    case colCount: *NumToString(g->count, buf) = 0; break;
-    case colDie:   buf[0] = 'd'; *NumToString(dieTypes[g->dieIndex], buf + 1) = 0; break;
-    case colMod:   buf[0] = g->mod < 0 ? '-' : '+'; *NumToString(Abs(g->mod), buf + 1) = 0; break;
-    }
-
-    SetColor(BLACK);
-    MoveTo(r.right - 3 - (i16)TextWidth(buf), r.top + 2 + info.ascent);
-    Print(buf);
-    // an active control draws a box around itself; selection is the cursor
-    if (d->editing && f == d->sel) FrameRect(&r);
-
-    if (f % 3 == 0 && g->label) {
-      MoveTo(d->asView.bounds.left + 10, r.top + 2 + info.ascent);
-      Print(g->label);
+  for (i16 i = 0; i < d->numGroups; i++) {
+    DrawView((View*)&d->counts[i]);
+    DrawView((View*)&d->dies[i]);
+    DrawView((View*)&d->mods[i]);
+    if (d->groups[i].label) {
+      SetColor(BLACK);
+      MoveTo(d->asView.bounds.left + 10,
+          d->counts[i].asView.bounds.top + info.ascent);
+      Print(d->groups[i].label);
     }
   }
 }
@@ -329,7 +368,7 @@ static void DrawResults(RollDialog *d)
 
   for (i16 i = 0; i < d->numResults; i++) {
     char buf[8];
-    *NumToString(d->results[i], buf) = 0;
+    *NumToString(SlotSign(d, i)*d->results[i], buf) = 0;
     i16 w = (i16)TextWidth(buf);
 
     // reserve room for "..." unless this is the last result
@@ -409,20 +448,40 @@ static void DrawNat(RollDialog *d)
 
 // the roll flow ----------------------------------------------------------
 
-// the results list always matches the spec: one slot per die, 0 = unrolled
+/*
+The results list always matches the spec: one slot per die, 0 = unrolled.
+A group's slot count is |count| — a negative count means the group's dice
+subtract, but the sign lives in the spec only: slots always hold positive
+faces, so the unrolled sentinel and the reroll machinery are unaffected.
+The sign applies at totaling and display.
+*/
+static i16 GroupSlots(RollDialog *d, i16 group)
+{
+  return Abs(d->groups[group].count)*CritMul(d)
+      + (group == 0 && TwoTestDice(d) ? 1 : 0);
+}
+
 static void RecomputeShape(RollDialog *d)
 {
-  i16 mul = CritMul(d);
-  bool twoTest = TwoTestDice(d);
-
   d->numResults = 0;
   for (i16 i = 0; i < d->numGroups; i++) {
-    i16 slots = d->groups[i].count*mul + (i == 0 && twoTest ? 1 : 0);
+    i16 slots = GroupSlots(d, i);
     for (i16 n = 0; n < slots; n++) {
       Assert(d->numResults < maxResults);
       d->results[d->numResults++] = 0;
     }
   }
+}
+
+// the sign a result slot contributes, from its group
+static i16 SlotSign(RollDialog *d, i16 slot)
+{
+  i16 cur = 0;
+  for (i16 i = 0; i < d->numGroups; i++) {
+    cur += GroupSlots(d, i);
+    if (slot < cur) return d->groups[i].count < 0 ? -1 : 1;
+  }
+  return 1;
 }
 
 static i16 DieIndex(i32 size)
@@ -473,7 +532,9 @@ static void ClaimRollArgs(CalcState *st, RollDialog *d, u32 specID, u32 resultsI
     i32 *g = ClaimList(st, spec[i + 1]);
     Assert(VecCount(g) == 3);
     d->groups[i].label = nil;
-    d->groups[i].count = Max(1, Min(maxDice, g[0]));
+    i16 count = (i16)g[0];
+    i16 mag = Max(1, Min(maxDice, Abs(count)));  // clamp magnitude, keep sign
+    d->groups[i].count = count < 0 ? -mag : mag;
     d->groups[i].dieIndex = DieIndex(g[1]);
     d->groups[i].mod = Max(-99, Min(99, g[2]));
     FreeVec(g);
@@ -510,7 +571,14 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
     if (st.top == 2) {
       u32 label = st.stack[--st.top];
       u8 *action = (u8*)st.stack[--st.top];
-      if (*numOffers < maxOffers) {
+      // same-label offers collapse to one (first wins): two Bless instances
+      // give "the spell's benefit only once", and identical buttons are
+      // never right UI anyway
+      bool dup = false;
+      for (i16 i = 0; i < *numOffers; i++) {
+        if (offers[i].label == label) dup = true;
+      }
+      if (!dup && *numOffers < maxOffers) {
         offers[*numOffers].action = action;
         offers[*numOffers].label = label;
         (*numOffers)++;
@@ -526,7 +594,7 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
 }
 
 // Runs a chosen action after its dialog has closed. The action either ends
-// the flow (leaving nothing) or continues it through ^Reroll.
+// the flow (leaving nothing) or continues it through ^Reroll/^Reopen.
 static void RunRollAction(RollDialog *d, u8 *action)
 {
   CalcState st;
@@ -547,7 +615,7 @@ static void ComputeRoll(RollDialog *d)
   i16 slot = 0;
   for (i16 i = 0; i < d->numGroups; i++) {
     DiceGroup *g = &d->groups[i];
-    i16 slots = g->count*CritMul(d) + (i == 0 && twoTest ? 1 : 0);
+    i16 slots = GroupSlots(d, i);
     for (i16 n = 0; n < slots; n++, slot++) {
       Assert(slot < d->numResults);
       if (d->results[slot] == 0) {
@@ -570,9 +638,10 @@ static void ComputeRoll(RollDialog *d)
     skipSlot = keepA ? 1 : 0;
   }
 
+  // negative groups subtract their faces; every group's mod applies as-is
   i32 sum = 0;
   for (i16 i = 0; i < d->numResults; i++) {
-    if (i != skipSlot) sum += d->results[i];
+    if (i != skipSlot) sum += SlotSign(d, i)*d->results[i];
   }
   for (i16 i = 0; i < d->numGroups; i++) {
     sum += d->groups[i].mod;
@@ -586,7 +655,9 @@ static void ComputeRoll(RollDialog *d)
     else if (die == 1) d->nat = 1;
   }
 
-  d->sel = SelButtons(d) + CurNumOffers(d);  // the default button
+  // land on the default button; a judged roll pre-selects the suggestion
+  d->sel = SelButtons(d) + OfferButtons(d);
+  if (HasVerdict(d) && d->total >= d->dc) d->sel++;  // Pass
   PlaceCursor(d);
 
   DrawNat(d);
@@ -758,63 +829,10 @@ static void RunResultsGrid(RollDialog *d)
 
 // input -----------------------------------------------------------------
 
-static i16 FieldValue(RollDialog *d, i16 field)
-{
-  DiceGroup *g = &d->groups[field/3];
-  switch (field % 3) {
-  case colCount: return g->count;
-  case colDie:   return g->dieIndex;
-  default:       return g->mod;
-  }
-}
-
-static void SetFieldValue(RollDialog *d, i16 field, i16 v)
-{
-  DiceGroup *g = &d->groups[field/3];
-  switch (field % 3) {
-  case colCount: g->count = v; break;
-  case colDie:   g->dieIndex = v; break;
-  case colMod:   g->mod = v; break;
-  }
-}
-
-static void AdjustField(RollDialog *d, i16 dir)
-{
-  DiceGroup *g = &d->groups[d->sel/3];
-  switch (d->sel % 3) {
-  case colCount: g->count = Max(1, Min(maxDice, g->count + dir)); break;
-  case colDie:   g->dieIndex = Max(0, Min((i16)ArrayCount(dieTypes) - 1, g->dieIndex + dir)); break;
-  case colMod:   g->mod = Max(-99, Min(99, g->mod + dir)); break;
-  }
-  DrawFields(d);
-  if (d->sel % 3 == colDie && d->sel/3 == 0) LoadDie(d);
-}
-
-static void PlaceFieldArrows(RollDialog *d)
-{
-  Rect r;
-  FieldRect(d, d->sel, &r);
-  i16 cx = (r.left + r.right)/2 - 3;
-  PlaceSprite(upArrow, cx, r.top - 5);
-  PlaceSprite(downArrow, cx, r.bottom - 1);
-}
-
-static void ShowFieldArrows(RollDialog *d, bool show)
-{
-  if (show) {
-    PlaceFieldArrows(d);
-    ShowSprite(upArrow);
-    ShowSprite(downArrow);
-  } else {
-    HideSprite(upArrow);
-    HideSprite(downArrow);
-  }
-}
-
 static void PlaceCursor(RollDialog *d)  // defined with the input handlers
 {
-  // no cursor on the buttons (the ring selects) or while editing a field
-  if (OnButtons(d) || d->editing) {
+  // no cursor on the buttons (the ring selects)
+  if (OnButtons(d)) {
     HideSprite(cursor);
     return;
   }
@@ -898,27 +916,6 @@ static bool RollDialogInput(View *view, u16 input)
     return false;  // ignore input mid-roll
   }
 
-  // editing a field: up/down adjust, A accepts, B cancels
-  if (d->editing) {
-    if (KeyFired(BTN_UP)) AdjustField(d, 1);
-    if (KeyFired(BTN_DOWN)) AdjustField(d, -1);
-    if (KeyPressed(BTN_A)) {
-      d->editing = false;
-      ShowFieldArrows(d, false);
-      DrawFields(d);
-      PlaceCursor(d);
-    }
-    if (KeyPressed(BTN_B)) {
-      SetFieldValue(d, d->sel, d->editSaved);
-      if (d->sel % 3 == colDie && d->sel/3 == 0) LoadDie(d);
-      d->editing = false;
-      ShowFieldArrows(d, false);
-      DrawFields(d);
-      PlaceCursor(d);
-    }
-    return false;
-  }
-
   // left/right move within a field row or the button row
   if (KeyPressed(BTN_LEFT)) {
     if (d->sel < NumFields(d) && d->sel % 3 > 0) { d->sel--; PlaceCursor(d); }
@@ -951,9 +948,26 @@ static bool RollDialogInput(View *view, u16 input)
     if (KeyReleased(BTN_A) && d->pressed) {
       d->pressed = false;
       DrawButtons(d);
-      if (btn < CurNumOffers(d)) {
+      if (btn < OfferButtons(d)) {
         // capture first: a flow the action starts reuses this record
-        u8 *action = CurOffers(d)[btn].action;
+        u8 *action;
+        if (OffersCollapsed(d)) {
+          MenuItem items[maxOffers];
+          i16 n = CurNumOffers(d);
+          for (i16 i = 0; i < n; i++) {
+            items[i].label = GetString(CurOffers(d)[i].label);
+            items[i].handler = nil;
+            items[i].detail = nil;
+            items[i].disabled = false;
+          }
+          Menu menu;
+          InitMenu(&menu, items, n);
+          i32 choice = RunMenu(&menu);
+          if (choice < 0) return false;
+          action = CurOffers(d)[choice].action;
+        } else {
+          action = CurOffers(d)[btn].action;
+        }
         RunRollAction(d, action);
         return false;  // the action decides dismissal via ^DismissModal
       }
@@ -963,7 +977,9 @@ static bool RollDialogInput(View *view, u16 input)
         d->animating = true;
         d->animEnd = TickCount() + animTicks;
       } else {
-        return true;  // OK: dismiss, keeping the roll as the return value
+        // dismiss, keeping the roll; a judged roll records the verdict
+        if (HasVerdict(d)) d->outcome = btn == OfferButtons(d) ? 0 : 1;
+        return true;
       }
     }
   } else if (KeyPressed(BTN_A)) {
@@ -973,11 +989,15 @@ static bool RollDialogInput(View *view, u16 input)
       d->type ^= CheckBit(d, d->sel - SelChecks(d));
       DrawChecks(d);
     } else {
-      d->editing = true;
-      d->editSaved = FieldValue(d, d->sel);
-      ShowFieldArrows(d, true);
-      DrawFields(d);
-      PlaceCursor(d);
+      // the field is a standard control: it runs modally — framed, with
+      // horizontal arrows — and writes back through its set callback
+      i16 group = d->sel/3, col = d->sel % 3;
+      View *field = col == colCount ? (View*)&d->counts[group]
+          : col == colDie ? (View*)&d->dies[group]
+          : (View*)&d->mods[group];
+      d->inlineEdit = true;
+      Run(field);  // reactivation re-places sprites and reloads the die
+      d->inlineEdit = false;
     }
   }
 
@@ -985,11 +1005,72 @@ static bool RollDialogInput(View *view, u16 input)
   return false;
 }
 
+/*
+The info line: provenance for dialogs that appear unprompted from a hook —
+"who's asking and why", under the title. Wrapped greedily to the dialog
+width; the string may live in ROM (an interned literal) or in the calling
+evaluation's strings arena (^Format), so it's never mutated, and every use
+nests inside the evaluation that built it.
+*/
+#define infoWidth (winWidth - 20)
+
+// the end of the line starting at `line`: past the last word that fits
+static char *InfoLineEnd(char *line, i16 width)
+{
+  i16 spaceW = (i16)TextWidth(" ");
+  i16 x = 0;
+  char *cur = line;
+  char *lastEnd = line;
+  while (*cur) {
+    while (*cur == ' ') { x += spaceW; cur++; }
+    if (!*cur) break;
+    char word[40];
+    i16 len = 0;
+    while (*cur && *cur != ' ' && len < 39) word[len++] = *cur++;
+    word[len] = 0;
+    i16 w = (i16)TextWidth(word);
+    if (x + w > width && lastEnd != line) return lastEnd;
+    x += w;
+    lastEnd = cur;
+  }
+  return cur;
+}
+
+static i16 CountInfoLines(char *info)
+{
+  i16 lines = 0;
+  for (char *p = info; *p; ) {
+    p = InfoLineEnd(p, infoWidth);
+    while (*p == ' ') p++;
+    lines++;
+  }
+  return lines;
+}
+
+static void DrawInfo(RollDialog *d)
+{
+  if (!d->info) return;
+  FontInfo fontInfo;
+  GetFontInfo(&fontInfo);
+  i16 lh = LineHeight();
+  i16 left = d->asView.bounds.left + 10;
+  i16 y = d->infoTop;
+
+  SetColor(BLACK);
+  for (char *p = d->info; *p; y += lh) {
+    char *end = InfoLineEnd(p, infoWidth);
+    MoveTo(left, y + fontInfo.ascent);
+    for (; p < end; p++) DrawChar(*p);
+    while (*p == ' ') p++;
+  }
+}
+
 static void RollDialogDraw(View *view)
 {
   RollDialog *d = (RollDialog*)view;
   DrawWindow(&view->bounds);
   DrawDialogTitle(&view->bounds, d->title);
+  DrawInfo(d);
   DrawFields(d);
   DrawChecks(d);
   DrawNat(d);
@@ -1004,18 +1085,14 @@ static void RollDialogActivate(View *view, bool active)
   if (!active) {
     if (spritesMade) {
       HideSprite(cursor);
-      HideSprite(upArrow);
-      HideSprite(downArrow);
-      HideSprite(dieSprite);
+      // a field control runs inside the dialog; nothing covers the die
+      if (!d->inlineEdit) HideSprite(dieSprite);
     }
     return;
   }
 
   if (!spritesMade) {
     cursor = NewSprite(&cursorDef);
-    upArrow = NewSprite(&arrowDef);
-    downArrow = NewSprite(&arrowDef);
-    FlipSprite(upArrow, false, true);
     dieSprite = NewSprite(&dieDef);
     spritesMade = true;
   }
@@ -1023,7 +1100,6 @@ static void RollDialogActivate(View *view, bool active)
   LoadDie(d);
   PlaceSprite(dieSprite, d->colCenter - dieSize/2, d->dieY);
   ShowSprite(dieSprite);
-  ShowFieldArrows(d, d->editing);
   PlaceCursor(d);
 
   if (d->autoRoll) {
@@ -1043,20 +1119,26 @@ static void PrepareDialog(RollDialog *d)
 {
   i16 lh = LineHeight();
 
-  // two-column top: die and NAT badge left; group rows and checkboxes right
-  i16 oTop = 3 + DialogTitleHeight() + 6;
+  // the info line sits between the title and the columns
+  i16 oInfoTop = 3 + DialogTitleHeight() + 3;
+  d->infoLines = d->info ? CountInfoLines(d->info) : 0;
+
+  // two-column top: die and NAT badge left; group rows and checkboxes right.
+  // Verticals run tight so an info line or two still fits on screen.
+  i16 oTop = 3 + DialogTitleHeight() + 4 + d->infoLines*lh
+      + (d->infoLines ? 2 : 0);
   i16 oDieY = oTop;
-  i16 oNatTop = oDieY + dieSize + 4;
-  i16 oLeftBottom = oNatTop + lh + 4;
+  i16 oNatTop = oDieY + dieSize + 3;
+  i16 oLeftBottom = oNatTop + lh + 3;
 
   i16 oRowsTop = oTop + 4;
   i16 oChecksTop = oRowsTop + d->numGroups*fieldPitch + 2;
   i16 oRightBottom = oChecksTop + NumChecks(d)*checkPitch;
 
   // full-width results row, then the button row
-  i16 oResultsTop = Max(oLeftBottom, oRightBottom) + 4;
-  i16 oButtonTop = oResultsTop + lh + 4 + 6;
-  i16 h = oButtonTop + 18 + 10;
+  i16 oResultsTop = Max(oLeftBottom, oRightBottom) + 3;
+  i16 oButtonTop = oResultsTop + lh + 4 + 3;
+  i16 h = oButtonTop + 18 + 8;
 
   Rect b;
   b.left = SCREEN_W/2 - winWidth/2;
@@ -1065,6 +1147,7 @@ static void PrepareDialog(RollDialog *d)
   b.bottom = b.top + h;
   d->asView.bounds = b;
 
+  d->infoTop = b.top + oInfoTop;
   d->dieY = b.top + oDieY;
   d->natTop = b.top + oNatTop;
   d->rowsTop = b.top + oRowsTop;
@@ -1073,14 +1156,52 @@ static void PrepareDialog(RollDialog *d)
   d->buttonTop = b.top + oButtonTop;
   d->colCenter = (b.left + 10 + RowsLeft(d) - 8)/2;
 
-  d->sel = SelButtons(d) + CurNumOffers(d);  // the default button
-  d->editing = false;
+  for (i16 i = 0; i < d->numGroups; i++) {
+    FieldRect(d, i*3 + colCount, &d->counts[i].asView.bounds);
+    FieldRect(d, i*3 + colDie, &d->dies[i].asView.bounds);
+    FieldRect(d, i*3 + colMod, &d->mods[i].asView.bounds);
+  }
+
+  d->sel = SelButtons(d) + OfferButtons(d);  // the default button
   d->pressed = false;
+  d->inlineEdit = false;
   d->animating = false;
   d->dieLoaded = -1;  // force a reload for this visit's die type
 }
 
 // entry points ----------------------------------------------------------
+
+/*
+The field controls bind straight to the dialog's groups; the group index
+rides in the control's data field. Counts sanitize on accept — magnitude
+clamped, sign kept, zero rejected (a zero-dice group is meaningless).
+*/
+static const SelectOption dieOptions[] = {
+  {"d4", 0}, {"d6", 1}, {"d8", 2}, {"d10", 3},
+  {"d12", 4}, {"d20", 5}, {"d100", 6},
+};
+
+static i32 CountGet(View *v) { return dialog.groups[(i32)((EditNumView*)v)->data].count; }
+static i32 ModGet(View *v)   { return dialog.groups[(i32)((EditNumView*)v)->data].mod; }
+static i32 DieGet(View *v)   { return dialog.groups[(i32)((SelectView*)v)->data].dieIndex; }
+
+static void CountSet(View *v, i32 val)
+{
+  DiceGroup *g = &dialog.groups[(i32)((EditNumView*)v)->data];
+  if (val == 0) return;
+  i16 mag = Max(1, Min(maxDice, Abs(val)));
+  g->count = val < 0 ? -mag : mag;
+}
+
+static void ModSet(View *v, i32 val)
+{
+  dialog.groups[(i32)((EditNumView*)v)->data].mod = Max(-99, Min(99, val));
+}
+
+static void DieSet(View *v, i32 val)
+{
+  dialog.groups[(i32)((SelectView*)v)->data].dieIndex = (i16)val;
+}
 
 static void EnsureInited(void)
 {
@@ -1088,6 +1209,27 @@ static void EnsureInited(void)
   Rect z = {0, 0, 0, 0};
   InitView((View*)&dialog, &z, RollDialogDraw, RollDialogInput,
       RollDialogActivate, nil);
+
+  for (i16 i = 0; i < MAX_DICE_GROUPS; i++) {
+    InitEditNumView(&dialog.counts[i], &z);
+    dialog.counts[i].getDisplayValue = CountGet;
+    dialog.counts[i].getEditValue = CountGet;
+    dialog.counts[i].setValue = CountSet;
+    dialog.counts[i].data = (void*)(i32)i;
+
+    InitSelectView(&dialog.dies[i], &z, dieOptions, (i16)ArrayCount(dieOptions));
+    dialog.dies[i].getValue = DieGet;
+    dialog.dies[i].setValue = DieSet;
+    dialog.dies[i].data = (void*)(i32)i;
+
+    InitEditNumView(&dialog.mods[i], &z);
+    dialog.mods[i].getDisplayValue = ModGet;
+    dialog.mods[i].getEditValue = ModGet;
+    dialog.mods[i].setValue = ModSet;
+    dialog.mods[i].showSign = true;
+    dialog.mods[i].signedDisplay = true;
+    dialog.mods[i].data = (void*)(i32)i;
+  }
   inited = true;
 }
 
@@ -1110,6 +1252,9 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
   Assert(numGroups > 0 && numGroups <= MAX_DICE_GROUPS);
 
   dialog.title = title;
+  dialog.info = nil;  // fresh entries always set info; only ^Reroll preserves
+  dialog.dc = 0;
+  dialog.outcome = -1;
   dialog.type = type;
   dialog.numGroups = numGroups;
   for (u32 i = 0; i < numGroups; i++) dialog.groups[i] = groups[i];
@@ -1129,21 +1274,36 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
 }
 
 /*
-^Roll: <spec> <results> ^Roll starts a new flow from the top — the preroll
-hook re-fires and the edit state shows. Used by an action cancelling out of
-a pre-roll offer, returning the player to the dialog they came from. (When
-preroll handlers that transform the spec exist, re-firing them will need the
-base spec retained; today's handlers only offer actions.)
+^Roll: <spec> <results> <dc> <title> <info> ^Roll starts a new flow from
+the top — the preroll hook fires and the edit state shows. title is a
+string hash naming what's rolled ("CON Save"; 0 for a generic "Roll");
+info is a display address from ^Format, or 0 for none — it answers "why
+did this appear?" when the roll wasn't player-initiated. The dialog runs
+synchronously within the calling evaluation, so the info string's arena
+lifetime covers every use.
+
+With dc 0, pushes the flow's total (-1 if dismissed without rolling). With
+a nonzero dc the roll is judged: the result state offers Fail and Pass
+(the total-vs-DC suggestion pre-selected), and the push is the player's
+verdict — 1 pass, 0 fail, -1 walked away.
 */
 void TrapRoll(CalcState *state)
 {
   RollDialog *d = &dialog;
-  Assert(state->top >= 2);
+  EnsureInited();  // this may be the session's first roll
+  Assert(state->top >= 5);
+  char *infoStr = (char*)state->stack[--state->top];
+  u32 titleHash = (u32)state->stack[--state->top];
+  i32 dc = state->stack[--state->top];
   u32 resultsID = state->stack[--state->top];
   u32 specID = state->stack[--state->top];
 
   ClaimRollArgs(state, d, specID, resultsID);
 
+  d->title = titleHash ? GetString(titleHash) : "Roll";
+  d->info = infoStr;
+  d->dc = dc;
+  d->outcome = -1;
   d->rolled = false;
   d->keptSlot = -1;
   d->nat = 0;
@@ -1153,7 +1313,8 @@ void TrapRoll(CalcState *state)
 
   RecomputeShape(d);
   CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
-  RunFlow(d);
+  i32 total = RunFlow(d);
+  state->stack[state->top++] = d->dc ? d->outcome : total;
 }
 
 /*
@@ -1165,6 +1326,7 @@ was given or lists it built itself.
 void TrapReroll(CalcState *state)
 {
   RollDialog *d = &dialog;
+  EnsureInited();
   Assert(state->top >= 2);
   u32 resultsID = state->stack[--state->top];
   u32 specID = state->stack[--state->top];
@@ -1178,6 +1340,38 @@ void TrapReroll(CalcState *state)
   d->numPreOffers = 0;
   d->numPostOffers = 0;
 
+  RunFlow(d);
+}
+
+/*
+^Reopen: <spec> <results> ^Reopen dismisses into a fresh edit state carrying
+the mutated roll — the common shape for pre-roll offers that modify the
+roll (Bless adding its d4): the action mutates the spec, ^DismissModal,
+^Reopen. The flow's identity (title, info, dc) carries over, and the
+preroll offers re-collect against the new spec so other effects can still
+apply. (An offer whose condition can't see it already applied will offer
+again — self-gating awaits flow variables.)
+*/
+void TrapReopen(CalcState *state)
+{
+  RollDialog *d = &dialog;
+  EnsureInited();
+  Assert(state->top >= 2);
+  u32 resultsID = state->stack[--state->top];
+  u32 specID = state->stack[--state->top];
+
+  ClaimRollArgs(state, d, specID, resultsID);
+
+  d->rolled = false;
+  d->keptSlot = -1;
+  d->nat = 0;
+  d->outcome = -1;
+  d->autoRoll = false;
+  d->numPreOffers = 0;
+  d->numPostOffers = 0;
+
+  RecomputeShape(d);
+  CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   RunFlow(d);
 }
 
@@ -1227,6 +1421,40 @@ static void SetModeBit(CalcState *state, u32 bit)
 void TrapSetAdv(CalcState *state) { SetModeBit(state, ROLL_ADV); }
 void TrapSetDisadv(CalcState *state) { SetModeBit(state, ROLL_DISADV); }
 
+/*
+<spec> <results> <num> <die> <mod> ^AddGroup: appends a (num, die, mod)
+group to the spec and its zero result slots to the results, together —
+maintaining the invariant. Like the mode traps it peeks spec and results,
+popping only its own arguments, so an action can follow with ^Reroll. A
+negative num is a subtracting group (Bless adds "1 4 0"; Bane would spec a
+negative die count elsewhere in the roll).
+*/
+void TrapAddGroup(CalcState *state)
+{
+  Assert(state->top >= 5);
+  i32 mod = state->stack[--state->top];
+  i32 die = state->stack[--state->top];
+  i32 num = state->stack[--state->top];
+  u32 resultsID = state->stack[state->top - 1];
+  u32 specID = state->stack[state->top - 2];
+
+  i32 *group = 0;
+  VecPush(group, num);
+  VecPush(group, die);
+  VecPush(group, mod);
+  u32 groupID = AddList(state, group);
+
+  i32 *spec = GetList(state, specID);
+  VecPush(spec, (i32)groupID);
+  state->lists[specID] = spec;  // the push may have moved the vec
+
+  bool crit = (spec[0] & ROLL_CRIT) && !(spec[0] & ROLL_D20TEST);
+  i16 slots = (i16)Abs(num)*(crit ? 2 : 1);
+  i32 *res = GetList(state, resultsID);
+  for (i16 n = 0; n < slots; n++) VecPush(res, 0);
+  state->lists[resultsID] = res;
+}
+
 // ^PickDie: <list> ^PickDie runs the grid as a die picker and pushes the
 // chosen slot index, or -1 if dismissed. Zero entries are unavailable and
 // skipped; a single available die picks itself.
@@ -1266,8 +1494,8 @@ i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups)
   return RunRoll(title, 0, groups, numGroups);
 }
 
-void RunD20Test(char *title, i32 modifier)
+void RunD20Test(char *title, u32 type, i32 modifier)
 {
   DiceGroup group = {nil, 1, 5, (i16)Max(-99, Min(99, modifier))};  // 1d20 + mod
-  RunRoll(title, ROLL_CHECK, &group, 1);
+  RunRoll(title, type, &group, 1);
 }

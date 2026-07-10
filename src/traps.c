@@ -1,4 +1,5 @@
 #include "traps.h"
+#include "effect.h"
 #include "kit.h"
 #include "ui.h"
 #include "views.h"
@@ -9,6 +10,7 @@
 #define Push(state, val) do {(state)->stack[(state)->top++] = (val);} while (0)
 
 static void TrapAlert(CalcState *state);
+static void TrapFormat(CalcState *state);
 static void TrapSet(CalcState *state);
 static void TrapLabel(CalcState *state);
 static void TrapSpacing(CalcState *state);
@@ -26,10 +28,18 @@ typedef struct {
 
 static TrapDef trapDefs[] = {
   {"Alert", TrapAlert},
+  {"Format", TrapFormat},
   {"Set", TrapSet},
+  {"AddEffect", TrapAddEffect},
+  {"RemoveEffect", TrapRemoveEffect},
+  {"Concentrate", TrapConcentrate},
+  {"AddSpellEffect", TrapAddSpellEffect},
+  {"SpellDuration", TrapSpellDuration},
   {"Roll", TrapRoll},
   {"Reroll", TrapReroll},
+  {"Reopen", TrapReopen},
   {"PickDie", TrapPickDie},
+  {"AddGroup", TrapAddGroup},
   {"Label", TrapLabel},
   {"Spacing", TrapSpacing},
   {"Check", TrapCheck},
@@ -72,46 +82,88 @@ void DoTrap(u32 trapNum, CalcState *state)
   trapDefs[index].fn(state);
 }
 
-static void TrapAlert(CalcState *state)
+/*
+The shared formatter: pops the format's % values off the stack and builds
+the text. A format with no placeholders allocates nothing — the interned
+string itself comes back, flagged unowned.
+*/
+static char *FormatArgs(CalcState *state, u32 fmtHash, bool *allocated)
 {
-  RequireArgs(state, 1);
-  char *fmt = GetString(state->stack[--state->top]);
+  char *fmt = GetString(fmtHash);
   u32 numItems = 0;
   u32 fmtLen = 0;
   for (char *cur = fmt; *cur != 0; cur++) {
     if (*cur == '%') {
       cur++;
+      Assert(*cur == 'd' || *cur == 's');  // %d number, %s string hash
       numItems++;
     } else {
       fmtLen++;
     }
   }
 
+  if (numItems == 0) {
+    *allocated = false;
+    return fmt;
+  }
+
   RequireArgs(state, numItems);
   u32 firstItem = state->top - numItems;
+
+  // measure each item against its placeholder type
   u32 itemsLen = 0;
-  for (u32 i = 0; i < numItems; i++) {
-    itemsLen += NumDigits(state->stack[firstItem+i], 10);
+  u32 item = firstItem;
+  for (char *cur = fmt; *cur != 0; cur++) {
+    if (*cur != '%') continue;
+    cur++;
+    i32 value = state->stack[item++];
+    itemsLen += *cur == 's' ? StrLen(GetString((u32)value))
+                            : NumDigits(value, 10);
   }
 
   char *msg = Alloc(fmtLen + itemsLen + 1);
-  u32 item = firstItem;
-  for (char *src = fmt, *dst = msg; *src != 0; src++) {
+  item = firstItem;
+  char *dst = msg;
+  for (char *src = fmt; *src != 0; src++) {
     if (*src == '%') {
       src++;
-      u32 num = state->stack[item++];
-      NumToString(num, dst);
-      dst += NumDigits(num, 10);
+      i32 value = state->stack[item++];
+      if (*src == 's') {
+        for (char *text = GetString((u32)value); *text; text++) *dst++ = *text;
+      } else {
+        NumToString(value, dst);
+        dst += NumDigits(value, 10);
+      }
     } else {
-      *dst = *src;
-      dst++;
+      *dst++ = *src;
     }
   }
   msg[fmtLen + itemsLen] = 0;
   state->top -= numItems;
 
+  *allocated = true;
+  return msg;
+}
+
+static void TrapAlert(CalcState *state)
+{
+  RequireArgs(state, 1);
+  bool allocated;
+  char *msg = FormatArgs(state, Pop(state), &allocated);
   Alert(msg);
-  Free(msg);
+  if (allocated) Free(msg);
+}
+
+// <values> <fmt> ^Format: builds a display string, pushing its address —
+// dialog info parameters take addresses, not hashes. The context's strings
+// arena owns an allocated result (see design.md "Strings").
+static void TrapFormat(CalcState *state)
+{
+  RequireArgs(state, 1);
+  bool allocated;
+  char *msg = FormatArgs(state, Pop(state), &allocated);
+  if (allocated) OwnString(state, msg);
+  Push(state, (i32)msg);
 }
 
 /*

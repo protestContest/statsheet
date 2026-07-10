@@ -1,4 +1,6 @@
 #include "views.h"
+#include "effect.h"
+#include "kit.h"
 #include "ui.h"
 #include "stats.h"
 #include "hooks.h"
@@ -28,18 +30,94 @@ static Menu skillMenu;
 static void SkillCheckAction(void)
 {
   i32 choice = RunMenu(&skillMenu);
-  if (choice >= 0) RunD20Test(skills[choice].label, StatValue(skills[choice].stat));
+  if (choice >= 0) {
+    RunD20Test(skills[choice].label, ROLL_CHECK, StatValue(skills[choice].stat));
+  }
 }
 
 static void SavingThrowAction(void)
 {
   i32 choice = RunMenu(&saveMenu);
-  if (choice >= 0) RunD20Test(saves[choice].label, StatValue(saves[choice].stat));
+  if (choice >= 0) {
+    RunD20Test(saves[choice].label, ROLL_SAVE, StatValue(saves[choice].stat));
+  }
 }
 static void AttackAction(void)      { Alert("Not implemented"); }
-static void DamageHealAction(void)  { Alert("Not implemented"); }
+
+// the same flow as the Spellcasting feature's Cast Spell — casting is
+// common enough to deserve the direct entry
+static void CastSpellAction(void)   { RunSpellPicker(0); }
+
+/*
+Damage applies to temporary hit points first, then real ones (HP's calc
+includes TmpHP, so the displayed total tracks both); the "damage" hook
+fires after, with the full amount taken — Concentration's CON save lives
+there. Healing restores real hit points up to the maximum and fires no
+hook until something listens.
+*/
+static void DamageAction(void)
+{
+  i32 amount = RunNumberPrompt("Damage", 0, 0, 999);
+  if (amount <= 0) return;
+
+  i32 tmp = StatValue("TmpHP");
+  i32 absorbed = Min(tmp, amount);
+  if (absorbed > 0) UpdateStat(GetStat("TmpHP"), tmp - absorbed);
+  i32 rest = amount - absorbed;
+  if (rest > 0) {
+    i32 hp = StatValue("HP");
+    UpdateStat(GetStat("HP"), Max(0, hp - rest));
+  }
+  FireHook1("damage", amount);
+}
+
+static void HealAction(void)
+{
+  i32 amount = RunNumberPrompt("Heal", 0, 0, 999);
+  if (amount <= 0) return;
+
+  i32 cap = StatValue("MaxHP") + StatValue("TmpHP");
+  UpdateStat(GetStat("HP"), Min(StatValue("HP") + amount, cap));
+}
+
+static void DamageHealAction(void)
+{
+  MenuItem items[2] = {0};
+  items[0].label = "Damage";
+  items[1].label = "Heal";
+  Menu menu;
+  InitMenu(&menu, items, 2);
+  i32 choice = RunMenu(&menu);
+  if (choice == 0) DamageAction();
+  else if (choice == 1) HealAction();
+}
+
+// adds any defined effect manually — mostly conditions the DM hands out.
+// The generic "Spell" tracker is skipped; casts instance it themselves.
+static void AddEffectAction(void)
+{
+  EffectDef *defs[24];
+  MenuItem items[24];
+  u32 count = 0;
+  for (u32 i = 0; i < NumEffectDefs() && count < ArrayCount(items); i++) {
+    EffectDef *def = GetEffectDefAt(i);
+    if (CompareStr(def->name, "Spell") == 0) continue;
+    defs[count] = def;
+    items[count].label = def->name;
+    items[count].handler = nil;
+    items[count].detail = nil;
+    items[count].disabled = false;
+    count++;
+  }
+  Menu menu;
+  InitMenu(&menu, items, count);
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) AddEffect(HashStr(defs[choice]->name), 0);
+}
+
 static void RollDiceAction(void)    { RunDiceDialog(); }
-static void InitiativeAction(void)  { RunD20Test("Initiative", StatValue("Initiative")); }
+// initiative is a Dexterity check (2024)
+static void InitiativeAction(void)  { RunD20Test("Initiative", ROLL_CHECK, StatValue("Initiative")); }
 
 /*
 A short rest changes nothing by itself — hit-die spending will be its own
@@ -116,7 +194,9 @@ static MenuItem actionItems[] = {
   {"Skill check", SkillCheckAction, nil, false},
   {"Saving throw", SavingThrowAction, nil, false},
   {"Attack", AttackAction, nil, false},
+  {"Cast spell", CastSpellAction, nil, false},
   {"Damage/heal", DamageHealAction, nil, false},
+  {"Add effect", AddEffectAction, nil, false},
   {"Roll dice", RollDiceAction, nil, false},
   {"Initiative", InitiativeAction, nil, false},
   {"Short rest", ShortRestAction, nil, false},

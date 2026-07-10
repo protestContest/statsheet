@@ -37,6 +37,7 @@ typedef struct {
   i16 budget;   // remaining
   i16 sel;
   i16 labelW;
+  char *info;   // provenance line, for unprompted appearances; may be nil
   bool confirmed;
 } SlotDialog;
 
@@ -44,12 +45,18 @@ static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
 static u32 cursor;
 static bool cursorMade = false;
 
+// the rows start below the info line, when there is one
+static i16 RowsTop(SlotDialog *d)
+{
+  return d->asView.bounds.top + windowPad
+      + (d->info ? LineHeight() + 2 : 0);
+}
+
 static void PlaceRowCursor(SlotDialog *d)
 {
-  Rect *b = &d->asView.bounds;
   i16 lh = LineHeight();
-  i16 y = b->top + windowPad + d->sel*lh + (lh - 8)/2 + 1;
-  PlaceSprite(cursor, b->left + windowPad, y);
+  i16 y = RowsTop(d) + d->sel*lh + (lh - 8)/2 + 1;
+  PlaceSprite(cursor, d->asView.bounds.left + windowPad, y);
 }
 
 static void DrawRow(SlotDialog *d, i16 i)
@@ -59,7 +66,7 @@ static void DrawRow(SlotDialog *d, i16 i)
   FontInfo info;
   GetFontInfo(&info);
   i16 lh = LineHeight();
-  i16 y = b->top + windowPad + i*lh;
+  i16 y = RowsTop(d) + i*lh;
   i16 left = b->left + windowPad + gutter;
 
   Rect area;
@@ -79,7 +86,7 @@ static void DrawFooter(SlotDialog *d)
   Rect *b = &d->asView.bounds;
   FontInfo info;
   GetFontInfo(&info);
-  i16 y = b->top + windowPad + d->numRows*LineHeight() + 2;
+  i16 y = RowsTop(d) + d->numRows*LineHeight() + 2;
   i16 left = b->left + windowPad + gutter;
 
   Rect area;
@@ -99,6 +106,14 @@ static void SlotDialogDraw(View *view)
 {
   SlotDialog *d = (SlotDialog*)view;
   DrawWindow(&view->bounds);
+  if (d->info) {
+    FontInfo fontInfo;
+    GetFontInfo(&fontInfo);
+    SetColor(BLACK);
+    MoveTo(view->bounds.left + windowPad + gutter,
+        view->bounds.top + windowPad + fontInfo.ascent);
+    Print(d->info);
+  }
   for (i16 i = 0; i < d->numRows; i++) DrawRow(d, i);
   DrawFooter(d);
 }
@@ -166,10 +181,12 @@ static void RunSlotDialog(SlotDialog *d)
     cellsW = Max(cellsW, ChargesWidth(d->rows[i].total));
   }
   i16 footerW = (i16)TextWidth("Recover: 88");
+  i16 infoW = d->info ? (i16)TextWidth(d->info) : 0;
 
   i16 width = 2*windowPad + gutter
-      + Max((i16)(d->labelW + labelGap + cellsW), footerW);
-  i16 height = 2*windowPad + (d->numRows + 1)*lh + 2;
+      + Max(Max((i16)(d->labelW + labelGap + cellsW), footerW), infoW);
+  i16 height = 2*windowPad + (d->numRows + 1)*lh + 2
+      + (d->info ? lh + 2 : 0);
 
   Rect bounds;
   bounds.left = SCREEN_W/2 - width/2;
@@ -184,11 +201,14 @@ static void RunSlotDialog(SlotDialog *d)
   Run(&d->asView);
 }
 
-// <rows> <budget> ^PickSlots: runs the dialog; pushes (counts, confirmed).
-// rows is a flat list of (label, total, used, cost); counts parallels it.
+// <rows> <budget> <info> ^PickSlots: runs the dialog; pushes (counts,
+// confirmed). rows is a flat list of (label, total, used, cost); counts
+// parallels it. info is a display address from ^Format (0 for none),
+// shown at the top — provenance for unprompted appearances.
 void TrapPickSlots(CalcState *state)
 {
-  Assert(state->top >= 2);
+  Assert(state->top >= 3);
+  char *infoStr = (char*)state->stack[--state->top];
   i16 budget = (i16)state->stack[--state->top];
   i32 *rows = GetList(state, state->stack[--state->top]);
   Assert(VecCount(rows) % 4 == 0);
@@ -198,6 +218,7 @@ void TrapPickSlots(CalcState *state)
   i16 map[maxRows];  // dialog row -> input row
   d.numRows = 0;
   d.budget = budget;
+  d.info = infoStr;
   for (u32 i = 0; i < numIn && d.numRows < maxRows; i++) {
     i16 total = (i16)rows[i*4 + 1];
     if (total <= 0) continue;

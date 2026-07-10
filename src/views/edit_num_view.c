@@ -33,6 +33,7 @@ static void DrawEditNumView(View *view)
     if (enView->showSign && value >= 0) *cur++ = '+';
   } else {
     value = enView->getDisplayValue(view);
+    if (enView->signedDisplay && value >= 0) *cur++ = '+';
   }
   NumToString(value, cur);
 
@@ -54,6 +55,15 @@ static bool EditNumInput(View *view, u16 input)
   }
   if (KeyFired(BTN_RIGHT)) {
     enView->editValue++;
+    DrawEditNumView(view);
+  }
+  // coarse adjustment for big swings (damage amounts, HP)
+  if (KeyFired(BTN_UP)) {
+    enView->editValue += 5;
+    DrawEditNumView(view);
+  }
+  if (KeyFired(BTN_DOWN)) {
+    enView->editValue -= 5;
     DrawEditNumView(view);
   }
   if (KeyPressed(BTN_A)) {
@@ -103,6 +113,7 @@ void InitEditNumView(EditNumView *view, Rect *bounds)
   view->getEditValue = nil;
   view->setValue = nil;
   view->showSign = false;
+  view->signedDisplay = false;
   view->data = nil;
   view->editing = false;
   view->editValue = 0;

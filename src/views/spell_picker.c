@@ -1,4 +1,5 @@
 #include "kit.h"
+#include "effect.h"
 #include "hooks.h"
 #include "spells.h"
 #include "views.h"
@@ -399,6 +400,16 @@ void TrapSpellKnown(CalcState *state)
   Assert(state->top >= 1);
   u32 spellId = (u32)state->stack[state->top - 1];
   state->stack[state->top - 1] = SpellKnown(spellId);
+}
+
+// ^SpellDuration: a label of the building effect instance's spell duration
+// — the generic spell effect's widget (see effect.c)
+void TrapSpellDuration(CalcState *state)
+{
+  Effect *effect = BuildingEffect();
+  Assert(effect && effect->version);
+  Spell *spell = GetSpell(effect->version);
+  state->stack[state->top++] = (i32)NewLabelView(GetString(spell->duration));
 }
 
 // ^PickSpell: choose a spell from the book; pushes its id, or 0 on cancel.

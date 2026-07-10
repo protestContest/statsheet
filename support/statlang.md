@@ -54,7 +54,7 @@ Note that `!` does not store stats. Stat writes go through a trap (`0 "Inspirati
 
 A quote is an address into the code. `[` pushes it; `.` calls it; `]` returns. A `]` with an empty call stack skips to the end of the expression — this is what gives the guard its abandon semantics: `cond [ ... ] ?` executes the quote when cond is nonzero, and the quote's `]` then abandons whatever followed the `?`.
 
-Quotes don't capture their environment. Code that needs context beyond its stack arguments must reach it through the global symbol namespace.
+Quotes don't capture their environment. Code that needs context beyond its stack arguments must reach it through the symbol namespace — a variable in the enclosing context (see "Variables"), or a stat.
 
 Quote addresses are ordinary stack values and stay valid as long as their code is resident (ROM, or a loaded card). They can be handed to the host — a hook callback returns an action as a quote — but should not be persisted.
 
@@ -73,9 +73,20 @@ Code runs in a calc state (value stack, call stack, program counter) paired with
 3. Push the arguments and run `Eval`.
 4. Read results off the stack. When callers accept results of different shapes, the shape is signaled by stack depth.
 5. Take lists back with `ClaimList`, which removes a list from the table without copying; nested lists are claimed recursively, replacing child IDs with the claimed children's addresses.
-6. Destroy the context (`FreeContext`), which frees every list still in the table — `{}` temporaries, and any node orphaned when code replaced it in a parent list.
+6. Destroy the context (`FreeContext`), which frees every list still in the table — `{}` temporaries, and any node orphaned when code replaced it in a parent list — and every string in the context's strings arena (display strings built by `^Format`; see design.md "Strings").
 
 When consecutive evaluations share data (a hook firing several callbacks), the host claims the lists after each run and re-adds them to the next context: a move, not a copy — only nested IDs are rewritten — so each callback sees its predecessors' mutations.
+
+## Flow contexts and variables (planned; lands with the attack flow)
+
+The claim/re-add protocol above is the interim mechanism. The target model makes the context a real object — list table, strings arena, and a variable table — with two scopes:
+
+- **Eval-private** (the default, as today): created per evaluation, freed with it. Stat calculations and widget bindings always use this scope.
+- **Flow-shared**: a flow (the roll dialog, the attack action) opens a context; every hook callback and action evaluation inside it attaches to that context. Nested flows *inherit* rather than nest — a roll started inside an attack joins the attack's context — so there is one table per flow chain, freed when the outermost flow closes. List IDs are then valid for the enclosing flow (never store one past it), each callback sees its predecessors' mutations naturally, and the claim/re-add dance disappears.
+
+**Variables** are named values in the current context: `value "Name" ^Let` creates or updates one, and a bare symbol reference resolves variables first, then stats. An unknown symbol stays a hard error (it catches typos), so a read that must tolerate an unset variable uses the defaulting form `default "Name" ^Var` — how a gate like BlessApplied reads before anything set it. They are working memory — no adjustments, no observers, no dependencies, never saved; they die with their context. A flow parks shared state in them (an attack flow's `CurAttack` holding the attack record's list id — the name and the handle share a lifetime by construction) and single evaluations park structurally-unreachable values (Expert Divination's cap).
+
+Shadowing a stat with a variable is legal and lasts for the context's lifetime. It can never corrupt the sheet because **stat recalculation always evaluates formulas in a bare, stats-only context** — formulas are pure functions of stats. Reads layer; writes don't: `^Set` always writes the stat, `^Let` always the variable.
 
 ## The host environment
 

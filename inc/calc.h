@@ -40,6 +40,7 @@ typedef struct {
   i32 **lists;        // the list table: vec of vecs, a list's ID is its index
   u32 listMarks[16];  // stack depth at each open `{`
   u32 numMarks;
+  char **strings;     // arena: display strings owned by the context (^Format)
 } CalcState;
 
 void InitCalcState(CalcState *state);
@@ -62,6 +63,7 @@ table without copying. FreeContext frees everything still in the table.
 u32 AddList(CalcState *state, i32 *list);
 i32 *ClaimList(CalcState *state, u32 id);
 i32 *GetList(CalcState *state, i32 id);
+void OwnString(CalcState *state, char *str);  // freed with the context
 void FreeContext(CalcState *state);
 
 /*

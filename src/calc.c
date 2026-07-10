@@ -31,6 +31,7 @@ void InitCalcState(CalcState *state)
   state->top = 0;
   state->lists = 0;
   state->numMarks = 0;
+  state->strings = 0;
 }
 
 i32 *GetList(CalcState *state, i32 id)
@@ -53,6 +54,11 @@ i32 *ClaimList(CalcState *state, u32 id)
   return list;
 }
 
+void OwnString(CalcState *state, char *str)
+{
+  VecPush(state->strings, str);
+}
+
 void FreeContext(CalcState *state)
 {
   for (u32 i = 0; i < VecCount(state->lists); i++) {
@@ -60,6 +66,11 @@ void FreeContext(CalcState *state)
   }
   FreeVec(state->lists);
   state->lists = 0;
+  for (u32 i = 0; i < VecCount(state->strings); i++) {
+    Free(state->strings[i]);
+  }
+  FreeVec(state->strings);
+  state->strings = 0;
 }
 
 void ScanSymbols(u8 *code, SymbolFn fn, void *ctx)

@@ -30,13 +30,21 @@ Stats are the core of the app. Any numeric value is stored as a stat. Stats have
 
 ## Effects
 
-An effect is any ongoing state, such as a condition or an active spell. Effects are listed on the effects page, where they can be canceled at any time. Effects can install custom behavior to happen in response to predetermined events, called "hooks". For example, the "concentration" effect may add behavior to the "player took damage" hook to roll a CON save and potentially cancel itself.
+An effect is any ongoing state, such as a condition or an active spell. Effects are essentially features with a different lifecycle: a definition carries a name, description, and hook behaviors (no widgets, stats, or activation), and instances are added and removed constantly during play. Active effects appear on the effects page as name rows; [A] opens a menu with "Remove Effect". The action menu's "Add Effect" adds any defined effect manually (conditions, mostly). Adding registers the definition's hooks; removing unregisters them. Because an effect may remove itself from inside its own hook (Concentration failing its save), hook firing snapshots the callback list before running it.
 
-Many spells add an effect equivalent to the spell; those aren't listed here.
+An instance is identified by (name, version). The name identifies the definition; the version disambiguates instances. Singleton effects (Poisoned) always use version 0, so re-adding replaces the existing instance — AddEffect is idempotent. Effects that can coexist derive their version from their source: two castings of Bless from different casters are two instances, which is rules-correct bookkeeping — "the effects of the same spell cast multiple times don't combine. Instead, the most potent effect ... applies while their durations overlap", so when one caster's concentration breaks, the other casting continues. The benefit applying only once per roll is encoded in the roll flow: hook offers with the same label collapse to one (see "Rolling Dice").
+
+Removal comes in two granularities: by exact instance (the effects page) and by name, any version (^Concentrate, longrest self-removal).
+
+Stat-touching effects apply deltas in onAdd and reverse them in onRemove — never absolute values. A delta lands in the stat's adjustment (that's what the calc/adjustment split is for; no intermediary "mod" stats), and deltas commute: any combination of effects on the same stat composes, removes in any order, and preserves the player's own adjustments underneath (Mage Armor's +3 to AC alongside a future +2 from Shield of Faith).
+
+Many spells add an effect equivalent to the spell; the effect needs no mechanics of its own — it's a reminder that the spell is up, with the version pointing back at the source spell.
 
 ### Concentration
 
-A spell requiring concentration can add this effect. If concentration is already active, the old spell's effect is dropped and replaced by the new one. On the "take damage" hook, a CON save is rolled and the current spell's effect dropped on failure.
+A singleton effect, installed automatically: Spellcasting's "spellcast" hook checks the cast spell's Concentration attribute and calls `^Concentrate`, which removes any existing Concentration instance and adds a new one with the spell's id as the version — one concentration at a time, and the instance knows its spell. It removes itself on "longrest" (sleep drops it).
+
+Its "damage" hook rolls the CON save: DC = max(10, half the damage), rolled through the roll dialog like every other roll — so Portent and Heroic Inspiration offers apply to concentration saves with no additional design. The callback compares the dialog's returned total against the DC and removes the effect itself on failure (alerting the player); a dismissed dialog changes nothing. The dialog's info line carries the provenance: "Concentration: CON save DC 14 on damage".
 
 ## Features
 
@@ -179,6 +187,8 @@ The "roll dice" flow begins with a spec:
 
 The results list exists from the start of the flow, sized by the spec with every slot 0 (unrolled). Every mutation of the roll maintains this invariant: the results list always matches the spec. The roll dialog maintains it in C — toggling advantage or editing a group's dice inserts or removes 0 slots — and statlang code maintains it through traps: since `!` can't reshape a list, the invariant can only be changed through the shape-changing traps, which do the bookkeeping (see "Mode traps" below).
 
+Hook offers with the same label collapse to one (first wins). This encodes the non-stacking rules — two Bless instances offer one "Bless" button, matching "the target gains the spell's benefit only once" — and identical buttons were never right UI. Offers whose benefits differ should differ in label.
+
 Pre-roll and post-roll actions have the same contract: each is given (spec, results) and runs over the open roll dialog, so any dialog the action shows (e.g. a die picker) stacks above it and [B] backs out one level at a time. An action that cancels simply returns, leaving nothing on the stack and the dialog intact. An action that proceeds dismisses the dialog with `^DismissModal` and starts a new flow with `^Roll` or `^Reroll`, after mutating the roll as needed: reroll a die by zeroing its slot, add a die through a group-adding trap, or transform result values. Pre-roll actions see all-zero results — "Roll" is just the default one.
 
 Between hook callbacks and actions, the flow claims the spec and results back from each evaluation context and re-adds them to the next (see "Lists"), so each callback sees all mutations before it.
@@ -192,6 +202,8 @@ This one primitive covers the reroll cases:
 - The "Roll" action is `^Reroll` with an all-zero results list.
 - Heroic Inspiration rerolls one die: zero the chosen die's slot and `^Reroll`.
 - Bardic Inspiration adds a die to a failed test: add a (1, d6, 0) group through the group-adding trap (which appends the group and its 0 slot together) and `^Reroll`.
+
+`^Reopen` is the third continuation, for pre-roll offers that modify the roll rather than commit it: it enters at the edit state — results zeroed, the mutated spec visible, the flow's identity (title, dc, info) carried over, and the preroll offers re-collected so other effects can stack. Bless adds its d4 group and `^Reopen`s. The split: `^Roll` starts a roll (fresh identity), `^Reopen` reshapes one (spec preserved), `^Reroll` finishes one (results preserved, no preroll — a results-carrying continuation must not re-offer).
 
 Because the new flow's postroll hook re-fires against the new results, offers recompute naturally: a feature that expended itself no longer offers its action, and value-triggered offers (e.g. a reroll landing on a 1) appear.
 
@@ -209,13 +221,19 @@ Portent's pre-roll action shows how these compose: `^SetAdv ^SetDisadv` forces a
 
 Post-roll advantage falls out of the same primitives: an action that grants advantage after seeing the roll (e.g. the Lucky feat) is `^SetAdv` — inserting a 0 slot — then `^Reroll`, and the sum takes the higher test die.
 
+### Dialog info text
+
+The title says *what* is being rolled (CON Save, Acrobatics, Damage); an optional info line under it says *who's asking and why* — the answer to "why did this pop up?" when a dialog appears unprompted from a hook. "Concentration: CON save DC 14 on damage." Player-initiated dialogs pass no info. The info is a display string built with `^Format` (see "Strings"), whose lifetime the evaluation context owns; every use nests inside the evaluation that built it. Fresh flow entries (RunRoll from C, `^Roll`) always set the info — nil when there is none — and only `^Reroll` preserves it, so an Inspiration reroll of a concentration save keeps showing the concentration info, and a stale pointer can never survive into an unrelated flow. The slot-recovery dialog takes the same parameter (Expert Divination's dialog also appears unprompted). Info strings should stay to a line or two — the dialog wraps them greedily.
+
+`^Roll` therefore takes (spec, results, dc, title, info). With dc 0 it returns the flow's total (or -1 if dismissed without rolling). With a nonzero dc the roll is *judged*: the result state offers Fail and Pass in place of OK, with the total-vs-DC suggestion pre-selected, and the return is the player's verdict (1/0, -1 for walking away) — the app suggests, the human judges, so table rules about naturals stay with the table. Concentration drops itself on a Fail verdict. Nat 20/1 overrides are attack-roll-only in the 2024 rules; where they matter mechanically (attacks, death saves), the consumer reads the full results through the postroll hook or the player decides via offers. `^Reroll` remains a flow continuation: it takes (spec, results) and returns nothing.
+
 ### The roll dialog
 
 One dialog serves every roll; the type bits select its options. The top is two columns: the die sprite on the left, with space below it for a [NAT 20]/[NAT 1] badge (shown for test rolls whose first group is 1d20), and the dice groups with option checkboxes on the right. Test rolls show Advantage/Disadvantage checkboxes; other rolls show a Crit checkbox. The checkboxes map directly to the mode bits — the player may check or clear either, including both at once (an effective-normal roll). For d20 tests the 1d20 group is an ordinary editable row; if the player edits it away from 1d20, advantage handling and the NAT badge simply don't apply.
 
 Below the columns is a single results row: each die result with space between, the kept test die boxed, "..." when they don't all fit, and the total as "= N" at the far right. Results are in spec order, so the test dice lead the row and are never truncated. The results row can be selected; activating it opens the results grid — a scrollable dialog showing every result. The same grid doubles as a die picker: a trap (`results ^PickDie`) runs it in picking mode and returns the chosen slot index (or -1 on dismiss), which is how Heroic Inspiration's action selects the die to reroll.
 
-The bottom row holds the action buttons, right-aligned: "Roll" plus any alternative pre-roll actions before rolling; "OK" plus post-roll offers after. "Roll" remains available in the result state — pressing it starts a new flow with the current spec, re-firing the preroll hook. The dialog resizes when the spec changes shape.
+The bottom row holds the action buttons, right-aligned: "Roll" plus any alternative pre-roll actions before rolling; "OK" (or Fail/Pass for a judged roll) plus post-roll offers after. When the offers don't fit beside the primary buttons, they collapse into a single "Use Feature" button that presents them as a menu — the primaries always stay direct. "Roll" remains available in the result state — pressing it starts a new flow with the current spec, re-firing the preroll hook. The dialog resizes when the spec changes shape.
 
 ### Make an attack
 
@@ -285,6 +303,8 @@ A quoted string in Statlang compiles to the string's 32-bit hash, pushed on the 
 
 Because a string value is its hash, it's stable regardless of where the string came from: it can be stored in a stat and persisted in the save file, compared for equality against strings from other sources, and passed between ROM and card expressions. The packer fails on a hash collision between ROM strings; a collision with a card string is statistically negligible at this scale.
 
+Display strings are the second string kind: `^Format` takes a format hash with `%d` (number) and `%s` (string hash, resolved to its text) placeholders plus their values (the ^Alert mechanism, shared) and pushes the *address* of the formatted text. Display-taking parameters (dialog info) take addresses; everything else takes hashes. A format with no placeholders allocates nothing — it resolves the hash and pushes the interned text's address — so static info strings go through the same trap. Formatted strings live in a strings arena on the evaluation context, freed with it; every use of the string nests inside the evaluation that built it (a dialog shown by a trap runs synchronously within the eval), so the lifetime is safe by construction. ^Alert remains a convenience that formats, shows, and frees in one step.
+
 ### Lists
 
 A list is created with `{ <items> }`: each item is evaluated and appended to a vec. The vec's address is stored in the evaluation context's list table, and the list's ID — its index in the table — is pushed on the stack. Lists nest: an element can be another list's ID. Three ops work on lists:
@@ -301,6 +321,16 @@ A caller passes lists in by transferring ownership: it builds a vec, adds it to 
 
 When a sequence of evaluations shares data (a hook firing several handlers), the caller claims the lists after each evaluation, destroys the context, and re-adds them to the next one. This is a move, not a copy — only the nested IDs are rewritten — and it means each handler sees its predecessors' mutations.
 
+### Flow contexts and variables (planned)
+
+Shared state between executions keeps recurring — a roll's spec across its callbacks, offers carrying data to their later actions, an attack spanning two rolls. The planned model (details in statlang.md): flows open a shared evaluation context that every callback inside them attaches to, nested flows inherit rather than nest (one context per chain, freed at the outermost close), and **variables** (`^Let`) give named, context-scoped working memory alongside the persistent stat namespace — read like stats, resolved variables-first, legal to shadow, never observed or saved. Stat recalculation always runs in a bare stats-only context, so formulas stay pure functions of stats. This replaces the claim/re-add protocol, gives closures-within-a-flow for free, and solves "current attack" as a variable holding a flow-lived list.
+
+Two alternatives were considered and deferred: a garbage-collected persistent heap (root discovery is hostile in an untyped-value language — tagging, conservative scans over C-held state, and a save-file boundary problem — for benefits flow scoping already delivers at our lifetimes; revisit if cards build long-lived structures), and explicit closure records (`{args [quote]}` with `^Wrap`/`^Unwrap`, scalars-only capture — sound, but flow contexts subsume the known consumers).
+
+The concept split, for orientation: **stats** are the sheet (persistent, observable, adjustable, saved); **owned stats** are sheet-shaped state a feature or effect contributes while it exists; **variables** are working memory scoped to an evaluation or flow; **adjustments** are how outside influences modify stats they don't own.
+
+This work is queued as the next milestone, ahead of the attack flow. Three consumers are waiting: Bless's per-roll gating (its offer re-appears after use today — the action would `^Let` a BlessApplied variable that the reopened flow's preroll sees, and "once per roll" falls out of the variable dying with the flow), Expert Divination's EDCap scratch stat (becomes a `^Let`), and the attack flow's CurAttack. Bless gating is the acceptance test.
+
 ## UI Architecture
 
 In this UI framework, the central object is a "view". A view has a boundary rectangle and methods to draw itself, to handle input, and callbacks for when it's activated and destroyed. At any time, one view is the "active view" - an input loop runs, calling the view's input method. The active view can choose to delegate input to child views, to activate any other view, or to give up control of input.
@@ -312,6 +342,8 @@ There are three basic types of views: pages, dialogs, and menus. A page is a vie
 A dialog is a popup that appears over a page. It's shown in a window of a custom size. The [B] button dismisses the dialog. The D-pad moves between different controls in the dialog. [A] activates a control. Usually a dialog will include one or more buttons that, when activated, dismiss the dialog.
 
 A menu is a kind of dialog that shows a vertical list of options. [Up] and [Down] move through the options, and [A] selects one. [B] dismisses the menu. Each option has some behavior associated with it when activated.
+
+Queued refactor — shown/hidden vs activate: the activate callback currently conflates losing focus (a child modal stacked above; the view is still visible) with leaving the screen, so views can't respond differently. Run will gain a shown/hidden transition (push notifies shown, pop notifies hidden) with activate keeping its focus meaning. Views then decide sprite visibility from what they know: sprites are hardware overlays that draw over stacked windows, so a view keeps sprites through focus loss only when it knows the covering child doesn't overlap them (the roll dialog's inline field controls) and hides them otherwise (pages under centered modals, the dialog under the results grid). This also deletes the PageIsCurrent shown/hidden reconstruction that three pages do by hand in their activate callbacks for observer lifecycle, and replaces the roll dialog's inlineEdit flag.
 
 Control views are small views that can take over input in a standard way. In general, a control can be "selected" (usually by moving a cursor to it) or not, and "activated" (in the usual view sense) or not. An active control should draw a box around itself and show some hints on what input is acceptable; for example, arrows indicating how it can change.
 
@@ -327,9 +359,11 @@ Sprites are a separate UI object. Sprites use the GBA's object system to render.
 
 Hooks are certain events that components can register a callback for. A callback is a statlang expression. Some hooks expect the callback to return some data.
 
+Firing snapshots the registered callback list first, so a callback may register or unregister hooks — an effect removing itself — without corrupting the iteration.
+
 When a hook fires, each registered expression runs in its own fresh calc state and evaluation context: the hook's list inputs are added to the context, the inputs are pushed, the expression is evaluated, and its results are read off the stack; then the lists are claimed back and the context destroyed (see "Lists"). Callbacks are isolated from each other — a misbehaving expression can't corrupt the other callbacks — and when a hook allows results of different shapes, the shape is determined by the stack depth after the run. Shared lists move from context to context between callbacks, so each callback sees its predecessors' mutations.
 
-Because quotes don't capture their environment, a callback that needs context beyond the hook's inputs must reach it through the global symbol namespace (for example, an attack flow setting a "current attack" symbol before its rolls).
+Because quotes don't capture their environment, a callback that needs context beyond the hook's inputs must reach it through the symbol namespace — a flow variable, or a stat (for example, the attack flow parking `CurAttack` before its rolls; see "Flow contexts and variables" in statlang.md).
 
 ### "postroll"
 
@@ -379,6 +413,14 @@ Fired when a spell is cast, after the offer's expenditure. slotLevel is the slot
 ```
 
 Fired when the player takes a short rest (hit-dice spending is part of the rest flow itself, not an offer). Callbacks may offer actions — Arcane Recovery's dialog, Memorize Spell's swap — shown as a menu the player can run any of before dismissing it.
+
+### "damage"
+
+```
+amount --
+```
+
+Fired by the Damage action after hit points are applied (temporary hit points absorb first; the hook carries the full amount taken). Concentration's CON save lives here. Healing fires no hook until something listens.
 
 ### "longrest"
 

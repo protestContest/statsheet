@@ -35,7 +35,6 @@ Point LayoutView(View *view, Point proposed);
 void PlaceView(View *view, i16 x, i16 y);
 
 void Run(View *view);
-void SelectView(View *view);
 
 // dismisses the currently-running modal once its input handler returns
 void DismissModal(void);

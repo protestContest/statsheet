@@ -38,23 +38,9 @@ void UnobserveFeature(Feature *feat)
   ScanSymbols((u8*)feat->viewDef, UnobserveDep, feat);
 }
 
-// Runs the feature's view expression: widget traps build views and leave
-// them on the stack, and they become the children of the feature's row.
 static void BuildFeatureView(Feature *feat)
 {
-  CalcState state;
-  InitCalcState(&state);
-  state.pc = (u8*)feat->viewDef;
-  Eval(&state);
-
-  HStack *row = NewHStack(0);
-  for (u32 i = 0; i < state.top; i++) {
-    HStackAdd(row, (View*)state.stack[i]);
-  }
-  state.top = 0;
-  FreeContext(&state);
-
-  feat->view = (View*)row;
+  feat->view = (View*)BuildWidgetRow(feat->viewDef);
 }
 
 void DefineFeature(Feature *feat)
@@ -208,6 +194,10 @@ every slot on "longrest". Slots stay in Stats.txt as core sheet values.
 static HookDef spellcastingHooks[] = {
   {"preparedspells", "^PreparedList"},
   {"castoffers", "[^ExpendCast] ^SlotOffers"},
+  // casting a Concentration spell begins concentrating on it (the
+  // Concentration row is its tracking); any other ongoing spell gets its
+  // effect row. Part of the rules of casting, so Spellcasting owns both.
+  {"spellcast", "_ : ^SpellAttrs 4 & 0 > [^Concentrate] ? ^AddSpellEffect"},
   {"longrest",
       "0 \"L1SlotsUsed\" ^Set 0 \"L2SlotsUsed\" ^Set 0 \"L3SlotsUsed\" ^Set"
       " 0 \"L4SlotsUsed\" ^Set 0 \"L5SlotsUsed\" ^Set 0 \"L6SlotsUsed\" ^Set"
@@ -265,7 +255,7 @@ static HookDef arcaneRecHooks[] = {
       " [[{\"L1\" L1Slots L1SlotsUsed 1 \"L2\" L2Slots L2SlotsUsed 2"
       " \"L3\" L3Slots L3SlotsUsed 3 \"L4\" L4Slots L4SlotsUsed 4"
       " \"L5\" L5Slots L5SlotsUsed 5}"
-      " Level 1 + 2 / ^PickSlots"
+      " Level 1 + 2 / 0 ^PickSlots"
       " [: 0 @ \"L1SlotsUsed\" ^Set : 1 @ \"L2SlotsUsed\" ^Set"
       " : 2 @ \"L3SlotsUsed\" ^Set : 3 @ \"L4SlotsUsed\" ^Set"
       " 4 @ \"L5SlotsUsed\" ^Set 1 \"ArcaneRecoveryUsed\" ^Set] ?"
@@ -323,7 +313,7 @@ static HookDef expertDivHooks[] = {
       " \"L3\" L3Slots EDCap 2 > * L3SlotsUsed 1"
       " \"L4\" L4Slots EDCap 3 > * L4SlotsUsed 1"
       " \"L5\" L5Slots EDCap 4 > * L5SlotsUsed 1}"
-      " 1 ^PickSlots"
+      " 1 \"Expert Divination: regain one slot\" ^Format ^PickSlots"
       " [: 0 @ \"L1SlotsUsed\" ^Set : 1 @ \"L2SlotsUsed\" ^Set"
       " : 2 @ \"L3SlotsUsed\" ^Set : 3 @ \"L4SlotsUsed\" ^Set"
       " 4 @ \"L5SlotsUsed\" ^Set] ?"

@@ -42,6 +42,7 @@ void LogHex(u32 hex)
 /* Show an error screen */
 void Error(char *msg)
 {
+  if (msg) Log(msg);  // emulator logs see the failure even when headless
   SetBackground(GRAY);
   ClearScreen();
   HideLayer(DISP_OBJ);

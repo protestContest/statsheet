@@ -6,12 +6,14 @@
 #include "spells.h"
 #include "traps.h"
 #include "feature.h"
+#include "effect.h"
 
 int main(void)
 {
   StatPage statPage;
   FeaturePage featurePage;
   SpellbookPage spellbookPage;
+  EffectsPage effectsPage;
 
   InitKit();
   InitUI();
@@ -19,6 +21,7 @@ int main(void)
   InitTraps();
   InitStats();
   InitSpells();
+  InitEffects();
   InitFeatures();
 
   InitPageList();
@@ -28,6 +31,8 @@ int main(void)
   AddPage((View*)&featurePage);
   InitSpellbookPage(&spellbookPage);
   AddPage((View*)&spellbookPage);
+  InitEffectsPage(&effectsPage);
+  AddPage((View*)&effectsPage);
 
   Run(GetPageList());
 }

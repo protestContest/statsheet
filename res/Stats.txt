@@ -5,7 +5,7 @@ HP = TmpHP
 TmpHP = 0
 NumHitDie = Level
 HitDieType = 6
-AC = 10 ModDEX + ArmorMod +
+AC = 10 ModDEX +
 Speed = 30
 PB = Level 1 - 4 / 2 +
 PasvPercep = 10 Perception +
@@ -125,6 +125,5 @@ L8SlotsUsed = 0
 L9SlotsUsed = 0
 
 
-ArmorMod = 0
 
 CantripBonus = 1 Level 4 > + Level 10 > + Level 16 > +

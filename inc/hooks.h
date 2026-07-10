@@ -9,10 +9,11 @@ each in its own calc state and context, per the contract in design.md.
 
 void RegisterHook(char *name, char *code);
 
-// fires a hook whose callbacks take no inputs and leave nothing
+// Fire a hook with 0/1/2 scalar inputs; callbacks leave nothing. Firing
+// snapshots the callback list, so a callback may unregister hooks (an
+// effect removing itself) safely.
 void FireHook(char *name);
-
-// fires a hook with two scalar inputs; callbacks leave nothing
+void FireHook1(char *name, i32 a);
 void FireHook2(char *name, i32 a, i32 b);
 void UnregisterHook(char *name, char *code);
 u32 NumHooks(u32 hookId);

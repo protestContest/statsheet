@@ -90,15 +90,18 @@ void RunDiceDialog(void);
 i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups);
 
 // A d20 test: 1d20 + modifier as an editable group, with advantage and
-// disadvantage. Used for skill checks, saves, and initiative.
-void RunD20Test(char *title, i32 modifier);
+// disadvantage. The type (ROLL_CHECK, ROLL_SAVE, ...) matters: hook offers
+// filter on it — Bless applies to saves, Guidance to checks.
+void RunD20Test(char *title, u32 type, i32 modifier);
 
 // roll flow traps, implemented with the roll dialog, registered in traps.c
 void TrapRoll(CalcState *state);
 void TrapReroll(CalcState *state);
+void TrapReopen(CalcState *state);
 void TrapPickDie(CalcState *state);
 void TrapSetAdv(CalcState *state);
 void TrapSetDisadv(CalcState *state);
+void TrapAddGroup(CalcState *state);
 
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
 void TrapCastSpell(CalcState *state);
@@ -111,6 +114,7 @@ void TrapExpendCast(CalcState *state);
 void TrapSpellAttrs(CalcState *state);
 void TrapSpellSchool(CalcState *state);
 void TrapSpellKnown(CalcState *state);
+void TrapSpellDuration(CalcState *state);
 void TrapPickSpell(CalcState *state);
 void TrapMenu(CalcState *state);
 void TrapToggleFlags(CalcState *state);  // feature_page.c
@@ -166,13 +170,38 @@ typedef struct {
   GetNumFn getDisplayValue;
   GetNumFn getEditValue;
   SetNumFn setValue;
-  bool showSign;
+  bool showSign;        // '+' prefix while editing
+  bool signedDisplay;   // '+' prefix in the inactive display too
   void *data;  // context for the get/set callbacks
   bool editing;
   i32 editValue;
 } EditNumView;
 
 void InitEditNumView(EditNumView *view, Rect *bounds);
+
+/*
+EditNumView's sibling for enumerated values: (label, value) options, the
+current value's label shown, editing stepping through the options with
+horizontal arrows. setValue receives the chosen option's value.
+*/
+typedef struct {
+  char *label;
+  i32 value;
+} SelectOption;
+
+typedef struct {
+  View asView;
+  const SelectOption *options;
+  i16 numOptions;
+  GetNumFn getValue;
+  SetNumFn setValue;
+  void *data;  // context for the get/set callbacks
+  bool editing;
+  i16 editIndex;
+} SelectView;
+
+void InitSelectView(SelectView *view, Rect *bounds,
+    const SelectOption *options, i16 numOptions);
 
 typedef struct EditStatView {
   View asView;
@@ -206,6 +235,9 @@ typedef struct {
 HStack *NewHStack(i16 spacing);
 void HStackAdd(HStack *stack, View *child);
 View *NewSpacer(void);
+
+// runs a widget expression; the views it builds become an HStack row
+HStack *BuildWidgetRow(char *viewDef);
 
 // a read-only checkbox bound to a quoted expression, evaluated per draw
 typedef struct {
@@ -243,6 +275,9 @@ void DrawCharges(i16 left, i16 top, i32 total, i32 used);
 // the slot-recovery dialog (slot_dialog.c)
 void TrapPickSlots(CalcState *state);
 
+// a modal number entry; returns the value, or -1 on cancel
+i32 RunNumberPrompt(char *title, i32 initial, i32 min, i32 max);
+
 typedef struct {
   View asView;
   u32 selected;
@@ -256,6 +291,17 @@ void InitFeaturePage(FeaturePage *page);
 // Feature rows live in the scroll view's content coordinates; observers
 // invalidate their on-screen rect through this translation.
 void InvalFeatureRow(View *row);
+
+typedef struct {
+  View asView;
+  u32 selected;
+  u32 cursorSprite;
+  u32 effectsSeen;  // EffectsVersion at the last layout
+  View list;
+  ScrollView scroll;
+} EffectsPage;
+
+void InitEffectsPage(EffectsPage *page);
 
 /*
 A block of text, wrapped greedily at word boundaries within the view's

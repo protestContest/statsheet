@@ -117,3 +117,24 @@ View *NewSpacer(void)
   view->layoutPriority = -1;
   return view;
 }
+
+/*
+Runs a widget expression: each widget trap pops its arguments, builds a
+view, and pushes it; the views left on the stack become the children of a
+new HStack row. Feature rows and effect rows are both built this way.
+*/
+HStack *BuildWidgetRow(char *viewDef)
+{
+  CalcState state;
+  InitCalcState(&state);
+  state.pc = (u8*)viewDef;
+  Eval(&state);
+
+  HStack *row = NewHStack(0);
+  for (u32 i = 0; i < state.top; i++) {
+    HStackAdd(row, (View*)state.stack[i]);
+  }
+  state.top = 0;
+  FreeContext(&state);
+  return row;
+}
