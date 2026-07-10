@@ -8,7 +8,17 @@
 static Spell *spellList = 0;
 static u32 numSpells = 0;
 
-// a starter loadout, until prepared spells persist in the save
+// starter loadouts, until the known and prepared lists persist in the save
+static char *seedKnown[] = {
+  "Alarm", "Arcane Eye", "Augury", "Banishment", "Clairvoyance",
+  "Comprehend Languages", "Counterspell", "Detect Magic", "Detect Thoughts",
+  "Dimension Door", "Dispel Magic", "Faithful Hound", "Feather Fall",
+  "Guidance", "Healing Word", "Hold Person", "Identify", "Invisibility",
+  "Locate Creature", "Locate Object", "Mage Hand", "Magic Mouth",
+  "Magic Weapon", "Mending", "Mind Spike", "Resistance", "See Invisibility",
+  "Sending", "Shield", "Sleep", "Thunderwave", "Tongues", "Witch Bolt",
+};
+
 static char *seedPrepared[] = {
   "Mage Hand", "Guidance", "Mending",
   "Detect Magic", "Shield", "Sleep", "Augury", "Hold Person",
@@ -21,9 +31,43 @@ void InitSpells(void)
   numSpells = *((u32*)data);
   spellList = (Spell*)(data + sizeof(u32));
 
+  for (u32 i = 0; i < ArrayCount(seedKnown); i++) {
+    LearnSpell(HashStr(seedKnown[i]));
+  }
   for (u32 i = 0; i < ArrayCount(seedPrepared); i++) {
     PrepareSpell(HashStr(seedPrepared[i]));
   }
+}
+
+// known spells -----------------------------------------------------------
+
+/*
+The spellbook's contents: the database carries every wizard spell, and the
+known list tracks which are in the character's book. Scanning a spell card
+learns it — LearnSpell has no other caller by design; the list is seeded
+above until it persists in the save.
+*/
+static u32 *known = 0;  // vec of spell ids
+static u32 knownVersion = 0;
+
+u32 KnownVersion(void)
+{
+  return knownVersion;
+}
+
+bool SpellKnown(u32 id)
+{
+  for (u32 i = 0; i < VecCount(known); i++) {
+    if (known[i] == id) return true;
+  }
+  return false;
+}
+
+void LearnSpell(u32 id)
+{
+  if (SpellKnown(id)) return;
+  VecPush(known, id);
+  knownVersion++;
 }
 
 u32 NumSpells(void)
@@ -93,14 +137,43 @@ static bool InUnion(u32 id)
   return false;
 }
 
+/*
+The union depends on whatever stats the callbacks reference (claim stats):
+collection observes them, so editing a claim invalidates the cache without
+the feature knowing anything about it.
+*/
+static u32 *unionDeps = 0;  // vec of observed stat ids
+
+static void UnionStatChanged(void *ctx)
+{
+  InvalidatePrepared();
+}
+
+static void ObserveUnionDep(u32 id, void *ctx)
+{
+  for (u32 i = 0; i < VecCount(unionDeps); i++) {
+    if (unionDeps[i] == id) return;
+  }
+  VecPush(unionDeps, id);
+  ObserveStat(id, UnionStatChanged, &unionValid);
+}
+
 static void CollectPrepared(void)
 {
   FreeVec(unionIds);
   unionIds = 0;
 
+  // re-derive the observed set; the callback set may have changed
+  for (u32 i = 0; i < VecCount(unionDeps); i++) {
+    UnobserveStat(unionDeps[i], &unionValid);
+  }
+  FreeVec(unionDeps);
+  unionDeps = 0;
+
   u32 hookId = HashStr("preparedspells");
   u32 count = NumHooks(hookId);
   for (u32 n = 0; n < count; n++) {
+    ScanSymbols(GetHook(hookId, n), ObserveUnionDep, nil);
     CalcState st;
     InitCalcState(&st);
     st.pc = GetHook(hookId, n);
@@ -129,6 +202,7 @@ bool SpellLocked(u32 id)
 
 void PrepareSpell(u32 id)
 {
+  if (!SpellKnown(id)) return;  // the user list draws from the book
   if (InUserList(id) || SpellLocked(id)) return;
   VecPush(prepared, id);
   InvalidatePrepared();

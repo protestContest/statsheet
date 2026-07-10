@@ -247,6 +247,7 @@ static void RunPrepare(bool single)
 
   for (u32 i = 0; i < NumSpells(); i++) {
     Spell *spell = GetSpellAt(i);
+    if (!SpellKnown(spell->id)) continue;  // preparing draws from the book
     if (single && spell->level == 0) continue;
     VecPush(prepSpells, spell);
     MenuItem item;
@@ -382,4 +383,42 @@ void TrapSpellAttrs(CalcState *state)
   Assert(state->top >= 1);
   u32 spellId = (u32)state->stack[state->top - 1];
   state->stack[state->top - 1] = GetSpell(spellId)->attrs;
+}
+
+// <spellId> ^SpellSchool: the spell's school as a string hash
+void TrapSpellSchool(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 spellId = (u32)state->stack[state->top - 1];
+  state->stack[state->top - 1] = GetSpell(spellId)->school;
+}
+
+// <spellId> ^SpellKnown: whether the spell is in the character's book
+void TrapSpellKnown(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 spellId = (u32)state->stack[state->top - 1];
+  state->stack[state->top - 1] = SpellKnown(spellId);
+}
+
+// ^PickSpell: choose a spell from the book; pushes its id, or 0 on cancel.
+// How claim features store which spells they own (e.g. Magic Initiate).
+void TrapPickSpell(CalcState *state)
+{
+  MenuItem *items = 0;
+  for (u32 i = 0; i < NumSpells(); i++) {
+    Spell *spell = GetSpellAt(i);
+    MenuItem item;
+    item.label = GetString(spell->id);
+    item.handler = nil;
+    item.detail = levelStrs[spell->level];
+    item.disabled = false;
+    VecPush(items, item);
+  }
+
+  Menu menu;
+  InitMenu(&menu, items, VecCount(items));
+  i32 choice = RunMenu(&menu);
+  state->stack[state->top++] = choice >= 0 ? (i32)GetSpellAt(choice)->id : 0;
+  FreeVec(items);
 }

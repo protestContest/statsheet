@@ -1,0 +1,9 @@
+= True Seeing
+level: 6
+school: Divination
+time: Action
+range: Touch
+duration: 1 hour
+attrs: VS
+
+For the duration, the willing creature you touch has Truesight with a range of 120 feet.

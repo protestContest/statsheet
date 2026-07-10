@@ -61,7 +61,10 @@ static void PlaceCursor(StatPage *page)
 static void MoveSelection(StatPage *page, u32 selected)
 {
   page->selected = selected;
-  ScrollToVisible(&page->scroll, SelectedBounds(page));
+  Rect r = *SelectedBounds(page);
+  r.top -= 4;     // inflate by the content padding: keep a sliver of the
+  r.bottom += 4;  // neighboring row in view past the selection
+  ScrollToVisible(&page->scroll, &r);
   PlaceCursor(page);
 }
 
@@ -224,5 +227,6 @@ void InitStatPage(StatPage *page)
   InitView((View*)&page->grid, &gridBounds, StatGridDraw, nil, nil, nil);
 
   Rect scrollBounds = {0, lineHeight + 2, SCREEN_W, SCREEN_H};
-  InitScrollView(&page->scroll, &scrollBounds, (View*)&page->grid, numRows*lineHeight);
+  InitScrollView(&page->scroll, &scrollBounds, (View*)&page->grid,
+      numRows*lineHeight + 4);  // a little bottom padding past the last row
 }

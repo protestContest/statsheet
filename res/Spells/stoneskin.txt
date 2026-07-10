@@ -1,0 +1,9 @@
+= Stoneskin
+level: 4
+school: Transmutation
+time: Action
+range: Touch
+duration: Concentration, up to 1 hour
+attrs: VSC
+
+Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.

@@ -1,0 +1,9 @@
+= Color Spray
+level: 1
+school: Illusion
+time: Action
+range: Self
+duration: Instantaneous
+attrs: VS
+
+You launch a dazzling array of flashing, colorful light. Each creature in a 15-foot Cone originating from you must succeed on a Constitution saving throw or have the Blinded condition until the end of your next turn.

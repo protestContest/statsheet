@@ -33,6 +33,7 @@ static void RebuildVisible(SpellbookPage *page)
   FreeVec(page->visible);
   page->visible = 0;
   for (u32 i = 0; i < NumSpells(); i++) {
+    if (!SpellKnown(GetSpellAt(i)->id)) continue;  // the page is the book
     if (page->filterPrepared && !SpellPrepared(GetSpellAt(i)->id)) continue;
     VecPush(page->visible, i);
   }
@@ -40,7 +41,7 @@ static void RebuildVisible(SpellbookPage *page)
   u32 count = VecCount(page->visible);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
 
-  i16 contentH = (i16)count*rowHeight;
+  i16 contentH = (i16)count*rowHeight + 4;  // a little bottom padding
   i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
   page->list.bounds.bottom = contentH;
   page->scroll.contentHeight = contentH;
@@ -402,6 +403,8 @@ static void MoveSelection(SpellbookPage *page, u32 selected)
 {
   page->selected = selected;
   Rect r = SelectedRow(page);
+  r.top -= 4;     // inflate by the content padding: keep a sliver of the
+  r.bottom += 4;  // neighboring row in view past the selection
   ScrollToVisible(&page->scroll, &r);
   PlaceCursor(page);
 }
@@ -459,6 +462,12 @@ static bool SpellbookPageInput(View *view, u16 input)
 static void SpellbookPageActivate(View *view, bool active)
 {
   SpellbookPage *page = (SpellbookPage*)view;
+  if (active && page->knownSeen != KnownVersion()) {
+    // a spell was learned while the page was away (a card scan)
+    page->knownSeen = KnownVersion();
+    RebuildVisible(page);
+    RedrawPage();
+  }
   if (active && NumSpells() > 0) {
     PlaceCursor(page);
     ShowSprite(page->cursorSprite);
@@ -478,6 +487,7 @@ void InitSpellbookPage(SpellbookPage *page)
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
   page->filterPrepared = false;
+  page->knownSeen = KnownVersion();
   page->visible = 0;
   page->list.bounds.left = 0;
   page->list.bounds.top = 0;

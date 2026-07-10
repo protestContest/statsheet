@@ -1,0 +1,9 @@
+= Blade Ward
+level: 0
+school: Abjuration
+time: Action
+range: Self
+duration: Concentration, up to 1 minute
+attrs: VSC
+
+Whenever a creature makes an attack roll against you before the spell ends, the attacker subtracts 1d4 from the attack roll.

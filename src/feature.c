@@ -187,7 +187,9 @@ static Feature portent = {
   "Replace a D20 Test with a foretold roll",
   "\"Portent\" ^Label ^Spacing"
   " [Portent1 Portent1Used] ^Spent [Portent2 Portent2Used] ^Spent",
-  nil,
+  // spending a foretold roll on another creature's turn: inline selection
+  // over the row's Spent widgets, [A] toggling the used flag
+  "{\"Portent1Used\" \"Portent2Used\"} ^ToggleFlags",
   ArrayCount(portentHooks),
   portentHooks,
   ArrayCount(portentStats),
@@ -224,13 +226,14 @@ static Feature spellcasting = {
 };
 
 /*
-Ritual Adept: offers "Ritual" on "castoffers" for any spell in the book
-with the Ritual attribute, prepared or not ("You needn't have the spell
-prepared"). The cast expends nothing — the action casts with slot level 0.
+Ritual Adept: offers "Ritual" on "castoffers" for any KNOWN spell with the
+Ritual attribute, prepared or not ("if that spell has the Ritual tag and
+the spell is in your spellbook"). The cast expends nothing — the action
+casts with slot level 0.
 */
 static HookDef ritualHooks[] = {
   {"castoffers",
-      ": ^SpellAttrs 8 & 0 >"
+      ": ^SpellKnown \\ : ^SpellAttrs 8 & 0 > ; &"
       " [_ {[_ 0 ^ExpendCast] \"Ritual\" 0}] ?"
       " _ {}"},
 };
@@ -300,6 +303,137 @@ static Feature memorizeSpell = {
 };
 
 /*
+Expert Divination: casting a Divination spell with a level 2+ slot regains
+one expended slot below the cast's level and no higher than 5. Not rest-
+limited — it fires on every qualifying cast. The cap (cast level - 1) is
+parked in an owned scratch stat so the row expressions can reference it
+(quotes don't capture their environment); ineligible levels get a zero
+total, which hides them from the recovery dialog.
+*/
+static StatDef expertDivStats[] = {
+  {"EDCap", 0},
+};
+
+static HookDef expertDivHooks[] = {
+  {"spellcast",
+      "\\ ^SpellSchool \"Divination\" = \\ : 1 > ; &"
+      " [1 - \"EDCap\" ^Set"
+      " {\"L1\" L1Slots EDCap 0 > * L1SlotsUsed 1"
+      " \"L2\" L2Slots EDCap 1 > * L2SlotsUsed 1"
+      " \"L3\" L3Slots EDCap 2 > * L3SlotsUsed 1"
+      " \"L4\" L4Slots EDCap 3 > * L4SlotsUsed 1"
+      " \"L5\" L5Slots EDCap 4 > * L5SlotsUsed 1}"
+      " 1 ^PickSlots"
+      " [: 0 @ \"L1SlotsUsed\" ^Set : 1 @ \"L2SlotsUsed\" ^Set"
+      " : 2 @ \"L3SlotsUsed\" ^Set : 3 @ \"L4SlotsUsed\" ^Set"
+      " 4 @ \"L5SlotsUsed\" ^Set] ?"
+      " _] ? _"},
+};
+
+static Feature expertDivination = {
+  "Expert Divination",
+  "Regain a slot casting Divination level 2+",
+  "\"Expert Divination\" ^Label",
+  nil,
+  ArrayCount(expertDivHooks), expertDivHooks,
+  ArrayCount(expertDivStats), expertDivStats,
+  nil,
+};
+
+/*
+Scholar: Expertise in one chosen skill. The skill formulas apply PB per
+their Prof/Exp flag stats (Stats.txt); activation picks the skill, clears
+every Scholar-eligible expertise flag, and sets the chosen one — clearing
+all six avoids conditionally referencing the previous claim. The claim stat
+records the choice.
+*/
+static StatDef scholarStats[] = {
+  {"ScholarSkill", 0},
+};
+
+static Feature scholar = {
+  "Scholar",
+  "Expertise in a chosen skill",
+  "\"Scholar\" ^Label",
+  "{\"Arcana\" \"History\" \"Investigation\""
+  " \"Medicine\" \"Nature\" \"Religion\"} ^Menu"
+  " : 0 < [_] ?"
+  " 0 \"ArcanaExp\" ^Set 0 \"HistoryExp\" ^Set 0 \"InvestigationExp\" ^Set"
+  " 0 \"MedicineExp\" ^Set 0 \"NatureExp\" ^Set 0 \"ReligionExp\" ^Set"
+  " {\"ArcanaExp\" \"HistoryExp\" \"InvestigationExp\""
+  " \"MedicineExp\" \"NatureExp\" \"ReligionExp\"} \\ @"
+  " : \"ScholarSkill\" ^Set 1 \\ ^Set",
+  0, nil,
+  ArrayCount(scholarStats), scholarStats,
+  nil,
+};
+
+/*
+Magic Initiate (one feature per spell list — the feat is repeatable): two
+cantrips and a level-1 spell, claimed in owned stats and answered to
+"preparedspells", so they're always prepared without counting against the
+maximums. The level-1 spell gets one free cast per long rest. Claims start
+empty; activation picks a claim slot, then a spell from the book.
+*/
+static StatDef miWizStats[] = {
+  {"MIWizCantrip1", 0},
+  {"MIWizCantrip2", 0},
+  {"MIWizSpell", 0},
+  {"MIWizUsed", 0},
+};
+
+static HookDef miWizHooks[] = {
+  {"preparedspells", "{MIWizCantrip1 MIWizCantrip2 MIWizSpell}"},
+  {"castoffers",
+      ": MIWizSpell = 1 MIWizUsed - &"
+      " [_ {[_ 1 \"MIWizUsed\" ^Set 0 ^ExpendCast] \"Magic Initiate\" 0}] ?"
+      " _ {}"},
+  {"longrest", "0 \"MIWizUsed\" ^Set"},
+};
+
+static Feature magicInitWiz = {
+  "Magic Initiate (Wizard)",
+  "Two cantrips and a spell with one free cast",
+  "\"Magic Initiate (Wiz)\" ^Label ^Spacing [1 MIWizUsed -] ^Check",
+  "{\"Cantrip 1\" \"Cantrip 2\" \"Spell\"} ^Menu"
+  " : 0 < [_] ?"
+  " {\"MIWizCantrip1\" \"MIWizCantrip2\" \"MIWizSpell\"} \\ @"
+  " ^PickSpell : 0 = [_ _] ? \\ ^Set",
+  ArrayCount(miWizHooks), miWizHooks,
+  ArrayCount(miWizStats), miWizStats,
+  nil,
+};
+
+static StatDef miClrStats[] = {
+  {"MIClrCantrip1", 0},
+  {"MIClrCantrip2", 0},
+  {"MIClrSpell", 0},
+  {"MIClrUsed", 0},
+};
+
+static HookDef miClrHooks[] = {
+  {"preparedspells", "{MIClrCantrip1 MIClrCantrip2 MIClrSpell}"},
+  {"castoffers",
+      ": MIClrSpell = 1 MIClrUsed - &"
+      " [_ {[_ 1 \"MIClrUsed\" ^Set 0 ^ExpendCast] \"Magic Initiate\" 0}] ?"
+      " _ {}"},
+  {"longrest", "0 \"MIClrUsed\" ^Set"},
+};
+
+static Feature magicInitClr = {
+  "Magic Initiate (Cleric)",
+  "Two cantrips and a spell with one free cast",
+  "\"Magic Initiate (Clr)\" ^Label ^Spacing [1 MIClrUsed -] ^Check",
+  "{\"Cantrip 1\" \"Cantrip 2\" \"Spell\"} ^Menu"
+  " : 0 < [_] ?"
+  " {\"MIClrCantrip1\" \"MIClrCantrip2\" \"MIClrSpell\"} \\ @"
+  " ^PickSpell : 0 = [_ _] ? \\ ^Set",
+  ArrayCount(miClrHooks), miClrHooks,
+  ArrayCount(miClrStats), miClrStats,
+  nil,
+};
+
+/*
 The per-level features are display and upcast shortcuts only — slot
 lifecycle belongs to Spellcasting. Activation runs the picker pinned to the
 level: cast a prepared spell of that level or lower with that level's slot.
@@ -348,6 +482,14 @@ void InitFeatures(void)
   GrantFeature(&arcaneRecovery);
   DefineFeature(&memorizeSpell);
   GrantFeature(&memorizeSpell);
+  DefineFeature(&expertDivination);
+  GrantFeature(&expertDivination);
+  DefineFeature(&scholar);
+  GrantFeature(&scholar);
+  DefineFeature(&magicInitWiz);
+  GrantFeature(&magicInitWiz);
+  DefineFeature(&magicInitClr);
+  GrantFeature(&magicInitClr);
   DefineFeature(&spellsL1);
   GrantFeature(&spellsL1);
   DefineFeature(&spellsL2);

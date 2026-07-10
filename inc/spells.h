@@ -28,6 +28,17 @@ Spell *GetSpellAt(u32 n);
 Spell *GetSpell(u32 id);
 
 /*
+The database carries every wizard spell; the known list is the character's
+spellbook, tracked separately and saved. Scanning a spell card learns it.
+The spellbook page, the prepare flows, and Ritual Adept are known-scoped;
+feature claims (Magic Initiate) may reference unknown spells — feat spells
+come from a class list, not the book.
+*/
+bool SpellKnown(u32 id);
+void LearnSpell(u32 id);
+u32 KnownVersion(void);  // bumps on learn
+
+/*
 The prepared set is the union of every answer to the "preparedspells" hook:
 Spellcasting answers with the user-edited list, and features with always-
 prepared spells answer with lists built from their claim stats. A spell in

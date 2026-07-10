@@ -239,17 +239,17 @@ Spells are data, defined like features are: the ROM carries a spell database, an
 - an activate expression, run when the spell is cast (deferred until casting lands)
 - a description (see "Descriptions")
 
-The database is the character's actual book, and learning a spell is scanning its card — scan it, learn it. Level-up picks, Divination Savant's free spells, and copying a found scroll are all cards; the ROM database is the book's starting contents.
+The database carries every wizard spell; the character's actual book is the known list — a separate, saved list of spell ids. Learning a spell adds to it: scanning a spell card is the runtime path (scan it, learn it — level-up picks, Divination Savant's free spells, and copied scrolls all arrive this way), and since wizard spells are already in ROM, learning one costs only its id. The spellbook page, the prepare flows, and Ritual Adept ("the spell is in your spellbook") are known-scoped. Feature claims are not: Magic Initiate's spells come from a class list, not the book, so its picker spans the whole database.
 
 The prepared set is the union of every answer to the "preparedspells" hook. Spellcasting answers with the user-edited list (held in RAM, pushed by a trap); features with always-prepared spells — Magic Initiate, Spell Mastery, Signature Spells — answer with lists built from their claim stats. A spell in the union but not the user list is locked: it can't be unprepared, because it was never in the editable list, and can't be redundantly prepared, and it doesn't count against the maximums, which measure the user list alone. The union is collected once and cached, invalidated by prepare/unprepare, grant/revoke, and claim-stat changes.
 
-The spellbook page is a reference: it lists every defined spell, sorted by level, with a "*" marking prepared ones and a distinct mark for locked ones; [Select] toggles a prepared-only filter. Selecting a spell opens the spell detail — the structured fields as a header, the description as wrapped, scrollable text — and [Start] there offers the spell's actions: Cast, which collects cast offers like every other entry point (an unprepared ritual spell shows just the Ritual offer), and Prepare or Unprepare, the same swap flow as Spellcasting's Prepare Spell. Prepare here is deliberately hardcoded rather than hooked — Spellcasting is always granted, and a "spellactions" hook can wait for a second consumer (Spell Mastery's claim editing is the likely one).
+The spellbook page is a reference: it lists every known spell, sorted by level, with a "*" marking prepared ones and a distinct mark for locked ones; [Select] toggles a prepared-only filter. Selecting a spell opens the spell detail — the structured fields as a header, the description as wrapped, scrollable text — and [Start] there offers the spell's actions: Cast, which collects cast offers like every other entry point (an unprepared ritual spell shows just the Ritual offer), and Prepare or Unprepare, the same swap flow as Spellcasting's Prepare Spell. Prepare here is deliberately hardcoded rather than hooked — Spellcasting is always granted, and a "spellactions" hook can wait for a second consumer (Spell Mastery's claim editing is the likely one).
 
 Prepared spells can change at any time, for flexibility. Preparing past the maximum (the PreparedSpells and PreparedCantrips stats — cantrips count separately) offers a swap: choose a prepared spell of the same kind to unprepare in its place.
 
 ## Descriptions
 
-Spells, features, items, and effects all carry long prose that's only ever read one at a time, so descriptions are stored individually, compressed, and fetched on demand. This is the resource system doing what it already does: the packer emits one LZSS-compressed resource per description (named under a suffix so "Fireball" the description can't collide with another resource), and GetDescription decompresses one into the heap for display; the caller frees it when the dialog closes. A scanned card's descriptions live uncompressed in the card's data instead, and can be returned directly — freeing a pointer outside the heap is defined to be a no-op, so the caller's contract doesn't change.
+Spells, features, items, and effects all carry long prose that's only ever read one at a time, so descriptions are stored individually, compressed, and fetched on demand. This is the resource system doing what it already does: the packer emits one LZSS-compressed resource per description (named under a suffix so "Fireball" the description can't collide with another resource), and GetDescription decompresses one into the heap for display; the caller frees it when the dialog closes. A scanned card's description lives in the card's resident unpacked block (see "Data Cards") and is returned directly — freeing a pointer outside the allocator's domain is defined to be a no-op, so the caller's contract doesn't change.
 
 ## Inventory
 
@@ -259,7 +259,19 @@ A player can add any pre-defined item to their inventory. They can also add a cu
 
 ## Data Cards
 
-Items, spells, features, effects, and stats can be scanned in via a barcode. Scanning is the runtime path for acquisition generally — learning a spell in particular is scanning its card into the spellbook. A custom scanning device will scan a QR code (or other code of some kind) and transmit the item data over a link cable. The item data will include the type (item, spell, feature, effect, stat), name, description, and other data depending on the type. Most will include some statlang code - for example, an item might have "equip" and "unequip" expressions - a weapon would add/remove an attack in these. Custom items will be saved in the save file.
+Items, spells, features, effects, and stats can be scanned in from physical cards. Scanning is the runtime path for acquisition generally — learning a spell in particular is scanning its card into the spellbook.
+
+Cards are NFC tags (stickers on ordinary card stock) read by a custom reader on the link cable — see `../card-reader/DESIGN.md` for the device, tags, and link protocol. What reaches the game is the card's payload verbatim: a single resource data block (res archive v0), LZSS-compressed by the write-station tool. Capacities bound a card's size: ~870 bytes usable on NTAG216 (the default tag), up to ~3.8KB on DESFire EV3 for the rare big card.
+
+The payload's content is game-defined: the type (item, spell, feature, effect, stat), name, description, and other data depending on the type. Most will include some statlang code — for example, an item might have "equip" and "unequip" expressions; a weapon would add/remove an attack in these.
+
+Storage follows "save the wire bytes": a scanned card's payload is appended to the save-file card archive exactly as received, so its save cost equals its tag cost and re-scanning the card is always a valid recovery for a corrupted record. At boot (and on scan), each archived block decompresses into a resident card arena in EWRAM; strings register into the interned map pointing at the resident copy, and descriptions are served from it directly. Save RAM is read once at boot and appended on scan — its 8-bit bus never sits on a hot path.
+
+## System Limits
+
+- **ROM: 32MB.** The packed resources — spell database, descriptions, strings, stats, sprites — live here; effectively unconstrained at our scale.
+- **Save: 32KB SRAM** (byte-wide bus, declared by marker string, universally supported by flashcarts and emulators). Budget: ~2–4KB of variable data — stat adjustments as sparse id/value pairs, the known and user prepared spell lists, feature grants and claim stats — leaving ~28KB for the card archive. At NTAG-bounded card sizes that's 30+ cards worst case, realistically 50–70. If the collection ever outgrows it, FLASH1M (128KB) is a storage-layer swap, not a format change — kept easy by making the archive append-friendly records rather than a fixed layout.
+- **EWRAM: 256KB.** The resident card arena unpacks here; dozens of cards cost tens of KB against it.
 
 ## Stat Calculation
 

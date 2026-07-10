@@ -1,0 +1,9 @@
+= Water Breathing
+level: 3
+school: Transmutation
+time: Action
+range: 30 feet
+duration: 24 hours
+attrs: VSR
+
+This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.

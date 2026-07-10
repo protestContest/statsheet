@@ -1,0 +1,9 @@
+= Greater Invisibility
+level: 4
+school: Illusion
+time: Action
+range: Touch
+duration: Concentration, up to 1 minute
+attrs: VSC
+
+A creature you touch has the Invisible condition until the spell ends.

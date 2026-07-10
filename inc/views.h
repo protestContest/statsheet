@@ -109,7 +109,11 @@ void TrapPreparedList(CalcState *state);
 void TrapSlotOffers(CalcState *state);
 void TrapExpendCast(CalcState *state);
 void TrapSpellAttrs(CalcState *state);
+void TrapSpellSchool(CalcState *state);
+void TrapSpellKnown(CalcState *state);
+void TrapPickSpell(CalcState *state);
 void TrapMenu(CalcState *state);
+void TrapToggleFlags(CalcState *state);  // feature_page.c
 
 /*
 A scroll view draws its child translated up by the scroll offset and clipped
@@ -219,6 +223,7 @@ typedef struct {
 } SpentView;
 
 SpentView *NewSpentView(u8 *binding);
+bool IsSpentView(View *view);
 
 // a row of pips showing a used count against a total;
 // the binding pushes (total, used)
@@ -275,6 +280,7 @@ typedef struct {
   View list;
   ScrollView scroll;
   bool filterPrepared;  // [Select] toggles showing only prepared spells
+  u32 knownSeen;        // KnownVersion at the last rebuild
   u32 *visible;         // vec of spell indices currently listed
 } SpellbookPage;
 
