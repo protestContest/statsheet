@@ -126,7 +126,7 @@ new HStack row. Feature rows and effect rows are both built this way.
 HStack *BuildWidgetRow(char *viewDef)
 {
   CalcState state;
-  InitCalcState(&state);
+  InitPrivateCalcState(&state);  // view building never touches flow state
   state.pc = (u8*)viewDef;
   Eval(&state);
 

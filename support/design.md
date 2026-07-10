@@ -321,15 +321,15 @@ A caller passes lists in by transferring ownership: it builds a vec, adds it to 
 
 When a sequence of evaluations shares data (a hook firing several handlers), the caller claims the lists after each evaluation, destroys the context, and re-adds them to the next one. This is a move, not a copy — only the nested IDs are rewritten — and it means each handler sees its predecessors' mutations.
 
-### Flow contexts and variables (planned)
+### Flow contexts and variables
 
-Shared state between executions keeps recurring — a roll's spec across its callbacks, offers carrying data to their later actions, an attack spanning two rolls. The planned model (details in statlang.md): flows open a shared evaluation context that every callback inside them attaches to, nested flows inherit rather than nest (one context per chain, freed at the outermost close), and **variables** (`^Let`) give named, context-scoped working memory alongside the persistent stat namespace — read like stats, resolved variables-first, legal to shadow, never observed or saved. Stat recalculation always runs in a bare stats-only context, so formulas stay pure functions of stats. This replaces the claim/re-add protocol, gives closures-within-a-flow for free, and solves "current attack" as a variable holding a flow-lived list.
+Shared state between executions keeps recurring — a roll's spec across its callbacks, offers carrying data to their later actions, an attack spanning two rolls. The model (details in statlang.md): flows open a shared evaluation context that every callback inside them attaches to, nested flows inherit rather than nest (one context per chain, freed at the outermost close), and **variables** (`^Let`) give named, context-scoped working memory alongside the persistent stat namespace — read like stats, resolved variables-first, legal to shadow, never observed or saved. Stat recalculation always runs in a bare stats-only context, so formulas stay pure functions of stats. This replaces the claim/re-add protocol, gives closures-within-a-flow for free, and solves "current attack" as a variable holding a flow-lived list.
 
 Two alternatives were considered and deferred: a garbage-collected persistent heap (root discovery is hostile in an untyped-value language — tagging, conservative scans over C-held state, and a save-file boundary problem — for benefits flow scoping already delivers at our lifetimes; revisit if cards build long-lived structures), and explicit closure records (`{args [quote]}` with `^Wrap`/`^Unwrap`, scalars-only capture — sound, but flow contexts subsume the known consumers).
 
 The concept split, for orientation: **stats** are the sheet (persistent, observable, adjustable, saved); **owned stats** are sheet-shaped state a feature or effect contributes while it exists; **variables** are working memory scoped to an evaluation or flow; **adjustments** are how outside influences modify stats they don't own.
 
-This work is queued as the next milestone, ahead of the attack flow. Three consumers are waiting: Bless's per-roll gating (its offer re-appears after use today — the action would `^Let` a BlessApplied variable that the reopened flow's preroll sees, and "once per roll" falls out of the variable dying with the flow), Expert Divination's EDCap scratch stat (becomes a `^Let`), and the attack flow's CurAttack. Bless gating is the acceptance test.
+Built. Bless gates itself per roll (`^Let BlessApplied` in its action; the reopened flow's preroll reads it through the inherited context, and "once per roll" falls out of the variable dying with the flow), Expert Divination's cap is a `^Let` instead of a scratch stat, and the attack flow's CurAttack has its mechanism ready.
 
 ## UI Architecture
 

@@ -77,12 +77,12 @@ Code runs in a calc state (value stack, call stack, program counter) paired with
 
 When consecutive evaluations share data (a hook firing several callbacks), the host claims the lists after each run and re-adds them to the next context: a move, not a copy — only nested IDs are rewritten — so each callback sees its predecessors' mutations.
 
-## Flow contexts and variables (planned; lands with the attack flow)
+## Flow contexts and variables
 
-The claim/re-add protocol above is the interim mechanism. The target model makes the context a real object — list table, strings arena, and a variable table — with two scopes:
+The context is a real object — list table, strings arena, and a variable table — with two scopes:
 
 - **Eval-private** (the default, as today): created per evaluation, freed with it. Stat calculations and widget bindings always use this scope.
-- **Flow-shared**: a flow (the roll dialog, the attack action) opens a context; every hook callback and action evaluation inside it attaches to that context. Nested flows *inherit* rather than nest — a roll started inside an attack joins the attack's context — so there is one table per flow chain, freed when the outermost flow closes. List IDs are then valid for the enclosing flow (never store one past it), each callback sees its predecessors' mutations naturally, and the claim/re-add dance disappears.
+- **Flow-shared**: a flow (the roll dialog's entries, C or trap) opens a context; every hook callback and action evaluation inside it attaches to that context. Nested flows *inherit* rather than nest — a continuation, or a roll started inside a larger flow, joins the context in effect — so there is one table per flow chain, freed when the outermost flow closes. List IDs are valid for the enclosing flow (never store one past it), and callbacks see their predecessors' mutations through the shared lists: a hook fire copies the roll in once and claims it back once, not per callback.
 
 **Variables** are named values in the current context: `value "Name" ^Let` creates or updates one, and a bare symbol reference resolves variables first, then stats. An unknown symbol stays a hard error (it catches typos), so a read that must tolerate an unset variable uses the defaulting form `default "Name" ^Var` — how a gate like BlessApplied reads before anything set it. They are working memory — no adjustments, no observers, no dependencies, never saved; they die with their context. A flow parks shared state in them (an attack flow's `CurAttack` holding the attack record's list id — the name and the handle share a lifetime by construction) and single evaluations park structurally-unreachable values (Expert Divination's cap).
 

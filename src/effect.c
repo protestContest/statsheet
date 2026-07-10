@@ -253,9 +253,14 @@ Each offers its die on the preroll hook for the roll types it applies to;
 one-roll effects remove themselves in the action.
 */
 static HookDef blessHooks[] = {
+  // gated by a flow variable: the action sets BlessApplied in the flow
+  // context, the ^Reopen continuation inherits it, and the re-collected
+  // offer stays silent — "once per roll" is the variable's lifetime
   {"preroll",
       "_ 0 @ 6 & 0 >"
-      " [[1 4 0 ^AddGroup ^DismissModal ^Reopen] \"Bless\"] ? 0"},
+      " 0 \"BlessApplied\" ^Var 1 < &"
+      " [[1 4 0 ^AddGroup 1 \"BlessApplied\" ^Let ^DismissModal ^Reopen]"
+      " \"Bless\"] ? 0"},
 };
 
 static EffectDef bless = {

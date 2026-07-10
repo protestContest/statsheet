@@ -296,18 +296,14 @@ static Feature memorizeSpell = {
 Expert Divination: casting a Divination spell with a level 2+ slot regains
 one expended slot below the cast's level and no higher than 5. Not rest-
 limited — it fires on every qualifying cast. The cap (cast level - 1) is
-parked in an owned scratch stat so the row expressions can reference it
+parked in a context variable so the row expressions can reference it
 (quotes don't capture their environment); ineligible levels get a zero
 total, which hides them from the recovery dialog.
 */
-static StatDef expertDivStats[] = {
-  {"EDCap", 0},
-};
-
 static HookDef expertDivHooks[] = {
   {"spellcast",
       "\\ ^SpellSchool \"Divination\" = \\ : 1 > ; &"
-      " [1 - \"EDCap\" ^Set"
+      " [1 - \"EDCap\" ^Let"
       " {\"L1\" L1Slots EDCap 0 > * L1SlotsUsed 1"
       " \"L2\" L2Slots EDCap 1 > * L2SlotsUsed 1"
       " \"L3\" L3Slots EDCap 2 > * L3SlotsUsed 1"
@@ -326,7 +322,7 @@ static Feature expertDivination = {
   "\"Expert Divination\" ^Label",
   nil,
   ArrayCount(expertDivHooks), expertDivHooks,
-  ArrayCount(expertDivStats), expertDivStats,
+  0, nil,
   nil,
 };
 

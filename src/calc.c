@@ -24,53 +24,145 @@ static u8 *FindHalt(u8 *pc)
   return pc;
 }
 
-void InitCalcState(CalcState *state)
+/*
+The flow context: one per flow chain. A flow opens it; nested flows inherit
+it (depth counts the nesting); it frees when the outermost flow closes.
+While one is open, InitCalcState attaches new evaluations to it — lists,
+strings, and variables then live for the flow, which is what lets a roll's
+callbacks share state (see statlang.md).
+*/
+static Context *flowCtx = nil;
+static u32 flowDepth = 0;
+
+static Context *NewContext(void)
+{
+  Context *ctx = Alloc(sizeof(Context));
+  ctx->lists = 0;
+  ctx->strings = 0;
+  ctx->vars = 0;
+  return ctx;
+}
+
+static void DestroyContext(Context *ctx)
+{
+  for (u32 i = 0; i < VecCount(ctx->lists); i++) {
+    if (ctx->lists[i]) FreeVec(ctx->lists[i]);
+  }
+  FreeVec(ctx->lists);
+  for (u32 i = 0; i < VecCount(ctx->strings); i++) {
+    Free(ctx->strings[i]);
+  }
+  FreeVec(ctx->strings);
+  FreeVec(ctx->vars);
+  Free(ctx);
+}
+
+void OpenFlowContext(void)
+{
+  if (flowDepth == 0) flowCtx = NewContext();
+  flowDepth++;
+}
+
+void CloseFlowContext(void)
+{
+  Assert(flowDepth > 0);
+  flowDepth--;
+  if (flowDepth == 0) {
+    DestroyContext(flowCtx);
+    flowCtx = nil;
+  }
+}
+
+static void InitState(CalcState *state, Context *ctx, bool owns)
 {
   state->pc = 0;
   state->callTop = 0;
   state->top = 0;
-  state->lists = 0;
   state->numMarks = 0;
-  state->strings = 0;
+  state->ctx = ctx;
+  state->ownsCtx = owns;
+}
+
+void InitCalcState(CalcState *state)
+{
+  if (flowDepth > 0) InitState(state, flowCtx, false);
+  else InitState(state, NewContext(), true);
+}
+
+void InitPrivateCalcState(CalcState *state)
+{
+  InitState(state, NewContext(), true);
 }
 
 i32 *GetList(CalcState *state, i32 id)
 {
-  Assert(id >= 0 && (u32)id < VecCount(state->lists));
-  Assert(state->lists[id]);
-  return state->lists[id];
+  Assert(id >= 0 && (u32)id < VecCount(state->ctx->lists));
+  Assert(state->ctx->lists[id]);
+  return state->ctx->lists[id];
 }
 
 u32 AddList(CalcState *state, i32 *list)
 {
-  VecPush(state->lists, list);
-  return VecCount(state->lists) - 1;
+  VecPush(state->ctx->lists, list);
+  return VecCount(state->ctx->lists) - 1;
 }
 
 i32 *ClaimList(CalcState *state, u32 id)
 {
   i32 *list = GetList(state, id);
-  state->lists[id] = 0;
+  state->ctx->lists[id] = 0;
   return list;
+}
+
+void SetList(CalcState *state, u32 id, i32 *list)
+{
+  Assert(id < VecCount(state->ctx->lists));
+  state->ctx->lists[id] = list;
 }
 
 void OwnString(CalcState *state, char *str)
 {
-  VecPush(state->strings, str);
+  VecPush(state->ctx->strings, str);
+}
+
+void SetContextVar(CalcState *state, u32 id, i32 value)
+{
+  ContextVar *vars = state->ctx->vars;
+  for (u32 i = 0; i < VecCount(vars); i++) {
+    if (vars[i].id == id) {
+      vars[i].value = value;
+      return;
+    }
+  }
+  ContextVar var = {id, value};
+  VecPush(state->ctx->vars, var);
+}
+
+bool GetContextVar(CalcState *state, u32 id, i32 *value)
+{
+  ContextVar *vars = state->ctx->vars;
+  for (u32 i = 0; i < VecCount(vars); i++) {
+    if (vars[i].id == id) {
+      *value = vars[i].value;
+      return true;
+    }
+  }
+  return false;
+}
+
+// symbols resolve variables first, then stats (CalcFetch); shadowing a stat
+// is legal and scoped — recalculation runs in bare private contexts
+static i32 FetchSymbol(CalcState *state, u32 id)
+{
+  i32 value;
+  if (GetContextVar(state, id, &value)) return value;
+  return CalcFetch(id);
 }
 
 void FreeContext(CalcState *state)
 {
-  for (u32 i = 0; i < VecCount(state->lists); i++) {
-    if (state->lists[i]) FreeVec(state->lists[i]);
-  }
-  FreeVec(state->lists);
-  state->lists = 0;
-  for (u32 i = 0; i < VecCount(state->strings); i++) {
-    Free(state->strings[i]);
-  }
-  FreeVec(state->strings);
-  state->strings = 0;
+  if (state->ownsCtx) DestroyContext(state->ctx);
+  state->ctx = nil;
 }
 
 void ScanSymbols(u8 *code, SymbolFn fn, void *ctx)
@@ -99,7 +191,7 @@ void ScanSymbols(u8 *code, SymbolFn fn, void *ctx)
 i32 EvalQuote(u8 *quote)
 {
   CalcState state;
-  InitCalcState(&state);
+  InitPrivateCalcState(&state);  // bindings never see flow state
   state.pc = quote;
   Eval(&state);
   Assert(state.top == 1);
@@ -112,7 +204,7 @@ i32 EvalQuote(u8 *quote)
 void EvalQuote2(u8 *quote, i32 *a, i32 *b)
 {
   CalcState state;
-  InitCalcState(&state);
+  InitPrivateCalcState(&state);
   state.pc = quote;
   Eval(&state);
   Assert(state.top == 2);
@@ -140,7 +232,7 @@ void Eval(CalcState *state)
       u8 *start = state->pc;
       Assert(state->top < ArrayCount(state->stack));
       while (IsAlpha(*state->pc) || IsDigit(*state->pc)) state->pc++;
-      state->stack[state->top++] = CalcFetch(Hash(start, state->pc-start));
+      state->stack[state->top++] = FetchSymbol(state, Hash(start, state->pc-start));
       continue;
     }
     if (*state->pc == opTrap) {

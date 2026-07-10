@@ -12,6 +12,8 @@
 static void TrapAlert(CalcState *state);
 static void TrapFormat(CalcState *state);
 static void TrapSet(CalcState *state);
+static void TrapLet(CalcState *state);
+static void TrapVar(CalcState *state);
 static void TrapLabel(CalcState *state);
 static void TrapSpacing(CalcState *state);
 static void TrapCheck(CalcState *state);
@@ -30,6 +32,8 @@ static TrapDef trapDefs[] = {
   {"Alert", TrapAlert},
   {"Format", TrapFormat},
   {"Set", TrapSet},
+  {"Let", TrapLet},
+  {"Var", TrapVar},
   {"AddEffect", TrapAddEffect},
   {"RemoveEffect", TrapRemoveEffect},
   {"Concentrate", TrapConcentrate},
@@ -235,4 +239,28 @@ static void TrapSet(CalcState *state)
   u32 id = Pop(state);
   i32 value = Pop(state);
   UpdateStat(GetStatByID(id), value);
+}
+
+/*
+Variables: working memory in the current context (see statlang.md).
+<value> <name> ^Let creates or updates one; reads are bare symbol
+references, resolved variables-first — but an unknown symbol is still a
+hard error, so a read that must tolerate an unset variable uses
+<default> <name> ^Var.
+*/
+static void TrapLet(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u32 id = Pop(state);
+  i32 value = Pop(state);
+  SetContextVar(state, id, value);
+}
+
+static void TrapVar(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u32 id = Pop(state);
+  i32 fallback = Pop(state);
+  i32 value;
+  Push(state, GetContextVar(state, id, &value) ? value : fallback);
 }

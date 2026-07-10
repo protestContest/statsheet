@@ -69,11 +69,12 @@ doubles each pool group's dice. A type with no category is a generic roll.
 #define ROLL_HITDICE   0x020
 #define ROLL_DEATHSAVE 0x040
 #define ROLL_D20TEST   (ROLL_CHECK | ROLL_SAVE | ROLL_ATTACK | ROLL_DEATHSAVE)
+#define ROLL_CATEGORY  0x0FF  // the category bits; all clear = generic roll
 #define ROLL_ADV       0x100
 #define ROLL_DISADV    0x200
 #define ROLL_CRIT      0x400
 
-#define MAX_DICE_GROUPS 4
+#define MAX_DICE_GROUPS 8
 
 typedef struct {
   char *label;   // drawn left of the row; nil for none

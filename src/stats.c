@@ -92,7 +92,9 @@ void CalcStat(Stat *stat)
   CalcState state;
   if (!stat->calc) return;
 
-  InitCalcState(&state);
+  // always a bare private context: formulas are pure functions of stats,
+  // and a recalc mid-flow must never see the flow's variables
+  InitPrivateCalcState(&state);
   state.pc = stat->calc;
   Eval(&state);
 

@@ -15,7 +15,7 @@
 #define animTicks   60   // roll animation duration in ticks
 
 #define dieSize     48   // die art is 48x48 within the 64x64 object
-#define winWidth    200
+#define winWidth    (SCREEN_W - 2)  // 1px margin each side
 
 #define colCount    0
 #define colDie      1
@@ -23,6 +23,7 @@
 
 // rows are one line height: field controls use horizontal arrows
 #define fieldPitch  (LineHeight() + 2)
+#define maxVisibleGroups 3
 #define checkPitch  (LineHeight() + 2)
 #define labelGap    5   // between a checkbox and its label
 
@@ -84,6 +85,14 @@ typedef struct {
   EditNumView counts[MAX_DICE_GROUPS];
   SelectView dies[MAX_DICE_GROUPS];
   EditNumView mods[MAX_DICE_GROUPS];
+  // the groups grid lives in a bordered scroll view: selecting the box and
+  // pressing [A] moves focus inside, where Up/Down pick the group row and
+  // Left/Right the field; [B] returns to the dialog's row selection
+  View groupsList;         // scroll child; field bounds are content coords
+  ScrollView groupsScroll;
+  Rect groupsBox;          // the always-visible border
+  bool inGroups;
+  i16 gRow, gCol;
 } RollDialog;
 
 static RollDialog dialog;
@@ -101,8 +110,11 @@ static u32 dieSprite;
 static bool spritesMade = false;
 
 static bool IsTest(RollDialog *d) { return (d->type & ROLL_D20TEST) != 0; }
-static i16 NumFields(RollDialog *d) { return d->numGroups*3; }
 static i16 NumChecks(RollDialog *d) { return IsTest(d) ? 2 : 1; }
+
+// the grid's last row is "Add Dice", present while another group fits
+static bool HasAddRow(RollDialog *d) { return d->numGroups < MAX_DICE_GROUPS; }
+static i16 GridRows(RollDialog *d) { return d->numGroups + (HasAddRow(d) ? 1 : 0); }
 
 /*
 Buttons: hook offers, then the default button. The default is "Roll" before
@@ -161,10 +173,14 @@ static i16 OfferButtons(RollDialog *d)
 
 static i16 NumButtons(RollDialog *d) { return OfferButtons(d) + (HasVerdict(d) ? 2 : 1); }
 
+// a generic roll (no category bits; mode bits like Crit don't count) keeps
+// its dialog open for free rerolling
+static bool IsGeneric(RollDialog *d) { return (d->type & ROLL_CATEGORY) == 0; }
+
 static char *DefaultLabel(RollDialog *d)
 {
   if (!d->rolled) return "Roll";
-  return d->type == 0 ? "Reroll" : "OK";
+  return IsGeneric(d) ? "Reroll" : "OK";
 }
 
 static char *ButtonLabel(RollDialog *d, i16 button)
@@ -179,18 +195,20 @@ static char *ButtonLabel(RollDialog *d, i16 button)
 
 static bool ButtonRolls(RollDialog *d)
 {
-  return !d->rolled || (d->type == 0 && d->dc == 0);
+  return !d->rolled || (IsGeneric(d) && d->dc == 0);
 }
 
-// selection indices, in navigation order
-static i16 SelChecks(RollDialog *d) { return NumFields(d); }
-static i16 SelResults(RollDialog *d) { return NumFields(d) + NumChecks(d); }
+// selection indices, in navigation order; index 0 is the groups box
+#define selGroups 0
+static i16 SelChecks(RollDialog *d) { return 1; }
+static i16 SelResults(RollDialog *d) { return 1 + NumChecks(d); }
 static i16 SelButtons(RollDialog *d) { return SelResults(d) + (d->rolled ? 1 : 0); }
 static bool OnChecks(RollDialog *d) { return d->sel >= SelChecks(d) && d->sel < SelResults(d); }
 static bool OnResults(RollDialog *d) { return d->rolled && d->sel == SelResults(d); }
 static bool OnButtons(RollDialog *d) { return d->sel >= SelButtons(d); }
 
 static void PlaceCursor(RollDialog *d);
+static void PrepareDialog(RollDialog *d);
 static i16 SlotSign(RollDialog *d, i16 slot);
 
 /* Roll shape: a test with exactly one advantage bit set rolls two test dice
@@ -229,19 +247,27 @@ static i16 RowsLeft(RollDialog *d)
   return d->asView.bounds.right - 12 - RowWidth();
 }
 
+static void AddRowRect(RollDialog *d, Rect *out)
+{
+  i16 w = (i16)TextWidth("Add Dice");
+  i16 x = (d->groupsList.bounds.right - w)/2;
+  i16 top = d->numGroups*fieldPitch + 1;
+  SetRect(out, x, top, x + w, top + LineHeight());
+}
+
+// content coordinates within the groups scroll child
 static void FieldRect(RollDialog *d, i16 field, Rect *out)
 {
-  Rect *b = &d->asView.bounds;
   i16 group = field / 3;
   i16 col = field % 3;
-  i16 top = d->rowsTop + group*fieldPitch;
+  i16 top = group*fieldPitch + 1;
   i16 h = LineHeight();
 
   i16 countW = (i16)TextWidth("00") + 6;
   i16 dieW = (i16)TextWidth("d100") + 6;
   i16 modW = (i16)TextWidth("+00") + 6;
 
-  i16 x = b->right - 12 - RowWidth();
+  i16 x = d->groupsList.bounds.right - 4 - RowWidth();
   if (col >= colDie) x += countW + 12;
   if (col >= colMod) x += dieW + 12;
 
@@ -249,11 +275,18 @@ static void FieldRect(RollDialog *d, i16 field, Rect *out)
   SetRect(out, x, top, x + w, top + h);
 }
 
+// a test's Adv and Disadv sit side by side on one row; Crit gets the row
 static void CheckRect(RollDialog *d, i16 check, Rect *out)
 {
-  i16 top = d->checksTop + check*checkPitch;
-  i16 left = RowsLeft(d);
-  SetRect(out, left - 3, top, d->asView.bounds.right - 9, top + LineHeight());
+  i16 top = d->checksTop;
+  i16 left = RowsLeft(d) - 3;
+  if (IsTest(d)) {
+    i16 pairW = CheckSize() + labelGap + (i16)TextWidth("Adv") + 14;
+    left += check*pairW;
+    SetRect(out, left, top, left + pairW - 6, top + LineHeight());
+  } else {
+    SetRect(out, left, top, d->asView.bounds.right - 9, top + LineHeight());
+  }
 }
 
 static void ResultsRect(RollDialog *d, Rect *out)
@@ -288,23 +321,41 @@ static void LoadDie(RollDialog *d)
   d->dieLoaded = idx;
 }
 
-static void DrawFields(RollDialog *d)
+static void GroupsListDraw(View *view)
 {
+  RollDialog *d = &dialog;
   FontInfo info;
   GetFontInfo(&info);
   SetBackground(WIN_BG);
 
   for (i16 i = 0; i < d->numGroups; i++) {
+    if (!RectVisible(&d->counts[i].asView.bounds)) continue;
     DrawView((View*)&d->counts[i]);
     DrawView((View*)&d->dies[i]);
     DrawView((View*)&d->mods[i]);
     if (d->groups[i].label) {
       SetColor(BLACK);
-      MoveTo(d->asView.bounds.left + 10,
-          d->counts[i].asView.bounds.top + info.ascent);
+      MoveTo(2, d->counts[i].asView.bounds.top + info.ascent);
       Print(d->groups[i].label);
     }
   }
+
+  if (HasAddRow(d)) {
+    Rect r;
+    AddRowRect(d, &r);
+    if (RectVisible(&r)) {
+      SetColor(BLACK);
+      MoveTo(r.left, r.top + info.ascent);
+      Print("Add Dice");
+    }
+  }
+}
+
+static void DrawFields(RollDialog *d)
+{
+  SetColor(BLACK);
+  FrameRect(&d->groupsBox);
+  DrawView((View*)&d->groupsScroll);
 }
 
 static void DrawChecks(RollDialog *d)
@@ -319,7 +370,7 @@ static void DrawChecks(RollDialog *d)
     CheckRect(d, i, &row);
     EraseRect(&row);
 
-    char *label = IsTest(d) ? (i == 0 ? "Advantage" : "Disadvantage") : "Crit";
+    char *label = IsTest(d) ? (i == 0 ? "Adv" : "Disadv") : "Crit";
     bool on = (d->type & CheckBit(d, i)) != 0;
 
     i16 boxTop = row.top + 1 + (info.ascent - sz)/2;
@@ -385,6 +436,11 @@ static void DrawResults(RollDialog *d)
       Rect box;
       SetRect(&box, x - 2, area.top + 1, x + w + 2, area.bottom - 1);
       FrameRect(&box);
+    } else if (d->keptSlot >= 0 && i == 1 - d->keptSlot) {
+      // the discarded test die of an adv/disadv pair, struck through
+      i16 strike = area.top + 2 + info.ascent/2 + 1;
+      MoveTo(x - 1, strike);
+      LineTo(x + w, strike);
     }
     x += w + gap;
   }
@@ -550,9 +606,11 @@ static void ClaimRollArgs(CalcState *st, RollDialog *d, u32 specID, u32 resultsI
 }
 
 /*
-Fires a roll hook: each callback runs in its own state and context with the
-roll copied in, its mutations claimed back, and its offer collected — either
-(action, label) or 0, told apart by stack depth.
+Fires a roll hook: the roll copies into the flow context once, every
+callback runs in its own state attached to that context — so each sees its
+predecessors' mutations through the shared lists — and the result claims
+back into the record once. Each callback's offer is (action, label) or 0,
+told apart by stack depth.
 */
 static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 *numOffers)
 {
@@ -560,11 +618,19 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
   u32 count = NumHooks(hookId);
 
   *numOffers = 0;
+  if (count == 0) return;
+
+  CalcState shared;
+  u32 specID, resultsID;
+  InitCalcState(&shared);  // the flow context; flows always open one
+  Assert(!shared.ownsCtx);
+  PushRollArgs(&shared, d, &specID, &resultsID);
+
   for (u32 n = 0; n < count; n++) {
     CalcState st;
-    u32 specID, resultsID;
     InitCalcState(&st);
-    PushRollArgs(&st, d, &specID, &resultsID);
+    st.stack[st.top++] = specID;
+    st.stack[st.top++] = resultsID;
     st.pc = GetHook(hookId, n);
     Eval(&st);
 
@@ -587,10 +653,12 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
       Assert(st.top == 1 && st.stack[0] == 0);
       st.top = 0;
     }
-
-    ClaimRollArgs(&st, d, specID, resultsID);
     FreeContext(&st);
   }
+
+  shared.top = 0;
+  ClaimRollArgs(&shared, d, specID, resultsID);
+  FreeContext(&shared);
 }
 
 // Runs a chosen action after its dialog has closed. The action either ends
@@ -848,11 +916,18 @@ static void PlaceCursor(RollDialog *d)  // defined with the input handlers
     CheckRect(d, d->sel - SelChecks(d), &row);
     x = row.left - 11;
     y = row.top + 1 + (LineHeight() - 8)/2;
-  } else {
+  } else if (d->inGroups) {
+    // beside the focused field, translated out of content space
     Rect r;
-    FieldRect(d, d->sel, &r);
+    if (d->gRow < d->numGroups) FieldRect(d, d->gRow*3 + d->gCol, &r);
+    else AddRowRect(d, &r);
+    Rect *sb = &d->groupsScroll.asView.bounds;
+    OffsetRect(&r, sb->left, sb->top - d->groupsScroll.offset);
     x = r.left - 11;
     y = (r.top + r.bottom)/2 - 4;
+  } else {
+    x = d->groupsBox.left - 11;
+    y = (d->groupsBox.top + d->groupsBox.bottom)/2 - 4;
   }
   PlaceSprite(cursor, x, y);
   ShowSprite(cursor);
@@ -867,19 +942,15 @@ static void MoveSel(RollDialog *d, i16 dir)
     if (OnButtons(d)) sel = d->rolled ? SelResults(d) : SelResults(d) - 1;
     else if (OnResults(d)) sel = SelResults(d) - 1;
     else if (OnChecks(d)) {
-      if (sel > SelChecks(d)) sel--;
-      else sel = (d->numGroups - 1)*3;
-    } else if (sel >= 3) {
-      sel -= 3;
+      sel = selGroups;
     }
   } else {
-    if (d->sel < NumFields(d)) {
-      sel = d->sel/3 < d->numGroups - 1 ? d->sel + 3 : SelChecks(d);
+    if (sel == selGroups) {
+      sel = SelChecks(d);
     } else if (OnChecks(d)) {
-      if (sel < SelResults(d) - 1) sel++;
-      else sel = d->rolled ? SelResults(d) : SelButtons(d) + CurNumOffers(d);
+      sel = d->rolled ? SelResults(d) : SelButtons(d) + OfferButtons(d);
     } else if (OnResults(d)) {
-      sel = SelButtons(d) + CurNumOffers(d);  // land on the default button
+      sel = SelButtons(d) + OfferButtons(d);  // land on the default button
     }
   }
 
@@ -901,6 +972,81 @@ static void MoveSel(RollDialog *d, i16 dir)
   }
 }
 
+/*
+Relays the dialog out after the grid grew or shrank, keeping focus inside
+it on the given row. Like a field edit, the results snapshot isn't
+disturbed until the next roll.
+*/
+static void RegridDialog(RollDialog *d, i16 row)
+{
+  Rect old = d->asView.bounds;
+  PrepareDialog(d);
+  d->inGroups = true;
+  d->gRow = Min(row, (i16)(GridRows(d) - 1));
+  d->gCol = colCount;
+  d->sel = selGroups;
+
+  Rect visRow;
+  SetRect(&visRow, 0, d->gRow*fieldPitch,
+      d->groupsList.bounds.right, (d->gRow + 1)*fieldPitch);
+  ScrollToVisible(&d->groupsScroll, &visRow);
+
+  if (spritesMade) {
+    LoadDie(d);
+    PlaceSprite(dieSprite, d->colCenter - dieSize/2, d->dieY);
+  }
+  InvalRect(&old);
+  InvalRect(&d->asView.bounds);
+  PlaceCursor(d);
+}
+
+// the Add Dice row: append a default group; focus lands on it (its index
+// is exactly the row the Add Dice row occupied)
+static void AddDiceGroup(RollDialog *d)
+{
+  Assert(d->numGroups < MAX_DICE_GROUPS);
+  DiceGroup g = {nil, 1, 1, 0};  // 1d6 + 0
+  d->groups[d->numGroups++] = g;
+  RegridDialog(d, d->gRow);
+}
+
+// [Select] on a group row offers removal; the last group stays
+static void RemoveDiceGroup(RollDialog *d)
+{
+  for (i16 i = d->gRow; i < d->numGroups - 1; i++) {
+    d->groups[i] = d->groups[i + 1];
+  }
+  d->numGroups--;
+  RegridDialog(d, d->gRow);
+}
+
+/*
+Runs the focused field control modally — framed, horizontal arrows, its set
+callback writing back on [A]. Field bounds are scroll-content coordinates,
+so they translate to screen space for the run and restore after (the stat
+page's pattern); the pop repaint then covers the translated hole.
+*/
+static void RunFieldControl(RollDialog *d)
+{
+  View *field = d->gCol == colCount ? (View*)&d->counts[d->gRow]
+      : d->gCol == colDie ? (View*)&d->dies[d->gRow]
+      : (View*)&d->mods[d->gRow];
+
+  Rect *sb = &d->groupsScroll.asView.bounds;
+  Rect saved = field->bounds;
+  OffsetRect(&field->bounds, sb->left, sb->top - d->groupsScroll.offset);
+  d->inlineEdit = true;
+  Run(field);
+  d->inlineEdit = false;
+  field->bounds = saved;
+
+  // Run's pop repaint ran while the control still had screen bounds, so the
+  // grid drew it double-translated (i.e. not at all); repaint the box now
+  // that the content bounds are back, before the next frame shows
+  InvalRect(&d->groupsBox);
+  UpdateScreen();
+}
+
 static bool RollDialogInput(View *view, u16 input)
 {
   RollDialog *d = (RollDialog*)view;
@@ -916,9 +1062,43 @@ static bool RollDialogInput(View *view, u16 input)
     return false;  // ignore input mid-roll
   }
 
-  // left/right move within a field row or the button row
+  // inside the groups grid: Up/Down pick the row, Left/Right the field
+  if (d->inGroups) {
+    bool moved = false;
+    bool onFields = d->gRow < d->numGroups;
+    if (KeyFired(BTN_UP) && d->gRow > 0) { d->gRow--; moved = true; }
+    if (KeyFired(BTN_DOWN) && d->gRow < GridRows(d) - 1) { d->gRow++; moved = true; }
+    if (KeyPressed(BTN_LEFT) && onFields && d->gCol > 0) { d->gCol--; moved = true; }
+    if (KeyPressed(BTN_RIGHT) && onFields && d->gCol < colMod) { d->gCol++; moved = true; }
+    if (moved) {
+      Rect row;
+      SetRect(&row, 0, d->gRow*fieldPitch,
+          d->groupsList.bounds.right, (d->gRow + 1)*fieldPitch);
+      ScrollToVisible(&d->groupsScroll, &row);
+      PlaceCursor(d);
+    }
+    if (KeyPressed(BTN_A)) {
+      if (d->gRow < d->numGroups) RunFieldControl(d);
+      else AddDiceGroup(d);
+    }
+    if (KeyPressed(BTN_SELECT) && onFields && d->numGroups > 1) {
+      MenuItem items[1] = {0};
+      items[0].label = "Remove";
+      Menu menu;
+      InitMenu(&menu, items, 1);
+      if (RunMenu(&menu) == 0) RemoveDiceGroup(d);
+      else PlaceCursor(d);
+    }
+    if (KeyPressed(BTN_B)) {
+      d->inGroups = false;
+      PlaceCursor(d);
+    }
+    return false;
+  }
+
+  // left/right move within the checks pair or the button row
   if (KeyPressed(BTN_LEFT)) {
-    if (d->sel < NumFields(d) && d->sel % 3 > 0) { d->sel--; PlaceCursor(d); }
+    if (OnChecks(d) && d->sel > SelChecks(d)) { d->sel--; PlaceCursor(d); }
     else if (OnButtons(d) && d->sel > SelButtons(d)) {
       d->sel--;
       Rect r;
@@ -929,7 +1109,7 @@ static bool RollDialogInput(View *view, u16 input)
     }
   }
   if (KeyPressed(BTN_RIGHT)) {
-    if (d->sel < NumFields(d) && d->sel % 3 < colMod) { d->sel++; PlaceCursor(d); }
+    if (OnChecks(d) && d->sel < SelResults(d) - 1) { d->sel++; PlaceCursor(d); }
     else if (OnButtons(d) && d->sel < SelButtons(d) + NumButtons(d) - 1) {
       d->sel++;
       Rect r;
@@ -989,15 +1169,13 @@ static bool RollDialogInput(View *view, u16 input)
       d->type ^= CheckBit(d, d->sel - SelChecks(d));
       DrawChecks(d);
     } else {
-      // the field is a standard control: it runs modally — framed, with
-      // horizontal arrows — and writes back through its set callback
-      i16 group = d->sel/3, col = d->sel % 3;
-      View *field = col == colCount ? (View*)&d->counts[group]
-          : col == colDie ? (View*)&d->dies[group]
-          : (View*)&d->mods[group];
-      d->inlineEdit = true;
-      Run(field);  // reactivation re-places sprites and reloads the die
-      d->inlineEdit = false;
+      // enter the groups grid
+      d->inGroups = true;
+      Rect row;
+      SetRect(&row, 0, d->gRow*fieldPitch,
+          d->groupsList.bounds.right, (d->gRow + 1)*fieldPitch);
+      ScrollToVisible(&d->groupsScroll, &row);
+      PlaceCursor(d);
     }
   }
 
@@ -1129,11 +1307,13 @@ static void PrepareDialog(RollDialog *d)
       + (d->infoLines ? 2 : 0);
   i16 oDieY = oTop;
   i16 oNatTop = oDieY + dieSize + 3;
-  i16 oLeftBottom = oNatTop + lh + 3;
+  // only a d20 test reserves the NAT badge line under the die
+  i16 oLeftBottom = oNatTop + (IsTest(d) ? lh + 3 : 0);
 
+  i16 visible = maxVisibleGroups;  // the box is fixed at three rows
   i16 oRowsTop = oTop + 4;
-  i16 oChecksTop = oRowsTop + d->numGroups*fieldPitch + 2;
-  i16 oRightBottom = oChecksTop + NumChecks(d)*checkPitch;
+  i16 oChecksTop = oRowsTop + visible*fieldPitch + 2 + 4;
+  i16 oRightBottom = oChecksTop + checkPitch;  // checks share one row
 
   // full-width results row, then the button row
   i16 oResultsTop = Max(oLeftBottom, oRightBottom) + 3;
@@ -1156,6 +1336,21 @@ static void PrepareDialog(RollDialog *d)
   d->buttonTop = b.top + oButtonTop;
   d->colCenter = (b.left + 10 + RowsLeft(d) - 8)/2;
 
+  // the groups box: a bordered scroll view in the right column; rows past
+  // maxVisibleGroups scroll
+  d->groupsBox.left = RowsLeft(d) - 20;  // gutter holds the in-grid cursor
+  d->groupsBox.top = d->rowsTop - 1;
+  d->groupsBox.right = b.right - 8;
+  d->groupsBox.bottom = d->rowsTop + visible*fieldPitch + 1;
+
+  Rect scrollBounds = d->groupsBox;
+  InsetRect(&scrollBounds, 1, 1);
+  i16 contentW = scrollBounds.right - scrollBounds.left - SCROLL_BAR_WIDTH;
+  Rect listBounds = {0, 0, contentW, (i16)(GridRows(d)*fieldPitch + 2)};
+  d->groupsList.bounds = listBounds;
+  InitScrollView(&d->groupsScroll, &scrollBounds, &d->groupsList,
+      listBounds.bottom);
+
   for (i16 i = 0; i < d->numGroups; i++) {
     FieldRect(d, i*3 + colCount, &d->counts[i].asView.bounds);
     FieldRect(d, i*3 + colDie, &d->dies[i].asView.bounds);
@@ -1165,6 +1360,8 @@ static void PrepareDialog(RollDialog *d)
   d->sel = SelButtons(d) + OfferButtons(d);  // the default button
   d->pressed = false;
   d->inlineEdit = false;
+  d->inGroups = false;
+  if (d->gRow >= d->numGroups) d->gRow = 0;
   d->animating = false;
   d->dieLoaded = -1;  // force a reload for this visit's die type
 }
@@ -1209,6 +1406,9 @@ static void EnsureInited(void)
   Rect z = {0, 0, 0, 0};
   InitView((View*)&dialog, &z, RollDialogDraw, RollDialogInput,
       RollDialogActivate, nil);
+  InitView(&dialog.groupsList, &z, GroupsListDraw, nil, nil, nil);
+  dialog.gRow = 0;
+  dialog.gCol = 0;
 
   for (i16 i = 0; i < MAX_DICE_GROUPS; i++) {
     InitEditNumView(&dialog.counts[i], &z);
@@ -1266,11 +1466,15 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
   dialog.numPreOffers = 0;
   dialog.numPostOffers = 0;
 
+  OpenFlowContext();
+
   // preroll sees all-zero results sized by the spec, and may transform it
   RecomputeShape(&dialog);
   CollectOffers(&dialog, "preroll", dialog.preOffers, &dialog.numPreOffers);
 
-  return RunFlow(&dialog);
+  i32 total = RunFlow(&dialog);
+  CloseFlowContext();
+  return total;
 }
 
 /*
@@ -1311,9 +1515,11 @@ void TrapRoll(CalcState *state)
   d->numPreOffers = 0;
   d->numPostOffers = 0;
 
+  OpenFlowContext();
   RecomputeShape(d);
   CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   i32 total = RunFlow(d);
+  CloseFlowContext();
   state->stack[state->top++] = d->dc ? d->outcome : total;
 }
 
@@ -1340,7 +1546,9 @@ void TrapReroll(CalcState *state)
   d->numPreOffers = 0;
   d->numPostOffers = 0;
 
+  OpenFlowContext();  // inherits: a continuation stays in its flow
   RunFlow(d);
+  CloseFlowContext();
 }
 
 /*
@@ -1349,8 +1557,8 @@ the mutated roll — the common shape for pre-roll offers that modify the
 roll (Bless adding its d4): the action mutates the spec, ^DismissModal,
 ^Reopen. The flow's identity (title, info, dc) carries over, and the
 preroll offers re-collect against the new spec so other effects can still
-apply. (An offer whose condition can't see it already applied will offer
-again — self-gating awaits flow variables.)
+apply. Offers self-gate with flow variables (Bless sets BlessApplied; the
+inherited context carries it into the re-collection).
 */
 void TrapReopen(CalcState *state)
 {
@@ -1370,9 +1578,11 @@ void TrapReopen(CalcState *state)
   d->numPreOffers = 0;
   d->numPostOffers = 0;
 
+  OpenFlowContext();  // inherits: a continuation stays in its flow
   RecomputeShape(d);
   CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   RunFlow(d);
+  CloseFlowContext();
 }
 
 /*
@@ -1411,7 +1621,7 @@ static void SetModeBit(CalcState *state, u32 bit)
     VecPush(res, 0);
     for (u32 i = VecCount(res) - 1; i > 1; i--) res[i] = res[i - 1];
     res[1] = 0;
-    state->lists[resultsID] = res;  // the push may have moved the vec
+    SetList(state, resultsID, res);  // the push may have moved the vec
   } else if (before && !after) {
     Assert(VecCount(res) >= 2);
     VecDelete(res, 1);
@@ -1446,13 +1656,13 @@ void TrapAddGroup(CalcState *state)
 
   i32 *spec = GetList(state, specID);
   VecPush(spec, (i32)groupID);
-  state->lists[specID] = spec;  // the push may have moved the vec
+  SetList(state, specID, spec);  // the push may have moved the vec
 
   bool crit = (spec[0] & ROLL_CRIT) && !(spec[0] & ROLL_D20TEST);
   i16 slots = (i16)Abs(num)*(crit ? 2 : 1);
   i32 *res = GetList(state, resultsID);
   for (i16 n = 0; n < slots; n++) VecPush(res, 0);
-  state->lists[resultsID] = res;
+  SetList(state, resultsID, res);
 }
 
 // ^PickDie: <list> ^PickDie runs the grid as a die picker and pushes the
