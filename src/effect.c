@@ -321,6 +321,25 @@ static EffectDef mageArmor = {
   0, nil,
 };
 
+/*
+Fire Resistance: the predamage pattern — when the entered type matches,
+halve the Damage flow variable, once per event (the Resisted flag is the
+no-stacking rule: later instances see it and stand down).
+*/
+static HookDef fireResistHooks[] = {
+  {"predamage",
+      "\\ _ \"Fire\" = 0 \"Resisted\" ^Var 1 < &"
+      " [1 \"Resisted\" ^Let Damage 2 / \"Damage\" ^Let] ?"},
+};
+
+static EffectDef fireResist = {
+  "Fire Resistance",
+  "Fire damage is halved",
+  nil, nil, nil,
+  ArrayCount(fireResistHooks), fireResistHooks,
+  0, nil,
+};
+
 // the 2024 conditions, as name-only definitions until descriptions land
 static EffectDef conditions[] = {
   {"Blinded", "", nil, nil, nil, 0, nil, 0, nil},
@@ -348,6 +367,7 @@ void InitEffects(void)
   DefineEffect(&guidance);
   DefineEffect(&resistance);
   DefineEffect(&mageArmor);
+  DefineEffect(&fireResist);
   for (u32 i = 0; i < ArrayCount(conditions); i++) {
     DefineEffect(&conditions[i]);
   }

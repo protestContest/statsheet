@@ -9,6 +9,7 @@ void InitView(View *view, Rect *bounds, ViewDrawFn draw, ViewInputFn onInput,
   view->draw = draw;
   view->onInput = onInput;
   view->activate = activate;
+  view->shown = nil;
   view->destroy = destroy;
   view->layout = nil;
   view->layoutPriority = 0;
@@ -100,6 +101,7 @@ void Run(View *view)
     ActivateView(runStack[VecCount(runStack)-1], false);
   }
   VecPush(runStack, view);
+  ShownView(view, true);   // visibility, then focus
   ActivateView(view, true);
   DrawView(view);
   do {
@@ -111,6 +113,7 @@ void Run(View *view)
   // underneath (this Run may be nested inside one) doesn't misread it
   FlushInput();
   ActivateView(view, false);
+  ShownView(view, false);  // focus, then visibility
   VecPop(runStack);
   if (VecCount(runStack) > 0) {
     ActivateView(runStack[VecCount(runStack)-1], true);

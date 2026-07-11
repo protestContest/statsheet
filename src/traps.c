@@ -1,5 +1,7 @@
 #include "traps.h"
+#include "attack.h"
 #include "effect.h"
+#include "item.h"
 #include "kit.h"
 #include "ui.h"
 #include "views.h"
@@ -64,6 +66,15 @@ static TrapDef trapDefs[] = {
   {"PickSpell", TrapPickSpell},
   {"Menu", TrapMenu},
   {"ToggleFlags", TrapToggleFlags},
+  {"State", TrapState},
+  {"SetState", TrapSetState},
+  {"Equipped", TrapEquipped},
+  {"Attuned", TrapAttuned},
+  {"AddAttack", TrapAddAttack},
+  {"RemoveAttack", TrapRemoveAttack},
+  {"RollTotal", TrapRollTotal},
+  {"Damage", TrapDamage},
+  {"Heal", TrapHeal},
   {"SetAdv", TrapSetAdv},
   {"SetDisadv", TrapSetDisadv},
   {"DismissModal", TrapDismissModal},

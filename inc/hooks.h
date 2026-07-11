@@ -9,6 +9,14 @@ each in its own calc state and context, per the contract in design.md.
 
 void RegisterHook(char *name, char *code);
 
+// Owned registration: the owner rides along and becomes the current entity
+// while the callback runs (HookOwner) — how an item instance's hooks reach
+// its private state. Unregister with the same owner; plain UnregisterHook
+// matches only ownerless entries.
+void RegisterOwnedHook(char *name, char *code, void *owner);
+void UnregisterOwnedHook(char *name, char *code, void *owner);
+void *HookOwner(void);  // owner of the callback currently firing, or nil
+
 // Fire a hook with 0/1/2 scalar inputs; callbacks leave nothing. Firing
 // snapshots the callback list, so a callback may unregister hooks (an
 // effect removing itself) safely.

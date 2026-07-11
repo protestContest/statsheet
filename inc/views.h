@@ -103,6 +103,7 @@ void TrapPickDie(CalcState *state);
 void TrapSetAdv(CalcState *state);
 void TrapSetDisadv(CalcState *state);
 void TrapAddGroup(CalcState *state);
+void TrapRollTotal(CalcState *state);
 
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
 void TrapCastSpell(CalcState *state);
@@ -279,6 +280,14 @@ void TrapPickSlots(CalcState *state);
 // a modal number entry; returns the value, or -1 on cancel
 i32 RunNumberPrompt(char *title, i32 initial, i32 min, i32 max);
 
+// hit-point changes: the Damage/heal action's implementation, shared with
+// the ^Damage/^Heal traps (action_menu.c)
+void ApplyDamage(i32 amount);
+void ApplyHeal(i32 amount);
+void ApplyTypedDamage(i32 amount, u32 type);  // runs the "predamage" flow
+void TrapDamage(CalcState *state);
+void TrapHeal(CalcState *state);
+
 typedef struct {
   View asView;
   u32 selected;
@@ -303,6 +312,18 @@ typedef struct {
 } EffectsPage;
 
 void InitEffectsPage(EffectsPage *page);
+
+typedef struct {
+  View asView;
+  u32 selected;     // 0 = the gold row; 1.. = inventory entries
+  u32 cursorSprite;
+  u32 itemsSeen;    // ItemsVersion at the last layout
+  EditNumView gold;
+  View list;
+  ScrollView scroll;
+} ItemsPage;
+
+void InitItemsPage(ItemsPage *page);
 
 /*
 A block of text, wrapped greedily at word boundaries within the view's

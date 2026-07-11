@@ -129,19 +129,18 @@ static bool FeaturePageInput(View *view, u16 input)
   return false;
 }
 
-static bool observed = false;
-
 /*
-Observation follows shown/hidden, like the stat page. Scanning the granted
-list on each show also picks up features granted while the page was hidden.
-(A feature granted while this page sits under a modal isn't observed until
-the next show — revisit when card scanning makes that possible.)
+Feature rows observe their stats while the page is shown. Scanning the
+granted list on each show also picks up features granted while the page was
+hidden. (A feature granted while this page sits under a modal isn't
+observed until the next show — revisit when card scanning makes that
+possible.)
 */
-static void ObserveFeatures(bool on)
+static void FeaturePageShown(View *view, bool shown)
 {
   Feature **feats = GrantedFeatures();
   for (u32 i = 0; i < VecCount(feats); i++) {
-    if (on) ObserveFeature(feats[i]);
+    if (shown) ObserveFeature(feats[i]);
     else UnobserveFeature(feats[i]);
   }
 }
@@ -149,10 +148,6 @@ static void ObserveFeatures(bool on)
 static void FeaturePageActivate(View *view, bool active)
 {
   FeaturePage *page = (FeaturePage*)view;
-
-  bool shown = PageIsCurrent(view);
-  if (shown && !observed) { ObserveFeatures(true); observed = true; }
-  if (!shown && observed) { ObserveFeatures(false); observed = false; }
 
   if (!active) {
     HideSprite(page->cursorSprite);
@@ -263,6 +258,7 @@ void InitFeaturePage(FeaturePage *page)
   featurePage = page;
   InitView(&page->asView, &bounds, FeaturePageDraw, FeaturePageInput,
       FeaturePageActivate, nil);
+  page->asView.shown = FeaturePageShown;
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
 

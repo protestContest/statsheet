@@ -5,16 +5,29 @@
 typedef struct {
   u32 hookId;
   u8 *code;
+  void *owner;  // the registering entity; current while its callback runs
 } HookEntry;
 
 static HookEntry *hooks = 0;  // vec; scanned linearly per fire
+static void *curOwner = nil;
 
-void RegisterHook(char *name, char *code)
+void *HookOwner(void)
+{
+  return curOwner;
+}
+
+void RegisterOwnedHook(char *name, char *code, void *owner)
 {
   HookEntry entry;
   entry.hookId = HashStr(name);
   entry.code = (u8*)code;
+  entry.owner = owner;
   VecPush(hooks, entry);
+}
+
+void RegisterHook(char *name, char *code)
+{
+  RegisterOwnedHook(name, code, nil);
 }
 
 /*
@@ -24,27 +37,30 @@ the iteration.
 */
 #define maxFire 16
 
-static u32 SnapshotHooks(u32 hookId, u8 *codes[])
+static u32 SnapshotHooks(u32 hookId, HookEntry snap[])
 {
   u32 n = 0;
   for (u32 i = 0; i < VecCount(hooks) && n < maxFire; i++) {
-    if (hooks[i].hookId == hookId) codes[n++] = hooks[i].code;
+    if (hooks[i].hookId == hookId) snap[n++] = hooks[i];
   }
   return n;
 }
 
 static void FireArgs(char *name, i32 *args, u32 numArgs)
 {
-  u8 *codes[maxFire];
-  u32 count = SnapshotHooks(HashStr(name), codes);
+  HookEntry snap[maxFire];
+  u32 count = SnapshotHooks(HashStr(name), snap);
   for (u32 n = 0; n < count; n++) {
     CalcState state;
     InitCalcState(&state);
     for (u32 i = 0; i < numArgs; i++) {
       state.stack[state.top++] = args[i];
     }
-    state.pc = codes[n];
+    state.pc = snap[n].code;
+    void *prevOwner = curOwner;
+    curOwner = snap[n].owner;
     Eval(&state);
+    curOwner = prevOwner;
     Assert(state.top == 0);
     FreeContext(&state);
   }
@@ -67,15 +83,21 @@ void FireHook2(char *name, i32 a, i32 b)
   FireArgs(name, args, 2);
 }
 
-void UnregisterHook(char *name, char *code)
+void UnregisterOwnedHook(char *name, char *code, void *owner)
 {
   u32 hookId = HashStr(name);
   for (u32 i = 0; i < VecCount(hooks); i++) {
-    if (hooks[i].hookId == hookId && hooks[i].code == (u8*)code) {
+    if (hooks[i].hookId == hookId && hooks[i].code == (u8*)code
+        && hooks[i].owner == owner) {
       VecDelete(hooks, i);
       return;
     }
   }
+}
+
+void UnregisterHook(char *name, char *code)
+{
+  UnregisterOwnedHook(name, code, nil);
 }
 
 u32 NumHooks(u32 hookId)

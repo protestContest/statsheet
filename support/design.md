@@ -189,6 +189,8 @@ The results list exists from the start of the flow, sized by the spec with every
 
 Hook offers with the same label collapse to one (first wins). This encodes the non-stacking rules — two Bless instances offer one "Bless" button, matching "the target gains the spell's benefit only once" — and identical buttons were never right UI. Offers whose benefits differ should differ in label.
 
+A postroll consumer that needs the roll's value uses `spec results ^RollTotal`, which sums the results (kept die, group signs, modifiers) the way the dialog does — the Gulthias Staff's "regain hit points equal to the damage dealt" reads it in its offer action.
+
 Pre-roll and post-roll actions have the same contract: each is given (spec, results) and runs over the open roll dialog, so any dialog the action shows (e.g. a die picker) stacks above it and [B] backs out one level at a time. An action that cancels simply returns, leaving nothing on the stack and the dialog intact. An action that proceeds dismisses the dialog with `^DismissModal` and starts a new flow with `^Roll` or `^Reroll`, after mutating the roll as needed: reroll a die by zeroing its slot, add a die through a group-adding trap, or transform result values. Pre-roll actions see all-zero results — "Roll" is just the default one.
 
 Between hook callbacks and actions, the flow claims the spec and results back from each evaluation context and re-adds them to the next (see "Lists"), so each callback sees all mutations before it.
@@ -271,9 +273,41 @@ Spells, features, items, and effects all carry long prose that's only ever read 
 
 ## Inventory
 
-A player has an inventory, including weapons and other items. An item can be "equipped", and can have some arbitrary effect on the "equip item" and "unequip item" hooks. For weapons, these would add and remove the weapon's attack to the player's attack list. Some items can add or remove other effects. Some items can also be "used", like a potion, which activates some arbitrary behavior. A player can drop any item, and any item can be added to the player's inventory. Items can have their own state, such as number of charges. Inventory is displayed on the inventory page. Selecting an item shows a menu with "Use", "Equip"/"Unequip", and "Drop" actions (when those have any behavior associated).
+An item definition (from ROM or a card) carries a name, description, flags, lifecycle expressions, hooks, private state slots, and an optional widget row (viewDef, as for features and effects) — a wand shows its charges as pips right on its inventory row, the binding reading private state through the current-entity ambient. Items are the third member of the feature/effect family, with a lifecycle keyed to possession.
 
-A player can add any pre-defined item to their inventory. They can also add a custom item, which allows them to input the item name, but can have no effects. The behavior of custom items must be tracked externally.
+**Flags** (the full set; more reserve bits later — cursed is the known candidate):
+
+- `wearable`: the item can be equipped/unequipped (armor, shields, rings)
+- `attunable`: the item can be attuned (see Attunement)
+
+**Lifecycle expressions** — per-item statlang, run at that item's transitions (like an effect's onAdd/onRemove, not global hooks):
+
+- `onAdd` / `onRemove`: entering and leaving possession. Weapons contribute their attack records here — possession is enough to attack; nobody "equips" a dagger at a paper table. A versatile weapon simply adds a second record ("Longsword (2H)").
+- `onEquip` / `onUnequip`: worn state, for wearables. Armor deltas AC here, under the same delta convention as effects. Exclusivity (one suit of armor) is player-managed for now; equip categories are a refinement if it bites.
+- `onAttune` / `onUnattune`: attunement transitions, for attunables.
+- `onUse`: arbitrary behavior, offered when present. Its return value signals consumption: leave 1 to consume (decrementing quantity), 0 to keep. A spell scroll's use is `"<spell>" 0 ^ExpendCast 1` — a free cast through the normal machinery (spellcast hook, Concentration, Expert Divination, the ongoing-effect row all fire), deliberately outside the Cast Spell picker.
+
+**Attack records** — the structure the attack flow consumes: a name plus two spec-builder quotes (attack roll, damage roll), registered by `^AddAttack` and removed by `^RemoveAttack`. The builders are quotes, not values, so stat references (MeleeAttackMod) stay live: they evaluate fresh each time the attack is made.
+
+**Quantity.** Every inventory entry has one. Stateless items stack (three Potions of Healing are one entry, ×3); items with private state never stack — each acquisition is its own entry with its own state, which is what lets two Wands of Magic Missiles coexist. Use-consumption and Drop decrement; at zero the entry leaves and onRemove runs.
+
+**Attunement.** The limit is a stat (`MaxAttuned = 3`) so the table can adjust it; the equipment page shows the live count against it. Attuning happens from the item menu (the short-rest timing is the table's business) and is refused at the limit. An item's hooks are registered while possessed; behavior that should only apply while worn or attuned gates itself on the `^Equipped`/`^Attuned` predicates (which read the current entity's status).
+
+**Gold** is hardcoded: a stat, shown as a directly-editable row at the top of the equipment page.
+
+**Private state** — instance-scoped storage for items (and eventually features and effects, migrated case-by-case once this proves out): a fixed-size array of statlang values per instance, with named slots declared in the definition (StatDef-shaped, but private). `"charges" ^State` reads and `value "charges" ^SetState` writes, targeting the **current entity** — an ambient the runner establishes when evaluating an entity's lifecycle expressions, hook callbacks, and widget bindings (the `^SpellDuration` pattern; the hook registry records each callback's owner so firing can set it). `^SetState` pushes an entity-changed notification so pages can repaint the row — private state bypasses stat observers. Instance state is saved with the inventory. Versus owned stats this trades the global namespace (and its name-mangling and singleton constraints) for instance scoping; the stats-page escape hatch doesn't reach it, so stateful items should offer their own correction affordances where it matters.
+
+**The page**: one row per entry — name, quantity, markers for worn/attuned, and the definition's widgets when it has them — with the gold row on top. [A] opens the item menu: Use / Equip or Unequip / Attune or Unattune / Drop, each shown only when applicable (flags and expressions). Items arrive by card scan, or from an "Add item" menu over the defined items; a custom item can be added by name alone, carrying no behavior — its meaning is tracked at the table.
+
+## Design Boundaries
+
+Lines drawn on purpose, confirmed against the exotic-item corpus:
+
+- **Other creatures.** Familiars, summons, simulacra, mounts: each wants a second sheet, and this is a one-character app. The nearest aid is the ongoing-spell effect row and a couple of hand-tracked stats. If it ever matters, "creature cards" are a new subsystem, not an extension of this one.
+- **Table judgment.** Conditional riders split into machine-checkable (charges, CurAttack, CurSkill/CurSave, damage type as entered) and table-checkable ("against spells", "from undead", positioning, whether that damage was magical). The design automates exactly the first set; the second belongs to the human, reached through checkboxes, offers, and verdict buttons.
+- **Time.** Durations and round counts are never tracked; rows persist until removed.
+- **Set-with-restore.** "Your Strength becomes 21" items stash the old value in private state on equip and restore it on unequip. Absolute sets don't compose like deltas — nor do they in the rules.
+- **Card capacity is a real budget** for table-heavy items (a Wand of Wonder's d100 table): verbose statlang plus outcome text can push past NTAG216 toward DESFire. A random-table trap is possible future sugar.
 
 ## Data Cards
 
@@ -343,7 +377,7 @@ A dialog is a popup that appears over a page. It's shown in a window of a custom
 
 A menu is a kind of dialog that shows a vertical list of options. [Up] and [Down] move through the options, and [A] selects one. [B] dismisses the menu. Each option has some behavior associated with it when activated.
 
-Queued refactor — shown/hidden vs activate: the activate callback currently conflates losing focus (a child modal stacked above; the view is still visible) with leaving the screen, so views can't respond differently. Run will gain a shown/hidden transition (push notifies shown, pop notifies hidden) with activate keeping its focus meaning. Views then decide sprite visibility from what they know: sprites are hardware overlays that draw over stacked windows, so a view keeps sprites through focus loss only when it knows the covering child doesn't overlap them (the roll dialog's inline field controls) and hides them otherwise (pages under centered modals, the dialog under the results grid). This also deletes the PageIsCurrent shown/hidden reconstruction that three pages do by hand in their activate callbacks for observer lifecycle, and replaces the roll dialog's inlineEdit flag.
+Shown/hidden vs activate: views carry two transitions. The shown callback fires on visibility changes — Run notifies a view shown on push and hidden on pop, the page list forwards to its current page, and SelectPage fires both sides — while activate keeps its focus meaning (a deactivated view may still be visible under a child modal). Pages attach their observer lifecycles to shown/hidden directly, which replaced the PageIsCurrent reconstruction they used to do inside activate. Sprite policy stays per-view knowledge, since sprites are hardware overlays that draw over stacked windows: pages hide cursors on focus loss (modals are centered over them), and the roll dialog keeps its die through its inline field controls (which it knows don't overlap) but hides it under anything else — that per-launch knowledge is the inlineEdit flag.
 
 Control views are small views that can take over input in a standard way. In general, a control can be "selected" (usually by moving a cursor to it) or not, and "activated" (in the usual view sense) or not. An active control should draw a box around itself and show some hints on what input is acceptable; for example, arrows indicating how it can change.
 
@@ -421,6 +455,16 @@ amount --
 ```
 
 Fired by the Damage action after hit points are applied (temporary hit points absorb first; the hook carries the full amount taken). Concentration's CON save lives here. Healing fires no hook until something listens.
+
+### "predamage"
+
+```
+amount type --
+```
+
+The Damage action prompts the amount and then the damage type (a menu of the thirteen types, defaulting to "None"), opens a flow context with the amount parked in a `Damage` variable, and fires "predamage" with (amount, type-hash) before anything applies. Callbacks adjust the variable directly — a resistance halves it when the type matches: `\ _ "Fire" = 0 "Resisted" ^Var 1 < & [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?`. The `Resisted` (and `Vulnerable`) flow variables are the no-stacking convention: the first matching instance sets the flag, later ones see it — "multiple instances ... count as only one instance", enforced by the variable's per-event lifetime. The adjusted amount then applies normally, and the "damage" hook fires with the final figure, keeping Concentration's DC keyed to damage actually taken. Halving rounds down for free (integer division); vulnerability doubles by the same pattern.
+
+Statlang applies hit-point changes through the `^Damage` and `^Heal` traps, which share the action's implementation — so an item or effect that deals damage fires this hook (Concentration keeps its contract) and healing respects the caps and temp-HP ordering, instead of poking HP with ^Set.
 
 ### "longrest"
 

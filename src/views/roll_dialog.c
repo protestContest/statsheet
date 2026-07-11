@@ -210,6 +210,7 @@ static bool OnButtons(RollDialog *d) { return d->sel >= SelButtons(d); }
 static void PlaceCursor(RollDialog *d);
 static void PrepareDialog(RollDialog *d);
 static i16 SlotSign(RollDialog *d, i16 slot);
+static bool SpecTwoTest(CalcState *state, i32 *spec);
 
 /* Roll shape: a test with exactly one advantage bit set rolls two test dice
 (when the first group is still 1d20); crit doubles every pool group's dice. */
@@ -1549,6 +1550,45 @@ void TrapReroll(CalcState *state)
   OpenFlowContext();  // inherits: a continuation stays in its flow
   RunFlow(d);
   CloseFlowContext();
+}
+
+/*
+<spec> <results> ^RollTotal: sums a completed roll the way the dialog does —
+the kept die of an adv/disadv pair, group signs, and modifiers — pushing
+the total above its (peeked) arguments. How a postroll consumer reads "the
+damage dealt".
+*/
+void TrapRollTotal(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i32 *res = GetList(state, state->stack[state->top - 1]);
+  i32 *spec = GetList(state, state->stack[state->top - 2]);
+  Assert(VecCount(spec) >= 2);
+
+  u32 type = spec[0];
+  bool twoTest = SpecTwoTest(state, spec);
+  i16 mul = (!(type & ROLL_D20TEST) && (type & ROLL_CRIT)) ? 2 : 1;
+
+  i32 total = 0;
+  i16 slot = 0;
+  for (u32 gi = 1; gi < VecCount(spec); gi++) {
+    i32 *g = GetList(state, spec[gi]);
+    i16 count = (i16)g[0];
+    i16 sign = count < 0 ? -1 : 1;
+    i16 slots = Abs(count)*mul + (gi == 1 && twoTest ? 1 : 0);
+    for (i16 n = 0; n < slots; n++, slot++) {
+      Assert(slot < (i16)VecCount(res));
+      i32 face = res[slot];
+      if (gi == 1 && twoTest && n < 2) {
+        if (n > 0) continue;  // the pair contributes once
+        face = (type & ROLL_ADV) ? Max(res[0], res[1]) : Min(res[0], res[1]);
+      }
+      total += sign*face;
+    }
+    total += g[2];
+  }
+  Assert(state->top < ArrayCount(state->stack));
+  state->stack[state->top++] = total;
 }
 
 /*

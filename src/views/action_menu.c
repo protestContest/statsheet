@@ -1,5 +1,6 @@
 #include "views.h"
 #include "effect.h"
+#include "item.h"
 #include "kit.h"
 #include "ui.h"
 #include "stats.h"
@@ -55,11 +56,9 @@ fires after, with the full amount taken — Concentration's CON save lives
 there. Healing restores real hit points up to the maximum and fires no
 hook until something listens.
 */
-static void DamageAction(void)
+void ApplyDamage(i32 amount)
 {
-  i32 amount = RunNumberPrompt("Damage", 0, 0, 999);
   if (amount <= 0) return;
-
   i32 tmp = StatValue("TmpHP");
   i32 absorbed = Min(tmp, amount);
   if (absorbed > 0) UpdateStat(GetStat("TmpHP"), tmp - absorbed);
@@ -71,13 +70,86 @@ static void DamageAction(void)
   FireHook1("damage", amount);
 }
 
-static void HealAction(void)
+void ApplyHeal(i32 amount)
 {
-  i32 amount = RunNumberPrompt("Heal", 0, 0, 999);
   if (amount <= 0) return;
-
   i32 cap = StatValue("MaxHP") + StatValue("TmpHP");
   UpdateStat(GetStat("HP"), Min(StatValue("HP") + amount, cap));
+}
+
+// <amount> ^Damage / <amount> ^Heal: statlang hit-point changes go through
+// the same implementation as the action — damage fires the "damage" hook
+// (Concentration keeps its contract), healing respects the caps
+void TrapDamage(CalcState *state)
+{
+  Assert(state->top >= 1);
+  ApplyDamage(state->stack[--state->top]);
+}
+
+void TrapHeal(CalcState *state)
+{
+  Assert(state->top >= 1);
+  ApplyHeal(state->stack[--state->top]);
+}
+
+/*
+The typed damage flow: prompt the amount, then the type (defaulting to
+None), park the amount in a Damage flow variable, and fire "predamage" so
+resistance and vulnerability effects can adjust it before it applies. The
+adjusted amount then goes through ApplyDamage, which fires the "damage"
+hook with the figure actually taken.
+*/
+static char *damageTypes[] = {
+  "None", "Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning",
+  "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing",
+  "Thunder",
+};
+
+void ApplyTypedDamage(i32 amount, u32 type)
+{
+  if (amount <= 0) return;
+
+  OpenFlowContext();
+  CalcState st;
+  InitCalcState(&st);
+  SetContextVar(&st, HashStr("Damage"), amount);
+  FreeContext(&st);
+
+  FireHook2("predamage", amount, (i32)type);
+
+  CalcState rd;
+  InitCalcState(&rd);
+  i32 final = amount;
+  GetContextVar(&rd, HashStr("Damage"), &final);
+  FreeContext(&rd);
+  CloseFlowContext();
+
+  ApplyDamage(final);
+}
+
+static void DamageAction(void)
+{
+  i32 amount = RunNumberPrompt("Damage", 0, 0, 999);
+  if (amount <= 0) return;
+
+  MenuItem items[ArrayCount(damageTypes)];
+  for (u32 i = 0; i < ArrayCount(damageTypes); i++) {
+    items[i].label = damageTypes[i];
+    items[i].handler = nil;
+    items[i].detail = nil;
+    items[i].disabled = false;
+  }
+  Menu menu;
+  InitMenu(&menu, items, ArrayCount(damageTypes));
+  i32 choice = RunMenu(&menu);
+  if (choice < 0) choice = 0;  // dismissed: untyped
+
+  ApplyTypedDamage(amount, HashStr(damageTypes[choice]));
+}
+
+static void HealAction(void)
+{
+  ApplyHeal(RunNumberPrompt("Heal", 0, 0, 999));
 }
 
 static void DamageHealAction(void)
@@ -90,6 +162,23 @@ static void DamageHealAction(void)
   i32 choice = RunMenu(&menu);
   if (choice == 0) DamageAction();
   else if (choice == 1) HealAction();
+}
+
+// adds any defined item to the inventory
+static void AddItemAction(void)
+{
+  MenuItem items[16];
+  u32 count = Min(NumItemDefs(), ArrayCount(items));
+  for (u32 i = 0; i < count; i++) {
+    items[i].label = GetItemDefAt(i)->name;
+    items[i].handler = nil;
+    items[i].detail = nil;
+    items[i].disabled = false;
+  }
+  Menu menu;
+  InitMenu(&menu, items, count);
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) AddItem(HashStr(GetItemDefAt(choice)->name), 1);
 }
 
 // adds any defined effect manually — mostly conditions the DM hands out.
@@ -197,6 +286,7 @@ static MenuItem actionItems[] = {
   {"Cast spell", CastSpellAction, nil, false},
   {"Damage/heal", DamageHealAction, nil, false},
   {"Add effect", AddEffectAction, nil, false},
+  {"Add item", AddItemAction, nil, false},
   {"Roll dice", RollDiceAction, nil, false},
   {"Initiative", InitiativeAction, nil, false},
   {"Short rest", ShortRestAction, nil, false},

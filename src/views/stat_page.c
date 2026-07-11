@@ -139,13 +139,14 @@ static bool StatPageInput(View *view, u16 input)
   return false;
 }
 
-static bool observed = false;
-
-static void ObserveRows(StatPage *page, bool on)
+// rows observe their stats while the page is shown; the shown/hidden
+// transition fires exactly once per visibility change, so no flag needed
+static void StatPageShown(View *view, bool shown)
 {
+  StatPage *page = (StatPage*)view;
   for (u32 i = 0; i < VecCount(page->stats); i++) {
     u32 id = HashStr(page->stats[i]->statName);
-    if (on) ObserveStat(id, StatChanged, page->stats[i]);
+    if (shown) ObserveStat(id, StatChanged, page->stats[i]);
     else UnobserveStat(id, page->stats[i]);
   }
 }
@@ -153,10 +154,6 @@ static void ObserveRows(StatPage *page, bool on)
 static void StatPageActivate(View *view, bool active)
 {
   StatPage *page = (StatPage*)view;
-
-  bool shown = PageIsCurrent(view);
-  if (shown && !observed) { ObserveRows(page, true); observed = true; }
-  if (!shown && observed) { ObserveRows(page, false); observed = false; }
 
   if (active && VecCount(page->stats) > 0) {
     PlaceCursor(page);
@@ -172,6 +169,7 @@ void InitStatPage(StatPage *page)
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
   statPage = page;
   InitView(&page->asView, &bounds, StatPageDraw, StatPageInput, StatPageActivate, nil);
+  page->asView.shown = StatPageShown;
   page->title = "Stats";
   page->stats = 0;
   page->selected = 0;

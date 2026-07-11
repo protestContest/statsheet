@@ -49,6 +49,12 @@ static bool PageListInput(View *view, u16 input)
   return false;
 }
 
+static void PageListShown(View *view, bool shown)
+{
+  PageList *list = (PageList*)view;
+  ShownView(list->pages[list->curPage], shown);
+}
+
 static void PageListActivate(View *view, bool active)
 {
   PageList *list = (PageList*)view;
@@ -68,6 +74,7 @@ void InitPageList(void)
 {
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
   InitView((View*)&pageList, &bounds, PageListDraw, PageListInput, PageListActivate, nil);
+  pageList.asView.shown = PageListShown;
   pageList.pages = 0;
   pageList.curPage = 0;
 
@@ -86,11 +93,11 @@ void AddPage(View *page)
 
 void SelectPage(u32 pageNum)
 {
-  // curPage changes first: in the activate calls below, PageIsCurrent tells
-  // a page whether it's being shown/hidden or just passed over by a modal
   u32 oldPage = pageList.curPage;
   pageList.curPage = pageNum;
   ActivateView(pageList.pages[oldPage], false);
+  ShownView(pageList.pages[oldPage], false);
+  ShownView(pageList.pages[pageNum], true);
   ActivateView(pageList.pages[pageNum], true);
   RedrawPage();
 }

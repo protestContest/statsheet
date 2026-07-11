@@ -13,6 +13,8 @@ Initiative = ModDEX
 
 MeleeAttackMod = ModSTR PB +
 RangeAttackMod = ModDEX PB +
+FinesseMod = ModSTR ModDEX ModSTR - : 0 > * +
+FinesseAttackMod = FinesseMod PB +
 SpellAttackMod = ModINT PB +
 SpellSaveDC = 8 ModINT + PB +
 
@@ -127,3 +129,6 @@ L9SlotsUsed = 0
 
 
 CantripBonus = 1 Level 4 > + Level 10 > + Level 16 > +
+
+Gold = 25
+MaxAttuned = 3
