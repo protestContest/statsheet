@@ -1,4 +1,4 @@
-= Confusion
+=S Confusion
 level: 4
 school: Enchantment
 time: Action

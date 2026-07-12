@@ -1,4 +1,4 @@
-= Mending
+=S Mending
 level: 0
 school: Transmutation
 time: 1 minute

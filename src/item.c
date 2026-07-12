@@ -7,7 +7,6 @@ static ItemDef **defined = 0;  // vec of definitions
 static Item **items = 0;       // vec of instance pointers (stable addresses:
                                // instances are hook owners)
 static u32 itemsVersion = 0;
-static Item *currentItem = nil;
 static void (*changedFn)(void) = nil;
 
 void ObserveItems(void (*fn)(void))
@@ -61,37 +60,40 @@ u32 ItemsVersion(void)
   return itemsVersion;
 }
 
-Item *CurrentItem(void)
+// entity pointers are untyped (spells and features own hooks too), so the
+// getters verify against the instance table before handing out typed
+// pointers — one link of the kind chain
+Item *ItemForEntity(void *entity)
 {
-  if (currentItem) return currentItem;
-  return (Item*)HookOwner();  // only items register owned hooks today
+  for (u32 i = 0; i < VecCount(items); i++) {
+    if (items[i] == (Item*)entity) return items[i];
+  }
+  return nil;
 }
 
-void SetCurrentItem(Item *item)
+Item *CurrentItem(void)
 {
-  currentItem = item;
+  return ItemForEntity(CurrentEntity());
 }
 
 // lifecycle expressions run with the instance as the current entity
 static void RunItemCode(Item *item, char *code)
 {
   if (!code) return;
-  Item *prev = currentItem;
-  currentItem = item;
+  void *prev = SetCurrentEntity(item);
   CalcState st;
   InitCalcState(&st);
   st.pc = (u8*)code;
   Eval(&st);
   Assert(st.top == 0);
   FreeContext(&st);
-  currentItem = prev;
+  SetCurrentEntity(prev);
 }
 
 // onUse leaves exactly one value: 1 consumes a unit, 0 keeps it
 static i32 RunItemUse(Item *item)
 {
-  Item *prev = currentItem;
-  currentItem = item;
+  void *prev = SetCurrentEntity(item);
   CalcState st;
   InitCalcState(&st);
   st.pc = (u8*)item->def->onUse;
@@ -100,7 +102,7 @@ static i32 RunItemUse(Item *item)
   i32 consumed = st.stack[0];
   st.top = 0;
   FreeContext(&st);
-  currentItem = prev;
+  SetCurrentEntity(prev);
   return consumed;
 }
 
@@ -116,17 +118,18 @@ static Item *NewItem(ItemDef *def, i32 quantity)
     VecPush(item->state, def->state[i].value);
   }
   item->view = nil;
+  // in the table first: CurrentItem verifies entities against it, and the
+  // view build and onAdd both run as this instance
+  VecPush(items, item);
   if (def->viewDef) {
-    Item *prev = currentItem;
-    currentItem = item;  // bindings may read state at build time
+    void *prev = SetCurrentEntity(item);  // bindings may read state at build
     item->view = (View*)BuildWidgetRow(def->viewDef);
-    currentItem = prev;
+    SetCurrentEntity(prev);
   }
   for (u32 i = 0; i < def->numHooks; i++) {
     RegisterOwnedHook(def->hooks[i].name, def->hooks[i].action, item);
   }
   RunItemCode(item, def->onAdd);
-  VecPush(items, item);
   return item;
 }
 
@@ -232,36 +235,25 @@ u32 NumAttuned(void)
 
 // traps -------------------------------------------------------------------
 
-static i32 *StateSlot(Item *item, u32 nameHash)
+// the entity's named slot when it's an inventory instance, nil otherwise —
+// one link of ^State's resolution chain (see traps.c)
+i32 *ItemStateSlot(void *entity, u32 nameHash)
 {
-  ItemDef *def = item->def;
-  for (u32 i = 0; i < def->numState; i++) {
-    if (HashStr(def->state[i].name) == nameHash) return &item->state[i];
+  for (u32 i = 0; i < VecCount(items); i++) {
+    if (items[i] != (Item*)entity) continue;
+    ItemDef *def = items[i]->def;
+    for (u32 n = 0; n < def->numState; n++) {
+      if (HashStr(def->state[n].name) == nameHash) return &items[i]->state[n];
+    }
+    Assert(false);  // the entity is an item but the slot doesn't exist
   }
-  Assert(false);
-  return 0;
+  return nil;
 }
 
-// <"name"> ^State: a private state slot of the current entity
-void TrapState(CalcState *state)
+// state changed under a page or dialog: repaint rows bound to it
+void NotifyItemState(void)
 {
-  Assert(state->top >= 1);
-  u32 nameHash = (u32)state->stack[--state->top];
-  Item *item = CurrentItem();
-  Assert(item);
-  state->stack[state->top++] = *StateSlot(item, nameHash);
-}
-
-// <value> <"name"> ^SetState
-void TrapSetState(CalcState *state)
-{
-  Assert(state->top >= 2);
-  u32 nameHash = (u32)state->stack[--state->top];
-  i32 value = state->stack[--state->top];
-  Item *item = CurrentItem();
-  Assert(item);
-  *StateSlot(item, nameHash) = value;
-  NotifyItems();  // rows bound to state repaint
+  NotifyItems();
 }
 
 void TrapEquipped(CalcState *state)
@@ -281,32 +273,48 @@ void TrapAttuned(CalcState *state)
 // ROM-defined items ---------------------------------------------------------
 
 /*
-Weapons contribute their attack records from possession — nobody "equips" a
-dagger. The record is a name and two spec-builder quotes (attack roll,
-damage roll), evaluated fresh each time the attack is made so stat
-references stay live. A versatile weapon adds its two-handed record too.
+Weapons offer their attacks through "listattacks" entries in their hook
+arrays, so the offer lives exactly while possessed — nobody "equips" a
+dagger. Each entry answers (action, label, description); the action builds
+the attack record with stat references resolving live and runs the flow
+with ^Attack. A versatile weapon carries an entry per grip.
 */
+static HookDef quarterstaffHooks[] = {
+  {"listattacks",
+      "[{\"Quarterstaff\" {4 {1 20 MeleeAttackMod}} {8 {1 6 ModSTR}}"
+      " \"Bludgeoning\"} ^Attack]"
+      " \"Quarterstaff\" \"1d6 Bludgeoning\" ^Format"},
+  {"listattacks",
+      "[{\"Quarterstaff (2H)\" {4 {1 20 MeleeAttackMod}} {8 {1 8 ModSTR}}"
+      " \"Bludgeoning\"} ^Attack]"
+      " \"Quarterstaff (2H)\" \"1d8 Bludgeoning\" ^Format"},
+};
+
 static ItemDef quarterstaff = {
   "Quarterstaff",
   "Simple melee weapon, 1d6 bludgeoning, versatile (1d8)",
   0, nil,
-  "{\"Quarterstaff\" [{4 {1 20 MeleeAttackMod}}] [{8 {1 6 ModSTR}}]} ^AddAttack"
-  " {\"Quarterstaff (2H)\" [{4 {1 20 MeleeAttackMod}}] [{8 {1 8 ModSTR}}]} ^AddAttack",
-  "\"Quarterstaff\" ^RemoveAttack \"Quarterstaff (2H)\" ^RemoveAttack",
+  nil, nil,
   nil, nil, nil, nil, nil,
+  ArrayCount(quarterstaffHooks), quarterstaffHooks,
   0, nil,
-  0, nil,
+};
+
+// finesse: the better of STR and DEX drives both rolls
+static HookDef daggerHooks[] = {
+  {"listattacks",
+      "[{\"Dagger\" {4 {1 20 FinesseAttackMod}} {8 {1 4 FinesseMod}}"
+      " \"Piercing\"} ^Attack]"
+      " \"Dagger\" \"1d4 Piercing\" ^Format"},
 };
 
 static ItemDef dagger = {
   "Dagger",
   "Simple melee weapon, 1d4 piercing, finesse, light, thrown (20/60)",
   0, nil,
-  // finesse: the better of STR and DEX drives both rolls
-  "{\"Dagger\" [{4 {1 20 FinesseAttackMod}}] [{8 {1 4 FinesseMod}}]} ^AddAttack",
-  "\"Dagger\" ^RemoveAttack",
+  nil, nil,
   nil, nil, nil, nil, nil,
-  0, nil,
+  ArrayCount(daggerHooks), daggerHooks,
   0, nil,
 };
 

@@ -1,4 +1,4 @@
-= Divination
+=S Divination
 level: 4
 school: Divination
 time: Action

@@ -1,4 +1,4 @@
-= Astral Projection
+=S Astral Projection
 level: 9
 school: Necromancy
 time: 1 hour

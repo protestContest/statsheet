@@ -1,4 +1,4 @@
-= Alter Self
+=S Alter Self
 level: 2
 school: Transmutation
 time: Action

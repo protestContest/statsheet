@@ -1,4 +1,4 @@
-= Dispel Magic
+=S Dispel Magic
 level: 3
 school: Abjuration
 time: Action

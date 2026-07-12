@@ -6,7 +6,8 @@
 #include "views.h"
 
 static EffectDef **defined = 0;  // vec of definitions
-static Effect *active = 0;       // vec of instances, in add order
+static Effect **active = 0;      // vec of instance pointers (stable
+                                 // addresses: instances own hooks and state)
 static u32 effectsVersion = 0;
 static Effect *building = nil;   // instance under construction, for traps
 static void (*changedFn)(void) = nil;
@@ -23,6 +24,12 @@ static void NotifyEffects(void)
 {
   effectsVersion++;
   if (changedFn) changedFn();
+}
+
+// state changed under a page or dialog: repaint rows bound to it
+void NotifyEffectState(void)
+{
+  NotifyEffects();
 }
 
 void DefineEffect(EffectDef *def)
@@ -57,7 +64,7 @@ u32 NumActiveEffects(void)
 Effect *ActiveEffectAt(u32 n)
 {
   Assert(n < VecCount(active));
-  return &active[n];
+  return active[n];
 }
 
 u32 EffectsVersion(void)
@@ -70,15 +77,18 @@ Effect *BuildingEffect(void)
   return building;
 }
 
-static void RunEffectCode(char *code)
+// lifecycle expressions run with the instance as the current entity
+static void RunEffectCode(Effect *effect, char *code)
 {
   if (!code) return;
+  void *prev = SetCurrentEntity(effect);
   CalcState st;
   InitCalcState(&st);
   st.pc = (u8*)code;
   Eval(&st);
   Assert(st.top == 0);
   FreeContext(&st);
+  SetCurrentEntity(prev);
 }
 
 // "Name (Version)" for versioned instances; the bare def name otherwise
@@ -97,30 +107,37 @@ static char *BuildLabel(EffectDef *def, u32 version)
   return label;
 }
 
+static EffectDef concentration;
+
 void RemoveEffectAt(u32 n)
 {
   Assert(n < VecCount(active));
-  Effect *effect = &active[n];
+  Effect *effect = active[n];
   EffectDef *def = effect->def;
+  u32 version = effect->version;
 
-  RunEffectCode(def->onRemove);
+  RunEffectCode(effect, def->onRemove);
   for (u32 i = 0; i < def->numHooks; i++) {
-    UnregisterHook(def->hooks[i].name, def->hooks[i].action);
-  }
-  for (u32 i = 0; i < def->numStats; i++) {
-    RemoveStat(def->stats[i].name);
+    UnregisterOwnedHook(def->hooks[i].name, def->hooks[i].action, effect);
   }
   if (effect->view) DestroyView(effect->view);
   if (effect->label != def->name) Free(effect->label);
+  FreeVec(effect->state);
+  Free(effect);
 
   VecDelete(active, n);
   NotifyEffects();
+
+  // every path that ends concentration funnels through here — the failed
+  // save, a replacement cast, longrest, the effects page — and the version
+  // spell's onunconcentrate then removes whatever effects its cast added
+  if (def == &concentration && version) SpellUnconcentrated(version);
 }
 
 void RemoveEffectNamed(u32 nameHash)
 {
   for (u32 i = VecCount(active); i > 0; i--) {
-    if (HashStr(active[i-1].def->name) == nameHash) RemoveEffectAt(i - 1);
+    if (HashStr(active[i-1]->def->name) == nameHash) RemoveEffectAt(i - 1);
   }
 }
 
@@ -130,31 +147,62 @@ void AddEffect(u32 nameHash, u32 version)
 {
   EffectDef *def = FindEffectDef(nameHash);
   Assert(def);
-  Assert(version == 0 || def->numStats == 0);  // stat owners are singletons
 
   for (u32 i = 0; i < VecCount(active); i++) {
-    if (active[i].def == def && active[i].version == version) {
+    if (active[i]->def == def && active[i]->version == version) {
       RemoveEffectAt(i);
       break;
     }
   }
 
-  for (u32 i = 0; i < def->numStats; i++) {
-    DefineStat(def->stats[i].name, def->stats[i].value);
+  Effect *effect = Alloc(sizeof(Effect));
+  effect->def = def;
+  effect->version = version;
+  effect->label = BuildLabel(def, version);
+  effect->view = nil;
+  effect->state = 0;
+  for (u32 i = 0; i < def->numState; i++) {
+    VecPush(effect->state, def->stateDefs[i].value);
+  }
+  // in the table first: state resolution treats membership as existence
+  VecPush(active, effect);
+
+  if (def->viewDef) {
+    void *prev = SetCurrentEntity(effect);  // bindings may read state
+    building = effect;
+    effect->view = (View*)BuildWidgetRow(def->viewDef);
+    building = nil;
+    SetCurrentEntity(prev);
   }
   for (u32 i = 0; i < def->numHooks; i++) {
-    RegisterHook(def->hooks[i].name, def->hooks[i].action);
+    RegisterOwnedHook(def->hooks[i].name, def->hooks[i].action, effect);
   }
-  RunEffectCode(def->onAdd);
-
-  Effect effect = {def, version, BuildLabel(def, version), nil};
-  VecPush(active, effect);
-  if (def->viewDef) {
-    building = &active[VecCount(active) - 1];
-    building->view = (View*)BuildWidgetRow(def->viewDef);
-    building = nil;
-  }
+  RunEffectCode(effect, def->onAdd);
   NotifyEffects();
+}
+
+// the entity when it's an active instance — one link of the kind chain
+Effect *EffectForEntity(void *entity)
+{
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i] == (Effect*)entity) return active[i];
+  }
+  return nil;
+}
+
+// the entity's named slot when it's an active instance, nil otherwise —
+// one link of ^State's resolution chain
+i32 *EffectStateSlot(void *entity, u32 nameHash)
+{
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i] != (Effect*)entity) continue;
+    EffectDef *def = active[i]->def;
+    for (u32 n = 0; n < def->numState; n++) {
+      if (HashStr(def->stateDefs[n].name) == nameHash) return &active[i]->state[n];
+    }
+    Assert(false);  // the entity is an effect but the slot doesn't exist
+  }
+  return nil;
 }
 
 // traps -------------------------------------------------------------------
@@ -228,7 +276,7 @@ static HookDef concentrationHooks[] = {
   {"longrest", "\"Concentration\" ^RemoveEffect"},
 };
 
-static EffectDef concentration = {
+static EffectDef concentration = {  // forward-declared for RemoveEffectAt
   "Concentration",
   "Maintaining a spell; ends on damage (CON save), incapacitation, or sleep",
   nil, nil, nil,
@@ -322,6 +370,30 @@ static EffectDef mageArmor = {
 };
 
 /*
+Witch Bolt's arc: added by the spell's cast action (the arc forms even on
+a miss) and removed by its onunconcentrate when concentration ends. While
+active it offers the reactivation on the attack list — "On each of your
+subsequent turns, you can take a Bonus Action to deal 1d12 Lightning
+damage to the target automatically" — automatic, so the action is a plain
+damage roll, no attack roll. The label differs from the spell's own cast
+offer, so both list.
+*/
+static HookDef witchBoltHooks[] = {
+  {"listattacks",
+      "[{8 {1 12 0}} {0} 0 \"Witch Bolt Arc\" 0 ^Roll _]"
+      " \"Witch Bolt Arc\" \"1d12 Lightning\" ^Format"},
+};
+
+static EffectDef witchBolt = {
+  "Witch Bolt",
+  "The arc persists: a Bonus Action deals 1d12 Lightning automatically",
+  "^Spacing \"1min\" ^Label",
+  nil, nil,
+  ArrayCount(witchBoltHooks), witchBoltHooks,
+  0, nil,
+};
+
+/*
 Fire Resistance: the predamage pattern — when the entered type matches,
 halve the Damage flow variable, once per event (the Resisted flag is the
 no-stacking rule: later instances see it and stand down).
@@ -367,6 +439,7 @@ void InitEffects(void)
   DefineEffect(&guidance);
   DefineEffect(&resistance);
   DefineEffect(&mageArmor);
+  DefineEffect(&witchBolt);
   DefineEffect(&fireResist);
   for (u32 i = 0; i < ArrayCount(conditions); i++) {
     DefineEffect(&conditions[i]);

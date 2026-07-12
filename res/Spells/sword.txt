@@ -1,4 +1,4 @@
-= Sword
+=S Sword
 level: 7
 school: Evocation
 time: Action

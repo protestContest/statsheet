@@ -1,4 +1,4 @@
-= Ray of Frost
+=S Ray of Frost
 level: 0
 school: Evocation
 time: Action

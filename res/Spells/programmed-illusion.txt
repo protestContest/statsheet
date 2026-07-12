@@ -1,4 +1,4 @@
-= Programmed Illusion
+=S Programmed Illusion
 level: 6
 school: Illusion
 time: Action

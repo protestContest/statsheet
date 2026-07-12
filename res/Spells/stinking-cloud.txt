@@ -1,4 +1,4 @@
-= Stinking Cloud
+=S Stinking Cloud
 level: 3
 school: Conjuration
 time: Action

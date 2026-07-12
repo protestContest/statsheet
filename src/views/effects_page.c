@@ -1,6 +1,7 @@
 #include "kit.h"
 #include "sprite.h"
 #include "effect.h"
+#include "hooks.h"
 #include "views.h"
 
 #define cursorTile  512
@@ -35,7 +36,11 @@ static void EffectsListDraw(View *view)
     SetColor(BLACK);
     MoveTo(row.left, row.top + info.ascent);
     Print(effect->label);
-    if (effect->view) DrawView(effect->view);
+    if (effect->view) {
+      void *prev = SetCurrentEntity(effect);  // bindings read instance state
+      DrawView(effect->view);
+      SetCurrentEntity(prev);
+    }
   }
 }
 
@@ -142,6 +147,9 @@ static bool EffectsPageInput(View *view, u16 input)
     if (RunMenu(&menu) == 0) RemoveEffectAt(page->selected);
     RefreshEffectsPage(page);
   }
+  if (KeyPressed(BTN_SELECT)) {
+    RunEffectDetail(ActiveEffectAt(page->selected));
+  }
   return false;
 }
 
@@ -167,9 +175,16 @@ static void EffectsChanged(void)
 // the page's action menu extra: adds any defined effect manually — mostly
 // conditions the DM hands out. The generic "Spell" tracker is skipped;
 // casts instance it themselves.
+static EffectDef *addEffectDefs[24];  // the open menu's rows, for [Select]
+
+static void AddEffectSelect(Menu *menu, i32 index)
+{
+  RunEffectDefDetail(addEffectDefs[index]);
+}
+
 static void AddEffectAction(void)
 {
-  EffectDef *defs[24];
+  EffectDef **defs = addEffectDefs;
   MenuItem items[24] = {0};
   u32 count = 0;
   for (u32 i = 0; i < NumEffectDefs() && count < ArrayCount(items); i++) {
@@ -181,6 +196,7 @@ static void AddEffectAction(void)
   }
   Menu menu;
   InitMenu(&menu, items, count);
+  menu.onSelect = AddEffectSelect;
   i32 choice = RunMenu(&menu);
   if (choice >= 0) AddEffect(HashStr(defs[choice]->name), 0);
 }

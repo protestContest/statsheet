@@ -1,4 +1,4 @@
-= Prismatic Spray
+=S Prismatic Spray
 level: 7
 school: Evocation
 time: Action

@@ -4,9 +4,62 @@
 #include "kit.h"
 #include "stats.h"
 
-// records point directly into the packed resource
+// records point directly into the packed resource; lifecycle expressions
+// are offsets into it (the record format in tools/rmake pack_spells.c)
 static Spell *spellList = 0;
 static u32 numSpells = 0;
+static u8 *spellsBase = 0;
+
+char *SpellCode(u32 offset)
+{
+  return offset ? (char*)(spellsBase + offset) : nil;
+}
+
+Spell *FindSpell(u32 id)  // as GetSpell, nil for ids not in the DB
+{
+  for (u32 i = 0; i < numSpells; i++) {
+    if (spellList[i].id == id) return &spellList[i];
+  }
+  return nil;
+}
+
+// the entity when it's a spell record — one link of the kind chain
+Spell *SpellForEntity(void *entity)
+{
+  for (u32 i = 0; i < numSpells; i++) {
+    if (&spellList[i] == (Spell*)entity) return &spellList[i];
+  }
+  return nil;
+}
+
+// lifecycle expressions run with the spell record as the current entity
+static void RunSpellCode(Spell *spell, char *code)
+{
+  if (!code) return;
+  void *prev = SetCurrentEntity(spell);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = (u8*)code;
+  Eval(&st);
+  Assert(st.top == 0);
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+}
+
+// as RunSpellCode, with one input pushed (onUse takes the cast level)
+static void RunSpellCode1(Spell *spell, char *code, i32 arg)
+{
+  if (!code) return;
+  void *prev = SetCurrentEntity(spell);
+  CalcState st;
+  InitCalcState(&st);
+  st.stack[st.top++] = arg;
+  st.pc = (u8*)code;
+  Eval(&st);
+  Assert(st.top == 0);
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+}
 
 // starter loadouts, until the known and prepared lists persist in the save
 static char *seedKnown[] = {
@@ -28,6 +81,7 @@ static char *seedPrepared[] = {
 void InitSpells(void)
 {
   u8 *data = GetResource("Spells");
+  spellsBase = data;
   numSpells = *((u32*)data);
   spellList = (Spell*)(data + sizeof(u32));
 
@@ -63,11 +117,22 @@ bool SpellKnown(u32 id)
   return false;
 }
 
+// concentration on the spell ended (any path — the effect-removal
+// chokepoint calls this); the spell removes whatever its cast added
+void SpellUnconcentrated(u32 spellId)
+{
+  Spell *spell = FindSpell(spellId);
+  if (spell) RunSpellCode(spell, SpellCode(spell->onUnconcentrate));
+}
+
+// learning is the spell's assignment: onAdd fires as for any card
 void LearnSpell(u32 id)
 {
   if (SpellKnown(id)) return;
   VecPush(known, id);
   knownVersion++;
+  Spell *spell = FindSpell(id);
+  if (spell) RunSpellCode(spell, SpellCode(spell->onAdd));
 }
 
 u32 NumSpells(void)
@@ -158,9 +223,17 @@ static void ObserveUnionDep(u32 id, void *ctx)
   ObserveStat(id, UnionStatChanged, &unionValid);
 }
 
+static bool InList(u32 *list, u32 id)
+{
+  for (u32 i = 0; i < VecCount(list); i++) {
+    if (list[i] == id) return true;
+  }
+  return false;
+}
+
 static void CollectPrepared(void)
 {
-  FreeVec(unionIds);
+  u32 *oldUnion = unionIds;  // kept for the lifecycle diff below
   unionIds = 0;
 
   // re-derive the observed set; the callback set may have changed
@@ -174,6 +247,7 @@ static void CollectPrepared(void)
   u32 count = NumHooks(hookId);
   for (u32 n = 0; n < count; n++) {
     ScanSymbols(GetHook(hookId, n), ObserveUnionDep, nil);
+    void *prev = SetCurrentEntity(GetHookOwnerAt(hookId, n));  // claims are state
     CalcState st;
     InitCalcState(&st);
     st.pc = GetHook(hookId, n);
@@ -185,8 +259,27 @@ static void CollectPrepared(void)
     }
     FreeVec(ids);
     FreeContext(&st);
+    SetCurrentEntity(prev);
   }
-  unionValid = true;
+  unionValid = true;  // before the lifecycle: its code may query the set
+
+  /*
+  The recompute drives the prepare lifecycle: diff the new union against
+  the old and fire the transitions. Membership is boolean, so a spell
+  prepared by both the user list and a feature claim gets one window and
+  no double-fire — only real transitions run. Leavers unwind first.
+  */
+  for (u32 i = 0; i < VecCount(oldUnion); i++) {
+    if (InUnion(oldUnion[i])) continue;
+    Spell *spell = FindSpell(oldUnion[i]);  // empty claims put 0 in the union
+    if (spell) RunSpellCode(spell, SpellCode(spell->onUnprepare));
+  }
+  for (u32 i = 0; i < VecCount(unionIds); i++) {
+    if (InList(oldUnion, unionIds[i])) continue;
+    Spell *spell = FindSpell(unionIds[i]);
+    if (spell) RunSpellCode(spell, SpellCode(spell->onPrepare));
+  }
+  FreeVec(oldUnion);
 }
 
 bool SpellPrepared(u32 id)
@@ -268,6 +361,15 @@ bool SpellCastable(Spell *spell)
   return false;
 }
 
+static i16 lastCastLevel = 0;
+
+// the slot the most recent cast expended — how ^Cast reports the level
+// after the offer's action has run
+i16 LastCastLevel(void)
+{
+  return lastCastLevel;
+}
+
 void CastSpell(Spell *spell, i16 slotLevel)
 {
   // slotLevel 0 for a leveled spell is a free cast: nothing expended
@@ -276,5 +378,13 @@ void CastSpell(Spell *spell, i16 slotLevel)
     Stat *usedStat = GetStat(SlotStatName(slotLevel, true));
     UpdateStat(usedStat, usedStat->value + usedStat->adj + 1);
   }
+  lastCastLevel = slotLevel;
   FireHook2("spellcast", spell->id, slotLevel);
+
+  // the spell's own behavior: onUse runs on every cast, from any entry
+  // point, with the effective level (a free cast is cast at spell level)
+  if (spell->onUse) {
+    RunSpellCode1(spell, SpellCode(spell->onUse),
+        Max((i32)slotLevel, (i32)spell->level));
+  }
 }

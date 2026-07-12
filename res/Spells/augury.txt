@@ -1,4 +1,4 @@
-= Augury
+=S Augury
 level: 2
 school: Divination
 time: 1 minute

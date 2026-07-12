@@ -1,4 +1,4 @@
-= Sunburst
+=S Sunburst
 level: 8
 school: Evocation
 time: Action

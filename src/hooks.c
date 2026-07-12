@@ -10,19 +10,43 @@ typedef struct {
 
 static HookEntry *hooks = 0;  // vec; scanned linearly per fire
 static void *curOwner = nil;
+static void *curEntity = nil;
 
 void *HookOwner(void)
 {
   return curOwner;
 }
 
-void RegisterOwnedHook(char *name, char *code, void *owner)
+/*
+The current entity: the card whose code is running. Runners set it
+explicitly around lifecycle expressions and widget bindings; hook firing
+supplies the callback's owner. It's what the entity traps (^State, ^Hook)
+resolve against.
+*/
+void *SetCurrentEntity(void *entity)
+{
+  void *prev = curEntity;
+  curEntity = entity;
+  return prev;
+}
+
+void *CurrentEntity(void)
+{
+  return curEntity ? curEntity : curOwner;
+}
+
+void RegisterOwnedHookId(u32 hookId, u8 *code, void *owner)
 {
   HookEntry entry;
-  entry.hookId = HashStr(name);
-  entry.code = (u8*)code;
+  entry.hookId = hookId;
+  entry.code = code;
   entry.owner = owner;
   VecPush(hooks, entry);
+}
+
+void RegisterOwnedHook(char *name, char *code, void *owner)
+{
+  RegisterOwnedHookId(HashStr(name), (u8*)code, owner);
 }
 
 void RegisterHook(char *name, char *code)
@@ -95,6 +119,17 @@ void UnregisterOwnedHook(char *name, char *code, void *owner)
   }
 }
 
+// removes every entry of the hook the owner registered — how ^Unhook
+// closes a window without holding a handle
+void UnregisterOwnedById(u32 hookId, void *owner)
+{
+  for (u32 i = VecCount(hooks); i > 0; i--) {
+    if (hooks[i - 1].hookId == hookId && hooks[i - 1].owner == owner) {
+      VecDelete(hooks, i - 1);
+    }
+  }
+}
+
 void UnregisterHook(char *name, char *code)
 {
   UnregisterOwnedHook(name, code, nil);
@@ -119,4 +154,44 @@ u8 *GetHook(u32 hookId, u32 n)
   }
   Assert(false);
   return 0;
+}
+
+void *GetHookOwnerAt(u32 hookId, u32 n)
+{
+  for (u32 i = 0; i < VecCount(hooks); i++) {
+    if (hooks[i].hookId == hookId) {
+      if (n == 0) return hooks[i].owner;
+      n--;
+    }
+  }
+  Assert(false);
+  return 0;
+}
+
+/*
+Manual registration, for windows narrower than a card's assignment (see
+design.md "Cards"): lifecycle expressions bracket the window — a spell's
+listattacks offer from onprepare to onunprepare, armor's stealth preroll
+from onequip to onunequip. The current entity owns the registration.
+*/
+
+// <quote> <"name"> ^Hook
+void TrapHook(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 hookId = (u32)state->stack[--state->top];
+  u8 *code = (u8*)state->stack[--state->top];
+  void *owner = CurrentEntity();
+  Assert(owner);
+  RegisterOwnedHookId(hookId, code, owner);
+}
+
+// <"name"> ^Unhook: drops every entry of the name the entity owns
+void TrapUnhook(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 hookId = (u32)state->stack[--state->top];
+  void *owner = CurrentEntity();
+  Assert(owner);
+  UnregisterOwnedById(hookId, owner);
 }

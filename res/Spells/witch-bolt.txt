@@ -1,10 +1,17 @@
-= Witch Bolt
+=S Witch Bolt
 level: 1
 school: Evocation
 time: Action
 range: 60 feet
 duration: Concentration, up to 1 minute
 attrs: VSC
+# onuse: dice = level+1 d12; the arc effect adds before the attack rolls
+# ("even if the first attack missed") and onunconcentrate removes it. The
+# offer gates on castability (a leveled spell needs a slot).
+onprepare: ["Witch Bolt" ^Castable 0 = [0] ? ["Witch Bolt" ^Cast _] "Witch Bolt" "2d12 Lightning" ^Format] "listattacks" ^Hook
+onunprepare: "listattacks" ^Unhook
+onunconcentrate: "Witch Bolt" ^RemoveEffect
+onuse: 1 + "WBDice" ^Let 0 "Witch Bolt" ^AddEffect {"Witch Bolt" {4 {1 20 SpellAttackMod}} {8 {WBDice 12 0}} "Lightning"} ^Attack
 
 A beam of crackling energy lances toward a creature within range, forming a sustained arc of lightning between you and the target. Make a ranged spell attack against it. On a hit, the target takes 2d12 Lightning damage.
 On each of your subsequent turns, you can take a Bonus Action to deal 1d12 Lightning damage to the target automatically, even if the first attack missed.

@@ -2,28 +2,23 @@
 #include "calc.h"
 
 /*
-The attack registry: what the attack flow will consume. An attack record is
-a name and two spec-builder quotes — one for the attack roll, one for the
-damage roll — registered by weapons from possession (their onAdd) and
-removed with them. The builders are quotes, not values, so stat references
-(MeleeAttackMod) stay live: they evaluate fresh each time the attack is
-made. Quote addresses stay valid as long as their code is resident (ROM, or
-a loaded card).
+The attack flow (design.md "Make an attack"). Attacks arrive as
+"listattacks" offers — (action, label, description) — from weapon hook
+arrays, prepared attack spells, and whatever else hooks in; the chosen
+action does its own consumption and calls ^Attack with the record
+{name attackSpec damageSpec typeHash}. The flow: attack roll with Hit/Miss
+decided at the table, then on Hit the damage roll in the same flow context,
+crit carried, the damage type on the info line. Nothing applies — the
+total is read to the table.
 */
 
-typedef struct {
-  u32 name;        // string hash; GetString(name) for display
-  u8 *attackSpec;  // quote: pushes the attack-roll spec list
-  u8 *damageSpec;  // quote: pushes the damage-roll spec list
-  void *owner;     // the registering entity (the Item, for weapons), or nil
-} Attack;
+// The attack list. A nil owner is the action menu's full list, Unarmed
+// Strike appended; an item's menu passes the instance to collect only its
+// own offers, and a single offer runs directly.
+void RunAttackList(void *owner);
 
-u32 NumAttacks(void);
-Attack *AttackAt(u32 n);
+// whether any listattacks entry belongs to the owner (the item menu's test)
+bool OffersAttacks(void *owner);
 
-// runs the record's attack roll through the roll dialog
-void RunAttack(Attack *attack);
-
-// {name [attackSpec] [damageSpec]} ^AddAttack / <name> ^RemoveAttack
-void TrapAddAttack(CalcState *state);
-void TrapRemoveAttack(CalcState *state);
+// <record> ^Attack
+void TrapAttack(CalcState *state);

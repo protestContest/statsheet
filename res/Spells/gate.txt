@@ -1,4 +1,4 @@
-= Gate
+=S Gate
 level: 9
 school: Conjuration
 time: Action

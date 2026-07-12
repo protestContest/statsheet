@@ -1,4 +1,4 @@
-= Charm Monster
+=S Charm Monster
 level: 4
 school: Enchantment
 time: Action

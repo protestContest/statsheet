@@ -1,4 +1,4 @@
-= Sleet Storm
+=S Sleet Storm
 level: 3
 school: Conjuration
 time: Action

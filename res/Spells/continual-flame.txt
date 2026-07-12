@@ -1,4 +1,4 @@
-= Continual Flame
+=S Continual Flame
 level: 2
 school: Evocation
 time: Action

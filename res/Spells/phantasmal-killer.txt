@@ -1,4 +1,4 @@
-= Phantasmal Killer
+=S Phantasmal Killer
 level: 4
 school: Illusion
 time: Action

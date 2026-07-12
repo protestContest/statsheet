@@ -1,4 +1,4 @@
-= Animate Objects
+=S Animate Objects
 level: 5
 school: Transmutation
 time: Action

@@ -1,4 +1,4 @@
-= Hypnotic Pattern
+=S Hypnotic Pattern
 level: 3
 school: Illusion
 time: Action

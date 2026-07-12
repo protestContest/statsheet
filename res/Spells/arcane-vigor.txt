@@ -1,4 +1,4 @@
-= Arcane Vigor
+=S Arcane Vigor
 level: 2
 school: Abjuration
 time: Bonus Action

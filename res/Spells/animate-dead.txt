@@ -1,4 +1,4 @@
-= Animate Dead
+=S Animate Dead
 level: 3
 school: Necromancy
 time: 1 minute

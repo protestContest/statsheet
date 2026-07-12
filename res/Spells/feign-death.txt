@@ -1,4 +1,4 @@
-= Feign Death
+=S Feign Death
 level: 3
 school: Necromancy
 time: Action

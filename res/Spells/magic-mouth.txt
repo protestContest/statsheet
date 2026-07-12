@@ -1,4 +1,4 @@
-= Magic Mouth
+=S Magic Mouth
 level: 2
 school: Illusion
 time: 1 minute

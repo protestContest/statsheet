@@ -1,4 +1,4 @@
-= Freezing Sphere
+=S Freezing Sphere
 level: 6
 school: Evocation
 time: Action

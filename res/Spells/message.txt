@@ -1,4 +1,4 @@
-= Message
+=S Message
 level: 0
 school: Transmutation
 time: Action

@@ -1,4 +1,4 @@
-= Summon Elemental
+=S Summon Elemental
 level: 4
 school: Conjuration
 time: Action

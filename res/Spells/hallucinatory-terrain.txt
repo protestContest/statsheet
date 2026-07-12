@@ -1,4 +1,4 @@
-= Hallucinatory Terrain
+=S Hallucinatory Terrain
 level: 4
 school: Illusion
 time: 10 minutes

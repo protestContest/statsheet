@@ -1,4 +1,4 @@
-= Blade Ward
+=S Blade Ward
 level: 0
 school: Abjuration
 time: Action

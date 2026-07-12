@@ -1,4 +1,4 @@
-= Telepathy
+=S Telepathy
 level: 8
 school: Divination
 time: Action

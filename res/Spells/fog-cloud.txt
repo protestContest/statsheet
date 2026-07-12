@@ -1,4 +1,4 @@
-= Fog Cloud
+=S Fog Cloud
 level: 1
 school: Conjuration
 time: Action

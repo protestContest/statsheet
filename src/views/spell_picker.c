@@ -24,9 +24,10 @@ implied, bypassing the offers.
 */
 
 typedef struct {
-  u8 *action;  // a quote in the callback's code
-  u32 label;   // string hash for the menu
-  i32 data;    // the action's second argument (e.g. the slot level)
+  u8 *action;   // a quote in the callback's code
+  u32 label;    // string hash for the menu
+  i32 data;     // the action's second argument (e.g. the slot level)
+  void *owner;  // the offering card: current entity when the action runs
 } CastOffer;
 
 static CastOffer *CollectCastOffers(Spell *spell)  // vec; caller frees
@@ -35,6 +36,8 @@ static CastOffer *CollectCastOffers(Spell *spell)  // vec; caller frees
   u32 hookId = HashStr("castoffers");
   u32 count = NumHooks(hookId);
   for (u32 n = 0; n < count; n++) {
+    void *owner = GetHookOwnerAt(hookId, n);
+    void *prev = SetCurrentEntity(owner);  // the callback may read state
     CalcState st;
     InitCalcState(&st);
     st.stack[st.top++] = (i32)spell->id;
@@ -44,17 +47,19 @@ static CastOffer *CollectCastOffers(Spell *spell)  // vec; caller frees
     i32 *list = ClaimList(&st, st.stack[--st.top]);
     Assert(VecCount(list) % 3 == 0);
     for (u32 i = 0; i < VecCount(list); i += 3) {
-      CastOffer offer = {(u8*)list[i], (u32)list[i+1], list[i+2]};
+      CastOffer offer = {(u8*)list[i], (u32)list[i+1], list[i+2], owner};
       VecPush(offers, offer);
     }
     FreeVec(list);
     FreeContext(&st);
+    SetCurrentEntity(prev);
   }
   return offers;
 }
 
 static void RunOffer(Spell *spell, CastOffer *offer)
 {
+  void *prev = SetCurrentEntity(offer->owner);
   CalcState st;
   InitCalcState(&st);
   st.stack[st.top++] = (i32)spell->id;
@@ -63,9 +68,18 @@ static void RunOffer(Spell *spell, CastOffer *offer)
   Eval(&st);
   Assert(st.top == 0);
   FreeContext(&st);
+  SetCurrentEntity(prev);
 }
 
 #define maxCastOffers 16
+
+static CastOffer *castMenuOffers = 0;  // the open menu's offers, for [Select]
+
+// [Select] on a cast offer: the card offering this way of casting
+static void CastOfferSelect(Menu *menu, i32 index)
+{
+  ShowCardDetail(castMenuOffers[index].owner);
+}
 
 // Runs the cast flow for a spell: 1 = cast, 0 = cancelled, -1 = no offers.
 i32 RunCastOffers(Spell *spell)
@@ -87,9 +101,12 @@ i32 RunCastOffers(Spell *spell)
       items[i].detail = nil;
       items[i].disabled = false;
     }
+    castMenuOffers = offers;
     Menu menu;
     InitMenu(&menu, items, count);
+    menu.onSelect = CastOfferSelect;
     i32 choice = RunMenu(&menu);
+    castMenuOffers = 0;
     if (choice >= 0) {
       RunOffer(spell, &offers[choice]);
       result = 1;
@@ -366,6 +383,35 @@ void TrapSlotOffers(CalcState *state)
     }
   }
   state->stack[state->top++] = AddList(state, offers);
+}
+
+/*
+<spellId> ^Cast: the cast-offers flow as a helper for expressions that need
+a cast mid-flow (an attack spell's listattacks action). Runs the offers —
+slot menu, expenditure, "spellcast" — and pushes the effective level cast:
+the slot expended, or the spell's level for a free cast (0 for a cantrip);
+-1 when cancelled or no offer could cast it.
+*/
+void TrapCast(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 spellId = (u32)state->stack[--state->top];
+  Spell *spell = GetSpell(spellId);
+  i32 level = -1;
+  if (RunCastOffers(spell) == 1) {
+    level = Max((i32)LastCastLevel(), (i32)spell->level);
+  }
+  state->stack[state->top++] = level;
+}
+
+// <spellId> ^Castable: whether any offer can cast it right now
+void TrapCastable(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 spellId = (u32)state->stack[state->top - 1];
+  CastOffer *offers = CollectCastOffers(GetSpell(spellId));
+  state->stack[state->top - 1] = VecCount(offers) > 0 ? 1 : 0;
+  FreeVec(offers);
 }
 
 // <spellId> <level> ^ExpendCast: expends the slot (0 expends nothing) and

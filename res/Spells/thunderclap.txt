@@ -1,4 +1,4 @@
-= Thunderclap
+=S Thunderclap
 level: 0
 school: Evocation
 time: Action

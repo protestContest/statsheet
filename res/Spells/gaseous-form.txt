@@ -1,4 +1,4 @@
-= Gaseous Form
+=S Gaseous Form
 level: 3
 school: Transmutation
 time: Action

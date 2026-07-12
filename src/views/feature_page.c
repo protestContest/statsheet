@@ -1,6 +1,7 @@
 #include "kit.h"
 #include "sprite.h"
 #include "feature.h"
+#include "hooks.h"
 #include "stats.h"
 #include "ui.h"
 #include "views.h"
@@ -94,7 +95,10 @@ static void FeatureListDraw(View *view)
 {
   Feature **feats = GrantedFeatures();
   for (u32 i = 0; i < VecCount(feats); i++) {
-    if (RectVisible(&feats[i]->view->bounds)) DrawView(feats[i]->view);
+    if (!RectVisible(&feats[i]->view->bounds)) continue;
+    void *prev = SetCurrentEntity(feats[i]);  // bindings read the card's state
+    DrawView(feats[i]->view);
+    SetCurrentEntity(prev);
   }
 }
 
@@ -124,7 +128,10 @@ static bool FeaturePageInput(View *view, u16 input)
   }
   if (KeyPressed(BTN_A)) {
     // whatever the activation changes repaints through the dep observers
-    ActivateFeature(GrantedFeatures()[page->selected]);
+    UseFeature(GrantedFeatures()[page->selected]);
+  }
+  if (KeyPressed(BTN_SELECT)) {
+    RunFeatureDetail(GrantedFeatures()[page->selected]);
   }
   return false;
 }
@@ -147,9 +154,16 @@ static void FeaturePageShown(View *view, bool shown)
 
 // the page's action menu extra: grants any defined, ungranted feature —
 // manual entry until every feature arrives by card scan
+static Feature *addFeatureDefs[24];  // the open menu's rows, for [Select]
+
+static void AddFeatureSelect(Menu *menu, i32 index)
+{
+  RunFeatureDetail(addFeatureDefs[index]);
+}
+
 static void AddFeatureAction(void)
 {
-  Feature *defs[24];
+  Feature **defs = addFeatureDefs;
   MenuItem items[24] = {0};
   u32 count = 0;
   for (u32 i = 0; i < NumFeatureDefs() && count < ArrayCount(items); i++) {
@@ -165,6 +179,7 @@ static void AddFeatureAction(void)
   }
   Menu menu;
   InitMenu(&menu, items, count);
+  menu.onSelect = AddFeatureSelect;
   i32 choice = RunMenu(&menu);
   if (choice >= 0) {
     GrantFeature(defs[choice]);
@@ -199,17 +214,18 @@ static void FeaturePageActivate(View *view, bool active)
 <flags> ^ToggleFlags: activation-time selection over the activated feature
 row's Spent widgets (Portent spending a foretold roll on another creature's
 turn). The row cursor moves between the widgets with [Left]/[Right], [A]
-toggles the paired flag stat — the widget repaints through the row's stat
-observers — and [B] ends, returning the cursor to the row. flags is a list
-of stat name hashes, paired with the row's Spent widgets in order.
+toggles the paired state slot — the row repaints directly — and [B] ends,
+returning the cursor to the row. flags is a list of the feature's state
+slot names, paired with the row's Spent widgets in order.
 */
 
 #define maxToggles 8
 
 typedef struct {
   View asView;
+  Feature *feat;
   View *widgets[maxToggles];
-  u32 flags[maxToggles];
+  u32 flags[maxToggles];  // state slot name hashes
   i16 num;
   i16 sel;
 } TogglePicker;
@@ -238,8 +254,10 @@ static bool ToggleInput(View *view, u16 input)
     PlaceToggleCursor(tp);
   }
   if (KeyPressed(BTN_A)) {
-    Stat *flag = GetStatByID(tp->flags[tp->sel]);
-    UpdateStat(flag, (flag->value + flag->adj) ? 0 : 1);
+    i32 *slot = FeatureStateSlot(tp->feat, tp->flags[tp->sel]);
+    Assert(slot);
+    *slot = *slot ? 0 : 1;
+    InvalFeatureRow(tp->feat->view);
   }
   if (KeyPressed(BTN_B)) return true;
   return false;
@@ -263,9 +281,11 @@ void TrapToggleFlags(CalcState *state)
 
   FeaturePage *page = featurePage;
   if (!page || page->selected >= VecCount(GrantedFeatures())) return;
-  HStack *row = (HStack*)GrantedFeatures()[page->selected]->view;
+  Feature *feat = GrantedFeatures()[page->selected];
+  HStack *row = (HStack*)feat->view;
 
   TogglePicker tp;
+  tp.feat = feat;
   tp.num = 0;
   u32 next = 0;
   for (u32 i = 0; i < VecCount(row->children) && tp.num < maxToggles; i++) {

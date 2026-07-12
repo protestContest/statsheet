@@ -1,4 +1,4 @@
-= Shield
+=S Shield
 level: 1
 school: Abjuration
 time: Reaction, which you take when you are hit by an attack roll or targeted by the Magic Missile spell

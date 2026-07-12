@@ -1,4 +1,4 @@
-= Summon Construct
+=S Summon Construct
 level: 4
 school: Conjuration
 time: Action

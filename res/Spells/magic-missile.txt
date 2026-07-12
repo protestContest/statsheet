@@ -1,4 +1,4 @@
-= Magic Missile
+=S Magic Missile
 level: 1
 school: Evocation
 time: Action

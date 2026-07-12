@@ -1,4 +1,4 @@
-= Mage Hand
+=S Mage Hand
 level: 0
 school: Conjuration
 time: Action

@@ -1,4 +1,4 @@
-= Floating Disk
+=S Floating Disk
 level: 1
 school: Conjuration
 time: Action

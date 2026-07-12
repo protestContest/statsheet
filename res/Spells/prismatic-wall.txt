@@ -1,4 +1,4 @@
-= Prismatic Wall
+=S Prismatic Wall
 level: 9
 school: Abjuration
 time: Action

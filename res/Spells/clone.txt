@@ -1,4 +1,4 @@
-= Clone
+=S Clone
 level: 8
 school: Necromancy
 time: 1 hour

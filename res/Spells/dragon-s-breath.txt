@@ -1,4 +1,4 @@
-= Dragon's Breath
+=S Dragon's Breath
 level: 2
 school: Transmutation
 time: Bonus Action

@@ -1,4 +1,4 @@
-= Control Weather
+=S Control Weather
 level: 8
 school: Transmutation
 time: 10 minutes

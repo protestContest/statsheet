@@ -1,4 +1,4 @@
-= Foresight
+=S Foresight
 level: 9
 school: Divination
 time: 1 minute

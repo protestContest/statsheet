@@ -1,4 +1,4 @@
-= Conjure Elemental
+=S Conjure Elemental
 level: 5
 school: Conjuration
 time: Action

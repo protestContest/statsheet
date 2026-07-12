@@ -1,4 +1,4 @@
-= Scorching Ray
+=S Scorching Ray
 level: 2
 school: Evocation
 time: Action

@@ -1,4 +1,4 @@
-= Find Familiar
+=S Find Familiar
 level: 1
 school: Conjuration
 time: 1 hour

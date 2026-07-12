@@ -42,22 +42,10 @@ static void SavingThrowAction(void)
     RunD20Test(saves[choice].label, ROLL_SAVE, StatValue(saves[choice].stat));
   }
 }
-// every registered attack record — weapons contribute them from possession
+// the attack list: every "listattacks" offer plus Unarmed Strike
 static void AttackAction(void)
 {
-  u32 count = Min(NumAttacks(), 16);
-  if (count == 0) {
-    Alert("No attacks");
-    return;
-  }
-  MenuItem items[16] = {0};
-  for (u32 i = 0; i < count; i++) {
-    items[i].label = GetString(AttackAt(i)->name);
-  }
-  Menu menu;
-  InitMenu(&menu, items, count);
-  i32 choice = RunMenu(&menu);
-  if (choice >= 0) RunAttack(AttackAt(choice));
+  RunAttackList(nil);
 }
 
 // the same flow as the Spellcasting feature's Cast Spell — casting is
@@ -190,16 +178,26 @@ Recovery's dialog, Memorize Spell's swap). The offers show as a menu the
 player can run any number of before dismissing it; offers recollect after
 each action, so a feature that expended itself drops out.
 */
+static void *restOwners[8];  // the open offers menu's cards, for [Select]
+
+static void ShortRestSelect(Menu *menu, i32 index)
+{
+  ShowCardDetail(restOwners[index]);
+}
+
 static void ShortRestAction(void)
 {
   while (true) {
     u8 *actions[8];
+    void **owners = restOwners;
     MenuItem items[8];
     u32 num = 0;
 
     u32 hookId = HashStr("shortrest");
     u32 count = NumHooks(hookId);
     for (u32 n = 0; n < count && num < ArrayCount(actions); n++) {
+      void *owner = GetHookOwnerAt(hookId, n);
+      void *prev = SetCurrentEntity(owner);  // the callback may read state
       CalcState st;
       InitCalcState(&st);
       st.pc = GetHook(hookId, n);
@@ -207,6 +205,7 @@ static void ShortRestAction(void)
       if (st.top == 2) {
         u32 label = st.stack[--st.top];
         actions[num] = (u8*)st.stack[--st.top];
+        owners[num] = owner;
         items[num].label = GetString(label);
         items[num].handler = nil;
         items[num].detail = nil;
@@ -217,20 +216,25 @@ static void ShortRestAction(void)
         st.top = 0;
       }
       FreeContext(&st);
+      SetCurrentEntity(prev);
     }
     if (num == 0) break;
 
     Menu menu;
     InitMenu(&menu, items, num);
+    menu.onSelect = ShortRestSelect;
     i32 choice = RunMenu(&menu);
     if (choice < 0) break;
 
+    // the offering card is the current entity while its action runs
+    void *prev = SetCurrentEntity(owners[choice]);
     CalcState st;
     InitCalcState(&st);
     st.pc = actions[choice];
     Eval(&st);
     Assert(st.top == 0);
     FreeContext(&st);
+    SetCurrentEntity(prev);
   }
 }
 

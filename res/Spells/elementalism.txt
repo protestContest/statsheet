@@ -1,4 +1,4 @@
-= Elementalism
+=S Elementalism
 level: 0
 school: Transmutation
 time: Action

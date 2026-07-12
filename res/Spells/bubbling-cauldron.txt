@@ -1,4 +1,4 @@
-= Bubbling Cauldron
+=S Bubbling Cauldron
 level: 6
 school: Conjuration
 time: Action

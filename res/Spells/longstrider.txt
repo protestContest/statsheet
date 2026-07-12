@@ -1,4 +1,4 @@
-= Longstrider
+=S Longstrider
 level: 1
 school: Transmutation
 time: Action

@@ -1,4 +1,4 @@
-= Vitriolic Sphere
+=S Vitriolic Sphere
 level: 4
 school: Evocation
 time: Action

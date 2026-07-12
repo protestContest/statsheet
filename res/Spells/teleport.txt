@@ -1,4 +1,4 @@
-= Teleport
+=S Teleport
 level: 7
 school: Conjuration
 time: Action

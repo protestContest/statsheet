@@ -1,4 +1,4 @@
-= Arcane Lock
+=S Arcane Lock
 level: 2
 school: Abjuration
 time: Action

@@ -1,4 +1,4 @@
-= Passwall
+=S Passwall
 level: 5
 school: Transmutation
 time: Action

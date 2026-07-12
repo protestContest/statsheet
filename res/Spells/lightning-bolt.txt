@@ -1,4 +1,4 @@
-= Lightning Bolt
+=S Lightning Bolt
 level: 3
 school: Evocation
 time: Action

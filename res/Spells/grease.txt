@@ -1,4 +1,4 @@
-= Grease
+=S Grease
 level: 1
 school: Conjuration
 time: Action

@@ -1,4 +1,4 @@
-= Enhance Ability
+=S Enhance Ability
 level: 2
 school: Transmutation
 time: Action

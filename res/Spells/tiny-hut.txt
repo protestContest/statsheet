@@ -1,4 +1,4 @@
-= Tiny Hut
+=S Tiny Hut
 level: 3
 school: Evocation
 time: 1 minute

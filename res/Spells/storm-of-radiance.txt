@@ -1,4 +1,4 @@
-= Storm of Radiance
+=S Storm of Radiance
 level: 5
 school: Evocation
 time: Action

@@ -1,4 +1,4 @@
-= Chill Touch
+=S Chill Touch
 level: 0
 school: Necromancy
 time: Action

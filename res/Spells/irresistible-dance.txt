@@ -1,4 +1,4 @@
-= Irresistible Dance
+=S Irresistible Dance
 level: 6
 school: Enchantment
 time: Action

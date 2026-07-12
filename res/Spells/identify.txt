@@ -1,4 +1,4 @@
-= Identify
+=S Identify
 level: 1
 school: Divination
 time: 1 minute

@@ -1,4 +1,4 @@
-= Resilient Sphere
+=S Resilient Sphere
 level: 4
 school: Abjuration
 time: Action

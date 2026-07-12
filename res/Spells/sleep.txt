@@ -1,4 +1,4 @@
-= Sleep
+=S Sleep
 level: 1
 school: Enchantment
 time: Action

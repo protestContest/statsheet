@@ -1,6 +1,7 @@
 #include "kit.h"
 #include "sprite.h"
 #include "attack.h"
+#include "hooks.h"
 #include "item.h"
 #include "stats.h"
 #include "views.h"
@@ -127,9 +128,9 @@ static void ItemsListDraw(View *view)
     }
 
     if (item->view) {
-      SetCurrentItem(item);  // bindings read this instance's state
+      void *prev = SetCurrentEntity(item);  // bindings read instance state
       DrawView(item->view);
-      SetCurrentItem(nil);
+      SetCurrentEntity(prev);
     }
   }
 }
@@ -211,33 +212,6 @@ static void RefreshItemsPage(ItemsPage *page)
   PlaceCursor(page);
 }
 
-// the registry records this item contributed (a versatile weapon has two)
-static u32 ItemAttacks(Item *item, Attack **list, u32 max)
-{
-  u32 count = 0;
-  for (u32 i = 0; i < NumAttacks() && count < max; i++) {
-    Attack *attack = AttackAt(i);
-    if (attack->owner == item) list[count++] = attack;
-  }
-  return count;
-}
-
-static void RunAttackMenu(Attack **attacks, u32 numAttacks)
-{
-  if (numAttacks == 1) {
-    RunAttack(attacks[0]);
-    return;
-  }
-  MenuItem items[4] = {0};
-  for (u32 i = 0; i < numAttacks; i++) {
-    items[i].label = GetString(attacks[i]->name);
-  }
-  Menu menu;
-  InitMenu(&menu, items, numAttacks);
-  i32 choice = RunMenu(&menu);
-  if (choice >= 0) RunAttack(attacks[choice]);
-}
-
 // [A] on an entry: the contextual item menu
 static void RunItemMenu(ItemsPage *page)
 {
@@ -245,15 +219,12 @@ static void RunItemMenu(ItemsPage *page)
   Item *item = ItemAt(n);
   ItemDef *def = item->def;
 
-  Attack *attacks[4];
-  u32 numAttacks = ItemAttacks(item, attacks, ArrayCount(attacks));
-
   enum { actAttack, actUse, actEquip, actAttune, actDrop };
   i16 acts[5];
   MenuItem items[5];
   u32 count = 0;
 
-  if (numAttacks > 0) {
+  if (OffersAttacks(item)) {
     items[count].label = "Attack";
     acts[count++] = actAttack;
   }
@@ -289,7 +260,7 @@ static void RunItemMenu(ItemsPage *page)
   if (choice < 0) return;
 
   switch (acts[choice]) {
-  case actAttack: RunAttackMenu(attacks, numAttacks); break;
+  case actAttack: RunAttackList(item); break;
   case actUse:    UseItemAt(n); break;
   case actEquip:  SetItemEquipped(n, !item->equipped); break;
   case actAttune: SetItemAttuned(n, !item->attuned); break;
@@ -335,6 +306,9 @@ static bool ItemsPageInput(View *view, u16 input)
     if (sel == rowGold) RunGoldEdit(page);
     else RunItemMenu(page);
   }
+  if (KeyPressed(BTN_SELECT) && sel >= rowFirstItem) {
+    RunItemDefDetail(ItemAt(sel - rowFirstItem)->def);
+  }
   return false;
 }
 
@@ -352,6 +326,11 @@ static void ItemsChanged(void)
 }
 
 // the page's action menu extra: adds any defined item to the inventory
+static void AddItemSelect(Menu *menu, i32 index)
+{
+  RunItemDefDetail(GetItemDefAt((u32)index));  // rows index the defs directly
+}
+
 static void AddItemAction(void)
 {
   MenuItem items[16] = {0};
@@ -361,6 +340,7 @@ static void AddItemAction(void)
   }
   Menu menu;
   InitMenu(&menu, items, count);
+  menu.onSelect = AddItemSelect;
   i32 choice = RunMenu(&menu);
   if (choice >= 0) AddItem(HashStr(GetItemDefAt(choice)->name), 1);
 }

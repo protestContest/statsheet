@@ -1,4 +1,4 @@
-= Wall of Ice
+=S Wall of Ice
 level: 6
 school: Evocation
 time: Action

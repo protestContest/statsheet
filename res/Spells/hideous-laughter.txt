@@ -1,4 +1,4 @@
-= Hideous Laughter
+=S Hideous Laughter
 level: 1
 school: Enchantment
 time: Action

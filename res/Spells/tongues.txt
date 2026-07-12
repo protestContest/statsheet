@@ -1,4 +1,4 @@
-= Tongues
+=S Tongues
 level: 3
 school: Divination
 time: Action

@@ -1,4 +1,4 @@
-= True Strike
+=S True Strike
 level: 0
 school: Divination
 time: Action

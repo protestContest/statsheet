@@ -67,14 +67,17 @@ u32 NumAttuned(void);
 u32 ItemsVersion(void);               // bumps on any inventory change
 void ObserveItems(void (*fn)(void));  // notified on any inventory change
 
-// the current entity, for state traps and widget bindings; the items page
-// sets it around row draws, and hook firing supplies it via HookOwner
+// the current entity (see hooks.h SetCurrentEntity) when it's an item
+// instance, verified against the table; nil when it's some other card
 Item *CurrentItem(void);
-void SetCurrentItem(Item *item);
+Item *ItemForEntity(void *entity);  // the entity as an instance, or nil
+void RunItemDefDetail(ItemDef *def);  // the card detail (card_detail.c)
 
-// <"name"> ^State -- value / <value> <"name"> ^SetState /
-// ^Equipped -- 0|1 / ^Attuned -- 0|1 (all against the current entity)
-void TrapState(CalcState *state);
-void TrapSetState(CalcState *state);
+// the entity's named state slot when it's an inventory instance; nil when
+// the entity is some other card (the ^State resolution chain — see traps.c)
+i32 *ItemStateSlot(void *entity, u32 nameHash);
+void NotifyItemState(void);  // repaint rows bound to state
+
+// ^Equipped -- 0|1 / ^Attuned -- 0|1 (against the current entity)
 void TrapEquipped(CalcState *state);
 void TrapAttuned(CalcState *state);

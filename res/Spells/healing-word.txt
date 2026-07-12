@@ -1,4 +1,4 @@
-= Healing Word
+=S Healing Word
 level: 1
 school: Abjuration
 time: Bonus Action

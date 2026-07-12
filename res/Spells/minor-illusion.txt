@@ -1,4 +1,4 @@
-= Minor Illusion
+=S Minor Illusion
 level: 0
 school: Illusion
 time: Action

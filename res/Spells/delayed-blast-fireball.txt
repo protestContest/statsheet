@@ -1,4 +1,4 @@
-= Delayed Blast Fireball
+=S Delayed Blast Fireball
 level: 7
 school: Evocation
 time: Action

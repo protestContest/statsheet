@@ -1,4 +1,4 @@
-= Mirage Arcane
+=S Mirage Arcane
 level: 7
 school: Illusion
 time: 10 minutes

@@ -1,4 +1,4 @@
-= Flesh to Stone
+=S Flesh to Stone
 level: 6
 school: Transmutation
 time: Action

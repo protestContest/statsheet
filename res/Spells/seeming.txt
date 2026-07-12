@@ -1,4 +1,4 @@
-= Seeming
+=S Seeming
 level: 5
 school: Illusion
 time: Action

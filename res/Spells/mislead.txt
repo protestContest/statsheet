@@ -1,4 +1,4 @@
-= Mislead
+=S Mislead
 level: 5
 school: Illusion
 time: Action

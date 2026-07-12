@@ -1,4 +1,4 @@
-= Detect Thoughts
+=S Detect Thoughts
 level: 2
 school: Divination
 time: Action

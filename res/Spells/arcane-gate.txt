@@ -1,4 +1,4 @@
-= Arcane Gate
+=S Arcane Gate
 level: 6
 school: Conjuration
 time: Action

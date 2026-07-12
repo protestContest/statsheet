@@ -1,4 +1,4 @@
-= Magic Aura
+=S Magic Aura
 level: 2
 school: Illusion
 time: Action

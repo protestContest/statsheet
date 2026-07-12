@@ -1,4 +1,4 @@
-= Phantom Steed
+=S Phantom Steed
 level: 3
 school: Illusion
 time: 1 minute

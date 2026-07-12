@@ -1,4 +1,4 @@
-= Toll the Dead
+=S Toll the Dead
 level: 0
 school: Necromancy
 time: Action

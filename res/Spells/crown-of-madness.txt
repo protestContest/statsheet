@@ -1,4 +1,4 @@
-= Crown Of Madness
+=S Crown Of Madness
 level: 2
 school: Enchantment
 time: Action

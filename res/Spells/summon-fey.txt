@@ -1,4 +1,4 @@
-= Summon Fey
+=S Summon Fey
 level: 3
 school: Conjuration
 time: Action

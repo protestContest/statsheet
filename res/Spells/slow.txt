@@ -1,4 +1,4 @@
-= Slow
+=S Slow
 level: 3
 school: Transmutation
 time: Action

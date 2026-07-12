@@ -1,4 +1,4 @@
-= Illusory Script
+=S Illusory Script
 level: 1
 school: Illusion
 time: 1 minute

@@ -1,4 +1,4 @@
-= Hold Person
+=S Hold Person
 level: 2
 school: Enchantment
 time: Action

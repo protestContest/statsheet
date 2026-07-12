@@ -1,4 +1,4 @@
-= Demiplane
+=S Demiplane
 level: 8
 school: Conjuration
 time: Action

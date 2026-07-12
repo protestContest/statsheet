@@ -1,4 +1,4 @@
-= Sending
+=S Sending
 level: 3
 school: Divination
 time: Action

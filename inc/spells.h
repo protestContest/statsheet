@@ -10,6 +10,10 @@ A spell record holds what code dispatches on; everything else is prose in its
 description. Records live in the packed Spells resource, sorted by level then
 name; display strings are interned (GetString), and the description is its
 own compressed resource (GetDescription).
+
+Spells are cards: the record carries lifecycle expressions as offsets into
+the Spells resource (0 = none), resolved with SpellCode — statlang source,
+resident in ROM, authored in the res/Spells files.
 */
 typedef struct Spell {
   u32 id;        // hash of the name; GetString(id) is the display name
@@ -18,14 +22,22 @@ typedef struct Spell {
   u32 range;
   u32 duration;
   u32 descId;    // description resource id
+  u32 onAdd, onRemove;              // learn/forget (the assignment)
+  u32 onPrepare, onUnprepare;       // the prepared window
+  u32 onUnconcentrate;              // concentration on this spell ended
+  u32 onUse;                        // the cast's behavior: <level> onUse
   u16 level;     // 0 for cantrips
   u16 attrs;
 } Spell;
+
+char *SpellCode(u32 offset);  // an expression offset resolved, or nil
 
 void InitSpells(void);
 u32 NumSpells(void);
 Spell *GetSpellAt(u32 n);
 Spell *GetSpell(u32 id);
+Spell *FindSpell(u32 id);          // as GetSpell, nil for unknown ids
+Spell *SpellForEntity(void *entity);  // the entity as a record, or nil
 
 /*
 The database carries every wizard spell; the known list is the character's
@@ -67,3 +79,8 @@ bool SpellCastable(Spell *spell);
 // nothing: a cantrip, or a free cast of a leveled spell (a ritual, a
 // feature's own slot).
 void CastSpell(Spell *spell, i16 slotLevel);
+i16 LastCastLevel(void);  // the most recent cast's expended slot
+
+// concentration on the spell ended: runs its onunconcentrate cleanup,
+// called from the Concentration effect's removal (any path)
+void SpellUnconcentrated(u32 spellId);

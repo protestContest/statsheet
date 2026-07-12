@@ -1,4 +1,4 @@
-= Cloudkill
+=S Cloudkill
 level: 5
 school: Conjuration
 time: Action

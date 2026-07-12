@@ -1,4 +1,4 @@
-= Magic Jar
+=S Magic Jar
 level: 6
 school: Necromancy
 time: 1 minute

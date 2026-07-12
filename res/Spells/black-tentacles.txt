@@ -1,4 +1,4 @@
-= Black Tentacles
+=S Black Tentacles
 level: 4
 school: Conjuration
 time: Action

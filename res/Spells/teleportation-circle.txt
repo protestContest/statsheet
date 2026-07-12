@@ -1,4 +1,4 @@
-= Teleportation Circle
+=S Teleportation Circle
 level: 5
 school: Conjuration
 time: 1 minute

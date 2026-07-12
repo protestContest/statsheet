@@ -1,4 +1,4 @@
-= Befuddlement
+=S Befuddlement
 level: 8
 school: Enchantment
 time: Action

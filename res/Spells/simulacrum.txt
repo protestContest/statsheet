@@ -1,4 +1,4 @@
-= Simulacrum
+=S Simulacrum
 level: 7
 school: Illusion
 time: 12 hours

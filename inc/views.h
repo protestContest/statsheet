@@ -99,6 +99,10 @@ i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups);
 // filter on it — Bless applies to saves, Guidance to checks.
 void RunD20Test(char *title, u32 type, i32 modifier);
 
+// The attack flow's attack roll: Hit/Miss verdict at the table (1/0, -1
+// walked away); crit reports a nat 20 for the damage roll to carry.
+i32 RunAttackRoll(CalcState *state, u32 specID, char *title, bool *crit);
+
 // roll flow traps, implemented with the roll dialog, registered in traps.c
 void TrapRoll(CalcState *state);
 void TrapReroll(CalcState *state);
@@ -117,6 +121,8 @@ void TrapSwapSpell(CalcState *state);
 void TrapPreparedList(CalcState *state);
 void TrapSlotOffers(CalcState *state);
 void TrapExpendCast(CalcState *state);
+void TrapCast(CalcState *state);
+void TrapCastable(CalcState *state);
 void TrapSpellAttrs(CalcState *state);
 void TrapSpellSchool(CalcState *state);
 void TrapSpellKnown(CalcState *state);
@@ -360,6 +366,19 @@ void InitSpellbookPage(SpellbookPage *page);
 
 struct Spell;
 void RunSpellDetail(struct Spell *spell);
+
+/*
+The card detail (card_detail.c): the universal [Select] answer — any UI
+element that comes from a card opens its definition. Title, up to two
+compact metadata lines, and the description as wrapped scrollable text.
+The view owns desc and frees it on close: decompressed heap text, or a
+no-op for a def's resident string. The optional action hook runs on
+[Start] (the spell actions menu).
+*/
+typedef void (*CardActionFn)(void *ctx);
+void RunCardDetail(char *title, char *meta1, char *meta2, char *desc,
+    CardActionFn action, void *actionCtx);
+void ShowCardDetail(void *entity);  // resolve the kind, show its card
 
 // Preparing past the maximum offers a swap: choose a prepared spell of the
 // same kind to unprepare in its place. Shared by the spellbook detail and

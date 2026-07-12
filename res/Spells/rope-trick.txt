@@ -1,4 +1,4 @@
-= Rope Trick
+=S Rope Trick
 level: 2
 school: Transmutation
 time: Action

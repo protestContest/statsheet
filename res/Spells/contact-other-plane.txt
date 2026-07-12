@@ -1,4 +1,4 @@
-= Contact Other Plane
+=S Contact Other Plane
 level: 5
 school: Divination
 time: 1 minute

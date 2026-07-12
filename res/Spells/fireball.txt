@@ -1,4 +1,4 @@
-= Fireball
+=S Fireball
 level: 3
 school: Evocation
 time: Action

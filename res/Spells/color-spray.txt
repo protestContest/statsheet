@@ -1,4 +1,4 @@
-= Color Spray
+=S Color Spray
 level: 1
 school: Illusion
 time: Action

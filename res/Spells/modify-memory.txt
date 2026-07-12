@@ -1,4 +1,4 @@
-= Modify Memory
+=S Modify Memory
 level: 5
 school: Enchantment
 time: Action

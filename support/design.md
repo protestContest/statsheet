@@ -28,9 +28,31 @@ A player can also arbitrarily adjust any stat or make any arbitrary dice roll.
 
 Stats are the core of the app. Any numeric value is stored as a stat. Stats have a "calc expression" from which they are calculated - this can be a constant, or an expression that depends on other stat values. Each stat also has an "adjustment" that can be arbitrarily changed. The stat's value is the calculated value plus the adjustment. When a stat is adjusted, it is recalculated, and any dependent stat is recursively recalculated. A stat's value can be referenced in many places. All stats are listed on the stats page, where they can be manually adjusted by the player at any time.
 
+## Cards
+
+Features, effects, items, and spells are one kind of thing — a *card* — differing only in which lifecycle transitions exist and what the metadata is. A card definition carries:
+
+- a name and a description
+- kind-specific metadata (an item's flags; a spell's level, school, time, range, duration, attributes)
+- lifecycle expressions, run at the card's transitions
+- any number of top-level hook expressions
+- optionally, a widget row (viewDef) and private state slots
+
+Every kind has an **assignment** — the membership the player holds: granted features, active effects, items in inventory, learned spells. Entering assignment runs `onadd` and leaving runs `onremove`, for every kind (features' grant/revoke are the same concept under an older name). The definition's top-level hooks register at onadd and unregister at onremove: assigned means hooked.
+
+The kinds keep their narrower transitions: items have onequip/onunequip and onattune/onunattune; spells have onprepare/onunprepare and onunconcentrate. Every kind shares **onuse** — the card's invocation, with a per-kind contract: an item's Use action (returning whether a unit is consumed), a feature's [A] activation, a spell's cast (receiving the effective cast level, and run by *every* cast path — the picker, the spell detail, a pinned level, a scroll — so a spell's behavior can't be skipped by entering from the wrong menu). Behavior scoped to one of these windows registers its hooks manually: `[code] "name" ^Hook` registers a callback owned by the current entity, `"name" ^Unhook` removes every callback of that name the entity owns, and the lifecycle expressions bracket the window — a spell's attack offer lives from onprepare to onunprepare, armor's stealth-disadvantage preroll from onequip to onunequip. Registration windows are the norm — they keep the hook list honest; per-fire gating on a predicate like `^Equipped` is for one-off decisions inside code that runs anyway, not for gating whole callbacks.
+
+Lifecycle expressions, hook callbacks, offer actions, and widget bindings all run with the card as the **current entity**, which is what `^State`/`^SetState`, `^Equipped`/`^Attuned`, and `^Hook`/`^Unhook` resolve against.
+
+**Private state** is every kind's working memory: named slots declared in the definition, initialized per instance at assignment, read and written only by the card's own code — cross-card influence flows through hooks, offers, and core stats, never another card's state. Card state must remain **user-editable** — mistakes at the table always need correcting — but the affordance is per card: a toggle the onuse flips (Heroic Inspiration), an inline picker (Portent), an editing activation (Magic Initiate's claims), a rest that clears. The stats page edits the sheet; card state corrections live on the card.
+
+Definition and assignment are separate: the ROM defines every wizard spell and every feature the app knows, inert until assigned — exactly like items the player doesn't hold. Scanning a physical card defines (if new) and assigns in one step; assignment is the save-tracked part. ROM defs and scanned cards share one structure — the same record shape, the same expression and description references, resolved against whichever block holds them.
+
+**[Select] reads the card.** Anywhere a card surfaces in the UI — a row, a menu entry, an offer button — [Select] opens its definition in the card detail view (see "Descriptions"). The gesture is universal by design: if it came from a card, the player can always ask what it is.
+
 ## Effects
 
-An effect is any ongoing state, such as a condition or an active spell. Effects are essentially features with a different lifecycle: a definition carries a name, description, and hook behaviors (no widgets, stats, or activation), and instances are added and removed constantly during play. Active effects appear on the effects page as name rows; [A] opens a menu with "Remove Effect". The action menu's "Add Effect" adds any defined effect manually (conditions, mostly). Adding registers the definition's hooks; removing unregisters them. Because an effect may remove itself from inside its own hook (Concentration failing its save), hook firing snapshots the callback list before running it.
+An effect is any ongoing state, such as a condition or an active spell. Effects are the card kind whose assignment changes constantly during play: a definition carries a name, description, optional widget row, hook behaviors, and private state slots (no onuse — effects aren't invoked), and instances are added and removed all session. State is instance-scoped, so stateful instances coexist freely — the old rule that stat-owning effects must be singletons died with owned stats. Active effects appear on the effects page as name rows; [A] opens a menu with "Remove Effect". The action menu's "Add Effect" adds any defined effect manually (conditions, mostly). Adding registers the definition's hooks; removing unregisters them. Because an effect may remove itself from inside its own hook (Concentration failing its save), hook firing snapshots the callback list before running it.
 
 An instance is identified by (name, version). The name identifies the definition; the version disambiguates instances. Singleton effects (Poisoned) always use version 0, so re-adding replaces the existing instance — AddEffect is idempotent. Effects that can coexist derive their version from their source: two castings of Bless from different casters are two instances, which is rules-correct bookkeeping — "the effects of the same spell cast multiple times don't combine. Instead, the most potent effect ... applies while their durations overlap", so when one caster's concentration breaks, the other casting continues. The benefit applying only once per roll is encoded in the roll flow: hook offers with the same label collapse to one (see "Rolling Dice").
 
@@ -38,7 +60,7 @@ Removal comes in two granularities: by exact instance (the effects page) and by 
 
 Stat-touching effects apply deltas in onAdd and reverse them in onRemove — never absolute values. A delta lands in the stat's adjustment (that's what the calc/adjustment split is for; no intermediary "mod" stats), and deltas commute: any combination of effects on the same stat composes, removes in any order, and preserves the player's own adjustments underneath (Mage Armor's +3 to AC alongside a future +2 from Shield of Faith).
 
-Many spells add an effect equivalent to the spell; the effect needs no mechanics of its own — it's a reminder that the spell is up, with the version pointing back at the source spell.
+The design recommendation: **a spell with a duration should add an effect** — its cast calls `^AddSpellEffect`, which adds the effect def matching the spell's name when one exists (authored mechanics apply) or a generic "Spell (Name)" reminder row otherwise, versioned by the source spell. This is a card convention, not something the cast flow enforces. Concentration spells follow it too: Hold Person's cast adds the Concentration instance (that part is automatic) *and* its own spell effect, and the two stay in sync from either direction — onunconcentrate removes the spell's effect, and the spell effect's onremove removes Concentration. Removal of an absent effect is a no-op, so the cycle converges: whichever row goes first takes the other with it.
 
 ### Concentration
 
@@ -46,19 +68,21 @@ A singleton effect, installed automatically: Spellcasting's "spellcast" hook che
 
 Its "damage" hook rolls the CON save: DC = max(10, half the damage), rolled through the roll dialog like every other roll — so Portent and Heroic Inspiration offers apply to concentration saves with no additional design. The callback compares the dialog's returned total against the DC and removes the effect itself on failure (alerting the player); a dismissed dialog changes nothing. The dialog's info line carries the provenance: "Concentration: CON save DC 14 on damage".
 
+Removing a Concentration instance — the failed save, a replacement cast, longrest, the effects page — fires the version spell's **onunconcentrate**, where the spell removes whatever effects its cast added (Witch Bolt's arc). Cleanup lives with the spell rather than a name-matching rule, so a cast that adds several effects unwinds them all. The linkage runs the other way too, by card convention: a concentration spell's effect removes Concentration in its onremove, so dropping either row from the effects page keeps the state in sync (no-op removal makes the mutual references converge).
+
 ## Features
 
-Features are permanant capabilities a player has. A feature may control one or more stats, may draw itself as a widget on the features page, and may be activated by the player.
+Features are permanant capabilities a player has. A feature may keep private state, may draw itself as a widget row on the features page, and may be used by the player.
 
-A feature is defined by its name, description, the stats it owns, view expression, activate expression, and hook behaviors — all expressible in the data card format.
+A feature is defined by its name, description, private state slots, view expression, onuse expression (run by [A] on the features page), optional onadd/onremove lifecycle expressions, and hook behaviors — all expressible in the data card format. Granting runs onadd and revoking runs onremove — grant and revoke are the card family's assignment transitions under an older name — and the top-level hooks register for exactly that window.
 
-A feature's state lives in the stats it owns: granting a feature registers them (as constants — state holders like toggles, counters, and foretold dice), and revoking it removes them, so a regrant starts fresh. This keeps features self-contained — a scanned card brings its stats with it — and keeps feature state on the same rails as everything else: observers, ^Set, and the save file. A dynamic stat with a calc expression depending on other stats would need runtime extension of the ROM-packed dependency lists; nothing needs that yet.
+A feature's state lives in its private slots (see "Cards"): toggles, counters, foretold dice, spell claims — initialized at grant, so a regrant starts fresh, and freed at revoke. State keeps the card self-contained (a scanned card brings its slots, colliding with nothing) and instance-scoped: both Magic Initiates use the same slot names, each reading its own card's. Widget bindings read state through the current entity, and rows bound to state repaint through `^SetState`'s notification rather than stat observers (viewDefs that reference core stats — the slot charges — still observe those).
 
 ### Feature Views
 
 Features must be expressible on a data card, so a feature's view can't be custom code. Instead, a feature's view is a Statlang expression that builds the feature's row on the features page out of widget primitives. The expression is executed once, when the row is built: each primitive is a trap that pops its arguments, creates a view, and pushes it. The views left on the stack when the expression finishes become the row's widgets, laid out left to right.
 
-A widget argument that reflects stat values is a quoted expression, not a value: the widget keeps the quote as a live binding and re-evaluates it whenever it redraws. A quote can push more than one value, so one quote can bind a widget's whole value shape:
+A widget argument that reflects a value — a stat or the card's state — is a quoted expression: the widget keeps the quote as a live binding and re-evaluates it whenever it redraws (with the card as the current entity, so `^State` reads resolve). A quote can push more than one value, so one quote can bind a widget's whole value shape:
 
 - `^Label`: a static string
 - `^Spacing`: blank space between widgets
@@ -66,21 +90,21 @@ A widget argument that reflects stat values is a quoted expression, not a value:
 - `^Check`: a checkbox: `[toggle] ^Check`
 - `^Charges`: charge slots against a total — a rectangle divided into checkbox-sized squares, one per charge; a spent charge draws a filled square inside its slot, leaving 1px of space: `[L1Slots L1SlotsUsed] ^Charges`
 - `^Fraction`: the same used/total binding drawn as "3/15", for pools too large for pips
-- `^Spent`: a number paired with a toggle, struck through when the toggle is set: `[Portent1 Portent1Used] ^Spent`
+- `^Spent`: a number paired with a toggle, struck through when the toggle is set: `["Portent1" ^State "Portent1Used" ^State] ^Spent`
 - `^Options`: a string chosen from a list by a stat value (e.g. The Third Eye's active effect)
 
 For example:
 
 ```
-"Heroic Inspiration" ^Label ^Spacing [Inspiration] ^Check
-"Portent" ^Label ^Spacing [Portent1 Portent1Used] ^Spent [Portent2 Portent2Used] ^Spent
+"Heroic Inspiration" ^Label ^Spacing ["Inspiration" ^State] ^Check
+"L1 Spells" ^Label ^Spacing [L1Slots L1SlotsUsed] ^Charges
 ```
 
 These widgets are the same view types used in the rest of the UI, not parallel "dynamic" types. A control view reads its value through a "get value" callback; a widget built by a trap is the same view with its callback bound to the quote, evaluated in a fresh calc state on each draw. Dynamic construction is the only difference: trap-built views are heap-allocated and owned by the feature row, which releases them through the view's destroy callback, while statically-defined views leave it unset.
 
-Widgets are not editable — they only reflect stat values. The features page owns the cursor: the D-pad selects a feature row, and [A] runs the selected feature's activate expression. An activate expression can update stats directly, or call traps that run arbitrary dialog flows (choosing a spell to cast, picking an effect to add). To correct a value manually, the player adjusts the underlying stat on the stats page.
+Widgets are not editable — they only reflect values. The features page owns the cursor: the D-pad selects a feature row, and [A] runs the selected feature's onuse expression. An onuse expression can update stats or state directly, or call traps that run arbitrary dialog flows (choosing a spell to cast, picking an effect to add). Corrections follow the per-card rule (see "Cards"): core stats on the stats page, card state through the card's own affordances.
 
-A granted feature observes the stats its view expression references — found by scanning the expression for symbol references — and invalidates its row when one changes. Widgets therefore stay current no matter what changed the stat: the feature's own activation, a hook fired by some flow, or a manual adjustment.
+Rows stay current through two channels: a granted feature observes the core stats its view expression references — found by scanning for symbol references — and invalidates its row when one changes, while state-bound widgets repaint through `^SetState`'s notification. Either way the row is right no matter what changed the value: the feature's own use, a hook fired by some flow, or a manual adjustment.
 
 ### Spellcasting
 
@@ -103,21 +127,21 @@ Offers "Ritual" on the "castoffers" hook for any spell in the book with the Ritu
 
 ### Scholar
 
-Expertise in one chosen skill. Each skill folds proficiency and expertise flag stats into its formula (`Arcana = ModINT ArcanaProf PB * + ArcanaExp PB * +`), so the bonus tracks PB as it grows. Scholar owns a claim stat holding the chosen skill's expertise-flag id; since `^Set` pops its target hash from the stack, `1 ScholarSkill ^Set` sets whichever flag is claimed. Changing the choice clears the old flag and sets the new one — and never touches proficiency, which isn't Scholar's to manage.
+Expertise in one chosen skill. Each skill folds proficiency and expertise flag stats into its formula (`Arcana = ModINT ArcanaProf PB * + ArcanaExp PB * +`), so the bonus tracks PB as it grows. Scholar records the chosen skill's expertise-flag id in a state slot; since `^Set` pops its target hash from the stack, the claimed flag sets indirectly. Changing the choice clears the old flag and sets the new one — and never touches proficiency, which isn't Scholar's to manage.
 
 Activation picks the skill from a menu of the six options via `^Menu`, a generic chooser trap taking a list of labels and pushing the chosen index (the quote indexes a parallel list of flag ids with `@`). Eligibility — "in which you have proficiency" — is left to the player.
 
 ### Magic Initiate (Wizard, Cleric)
 
-One feature per spell list — the feat is repeatable, and this character has both. Each claims three spells in owned stats: two cantrips and one level-1 spell. The claims answer the "preparedspells" hook, so the spells are always prepared, don't count against the maximums, and can't be accidentally swapped out.
+One feature per spell list — the feat is repeatable, and this character has both. Each claims three spells in state slots: two cantrips and one level-1 spell. The claims answer the "preparedspells" hook, so the spells are always prepared, don't count against the maximums, and can't be accidentally swapped out. Both instances use identical slot names — instance scoping, not name mangling, keeps them apart.
 
 The level-1 spell gets one free cast per long rest: a "castoffers" offer gated on a used toggle, which its action sets and "longrest" clears.
 
-Activating the feature corrects a mistaken claim: a menu of the three claim slots, each opening the spell picker to store a new id in the claim stat.
+Activating the feature corrects a mistaken claim: a menu of the three claim slots, each opening the spell picker to store a new id — the per-card correction affordance.
 
 ### Heroic Inspiration
 
-This controls a toggle stat, which can be cleared under certain conditions. It adds a "postroll" hook, allowing the player to reroll any one die of any roll, expending the toggle. (The 2024 rule is per-die, not per-roll: with advantage the player rerolls one of the two d20s, and a single damage die can be rerolled out of a pool.)
+A toggle in state, flipped by onuse (the DM grants it; the player flips it on — and off again for corrections). Its "postroll" hook offers rerolling any one die of any roll, expending the toggle. (The 2024 rule is per-die, not per-roll: with advantage the player rerolls one of the two d20s, and a single damage die can be rerolled out of a pool.)
 
 ### The slot-recovery dialog
 
@@ -127,21 +151,21 @@ Each row mirrors the features-page charges element: all of that level's slots as
 
 ### Arcane Recovery
 
-Offers itself on the "shortrest" hook while its `ArcaneRecoveryUsed` toggle is clear. The action opens the slot-recovery dialog with a budget of half the wizard's level rounded up, one row per slot level from 1 to 5, and cost equal to each row's level, then sets the toggle; "longrest" clears it.
+Offers itself on the "shortrest" hook while its used toggle (state) is clear. The action opens the slot-recovery dialog with a budget of half the wizard's level rounded up, one row per slot level from 1 to 5, and cost equal to each row's level, then sets the toggle; "longrest" clears it.
 
 ### Portent
 
-This controls two "portent die" stats, which are rerolled on a "long rest" hook. It also controls two "portent used" toggles, which are cleared on "long rest". On the "preroll" hook, it offers an alternative roll action on any D20 Test (including death saves), substituting a portent die for the test die (see "Mode traps").
+Two foretold-die values and two used toggles in state, rerolled and cleared on the "longrest" hook. On the "preroll" hook, it offers an alternative roll action on any D20 Test (including death saves), substituting a portent die for the test die (see "Mode traps").
 
 Portent also applies to D20 Tests "made by you or a creature that you can see" — rolls that never touch the app. Activating the feature covers those: a trap runs an inline selection over the row's own Spent widgets, so the cursor moves between the two foretold values right on the features page, [A] toggles a value's used state, and [B] ends.
 
 ### Memorize Spell
 
-Offers itself on the "shortrest" hook; the action is the prepare flow restricted to a single swap of a level-1+ spell. No owned stats — the once-per-rest shape is the offer itself.
+Offers itself on the "shortrest" hook; the action is the prepare flow restricted to a single swap of a level-1+ spell. No state — the once-per-rest shape is the offer itself.
 
 ### Expert Divination
 
-A "spellcast" consumer: when the cast expended a level 2+ slot and the spell's school is Divination (`^SpellSchool` reads the record), it opens the slot-recovery dialog with a budget of 1, cost 1, and rows limited to expended slots below the cast's level and no higher than 5. No owned stats — it isn't rest-limited; it fires on every qualifying cast, and silently skips when no slot qualifies.
+A "spellcast" consumer: when the cast expended a level 2+ slot and the spell's school is Divination (`^SpellSchool` reads the record), it opens the slot-recovery dialog with a budget of 1, cost 1, and rows limited to expended slots below the cast's level and no higher than 5. No state — it isn't rest-limited; it fires on every qualifying cast, and silently skips when no slot qualifies.
 
 ### The Third Eye
 
@@ -149,15 +173,17 @@ This can be activated to allow the player to choose an effect to add. On a "long
 
 ### Spell Mastery
 
-Two claim stats — a level-1 and a level-2 spell — answered to "preparedspells", each with an at-will free-cast offer on "castoffers" (no charge tracking; it's at will). Activation edits the claims, like Magic Initiate.
+Two claim slots — a level-1 and a level-2 spell — answered to "preparedspells", each with an at-will free-cast offer on "castoffers" (no charge tracking; it's at will). Activation edits the claims, like Magic Initiate.
 
 ### Signature Spells
 
-Two claim stats for level-3 spells, answered to "preparedspells"; each gets a free-cast offer gated on its own used toggle, cleared on both rest hooks.
+Two claim slots for level-3 spells, answered to "preparedspells"; each gets a free-cast offer gated on its own used toggle, cleared on both rest hooks.
 
 ## Rolling Dice
 
 Dice rolls are common. A roll is described by a spec: a list holding the roll type (which includes options such as advantage or crit damage) followed by any number of dice groups. Each dice group is a (num, die, mod) list, so a spec is a nested list, e.g. `{type {1 20 0} {1 4 2}}`. Putting the type in the spec list means hooks can read it (`spec 0 @`) and traps can change it.
+
+A group's num may be 0: a modifier-only group with no result slots, for flat contributions like Unarmed Strike's 1 + STR damage — the roll's total is just the modifiers, and the dialog still runs so riders can add real dice. Group sign lives in num, so a zero-dice group is always positive; a negative flat contribution is a negative mod.
 
 Roll type is a bitmask, with one bit for each of:
 
@@ -227,7 +253,7 @@ Post-roll advantage falls out of the same primitives: an action that grants adva
 
 The title says *what* is being rolled (CON Save, Acrobatics, Damage); an optional info line under it says *who's asking and why* — the answer to "why did this pop up?" when a dialog appears unprompted from a hook. "Concentration: CON save DC 14 on damage." Player-initiated dialogs pass no info. The info is a display string built with `^Format` (see "Strings"), whose lifetime the evaluation context owns; every use nests inside the evaluation that built it. Fresh flow entries (RunRoll from C, `^Roll`) always set the info — nil when there is none — and only `^Reroll` preserves it, so an Inspiration reroll of a concentration save keeps showing the concentration info, and a stale pointer can never survive into an unrelated flow. The slot-recovery dialog takes the same parameter (Expert Divination's dialog also appears unprompted). Info strings should stay to a line or two — the dialog wraps them greedily.
 
-`^Roll` therefore takes (spec, results, dc, title, info). With dc 0 it returns the flow's total (or -1 if dismissed without rolling). With a nonzero dc the roll is *judged*: the result state offers Fail and Pass in place of OK, with the total-vs-DC suggestion pre-selected, and the return is the player's verdict (1/0, -1 for walking away) — the app suggests, the human judges, so table rules about naturals stay with the table. Concentration drops itself on a Fail verdict. Nat 20/1 overrides are attack-roll-only in the 2024 rules; where they matter mechanically (attacks, death saves), the consumer reads the full results through the postroll hook or the player decides via offers. `^Reroll` remains a flow continuation: it takes (spec, results) and returns nothing.
+`^Roll` therefore takes (spec, results, dc, title, info). With dc 0 it returns the flow's total (or -1 if dismissed without rolling). With a nonzero dc the roll is *judged*: the result state offers Fail and Pass in place of OK, with the total-vs-DC suggestion pre-selected, and the return is the player's verdict (1/0, -1 for walking away) — the app suggests, the human judges, so table rules about naturals stay with the table. Concentration drops itself on a Fail verdict. Nat 20/1 overrides are attack-roll-only in the 2024 rules; where they matter mechanically (attacks, death saves), the consumer reads the full results through the postroll hook or the player decides via offers. The attack flow's attack roll uses the same verdict machinery with Hit/Miss buttons and no DC — the nat drives the pre-selection there (see "Make an attack"). `^Reroll` remains a flow continuation: it takes (spec, results) and returns nothing.
 
 ### The roll dialog
 
@@ -235,45 +261,54 @@ One dialog serves every roll; the type bits select its options. The top is two c
 
 Below the columns is a single results row: each die result with space between, the kept test die boxed, "..." when they don't all fit, and the total as "= N" at the far right. Results are in spec order, so the test dice lead the row and are never truncated. The results row can be selected; activating it opens the results grid — a scrollable dialog showing every result. The same grid doubles as a die picker: a trap (`results ^PickDie`) runs it in picking mode and returns the chosen slot index (or -1 on dismiss), which is how Heroic Inspiration's action selects the die to reroll.
 
-The bottom row holds the action buttons, right-aligned: "Roll" plus any alternative pre-roll actions before rolling; "OK" (or Fail/Pass for a judged roll) plus post-roll offers after. When the offers don't fit beside the primary buttons, they collapse into a single "Use Feature" button that presents them as a menu — the primaries always stay direct. "Roll" remains available in the result state — pressing it starts a new flow with the current spec, re-firing the preroll hook. The dialog resizes when the spec changes shape.
+The bottom row holds the action buttons, right-aligned: "Roll" plus any alternative pre-roll actions before rolling; "OK" (Fail/Pass for a judged roll, Hit/Miss for an attack flow's attack roll) plus post-roll offers after. When the offers don't fit beside the primary buttons, they collapse into a single "Use Feature" button that presents them as a menu — the primaries always stay direct. "Roll" remains available in the result state — pressing it starts a new flow with the current spec, re-firing the preroll hook. The dialog resizes when the spec changes shape.
 
 ### Make an attack
 
-A player can choose "Attack" from the action menu. The player chooses an attack - usually a weapon or spell, or a generic attack. Some weapons allow the player to choose an option, e.g. two-handed. Each attack has a roll spec for attack and damage rolls. The attack flow:
+The action menu's Attack builds its list by firing "listattacks" inside a freshly-opened flow context — so offer descriptions built with `^Format` survive through the menu, and the chosen action runs in the context the flow continues in. Offers are (action, label, description): weapons answer from their top-level hook arrays, prepared attack spells from hooks registered in onprepare, and a hardcoded Unarmed Strike appends last. Same-label offers collapse, as everywhere. The description column is what lets the player choose: an attack shows its damage with live modifier values ("1d4+4 Piercing"), a spell may include its level.
 
-- A "postroll" hook is added to allow the user to advance from the attack roll.
-- The attack roll is done with the attack spec (almost always including a head roll).
-- The earlier hook added the "Hit" and "Miss" actions. The player selects which based on the target.
-- On "Hit", the damage roll is done with the damage spec. If the player rolled a nat 20, the crit flag is enabled.
-- The player announces the damage result.
+The chosen action does its own consumption and calls `^Attack` with the attack record: `{name attackSpec damageSpec typeHash}`. The specs are plain lists, built with stat references resolving at that moment; no builder quotes — hook-time answering plus run-time building keeps everything live. Weapons attack straight from the offer action. A spell's attack lives in its **onuse** instead — run by every cast, so casting Witch Bolt from Cast Spell reaches the same attack (and effect adds) as choosing it from the Attack menu — and its offer action is just a gated `spellId ^Cast` (the helper wraps the cast-offers flow, firing "spellcast" so Concentration composes, and pushes the level cast or -1 on cancel, which the offer drops). Entry points that already know their attack skip the list: the items page's Attack fires only that item's listattacks entries. Note that a slot expends before the attack rolls — the cast happened; dismissing the attack dialog doesn't refund it.
+
+`^Attack` runs the flow in the shared context, parking the attack's name hash in a `CurAttack` variable for riders to gate on:
+
+- The attack roll runs through the roll dialog as an attack-category roll — preroll offers apply as usual (Bless's mask already includes attacks).
+- The result state's primary buttons are **Hit** and **Miss**: the AC is the DM's, so the verdict is decided at the table. A nat 20 pre-selects Hit and checks Crit; a nat 1 pre-selects Miss; otherwise Hit is pre-selected — all overridable, so house rules stay possible. Postroll offers join beside the buttons. Miss or dismissal ends the flow.
+- Hit rolls the damage spec in the same flow, with the attack roll's crit state carried into the spec's crit bit — the dialog doubles each group's dice, and the checkbox stays editable for table corrections. The title is the attack's name; the info line is the damage type: "Cold damage".
+- The total is read to the table. Nothing applies: the target is another creature (see Design Boundaries). `^Damage` and "predamage" remain the damage-*taken* path.
+
+Flat damage (Unarmed Strike's 1 + STR) rides the same dialog through zero-dice groups, so a rider that adds dice — an Enlarged wizard's fists — still gets its preroll shot at it.
 
 ## The Spellbook
 
-Spells are data, defined like features are: the ROM carries a spell database, and scanned cards can add more. Prepared spells are to defined spells as granted features are to defined features. Each spell record holds what code dispatches on — everything else is prose in its description:
+Spells are cards: the ROM carries a spell database, scanned cards add more, and *learning* is the assignment — known spells are to defined spells as granted features are to defined features, all the wizard spells sitting inert in ROM until learned. Each spell record holds what code dispatches on — everything else is prose in its description:
 
 - name (the record's ID is its hash)
 - school (an interned string, so cards can carry any school)
 - level (0 for cantrips)
 - casting time, range, and duration, as interned strings
 - attributes: a bitmask of Verbal, Somatic, Concentration, Ritual (Material later)
-- an activate expression, run when the spell is cast (deferred until casting lands)
+- optional lifecycle expressions — onadd/onremove at learn/forget, onprepare/onunprepare, onunconcentrate when concentration on the spell ends (see "Concentration"), and onuse, the cast's behavior, run by every cast with the effective level — and top-level hook expressions, registered for the learned window
 - a description (see "Descriptions")
 
 The database carries every wizard spell; the character's actual book is the known list — a separate, saved list of spell ids. Learning a spell adds to it: scanning a spell card is the runtime path (scan it, learn it — level-up picks, Divination Savant's free spells, and copied scrolls all arrive this way), and since wizard spells are already in ROM, learning one costs only its id. The spellbook page, the prepare flows, and Ritual Adept ("the spell is in your spellbook") are known-scoped. Feature claims are not: Magic Initiate's spells come from a class list, not the book, so its picker spans the whole database.
 
-The prepared set is the union of every answer to the "preparedspells" hook. Spellcasting answers with the user-edited list (held in RAM, pushed by a trap); features with always-prepared spells — Magic Initiate, Spell Mastery, Signature Spells — answer with lists built from their claim stats. A spell in the union but not the user list is locked: it can't be unprepared, because it was never in the editable list, and can't be redundantly prepared, and it doesn't count against the maximums, which measure the user list alone. The union is collected once and cached, invalidated by prepare/unprepare, grant/revoke, and claim-stat changes.
+The prepared set is the union of every answer to the "preparedspells" hook. Spellcasting answers with the user-edited list (held in RAM, pushed by a trap); features with always-prepared spells — Magic Initiate, Spell Mastery, Signature Spells — answer with lists built from their claim slots. A spell in the union but not the user list is locked: it can't be unprepared, because it was never in the editable list, and can't be redundantly prepared, and it doesn't count against the maximums, which measure the user list alone. The union is collected once and cached, invalidated by prepare/unprepare, grant/revoke, and any `^SetState` (claims live in card state; a redundant invalidation just recollects lazily).
 
-The spellbook page is a reference: it lists every known spell, sorted by level, with a "*" marking prepared ones and a distinct mark for locked ones; [Select] toggles a prepared-only filter. Selecting a spell opens the spell detail — the structured fields as a header, the description as wrapped, scrollable text — and [Start] there offers the spell's actions: Cast, which collects cast offers like every other entry point (an unprepared ritual spell shows just the Ritual offer), and Prepare or Unprepare, the same swap flow as Spellcasting's Prepare Spell. Prepare here is deliberately hardcoded rather than hooked — Spellcasting is always granted, and a "spellactions" hook can wait for a second consumer (Spell Mastery's claim editing is the likely one).
+The recompute also drives the prepare lifecycle: it diffs the new union against the old and fires onunprepare for spells leaving and onprepare for spells entering. Membership is boolean, so a spell prepared by both the user list and a feature claim gets one window and no double-fire — only real transitions fire. Attack spells use the window to register their "listattacks" offer (`^Hook` in onprepare, `^Unhook` in onunprepare; see "Cards").
+
+The spellbook page is a reference: it lists every known spell, sorted by level, with a "*" marking prepared ones and a distinct mark for locked ones; a prepared-only filter lives in the page's action-menu extras. [A] on a spell opens its actions menu: Cast, which collects cast offers like every other entry point (an unprepared ritual spell shows just the Ritual offer), and Prepare or Unprepare, the same swap flow as Spellcasting's Prepare Spell. [Select] opens the spell's card — the structured fields as a header, the description as wrapped, scrollable text — where [Start] reaches the same actions. Prepare here is deliberately hardcoded rather than hooked — Spellcasting is always granted, and a "spellactions" hook can wait for a second consumer (Spell Mastery's claim editing is the likely one).
 
 Prepared spells can change at any time, for flexibility. Preparing past the maximum (the PreparedSpells and PreparedCantrips stats — cantrips count separately) offers a swap: choose a prepared spell of the same kind to unprepare in its place.
 
 ## Descriptions
 
-Spells, features, items, and effects all carry long prose that's only ever read one at a time, so descriptions are stored individually, compressed, and fetched on demand. This is the resource system doing what it already does: the packer emits one LZSS-compressed resource per description (named under a suffix so "Fireball" the description can't collide with another resource), and GetDescription decompresses one into the heap for display; the caller frees it when the dialog closes. A scanned card's description lives in the card's resident unpacked block (see "Data Cards") and is returned directly — freeing a pointer outside the allocator's domain is defined to be a no-op, so the caller's contract doesn't change.
+Cards carry long prose that's only ever read one at a time, so descriptions are **always a compressed blob when stored** — an LZSS resource in ROM (named under a suffix so "Fireball" the description can't collide with another resource), and compressed inside a scanned card's resident block too, which keeps the card arena small. The detail view fetches the text for display — GetDescription decompresses into the heap — and frees it on close. A ROM def whose description is still an inline C string rides the same contract: freeing a pointer outside the allocator's domain is defined to be a no-op, so the view's fetch-show-free never varies.
+
+The **card detail view** is the universal reader: pressing [Select] on any UI element that comes from a card — a page row, an entry in a card-listing menu, an offer button in the roll dialog, a cast or short-rest offer — opens its definition. One dialog serves every kind: title, up to two compact metadata lines (a spell's level/school and time/range/duration/attributes; an item's flags), a rule, and the description as wrapped, scrollable text. Offers resolve their owner through the kind chain (item, feature, effect, spell — the same verification `^State` uses), so "why is this Bless button here?" answers itself. Instances of the generic "Spell" tracker route to their spell's card; authored effects show their own. A scanned card's references — description, expressions — resolve relative to its own block, the same shape as the ROM resource's offsets.
 
 ## Inventory
 
-An item definition (from ROM or a card) carries a name, description, flags, lifecycle expressions, hooks, private state slots, and an optional widget row (viewDef, as for features and effects) — a wand shows its charges as pips right on its inventory row, the binding reading private state through the current-entity ambient. Items are the third member of the feature/effect family, with a lifecycle keyed to possession.
+An item definition (from ROM or a card) carries a name, description, flags, lifecycle expressions, hooks, private state slots, and an optional widget row (viewDef, as for features and effects) — a wand shows its charges as pips right on its inventory row, the binding reading private state through the current-entity ambient. Items are cards (see "Cards") whose assignment is possession.
 
 **Flags** (the full set; more reserve bits later — cursed is the known candidate):
 
@@ -282,22 +317,22 @@ An item definition (from ROM or a card) carries a name, description, flags, life
 
 **Lifecycle expressions** — per-item statlang, run at that item's transitions (like an effect's onAdd/onRemove, not global hooks):
 
-- `onAdd` / `onRemove`: entering and leaving possession. Weapons contribute their attack records here — possession is enough to attack; nobody "equips" a dagger at a paper table. A versatile weapon simply adds a second record ("Longsword (2H)").
+- `onAdd` / `onRemove`: entering and leaving possession — the assignment transitions.
 - `onEquip` / `onUnequip`: worn state, for wearables. Armor deltas AC here, under the same delta convention as effects. Exclusivity (one suit of armor) is player-managed for now; equip categories are a refinement if it bites.
 - `onAttune` / `onUnattune`: attunement transitions, for attunables.
 - `onUse`: arbitrary behavior, offered when present. Its return value signals consumption: leave 1 to consume (decrementing quantity), 0 to keep. A spell scroll's use is `"<spell>" 0 ^ExpendCast 1` — a free cast through the normal machinery (spellcast hook, Concentration, Expert Divination, the ongoing-effect row all fire), deliberately outside the Cast Spell picker.
 
-**Attack records** — the structure the attack flow consumes: a name plus two spec-builder quotes (attack roll, damage roll), registered by `^AddAttack` and removed by `^RemoveAttack`. The builders are quotes, not values, so stat references (MeleeAttackMod) stay live: they evaluate fresh each time the attack is made.
+**Attacks** — weapons offer theirs through "listattacks" entries in their top-level hook array, so the offer lives exactly while possessed — possession is enough to attack; nobody "equips" a dagger at a paper table. A versatile weapon carries two entries ("Longsword", "Longsword (2H)"). The offer's action builds the attack record with stat references resolving live and calls `^Attack` — see "Make an attack".
 
 **Quantity.** Every inventory entry has one. Stateless items stack (three Potions of Healing are one entry, ×3); items with private state never stack — each acquisition is its own entry with its own state, which is what lets two Wands of Magic Missiles coexist. Use-consumption and Drop decrement; at zero the entry leaves and onRemove runs.
 
-**Attunement.** The limit is a stat (`MaxAttuned = 3`) so the table can adjust it; the equipment page shows the live count against it. Attuning happens from the item menu (the short-rest timing is the table's business) and is refused at the limit. An item's hooks are registered while possessed; behavior that should only apply while worn or attuned gates itself on the `^Equipped`/`^Attuned` predicates (which read the current entity's status).
+**Attunement.** The limit is a stat (`MaxAttuned = 3`) so the table can adjust it; the equipment page shows the live count against it. Attuning happens from the item menu (the short-rest timing is the table's business) and is refused at the limit. An item's top-level hooks are registered while possessed; behavior that should only apply while worn or attuned brackets its registration with `^Hook`/`^Unhook` in the equip/attune lifecycle expressions (see "Cards"). The `^Equipped`/`^Attuned` predicates (which read the current entity's status) are for one-off checks inside code that runs anyway, not for gating whole callbacks.
 
 **Gold** is hardcoded: a stat, shown as a directly-editable row at the top of the equipment page.
 
-**Private state** — instance-scoped storage for items (and eventually features and effects, migrated case-by-case once this proves out): a fixed-size array of statlang values per instance, with named slots declared in the definition (StatDef-shaped, but private). `"charges" ^State` reads and `value "charges" ^SetState` writes, targeting the **current entity** — an ambient the runner establishes when evaluating an entity's lifecycle expressions, hook callbacks, and widget bindings (the `^SpellDuration` pattern; the hook registry records each callback's owner so firing can set it). `^SetState` pushes an entity-changed notification so pages can repaint the row — private state bypasses stat observers. Instance state is saved with the inventory. Versus owned stats this trades the global namespace (and its name-mangling and singleton constraints) for instance scoping; the stats-page escape hatch doesn't reach it, so stateful items should offer their own correction affordances where it matters.
+**Private state** — the card family's state mechanism (see "Cards"; features and effects migrated onto it, retiring owned stats): a fixed-size array of statlang values per instance, with named slots declared in the definition (StatDef-shaped, but private). `"charges" ^State` reads and `value "charges" ^SetState` writes, targeting the **current entity** — an ambient the runner establishes when evaluating an entity's lifecycle expressions, hook callbacks, offer actions, and widget bindings (the hook registry records each callback's owner so firing and offer flows can set it; `^State` resolves the entity through the per-kind chain). `^SetState` pushes an entity-changed notification so pages repaint rows — private state bypasses stat observers — and invalidates the prepared-spell cache, since claims live here. Instance state saves with the assignment records. Corrections follow the per-card rule in "Cards".
 
-**The page**: one row per entry — name, quantity, markers for worn/attuned, and the definition's widgets when it has them — with the gold row on top. [A] opens the item menu: Use / Equip or Unequip / Attune or Unattune / Drop, each shown only when applicable (flags and expressions). Items arrive by card scan, or from an "Add item" menu over the defined items; a custom item can be added by name alone, carrying no behavior — its meaning is tracked at the table.
+**The page**: everything scrolls together — gold on row 0 (its number right-aligned and editable), the attunement charges on row 1 (display only; the cursor skips it), then one row per entry: name leading, the definition's widgets, and right-aligned trailers (worn/attuned markers, then the quantity at the edge). [A] on an entry opens the item menu: Attack (when the item has listattacks offers) / Use / Equip or Unequip / Attune or Unattune / Drop, each shown only when applicable. Items arrive by card scan, or from the page's "Add Item" action; a custom item can be added by name alone, carrying no behavior — its meaning is tracked at the table.
 
 ## Design Boundaries
 
@@ -311,18 +346,18 @@ Lines drawn on purpose, confirmed against the exotic-item corpus:
 
 ## Data Cards
 
-Items, spells, features, effects, and stats can be scanned in from physical cards. Scanning is the runtime path for acquisition generally — learning a spell in particular is scanning its card into the spellbook.
+Items, spells, features, and effects can be scanned in from physical cards. Scanning is the runtime path for acquisition generally — learning a spell in particular is scanning its card into the spellbook. There is no bare-stat card: a stat arrives owned by a feature or effect, which carries its lifecycle and any behavior around it.
 
 Cards are NFC tags (stickers on ordinary card stock) read by a custom reader on the link cable — see `../card-reader/DESIGN.md` for the device, tags, and link protocol. What reaches the game is the card's payload verbatim: a single resource data block (res archive v0), LZSS-compressed by the write-station tool. Capacities bound a card's size: ~870 bytes usable on NTAG216 (the default tag), up to ~3.8KB on DESFire EV3 for the rare big card.
 
-The payload's content is game-defined: the type (item, spell, feature, effect, stat), name, description, and other data depending on the type. Most will include some statlang code — for example, an item might have "equip" and "unequip" expressions; a weapon would add/remove an attack in these.
+The payload's content is game-defined: the type (item, spell, feature, effect), name, description, and other data depending on the type. A physical card primarily defines one card, and may embed companions — a spell card is primarily the spell, with the effect it leaves up embedded within it. Scanning defines everything the card carries and assigns the primary (the embedded effect is defined but inert until play adds it). Most will include some statlang code — the card shape's lifecycle and hook expressions; a weapon carries a "listattacks" hook offering its attack, an attack spell carries onprepare/onunprepare registering its own.
 
 Storage follows "save the wire bytes": a scanned card's payload is appended to the save-file card archive exactly as received, so its save cost equals its tag cost and re-scanning the card is always a valid recovery for a corrupted record. At boot (and on scan), each archived block decompresses into a resident card arena in EWRAM; strings register into the interned map pointing at the resident copy, and descriptions are served from it directly. Save RAM is read once at boot and appended on scan — its 8-bit bus never sits on a hot path.
 
 ## System Limits
 
 - **ROM: 32MB.** The packed resources — spell database, descriptions, strings, stats, sprites — live here; effectively unconstrained at our scale.
-- **Save: 32KB SRAM** (byte-wide bus, declared by marker string, universally supported by flashcarts and emulators). Budget: ~2–4KB of variable data — stat adjustments as sparse id/value pairs, the known and user prepared spell lists, feature grants and claim stats — leaving ~28KB for the card archive. At NTAG-bounded card sizes that's 30+ cards worst case, realistically 50–70. If the collection ever outgrows it, FLASH1M (128KB) is a storage-layer swap, not a format change — kept easy by making the archive append-friendly records rather than a fixed layout.
+- **Save: 32KB SRAM** (byte-wide bus, declared by marker string, universally supported by flashcarts and emulators). Budget: ~2–4KB of variable data — stat adjustments as sparse id/value pairs, the known and user prepared spell lists, assignments with their card state — leaving ~28KB for the card archive. At NTAG-bounded card sizes that's 30+ cards worst case, realistically 50–70. If the collection ever outgrows it, FLASH1M (128KB) is a storage-layer swap, not a format change — kept easy by making the archive append-friendly records rather than a fixed layout.
 - **EWRAM: 256KB.** The resident card arena unpacks here; dozens of cards cost tens of KB against it.
 
 ## Stat Calculation
@@ -361,7 +396,7 @@ Shared state between executions keeps recurring — a roll's spec across its cal
 
 Two alternatives were considered and deferred: a garbage-collected persistent heap (root discovery is hostile in an untyped-value language — tagging, conservative scans over C-held state, and a save-file boundary problem — for benefits flow scoping already delivers at our lifetimes; revisit if cards build long-lived structures), and explicit closure records (`{args [quote]}` with `^Wrap`/`^Unwrap`, scalars-only capture — sound, but flow contexts subsume the known consumers).
 
-The concept split, for orientation: **stats** are the sheet (persistent, observable, adjustable, saved); **owned stats** are sheet-shaped state a feature or effect contributes while it exists; **variables** are working memory scoped to an evaluation or flow; **adjustments** are how outside influences modify stats they don't own.
+The concept split, for orientation: **stats** are the sheet (persistent, observable, adjustable, saved); **card state** is a card's private slots, living and saving with its assignment; **variables** are working memory scoped to an evaluation or flow; **adjustments** are how outside influences modify stats they don't own.
 
 Built. Bless gates itself per roll (`^Let BlessApplied` in its action; the reopened flow's preroll reads it through the inherited context, and "once per roll" falls out of the variable dying with the flow), Expert Divination's cap is a `^Let` instead of a scratch stat, and the attack flow's CurAttack has its mechanism ready.
 
@@ -371,7 +406,11 @@ In this UI framework, the central object is a "view". A view has a boundary rect
 
 Active views form a stack. When a view is activated, it's pushed onto the stack. Its activate method is called, then its draw method, then the input loop runs until the view releases control. The view's activate callback is called again (with a deactivate flag), the view is popped off the stack, and control returns to the previous view.
 
-There are three basic types of views: pages, dialogs, and menus. A page is a view that controls most of the screen. The root view is the "page list", which manages a list of page views. The page list draws the title bar and delegates the rest of the screen to the selected page. The [L] and [R] buttons cycle between pages. The [Start] button pulls up the action menu. All other input is delegated to the page view. Each page draws and handles input differently.
+There are three basic types of views: pages, dialogs, and menus. A page is a view that controls most of the screen. The root view is the "page list", which manages a list of page views. The page list draws the title bar and delegates the rest of the screen to the selected page. The [L] and [R] buttons cycle between pages — Features, Effects, Items, Spellbook, Stats. The [Start] button pulls up the action menu. All other input is delegated to the page view. Each page draws and handles input differently. Page rows are one line height tall throughout.
+
+The action menu is page-aware: shared entries everywhere — Dice Check (Skill Check / Saving Throw / Roll Dice), Attack, Cast Spell, Damage/Heal, Initiative, Rest (Short Rest / Long Rest) — with the current page's extras appended below, registered by each page at init: Add Feature, Add Effect, Add Item, Learn Spell, Filter Prepared.
+
+[Select] is the read gesture: on any card-sourced element it opens the card detail (see "Descriptions"); the roll dialog's dice grid keeps its own [Select] (Remove) inside the grid, where the selection is a dice group, not a card.
 
 A dialog is a popup that appears over a page. It's shown in a window of a custom size. The [B] button dismisses the dialog. The D-pad moves between different controls in the dialog. [A] activates a control. Usually a dialog will include one or more buttons that, when activated, dismiss the dialog.
 
@@ -395,6 +434,8 @@ Hooks are certain events that components can register a callback for. A callback
 
 Firing snapshots the registered callback list first, so a callback may register or unregister hooks — an effect removing itself — without corrupting the iteration.
 
+Registration comes in two forms. A card's top-level hook array registers at its onadd and unregisters at its onremove (see "Cards"). Narrower windows register manually from lifecycle expressions: `[code] "name" ^Hook` adds a callback owned by the current entity, and `"name" ^Unhook` removes every callback of that name the entity owns — so an unhook can't leak and needs no handle. The lifecycle expressions bracket the window: a spell's listattacks offer from onprepare to onunprepare, armor's stealth preroll from onequip to onunequip.
+
 When a hook fires, each registered expression runs in its own fresh calc state and evaluation context: the hook's list inputs are added to the context, the inputs are pushed, the expression is evaluated, and its results are read off the stack; then the lists are claimed back and the context destroyed (see "Lists"). Callbacks are isolated from each other — a misbehaving expression can't corrupt the other callbacks — and when a hook allows results of different shapes, the shape is determined by the stack depth after the run. Shared lists move from context to context between callbacks, so each callback sees its predecessors' mutations.
 
 Because quotes don't capture their environment, a callback that needs context beyond the hook's inputs must reach it through the symbol namespace — a flow variable, or a stat (for example, the attack flow parking `CurAttack` before its rolls; see "Flow contexts and variables" in statlang.md).
@@ -414,6 +455,15 @@ An action takes the same arguments as the hook, so it has the full roll context 
 spec results --
 ```
 
+### "listattacks"
+
+```
+-- action label description
+-- 0
+```
+
+Fired to build the attack list, inside the attack flow's freshly-opened context — so descriptions built with `^Format` (display addresses) survive through the menu, and the chosen action runs in the context the flow continues in. The description shows in the menu's detail column and should say what the attack does, with live values — "1d4+4 Piercing", a spell adding its level — or 0 for none. Same-label offers collapse. The action performs its own consumption (a slot, a charge) and calls `^Attack`, or simply returns to cancel. Weapons answer from their hook arrays (possession-scoped); attack spells register theirs in onprepare. The list builder appends hardcoded Unarmed Strike after the offers. See "Make an attack".
+
 ### "preparedspells"
 
 ```
@@ -430,6 +480,8 @@ spellId -- 0
 ```
 
 Fired when the player chooses to cast a spell, from any entry point (the picker, a pinned level feature, the spell detail). Each callback returns a list of (action, label) pairs — its ways of casting this spell — or 0 for none. One offer in total runs directly; several show a menu; none means the spell can't currently be cast (entry points dim accordingly). Each action performs its own expenditure and the cast, which fires "spellcast" — consumption stays with the feature that offered it.
+
+The `spellId ^Cast` trap runs this collection as a helper for expressions that need a cast mid-flow (an attack spell's listattacks action), pushing the slot level cast — 0 for a free cast — or -1 on cancel.
 
 ### "spellcast"
 

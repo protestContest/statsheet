@@ -1,4 +1,4 @@
-= Misty Step
+=S Misty Step
 level: 2
 school: Conjuration
 time: Bonus Action

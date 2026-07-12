@@ -1,4 +1,4 @@
-= Clairvoyance
+=S Clairvoyance
 level: 3
 school: Divination
 time: 10 minutes

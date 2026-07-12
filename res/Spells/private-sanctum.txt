@@ -1,4 +1,4 @@
-= Private Sanctum
+=S Private Sanctum
 level: 4
 school: Abjuration
 time: 10 minutes

@@ -1,4 +1,4 @@
-= Suggestion
+=S Suggestion
 level: 2
 school: Enchantment
 time: Action

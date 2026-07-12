@@ -1,4 +1,4 @@
-= Hold Monster
+=S Hold Monster
 level: 5
 school: Enchantment
 time: Action

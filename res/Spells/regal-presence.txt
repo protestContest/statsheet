@@ -1,4 +1,4 @@
-= Regal Presence
+=S Regal Presence
 level: 5
 school: Enchantment
 time: Action

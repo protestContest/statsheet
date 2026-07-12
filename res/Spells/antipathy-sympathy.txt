@@ -1,4 +1,4 @@
-= Antipathy/Sympathy
+=S Antipathy/Sympathy
 level: 8
 school: Enchantment
 time: 1 hour

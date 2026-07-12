@@ -40,7 +40,9 @@ void UnobserveFeature(Feature *feat)
 
 static void BuildFeatureView(Feature *feat)
 {
+  void *prev = SetCurrentEntity(feat);  // bindings may read state at build
   feat->view = (View*)BuildWidgetRow(feat->viewDef);
+  SetCurrentEntity(prev);
 }
 
 void DefineFeature(Feature *feat)
@@ -54,14 +56,17 @@ void GrantFeature(Feature *feat)
     if (granted[i] == feat) return;
   }
 
-  for (u32 i = 0; i < feat->numStats; i++) {
-    DefineStat(feat->stats[i].name, feat->stats[i].value);
+  // in the granted list first: state resolution and the view build both
+  // treat membership as existence
+  VecPush(granted, feat);
+  feat->state = 0;
+  for (u32 i = 0; i < feat->numState; i++) {
+    VecPush(feat->state, feat->stateDefs[i].value);
   }
   if (!feat->view) BuildFeatureView(feat);
   for (u32 i = 0; i < feat->numHooks; i++) {
-    RegisterHook(feat->hooks[i].name, feat->hooks[i].action);
+    RegisterOwnedHook(feat->hooks[i].name, feat->hooks[i].action, feat);
   }
-  VecPush(granted, feat);
   InvalidatePrepared();  // its hooks may contribute prepared spells
 }
 
@@ -75,17 +80,16 @@ void RevokeFeature(Feature *feat)
   }
 
   for (u32 i = 0; i < feat->numHooks; i++) {
-    UnregisterHook(feat->hooks[i].name, feat->hooks[i].action);
+    UnregisterOwnedHook(feat->hooks[i].name, feat->hooks[i].action, feat);
   }
   UnobserveFeature(feat);
   if (feat->view) {
     DestroyView(feat->view);
     feat->view = nil;
   }
-  // owned stats go with the feature; a regrant starts fresh
-  for (u32 i = 0; i < feat->numStats; i++) {
-    RemoveStat(feat->stats[i].name);
-  }
+  // state goes with the feature; a regrant starts fresh
+  FreeVec(feat->state);
+  feat->state = 0;
   InvalidatePrepared();
 }
 
@@ -113,16 +117,42 @@ bool FeatureGranted(Feature *feat)
   return false;
 }
 
-void ActivateFeature(Feature *feat)
+// the entity when it's a granted feature — one link of the kind chain
+Feature *FeatureForEntity(void *entity)
 {
-  if (!feat->onActivate) return;
+  for (u32 i = 0; i < VecCount(granted); i++) {
+    if (granted[i] == (Feature*)entity) return granted[i];
+  }
+  return nil;
+}
 
+void UseFeature(Feature *feat)
+{
+  if (!feat->onUse) return;
+
+  void *prev = SetCurrentEntity(feat);
   CalcState state;
   InitCalcState(&state);
-  state.pc = (u8*)feat->onActivate;
+  state.pc = (u8*)feat->onUse;
   Eval(&state);
   Assert(state.top == 0);
   FreeContext(&state);
+  SetCurrentEntity(prev);
+}
+
+// the entity's named slot when it's a granted feature, nil otherwise —
+// one link of ^State's resolution chain
+i32 *FeatureStateSlot(void *entity, u32 nameHash)
+{
+  for (u32 i = 0; i < VecCount(granted); i++) {
+    if (granted[i] != entity) continue;
+    Feature *feat = granted[i];
+    for (u32 n = 0; n < feat->numState; n++) {
+      if (HashStr(feat->stateDefs[n].name) == nameHash) return &feat->state[n];
+    }
+    Assert(false);  // the entity is a feature but the slot doesn't exist
+  }
+  return nil;
 }
 
 // ROM-defined features ---------------------------------------------------
@@ -132,27 +162,28 @@ Heroic Inspiration: a toggle the DM grants; activating flips it. Its postroll
 callback offers "Use Inspiration" while the toggle is set; the action picks a
 die, zeroes its slot, expends the toggle, and rerolls.
 */
-static StatDef inspStats[] = {
+static StatDef inspState[] = {
   {"Inspiration", 0},
 };
 
 static HookDef inspHooks[] = {
   {"postroll",
-      "_ _ Inspiration"
+      "_ _ \"Inspiration\" ^State"
       " [[: ^PickDie : 0 < [_ _ _] ?"
-      " \\ : ; 0 ! 0 \"Inspiration\" ^Set ^DismissModal ^Reroll]"
+      " \\ : ; 0 ! 0 \"Inspiration\" ^SetState ^DismissModal ^Reroll]"
       " \"Use Inspiration\"] ? 0"},
 };
 
 static Feature heroicInsp = {
   "Heroic Inspiration",
   "Reroll any one die, expending this",
-  "\"Heroic Inspiration\" ^Label ^Spacing [Inspiration] ^Check",
-  "1 Inspiration - \"Inspiration\" ^Set",
+  "\"Heroic Inspiration\" ^Label ^Spacing [\"Inspiration\" ^State] ^Check",
+  "1 \"Inspiration\" ^State - \"Inspiration\" ^SetState",
   ArrayCount(inspHooks),
   inspHooks,
-  ArrayCount(inspStats),
-  inspStats,
+  ArrayCount(inspState),
+  inspState,
+  nil,
   nil,
 };
 
@@ -164,7 +195,7 @@ the test die's slot, marks it used, and rerolls — the nonzero slot survives
 the roll step, and group modifiers still apply. Activation expends the first
 unused die (foretelling for another player).
 */
-static StatDef portentStats[] = {
+static StatDef portentState[] = {
   {"Portent1", 0},
   {"Portent2", 0},
   {"Portent1Used", 0},
@@ -174,31 +205,35 @@ static StatDef portentStats[] = {
 static HookDef portentHooks[] = {
   {"preroll",
       "_ 0 @ 71 & 0 >"
-      " Portent1 1 Portent1Used - * Portent2 1 Portent2Used - * + 0 > &"
-      " [[{Portent1 1 Portent1Used - * Portent2 1 Portent2Used - *} ^PickDie"
+      " \"Portent1\" ^State 1 \"Portent1Used\" ^State - *"
+      " \"Portent2\" ^State 1 \"Portent2Used\" ^State - * + 0 > &"
+      " [[{\"Portent1\" ^State 1 \"Portent1Used\" ^State - *"
+      " \"Portent2\" ^State 1 \"Portent2Used\" ^State - *} ^PickDie"
       " : 0 < [_ _ _] ?"
-      " : 0 = [_ ^SetAdv ^SetDisadv : 0 Portent1 !"
-      " 1 \"Portent1Used\" ^Set ^DismissModal ^Reroll] ?"
-      " _ ^SetAdv ^SetDisadv : 0 Portent2 !"
-      " 1 \"Portent2Used\" ^Set ^DismissModal ^Reroll]"
+      " : 0 = [_ ^SetAdv ^SetDisadv : 0 \"Portent1\" ^State !"
+      " 1 \"Portent1Used\" ^SetState ^DismissModal ^Reroll] ?"
+      " _ ^SetAdv ^SetDisadv : 0 \"Portent2\" ^State !"
+      " 1 \"Portent2Used\" ^SetState ^DismissModal ^Reroll]"
       " \"Use Portent\"] ? 0"},
   {"longrest",
-      "20 ^Rand \"Portent1\" ^Set 20 ^Rand \"Portent2\" ^Set"
-      " 0 \"Portent1Used\" ^Set 0 \"Portent2Used\" ^Set"},
+      "20 ^Rand \"Portent1\" ^SetState 20 ^Rand \"Portent2\" ^SetState"
+      " 0 \"Portent1Used\" ^SetState 0 \"Portent2Used\" ^SetState"},
 };
 
 static Feature portent = {
   "Portent",
   "Replace a D20 Test with a foretold roll",
   "\"Portent\" ^Label ^Spacing"
-  " [Portent1 Portent1Used] ^Spent [Portent2 Portent2Used] ^Spent",
+  " [\"Portent1\" ^State \"Portent1Used\" ^State] ^Spent"
+  " [\"Portent2\" ^State \"Portent2Used\" ^State] ^Spent",
   // spending a foretold roll on another creature's turn: inline selection
-  // over the row's Spent widgets, [A] toggling the used flag
+  // over the row's Spent widgets, [A] toggling the used state slot
   "{\"Portent1Used\" \"Portent2Used\"} ^ToggleFlags",
   ArrayCount(portentHooks),
   portentHooks,
-  ArrayCount(portentStats),
-  portentStats,
+  ArrayCount(portentState),
+  portentState,
+  nil,
   nil,
 };
 
@@ -232,6 +267,7 @@ static Feature spellcasting = {
   ArrayCount(spellcastingHooks), spellcastingHooks,
   0, nil,
   nil,
+  nil,
 };
 
 /*
@@ -255,6 +291,7 @@ static Feature ritualAdept = {
   ArrayCount(ritualHooks), ritualHooks,
   0, nil,
   nil,
+  nil,
 };
 
 /*
@@ -264,31 +301,33 @@ level 5. Offered on "shortrest" while unused; the action runs the slot-
 recovery dialog (rows of label/total/used/cost, cost = the slot's level)
 and applies the counts it returns when confirmed.
 */
-static StatDef arcaneRecStats[] = {
+static StatDef arcaneRecState[] = {
   {"ArcaneRecoveryUsed", 0},
 };
 
 static HookDef arcaneRecHooks[] = {
   {"shortrest",
-      "1 ArcaneRecoveryUsed -"
+      "1 \"ArcaneRecoveryUsed\" ^State -"
       " [[{\"L1\" L1Slots L1SlotsUsed 1 \"L2\" L2Slots L2SlotsUsed 2"
       " \"L3\" L3Slots L3SlotsUsed 3 \"L4\" L4Slots L4SlotsUsed 4"
       " \"L5\" L5Slots L5SlotsUsed 5}"
       " Level 1 + 2 / 0 ^PickSlots"
       " [: 0 @ \"L1SlotsUsed\" ^Set : 1 @ \"L2SlotsUsed\" ^Set"
       " : 2 @ \"L3SlotsUsed\" ^Set : 3 @ \"L4SlotsUsed\" ^Set"
-      " 4 @ \"L5SlotsUsed\" ^Set 1 \"ArcaneRecoveryUsed\" ^Set] ?"
+      " 4 @ \"L5SlotsUsed\" ^Set 1 \"ArcaneRecoveryUsed\" ^SetState] ?"
       " _] \"Arcane Recovery\"] ? 0"},
-  {"longrest", "0 \"ArcaneRecoveryUsed\" ^Set"},
+  {"longrest", "0 \"ArcaneRecoveryUsed\" ^SetState"},
 };
 
 static Feature arcaneRecovery = {
   "Arcane Recovery",
   "Recover spell slots on a short rest",
-  "\"Arcane Recovery\" ^Label ^Spacing [1 ArcaneRecoveryUsed -] ^Check",
+  "\"Arcane Recovery\" ^Label ^Spacing"
+  " [1 \"ArcaneRecoveryUsed\" ^State -] ^Check",
   nil,
   ArrayCount(arcaneRecHooks), arcaneRecHooks,
-  ArrayCount(arcaneRecStats), arcaneRecStats,
+  ArrayCount(arcaneRecState), arcaneRecState,
+  nil,
   nil,
 };
 
@@ -308,6 +347,7 @@ static Feature memorizeSpell = {
   nil,
   ArrayCount(memorizeHooks), memorizeHooks,
   0, nil,
+  nil,
   nil,
 };
 
@@ -343,6 +383,7 @@ static Feature expertDivination = {
   ArrayCount(expertDivHooks), expertDivHooks,
   0, nil,
   nil,
+  nil,
 };
 
 /*
@@ -352,7 +393,7 @@ every Scholar-eligible expertise flag, and sets the chosen one — clearing
 all six avoids conditionally referencing the previous claim. The claim stat
 records the choice.
 */
-static StatDef scholarStats[] = {
+static StatDef scholarState[] = {
   {"ScholarSkill", 0},
 };
 
@@ -367,9 +408,10 @@ static Feature scholar = {
   " 0 \"MedicineExp\" ^Set 0 \"NatureExp\" ^Set 0 \"ReligionExp\" ^Set"
   " {\"ArcanaExp\" \"HistoryExp\" \"InvestigationExp\""
   " \"MedicineExp\" \"NatureExp\" \"ReligionExp\"} \\ @"
-  " : \"ScholarSkill\" ^Set 1 \\ ^Set",
+  " : \"ScholarSkill\" ^SetState 1 \\ ^Set",
   0, nil,
-  ArrayCount(scholarStats), scholarStats,
+  ArrayCount(scholarState), scholarState,
+  nil,
   nil,
 };
 
@@ -380,61 +422,61 @@ cantrips and a level-1 spell, claimed in owned stats and answered to
 maximums. The level-1 spell gets one free cast per long rest. Claims start
 empty; activation picks a claim slot, then a spell from the book.
 */
-static StatDef miWizStats[] = {
-  {"MIWizCantrip1", 0},
-  {"MIWizCantrip2", 0},
-  {"MIWizSpell", 0},
-  {"MIWizUsed", 0},
+static StatDef miWizState[] = {
+  {"Cantrip1", 0},
+  {"Cantrip2", 0},
+  {"Spell", 0},
+  {"Used", 0},
 };
 
 static HookDef miWizHooks[] = {
-  {"preparedspells", "{MIWizCantrip1 MIWizCantrip2 MIWizSpell}"},
+  {"preparedspells",
+      "{\"Cantrip1\" ^State \"Cantrip2\" ^State \"Spell\" ^State}"},
   {"castoffers",
-      ": MIWizSpell = 1 MIWizUsed - &"
-      " [_ {[_ 1 \"MIWizUsed\" ^Set 0 ^ExpendCast] \"Magic Initiate\" 0}] ?"
+      ": \"Spell\" ^State = 1 \"Used\" ^State - &"
+      " [_ {[_ 1 \"Used\" ^SetState 0 ^ExpendCast] \"Magic Initiate\" 0}] ?"
       " _ {}"},
-  {"longrest", "0 \"MIWizUsed\" ^Set"},
+  {"longrest", "0 \"Used\" ^SetState"},
 };
 
 static Feature magicInitWiz = {
   "Magic Initiate (Wizard)",
   "Two cantrips and a spell with one free cast",
-  "\"Magic Initiate (Wiz)\" ^Label ^Spacing [1 MIWizUsed -] ^Check",
+  "\"Magic Initiate (Wiz)\" ^Label ^Spacing [1 \"Used\" ^State -] ^Check",
   "{\"Cantrip 1\" \"Cantrip 2\" \"Spell\"} ^Menu"
   " : 0 < [_] ?"
-  " {\"MIWizCantrip1\" \"MIWizCantrip2\" \"MIWizSpell\"} \\ @"
-  " ^PickSpell : 0 = [_ _] ? \\ ^Set",
+  " {\"Cantrip1\" \"Cantrip2\" \"Spell\"} \\ @"
+  " ^PickSpell : 0 = [_ _] ? \\ ^SetState",
   ArrayCount(miWizHooks), miWizHooks,
-  ArrayCount(miWizStats), miWizStats,
+  ArrayCount(miWizState), miWizState,
+  nil,
   nil,
 };
 
-static StatDef miClrStats[] = {
-  {"MIClrCantrip1", 0},
-  {"MIClrCantrip2", 0},
-  {"MIClrSpell", 0},
-  {"MIClrUsed", 0},
-};
-
+// instance scoping is the point: both Magic Initiates use the same slot
+// names, and each callback reads its own card's state — the global-name
+// mangling (MIWizUsed/MIClrUsed) is gone
 static HookDef miClrHooks[] = {
-  {"preparedspells", "{MIClrCantrip1 MIClrCantrip2 MIClrSpell}"},
+  {"preparedspells",
+      "{\"Cantrip1\" ^State \"Cantrip2\" ^State \"Spell\" ^State}"},
   {"castoffers",
-      ": MIClrSpell = 1 MIClrUsed - &"
-      " [_ {[_ 1 \"MIClrUsed\" ^Set 0 ^ExpendCast] \"Magic Initiate\" 0}] ?"
+      ": \"Spell\" ^State = 1 \"Used\" ^State - &"
+      " [_ {[_ 1 \"Used\" ^SetState 0 ^ExpendCast] \"Magic Initiate\" 0}] ?"
       " _ {}"},
-  {"longrest", "0 \"MIClrUsed\" ^Set"},
+  {"longrest", "0 \"Used\" ^SetState"},
 };
 
 static Feature magicInitClr = {
   "Magic Initiate (Cleric)",
   "Two cantrips and a spell with one free cast",
-  "\"Magic Initiate (Clr)\" ^Label ^Spacing [1 MIClrUsed -] ^Check",
+  "\"Magic Initiate (Clr)\" ^Label ^Spacing [1 \"Used\" ^State -] ^Check",
   "{\"Cantrip 1\" \"Cantrip 2\" \"Spell\"} ^Menu"
   " : 0 < [_] ?"
-  " {\"MIClrCantrip1\" \"MIClrCantrip2\" \"MIClrSpell\"} \\ @"
-  " ^PickSpell : 0 = [_ _] ? \\ ^Set",
+  " {\"Cantrip1\" \"Cantrip2\" \"Spell\"} \\ @"
+  " ^PickSpell : 0 = [_ _] ? \\ ^SetState",
   ArrayCount(miClrHooks), miClrHooks,
-  ArrayCount(miClrStats), miClrStats,
+  ArrayCount(miWizState), miWizState,
+  nil,
   nil,
 };
 
@@ -451,6 +493,7 @@ static Feature spellsL1 = {
   0, nil,
   0, nil,
   nil,
+  nil,
 };
 
 static Feature spellsL2 = {
@@ -461,6 +504,7 @@ static Feature spellsL2 = {
   0, nil,
   0, nil,
   nil,
+  nil,
 };
 
 static Feature spellsL3 = {
@@ -470,6 +514,7 @@ static Feature spellsL3 = {
   "3 ^CastLevel",
   0, nil,
   0, nil,
+  nil,
   nil,
 };
 

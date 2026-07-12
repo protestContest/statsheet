@@ -1,74 +1,220 @@
 #include "attack.h"
-#include "item.h"
+#include "hooks.h"
 #include "kit.h"
+#include "stats.h"
+#include "traps.h"
 #include "views.h"
 
-static Attack *attacks = 0;  // vec, in registration order
+/*
+The attack list is offer-driven: "listattacks" fires inside the flow's
+freshly-opened context, so descriptions built with ^Format survive through
+the menu and the chosen action runs in the context the flow continues in.
+Each callback answers (action, label, description) or 0; the description —
+a display address, or 0 for none — says what the attack does ("1d4
+Piercing"), shown in the menu's detail column.
+*/
+
+typedef struct {
+  u8 *action;
+  u32 label;    // string hash
+  char *desc;   // display address, or nil
+  void *owner;  // the registering card: current entity when the action runs
+} AttackOffer;
+
+// nil owner collects every entry; an item's menu passes itself
+static AttackOffer *CollectAttackOffers(void *owner)  // vec; caller frees
+{
+  AttackOffer *offers = 0;
+  u32 hookId = HashStr("listattacks");
+  u32 count = NumHooks(hookId);
+  for (u32 n = 0; n < count; n++) {
+    void *entryOwner = GetHookOwnerAt(hookId, n);
+    if (owner && entryOwner != owner) continue;
+
+    void *prev = SetCurrentEntity(entryOwner);
+    CalcState st;
+    InitCalcState(&st);
+    st.pc = GetHook(hookId, n);
+    Eval(&st);
+
+    if (st.top == 3) {
+      AttackOffer offer;
+      offer.desc = (char*)st.stack[--st.top];
+      offer.label = (u32)st.stack[--st.top];
+      offer.action = (u8*)st.stack[--st.top];
+      offer.owner = entryOwner;
+      // same-label offers collapse to one (first wins), as everywhere
+      bool dup = false;
+      for (u32 i = 0; i < VecCount(offers); i++) {
+        if (offers[i].label == offer.label) dup = true;
+      }
+      if (!dup) VecPush(offers, offer);
+    } else {
+      Assert(st.top == 1 && st.stack[0] == 0);
+      st.top = 0;
+    }
+    FreeContext(&st);
+    SetCurrentEntity(prev);
+  }
+  return offers;
+}
+
+bool OffersAttacks(void *owner)
+{
+  u32 hookId = HashStr("listattacks");
+  for (u32 n = 0; n < NumHooks(hookId); n++) {
+    if (GetHookOwnerAt(hookId, n) == owner) return true;
+  }
+  return false;
+}
+
+// the offer's card is the current entity while its action runs (a wand
+// decrementing charges, a spell reading its state)
+static void RunAttackOffer(AttackOffer *offer)
+{
+  void *prev = SetCurrentEntity(offer->owner);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = offer->action;
+  Eval(&st);
+  Assert(st.top == 0);
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+}
 
 /*
-Rolls a record's attack roll: the spec builder evaluates fresh (in the
-state that carries the lists to ^Roll), so stat references are current.
-Hit/Miss judgment and the damage roll arrive with the attack flow; until
-then the player reads the total off the dialog.
+2024 Unarmed Strike (the damage option): 1d20 + STR + PB to hit, a flat
+1 + STR Bludgeoning on a hit — the zero-dice group. Hardcoded at the
+bottom of the action menu's list.
 */
-void RunAttack(Attack *attack)
+static char *unarmedAttack =
+    "{\"Unarmed Strike\" {4 {1 20 ModSTR PB +}} {8 {0 4 ModSTR 1 +}}"
+    " \"Bludgeoning\"} ^Attack";
+
+static char *UnarmedDesc(void)
+{
+  static char buf[24];
+  char *cur = NumToString(StatValue("ModSTR") + 1, buf);
+  *cur = 0;
+  StrCat(cur, " Bludgeoning");
+  return buf;
+}
+
+static void RunUnarmedStrike(void)
 {
   CalcState st;
   InitCalcState(&st);
-  st.pc = attack->attackSpec;
+  st.pc = (u8*)unarmedAttack;
   Eval(&st);
-  Assert(st.top == 1);  // the spec list
-
-  i32 *res = 0;
-  VecMakeRoom(res, 1);
-  st.stack[st.top++] = (i32)AddList(&st, res);  // results; the flow reshapes
-  st.stack[st.top++] = 0;                       // dc: unjudged
-  st.stack[st.top++] = (i32)attack->name;       // title
-  st.stack[st.top++] = 0;                       // info: none
-  TrapRoll(&st);
-  st.top = 0;  // drop the total; the attack flow will consume it
+  Assert(st.top == 0);
   FreeContext(&st);
 }
 
-u32 NumAttacks(void)
-{
-  return VecCount(attacks);
-}
+static AttackOffer *menuOffers = 0;  // the open list's offers, for [Select]
 
-Attack *AttackAt(u32 n)
+// [Select] on an attack: whose card is this? (Unarmed Strike has none)
+static void AttackListSelect(Menu *menu, i32 index)
 {
-  Assert(n < VecCount(attacks));
-  return &attacks[n];
-}
-
-// {name [attackSpec] [damageSpec]} ^AddAttack: registers an attack record.
-// The list's elements are scalars (a hash and two quote addresses), copied
-// out — the list itself dies with its context.
-void TrapAddAttack(CalcState *state)
-{
-  Assert(state->top >= 1);
-  i32 *rec = GetList(state, state->stack[--state->top]);
-  Assert(VecCount(rec) == 3);
-
-  Attack attack;
-  attack.name = (u32)rec[0];
-  attack.attackSpec = (u8*)rec[1];
-  attack.damageSpec = (u8*)rec[2];
-  // registration runs in the item's lifecycle (onAdd), so the current
-  // entity is the owning instance; its menu offers these records
-  attack.owner = CurrentItem();
-  VecPush(attacks, attack);
-}
-
-// <name> ^RemoveAttack: removes the first record with the name
-void TrapRemoveAttack(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 name = (u32)state->stack[--state->top];
-  for (u32 i = 0; i < VecCount(attacks); i++) {
-    if (attacks[i].name == name) {
-      VecDelete(attacks, i);
-      return;
-    }
+  if ((u32)index < VecCount(menuOffers)) {
+    ShowCardDetail(menuOffers[index].owner);
   }
+}
+
+void RunAttackList(void *owner)
+{
+  OpenFlowContext();  // the chosen action's flow continues in this context
+  AttackOffer *offers = CollectAttackOffers(owner);
+  u32 count = VecCount(offers);
+  bool unarmed = owner == nil;  // only the full list carries Unarmed Strike
+
+  if (count == 1 && !unarmed) {
+    RunAttackOffer(&offers[0]);
+  } else if (count > 0 || unarmed) {
+    MenuItem *items = 0;  // vec
+    for (u32 i = 0; i < count; i++) {
+      MenuItem item = {0};
+      item.label = GetString(offers[i].label);
+      item.detail = offers[i].desc;
+      VecPush(items, item);
+    }
+    if (unarmed) {
+      MenuItem item = {0};
+      item.label = "Unarmed Strike";
+      item.detail = UnarmedDesc();
+      VecPush(items, item);
+    }
+
+    menuOffers = offers;
+    Menu menu;
+    InitMenu(&menu, items, VecCount(items));
+    menu.onSelect = AttackListSelect;
+    i32 choice = RunMenu(&menu);
+    if (choice >= 0) {
+      if ((u32)choice < count) RunAttackOffer(&offers[choice]);
+      else RunUnarmedStrike();
+    }
+    menuOffers = 0;
+    FreeVec(items);
+  }
+
+  FreeVec(offers);
+  CloseFlowContext();
+}
+
+/*
+<record> ^Attack: runs the attack flow with {name attackSpec damageSpec
+typeHash} — plain lists, built by the offer's action with stat references
+already resolved. The flow shares one context (opened by the list step, or
+here), parks CurAttack for riders to gate on, rolls the attack with
+Hit/Miss at the table, and on Hit rolls the damage with crit carried and
+the type on the info line. The total is read to the table; nothing
+applies (the target is another creature).
+*/
+void TrapAttack(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 recID = (u32)state->stack[--state->top];
+  i32 *rec = GetList(state, recID);
+  Assert(VecCount(rec) == 4);
+  u32 name = (u32)rec[0];
+  u32 aspecID = (u32)rec[1];
+  u32 dspecID = (u32)rec[2];
+  u32 typeHash = (u32)rec[3];
+
+  OpenFlowContext();  // inherits when the list step opened one
+
+  // the hook callbacks attach to the flow context; CurAttack goes there
+  CalcState fst;
+  InitCalcState(&fst);
+  SetContextVar(&fst, HashStr("CurAttack"), (i32)name);
+  FreeContext(&fst);
+
+  bool crit = false;
+  i32 verdict = RunAttackRoll(state, aspecID, GetString(name), &crit);
+
+  if (verdict == 1) {
+    i32 *dspec = GetList(state, dspecID);
+    Assert(VecCount(dspec) >= 2);
+    if (crit) dspec[0] |= ROLL_CRIT;  // the dialog doubles each group's dice
+
+    // the damage roll: title is the attack, info the type ("Cold damage")
+    static bool registered = false;
+    if (!registered) { RegisterString("%s damage"); registered = true; }
+    state->stack[state->top++] = (i32)typeHash;
+    state->stack[state->top++] = (i32)HashStr("%s damage");
+    DoTrap(HashStr("Format"), state);
+    char *info = (char*)state->stack[--state->top];
+
+    i32 *res = 0;
+    VecMakeRoom(res, 1);  // allocate even when empty; nil entries mean claimed
+    state->stack[state->top++] = (i32)dspecID;
+    state->stack[state->top++] = (i32)AddList(state, res);
+    state->stack[state->top++] = 0;           // dc: the total is announced
+    state->stack[state->top++] = (i32)name;   // title
+    state->stack[state->top++] = (i32)info;
+    TrapRoll(state);
+    state->top--;  // the damage total; the table applies it
+  }
+
+  CloseFlowContext();
 }

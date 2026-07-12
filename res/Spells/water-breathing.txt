@@ -1,4 +1,4 @@
-= Water Breathing
+=S Water Breathing
 level: 3
 school: Transmutation
 time: Action

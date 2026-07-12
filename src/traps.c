@@ -1,8 +1,10 @@
 #include "traps.h"
 #include "attack.h"
 #include "effect.h"
+#include "hooks.h"
 #include "item.h"
 #include "kit.h"
+#include "spells.h"
 #include "ui.h"
 #include "views.h"
 #include "stats.h"
@@ -16,6 +18,8 @@ static void TrapFormat(CalcState *state);
 static void TrapSet(CalcState *state);
 static void TrapLet(CalcState *state);
 static void TrapVar(CalcState *state);
+static void TrapState(CalcState *state);
+static void TrapSetState(CalcState *state);
 static void TrapLabel(CalcState *state);
 static void TrapSpacing(CalcState *state);
 static void TrapCheck(CalcState *state);
@@ -70,8 +74,11 @@ static TrapDef trapDefs[] = {
   {"SetState", TrapSetState},
   {"Equipped", TrapEquipped},
   {"Attuned", TrapAttuned},
-  {"AddAttack", TrapAddAttack},
-  {"RemoveAttack", TrapRemoveAttack},
+  {"Attack", TrapAttack},
+  {"Hook", TrapHook},
+  {"Unhook", TrapUnhook},
+  {"Cast", TrapCast},
+  {"Castable", TrapCastable},
   {"RollTotal", TrapRollTotal},
   {"Damage", TrapDamage},
   {"Heal", TrapHeal},
@@ -274,4 +281,52 @@ static void TrapVar(CalcState *state)
   i32 fallback = Pop(state);
   i32 value;
   Push(state, GetContextVar(state, id, &value) ? value : fallback);
+}
+
+/*
+Private card state: named slots on the current entity, resolved through
+the kind chain — each module verifies the entity against its own instances
+and hands back the slot (see design.md "Cards"). Writes repaint the kind's
+rows and invalidate the prepared-spell cache (claim slots feed it; a
+redundant invalidation just recollects lazily).
+*/
+
+// <"name"> ^State -- value
+static void TrapState(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u32 nameHash = Pop(state);
+  void *entity = CurrentEntity();
+  Assert(entity);
+  i32 *slot = ItemStateSlot(entity, nameHash);
+  if (!slot) slot = FeatureStateSlot(entity, nameHash);
+  if (!slot) slot = EffectStateSlot(entity, nameHash);
+  Assert(slot);
+  Push(state, *slot);
+}
+
+// <value> <"name"> ^SetState
+static void TrapSetState(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u32 nameHash = Pop(state);
+  i32 value = Pop(state);
+  void *entity = CurrentEntity();
+  Assert(entity);
+
+  i32 *slot;
+  if ((slot = ItemStateSlot(entity, nameHash))) {
+    *slot = value;
+    NotifyItemState();
+  } else if ((slot = FeatureStateSlot(entity, nameHash))) {
+    *slot = value;
+    View *row = ((Feature*)entity)->view;
+    if (row) InvalFeatureRow(row);
+  } else if ((slot = EffectStateSlot(entity, nameHash))) {
+    *slot = value;
+    NotifyEffectState();
+  } else {
+    Assert(false);
+  }
+  InvalidatePrepared();
 }

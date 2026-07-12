@@ -1,4 +1,4 @@
-= Fear
+=S Fear
 level: 3
 school: Illusion
 time: Action

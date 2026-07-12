@@ -1,4 +1,4 @@
-= Magic Circle
+=S Magic Circle
 level: 3
 school: Abjuration
 time: 1 minute

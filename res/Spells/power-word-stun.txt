@@ -1,4 +1,4 @@
-= Power Word Stun
+=S Power Word Stun
 level: 8
 school: Enchantment
 time: Action

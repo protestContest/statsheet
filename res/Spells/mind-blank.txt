@@ -1,4 +1,4 @@
-= Mind Blank
+=S Mind Blank
 level: 8
 school: Abjuration
 time: Action

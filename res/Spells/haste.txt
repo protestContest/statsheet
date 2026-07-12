@@ -1,4 +1,4 @@
-= Haste
+=S Haste
 level: 3
 school: Transmutation
 time: Action

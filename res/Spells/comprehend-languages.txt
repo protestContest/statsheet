@@ -1,4 +1,4 @@
-= Comprehend Languages
+=S Comprehend Languages
 level: 1
 school: Divination
 time: Action

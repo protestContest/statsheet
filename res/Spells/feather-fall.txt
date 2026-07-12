@@ -1,4 +1,4 @@
-= Feather Fall
+=S Feather Fall
 level: 1
 school: Transmutation
 time: Reaction, which you take when you or a creature you can see within 60 feet of you falls

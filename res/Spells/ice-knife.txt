@@ -1,4 +1,4 @@
-= Ice Knife
+=S Ice Knife
 level: 1
 school: Conjuration
 time: Action

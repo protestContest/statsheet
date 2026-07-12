@@ -1,4 +1,4 @@
-= Symbol
+=S Symbol
 level: 7
 school: Abjuration
 time: 1 minute

@@ -1,4 +1,4 @@
-= Disguise Self
+=S Disguise Self
 level: 1
 school: Illusion
 time: Action

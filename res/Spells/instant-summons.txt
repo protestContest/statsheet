@@ -1,4 +1,4 @@
-= Instant Summons
+=S Instant Summons
 level: 6
 school: Conjuration
 time: 1 minute

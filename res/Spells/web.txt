@@ -1,4 +1,4 @@
-= Web
+=S Web
 level: 2
 school: Conjuration
 time: Action

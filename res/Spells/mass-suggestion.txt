@@ -1,4 +1,4 @@
-= Mass Suggestion
+=S Mass Suggestion
 level: 6
 school: Enchantment
 time: Action

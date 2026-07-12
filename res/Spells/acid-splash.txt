@@ -1,4 +1,4 @@
-= Acid Splash
+=S Acid Splash
 level: 0
 school: Evocation
 time: Action

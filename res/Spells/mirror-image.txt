@@ -1,4 +1,4 @@
-= Mirror Image
+=S Mirror Image
 level: 2
 school: Illusion
 time: Action

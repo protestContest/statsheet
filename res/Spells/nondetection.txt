@@ -1,4 +1,4 @@
-= Nondetection
+=S Nondetection
 level: 3
 school: Abjuration
 time: Action

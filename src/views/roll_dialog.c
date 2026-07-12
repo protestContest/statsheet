@@ -47,8 +47,9 @@ proceeds calls ^DismissModal and starts the next flow with ^Reroll.
 */
 
 typedef struct {
-  u8 *action;  // a quote in the callback's code
-  u32 label;   // string hash for the button
+  u8 *action;   // a quote in the callback's code
+  u32 label;    // string hash for the button
+  void *owner;  // the offering card: current entity when the action runs
 } HookOffer;
 
 typedef struct {
@@ -75,7 +76,8 @@ typedef struct {
   HookOffer postOffers[maxOffers];
   i16 numPreOffers, numPostOffers;
   i32 dc;           // nonzero: the roll is judged (see HasVerdict)
-  i16 outcome;      // 1 pass, 0 fail, -1 undecided/dismissed
+  bool hitMiss;     // an attack flow's attack roll: Hit/Miss, no DC
+  i16 outcome;      // 1 pass/hit, 0 fail/miss, -1 undecided/dismissed
   bool autoRoll;    // a ^Reroll entry: roll immediately on activation
   // layout, computed per visit
   i16 rowsTop, checksTop, dieY, natTop, resultsTop, buttonTop, colCenter;
@@ -135,9 +137,17 @@ static i16 CurNumOffers(RollDialog *d)
 A DC'd roll ends in a judged outcome: Fail and Pass replace OK, with the
 total-vs-DC suggestion pre-selected. The player examines the roll (NAT
 badge included) and decides — the app suggests, the human judges, and
-house rules stay with the human.
+house rules stay with the human. An attack flow's attack roll is the same
+machinery with Hit and Miss and no DC: the AC is the DM's, so the nat
+drives the suggestion (nat 1 suggests Miss; anything else, Hit).
 */
-static bool HasVerdict(RollDialog *d) { return d->rolled && d->dc != 0; }
+static bool HasVerdict(RollDialog *d) { return d->rolled && (d->dc != 0 || d->hitMiss); }
+
+static char *VerdictLabel(RollDialog *d, bool pass)
+{
+  if (d->hitMiss) return pass ? "Hit" : "Miss";
+  return pass ? "Pass" : "Fail";
+}
 
 static char *DefaultLabel(RollDialog *d);
 
@@ -161,8 +171,11 @@ static bool OffersCollapsed(RollDialog *d)
   for (i16 i = 0; i < n; i++) {
     total += ButtonFit(GetString(CurOffers(d)[i].label)) + 8;
   }
-  if (HasVerdict(d)) total += ButtonFit("Fail") + 8 + ButtonFit("Pass");
-  else total += ButtonFit(DefaultLabel(d));
+  if (HasVerdict(d)) {
+    total += ButtonFit(VerdictLabel(d, false)) + 8 + ButtonFit(VerdictLabel(d, true));
+  } else {
+    total += ButtonFit(DefaultLabel(d));
+  }
   return total > avail;
 }
 
@@ -189,7 +202,7 @@ static char *ButtonLabel(RollDialog *d, i16 button)
     if (OffersCollapsed(d)) return "Use Feature";
     return GetString(CurOffers(d)[button].label);
   }
-  if (HasVerdict(d)) return button == OfferButtons(d) ? "Fail" : "Pass";
+  if (HasVerdict(d)) return VerdictLabel(d, button != OfferButtons(d));
   return DefaultLabel(d);
 }
 
@@ -211,6 +224,13 @@ static void PlaceCursor(RollDialog *d);
 static void PrepareDialog(RollDialog *d);
 static i16 SlotSign(RollDialog *d, i16 slot);
 static bool SpecTwoTest(CalcState *state, i32 *spec);
+
+// [Select] in the collapsed offers menu: the offering card's detail
+static void OfferMenuSelect(Menu *menu, i32 index)
+{
+  RollDialog *d = &dialog;
+  ShowCardDetail(CurOffers(d)[index].owner);
+}
 
 /* Roll shape: a test with exactly one advantage bit set rolls two test dice
 (when the first group is still 1d20); crit doubles every pool group's dice. */
@@ -590,7 +610,8 @@ static void ClaimRollArgs(CalcState *st, RollDialog *d, u32 specID, u32 resultsI
     Assert(VecCount(g) == 3);
     d->groups[i].label = nil;
     i16 count = (i16)g[0];
-    i16 mag = Max(1, Min(maxDice, Abs(count)));  // clamp magnitude, keep sign
+    // clamp magnitude, keep sign; zero is legal (a modifier-only group)
+    i16 mag = Min(maxDice, Abs(count));
     d->groups[i].count = count < 0 ? -mag : mag;
     d->groups[i].dieIndex = DieIndex(g[1]);
     d->groups[i].mod = Max(-99, Min(99, g[2]));
@@ -628,6 +649,8 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
   PushRollArgs(&shared, d, &specID, &resultsID);
 
   for (u32 n = 0; n < count; n++) {
+    void *owner = GetHookOwnerAt(hookId, n);
+    void *prev = SetCurrentEntity(owner);  // the callback may read state
     CalcState st;
     InitCalcState(&st);
     st.stack[st.top++] = specID;
@@ -648,6 +671,7 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
       if (!dup && *numOffers < maxOffers) {
         offers[*numOffers].action = action;
         offers[*numOffers].label = label;
+        offers[*numOffers].owner = owner;
         (*numOffers)++;
       }
     } else {
@@ -655,6 +679,7 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
       st.top = 0;
     }
     FreeContext(&st);
+    SetCurrentEntity(prev);
   }
 
   shared.top = 0;
@@ -663,9 +688,11 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
 }
 
 // Runs a chosen action after its dialog has closed. The action either ends
-// the flow (leaving nothing) or continues it through ^Reroll/^Reopen.
-static void RunRollAction(RollDialog *d, u8 *action)
+// the flow (leaving nothing) or continues it through ^Reroll/^Reopen. The
+// offering card is the current entity, so the action reaches its state.
+static void RunRollAction(RollDialog *d, u8 *action, void *owner)
 {
+  void *prev = SetCurrentEntity(owner);
   CalcState st;
   u32 specID, resultsID;
   InitCalcState(&st);
@@ -674,6 +701,7 @@ static void RunRollAction(RollDialog *d, u8 *action)
   Eval(&st);
   Assert(st.top == 0);
   FreeContext(&st);
+  SetCurrentEntity(prev);
 }
 
 static void ComputeRoll(RollDialog *d)
@@ -724,9 +752,13 @@ static void ComputeRoll(RollDialog *d)
     else if (die == 1) d->nat = 1;
   }
 
-  // land on the default button; a judged roll pre-selects the suggestion
+  // land on the default button; a judged roll pre-selects the suggestion —
+  // total vs DC, or for hit/miss the nat (a nat 1 suggests Miss, else Hit)
   d->sel = SelButtons(d) + OfferButtons(d);
-  if (HasVerdict(d) && d->total >= d->dc) d->sel++;  // Pass
+  if (HasVerdict(d)) {
+    bool pass = d->hitMiss ? d->nat != 1 : d->total >= d->dc;
+    if (pass) d->sel++;
+  }
   PlaceCursor(d);
 
   DrawNat(d);
@@ -1082,7 +1114,7 @@ static bool RollDialogInput(View *view, u16 input)
       if (d->gRow < d->numGroups) RunFieldControl(d);
       else AddDiceGroup(d);
     }
-    if (KeyPressed(BTN_SELECT) && onFields && d->numGroups > 1) {
+    if (KeyPressed(BTN_SELECT) && onFields && d->numGroups > 1) {  // in-grid
       MenuItem items[1] = {0};
       items[0].label = "Remove";
       Menu menu;
@@ -1123,6 +1155,14 @@ static bool RollDialogInput(View *view, u16 input)
   if (KeyPressed(BTN_UP)) MoveSel(d, -1);
   if (KeyPressed(BTN_DOWN)) MoveSel(d, 1);
 
+  // [Select] on an offer button: whose card is this, and why is it here?
+  if (KeyPressed(BTN_SELECT) && OnButtons(d)) {
+    i16 btn = d->sel - SelButtons(d);
+    if (btn < OfferButtons(d) && !OffersCollapsed(d)) {
+      ShowCardDetail(CurOffers(d)[btn].owner);
+    }
+  }
+
   if (OnButtons(d)) {
     i16 btn = d->sel - SelButtons(d);
     if (KeyPressed(BTN_A)) { d->pressed = true; DrawButtons(d); }
@@ -1132,6 +1172,7 @@ static bool RollDialogInput(View *view, u16 input)
       if (btn < OfferButtons(d)) {
         // capture first: a flow the action starts reuses this record
         u8 *action;
+        void *owner;
         if (OffersCollapsed(d)) {
           MenuItem items[maxOffers];
           i16 n = CurNumOffers(d);
@@ -1143,13 +1184,16 @@ static bool RollDialogInput(View *view, u16 input)
           }
           Menu menu;
           InitMenu(&menu, items, n);
+          menu.onSelect = OfferMenuSelect;
           i32 choice = RunMenu(&menu);
           if (choice < 0) return false;
           action = CurOffers(d)[choice].action;
+          owner = CurOffers(d)[choice].owner;
         } else {
           action = CurOffers(d)[btn].action;
+          owner = CurOffers(d)[btn].owner;
         }
-        RunRollAction(d, action);
+        RunRollAction(d, action, owner);
         return false;  // the action decides dismissal via ^DismissModal
       }
       if (ButtonRolls(d)) {
@@ -1372,7 +1416,9 @@ static void PrepareDialog(RollDialog *d)
 /*
 The field controls bind straight to the dialog's groups; the group index
 rides in the control's data field. Counts sanitize on accept — magnitude
-clamped, sign kept, zero rejected (a zero-dice group is meaningless).
+clamped, sign kept. Zero is legal: a modifier-only group contributes no
+result slots (flat damage), and the sign lives in the count, so a zero
+group is always positive.
 */
 static const SelectOption dieOptions[] = {
   {"d4", 0}, {"d6", 1}, {"d8", 2}, {"d10", 3},
@@ -1386,8 +1432,7 @@ static i32 DieGet(View *v)   { return dialog.groups[(i32)((SelectView*)v)->data]
 static void CountSet(View *v, i32 val)
 {
   DiceGroup *g = &dialog.groups[(i32)((EditNumView*)v)->data];
-  if (val == 0) return;
-  i16 mag = Max(1, Min(maxDice, Abs(val)));
+  i16 mag = Min(maxDice, Abs(val));
   g->count = val < 0 ? -mag : mag;
 }
 
@@ -1455,6 +1500,7 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
   dialog.title = title;
   dialog.info = nil;  // fresh entries always set info; only ^Reroll preserves
   dialog.dc = 0;
+  dialog.hitMiss = false;
   dialog.outcome = -1;
   dialog.type = type;
   dialog.numGroups = numGroups;
@@ -1508,6 +1554,7 @@ void TrapRoll(CalcState *state)
   d->title = titleHash ? GetString(titleHash) : "Roll";
   d->info = infoStr;
   d->dc = dc;
+  d->hitMiss = false;  // continuations (^Reroll/^Reopen) preserve it
   d->outcome = -1;
   d->rolled = false;
   d->keptSlot = -1;
@@ -1522,6 +1569,45 @@ void TrapRoll(CalcState *state)
   i32 total = RunFlow(d);
   CloseFlowContext();
   state->stack[state->top++] = d->dc ? d->outcome : total;
+}
+
+/*
+The attack flow's attack roll: a ^Roll-shaped entry judged at the table —
+Hit and Miss in place of Fail/Pass, no DC. Claims the spec from the given
+state, builds its own results, and runs the flow (preroll offers apply as
+usual). Returns the verdict (1 hit, 0 miss, -1 walked away); a nat 20 on
+the last-run flow reports crit for the damage roll to carry.
+*/
+i32 RunAttackRoll(CalcState *state, u32 specID, char *title, bool *crit)
+{
+  RollDialog *d = &dialog;
+  EnsureInited();
+
+  i32 *res = 0;
+  VecMakeRoom(res, 1);  // allocate even when empty; nil table entries mean claimed
+  u32 resultsID = AddList(state, res);
+  ClaimRollArgs(state, d, specID, resultsID);
+
+  d->title = title;
+  d->info = nil;
+  d->dc = 0;
+  d->hitMiss = true;
+  d->outcome = -1;
+  d->rolled = false;
+  d->keptSlot = -1;
+  d->nat = 0;
+  d->autoRoll = false;
+  d->numPreOffers = 0;
+  d->numPostOffers = 0;
+
+  OpenFlowContext();  // inherits the attack flow's context
+  RecomputeShape(d);
+  CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
+  RunFlow(d);
+  CloseFlowContext();
+
+  *crit = d->nat == 20;
+  return d->outcome;
 }
 
 /*

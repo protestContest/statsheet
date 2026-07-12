@@ -1,4 +1,4 @@
-= Ray of Enfeeblement
+=S Ray of Enfeeblement
 level: 2
 school: Necromancy
 time: Action

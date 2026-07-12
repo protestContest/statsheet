@@ -1,4 +1,4 @@
-= Poison Spray
+=S Poison Spray
 level: 0
 school: Necromancy
 time: Action

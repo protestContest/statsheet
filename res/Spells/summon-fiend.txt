@@ -1,4 +1,4 @@
-= Summon Fiend
+=S Summon Fiend
 level: 6
 school: Conjuration
 time: Action

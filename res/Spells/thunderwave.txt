@@ -1,4 +1,4 @@
-= Thunderwave
+=S Thunderwave
 level: 1
 school: Evocation
 time: Action

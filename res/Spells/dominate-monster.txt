@@ -1,4 +1,4 @@
-= Dominate Monster
+=S Dominate Monster
 level: 8
 school: Enchantment
 time: Action

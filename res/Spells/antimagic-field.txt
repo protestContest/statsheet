@@ -1,4 +1,4 @@
-= Antimagic Field
+=S Antimagic Field
 level: 8
 school: Abjuration
 time: Action

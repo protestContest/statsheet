@@ -1,4 +1,4 @@
-= See Invisibility
+=S See Invisibility
 level: 2
 school: Divination
 time: Action

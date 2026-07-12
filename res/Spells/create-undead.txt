@@ -1,4 +1,4 @@
-= Create Undead
+=S Create Undead
 level: 6
 school: Necromancy
 time: 1 minute

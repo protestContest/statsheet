@@ -1,4 +1,4 @@
-= Eyebite
+=S Eyebite
 level: 6
 school: Necromancy
 time: Action

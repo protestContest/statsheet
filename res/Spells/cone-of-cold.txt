@@ -1,4 +1,4 @@
-= Cone Of Cold
+=S Cone Of Cold
 level: 5
 school: Evocation
 time: Action

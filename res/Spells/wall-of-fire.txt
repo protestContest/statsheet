@@ -1,4 +1,4 @@
-= Wall of Fire
+=S Wall of Fire
 level: 4
 school: Evocation
 time: Action

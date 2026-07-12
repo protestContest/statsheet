@@ -1,4 +1,4 @@
-= Charm Person
+=S Charm Person
 level: 1
 school: Enchantment
 time: Action

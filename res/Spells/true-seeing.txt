@@ -1,4 +1,4 @@
-= True Seeing
+=S True Seeing
 level: 6
 school: Divination
 time: Action

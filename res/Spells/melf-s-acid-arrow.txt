@@ -1,4 +1,4 @@
-= Melf's Acid Arrow
+=S Melf's Acid Arrow
 level: 2
 school: Evocation
 time: Action

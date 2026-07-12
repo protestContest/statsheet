@@ -1,4 +1,4 @@
-= Protection from Evil and Good
+=S Protection from Evil and Good
 level: 1
 school: Abjuration
 time: Action

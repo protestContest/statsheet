@@ -1,4 +1,4 @@
-= Ray of Sickness
+=S Ray of Sickness
 level: 1
 school: Necromancy
 time: Action

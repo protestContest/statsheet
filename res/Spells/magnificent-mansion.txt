@@ -1,4 +1,4 @@
-= Magnificent Mansion
+=S Magnificent Mansion
 level: 7
 school: Conjuration
 time: 1 minute

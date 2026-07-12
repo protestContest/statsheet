@@ -1,4 +1,4 @@
-= Locate Creature
+=S Locate Creature
 level: 4
 school: Divination
 time: Action

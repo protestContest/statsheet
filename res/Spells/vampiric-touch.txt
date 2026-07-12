@@ -1,4 +1,4 @@
-= Vampiric Touch
+=S Vampiric Touch
 level: 3
 school: Necromancy
 time: Action

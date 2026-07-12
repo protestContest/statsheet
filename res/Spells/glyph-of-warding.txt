@@ -1,4 +1,4 @@
-= Glyph of Warding
+=S Glyph of Warding
 level: 3
 school: Abjuration
 time: 1 hour

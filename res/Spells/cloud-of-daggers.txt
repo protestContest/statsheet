@@ -1,4 +1,4 @@
-= Cloud Of Daggers
+=S Cloud Of Daggers
 level: 2
 school: Conjuration
 time: Action

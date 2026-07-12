@@ -1,4 +1,4 @@
-= Dimension Door
+=S Dimension Door
 level: 4
 school: Conjuration
 time: Action

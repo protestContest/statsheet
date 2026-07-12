@@ -1,4 +1,4 @@
-= Wall of Force
+=S Wall of Force
 level: 5
 school: Evocation
 time: Action

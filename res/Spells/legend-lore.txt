@@ -1,4 +1,4 @@
-= Legend Lore
+=S Legend Lore
 level: 5
 school: Divination
 time: 10 minutes

@@ -1,4 +1,4 @@
-= Imprisonment
+=S Imprisonment
 level: 9
 school: Abjuration
 time: 1 minute

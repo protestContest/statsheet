@@ -1,4 +1,4 @@
-= Summon Aberration
+=S Summon Aberration
 level: 4
 school: Conjuration
 time: Action

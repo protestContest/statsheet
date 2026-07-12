@@ -1,4 +1,4 @@
-= Mage Armor
+=S Mage Armor
 level: 1
 school: Abjuration
 time: Action

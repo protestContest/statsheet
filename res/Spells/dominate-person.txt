@@ -1,4 +1,4 @@
-= Dominate Person
+=S Dominate Person
 level: 5
 school: Enchantment
 time: Action

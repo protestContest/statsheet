@@ -1,4 +1,4 @@
-= Chain Lightning
+=S Chain Lightning
 level: 6
 school: Evocation
 time: Action

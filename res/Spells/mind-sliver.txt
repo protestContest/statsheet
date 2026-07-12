@@ -1,4 +1,4 @@
-= Mind Sliver
+=S Mind Sliver
 level: 0
 school: Enchantment
 time: Action

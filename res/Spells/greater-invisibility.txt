@@ -1,4 +1,4 @@
-= Greater Invisibility
+=S Greater Invisibility
 level: 4
 school: Illusion
 time: Action

@@ -1,4 +1,4 @@
-= Fly
+=S Fly
 level: 3
 school: Transmutation
 time: Action

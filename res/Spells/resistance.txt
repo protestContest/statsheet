@@ -1,4 +1,4 @@
-= Resistance
+=S Resistance
 level: 0
 school: Abjuration
 time: Action

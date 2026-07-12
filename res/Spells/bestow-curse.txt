@@ -1,4 +1,4 @@
-= Bestow Curse
+=S Bestow Curse
 level: 3
 school: Necromancy
 time: Action

@@ -1,4 +1,4 @@
-= Dream
+=S Dream
 level: 5
 school: Illusion
 time: 1 minute

@@ -1,4 +1,4 @@
-= Conjure Minor Elementals
+=S Conjure Minor Elementals
 level: 4
 school: Conjuration
 time: Action

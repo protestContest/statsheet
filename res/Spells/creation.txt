@@ -1,4 +1,4 @@
-= Creation
+=S Creation
 level: 5
 school: Illusion
 time: 1 minute

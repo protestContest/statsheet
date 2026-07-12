@@ -1,4 +1,4 @@
-= Synaptic Static
+=S Synaptic Static
 level: 5
 school: Enchantment
 time: Action

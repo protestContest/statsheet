@@ -1,4 +1,4 @@
-= Alarm
+=S Alarm
 level: 1
 school: Abjuration
 time: 1 minute

@@ -1,4 +1,4 @@
-= Wall of Stone
+=S Wall of Stone
 level: 5
 school: Evocation
 time: Action

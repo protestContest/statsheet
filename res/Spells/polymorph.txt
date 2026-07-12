@@ -1,4 +1,4 @@
-= Polymorph
+=S Polymorph
 level: 4
 school: Transmutation
 time: Action

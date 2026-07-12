@@ -1,4 +1,4 @@
-= Hand
+=S Hand
 level: 5
 school: Evocation
 time: Action

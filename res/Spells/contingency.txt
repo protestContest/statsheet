@@ -1,4 +1,4 @@
-= Contingency
+=S Contingency
 level: 6
 school: Abjuration
 time: 10 minutes

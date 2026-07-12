@@ -1,4 +1,4 @@
-= Burning Hands
+=S Burning Hands
 level: 1
 school: Evocation
 time: Action

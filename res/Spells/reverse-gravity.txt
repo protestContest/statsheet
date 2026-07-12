@@ -1,4 +1,4 @@
-= Reverse Gravity
+=S Reverse Gravity
 level: 7
 school: Transmutation
 time: Action

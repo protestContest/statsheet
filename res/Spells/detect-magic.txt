@@ -1,4 +1,4 @@
-= Detect Magic
+=S Detect Magic
 level: 1
 school: Divination
 time: Action

@@ -1,4 +1,4 @@
-= Wish
+=S Wish
 level: 9
 school: Conjuration
 time: Action

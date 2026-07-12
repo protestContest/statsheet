@@ -1,4 +1,4 @@
-= Remove Curse
+=S Remove Curse
 level: 3
 school: Abjuration
 time: Action

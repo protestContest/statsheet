@@ -1,4 +1,4 @@
-= Sunbeam
+=S Sunbeam
 level: 6
 school: Evocation
 time: Action

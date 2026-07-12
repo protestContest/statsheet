@@ -1,4 +1,4 @@
-= Disintegrate
+=S Disintegrate
 level: 6
 school: Transmutation
 time: Action

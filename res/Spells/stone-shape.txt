@@ -1,4 +1,4 @@
-= Stone Shape
+=S Stone Shape
 level: 4
 school: Transmutation
 time: Action

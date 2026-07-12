@@ -1,4 +1,4 @@
-= Summon Undead
+=S Summon Undead
 level: 3
 school: Necromancy
 time: Action

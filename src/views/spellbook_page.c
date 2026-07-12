@@ -191,20 +191,6 @@ static void PlaceCursor(SpellbookPage *page)
 
 // detail ----------------------------------------------------------------
 
-typedef struct {
-  View asView;
-  Spell *spell;
-  char *desc;      // decompressed description, freed on close
-  View content;    // header rows + description, inside the scroll view
-  TextView text;
-  ScrollView scroll;
-} SpellDetail;
-
-static SpellDetail detail;
-static bool detailInited = false;
-
-#define detailPad    6
-
 // Cast from the detail collects offers like any other entry point — an
 // unprepared ritual spell offers just "Ritual".
 static void CastFromDetail(Spell *spell)
@@ -269,125 +255,53 @@ static void RunSpellActions(Spell *spell)
   }
 }
 
-// the scrolling content: metadata header, a rule, then the description
-static void DetailContentDraw(View *view)
+// terminate-and-append: StrCat appends at the terminator
+static char *Append(char *cur, char *s)
 {
-  SpellDetail *d = &detail;
-  Spell *spell = d->spell;
-  FontInfo info;
-  GetFontInfo(&info);
-  i16 lh = LineHeight();
-  i16 left = view->bounds.left + detailPad;
-  i16 y = view->bounds.top + detailPad;
-
-  // "L2 Divination" / "Cantrip Divination" — Print advances the pen
-  SetColor(BLACK);
-  MoveTo(left, y + info.ascent);
-  if (spell->level > 0) {
-    char num[4];
-    *NumToString(spell->level, num) = 0;
-    Print("L");
-    Print(num);
-    Print(" ");
-  } else {
-    Print("Cantrip ");
-  }
-  Print(GetString(spell->school));
-  y += lh;
-
-  // "Reaction  60ft  1min  VS"
-  char buf[16];
-  char *time = GetString(spell->time);
-  MoveTo(left, y + info.ascent);
-  if (time[0] == 'R') Print("Reaction");  // strip the trigger clause
-  else Print(time);
-  Print("  ");
-  Print(AbbrevRange(GetString(spell->range), buf));
-  Print("  ");
-  Print(AbbrevDuration(GetString(spell->duration), buf));
-  Print("  ");
-  if (spell->attrs & SPELL_V) Print("V");
-  if (spell->attrs & SPELL_S) Print("S");
-  if (spell->attrs & SPELL_CONC) Print("C");
-  if (spell->attrs & SPELL_RITUAL) Print("R");
-  y += lh + 3;
-
-  SetColor(DK_GRAY);
-  MoveTo(view->bounds.left, y);
-  LineTo(view->bounds.right, y);
-
-  DrawView((View*)&d->text);
+  *cur = 0;
+  return StrCat(cur, s);
 }
 
-static void DetailDraw(View *view)
+static void SpellDetailAction(void *ctx)
 {
-  SpellDetail *d = (SpellDetail*)view;
-
-  DrawWindow(&view->bounds);
-  DrawDialogTitle(&view->bounds, GetString(d->spell->id));
-  DrawView((View*)&d->scroll);
+  RunSpellActions((Spell*)ctx);
 }
 
-static bool DetailInput(View *view, u16 input)
-{
-  SpellDetail *d = (SpellDetail*)view;
-  i16 viewH = d->scroll.asView.bounds.bottom - d->scroll.asView.bounds.top;
-
-  if (KeyFired(BTN_UP)) ScrollBy(&d->scroll, -LineHeight());
-  if (KeyFired(BTN_DOWN)) ScrollBy(&d->scroll, LineHeight());
-  if (KeyFired(BTN_LEFT)) ScrollBy(&d->scroll, -viewH);
-  if (KeyFired(BTN_RIGHT)) ScrollBy(&d->scroll, viewH);
-
-  if (KeyPressed(BTN_START)) RunSpellActions(d->spell);
-
-  if (KeyPressed(BTN_B)) return true;
-  return false;
-}
-
+// The spell's card through the shared detail view: "L2 Divination" and
+// "Action  60ft  1min  VSC" as the metadata lines, the description below.
+// [Start] opens the same actions menu as [A] on the spellbook row.
 void RunSpellDetail(Spell *spell)
 {
-  if (!detailInited) {
-    Rect z = {0, 0, 0, 0};
-    InitView((View*)&detail, &z, DetailDraw, DetailInput, nil, nil);
-    detailInited = true;
+  char m1[48];
+  char *cur = m1;
+  if (spell->level > 0) {
+    *cur++ = 'L';
+    cur = NumToString(spell->level, cur);
+    cur = Append(cur, " ");
+  } else {
+    cur = Append(cur, "Cantrip ");
   }
+  cur = Append(cur, GetString(spell->school));
+  *cur = 0;
 
-  i16 lh = LineHeight();
-  Rect b;
-  SetRect(&b, 4, 4, SCREEN_W - 4, SCREEN_H - 4);
-  detail.asView.bounds = b;
-  detail.spell = spell;
+  char m2[48];
+  char buf[16];
+  cur = m2;
+  char *time = GetString(spell->time);
+  cur = Append(cur, time[0] == 'R' ? "Reaction" : time);  // strip the trigger
+  cur = Append(cur, "  ");
+  cur = Append(cur, AbbrevRange(GetString(spell->range), buf));
+  cur = Append(cur, "  ");
+  cur = Append(cur, AbbrevDuration(GetString(spell->duration), buf));
+  cur = Append(cur, "  ");
+  if (spell->attrs & SPELL_V) cur = Append(cur, "V");
+  if (spell->attrs & SPELL_S) cur = Append(cur, "S");
+  if (spell->attrs & SPELL_CONC) cur = Append(cur, "C");
+  if (spell->attrs & SPELL_RITUAL) cur = Append(cur, "R");
+  *cur = 0;
 
-  detail.desc = GetDescription(spell->descId);
-
-  /*
-  The scroll view runs from under the title bar to the bottom, flush against
-  the window's 3px border; the header scrolls with the text. Padding is
-  internal: the content view's children are inset in content coordinates.
-  */
-  Rect scrollBounds;
-  SetRect(&scrollBounds, b.left + 3, b.top + 3 + DialogTitleHeight(),
-      b.right - 3, b.bottom - 3);
-
-  i16 contentW = scrollBounds.right - SCROLL_BAR_WIDTH - scrollBounds.left;
-  i16 headerH = detailPad + 2*lh + 3 + 4;
-  i16 textW = contentW - 2*detailPad;
-
-  Rect textBounds;
-  SetRect(&textBounds, detailPad, headerH, detailPad + textW, headerH);
-  InitTextView(&detail.text, &textBounds, detail.desc);
-
-  i16 contentH = headerH + TextViewHeight(&detail.text) + detailPad;
-  Rect contentBounds;
-  SetRect(&contentBounds, 0, 0, contentW, contentH);
-  InitView(&detail.content, &contentBounds, DetailContentDraw, nil, nil, nil);
-  InitScrollView(&detail.scroll, &scrollBounds, &detail.content, contentH);
-
-  Run((View*)&detail);
-
-  FreeTextView(&detail.text);
-  Free(detail.desc);
-  detail.desc = nil;
+  RunCardDetail(GetString(spell->id), m1, m2, GetDescription(spell->descId),
+      SpellDetailAction, spell);
 }
 
 // page ------------------------------------------------------------------
@@ -413,17 +327,6 @@ static bool SpellbookPageInput(View *view, u16 input)
 {
   SpellbookPage *page = (SpellbookPage*)view;
 
-  // [Select] toggles the prepared-only filter
-  if (KeyPressed(BTN_SELECT)) {
-    page->filterPrepared = !page->filterPrepared;
-    page->selected = 0;
-    page->scroll.offset = 0;
-    RebuildVisible(page);
-    RedrawPage();
-    PlaceCursor(page);
-    return false;
-  }
-
   u32 count = VisibleCount();
   if (count == 0) return false;
 
@@ -446,22 +349,50 @@ static bool SpellbookPageInput(View *view, u16 input)
   if (KeyFired(BTN_RIGHT) && page->selected < count - 1) {
     MoveSelection(page, Min(page->selected + pageRows, count - 1));
   }
+
+  // [A] acts on the spell, [Select] reads its card — either can change the
+  // prepared stars, or the filtered list itself
+  bool acted = false;
   if (KeyPressed(BTN_A)) {
     u32 version = PreparedVersion();
+    RunSpellActions(VisibleSpell(page->selected));
+    acted = version != PreparedVersion();
+  }
+  if (KeyPressed(BTN_SELECT)) {
+    u32 version = PreparedVersion();
     RunSpellDetail(VisibleSpell(page->selected));
-    if (version != PreparedVersion()) {
-      // the stars changed, or the filtered list itself
-      RebuildVisible(page);
-      RedrawPage();
-      PlaceCursor(page);
-    }
+    acted = version != PreparedVersion();
+  }
+  if (acted) {
+    RebuildVisible(page);
+    RedrawPage();
+    PlaceCursor(page);
   }
   return false;
+}
+
+// the filter's home since [Select] became the card detail
+static void FilterPreparedAction(void)
+{
+  SpellbookPage *page = spellbook;
+  page->filterPrepared = !page->filterPrepared;
+  page->selected = 0;
+  page->scroll.offset = 0;
+  RebuildVisible(page);
+  RedrawPage();
+  PlaceCursor(page);
 }
 
 // the page's action menu extra: adds any unknown spell to the book —
 // manual entry until spells arrive by card scan. The page reactivates
 // behind the menu and rebuilds off KnownVersion.
+static Spell **learnSpells = 0;  // the open learn menu's rows, for [Select]
+
+static void LearnSpellSelect(Menu *menu, i32 index)
+{
+  RunSpellDetail(learnSpells[index]);
+}
+
 static void LearnSpellAction(void)
 {
   static char *levelStrs[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
@@ -480,10 +411,13 @@ static void LearnSpellAction(void)
   if (VecCount(items) == 0) {
     Alert("All spells known");
   } else {
+    learnSpells = spells;
     Menu menu;
     InitMenu(&menu, items, VecCount(items));
+    menu.onSelect = LearnSpellSelect;
     i32 choice = RunMenu(&menu);
     if (choice >= 0) LearnSpell(spells[choice]->id);
+    learnSpells = 0;
   }
   FreeVec(spells);
   FreeVec(items);
@@ -517,6 +451,7 @@ void InitSpellbookPage(SpellbookPage *page)
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
   SetPageAction(&page->asView, "Learn Spell", LearnSpellAction);
+  SetPageAction(&page->asView, "Filter Prepared", FilterPreparedAction);
   page->filterPrepared = false;
   page->knownSeen = KnownVersion();
   page->visible = 0;

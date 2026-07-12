@@ -1,4 +1,4 @@
-= Chromatic Orb
+=S Chromatic Orb
 level: 1
 school: Evocation
 time: Action

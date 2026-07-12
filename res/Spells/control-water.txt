@@ -1,4 +1,4 @@
-= Control Water
+=S Control Water
 level: 4
 school: Transmutation
 time: Action

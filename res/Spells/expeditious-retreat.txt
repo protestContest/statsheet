@@ -1,4 +1,4 @@
-= Expeditious Retreat
+=S Expeditious Retreat
 level: 1
 school: Transmutation
 time: Bonus Action

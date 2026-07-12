@@ -1,4 +1,4 @@
-= Arcane Eye
+=S Arcane Eye
 level: 4
 school: Divination
 time: Action

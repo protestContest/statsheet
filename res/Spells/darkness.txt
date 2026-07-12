@@ -1,4 +1,4 @@
-= Darkness
+=S Darkness
 level: 2
 school: Evocation
 time: Action

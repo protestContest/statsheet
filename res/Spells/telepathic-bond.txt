@@ -1,4 +1,4 @@
-= Telepathic Bond
+=S Telepathic Bond
 level: 5
 school: Divination
 time: Action

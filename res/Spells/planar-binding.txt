@@ -1,4 +1,4 @@
-= Planar Binding
+=S Planar Binding
 level: 5
 school: Abjuration
 time: 1 hour

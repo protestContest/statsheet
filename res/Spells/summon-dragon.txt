@@ -1,4 +1,4 @@
-= Summon Dragon
+=S Summon Dragon
 level: 5
 school: Conjuration
 time: Action

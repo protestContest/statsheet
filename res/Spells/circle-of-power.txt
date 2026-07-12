@@ -1,4 +1,4 @@
-= Circle Of Power
+=S Circle Of Power
 level: 5
 school: Abjuration
 time: Action

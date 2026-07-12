@@ -1,4 +1,4 @@
-= Banishment
+=S Banishment
 level: 4
 school: Abjuration
 time: Action

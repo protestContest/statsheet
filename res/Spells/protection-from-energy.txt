@@ -1,4 +1,4 @@
-= Protection from Energy
+=S Protection from Energy
 level: 3
 school: Abjuration
 time: Action

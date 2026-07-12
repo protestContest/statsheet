@@ -1,4 +1,4 @@
-= Geas
+=S Geas
 level: 5
 school: Enchantment
 time: 1 minute

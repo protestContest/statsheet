@@ -1,4 +1,4 @@
-= Guards and Wards
+=S Guards and Wards
 level: 6
 school: Abjuration
 time: 1 hour

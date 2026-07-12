@@ -1,4 +1,4 @@
-= Incendiary Cloud
+=S Incendiary Cloud
 level: 8
 school: Conjuration
 time: Action

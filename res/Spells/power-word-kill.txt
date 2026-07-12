@@ -1,4 +1,4 @@
-= Power Word Kill
+=S Power Word Kill
 level: 9
 school: Enchantment
 time: Action

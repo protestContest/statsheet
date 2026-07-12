@@ -1,4 +1,4 @@
-= Fabricate
+=S Fabricate
 level: 4
 school: Transmutation
 time: 10 minutes

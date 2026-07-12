@@ -1,4 +1,4 @@
-= Faithful Hound
+=S Faithful Hound
 level: 4
 school: Conjuration
 time: Action
