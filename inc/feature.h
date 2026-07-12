@@ -35,6 +35,9 @@ void DefineFeature(Feature *feat);
 void GrantFeature(Feature *feat);
 void RevokeFeature(Feature *feat);
 Feature **GrantedFeatures(void);  // vec
+u32 NumFeatureDefs(void);
+Feature *GetFeatureDefAt(u32 n);
+bool FeatureGranted(Feature *feat);
 void ActivateFeature(Feature *feat);
 
 // row dep observation, driven by the features page while it's shown

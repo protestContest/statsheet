@@ -28,16 +28,16 @@ int main(void)
   InitItems();
 
   InitPageList();
-  InitStatPage(&statPage);
-  AddPage((View*)&statPage);
   InitFeaturePage(&featurePage);
   AddPage((View*)&featurePage);
-  InitSpellbookPage(&spellbookPage);
-  AddPage((View*)&spellbookPage);
   InitEffectsPage(&effectsPage);
   AddPage((View*)&effectsPage);
   InitItemsPage(&itemsPage);
   AddPage((View*)&itemsPage);
+  InitSpellbookPage(&spellbookPage);
+  AddPage((View*)&spellbookPage);
+  InitStatPage(&statPage);
+  AddPage((View*)&statPage);
 
   Run(GetPageList());
 }

@@ -2,14 +2,14 @@
 #include "sprite.h"
 #include "feature.h"
 #include "stats.h"
+#include "ui.h"
 #include "views.h"
 
 #define cursorTile  512
 #define sideMargin  10
-#define rowGap      2
 #define topPad      4
 
-#define rowPitch (LineHeight() + 4 + rowGap)
+#define rowPitch (LineHeight() + 2)
 
 /*
 The features page: one row per granted feature in a scroll view, laid out on
@@ -47,7 +47,7 @@ static void LayoutRows(FeaturePage *page)
     View *row = feats[i]->view;
     Point proposed;
     proposed.h = SCREEN_W - SCROLL_BAR_WIDTH - 2*sideMargin;
-    proposed.v = LineHeight() + 4;
+    proposed.v = LineHeight();
     PlaceView(row, sideMargin, topPad + i*rowPitch);
     LayoutView(row, proposed);
   }
@@ -142,6 +142,37 @@ static void FeaturePageShown(View *view, bool shown)
   for (u32 i = 0; i < VecCount(feats); i++) {
     if (shown) ObserveFeature(feats[i]);
     else UnobserveFeature(feats[i]);
+  }
+}
+
+// the page's action menu extra: grants any defined, ungranted feature —
+// manual entry until every feature arrives by card scan
+static void AddFeatureAction(void)
+{
+  Feature *defs[24];
+  MenuItem items[24] = {0};
+  u32 count = 0;
+  for (u32 i = 0; i < NumFeatureDefs() && count < ArrayCount(items); i++) {
+    Feature *feat = GetFeatureDefAt(i);
+    if (FeatureGranted(feat)) continue;
+    defs[count] = feat;
+    items[count].label = feat->name;
+    count++;
+  }
+  if (count == 0) {
+    Alert("All features granted");
+    return;
+  }
+  Menu menu;
+  InitMenu(&menu, items, count);
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) {
+    GrantFeature(defs[choice]);
+    // grants normally happen before the page shows; this one is live, so
+    // pick up the new row's stat observation the show pass would have done
+    if (featurePage && PageIsCurrent(&featurePage->asView)) {
+      ObserveFeature(defs[choice]);
+    }
   }
 }
 
@@ -261,6 +292,7 @@ void InitFeaturePage(FeaturePage *page)
   page->asView.shown = FeaturePageShown;
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
+  SetPageAction(&page->asView, "Add Feature", AddFeatureAction);
 
   Rect listBounds = {0, 0, SCREEN_W - SCROLL_BAR_WIDTH, 0};
   InitView(&page->list, &listBounds, FeatureListDraw, nil, nil, nil);

@@ -94,6 +94,25 @@ Feature **GrantedFeatures(void)
   return granted;
 }
 
+u32 NumFeatureDefs(void)
+{
+  return VecCount(defined);
+}
+
+Feature *GetFeatureDefAt(u32 n)
+{
+  Assert(n < VecCount(defined));
+  return defined[n];
+}
+
+bool FeatureGranted(Feature *feat)
+{
+  for (u32 i = 0; i < VecCount(granted); i++) {
+    if (granted[i] == feat) return true;
+  }
+  return false;
+}
+
 void ActivateFeature(Feature *feat)
 {
   if (!feat->onActivate) return;

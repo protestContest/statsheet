@@ -164,6 +164,27 @@ static void EffectsChanged(void)
   MoveCursor(page);  // covers removals with no reactivation to follow
 }
 
+// the page's action menu extra: adds any defined effect manually — mostly
+// conditions the DM hands out. The generic "Spell" tracker is skipped;
+// casts instance it themselves.
+static void AddEffectAction(void)
+{
+  EffectDef *defs[24];
+  MenuItem items[24] = {0};
+  u32 count = 0;
+  for (u32 i = 0; i < NumEffectDefs() && count < ArrayCount(items); i++) {
+    EffectDef *def = GetEffectDefAt(i);
+    if (CompareStr(def->name, "Spell") == 0) continue;
+    defs[count] = def;
+    items[count].label = def->name;
+    count++;
+  }
+  Menu menu;
+  InitMenu(&menu, items, count);
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) AddEffect(HashStr(defs[choice]->name), 0);
+}
+
 static void EffectsPageActivate(View *view, bool active)
 {
   EffectsPage *page = (EffectsPage*)view;
@@ -194,6 +215,7 @@ void InitEffectsPage(EffectsPage *page)
   page->effectsSeen = EffectsVersion();
   page->cursorSprite = NewSprite(&cursorDef);
   ObserveEffects(EffectsChanged);
+  SetPageAction(&page->asView, "Add Effect", AddEffectAction);
 
   Rect listBounds = {0, 0, SCREEN_W - SCROLL_BAR_WIDTH, 0};
   InitView(&page->list, &listBounds, EffectsListDraw, nil, nil, nil);

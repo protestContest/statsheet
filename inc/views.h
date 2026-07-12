@@ -54,6 +54,10 @@ i32 RunMenu(Menu *menu);
 void InitActionMenu(void);
 void RunActionMenu(void);
 
+// The action menu's shared entries show everywhere; a page registers its
+// own extras here (Add Item on the items page), appended while it's current.
+void SetPageAction(View *page, char *label, void (*handler)(void));
+
 /*
 The roll dialog: one dialog serves every roll, and the roll type selects its
 options. The type is a bitmask of a category plus mode bits: advantage and
@@ -315,7 +319,7 @@ void InitEffectsPage(EffectsPage *page);
 
 typedef struct {
   View asView;
-  u32 selected;     // 0 = the gold row; 1.. = inventory entries
+  u32 selected;     // content row: 0 gold, 1 attuned (skipped), 2.. entries
   u32 cursorSprite;
   u32 itemsSeen;    // ItemsVersion at the last layout
   EditNumView gold;

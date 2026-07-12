@@ -459,6 +459,36 @@ static bool SpellbookPageInput(View *view, u16 input)
   return false;
 }
 
+// the page's action menu extra: adds any unknown spell to the book —
+// manual entry until spells arrive by card scan. The page reactivates
+// behind the menu and rebuilds off KnownVersion.
+static void LearnSpellAction(void)
+{
+  static char *levelStrs[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
+  Spell **spells = 0;   // vec
+  MenuItem *items = 0;  // vec
+  for (u32 i = 0; i < NumSpells(); i++) {
+    Spell *spell = GetSpellAt(i);
+    if (SpellKnown(spell->id)) continue;
+    VecPush(spells, spell);
+    MenuItem item = {0};
+    item.label = GetString(spell->id);
+    item.detail = levelStrs[spell->level];
+    VecPush(items, item);
+  }
+
+  if (VecCount(items) == 0) {
+    Alert("All spells known");
+  } else {
+    Menu menu;
+    InitMenu(&menu, items, VecCount(items));
+    i32 choice = RunMenu(&menu);
+    if (choice >= 0) LearnSpell(spells[choice]->id);
+  }
+  FreeVec(spells);
+  FreeVec(items);
+}
+
 static void SpellbookPageActivate(View *view, bool active)
 {
   SpellbookPage *page = (SpellbookPage*)view;
@@ -486,6 +516,7 @@ void InitSpellbookPage(SpellbookPage *page)
       SpellbookPageActivate, nil);
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
+  SetPageAction(&page->asView, "Learn Spell", LearnSpellAction);
   page->filterPrepared = false;
   page->knownSeen = KnownVersion();
   page->visible = 0;

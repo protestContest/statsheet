@@ -1,7 +1,34 @@
 #include "attack.h"
+#include "item.h"
 #include "kit.h"
+#include "views.h"
 
 static Attack *attacks = 0;  // vec, in registration order
+
+/*
+Rolls a record's attack roll: the spec builder evaluates fresh (in the
+state that carries the lists to ^Roll), so stat references are current.
+Hit/Miss judgment and the damage roll arrive with the attack flow; until
+then the player reads the total off the dialog.
+*/
+void RunAttack(Attack *attack)
+{
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = attack->attackSpec;
+  Eval(&st);
+  Assert(st.top == 1);  // the spec list
+
+  i32 *res = 0;
+  VecMakeRoom(res, 1);
+  st.stack[st.top++] = (i32)AddList(&st, res);  // results; the flow reshapes
+  st.stack[st.top++] = 0;                       // dc: unjudged
+  st.stack[st.top++] = (i32)attack->name;       // title
+  st.stack[st.top++] = 0;                       // info: none
+  TrapRoll(&st);
+  st.top = 0;  // drop the total; the attack flow will consume it
+  FreeContext(&st);
+}
 
 u32 NumAttacks(void)
 {
@@ -27,6 +54,9 @@ void TrapAddAttack(CalcState *state)
   attack.name = (u32)rec[0];
   attack.attackSpec = (u8*)rec[1];
   attack.damageSpec = (u8*)rec[2];
+  // registration runs in the item's lifecycle (onAdd), so the current
+  // entity is the owning instance; its menu offers these records
+  attack.owner = CurrentItem();
   VecPush(attacks, attack);
 }
 

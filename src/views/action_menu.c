@@ -1,6 +1,5 @@
 #include "views.h"
-#include "effect.h"
-#include "item.h"
+#include "attack.h"
 #include "kit.h"
 #include "ui.h"
 #include "stats.h"
@@ -43,7 +42,23 @@ static void SavingThrowAction(void)
     RunD20Test(saves[choice].label, ROLL_SAVE, StatValue(saves[choice].stat));
   }
 }
-static void AttackAction(void)      { Alert("Not implemented"); }
+// every registered attack record — weapons contribute them from possession
+static void AttackAction(void)
+{
+  u32 count = Min(NumAttacks(), 16);
+  if (count == 0) {
+    Alert("No attacks");
+    return;
+  }
+  MenuItem items[16] = {0};
+  for (u32 i = 0; i < count; i++) {
+    items[i].label = GetString(AttackAt(i)->name);
+  }
+  Menu menu;
+  InitMenu(&menu, items, count);
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) RunAttack(AttackAt(choice));
+}
 
 // the same flow as the Spellcasting feature's Cast Spell — casting is
 // common enough to deserve the direct entry
@@ -164,46 +179,6 @@ static void DamageHealAction(void)
   else if (choice == 1) HealAction();
 }
 
-// adds any defined item to the inventory
-static void AddItemAction(void)
-{
-  MenuItem items[16];
-  u32 count = Min(NumItemDefs(), ArrayCount(items));
-  for (u32 i = 0; i < count; i++) {
-    items[i].label = GetItemDefAt(i)->name;
-    items[i].handler = nil;
-    items[i].detail = nil;
-    items[i].disabled = false;
-  }
-  Menu menu;
-  InitMenu(&menu, items, count);
-  i32 choice = RunMenu(&menu);
-  if (choice >= 0) AddItem(HashStr(GetItemDefAt(choice)->name), 1);
-}
-
-// adds any defined effect manually — mostly conditions the DM hands out.
-// The generic "Spell" tracker is skipped; casts instance it themselves.
-static void AddEffectAction(void)
-{
-  EffectDef *defs[24];
-  MenuItem items[24];
-  u32 count = 0;
-  for (u32 i = 0; i < NumEffectDefs() && count < ArrayCount(items); i++) {
-    EffectDef *def = GetEffectDefAt(i);
-    if (CompareStr(def->name, "Spell") == 0) continue;
-    defs[count] = def;
-    items[count].label = def->name;
-    items[count].handler = nil;
-    items[count].detail = nil;
-    items[count].disabled = false;
-    count++;
-  }
-  Menu menu;
-  InitMenu(&menu, items, count);
-  i32 choice = RunMenu(&menu);
-  if (choice >= 0) AddEffect(HashStr(defs[choice]->name), 0);
-}
-
 static void RollDiceAction(void)    { RunDiceDialog(); }
 // initiative is a Dexterity check (2024)
 static void InitiativeAction(void)  { RunD20Test("Initiative", ROLL_CHECK, StatValue("Initiative")); }
@@ -279,26 +254,69 @@ static void LongRestAction(void)
   FireHook("longrest");
 }
 
+// the related-roll and rest groups, one submenu each
+static void DiceCheckAction(void)
+{
+  MenuItem items[3] = {0};
+  items[0].label = "Skill Check";
+  items[1].label = "Saving Throw";
+  items[2].label = "Roll Dice";
+  Menu menu;
+  InitMenu(&menu, items, 3);
+  switch (RunMenu(&menu)) {
+  case 0: SkillCheckAction(); break;
+  case 1: SavingThrowAction(); break;
+  case 2: RollDiceAction(); break;
+  }
+}
+
+static void RestAction(void)
+{
+  MenuItem items[2] = {0};
+  items[0].label = "Short Rest";
+  items[1].label = "Long Rest";
+  Menu menu;
+  InitMenu(&menu, items, 2);
+  switch (RunMenu(&menu)) {
+  case 0: ShortRestAction(); break;
+  case 1: LongRestAction(); break;
+  }
+}
+
+// the shared entries, on every page
 static MenuItem actionItems[] = {
-  {"Skill check", SkillCheckAction, nil, false},
-  {"Saving throw", SavingThrowAction, nil, false},
+  {"Dice Check", DiceCheckAction, nil, false},
   {"Attack", AttackAction, nil, false},
-  {"Cast spell", CastSpellAction, nil, false},
-  {"Damage/heal", DamageHealAction, nil, false},
-  {"Add effect", AddEffectAction, nil, false},
-  {"Add item", AddItemAction, nil, false},
-  {"Roll dice", RollDiceAction, nil, false},
+  {"Cast Spell", CastSpellAction, nil, false},
+  {"Damage/Heal", DamageHealAction, nil, false},
   {"Initiative", InitiativeAction, nil, false},
-  {"Short rest", ShortRestAction, nil, false},
-  {"Long rest", LongRestAction, nil, false},
+  {"Rest", RestAction, nil, false},
 };
 
-static Menu actionMenu;
+// pages register their extras at init (Add Item, Learn Spell, ...); the
+// current page's entries append below the shared ones
+typedef struct {
+  View *page;
+  char *label;
+  void (*handler)(void);
+} PageAction;
+
+#define maxPageActions 8
+
+static PageAction pageActions[maxPageActions];
+static u32 numPageActions = 0;
+
+void SetPageAction(View *page, char *label, void (*handler)(void))
+{
+  Assert(numPageActions < maxPageActions);
+  pageActions[numPageActions].page = page;
+  pageActions[numPageActions].label = label;
+  pageActions[numPageActions].handler = handler;
+  numPageActions++;
+}
 
 void InitActionMenu(void)
 {
-  InitMenu(&actionMenu, actionItems, ArrayCount(actionItems));
-
   for (u32 i = 0; i < ArrayCount(saves); i++) {
     saveItems[i].label = saves[i].label;
     saveItems[i].handler = nil;  // dispatched by index in SavingThrowAction
@@ -316,9 +334,22 @@ void InitActionMenu(void)
   InitMenu(&skillMenu, skillItems, ArrayCount(skillItems));
 }
 
-
 void RunActionMenu(void)
 {
-  i32 choice = RunMenu(&actionMenu);
-  if (choice >= 0) actionItems[choice].handler();
+  MenuItem items[ArrayCount(actionItems) + maxPageActions] = {0};
+  u32 count = 0;
+  for (u32 i = 0; i < ArrayCount(actionItems); i++) {
+    items[count++] = actionItems[i];
+  }
+  for (u32 i = 0; i < numPageActions; i++) {
+    if (!PageIsCurrent(pageActions[i].page)) continue;
+    items[count].label = pageActions[i].label;
+    items[count].handler = pageActions[i].handler;
+    count++;
+  }
+
+  Menu menu;
+  InitMenu(&menu, items, count);
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) items[choice].handler();
 }
