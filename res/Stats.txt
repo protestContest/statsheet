@@ -17,6 +17,7 @@ FinesseMod = ModSTR ModDEX ModSTR - : 0 > * +
 FinesseAttackMod = FinesseMod PB +
 SpellAttackMod = ModINT PB +
 SpellSaveDC = 8 ModINT + PB +
+SpellMod = ModINT
 
 STR = 9
 DEX = 12

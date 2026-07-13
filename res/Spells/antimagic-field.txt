@@ -3,8 +3,9 @@ level: 8
 school: Abjuration
 time: Action
 range: Self
-duration: Concentration, up to 1 hour
-attrs: VSC
+duration: 1 hr
+attrs: VSCE
+# suppressing other cards is out of scope: the automatic rows are reminder only.
 
 An aura of antimagic surrounds you in 10-foot Emanation. No one can cast spells, take Magic actions, or create other magical effects inside the aura, and those things can't target or otherwise affect anything inside it. Magical properties of magic items don't work inside the aura or on anything inside it.
 Areas of effect created by spells or other magic can't extend into the aura, and no one can teleport into or out of it or use planar travel there. Portals close temporarily while in the aura.

@@ -22,3 +22,7 @@ bool OffersAttacks(void *owner);
 
 // <record> ^Attack
 void TrapAttack(CalcState *state);
+
+// <name> <num> <die> <mod> <type> ^SpellAttack — the standard spell-attack
+// record built in C (num clamped at 0), run through ^Attack
+void TrapSpellAttack(CalcState *state);

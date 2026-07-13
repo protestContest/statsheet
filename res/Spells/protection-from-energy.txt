@@ -3,7 +3,10 @@ level: 3
 school: Abjuration
 time: Action
 range: Touch
-duration: Concentration, up to 1 hour
-attrs: VSC
+duration: 1 hr
+attrs: VSCE
+# five type variants and a usually-ally target make a silent predamage
+# resistance the wrong automation - the row carries the choice as text
+# instead.
 
 For the duration, the willing creature you touch has Resistance to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder.

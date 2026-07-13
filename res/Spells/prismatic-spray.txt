@@ -3,8 +3,13 @@ level: 7
 school: Evocation
 time: Action
 range: Self
-duration: Instantaneous
+duration: Inst
 attrs: VS
+# alert the DC; one 12d6 damage roll serves rays 1-5 (the per-target d8
+# and its type are read from the table); rays 6-8 stay prose.
+onuse: _ SpellSaveDC "DEX save DC %d; roll d8 per target for its ray (see table)" ^Alert
+  {8 {12 6 0}} {0 0 0 0 0 0 0 0 0 0 0 0}
+  0 "Prismatic Ray" 0 ^Roll _
 
 Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table.
 Prismatic Rays

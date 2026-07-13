@@ -1,10 +1,12 @@
 =S Magic Circle
 level: 3
 school: Abjuration
-time: 1 minute
-range: 10 feet
-duration: 1 hour
-attrs: VS
+time: 1 min
+range: 10 ft
+duration: 1 hr
+attrs: VSE
+# upcast extends the duration only; the row persists until removed anyway.
+onuse: _ SpellSaveDC "Chosen type: CHA save DC %d to cross by teleport" ^Alert
 
 You create a 10-foot-radius, 20-foot-tall Cylinder of magical energy centered on a point on the ground that you can see within range. Glowing runes appear wherever the Cylinder intersects with the floor or other surface.
 Choose one or more of the following types of creatures: Celestials, Elementals, Fey, Fiends, or Undead. The circle affects a creature of the chosen type in the following ways:

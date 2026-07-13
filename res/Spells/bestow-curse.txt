@@ -3,8 +3,13 @@ level: 3
 school: Necromancy
 time: Action
 range: Touch
-duration: Concentration, up to 1 minute
-attrs: VSC
+duration: 1 min
+attrs: VSCE
+# slot-dependent concentration: level 5+ casts don't concentrate - the
+# trailing guard opts out with ^NoConcentration (a fired guard abandons the
+# rest of onuse, so its body drops the level itself).
+onuse: SpellSaveDC "WIS save DC %d or cursed (choose one effect)" ^Alert
+  : 4 > [_ ^NoConcentration] ? _
 
 You touch a creature, which must succeed on a Wisdom saving throw or become cursed for the duration. Until the curse ends, the target suffers one of the following effects of your choice:
 Choose one ability. The target has Disadvantage on ability checks and saving throws made with that ability.

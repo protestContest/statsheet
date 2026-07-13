@@ -50,15 +50,14 @@ static void RebuildVisible(SpellbookPage *page)
 
 // list ------------------------------------------------------------------
 
-// compact column values for the list; long forms show in the detail
+// compact column values for the list; the card data is already normalized
+// (Action, Bonus, Reaction, "1 min", "1 hr", ...), so only the two longest
+// forms need shortening to fit the column
 static char *AbbrevTime(char *time)
 {
   if (StrEq(time, "Action")) return "Act";
-  if (StrEq(time, "Bonus Action")) return "Bonus";
-  if (time[0] == 'R') return "React";  // "Reaction, which you take when..."
-  if (time[0] == '1' && time[1] == ' ') return "1 min";
-  if (time[0] == '1' && time[1] == '0') return "10 min";
-  return time;
+  if (time[0] == 'R') return "React";  // "Reaction"
+  return time;  // Bonus, 1 min, 10 min, 1 hr, 12 hr
 }
 
 static char *AbbrevRange(char *range, char *buf)
@@ -75,25 +74,6 @@ static char *AbbrevRange(char *range, char *buf)
   }
   if (StrEq(range, "Unlimited")) return "Unl";
   return range;  // Self, Touch
-}
-
-// "Concentration, up to 10 minutes" -> "10min"; C shows in the attrs
-static char *AbbrevDuration(char *dur, char *buf)
-{
-  if (dur[0] == 'C') dur += 21;  // "Concentration, up to "
-  if (StrEq(dur, "Instantaneous")) return "Inst";
-  if (StrEq(dur, "Until dispelled")) return "Disp";
-  if (IsDigit(dur[0])) {
-    char *cur = buf;
-    while (IsDigit(*dur)) *cur++ = *dur++;
-    dur++;  // the space; then minute(s)/hour(s)/round(s)
-    if (*dur == 'm') { *cur++ = 'm'; *cur++ = 'i'; *cur++ = 'n'; }
-    else if (*dur == 'h') { *cur++ = 'h'; }
-    else { *cur++ = 'r'; *cur++ = 'd'; }
-    *cur = 0;
-    return buf;
-  }
-  return dur;
 }
 
 static void TruncateTo(char *text, char *buf, u32 bufLen, i16 width)
@@ -287,12 +267,11 @@ void RunSpellDetail(Spell *spell)
   char m2[48];
   char buf[16];
   cur = m2;
-  char *time = GetString(spell->time);
-  cur = Append(cur, time[0] == 'R' ? "Reaction" : time);  // strip the trigger
+  cur = Append(cur, GetString(spell->time));  // normalized (e.g. "Reaction")
   cur = Append(cur, "  ");
   cur = Append(cur, AbbrevRange(GetString(spell->range), buf));
   cur = Append(cur, "  ");
-  cur = Append(cur, AbbrevDuration(GetString(spell->duration), buf));
+  cur = Append(cur, GetString(spell->duration));  // normalized in the data
   cur = Append(cur, "  ");
   if (spell->attrs & SPELL_V) cur = Append(cur, "V");
   if (spell->attrs & SPELL_S) cur = Append(cur, "S");

@@ -3,8 +3,10 @@ level: 7
 school: Transmutation
 time: Action
 range: Touch
-duration: Until dispelled
-attrs: VS
+duration: Inf
+attrs: VSE
+# automatic reminder row for the caster's bookkeeping; the target's condition
+# and the end trigger stay at the table
 
 With a touch, you magically sequester an object or a willing creature. For the duration, the target has the Invisible condition and can't be targeted by Divination spells, detected by magic, or viewed remotely with magic.
 If the target is a creature, it enters a state of suspended animation; it has the Unconscious condition, doesn't age, and doesn't need food, water, or air.

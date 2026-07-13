@@ -3,7 +3,9 @@ level: 4
 school: Transmutation
 time: Action
 range: Touch
-duration: Concentration, up to 1 hour
-attrs: VSC
+duration: 1 hr
+attrs: VSCE
+# no code needed: a predamage halving hook would be silently wrong when
+# the spell rides an ally (touch-cast) — the player halves at the table
 
 Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.

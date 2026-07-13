@@ -3,8 +3,13 @@ level: 0
 school: Divination
 time: Action
 range: Self
-duration: Instantaneous
+duration: Inst
 attrs: S
+# the weapon's own damage die isn't knowable from here — the player adds
+# it in the roll dialog; the spell supplies the spell attack mod and the
+# extra (CantripBonus-1)d6 Radiant (clamped to no dice at low levels).
+prepared listattacks: ["True Strike" ^Cast _] "True Strike" CantripBonus 1 - "weapon +%dd6 Radiant" ^Format
+onuse: _ "True Strike" CantripBonus 1 - 6 0 "Radiant" ^SpellAttack
 
 Guided by a flash of magical insight, you make one attack with the weapon used in the spell's casting. The attack uses your spellcasting ability for the attack and damage rolls instead of using Strength or Dexterity. If the attack deals damage, it can be Radiant damage or the weapon's normal damage type (your choice).
 Cantrip Upgrade. Whether you deal Radiant damage or the weapon's normal damage type, the attack deals extra Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17 (3d6).

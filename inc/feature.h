@@ -1,9 +1,21 @@
 #pragma once
 #include "view.h"
 
+// hook scopes: the window a hook is live for. The runtime registers a hook
+// when its scope's window opens and unregisters when it closes (design.md
+// "Hooks"). `assigned` spans the whole membership; the others are per-kind
+// windows. 0 (assigned) when omitted.
+enum {
+  SCOPE_ASSIGNED = 0,  // onadd..onremove — all kinds
+  SCOPE_EQUIPPED,      // onequip..onunequip — items
+  SCOPE_ATTUNED,       // onattune..onunattune — items
+  SCOPE_PREPARED,      // onprepare..onunprepare — spells
+};
+
 typedef struct {
   char *name;
   char *action;
+  u8 scope;    // SCOPE_*; 0 (assigned) when omitted
 } HookDef;
 
 // a named private state slot with its initial value (every card kind's
@@ -22,24 +34,29 @@ typedef struct {
   HookDef *hooks;
   u32 numState;
   StatDef *stateDefs;  // named private slots with initial values
-  View *view;   // the built row; nil until granted
-  i32 *state;   // per-grant values, parallel to stateDefs; nil until granted
-} Feature;
+} FeatureDef;
 
 /*
-Features are defined (from ROM, or later from a scanned card) and separately
-granted. Granting builds the feature's row view and registers its hooks;
-revoking unregisters them and destroys the row. The features page shows the
-granted list.
+Features are the feature/effect/item family: a definition (ROM or scanned)
+is separately granted, and each grant is a heap-allocated instance with its
+own state — the granted set is a list of instances, like the inventory.
+An instance is (def, version); ordinary features are singletons (version 0).
 */
+typedef struct {
+  FeatureDef *def;
+  u32 version;  // (name, version) identity; 0 for a singleton
+  View *view;   // the built row; nil until built at grant
+  i32 *state;   // per-instance values, parallel to def->stateDefs
+} Feature;
+
 void InitFeatures(void);
-void DefineFeature(Feature *feat);
-void GrantFeature(Feature *feat);
-void RevokeFeature(Feature *feat);
-Feature **GrantedFeatures(void);  // vec
+void DefineFeature(FeatureDef *def);
+void GrantFeature(FeatureDef *def);   // creates an instance
+void RevokeFeature(FeatureDef *def);  // removes the def's instance
+Feature **GrantedFeatures(void);  // vec of instances
 u32 NumFeatureDefs(void);
-Feature *GetFeatureDefAt(u32 n);
-bool FeatureGranted(Feature *feat);
+FeatureDef *GetFeatureDefAt(u32 n);
+bool FeatureGranted(FeatureDef *def);
 void UseFeature(Feature *feat);
 
 // row dep observation, driven by the features page while it's shown
@@ -50,4 +67,4 @@ void UnobserveFeature(Feature *feat);
 // entity is some other card (the ^State resolution chain — see traps.c)
 i32 *FeatureStateSlot(void *entity, u32 nameHash);
 Feature *FeatureForEntity(void *entity);  // the entity as a grant, or nil
-void RunFeatureDetail(Feature *feat);  // the card detail (card_detail.c)
+void RunFeatureDefDetail(FeatureDef *def);  // the card detail (card_detail.c)

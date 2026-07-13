@@ -126,9 +126,7 @@ static Item *NewItem(ItemDef *def, i32 quantity)
     item->view = (View*)BuildWidgetRow(def->viewDef);
     SetCurrentEntity(prev);
   }
-  for (u32 i = 0; i < def->numHooks; i++) {
-    RegisterOwnedHook(def->hooks[i].name, def->hooks[i].action, item);
-  }
+  RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_ASSIGNED, item);
   RunItemCode(item, def->onAdd);
   return item;
 }
@@ -172,9 +170,7 @@ static void RemoveEntry(u32 n)
     item->equipped = false;
   }
   RunItemCode(item, def->onRemove);
-  for (u32 i = 0; i < def->numHooks; i++) {
-    UnregisterOwnedHook(def->hooks[i].name, def->hooks[i].action, item);
-  }
+  UnregisterAllOwned(item);
   if (item->view) DestroyView(item->view);
   FreeVec(item->state);
   Free(item);
@@ -202,14 +198,23 @@ void UseItemAt(u32 n)
   }
 }
 
+// the equip window: register the item's equipped-scope hooks and run onEquip
+// on the way in, run onUnequip and drop them on the way out (design.md "Cards")
 void SetItemEquipped(u32 n, bool on)
 {
   Assert(n < VecCount(items));
   Item *item = items[n];
-  Assert(item->def->flags & ITEM_WEARABLE);
+  ItemDef *def = item->def;
+  Assert(def->flags & ITEM_WEARABLE);
   if (item->equipped == on) return;
   item->equipped = on;
-  RunItemCode(item, on ? item->def->onEquip : item->def->onUnequip);
+  if (on) {
+    RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_EQUIPPED, item);
+    RunItemCode(item, def->onEquip);
+  } else {
+    RunItemCode(item, def->onUnequip);
+    UnregisterScopeHooks(def->hooks, def->numHooks, SCOPE_EQUIPPED, item);
+  }
   NotifyItems();
 }
 
@@ -217,10 +222,17 @@ void SetItemAttuned(u32 n, bool on)
 {
   Assert(n < VecCount(items));
   Item *item = items[n];
-  Assert(item->def->flags & ITEM_ATTUNABLE);
+  ItemDef *def = item->def;
+  Assert(def->flags & ITEM_ATTUNABLE);
   if (item->attuned == on) return;
   item->attuned = on;
-  RunItemCode(item, on ? item->def->onAttune : item->def->onUnattune);
+  if (on) {
+    RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_ATTUNED, item);
+    RunItemCode(item, def->onAttune);
+  } else {
+    RunItemCode(item, def->onUnattune);
+    UnregisterScopeHooks(def->hooks, def->numHooks, SCOPE_ATTUNED, item);
+  }
   NotifyItems();
 }
 
@@ -283,11 +295,11 @@ static HookDef quarterstaffHooks[] = {
   {"listattacks",
       "[{\"Quarterstaff\" {4 {1 20 MeleeAttackMod}} {8 {1 6 ModSTR}}"
       " \"Bludgeoning\"} ^Attack]"
-      " \"Quarterstaff\" \"1d6 Bludgeoning\" ^Format"},
+      " \"Quarterstaff\" \"1d6 Bludgeoning\" ^Format", SCOPE_ASSIGNED},
   {"listattacks",
       "[{\"Quarterstaff (2H)\" {4 {1 20 MeleeAttackMod}} {8 {1 8 ModSTR}}"
       " \"Bludgeoning\"} ^Attack]"
-      " \"Quarterstaff (2H)\" \"1d8 Bludgeoning\" ^Format"},
+      " \"Quarterstaff (2H)\" \"1d8 Bludgeoning\" ^Format", SCOPE_ASSIGNED},
 };
 
 static ItemDef quarterstaff = {
@@ -305,7 +317,7 @@ static HookDef daggerHooks[] = {
   {"listattacks",
       "[{\"Dagger\" {4 {1 20 FinesseAttackMod}} {8 {1 4 FinesseMod}}"
       " \"Piercing\"} ^Attack]"
-      " \"Dagger\" \"1d4 Piercing\" ^Format"},
+      " \"Dagger\" \"1d4 Piercing\" ^Format", SCOPE_ASSIGNED},
 };
 
 static ItemDef dagger = {
@@ -357,7 +369,7 @@ static HookDef wandHooks[] = {
   {"longrest",
       "\"charges\" ^State 4 + 6 ^Rand +"
       " : 7 > [_ 7 \"charges\" ^SetState] ?"
-      " \"charges\" ^SetState"},
+      " \"charges\" ^SetState", SCOPE_ASSIGNED},
 };
 
 static StatDef wandState[] = {

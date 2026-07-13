@@ -6,8 +6,8 @@
 #include "stats.h"
 #include "views.h"
 
-static Feature **defined = 0;  // vec of definitions
-static Feature **granted = 0;  // vec, in grant order
+static FeatureDef **defined = 0;  // vec of definitions
+static Feature **granted = 0;     // vec of instance pointers, in grant order
 
 /*
 A feature's row observes every stat its view expression references, found by
@@ -30,67 +30,65 @@ static void UnobserveDep(u32 id, void *ctx) { UnobserveStat(id, ctx); }
 
 void ObserveFeature(Feature *feat)
 {
-  ScanSymbols((u8*)feat->viewDef, ObserveDep, feat);
+  ScanSymbols((u8*)feat->def->viewDef, ObserveDep, feat);
 }
 
 void UnobserveFeature(Feature *feat)
 {
-  ScanSymbols((u8*)feat->viewDef, UnobserveDep, feat);
+  ScanSymbols((u8*)feat->def->viewDef, UnobserveDep, feat);
 }
 
 static void BuildFeatureView(Feature *feat)
 {
   void *prev = SetCurrentEntity(feat);  // bindings may read state at build
-  feat->view = (View*)BuildWidgetRow(feat->viewDef);
+  feat->view = (View*)BuildWidgetRow(feat->def->viewDef);
   SetCurrentEntity(prev);
 }
 
-void DefineFeature(Feature *feat)
+void DefineFeature(FeatureDef *def)
 {
-  VecPush(defined, feat);
+  VecPush(defined, def);
 }
 
-void GrantFeature(Feature *feat)
+// grant creates a fresh instance; features are singletons for now (version 0),
+// so a def already granted is a no-op
+void GrantFeature(FeatureDef *def)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i] == feat) return;
+    if (granted[i]->def == def) return;
   }
 
+  Feature *feat = Alloc(sizeof(Feature));
+  feat->def = def;
+  feat->version = 0;
+  feat->view = nil;
+  feat->state = 0;
+  for (u32 i = 0; i < def->numState; i++) {
+    VecPush(feat->state, def->stateDefs[i].value);
+  }
   // in the granted list first: state resolution and the view build both
   // treat membership as existence
   VecPush(granted, feat);
-  feat->state = 0;
-  for (u32 i = 0; i < feat->numState; i++) {
-    VecPush(feat->state, feat->stateDefs[i].value);
-  }
-  if (!feat->view) BuildFeatureView(feat);
-  for (u32 i = 0; i < feat->numHooks; i++) {
-    RegisterOwnedHook(feat->hooks[i].name, feat->hooks[i].action, feat);
-  }
+  if (def->viewDef) BuildFeatureView(feat);
+  RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_ASSIGNED, feat);
   InvalidatePrepared();  // its hooks may contribute prepared spells
 }
 
-void RevokeFeature(Feature *feat)
+void RevokeFeature(FeatureDef *def)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i] == feat) {
-      VecDelete(granted, i);
-      break;
-    }
-  }
+    Feature *feat = granted[i];
+    if (feat->def != def) continue;
 
-  for (u32 i = 0; i < feat->numHooks; i++) {
-    UnregisterOwnedHook(feat->hooks[i].name, feat->hooks[i].action, feat);
+    UnregisterAllOwned(feat);
+    UnobserveFeature(feat);
+    if (feat->view) DestroyView(feat->view);
+    FreeVec(feat->state);  // state goes with the instance; a regrant starts fresh
+    Free(feat);
+    VecDelete(granted, i);
+    InvalidatePrepared();
+    return;
   }
-  UnobserveFeature(feat);
-  if (feat->view) {
-    DestroyView(feat->view);
-    feat->view = nil;
-  }
-  // state goes with the feature; a regrant starts fresh
-  FreeVec(feat->state);
-  feat->state = 0;
-  InvalidatePrepared();
 }
 
 Feature **GrantedFeatures(void)
@@ -103,16 +101,16 @@ u32 NumFeatureDefs(void)
   return VecCount(defined);
 }
 
-Feature *GetFeatureDefAt(u32 n)
+FeatureDef *GetFeatureDefAt(u32 n)
 {
   Assert(n < VecCount(defined));
   return defined[n];
 }
 
-bool FeatureGranted(Feature *feat)
+bool FeatureGranted(FeatureDef *def)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i] == feat) return true;
+    if (granted[i]->def == def) return true;
   }
   return false;
 }
@@ -128,12 +126,12 @@ Feature *FeatureForEntity(void *entity)
 
 void UseFeature(Feature *feat)
 {
-  if (!feat->onUse) return;
+  if (!feat->def->onUse) return;
 
   void *prev = SetCurrentEntity(feat);
   CalcState state;
   InitCalcState(&state);
-  state.pc = (u8*)feat->onUse;
+  state.pc = (u8*)feat->def->onUse;
   Eval(&state);
   Assert(state.top == 0);
   FreeContext(&state);
@@ -147,8 +145,8 @@ i32 *FeatureStateSlot(void *entity, u32 nameHash)
   for (u32 i = 0; i < VecCount(granted); i++) {
     if (granted[i] != entity) continue;
     Feature *feat = granted[i];
-    for (u32 n = 0; n < feat->numState; n++) {
-      if (HashStr(feat->stateDefs[n].name) == nameHash) return &feat->state[n];
+    for (u32 n = 0; n < feat->def->numState; n++) {
+      if (HashStr(feat->def->stateDefs[n].name) == nameHash) return &feat->state[n];
     }
     Assert(false);  // the entity is a feature but the slot doesn't exist
   }
@@ -171,10 +169,10 @@ static HookDef inspHooks[] = {
       "_ _ \"Inspiration\" ^State"
       " [[: ^PickDie : 0 < [_ _ _] ?"
       " \\ : ; 0 ! 0 \"Inspiration\" ^SetState ^DismissModal ^Reroll]"
-      " \"Use Inspiration\"] ? 0"},
+      " \"Use Inspiration\"] ? 0", SCOPE_ASSIGNED},
 };
 
-static Feature heroicInsp = {
+static FeatureDef heroicInsp = {
   "Heroic Inspiration",
   "Reroll any one die, expending this",
   "\"Heroic Inspiration\" ^Label ^Spacing [\"Inspiration\" ^State] ^Check",
@@ -183,8 +181,6 @@ static Feature heroicInsp = {
   inspHooks,
   ArrayCount(inspState),
   inspState,
-  nil,
-  nil,
 };
 
 /*
@@ -214,13 +210,13 @@ static HookDef portentHooks[] = {
       " 1 \"Portent1Used\" ^SetState ^DismissModal ^Reroll] ?"
       " _ ^SetAdv ^SetDisadv : 0 \"Portent2\" ^State !"
       " 1 \"Portent2Used\" ^SetState ^DismissModal ^Reroll]"
-      " \"Use Portent\"] ? 0"},
+      " \"Use Portent\"] ? 0", SCOPE_ASSIGNED},
   {"longrest",
       "20 ^Rand \"Portent1\" ^SetState 20 ^Rand \"Portent2\" ^SetState"
-      " 0 \"Portent1Used\" ^SetState 0 \"Portent2Used\" ^SetState"},
+      " 0 \"Portent1Used\" ^SetState 0 \"Portent2Used\" ^SetState", SCOPE_ASSIGNED},
 };
 
-static Feature portent = {
+static FeatureDef portent = {
   "Portent",
   "Replace a D20 Test with a foretold roll",
   "\"Portent\" ^Label ^Spacing"
@@ -233,8 +229,6 @@ static Feature portent = {
   portentHooks,
   ArrayCount(portentState),
   portentState,
-  nil,
-  nil,
 };
 
 /*
@@ -246,19 +240,24 @@ serves all the offers; the offer's data is the slot level), and restores
 every slot on "longrest". Slots stay in Stats.txt as core sheet values.
 */
 static HookDef spellcastingHooks[] = {
-  {"preparedspells", "^PreparedList"},
-  {"castoffers", "[^ExpendCast] ^SlotOffers"},
-  // casting a Concentration spell begins concentrating on it (the
-  // Concentration row is its tracking); any other ongoing spell gets its
-  // effect row. Part of the rules of casting, so Spellcasting owns both.
-  {"spellcast", "_ : ^SpellAttrs 4 & 0 > [^Concentrate] ? ^AddSpellEffect"},
+  {"preparedspells", "^PreparedList", SCOPE_ASSIGNED},
+  {"castoffers", "[^ExpendCast] ^SlotOffers", SCOPE_ASSIGNED},
+  // the C attribute begins concentrating on the spell; the E attribute
+  // leaves its ongoing row (^AddSpellEffect: a matching def, else the
+  // generic reminder). A spell with both gets the pair the removal
+  // chokepoint keeps in sync (see effect.c). Each test is its own called
+  // quote so a fired guard aborts only that test, not the whole hook.
+  {"spellcast",
+      "_ \"ScSp\" ^Let ScSp ^SpellAttrs \"ScAt\" ^Let"
+      " [ScAt 4 & 0 > [ScSp ^Concentrate] ?] ."
+      " [ScAt 16 & 0 > [ScSp ^AddSpellEffect] ?] .", SCOPE_ASSIGNED},
   {"longrest",
       "0 \"L1SlotsUsed\" ^Set 0 \"L2SlotsUsed\" ^Set 0 \"L3SlotsUsed\" ^Set"
       " 0 \"L4SlotsUsed\" ^Set 0 \"L5SlotsUsed\" ^Set 0 \"L6SlotsUsed\" ^Set"
-      " 0 \"L7SlotsUsed\" ^Set 0 \"L8SlotsUsed\" ^Set 0 \"L9SlotsUsed\" ^Set"},
+      " 0 \"L7SlotsUsed\" ^Set 0 \"L8SlotsUsed\" ^Set 0 \"L9SlotsUsed\" ^Set", SCOPE_ASSIGNED},
 };
 
-static Feature spellcasting = {
+static FeatureDef spellcasting = {
   "Spellcasting",
   "Cast or prepare a spell",
   "\"Spellcasting\" ^Label",
@@ -266,8 +265,6 @@ static Feature spellcasting = {
   " : 0 = [_ ^CastSpell] ? 1 = [^PrepareSpell] ?",
   ArrayCount(spellcastingHooks), spellcastingHooks,
   0, nil,
-  nil,
-  nil,
 };
 
 /*
@@ -280,18 +277,16 @@ static HookDef ritualHooks[] = {
   {"castoffers",
       ": ^SpellKnown \\ : ^SpellAttrs 8 & 0 > ; &"
       " [_ {[_ 0 ^ExpendCast] \"Ritual\" 0}] ?"
-      " _ {}"},
+      " _ {}", SCOPE_ASSIGNED},
 };
 
-static Feature ritualAdept = {
+static FeatureDef ritualAdept = {
   "Ritual Adept",
   "Cast any ritual in the book without a slot",
   "\"Ritual Adept\" ^Label",
   nil,
   ArrayCount(ritualHooks), ritualHooks,
   0, nil,
-  nil,
-  nil,
 };
 
 /*
@@ -315,11 +310,11 @@ static HookDef arcaneRecHooks[] = {
       " [: 0 @ \"L1SlotsUsed\" ^Set : 1 @ \"L2SlotsUsed\" ^Set"
       " : 2 @ \"L3SlotsUsed\" ^Set : 3 @ \"L4SlotsUsed\" ^Set"
       " 4 @ \"L5SlotsUsed\" ^Set 1 \"ArcaneRecoveryUsed\" ^SetState] ?"
-      " _] \"Arcane Recovery\"] ? 0"},
-  {"longrest", "0 \"ArcaneRecoveryUsed\" ^SetState"},
+      " _] \"Arcane Recovery\"] ? 0", SCOPE_ASSIGNED},
+  {"longrest", "0 \"ArcaneRecoveryUsed\" ^SetState", SCOPE_ASSIGNED},
 };
 
-static Feature arcaneRecovery = {
+static FeatureDef arcaneRecovery = {
   "Arcane Recovery",
   "Recover spell slots on a short rest",
   "\"Arcane Recovery\" ^Label ^Spacing"
@@ -327,8 +322,6 @@ static Feature arcaneRecovery = {
   nil,
   ArrayCount(arcaneRecHooks), arcaneRecHooks,
   ArrayCount(arcaneRecState), arcaneRecState,
-  nil,
-  nil,
 };
 
 /*
@@ -337,18 +330,16 @@ another from the book. Always offered — the once-per-rest shape is the
 offer itself; the action is the prepare picker in single-swap mode.
 */
 static HookDef memorizeHooks[] = {
-  {"shortrest", "[^SwapSpell] \"Memorize Spell\""},
+  {"shortrest", "[^SwapSpell] \"Memorize Spell\"", SCOPE_ASSIGNED},
 };
 
-static Feature memorizeSpell = {
+static FeatureDef memorizeSpell = {
   "Memorize Spell",
   "Swap one prepared spell on a short rest",
   "\"Memorize Spell\" ^Label",
   nil,
   ArrayCount(memorizeHooks), memorizeHooks,
   0, nil,
-  nil,
-  nil,
 };
 
 /*
@@ -372,18 +363,16 @@ static HookDef expertDivHooks[] = {
       " [: 0 @ \"L1SlotsUsed\" ^Set : 1 @ \"L2SlotsUsed\" ^Set"
       " : 2 @ \"L3SlotsUsed\" ^Set : 3 @ \"L4SlotsUsed\" ^Set"
       " 4 @ \"L5SlotsUsed\" ^Set] ?"
-      " _] ? _"},
+      " _] ? _", SCOPE_ASSIGNED},
 };
 
-static Feature expertDivination = {
+static FeatureDef expertDivination = {
   "Expert Divination",
   "Regain a slot casting Divination level 2+",
   "\"Expert Divination\" ^Label",
   nil,
   ArrayCount(expertDivHooks), expertDivHooks,
   0, nil,
-  nil,
-  nil,
 };
 
 /*
@@ -397,7 +386,7 @@ static StatDef scholarState[] = {
   {"ScholarSkill", 0},
 };
 
-static Feature scholar = {
+static FeatureDef scholar = {
   "Scholar",
   "Expertise in a chosen skill",
   "\"Scholar\" ^Label",
@@ -411,16 +400,14 @@ static Feature scholar = {
   " : \"ScholarSkill\" ^SetState 1 \\ ^Set",
   0, nil,
   ArrayCount(scholarState), scholarState,
-  nil,
-  nil,
 };
 
 /*
 Magic Initiate (one feature per spell list — the feat is repeatable): two
-cantrips and a level-1 spell, claimed in owned stats and answered to
-"preparedspells", so they're always prepared without counting against the
-maximums. The level-1 spell gets one free cast per long rest. Claims start
-empty; activation picks a claim slot, then a spell from the book.
+cantrips and a level-1 spell, claimed in private state slots and answered
+to "preparedspells", so they're always prepared without counting against
+the maximums. The level-1 spell gets one free cast per long rest. Claims
+start empty; activation picks a claim slot, then a spell from the book.
 */
 static StatDef miWizState[] = {
   {"Cantrip1", 0},
@@ -431,15 +418,15 @@ static StatDef miWizState[] = {
 
 static HookDef miWizHooks[] = {
   {"preparedspells",
-      "{\"Cantrip1\" ^State \"Cantrip2\" ^State \"Spell\" ^State}"},
+      "{\"Cantrip1\" ^State \"Cantrip2\" ^State \"Spell\" ^State}", SCOPE_ASSIGNED},
   {"castoffers",
       ": \"Spell\" ^State = 1 \"Used\" ^State - &"
       " [_ {[_ 1 \"Used\" ^SetState 0 ^ExpendCast] \"Magic Initiate\" 0}] ?"
-      " _ {}"},
-  {"longrest", "0 \"Used\" ^SetState"},
+      " _ {}", SCOPE_ASSIGNED},
+  {"longrest", "0 \"Used\" ^SetState", SCOPE_ASSIGNED},
 };
 
-static Feature magicInitWiz = {
+static FeatureDef magicInitWiz = {
   "Magic Initiate (Wizard)",
   "Two cantrips and a spell with one free cast",
   "\"Magic Initiate (Wiz)\" ^Label ^Spacing [1 \"Used\" ^State -] ^Check",
@@ -449,8 +436,6 @@ static Feature magicInitWiz = {
   " ^PickSpell : 0 = [_ _] ? \\ ^SetState",
   ArrayCount(miWizHooks), miWizHooks,
   ArrayCount(miWizState), miWizState,
-  nil,
-  nil,
 };
 
 // instance scoping is the point: both Magic Initiates use the same slot
@@ -458,15 +443,15 @@ static Feature magicInitWiz = {
 // mangling (MIWizUsed/MIClrUsed) is gone
 static HookDef miClrHooks[] = {
   {"preparedspells",
-      "{\"Cantrip1\" ^State \"Cantrip2\" ^State \"Spell\" ^State}"},
+      "{\"Cantrip1\" ^State \"Cantrip2\" ^State \"Spell\" ^State}", SCOPE_ASSIGNED},
   {"castoffers",
       ": \"Spell\" ^State = 1 \"Used\" ^State - &"
       " [_ {[_ 1 \"Used\" ^SetState 0 ^ExpendCast] \"Magic Initiate\" 0}] ?"
-      " _ {}"},
-  {"longrest", "0 \"Used\" ^SetState"},
+      " _ {}", SCOPE_ASSIGNED},
+  {"longrest", "0 \"Used\" ^SetState", SCOPE_ASSIGNED},
 };
 
-static Feature magicInitClr = {
+static FeatureDef magicInitClr = {
   "Magic Initiate (Cleric)",
   "Two cantrips and a spell with one free cast",
   "\"Magic Initiate (Clr)\" ^Label ^Spacing [1 \"Used\" ^State -] ^Check",
@@ -476,8 +461,6 @@ static Feature magicInitClr = {
   " ^PickSpell : 0 = [_ _] ? \\ ^SetState",
   ArrayCount(miClrHooks), miClrHooks,
   ArrayCount(miWizState), miWizState,
-  nil,
-  nil,
 };
 
 /*
@@ -485,37 +468,31 @@ The per-level features are display and upcast shortcuts only — slot
 lifecycle belongs to Spellcasting. Activation runs the picker pinned to the
 level: cast a prepared spell of that level or lower with that level's slot.
 */
-static Feature spellsL1 = {
+static FeatureDef spellsL1 = {
   "L1 Spells",
   "Cast a prepared spell with a level 1 slot",
   "\"L1 Spells\" ^Label ^Spacing [L1Slots L1SlotsUsed] ^Charges",
   "1 ^CastLevel",
   0, nil,
   0, nil,
-  nil,
-  nil,
 };
 
-static Feature spellsL2 = {
+static FeatureDef spellsL2 = {
   "L2 Spells",
   "Cast a prepared spell with a level 2 slot",
   "\"L2 Spells\" ^Label ^Spacing [L2Slots L2SlotsUsed] ^Charges",
   "2 ^CastLevel",
   0, nil,
   0, nil,
-  nil,
-  nil,
 };
 
-static Feature spellsL3 = {
+static FeatureDef spellsL3 = {
   "L3 Spells",
   "Cast a prepared spell with a level 3 slot",
   "\"L3 Spells\" ^Label ^Spacing [L3Slots L3SlotsUsed] ^Charges",
   "3 ^CastLevel",
   0, nil,
   0, nil,
-  nil,
-  nil,
 };
 
 void InitFeatures(void)

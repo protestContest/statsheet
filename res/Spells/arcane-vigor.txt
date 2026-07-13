@@ -1,10 +1,30 @@
 =S Arcane Vigor
 level: 2
 school: Abjuration
-time: Bonus Action
+time: Bonus
 range: Self
-duration: Instantaneous
-attrs: 
+duration: Inst
+attrs: VS
+# hit-dice spend outside the rest flow. Max dice = slot level, capped by
+# unexpended dice and a 4-option menu (caps computed by comparison flag -
+# a guard body would abandon the rest of onuse); dismissing the menu or
+# roll cancels (slot is already paid). Roll type 32 (hit dice), mod =
+# spell ability mod; Range Self so the total heals directly; dice expend
+# by delta ^Set.
+onuse: "AVMax" ^Let
+  NumHitDie 1 < ["No unexpended Hit Dice" ^Alert] ?
+  NumHitDie AVMax < "AVF" ^Let
+  NumHitDie AVF * AVMax 1 AVF - * + "AVMax" ^Let
+  AVMax 4 > "AVF" ^Let
+  4 AVF * AVMax 1 AVF - * + "AVMax" ^Let
+  [{32 {1 HitDieType SpellSaveDC 8 - PB -}} {0} AVN 1 - HitDieType 0 ^AddGroup
+    0 "Arcane Vigor" 0 ^Roll : 0 < [_] ? ^Heal
+    NumHitDie AVN - "NumHitDie" ^Set] "AVGo" ^Let
+  [: 0 < [_] ? 1 + "AVN" ^Let AVGo .] "AVPick" ^Let
+  AVMax 1 = [1 "AVN" ^Let AVGo .] ?
+  AVMax 2 = [{"1 die" "2 dice"} ^Menu AVPick .] ?
+  AVMax 3 = [{"1 die" "2 dice" "3 dice"} ^Menu AVPick .] ?
+  {"1 die" "2 dice" "3 dice" "4 dice"} ^Menu AVPick .
 
 You tap into your life force to heal yourself. Roll one or two of your unexpended Hit Point Dice, and regain a number of Hit Points equal to the roll's total plus your spellcasting ability modifier. Those dice are then expended.
 Using a Higher-Level Spell Slot. The number of unexpended Hit Dice you can roll increases by one for each spell slot level above 2.

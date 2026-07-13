@@ -125,14 +125,42 @@ void SpellUnconcentrated(u32 spellId)
   if (spell) RunSpellCode(spell, SpellCode(spell->onUnconcentrate));
 }
 
-// learning is the spell's assignment: onAdd fires as for any card
+// scoped hooks: register/unregister a spell's declared hooks for one scope,
+// owned by the spell record. The runtime opens the `prepared` window at
+// prepare and the `assigned` window at learn (design.md "Hooks"). Almost
+// all spell hooks are prepared-scope (a listattacks offer live while
+// prepared); assigned-scope would fire while merely learned.
+static void RegisterSpellHooks(Spell *spell, u32 scope)
+{
+  SpellHook *hooks = (SpellHook*)(spellsBase + spell->hooksOff);
+  for (u32 i = 0; i < spell->numHooks; i++) {
+    if (hooks[i].scope == scope) {
+      RegisterOwnedHookId(hooks[i].name, (u8*)SpellCode(hooks[i].code), spell);
+    }
+  }
+}
+
+static void UnregisterSpellHooks(Spell *spell, u32 scope)
+{
+  SpellHook *hooks = (SpellHook*)(spellsBase + spell->hooksOff);
+  for (u32 i = 0; i < spell->numHooks; i++) {
+    if (hooks[i].scope == scope) {
+      UnregisterOwnedHookId(hooks[i].name, (u8*)SpellCode(hooks[i].code), spell);
+    }
+  }
+}
+
+// learning is the spell's assignment: assigned-scope hooks register, onAdd fires
 void LearnSpell(u32 id)
 {
   if (SpellKnown(id)) return;
   VecPush(known, id);
   knownVersion++;
   Spell *spell = FindSpell(id);
-  if (spell) RunSpellCode(spell, SpellCode(spell->onAdd));
+  if (spell) {
+    RegisterSpellHooks(spell, SCOPE_ASSIGNED);
+    RunSpellCode(spell, SpellCode(spell->onAdd));
+  }
 }
 
 u32 NumSpells(void)
@@ -243,14 +271,14 @@ static void CollectPrepared(void)
   FreeVec(unionDeps);
   unionDeps = 0;
 
-  u32 hookId = HashStr("preparedspells");
-  u32 count = NumHooks(hookId);
-  for (u32 n = 0; n < count; n++) {
-    ScanSymbols(GetHook(hookId, n), ObserveUnionDep, nil);
-    void *prev = SetCurrentEntity(GetHookOwnerAt(hookId, n));  // claims are state
+  // snapshot, like every firing: a callback may register or unregister
+  HookSnap *snap = SnapshotHookVec(HashStr("preparedspells"));
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    ScanSymbols(snap[n].code, ObserveUnionDep, nil);
+    void *prev = SetCurrentEntity(snap[n].owner);  // claims are state
     CalcState st;
     InitCalcState(&st);
-    st.pc = GetHook(hookId, n);
+    st.pc = snap[n].code;
     Eval(&st);
     Assert(st.top == 1);
     i32 *ids = ClaimList(&st, st.stack[--st.top]);
@@ -261,6 +289,7 @@ static void CollectPrepared(void)
     FreeContext(&st);
     SetCurrentEntity(prev);
   }
+  FreeVec(snap);
   unionValid = true;  // before the lifecycle: its code may query the set
 
   /*
@@ -272,12 +301,18 @@ static void CollectPrepared(void)
   for (u32 i = 0; i < VecCount(oldUnion); i++) {
     if (InUnion(oldUnion[i])) continue;
     Spell *spell = FindSpell(oldUnion[i]);  // empty claims put 0 in the union
-    if (spell) RunSpellCode(spell, SpellCode(spell->onUnprepare));
+    if (spell) {
+      RunSpellCode(spell, SpellCode(spell->onUnprepare));
+      UnregisterSpellHooks(spell, SCOPE_PREPARED);
+    }
   }
   for (u32 i = 0; i < VecCount(unionIds); i++) {
     if (InList(oldUnion, unionIds[i])) continue;
     Spell *spell = FindSpell(unionIds[i]);
-    if (spell) RunSpellCode(spell, SpellCode(spell->onPrepare));
+    if (spell) {
+      RegisterSpellHooks(spell, SCOPE_PREPARED);
+      RunSpellCode(spell, SpellCode(spell->onPrepare));
+    }
   }
   FreeVec(oldUnion);
 }

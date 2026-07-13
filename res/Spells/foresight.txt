@@ -1,9 +1,11 @@
 =S Foresight
 level: 9
 school: Divination
-time: 1 minute
+time: 1 min
 range: Touch
-duration: 8 hours
-attrs: VS
+duration: 8 hr
+attrs: VSE
+# non-concentration 8 hours; the =E offers Advantage once per D20 Test.
+# Cast on an ally: the row lands here — remove it and let the ally track it
 
 You touch a willing creature and bestow a limited ability to see into the immediate future. For the duration, the target has Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against it. The spell ends early if you cast it again.

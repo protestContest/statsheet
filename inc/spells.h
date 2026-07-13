@@ -4,6 +4,7 @@
 #define SPELL_S       2
 #define SPELL_CONC    4
 #define SPELL_RITUAL  8
+#define SPELL_EFFECT  16  // leaves an ongoing effect row on cast; UI-invisible
 
 /*
 A spell record holds what code dispatches on; everything else is prose in its
@@ -26,9 +27,21 @@ typedef struct Spell {
   u32 onPrepare, onUnprepare;       // the prepared window
   u32 onUnconcentrate;              // concentration on this spell ended
   u32 onUse;                        // the cast's behavior: <level> onUse
+  u32 hooksOff;                     // offset to SpellHook[numHooks], or 0
   u16 level;     // 0 for cantrips
   u16 attrs;
-} Spell;
+  u16 numHooks;
+  u16 pad;
+} Spell;   // 60 bytes; must match pack_spells.c
+
+// a spell's scoped hook, registered by the runtime over its scope window
+// (design.md "Hooks") — almost always SCOPE_PREPARED (live while prepared).
+// `code` is a resource offset resolved by SpellCode; `name` an interned hash.
+typedef struct {
+  u32 name;    // hook-name hash ("listattacks")
+  u32 code;    // expression offset
+  u32 scope;   // SCOPE_*
+} SpellHook;
 
 char *SpellCode(u32 offset);  // an expression offset resolved, or nil
 

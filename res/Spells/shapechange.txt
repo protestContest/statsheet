@@ -3,8 +3,10 @@ level: 9
 school: Transmutation
 time: Action
 range: Self
-duration: Concentration, up to 1 hour
-attrs: VSC
+duration: 1 hr
+attrs: VSCE
+# wholesale stat replacement: the stats page is the escape hatch; the
+# player sets Temp HP to the form's HP by hand
 
 You shape-shift into another creature for the duration or until you take a Magic action to shape-shift into a different eligible form. The new form must be of a creature that has a Challenge Rating no higher than your level or Challenge Rating. You must have seen the sort of creature before, and it can't be a Construct or an Undead.
 When you cast the spell, you gain a number of Temporary Hit Points equal to the Hit Points of the first form into which you shape-shift. These Temporary Hit Points vanish if any remain when the spell ends.

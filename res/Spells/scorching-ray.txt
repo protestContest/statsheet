@@ -2,9 +2,16 @@
 level: 2
 school: Evocation
 time: Action
-range: 120 feet
-duration: Instantaneous
+range: 120 ft
+duration: Inst
 attrs: VS
+# rays = cast level + 1, via a self-calling quote parked in a flow
+# variable — an untested idiom; verify the recursion before relying on it.
+prepared listattacks: "Scorching Ray" ^Castable 0 = [0] ? ["Scorching Ray" ^Cast _] "Scorching Ray" "3 rays, 2d6 Fire each" ^Format
+onuse: 1 + "SRN" ^Let
+  [SRN 1 < [] ? SRN 1 - "SRN" ^Let
+  "Scorching Ray" 2 6 0 "Fire" ^SpellAttack
+  SRGo .] "SRGo" ^Let SRGo .
 
 You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage.
 Using a Higher-Level Spell Slot. You create one additional ray for each spell slot level above 2.

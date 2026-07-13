@@ -20,11 +20,15 @@ static void TrapLet(CalcState *state);
 static void TrapVar(CalcState *state);
 static void TrapState(CalcState *state);
 static void TrapSetState(CalcState *state);
+static void TrapVersion(CalcState *state);
 static void TrapLabel(CalcState *state);
 static void TrapSpacing(CalcState *state);
 static void TrapCheck(CalcState *state);
 static void TrapSpent(CalcState *state);
 static void TrapCharges(CalcState *state);
+static void TrapValue(CalcState *state);
+static void TrapFraction(CalcState *state);
+static void TrapOptions(CalcState *state);
 static void TrapRand(CalcState *state);
 static void TrapDismissModal(CalcState *state);
 
@@ -50,11 +54,20 @@ static TrapDef trapDefs[] = {
   {"Reopen", TrapReopen},
   {"PickDie", TrapPickDie},
   {"AddGroup", TrapAddGroup},
+  {"DamageRoll", TrapDamageRoll},
+  {"RollIs", TrapRollIs},
+  {"SpellAttack", TrapSpellAttack},
+  {"Resist", TrapResist},
+  {"Vulnerable", TrapVulnerable},
+  {"NoConcentration", TrapNoConcentration},
   {"Label", TrapLabel},
   {"Spacing", TrapSpacing},
   {"Check", TrapCheck},
   {"Spent", TrapSpent},
   {"Charges", TrapCharges},
+  {"Value", TrapValue},
+  {"Fraction", TrapFraction},
+  {"Options", TrapOptions},
   {"Rand", TrapRand},
   {"CastSpell", TrapCastSpell},
   {"CastLevel", TrapCastLevel},
@@ -72,6 +85,7 @@ static TrapDef trapDefs[] = {
   {"ToggleFlags", TrapToggleFlags},
   {"State", TrapState},
   {"SetState", TrapSetState},
+  {"Version", TrapVersion},
   {"Equipped", TrapEquipped},
   {"Attuned", TrapAttuned},
   {"Attack", TrapAttack},
@@ -84,6 +98,7 @@ static TrapDef trapDefs[] = {
   {"Heal", TrapHeal},
   {"SetAdv", TrapSetAdv},
   {"SetDisadv", TrapSetDisadv},
+  {"SetCrit", TrapSetCrit},
   {"DismissModal", TrapDismissModal},
 };
 
@@ -102,6 +117,22 @@ void DoTrap(u32 trapNum, CalcState *state)
   u32 index;
   Assert(HashMapFetch(&trapMap, trapNum, &index));
   trapDefs[index].fn(state);
+}
+
+// the entity's display name through the kind chain (the same verification
+// ^State uses), or nil for an unknown entity
+char *EntityCardName(void *entity)
+{
+  if (!entity) return nil;
+  Item *item = ItemForEntity(entity);
+  if (item) return item->def->name;
+  Feature *feat = FeatureForEntity(entity);
+  if (feat) return feat->def->name;
+  Effect *effect = EffectForEntity(entity);
+  if (effect) return effect->label;
+  Spell *spell = SpellForEntity(entity);
+  if (spell) return GetString(spell->id);
+  return nil;
 }
 
 /*
@@ -239,6 +270,34 @@ static void TrapCharges(CalcState *state)
   Push(state, (i32)NewChargesView(binding));
 }
 
+// <binding quote> ^Value: a bare number reflecting the quote's value
+static void TrapValue(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u8 *binding = (u8*)Pop(state);
+  Push(state, (i32)NewValueView(binding));
+}
+
+// <binding quote> ^Fraction: "used/total" text; the quote pushes
+// (total, used) — the same binding shape as ^Charges, for big pools
+static void TrapFraction(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u8 *binding = (u8*)Pop(state);
+  Push(state, (i32)NewFractionView(binding));
+}
+
+// <labels> <binding quote> ^Options: a string chosen from a list by the
+// quote's value; the view copies the labels out of the build context
+static void TrapOptions(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u8 *binding = (u8*)Pop(state);
+  u32 labelsID = (u32)Pop(state);
+  i32 *labels = GetList(state, labelsID);
+  Push(state, (i32)NewOptionsView(labels, VecCount(labels), binding));
+}
+
 // <n> ^Rand: a random roll, 1..n
 static void TrapRand(CalcState *state)
 {
@@ -303,6 +362,19 @@ static void TrapState(CalcState *state)
   if (!slot) slot = EffectStateSlot(entity, nameHash);
   Assert(slot);
   Push(state, *slot);
+}
+
+// ^Version -- version: the current instance's version — a card reading its
+// own flags-state, like ^Equipped/^Attuned. Features and effects carry a
+// version; other kinds (and singletons) read 0.
+static void TrapVersion(CalcState *state)
+{
+  void *entity = CurrentEntity();
+  Feature *feat = FeatureForEntity(entity);
+  if (feat) { Push(state, (i32)feat->version); return; }
+  Effect *effect = EffectForEntity(entity);
+  if (effect) { Push(state, (i32)effect->version); return; }
+  Push(state, 0);
 }
 
 // <value> <"name"> ^SetState

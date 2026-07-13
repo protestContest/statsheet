@@ -110,8 +110,11 @@ void TrapReopen(CalcState *state);
 void TrapPickDie(CalcState *state);
 void TrapSetAdv(CalcState *state);
 void TrapSetDisadv(CalcState *state);
+void TrapSetCrit(CalcState *state);
 void TrapAddGroup(CalcState *state);
 void TrapRollTotal(CalcState *state);
+void TrapDamageRoll(CalcState *state);
+void TrapRollIs(CalcState *state);
 
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
 void TrapCastSpell(CalcState *state);
@@ -278,6 +281,32 @@ typedef struct {
 
 ChargesView *NewChargesView(u8 *binding);
 
+// a bare number reflecting a quoted expression, re-evaluated per draw
+typedef struct {
+  View asView;
+  u8 *binding;
+} ValueView;
+
+ValueView *NewValueView(u8 *binding);
+
+// "used/total" text for pools too large for pips;
+// the binding pushes (total, used)
+typedef struct {
+  View asView;
+  u8 *binding;
+} FractionView;
+
+FractionView *NewFractionView(u8 *binding);
+
+// a string chosen from a list of labels by a bound value
+typedef struct {
+  View asView;
+  u32 *labels;  // vec of string hashes; the view owns it
+  u8 *binding;
+} OptionsView;
+
+OptionsView *NewOptionsView(i32 *labels, u32 numLabels, u8 *binding);
+
 // the charges drawing, shared with the slot-recovery dialog's rows; the
 // caller sets the background for the erase
 i16 ChargeCellSize(void);
@@ -297,6 +326,8 @@ void ApplyHeal(i32 amount);
 void ApplyTypedDamage(i32 amount, u32 type);  // runs the "predamage" flow
 void TrapDamage(CalcState *state);
 void TrapHeal(CalcState *state);
+void TrapResist(CalcState *state);
+void TrapVulnerable(CalcState *state);
 
 typedef struct {
   View asView;

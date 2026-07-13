@@ -3,8 +3,9 @@ level: 2
 school: Transmutation
 time: Action
 range: Touch
-duration: Concentration, up to 1 hour
-attrs: VSC
+duration: 1 hr
+attrs: VSCE
+# Climb Speed isn't a sheet stat; upcast extra targets are the table's
 
 Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and along ceilings, while leaving its hands free. The target also gains a Climb Speed equal to its Speed.
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.

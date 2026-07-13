@@ -1,9 +1,9 @@
 =S Misty Step
 level: 2
 school: Conjuration
-time: Bonus Action
+time: Bonus
 range: Self
-duration: Instantaneous
+duration: Inst
 attrs: V
 
 Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.

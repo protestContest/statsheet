@@ -3,8 +3,10 @@ level: 0
 school: Evocation
 time: Action
 range: Touch
-duration: 1 hour
-attrs: V
+duration: 1 hr
+attrs: VE
+# the automatic row is a singleton: recasting replaces it, matching
+# "ends if you cast it again".
 
 You touch one Large or smaller object that isn't being worn or carried by someone else. Until the spell ends, the object sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The light can be colored as you like.
 Covering the object with something opaque blocks the light. The spell ends if you cast it again.

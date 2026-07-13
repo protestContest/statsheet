@@ -33,27 +33,33 @@ typedef struct {
 static CastOffer *CollectCastOffers(Spell *spell)  // vec; caller frees
 {
   CastOffer *offers = 0;
-  u32 hookId = HashStr("castoffers");
-  u32 count = NumHooks(hookId);
-  for (u32 n = 0; n < count; n++) {
-    void *owner = GetHookOwnerAt(hookId, n);
+  // snapshot, like every firing: a callback may register or unregister
+  HookSnap *snap = SnapshotHookVec(HashStr("castoffers"));
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    void *owner = snap[n].owner;
     void *prev = SetCurrentEntity(owner);  // the callback may read state
     CalcState st;
     InitCalcState(&st);
     st.stack[st.top++] = (i32)spell->id;
-    st.pc = GetHook(hookId, n);
+    st.pc = snap[n].code;
     Eval(&st);
     Assert(st.top == 1);
     i32 *list = ClaimList(&st, st.stack[--st.top]);
     Assert(VecCount(list) % 3 == 0);
     for (u32 i = 0; i < VecCount(list); i += 3) {
       CastOffer offer = {(u8*)list[i], (u32)list[i+1], list[i+2], owner};
-      VecPush(offers, offer);
+      // same-label offers collapse to one (first wins), as everywhere
+      bool dup = false;
+      for (u32 k = 0; k < VecCount(offers); k++) {
+        if (offers[k].label == offer.label) dup = true;
+      }
+      if (!dup) VecPush(offers, offer);
     }
     FreeVec(list);
     FreeContext(&st);
     SetCurrentEntity(prev);
   }
+  FreeVec(snap);
   return offers;
 }
 

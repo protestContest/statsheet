@@ -3,6 +3,7 @@
 #include "ui.h"
 #include "views.h"
 #include "hooks.h"
+#include "traps.h"
 
 #define maxDice     40
 #define maxResults  (2*MAX_DICE_GROUPS*maxDice + 1)
@@ -636,11 +637,12 @@ told apart by stack depth.
 */
 static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 *numOffers)
 {
-  u32 hookId = HashStr(hookName);
-  u32 count = NumHooks(hookId);
+  // snapshot, like every firing: a callback may register or unregister
+  HookSnap *snap = SnapshotHookVec(HashStr(hookName));
+  u32 count = VecCount(snap);
 
   *numOffers = 0;
-  if (count == 0) return;
+  if (count == 0) { FreeVec(snap); return; }
 
   CalcState shared;
   u32 specID, resultsID;
@@ -649,13 +651,13 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
   PushRollArgs(&shared, d, &specID, &resultsID);
 
   for (u32 n = 0; n < count; n++) {
-    void *owner = GetHookOwnerAt(hookId, n);
+    void *owner = snap[n].owner;
     void *prev = SetCurrentEntity(owner);  // the callback may read state
     CalcState st;
     InitCalcState(&st);
     st.stack[st.top++] = specID;
     st.stack[st.top++] = resultsID;
-    st.pc = GetHook(hookId, n);
+    st.pc = snap[n].code;
     Eval(&st);
 
     if (st.top == 2) {
@@ -685,6 +687,7 @@ static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 
   shared.top = 0;
   ClaimRollArgs(&shared, d, specID, resultsID);
   FreeContext(&shared);
+  FreeVec(snap);
 }
 
 // Runs a chosen action after its dialog has closed. The action either ends
@@ -1756,6 +1759,110 @@ static void SetModeBit(CalcState *state, u32 bit)
 
 void TrapSetAdv(CalcState *state) { SetModeBit(state, ROLL_ADV); }
 void TrapSetDisadv(CalcState *state) { SetModeBit(state, ROLL_DISADV); }
+
+/*
+<spec> <results> ^SetCrit: ORs the crit bit in; when crit becomes newly
+effective (never on a d20 test), each pool group gains its own count of
+fresh 0 slots beside its block. Peeks like the other mode traps.
+*/
+void TrapSetCrit(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 resultsID = state->stack[state->top - 1];
+  u32 specID = state->stack[state->top - 2];
+  i32 *spec = GetList(state, specID);
+  Assert(VecCount(spec) >= 2);
+
+  bool before = (spec[0] & ROLL_CRIT) && !(spec[0] & ROLL_D20TEST);
+  spec[0] |= ROLL_CRIT;
+  bool after = (spec[0] & ROLL_CRIT) && !(spec[0] & ROLL_D20TEST);
+  if (after == before) return;
+
+  i32 *res = GetList(state, resultsID);
+  i32 *doubled = 0;
+  VecMakeRoom(doubled, 1);  // allocate even when empty; nil entries mean claimed
+  i16 slot = 0;
+  for (u32 gi = 1; gi < VecCount(spec); gi++) {
+    i32 *g = GetList(state, spec[gi]);
+    i16 count = (i16)Abs(g[0]);
+    for (i16 n = 0; n < count; n++, slot++) {
+      Assert(slot < (i16)VecCount(res));
+      VecPush(doubled, res[slot]);
+    }
+    for (i16 n = 0; n < count; n++) VecPush(doubled, 0);
+  }
+  Assert(slot == (i16)VecCount(res));
+  FreeVec(res);
+  SetList(state, resultsID, doubled);
+}
+
+// <mask> ^RollIs: the current roll's category bits against a mask — the
+// common offer gate. Legal while a roll flow is live (hook callbacks and
+// offer actions run over the dialog).
+void TrapRollIs(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 mask = (u32)state->stack[state->top - 1];
+  state->stack[state->top - 1] = (dialog.type & mask) ? 1 : 0;
+}
+
+/*
+<num> <die> <mod> <type> ^DamageRoll: builds and runs a one-group
+damage-category roll — the spec-and-zeros bookkeeping done in C, where an
+authored zero count can't go wrong. num clamps at 0, so count arithmetic
+that folds negative rolls nothing. The title is the current card's name;
+the info line is "<Type> damage" (type 0 for none). Pushes the flow's
+total. Multi-type damage still specs its groups by hand through ^Roll.
+*/
+void TrapDamageRoll(CalcState *state)
+{
+  RollDialog *d = &dialog;
+  EnsureInited();
+  Assert(state->top >= 4);
+  u32 typeHash = (u32)state->stack[--state->top];
+  i32 mod = state->stack[--state->top];
+  i32 die = state->stack[--state->top];
+  i32 num = state->stack[--state->top];
+  if (num < 0) num = 0;
+
+  char *info = nil;
+  if (typeHash) {
+    static bool registered = false;
+    if (!registered) { RegisterString("%s damage"); registered = true; }
+    state->stack[state->top++] = (i32)typeHash;
+    state->stack[state->top++] = (i32)HashStr("%s damage");
+    DoTrap(HashStr("Format"), state);
+    info = (char*)state->stack[--state->top];
+  }
+
+  d->title = EntityCardName(CurrentEntity());
+  if (!d->title) d->title = "Damage";
+  d->info = info;
+  d->dc = 0;
+  d->hitMiss = false;
+  d->outcome = -1;
+  d->type = ROLL_DAMAGE;
+  d->numGroups = 1;
+  d->groups[0].label = nil;
+  d->groups[0].count = (i16)Min(maxDice, num);
+  d->groups[0].dieIndex = DieIndex(die);
+  d->groups[0].mod = (i16)Max(-99, Min(99, mod));
+
+  d->rolled = false;
+  d->keptSlot = -1;
+  d->nat = 0;
+  d->autoRoll = false;
+  d->numPreOffers = 0;
+  d->numPostOffers = 0;
+
+  OpenFlowContext();
+  RecomputeShape(d);
+  CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
+  i32 total = RunFlow(d);
+  CloseFlowContext();
+  Assert(state->top < ArrayCount(state->stack));
+  state->stack[state->top++] = total;
+}
 
 /*
 <spec> <results> <num> <die> <mod> ^AddGroup: appends a (num, die, mod)

@@ -96,6 +96,44 @@ void TrapHeal(CalcState *state)
 }
 
 /*
+<amount> <type> <matchType> ^Resist / ^Vulnerable: the whole predamage
+callback in one trap — when the entered type matches and the flag hasn't
+applied this event, set it and halve (or double) the Damage variable. The
+amount argument is consumed unused: the Damage flow variable is the
+working copy. "Multiple instances count as only one": the flag's
+per-event lifetime is the no-stacking rule.
+*/
+static void AdjustTypedDamage(CalcState *state, u32 flagId, bool halve)
+{
+  Assert(state->top >= 3);
+  u32 matchType = (u32)state->stack[--state->top];
+  u32 type = (u32)state->stack[--state->top];
+  state->top--;  // amount
+  if (type != matchType) return;
+
+  i32 applied;
+  if (GetContextVar(state, flagId, &applied) && applied) return;
+  SetContextVar(state, flagId, 1);
+
+  i32 dmg;
+  if (!GetContextVar(state, HashStr("Damage"), &dmg)) {
+    Assert(false);  // outside the typed damage flow
+    return;
+  }
+  SetContextVar(state, HashStr("Damage"), halve ? dmg/2 : dmg*2);
+}
+
+void TrapResist(CalcState *state)
+{
+  AdjustTypedDamage(state, HashStr("Resisted"), true);
+}
+
+void TrapVulnerable(CalcState *state)
+{
+  AdjustTypedDamage(state, HashStr("Vulnerable"), false);
+}
+
+/*
 The typed damage flow: prompt the amount, then the type (defaulting to
 None), park the amount in a Damage flow variable, and fire "predamage" so
 resistance and vulnerability effects can adjust it before it applies. The
@@ -189,28 +227,38 @@ static void ShortRestAction(void)
 {
   while (true) {
     u8 *actions[8];
+    u32 labels[8];
     void **owners = restOwners;
     MenuItem items[8];
     u32 num = 0;
 
-    u32 hookId = HashStr("shortrest");
-    u32 count = NumHooks(hookId);
-    for (u32 n = 0; n < count && num < ArrayCount(actions); n++) {
-      void *owner = GetHookOwnerAt(hookId, n);
+    // snapshot, like every firing: a callback may register or unregister
+    HookSnap *snap = SnapshotHookVec(HashStr("shortrest"));
+    for (u32 n = 0; n < VecCount(snap) && num < ArrayCount(actions); n++) {
+      void *owner = snap[n].owner;
       void *prev = SetCurrentEntity(owner);  // the callback may read state
       CalcState st;
       InitCalcState(&st);
-      st.pc = GetHook(hookId, n);
+      st.pc = snap[n].code;
       Eval(&st);
       if (st.top == 2) {
         u32 label = st.stack[--st.top];
-        actions[num] = (u8*)st.stack[--st.top];
-        owners[num] = owner;
-        items[num].label = GetString(label);
-        items[num].handler = nil;
-        items[num].detail = nil;
-        items[num].disabled = false;
-        num++;
+        u8 *action = (u8*)st.stack[--st.top];
+        // same-label offers collapse to one (first wins), as everywhere
+        bool dup = false;
+        for (u32 i = 0; i < num; i++) {
+          if (labels[i] == label) dup = true;
+        }
+        if (!dup) {
+          actions[num] = action;
+          labels[num] = label;
+          owners[num] = owner;
+          items[num].label = GetString(label);
+          items[num].handler = nil;
+          items[num].detail = nil;
+          items[num].disabled = false;
+          num++;
+        }
       } else {
         Assert(st.top == 1 && st.stack[0] == 0);
         st.top = 0;
@@ -218,6 +266,7 @@ static void ShortRestAction(void)
       FreeContext(&st);
       SetCurrentEntity(prev);
     }
+    FreeVec(snap);
     if (num == 0) break;
 
     Menu menu;

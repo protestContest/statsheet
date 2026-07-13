@@ -1,9 +1,9 @@
 =S Fabricate
 level: 4
 school: Transmutation
-time: 10 minutes
-range: 120 feet
-duration: Instantaneous
+time: 10 min
+range: 120 ft
+duration: Inst
 attrs: VS
 
 You convert raw materials into products of the same material. For example, you can fabricate a wooden bridge from a clump of trees, a rope from a patch of hemp, or clothes from flax or wool.

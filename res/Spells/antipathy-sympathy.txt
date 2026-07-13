@@ -1,10 +1,11 @@
 =S Antipathy/Sympathy
 level: 8
 school: Enchantment
-time: 1 hour
-range: 60 Feet
+time: 1 hr
+range: 60 ft
 duration: 10 days
-attrs: VS
+attrs: VSE
+onuse: _ SpellSaveDC "WIS save DC %d within 120 ft of target; Frightened or Charmed" ^Alert
 
 As you cast the spell, choose whether it creates antipathy or sympathy, and target one creature or object that is Huge or smaller. Then specify a kind of creature, such as red dragons, goblins, or vampires. A creature of the chosen kind makes a Wisdom saving throw when it comes within 120 feet of the target. Your choice of antipathy or sympathy determines what happens to a creature when it fails that save:
 Antipathy. The creature has the Frightened condition. The Frightened creature must use its movement on its turns to get as far away as possible from the target, moving by the safest route.

@@ -3,8 +3,13 @@ level: 5
 school: Evocation
 time: Action
 range: Self
-duration: Instantaneous
+duration: Inst
 attrs: VS
+# Fireball shape: alert the save, roll the damage so riders compose.
+# Upcast +1d8/level folds into the count (^DamageRoll clamps at 0).
+onuse: 5 - "CCUp" ^Let
+  SpellSaveDC "CON save DC %d; 8d8 Cold, half on save" ^Alert
+  8 CCUp + 8 0 "Cold" ^DamageRoll _
 
 You unleash a blast of cold air. Each creature in a 60-foot Cone originating from you makes a Constitution saving throw, taking 8d8 Cold damage on a failed save or half as much damage on a successful one. A creature killed by this spell becomes a frozen statue until it thaws.
 Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.

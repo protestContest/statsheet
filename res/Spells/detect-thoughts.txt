@@ -3,8 +3,9 @@ level: 2
 school: Divination
 time: Action
 range: Self
-duration: Concentration, up to 1 minute
-attrs: VSC
+duration: 1 min
+attrs: VSCE
+onuse: _ SpellSaveDC "Deeper probe: target WIS save DC %d" ^Alert
 
 You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.
 Sense Thoughts. You sense the presence of thoughts within 30 feet of yourself that belong to creatures that know languages or are telepathic. You don't read the thoughts, but you know that a thinking creature is present.

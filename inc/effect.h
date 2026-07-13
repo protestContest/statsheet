@@ -78,4 +78,5 @@ void RunEffectDefDetail(EffectDef *def);
 void TrapAddEffect(CalcState *state);
 void TrapRemoveEffect(CalcState *state);
 void TrapConcentrate(CalcState *state);
+void TrapNoConcentration(CalcState *state);
 void TrapAddSpellEffect(CalcState *state);

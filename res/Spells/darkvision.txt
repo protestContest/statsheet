@@ -3,7 +3,8 @@ level: 2
 school: Transmutation
 time: Action
 range: Touch
-duration: 8 hours
-attrs: VS
+duration: 8 hr
+attrs: VSE
+# non-concentration 8 hours; the automatic row takes the =E's one-liner.
 
 For the duration, a willing creature you touch has Darkvision with a range of 150 feet.

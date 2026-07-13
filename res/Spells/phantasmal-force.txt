@@ -2,9 +2,12 @@
 level: 2
 school: Illusion
 time: Action
-range: 60 feet
-duration: Concentration, up to 1 minute
-attrs: VSC
+range: 60 ft
+duration: 1 min
+attrs: VSCE
+# save alert + conc reminder pair; the 2d8 Psychic on your turns is
+# optional and typed by the illusion, so it stays manual.
+onuse: _ SpellSaveDC "INT save DC %d or the phantasm is real to the target" ^Alert
 
 You attempt to craft an illusion in the mind of a creature you can see within range. The target makes an Intelligence saving throw. On a failed save, you create a phantasmal object, creature, or other phenomenon that is no larger than a 10-foot Cube and that is perceivable only to the target for the duration. The phantasm includes sound, temperature, and other stimuli.
 The target can take a Study action to examine the phantasm with an Intelligence (Investigation) check against your spell save DC. If the check succeeds, the target realizes that the phantasm is an illusion, and the spell ends.

@@ -2,9 +2,16 @@
 level: 7
 school: Evocation
 time: Action
-range: 150 feet
-duration: Concentration, up to 1 minute
-attrs: VSC
+range: 150 ft
+duration: 1 min
+attrs: VSCE
+# detonation IS the end of concentration: onunconcentrate alerts and rolls
+# the base 12d6 — the player adds accumulated +1d6/turn and upcast dice in
+# the editable dialog (the slot level is unknowable by then); the automatic
+# removals then drop the row.
+onuse: _ SpellSaveDC "Bead placed: +1d6 each time your turn ends; DEX save DC %d on blast" ^Alert
+onunconcentrate: SpellSaveDC "Blast: DEX save DC %d, half on save; add accumulated dice" ^Alert
+  {8 {12 6 0}} {0 0 0 0 0 0 0 0 0 0 0 0} 0 "Delayed Blast Fireball" 0 ^Roll _
 
 A beam of yellow light flashes from you, then condenses at a chosen point within range as a glowing bead for the duration. When the spell ends, the bead explodes, and each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw. A creature takes Fire damage equal to the total accumulated damage on a failed save or half as much damage on a successful one.
 The spell's base damage is 12d6, and the damage increases by 1d6 whenever your turn ends and the spell hasn't ended.

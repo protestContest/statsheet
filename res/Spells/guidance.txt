@@ -3,7 +3,9 @@ level: 0
 school: Divination
 time: Action
 range: Touch
-duration: Concentration, up to 1 minute
-attrs: VSC
+duration: 1 min
+attrs: VSCE
+# one-shot: spending the d4 removes the effect, and the runtime sync drops
+# Concentration with it — the spell ends itself. ROM's Guidance def wins at lookup
 
 You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.

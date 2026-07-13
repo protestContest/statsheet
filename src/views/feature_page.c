@@ -131,7 +131,7 @@ static bool FeaturePageInput(View *view, u16 input)
     UseFeature(GrantedFeatures()[page->selected]);
   }
   if (KeyPressed(BTN_SELECT)) {
-    RunFeatureDetail(GrantedFeatures()[page->selected]);
+    RunFeatureDefDetail(GrantedFeatures()[page->selected]->def);
   }
   return false;
 }
@@ -154,20 +154,20 @@ static void FeaturePageShown(View *view, bool shown)
 
 // the page's action menu extra: grants any defined, ungranted feature —
 // manual entry until every feature arrives by card scan
-static Feature *addFeatureDefs[24];  // the open menu's rows, for [Select]
+static FeatureDef *addFeatureDefs[24];  // the open menu's rows, for [Select]
 
 static void AddFeatureSelect(Menu *menu, i32 index)
 {
-  RunFeatureDetail(addFeatureDefs[index]);
+  RunFeatureDefDetail(addFeatureDefs[index]);
 }
 
 static void AddFeatureAction(void)
 {
-  Feature **defs = addFeatureDefs;
+  FeatureDef **defs = addFeatureDefs;
   MenuItem items[24] = {0};
   u32 count = 0;
   for (u32 i = 0; i < NumFeatureDefs() && count < ArrayCount(items); i++) {
-    Feature *feat = GetFeatureDefAt(i);
+    FeatureDef *feat = GetFeatureDefAt(i);
     if (FeatureGranted(feat)) continue;
     defs[count] = feat;
     items[count].label = feat->name;
@@ -186,7 +186,10 @@ static void AddFeatureAction(void)
     // grants normally happen before the page shows; this one is live, so
     // pick up the new row's stat observation the show pass would have done
     if (featurePage && PageIsCurrent(&featurePage->asView)) {
-      ObserveFeature(defs[choice]);
+      Feature **g = GrantedFeatures();
+      for (u32 i = 0; i < VecCount(g); i++) {
+        if (g[i]->def == defs[choice]) { ObserveFeature(g[i]); break; }
+      }
     }
   }
 }

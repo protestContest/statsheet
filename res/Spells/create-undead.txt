@@ -1,9 +1,9 @@
 =S Create Undead
 level: 6
 school: Necromancy
-time: 1 minute
-range: 10 feet
-duration: Instantaneous
+time: 1 min
+range: 10 ft
+duration: Inst
 attrs: VS
 
 You can cast this spell only at night. Choose up to three corpses of Medium or Small Humanoids within range. Each one becomes a Ghoul under your control (see the Monster Manual for its stat block).

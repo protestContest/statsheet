@@ -3,7 +3,12 @@ level: 4
 school: Illusion
 time: Action
 range: Touch
-duration: Concentration, up to 1 minute
+duration: 1 min
 attrs: VSC
+# two rows: the Invisible condition carries the mechanics; the spell's own
+# row (added and concentration-synced automatically) ends with it. The custom
+# cleanup below removes the extra Invisible row when concentration ends.
+onuse: _ 0 "Invisible" ^AddEffect
+onunconcentrate: "Invisible" ^RemoveEffect
 
 A creature you touch has the Invisible condition until the spell ends.

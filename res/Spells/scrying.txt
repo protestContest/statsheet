@@ -1,10 +1,12 @@
 =S Scrying
 level: 5
 school: Divination
-time: 10 minutes
+time: 10 min
 range: Self
-duration: Concentration, up to 10 minutes
-attrs: VSC
+duration: 10 min
+attrs: VSCE
+# the save modifiers are the table's arithmetic; the alert points at them
+onuse: _ SpellSaveDC "Target: WIS save DC %d, modified per tables" ^Alert
 
 You can see and hear a creature you choose that is on the same plane of existence as you. The target makes a Wisdom saving throw, which is modified (see the tables below) by how well you know the target and the sort of physical connection you have to it. The target doesn't know what it is making the save against, only that it feels uneasy.
 Your Knowledge of the Target Is... - Save Modifier

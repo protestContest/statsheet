@@ -2,9 +2,11 @@
 level: 8
 school: Conjuration
 time: Action
-range: 60 feet
-duration: Concentration, up to 10 minutes
-attrs: VSC
+range: 60 ft
+duration: 10 min
+attrs: VSCE
+# the DC 20 INT (Investigation) escape is the target's roll, so it stays
+# prose. The automatic row reminds.
 
 You banish a creature that you can see within range into a labyrinthine demiplane. The target remains there for the duration or until it escapes the maze.
 The target can take a Study action to try to escape. When it does so, it makes a DC 20 Intelligence (Investigation) check. If it succeeds, it escapes, and the spell ends.

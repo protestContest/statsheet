@@ -3,8 +3,12 @@ level: 9
 school: Conjuration
 time: Action
 range: Self
-duration: Instantaneous
+duration: Inst
 attrs: V
+# onuse can't know which use was chosen — beyond duplication the player
+# adds Wish Stress by hand; its spellcast hook then bites every cast
+# until a Long Rest clears it.
+onuse: _ "Basic use duplicates a level 8- spell (no components). Any other use: add the Wish Stress effect" ^Alert
 
 Wish is the mightiest spell a mortal can cast. By simply speaking aloud, you can alter reality itself.
 The basic use of this spell is to duplicate any other spell of level 8 or lower. If you use it this way, you don't need to meet any requirements to cast that spell, including costly components. The spell simply takes effect.

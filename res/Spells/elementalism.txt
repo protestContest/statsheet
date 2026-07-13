@@ -2,8 +2,8 @@
 level: 0
 school: Transmutation
 time: Action
-range: 30 feet
-duration: Instantaneous
+range: 30 ft
+duration: Inst
 attrs: VS
 
 You exert control over the elements, creating one of the following effects within range.

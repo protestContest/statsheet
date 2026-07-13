@@ -1,5 +1,6 @@
 #pragma once
 #include "calc.h"
+#include "feature.h"  // HookDef
 
 /*
 Hooks are named events that components register statlang expressions for.
@@ -10,6 +11,12 @@ each in its own calc state and context, per the contract in design.md.
 
 void RegisterHook(char *name, char *code);
 
+// register/unregister a definition's hooks for one scope, owned by the
+// instance — how the runtime opens/closes a scope window (design.md "Hooks")
+void RegisterScopeHooks(HookDef *hooks, u32 numHooks, u8 scope, void *owner);
+void UnregisterScopeHooks(HookDef *hooks, u32 numHooks, u8 scope, void *owner);
+void UnregisterAllOwned(void *owner);  // every hook the owner registered
+
 // Owned registration: the owner rides along and becomes the current entity
 // while the callback runs (HookOwner) — how an item instance's hooks reach
 // its private state. Unregister with the same owner; plain UnregisterHook
@@ -17,6 +24,7 @@ void RegisterHook(char *name, char *code);
 void RegisterOwnedHook(char *name, char *code, void *owner);
 void UnregisterOwnedHook(char *name, char *code, void *owner);
 void RegisterOwnedHookId(u32 hookId, u8 *code, void *owner);
+void UnregisterOwnedHookId(u32 hookId, u8 *code, void *owner);  // precise
 void UnregisterOwnedById(u32 hookId, void *owner);  // all of the owner's
 void *HookOwner(void);  // owner of the callback currently firing, or nil
 
@@ -37,6 +45,15 @@ void UnregisterHook(char *name, char *code);
 u32 NumHooks(u32 hookId);
 u8 *GetHook(u32 hookId, u32 n);
 void *GetHookOwnerAt(u32 hookId, u32 n);
+
+// A caller-owned snapshot of a hook's entries, for offer collectors: they
+// run card code per entry, so they iterate a copy like FireHook does.
+// Returns a vec; the caller frees it.
+typedef struct {
+  u8 *code;
+  void *owner;
+} HookSnap;
+HookSnap *SnapshotHookVec(u32 hookId);
 
 // <quote> <"name"> ^Hook / <"name"> ^Unhook — registration windows owned
 // by the current entity

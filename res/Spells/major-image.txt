@@ -2,9 +2,13 @@
 level: 3
 school: Illusion
 time: Action
-range: 120 feet
-duration: Concentration, up to 10 minutes
-attrs: VSC
+range: 120 ft
+duration: 10 min
+attrs: VSCE
+# a 4+ slot casts without Concentration: opt out per cast. The guard dups
+# the cast level; when it fires it abandons the rest of onuse, so its body
+# is terminal (drop the level, opt out). The spell's own row stays.
+onuse: : 3 > [_ ^NoConcentration] ? _
 
 You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot Cube. The image appears at a spot that you can see within range and lasts for the duration. It seems real, including sounds, smells, and temperature appropriate to the thing depicted, but it can't deal damage or cause conditions.
 If you are within range of the illusion, you can take a Magic action to cause the image to move to any other spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Similarly, you can cause the illusion to make different sounds at different times, even making it carry on a conversation, for example.

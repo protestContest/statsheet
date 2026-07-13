@@ -2,8 +2,8 @@
 level: 7
 school: Conjuration
 time: Action
-range: 10 feet
-duration: Instantaneous
+range: 10 ft
+duration: Inst
 attrs: V
 
 This spell instantly transports you and up to eight willing creatures that you can see within range, or a single object that you can see within range, to a destination you select. If you target an object, it must be Large or smaller, and it can't be held or carried by an unwilling creature.

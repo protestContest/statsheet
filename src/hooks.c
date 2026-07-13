@@ -70,6 +70,48 @@ static u32 SnapshotHooks(u32 hookId, HookEntry snap[])
   return n;
 }
 
+// scope-window registration: register/unregister a def's hooks for one
+// scope, owned by the instance. The runtime calls these at the window's
+// open/close edges, so the live hook set is a pure function of def + flags.
+void RegisterScopeHooks(HookDef *defs, u32 numHooks, u8 scope, void *owner)
+{
+  for (u32 i = 0; i < numHooks; i++) {
+    if (defs[i].scope == scope) {
+      RegisterOwnedHook(defs[i].name, defs[i].action, owner);
+    }
+  }
+}
+
+void UnregisterScopeHooks(HookDef *defs, u32 numHooks, u8 scope, void *owner)
+{
+  for (u32 i = 0; i < numHooks; i++) {
+    if (defs[i].scope == scope) {
+      UnregisterOwnedHook(defs[i].name, defs[i].action, owner);
+    }
+  }
+}
+
+// removes every hook the owner registered, across all scopes — the blanket
+// teardown at removal (also catches any manual ^Hook the instance owns)
+void UnregisterAllOwned(void *owner)
+{
+  for (u32 i = VecCount(hooks); i > 0; i--) {
+    if (hooks[i - 1].owner == owner) VecDelete(hooks, i - 1);
+  }
+}
+
+HookSnap *SnapshotHookVec(u32 hookId)
+{
+  HookSnap *snap = 0;
+  for (u32 i = 0; i < VecCount(hooks); i++) {
+    if (hooks[i].hookId == hookId) {
+      HookSnap entry = {hooks[i].code, hooks[i].owner};
+      VecPush(snap, entry);
+    }
+  }
+  return snap;
+}
+
 static void FireArgs(char *name, i32 *args, u32 numArgs)
 {
   HookEntry snap[maxFire];
@@ -105,6 +147,19 @@ void FireHook2(char *name, i32 a, i32 b)
 {
   i32 args[2] = {a, b};
   FireArgs(name, args, 2);
+}
+
+// precise removal by (hookId, code, owner) — for callers that hold the hash
+// (a spell's scoped hooks store the name hash, not the string)
+void UnregisterOwnedHookId(u32 hookId, u8 *code, void *owner)
+{
+  for (u32 i = 0; i < VecCount(hooks); i++) {
+    if (hooks[i].hookId == hookId && hooks[i].code == code
+        && hooks[i].owner == owner) {
+      VecDelete(hooks, i);
+      return;
+    }
+  }
 }
 
 void UnregisterOwnedHook(char *name, char *code, void *owner)

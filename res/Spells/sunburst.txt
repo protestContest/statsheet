@@ -2,9 +2,11 @@
 level: 8
 school: Evocation
 time: Action
-range: 150 feet
-duration: Instantaneous
+range: 150 ft
+duration: Inst
 attrs: VS
+onuse: _ SpellSaveDC "CON save DC %d; 12d6 Radiant, half on save; fail: Blinded 1 min" ^Alert
+  12 6 0 "Radiant" ^DamageRoll _
 
 Brilliant sunlight flashes in a 60-foot-radius Sphere centered on a point you choose within range. Each creature in the Sphere makes a Constitution saving throw. On a failed save, a creature takes 12d6 Radiant damage and has the Blinded condition for 1 minute. On a successful save, it takes half as much damage only.
 A creature Blinded by this spell makes another Constitution saving throw at the end of each of its turns, ending the effect on itself on a success.

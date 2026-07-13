@@ -1,10 +1,15 @@
 =S Healing Word
 level: 1
 school: Abjuration
-time: Bonus Action
-range: 60 feet
-duration: Instantaneous
+time: Bonus
+range: 60 ft
+duration: Inst
 attrs: V
+# rolled, never auto-applied: 60 ft range means the target is usually an
+# ally. mod is the spellcasting ability modifier (SpellSaveDC - 8 - PB).
+onuse: 1 - "HWUp" ^Let
+  {16 {2 4 SpellSaveDC 8 - PB -}} {0 0} HWUp 2 * 4 0 ^AddGroup
+  0 "Healing Word" 0 ^Roll _
 
 A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.
 Using a Higher-Level Spell Slot. The healing increases by 2d4 for each spell slot level above 1.

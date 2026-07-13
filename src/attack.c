@@ -25,16 +25,16 @@ typedef struct {
 static AttackOffer *CollectAttackOffers(void *owner)  // vec; caller frees
 {
   AttackOffer *offers = 0;
-  u32 hookId = HashStr("listattacks");
-  u32 count = NumHooks(hookId);
-  for (u32 n = 0; n < count; n++) {
-    void *entryOwner = GetHookOwnerAt(hookId, n);
+  // snapshot, like every firing: a callback may register or unregister
+  HookSnap *snap = SnapshotHookVec(HashStr("listattacks"));
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    void *entryOwner = snap[n].owner;
     if (owner && entryOwner != owner) continue;
 
     void *prev = SetCurrentEntity(entryOwner);
     CalcState st;
     InitCalcState(&st);
-    st.pc = GetHook(hookId, n);
+    st.pc = snap[n].code;
     Eval(&st);
 
     if (st.top == 3) {
@@ -56,6 +56,7 @@ static AttackOffer *CollectAttackOffers(void *owner)  // vec; caller frees
     FreeContext(&st);
     SetCurrentEntity(prev);
   }
+  FreeVec(snap);
   return offers;
 }
 
@@ -170,6 +171,47 @@ Hit/Miss at the table, and on Hit rolls the damage with crit carried and
 the type on the info line. The total is read to the table; nothing
 applies (the target is another creature).
 */
+/*
+<name> <num> <die> <mod> <type> ^SpellAttack: the standard spell attack —
+{name {4 {1 20 SpellAttackMod}} {8 {num die mod}} type}, built here so
+card code stays out of the record bookkeeping (the spec is byte-identical
+across attack spells). num clamps at 0. Runs the attack flow.
+*/
+void TrapSpellAttack(CalcState *state)
+{
+  Assert(state->top >= 5);
+  u32 typeHash = (u32)state->stack[--state->top];
+  i32 mod = state->stack[--state->top];
+  i32 die = state->stack[--state->top];
+  i32 num = state->stack[--state->top];
+  u32 name = (u32)state->stack[--state->top];
+  if (num < 0) num = 0;
+
+  i32 *ag = 0;
+  VecPush(ag, 1);
+  VecPush(ag, 20);
+  VecPush(ag, StatValue("SpellAttackMod"));
+  i32 *aspec = 0;
+  VecPush(aspec, ROLL_ATTACK);
+  VecPush(aspec, (i32)AddList(state, ag));
+
+  i32 *dg = 0;
+  VecPush(dg, num);
+  VecPush(dg, die);
+  VecPush(dg, mod);
+  i32 *dspec = 0;
+  VecPush(dspec, ROLL_DAMAGE);
+  VecPush(dspec, (i32)AddList(state, dg));
+
+  i32 *rec = 0;
+  VecPush(rec, (i32)name);
+  VecPush(rec, (i32)AddList(state, aspec));
+  VecPush(rec, (i32)AddList(state, dspec));
+  VecPush(rec, (i32)typeHash);
+  state->stack[state->top++] = (i32)AddList(state, rec);
+  TrapAttack(state);
+}
+
 void TrapAttack(CalcState *state)
 {
   Assert(state->top >= 1);

@@ -159,9 +159,9 @@ void RunItemDefDetail(ItemDef *def)
   RunCardDetail(def->name, meta, nil, def->description, nil, nil);
 }
 
-void RunFeatureDetail(Feature *feat)
+void RunFeatureDefDetail(FeatureDef *def)
 {
-  RunCardDetail(feat->name, nil, nil, feat->description, nil, nil);
+  RunCardDetail(def->name, nil, nil, def->description, nil, nil);
 }
 
 void RunEffectDefDetail(EffectDef *def)
@@ -196,7 +196,7 @@ void ShowCardDetail(void *entity)
   }
   Feature *feat = FeatureForEntity(entity);
   if (feat) {
-    RunFeatureDetail(feat);
+    RunFeatureDefDetail(feat->def);
     return;
   }
   Effect *effect = EffectForEntity(entity);

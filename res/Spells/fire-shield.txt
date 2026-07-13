@@ -3,8 +3,14 @@ level: 4
 school: Evocation
 time: Action
 range: Self
-duration: 10 minutes
+duration: 10 min
 attrs: VS
+# cast-time choice: one =E per variant carries its resistance; the 2d8
+# retaliation is rolled at the table — prose. No E attribute: the chosen
+# variant is the ongoing row, so there's no generic auto-row to collide.
+onuse: _ {"Warm Shield" "Chill Shield"} ^Menu : 0 < [_] ?
+  0 = [0 "Fire Shield: Warm" ^AddEffect] ?
+  0 "Fire Shield: Chill" ^AddEffect
 
 Wispy flames wreathe your body for the duration, shedding Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
 The flames provide you with a warm shield or a chill shield, as you choose. The warm shield grants you Resistance to Cold damage, and the chill shield grants you Resistance to Fire damage.

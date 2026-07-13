@@ -2,9 +2,13 @@
 level: 2
 school: Evocation
 time: Action
-range: 90 feet
-duration: Instantaneous
+range: 90 ft
+duration: Inst
 attrs: VS
+# initial dice = level+2 (4d4 at level 2, +1d4 per level). Miss-half and
+# the delayed (level)d4 at the end of its next turn stay manual.
+prepared listattacks: "Melf's Acid Arrow" ^Castable 0 = [0] ? ["Melf's Acid Arrow" ^Cast _] "Melf's Acid Arrow" "4d4 Acid" ^Format
+onuse: 2 + "MAADice" ^Let "Melf's Acid Arrow" MAADice 4 0 "Acid" ^SpellAttack
 
 A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only.
 Using a Higher-Level Spell Slot. The damage (both initial and later) increases by 1d4 for each spell slot level above 2.

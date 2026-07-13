@@ -2,9 +2,14 @@
 level: 1
 school: Evocation
 time: Action
-range: 120 feet
-duration: Instantaneous
+range: 120 ft
+duration: Inst
 attrs: VS
+# one roll for all darts: (3+N)d4 + (3+N) flat Force, N = levels above 1;
+# the player splits the total as rolled.
+onuse: 1 - "MMUp" ^Let
+  MMUp 3 + "%d darts, 1d4+1 Force each; split as rolled" ^Alert
+  {8 {3 4 3}} {0 0 0} MMUp 4 MMUp ^AddGroup 0 "Magic Missile" 0 ^Roll _
 
 You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several.
 Using a Higher-Level Spell Slot. The spell creates one more dart for each spell slot level above 1.

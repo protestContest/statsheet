@@ -2,9 +2,9 @@
 level: 6
 school: Conjuration
 time: Action
-range: 500 feet
-duration: Concentration, up to 10 minutes
-attrs: VSC
+range: 500 ft
+duration: 10 min
+attrs: VSCE
 
 You create linked teleportation portals. Choose two Large, unoccupied spaces on the ground that you can see, one space within range and the other one within 10 feet of you. A circular portal opens in each of those spaces and remains for the duration.
 The portals are two-dimensional glowing rings filled with mist that blocks sight. They hover inches from the ground and are perpendicular to it.

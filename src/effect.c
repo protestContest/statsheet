@@ -108,6 +108,39 @@ static char *BuildLabel(EffectDef *def, u32 version)
 }
 
 static EffectDef concentration;
+static EffectDef genericSpell;
+
+static bool quietConc = false;  // ^NoConcentration: skip the sync cascade
+
+// the active Concentration instance, or nil
+static Effect *ActiveConcentration(void)
+{
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i]->def == &concentration) return active[i];
+  }
+  return nil;
+}
+
+// the rows a cast added for a spell: the authored def's singleton
+// instance (it shares the spell's name), or the generic "Spell" tracker
+// versioned by it — never a versioned instance from another source
+static void RemoveSpellRows(u32 spellId)
+{
+  bool removed = true;
+  while (removed) {  // removals cascade; rescan rather than hold indices
+    removed = false;
+    for (u32 i = 0; i < VecCount(active); i++) {
+      Effect *e = active[i];
+      bool authored = e->version == 0 && HashStr(e->def->name) == spellId;
+      bool generic = e->def == &genericSpell && e->version == spellId;
+      if (authored || generic) {
+        RemoveEffectAt(i);
+        removed = true;
+        break;
+      }
+    }
+  }
+}
 
 void RemoveEffectAt(u32 n)
 {
@@ -117,9 +150,7 @@ void RemoveEffectAt(u32 n)
   u32 version = effect->version;
 
   RunEffectCode(effect, def->onRemove);
-  for (u32 i = 0; i < def->numHooks; i++) {
-    UnregisterOwnedHook(def->hooks[i].name, def->hooks[i].action, effect);
-  }
+  UnregisterAllOwned(effect);
   if (effect->view) DestroyView(effect->view);
   if (effect->label != def->name) Free(effect->label);
   FreeVec(effect->state);
@@ -128,16 +159,44 @@ void RemoveEffectAt(u32 n)
   VecDelete(active, n);
   NotifyEffects();
 
-  // every path that ends concentration funnels through here — the failed
-  // save, a replacement cast, longrest, the effects page — and the version
-  // spell's onunconcentrate then removes whatever effects its cast added
-  if (def == &concentration && version) SpellUnconcentrated(version);
+  /*
+  The concentration pair stays in sync from either direction, here at the
+  removal chokepoint (see design.md "Concentration"). Ending concentration
+  — the failed save, a replacement cast, longrest, the effects page —
+  first runs the version spell's onunconcentrate (its custom cleanup),
+  then takes the spell's own row with it. And removing the spell's own row
+  takes Concentration with it — version-checked, so a leftover row can
+  never end an unrelated concentration. Removal of an absent effect is a
+  no-op, so the mutual references converge. ^NoConcentration removes
+  quietly: no cleanup, no cascade.
+  */
+  if (def == &concentration && version) {
+    if (!quietConc) {
+      SpellUnconcentrated(version);
+      RemoveSpellRows(version);
+    }
+  } else if (!quietConc) {
+    u32 spellId = (def == &genericSpell) ? version
+                : (version == 0 ? HashStr(def->name) : 0);
+    Effect *conc = spellId ? ActiveConcentration() : nil;
+    if (conc && conc->version == spellId) {
+      RemoveEffectNamed(HashStr("Concentration"));
+    }
+  }
 }
 
 void RemoveEffectNamed(u32 nameHash)
 {
-  for (u32 i = VecCount(active); i > 0; i--) {
-    if (HashStr(active[i-1]->def->name) == nameHash) RemoveEffectAt(i - 1);
+  bool removed = true;
+  while (removed) {  // removals cascade; rescan rather than hold indices
+    removed = false;
+    for (u32 i = 0; i < VecCount(active); i++) {
+      if (HashStr(active[i]->def->name) == nameHash) {
+        RemoveEffectAt(i);
+        removed = true;
+        break;
+      }
+    }
   }
 }
 
@@ -148,12 +207,18 @@ void AddEffect(u32 nameHash, u32 version)
   EffectDef *def = FindEffectDef(nameHash);
   Assert(def);
 
+  // a replacement, not an ending: the fresh-start removal runs onRemove
+  // but must not fire the concentration sync cascade (a card re-adding
+  // its own row would otherwise drop its own concentration)
+  bool prevQuiet = quietConc;
+  quietConc = true;
   for (u32 i = 0; i < VecCount(active); i++) {
     if (active[i]->def == def && active[i]->version == version) {
       RemoveEffectAt(i);
       break;
     }
   }
+  quietConc = prevQuiet;
 
   Effect *effect = Alloc(sizeof(Effect));
   effect->def = def;
@@ -174,9 +239,7 @@ void AddEffect(u32 nameHash, u32 version)
     building = nil;
     SetCurrentEntity(prev);
   }
-  for (u32 i = 0; i < def->numHooks; i++) {
-    RegisterOwnedHook(def->hooks[i].name, def->hooks[i].action, effect);
-  }
+  RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_ASSIGNED, effect);
   RunEffectCode(effect, def->onAdd);
   NotifyEffects();
 }
@@ -235,18 +298,41 @@ void TrapConcentrate(CalcState *state)
 }
 
 /*
+^NoConcentration: the per-cast opt-out. Automatic tracking installs on
+every Concentration-attr cast; a spell whose upcast sheds concentration
+(Bestow Curse at 5+) calls this from onuse to quietly drop the
+just-installed instance — no onunconcentrate, no row cascade; the spell's
+own effect row stays.
+*/
+void TrapNoConcentration(CalcState *state)
+{
+  Spell *spell = SpellForEntity(CurrentEntity());
+  Assert(spell);
+  bool prevQuiet = quietConc;
+  quietConc = true;
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i]->def == &concentration && active[i]->version == spell->id) {
+      RemoveEffectAt(i);
+      break;
+    }
+  }
+  quietConc = prevQuiet;
+}
+
+/*
 <spellId> ^AddSpellEffect: the ongoing-spell row for a cast. An authored
 effect def matching the spell's name wins (Mage Armor and its onAdd);
 otherwise the generic "Spell (Name)" instance tracks it as a label. No-op
-for instantaneous spells; concentration spells never reach here — the
-Concentration row is their tracking (see the Spellcasting hook).
+for instantaneous spells. The cast flow calls this for every duration
+spell, concentration included (see the Spellcasting hook); card code only
+needs it off the beaten path.
 */
 void TrapAddSpellEffect(CalcState *state)
 {
   Assert(state->top >= 1);
   u32 spellId = (u32)state->stack[--state->top];
   Spell *spell = GetSpell(spellId);
-  if (spell->duration == HashStr("Instantaneous")) return;
+  if (spell->duration == HashStr("Inst")) return;  // no row for instantaneous
   if (FindEffectDef(spellId)) AddEffect(spellId, 0);
   else AddEffect(HashStr("Spell"), spellId);
 }
@@ -272,8 +358,8 @@ static HookDef concentrationHooks[] = {
       " ^Roll"
       " : 0 < [_] ?"
       " 0 = [\"Concentration\" ^RemoveEffect"
-      " \"Concentration broken\" ^Alert] ?"},
-  {"longrest", "\"Concentration\" ^RemoveEffect"},
+      " \"Concentration broken\" ^Alert] ?", SCOPE_ASSIGNED},
+  {"longrest", "\"Concentration\" ^RemoveEffect", SCOPE_ASSIGNED},
 };
 
 static EffectDef concentration = {  // forward-declared for RemoveEffectAt
@@ -303,12 +389,14 @@ one-roll effects remove themselves in the action.
 static HookDef blessHooks[] = {
   // gated by a flow variable: the action sets BlessApplied in the flow
   // context, the ^Reopen continuation inherits it, and the re-collected
-  // offer stays silent — "once per roll" is the variable's lifetime
+  // offer stays silent — "once per roll" is the variable's lifetime.
+  // The gate reads with ^Var, never test-and-sets: collection would
+  // consume the latch without the button being pressed.
   {"preroll",
-      "_ 0 @ 6 & 0 >"
+      "_ _ 6 ^RollIs"
       " 0 \"BlessApplied\" ^Var 1 < &"
       " [[1 4 0 ^AddGroup 1 \"BlessApplied\" ^Let ^DismissModal ^Reopen]"
-      " \"Bless\"] ? 0"},
+      " \"Bless\"] ? 0", SCOPE_ASSIGNED},
 };
 
 static EffectDef bless = {
@@ -322,9 +410,9 @@ static EffectDef bless = {
 
 static HookDef guidanceHooks[] = {
   {"preroll",
-      "_ 0 @ 1 & 0 >"
+      "_ _ 1 ^RollIs"
       " [[1 4 0 ^AddGroup \"Guidance\" ^RemoveEffect ^DismissModal ^Reopen]"
-      " \"Guidance\"] ? 0"},
+      " \"Guidance\"] ? 0", SCOPE_ASSIGNED},
 };
 
 static EffectDef guidance = {
@@ -338,9 +426,9 @@ static EffectDef guidance = {
 
 static HookDef resistanceHooks[] = {
   {"preroll",
-      "_ 0 @ 2 & 0 >"
+      "_ _ 2 ^RollIs"
       " [[1 4 0 ^AddGroup \"Resistance\" ^RemoveEffect ^DismissModal ^Reopen]"
-      " \"Resistance\"] ? 0"},
+      " \"Resistance\"] ? 0", SCOPE_ASSIGNED},
 };
 
 static EffectDef resistance = {
@@ -381,7 +469,7 @@ offer, so both list.
 static HookDef witchBoltHooks[] = {
   {"listattacks",
       "[{8 {1 12 0}} {0} 0 \"Witch Bolt Arc\" 0 ^Roll _]"
-      " \"Witch Bolt Arc\" \"1d12 Lightning\" ^Format"},
+      " \"Witch Bolt Arc\" \"1d12 Lightning\" ^Format", SCOPE_ASSIGNED},
 };
 
 static EffectDef witchBolt = {
@@ -395,13 +483,12 @@ static EffectDef witchBolt = {
 
 /*
 Fire Resistance: the predamage pattern — when the entered type matches,
-halve the Damage flow variable, once per event (the Resisted flag is the
-no-stacking rule: later instances see it and stand down).
+halve the Damage flow variable, once per event (^Resist carries the whole
+protocol; the Resisted flag is the no-stacking rule: later instances see
+it and stand down).
 */
 static HookDef fireResistHooks[] = {
-  {"predamage",
-      "\\ _ \"Fire\" = 0 \"Resisted\" ^Var 1 < &"
-      " [1 \"Resisted\" ^Let Damage 2 / \"Damage\" ^Let] ?"},
+  {"predamage", "\"Fire\" ^Resist", SCOPE_ASSIGNED},
 };
 
 static EffectDef fireResist = {

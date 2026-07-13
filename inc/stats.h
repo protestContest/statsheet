@@ -12,10 +12,11 @@ typedef struct {
 void InitStats(void);
 
 /*
-Dynamic stats: a granted feature registers the stats it owns, and revoking
-removes them (losing their state). Dynamic stats are constants — state
-holders with no calc expression; derived dynamic stats would need runtime
-extension of the ROM-packed dependency lists.
+Dynamic stats: runtime-defined constants — state holders with no calc
+expression (derived dynamic stats would need runtime extension of the
+ROM-packed dependency lists). Currently unused: card state lives in
+per-kind private slots (see design.md "Cards"), which retired the old
+feature-owned stats.
 */
 void DefineStat(char *name, i32 value);
 void RemoveStat(char *name);

@@ -34,9 +34,21 @@ For each spell (52 bytes):
   u32 descId;    // description resource id
   u32 onAdd, onRemove, onPrepare, onUnprepare, onUnconcentrate, onUse;
   u16 level;
-  u16 attrs;     // 1=V 2=S 4=Concentration 8=Ritual
+  u16 attrs;     // 1=V 2=S 4=Concentration 8=Ritual 16=Effect (leaves a row)
 Then the expression blob: NUL-terminated statlang source.
 */
+
+// scope keywords in a hook key ("prepared listattacks: ..."); index is the
+// SCOPE_* value (matches inc/feature.h). "assigned" is 0, the bare default.
+static const char *SCOPE_WORDS[] = {"assigned", "equipped", "attuned", "prepared"};
+#define NUM_SCOPES 4
+
+typedef struct {
+  u32 scope;    // SCOPE_* index
+  char *name;   // hook name ("listattacks")
+  char *code;   // callback expression
+  u32 codeOff;  // assigned blob offset (pack time)
+} HookInfo;
 
 typedef struct {
   char *name;
@@ -44,8 +56,24 @@ typedef struct {
   char *onAdd, *onRemove, *onPrepare, *onUnprepare, *onUnconcentrate, *onUse;
   u16 level;
   u16 attrs;
+  HookInfo *hooks;  // vec of scoped hooks
   char *desc;  // vec of chars
 } SpellInfo;
+
+// a hook key is "<scope> <name>" (scope one of SCOPE_WORDS). Returns the
+// scope index and sets *name to the hook name, or -1 if not a hook key.
+static int ParseHookKey(char *key, char **name)
+{
+  for (u32 s = 0; s < NUM_SCOPES; s++) {
+    u32 len = strlen(SCOPE_WORDS[s]);
+    if (strncmp(key, SCOPE_WORDS[s], len) == 0 && key[len] == ' ') {
+      char *n = key + len + 1;
+      while (*n == ' ') n++;
+      if (*n) { *name = n; return (int)s; }
+    }
+  }
+  return -1;
+}
 
 static char *DupRange(char *start, char *end)
 {
@@ -71,6 +99,7 @@ static u16 ParseAttrs(char *s, char *file)
     case 'S': attrs |= 2; break;
     case 'C': attrs |= 4; break;
     case 'R': attrs |= 8; break;
+    case 'E': attrs |= 16; break;  // leaves an ongoing effect row on cast
     default:
       fprintf(stderr, "%s: unknown spell attr '%c'\n", file, *s);
       exit(99);
@@ -168,8 +197,16 @@ static SpellInfo *ParseSpellFile(char *path, SpellInfo *spells)
       else if (strcmp(key, "onunconcentrate") == 0) lastSlot = &cur.onUnconcentrate;
       else if (strcmp(key, "onuse") == 0) lastSlot = &cur.onUse;
       else {
-        fprintf(stderr, "%s: unknown field \"%s\" in \"%s\"\n", path, key, cur.name);
-        exit(99);
+        char *hookName;
+        int scope = ParseHookKey(key, &hookName);
+        if (scope >= 0) {
+          HookInfo h = {(u32)scope, strdup(hookName), NULL, 0};
+          VecPush(cur.hooks, h);
+          lastSlot = &cur.hooks[VecCount(cur.hooks) - 1].code;
+        } else {
+          fprintf(stderr, "%s: unknown field \"%s\" in \"%s\"\n", path, key, cur.name);
+          exit(99);
+        }
       }
       if (lastSlot) {
         if (*lastSlot) {
@@ -193,6 +230,22 @@ static SpellInfo *ParseSpellFile(char *path, SpellInfo *spells)
   return spells;
 }
 
+// intern a code string into the dedup blob, returning its absolute offset
+// from the data start (0 for none). blobStart is where the blob begins.
+static u32 AssignCode(char *code, char ***exprs, u32 **exprOffs,
+                      u32 *blobSize, u32 blobStart)
+{
+  if (!code || !code[0]) return 0;
+  for (u32 e = 0; e < VecCount(*exprs); e++) {
+    if (strcmp((*exprs)[e], code) == 0) return (*exprOffs)[e];
+  }
+  u32 off = blobStart + *blobSize;
+  *blobSize += strlen(code) + 1;
+  VecPush(*exprs, code);
+  VecPush(*exprOffs, off);
+  return off;
+}
+
 void PackSpells(ResInfo *info)
 {
   DIR *dir = opendir(info->path);
@@ -214,14 +267,22 @@ void PackSpells(ResInfo *info)
   qsort(spells, VecCount(spells), sizeof(SpellInfo), CompareSpells);
 
   u32 count = VecCount(spells);
-  u32 recordSize = 12 * sizeof(u32) + 2 * sizeof(u16);
-  u32 recordsEnd = sizeof(u32) + count * recordSize;  // offsets from data start
+  u32 recordSize = 13 * sizeof(u32) + 4 * sizeof(u16);  // 60; matches Spell
+
+  // the hook table sits between the records and the expression blob; blob
+  // offsets are absolute from the data start (spellsBase), so they come
+  // after it
+  u32 totalHooks = 0;
+  for (u32 i = 0; i < count; i++) totalHooks += VecCount(spells[i].hooks);
+  u32 hookTableStart = sizeof(u32) + count * recordSize;
+  u32 hookRecSize = 3 * sizeof(u32);  // {name, code, scope}; matches SpellHook
+  u32 blobStart = hookTableStart + totalHooks * hookRecSize;
 
   /*
-  Assign expression blob offsets first (the total sizes the allocation).
+  Assign expression blob offsets (lifecycle edges and hook callbacks alike).
   Identical expressions share one copy — every attack spell's onunprepare
-  is the same unhook. Offset 0 means "no expression"; the blob starts past
-  the records, so no real offset is 0.
+  is the same unhook. Offset 0 means "no expression". Offsets are absolute
+  from the data start, landing in the blob past the records and hook table.
   */
   char **exprs = 0;    // vec, in blob order
   u32 *exprOffs = 0;   // vec, parallel
@@ -232,23 +293,15 @@ void PackSpells(ResInfo *info)
     char *codes[6] = {sp->onAdd, sp->onRemove, sp->onPrepare,
                       sp->onUnprepare, sp->onUnconcentrate, sp->onUse};
     for (u32 f = 0; f < 6; f++) {
-      offs[i][f] = 0;
-      if (!codes[f] || !codes[f][0]) continue;
-      u32 found = 0;
-      for (u32 e = 0; e < VecCount(exprs) && !found; e++) {
-        if (strcmp(exprs[e], codes[f]) == 0) found = exprOffs[e];
-      }
-      if (!found) {
-        found = recordsEnd + blobSize;
-        blobSize += strlen(codes[f]) + 1;
-        VecPush(exprs, codes[f]);
-        VecPush(exprOffs, found);
-      }
-      offs[i][f] = found;
+      offs[i][f] = AssignCode(codes[f], &exprs, &exprOffs, &blobSize, blobStart);
+    }
+    for (u32 h = 0; h < VecCount(sp->hooks); h++) {
+      sp->hooks[h].codeOff =
+          AssignCode(sp->hooks[h].code, &exprs, &exprOffs, &blobSize, blobStart);
     }
   }
 
-  info->size = sizeof(u32) + recordsEnd + blobSize;
+  info->size = sizeof(u32) + blobStart + blobSize;
   info->data = malloc(info->size);
   *((u32*)info->data) = (info->size - sizeof(u32)) << 8;
 
@@ -257,6 +310,7 @@ void PackSpells(ResInfo *info)
   out += sizeof(u32);
 
   HashMap seen = EmptyHashMap;
+  u32 hookIndex = 0;  // running index into the hook table
   for (u32 i = 0; i < count; i++) {
     SpellInfo *sp = &spells[i];
     u32 id = InternField(sp->name, "name", sp->name, info->path);
@@ -282,7 +336,8 @@ void PackSpells(ResInfo *info)
     AddDescription(descName, sp->desc, VecCount(sp->desc));
     u32 descId = Hash(descName, strlen(descName));
 
-    u32 fields[12];
+    u32 numHooks = VecCount(sp->hooks);
+    u32 fields[13];
     fields[0] = id;
     fields[1] = InternField(sp->school, "school", sp->name, info->path);
     fields[2] = InternField(sp->time, "time", sp->name, info->path);
@@ -290,14 +345,33 @@ void PackSpells(ResInfo *info)
     fields[4] = InternField(sp->duration, "duration", sp->name, info->path);
     fields[5] = descId;
     for (u32 f = 0; f < 6; f++) fields[6 + f] = offs[i][f];
+    fields[12] = numHooks ? hookTableStart + hookIndex * hookRecSize : 0;
     memcpy(out, fields, sizeof(fields));
     out += sizeof(fields);
     memcpy(out, &sp->level, sizeof(u16));
     out += sizeof(u16);
     memcpy(out, &sp->attrs, sizeof(u16));
     out += sizeof(u16);
+    u16 nh = (u16)numHooks;
+    memcpy(out, &nh, sizeof(u16));
+    out += sizeof(u16);
+    u16 pad = 0;
+    memcpy(out, &pad, sizeof(u16));
+    out += sizeof(u16);
+    hookIndex += numHooks;
   }
   DestroyHashMap(&seen);
+
+  // the hook table, in spell order (each spell's hooks contiguous)
+  for (u32 i = 0; i < count; i++) {
+    SpellInfo *sp = &spells[i];
+    for (u32 h = 0; h < VecCount(sp->hooks); h++) {
+      u32 rec[3] = {Hash(sp->hooks[h].name, strlen(sp->hooks[h].name)),
+                    sp->hooks[h].codeOff, sp->hooks[h].scope};
+      memcpy(out, rec, sizeof(rec));
+      out += sizeof(rec);
+    }
+  }
 
   // the expression blob, in assignment order
   for (u32 e = 0; e < VecCount(exprs); e++) {
@@ -305,5 +379,6 @@ void PackSpells(ResInfo *info)
     memcpy(out, exprs[e], len);
     out += len;
   }
+
   free(offs);
 }

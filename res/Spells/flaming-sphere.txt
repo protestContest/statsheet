@@ -2,9 +2,14 @@
 level: 2
 school: Conjuration
 time: Action
-range: 60 feet
-duration: Concentration, up to 1 minute
-attrs: VSC
+range: 60 ft
+duration: 1 min
+attrs: VSCE
+# the cast rolls the first save's damage; later per-turn saves are rolled
+# manually from the reminder row (upcast dice apply to those too)
+onuse: 2 - "FSUp" ^Let
+  SpellSaveDC "DEX save DC %d; 2d6 Fire, half on save" ^Alert
+  2 FSUp + 6 0 "Fire" ^DamageRoll _
 
 You create a 5-foot-diameter sphere of fire in an unoccupied space on the ground within range. It lasts for the duration. Any creature that ends its turn within 5 feet of the sphere makes a Dexterity saving throw, taking 2d6 Fire damage on a failed save or half as much damage on a successful one.
 As a Bonus Action, you can move the sphere up to 30 feet, rolling it along the ground. If you move the sphere into a creature's space, that creature makes the save against the sphere, and the sphere stops moving for the turn.
