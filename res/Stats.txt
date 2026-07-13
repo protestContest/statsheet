@@ -133,3 +133,4 @@ CantripBonus = 1 Level 4 > + Level 10 > + Level 16 > +
 
 Gold = 25
 MaxAttuned = 3
+Subclass = 0

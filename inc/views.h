@@ -51,6 +51,29 @@ typedef struct Menu {
 void InitMenu(Menu *menu, MenuItem *items, u32 numItems);
 i32 RunMenu(Menu *menu);
 
+/*
+A checklist is a menu variant for a set of one-time steps (leveling up,
+resting — see design.md "Leveling Up"). [A] runs the selected item's handler
+in place, marks it with a check, and advances to the next unrun item; the
+list stays open until [B]. A title names the occasion ("Level 8").
+*/
+typedef struct {
+  View asView;
+  char *title;
+  MenuItem *items;   // labels (the handler field is unused — see run)
+  bool *done;        // parallel to items; set when an item has been run
+  u32 numItems;
+  void (*run)(u32 index);       // [A] runs this with the item's index
+  void (*onSelect)(u32 index);  // optional [Select]: open the item's card
+  u32 selected;
+  u32 offset;
+  u32 maxVisible;
+} Checklist;
+
+void InitChecklist(Checklist *cl, char *title, MenuItem *items, bool *done,
+    u32 numItems, void (*run)(u32 index));
+void RunChecklist(Checklist *cl);
+
 void InitActionMenu(void);
 void RunActionMenu(void);
 
@@ -90,6 +113,10 @@ typedef struct {
 // Runs the roll dialog with the caller's groups (pre-filled but editable).
 // Returns the last-rolled total, or -1 if dismissed without rolling.
 i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups);
+
+// die size (6, 8, 20, ...) -> index into the die-type table, for building a
+// DiceGroup from a stat like HitDieType
+i16 DieIndexForSize(i32 size);
 
 void RunDiceDialog(void);
 i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups);

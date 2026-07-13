@@ -219,10 +219,15 @@ Four places, in decreasing lifetime:
 1. **Sheet stats** — the persistent, observable, saved namespace (Part V
    lists it). Anything a formula references or the player should see and
    correct. Write with `value "Name" ^Set`.
-2. **Card-owned state** — a card's own persistent values: a feature's
-   owned stats (toggles, counters, claims — global names, so prefix them:
-   `ArcaneRecoveryUsed`) and an item's private state slots (instance-scoped:
-   `"charges" ^State` / `value "charges" ^SetState`).
+2. **Card state** — private state slots, on every kind: named values
+   declared in the definition (`state:`), initialized per instance at
+   assignment, saved with it. `"charges" ^State` reads, `value "charges"
+   ^SetState` writes, resolving against the current entity — slots are
+   instance-scoped, so two copies of the same card use the same slot
+   names without colliding, and a scanned card brings its slots with it.
+   Toggles, counters, charges, claims all live here. State is read and
+   written only by the card's own code — cross-card influence flows
+   through hooks, offers, and sheet stats, never another card's state.
 3. **Flow variables** — working memory for the duration of a flow:
    `value "Name" ^Let` writes, bare symbols read (variables-first),
    `default "Name" ^Var` reads with a fallback. Never saved, never
@@ -257,22 +262,41 @@ reads — stored compressed, shown in detail views), kind-specific metadata,
 and its code: **lifecycle expressions** and **hook registrations**.
 
 Every kind has an **assignment** — the membership the player holds. Entering
-assignment runs `onAdd` and leaving runs `onRemove`; a card's top-level
-`hooks[]` array registers at `onAdd` and unregisters at `onRemove`:
-*assigned means hooked*. The kinds then add their own narrower windows
-(equip, prepare, …), each a pair of edges.
+assignment runs `onadd` and leaving runs `onremove`. The kinds then add
+their own narrower windows (equip, attune, prepare), each a pair of edges.
+
+**Hooks are declared with a scope**, not registered by hand. Each hook a
+card declares names the window it should be live for, and the runtime adds
+it when that window opens and drops it when the window closes:
+
+| Scope | Live while… | Kinds |
+|---|---|---|
+| `assigned` | the card is assigned (onadd…onremove) | all |
+| `equipped` | the item is worn (onequip…onunequip) | items |
+| `attuned` | the item is attuned (onattune…onunattune) | items |
+| `prepared` | the spell is prepared (onprepare…onunprepare) | spells |
+
+So a spell's `listattacks` offer is a `prepared`-scope hook and armor's
+stealth preroll is an `equipped`-scope hook — neither writes a line to
+register itself, and both come back correctly after a save/load, because
+the live hook set is a pure function of the card and its state. Because
+registration is the runtime's job, the lifecycle expressions carry *only*
+imperative work — deltas, state writes, alerts.
 
 Two rules hold everywhere:
 
 - **Symmetry.** Whatever an edge does, its opposite edge undoes: deltas
-  reverse, hooks unregister, state restores. Every example below is a
-  matched pair.
-- **Scope behavior to its window.** Behavior for a narrower window
-  registers there: `[code] "name" ^Hook` in the opening edge,
-  `"name" ^Unhook` in the closing edge (it removes every callback of that
-  name the card owns, so nothing leaks). Don't register a wide hook that
-  checks a condition on every fire; the `^Equipped`/`^Attuned` predicates
-  are for one-off decisions inside code that runs anyway.
+  reverse, state restores. (Scoped hooks reverse themselves — the runtime
+  drops them at the closing edge, so you never write the unregister.)
+- **Scope behavior to its window.** Declare a hook at the narrowest scope
+  that fits; don't put a wide hook that checks a condition on every fire.
+  The `^Equipped`/`^Attuned` predicates are for one-off decisions inside
+  code that runs anyway, not for gating whole callbacks.
+
+The low-level `[code] "name" ^Hook` / `"name" ^Unhook` traps still exist
+for the rare hook whose *code* must be built at runtime — but a hook
+registered that way isn't scope-declared, so it won't survive a save.
+Static hooks (essentially all of them) should be scope declarations.
 
 While any of a card's code runs, that card is the **current entity** —
 what `^State`/`^SetState`, `^Equipped`/`^Attuned`, and `^Hook`/`^Unhook`
@@ -305,12 +329,27 @@ then the card's name (leading whitespace skipped):
 A **metadata block** follows: one `name: value` entry per line, in any
 order. The names are the kind's metadata fields (the tables below), its
 lifecycle edges (`onequip:`, `onprepare:`, …), hook names (`preroll:`,
-`listattacks:`, …), `viewdef:`, and `state:` — whose value is a statlang
-list expression of (name, initial-value) pairs declaring the card's
-private state slots:
+`listattacks:`, …), `viewdef:`, and `state:`. Anything else is treated as
+metadata — an entry the packer stores as a plain value (an integer if it
+looks like one, otherwise a string) and the loader reads only if the kind
+cares — so new metadata fields need no change to the format.
+
+A hook entry may name the **scope** it lives for, after a comma:
+`name, scope: value`. Omitted, the scope is `assigned` (live the whole
+membership) — so `listattacks:` is the assigned-scope form and
+`listattacks, prepared:` binds the same hook to the prepared window. The
+scopes are `assigned`, `equipped`, `attuned`, and `prepared`; which windows
+a kind has is in its table below. The same hook name may appear under
+several scopes; each is its own declaration.
+
+`state:` declares the card's private slots as a **named-slot list** —
+`{ slot: value, … }`, each value a constant: an integer, or a quoted string
+stored as its hash. It is not statlang; the slots initialize straight from
+these constants at assignment (which is what lets a save restore them
+without running any code):
 
 ```
-state: { "charges" 7 }
+state: { charges: 7 }
 ```
 
 A value continues across multiple lines when the continuation lines are
@@ -321,6 +360,13 @@ onuse: "charges" ^State 1 < ["No charges" ^Alert 0] ?
   "charges" ^State 1 - "charges" ^SetState
   0
 ```
+
+A line beginning with `#` in the first column of a metadata block is a
+**comment** — stripped at compile, zero tag bytes. Use one or two short
+lines to explain non-obvious choices. Comments must be unindented (an
+indented line continues the previous field) and can't appear in the
+description. Each field may appear once per card — a duplicate key is a
+compile error.
 
 A blank line ends the metadata block; everything after it is the
 **description** — free text, trimmed of leading and trailing whitespace
@@ -336,7 +382,7 @@ school: Abjuration
 time: Action
 range: Touch
 duration: 8 hours
-attrs: VS
+attrs: VSE
 
 You touch a willing creature who isn't wearing armor... (rules text)
 
@@ -347,87 +393,115 @@ onremove: AC 3 - "AC" ^Set
 Protected by Mage Armor: base AC 13 + DEX modifier.
 ```
 
-The effect shares the spell's name, which is what lets the cast's
+The `E` attribute makes the cast add the row; the effect shares the
+spell's name, which is what lets the cast's
 ongoing-row machinery find it (Part III — Spells).
 
 ## Features
 
-What the character permanently is: class features, feats, racial traits.
-Granted once, revoked essentially never (retraining, mistakes).
+What the character is: class features, feats, racial traits. Like items,
+features are *defined* and separately *granted* — the granted set is a
+list of instances, not a definition that is its own single grant.
 
 | Field | Meaning |
 |---|---|
-| `viewDef` | optional widget row on the features page |
-| `onActivate` | run when the player presses [A] on the row |
-| `onAdd` / `onRemove` | grant/revoke edges |
-| `hooks[]` | registered while granted |
-| `stats[]` | owned stats: (name, initial constant) pairs |
+| `viewdef:` | optional widget row on the features page |
+| `onuse:` | run when the player presses [A] on the row |
+| `onadd:` / `onremove:` | grant/revoke edges |
+| hook keys (`preroll:`, …) | `assigned`-scope: live while granted |
+| `state:` | private state: named instance-scoped slots |
+| `level:` / `subclass:` | the level a feature is auto-granted at, and the subclass it belongs to (empty = base class) |
 
-**Grant**: owned stats are defined, the row is built, hooks register,
-`onAdd` runs. **Revoke** unwinds all of it; a regrant starts fresh.
+Features have only the `assigned` scope (no equip/prepare windows), so a
+feature's hook keys are plain (`preroll:`, `castoffers:`, `longrest:`, …).
 
-**Owned stats** are the feature's persistent state — toggles, counters,
-claims — and they're real sheet stats: saved, observable, and correctable
-on the stats page (the player's escape hatch when something misbehaves).
-The names are global, so prefix them with the feature.
+**Grant**: state slots initialize, the row is built, `assigned` hooks
+register, `onadd` runs. **Revoke** unwinds all of it; a regrant starts
+fresh. An instance is (name, version) as for effects — ordinary features
+are singletons (version 0); version is reserved for a repeatable feat
+held as several instances of one definition (how a twice-taken Magic
+Initiate would be modeled), which no card does yet.
+
+**Auto-grant by level.** Leveling up bumps the `Level` stat (recomputing
+every Level-derived stat) and then grants any defined feature whose
+`level` matches and whose `subclass` is empty or matches the `Subclass`
+stat and isn't already held. A "Wizard Subclass" feature sets `Subclass`.
+(The Level Up flow is planned; the `level`/`subclass` attributes are the
+settled part.)
+
+**Private state** is the feature's persistent memory — toggles, counters,
+foretold dice, claims (Part II). Slots are instance-scoped: two copies of
+Magic Initiate use identical slot names, each reading its own instance's.
+State is invisible to the stats page, so give the player a correction
+affordance on the card itself — a toggle the activation flips, a claim
+editor, a rest that clears. Mistakes at the table always need correcting;
+the stats page edits the sheet, card state corrections live on the card.
 
 **The view** is a Statlang expression run once at row-build; widget traps
 each pop arguments and push a view, and the views left on the stack become
 the row. Value arguments are *binding quotes*, re-evaluated whenever the
-row redraws — and the row watches the stats its expression references, so
-it stays current no matter what changed them:
+row redraws — with the card as the current entity, so `^State` reads
+resolve. Rows stay current through two channels: the row observes the
+sheet stats its expression references, and state-bound widgets repaint
+through `^SetState`'s notification. Either way the row is right no matter
+what changed the value:
 
 ```
-"Heroic Inspiration" ^Label ^Spacing [Inspiration] ^Check
-"Portent" ^Label ^Spacing [Portent1 Portent1Used] ^Spent [Portent2 Portent2Used] ^Spent
+"Heroic Inspiration" ^Label ^Spacing ["Inspiration" ^State] ^Check
+"Portent" ^Label ^Spacing ["Portent1" ^State "Portent1Used" ^State] ^Spent
+  ["Portent2" ^State "Portent2Used" ^State] ^Spent
 ```
 
 **Activation** is the feature's verb. It can be a chooser (Scholar picking
 its skill via `^Menu`), a full dialog (Arcane Recovery's slot recovery), or
 a claim editor (Magic Initiate correcting a picked spell via `^PickSpell`).
 
-The canonical feature shapes, each a hook plus an owned stat or two:
+The canonical feature shapes, each a hook plus a state slot or two:
 
 **Once per rest** — a used-toggle, an offer gated on it, a rest hook that
 clears it:
 
 ```
-stats:   MyFreeCastUsed = 0
-hooks:   "castoffers"  → gate on  MyFreeCastUsed 1 <  … offer sets the toggle
-         "longrest"    → 0 "MyFreeCastUsed" ^Set
+state: { FreeCastUsed: 0 }
+castoffers: …gate on "FreeCastUsed" ^State 1 <; the offer's action sets it…
+longrest: 0 "FreeCastUsed" ^SetState
 ```
 
 **Roll rider** — a hook on the roll flow, gated on the roll's category
 bits, offering a labeled button (Part IV, roll hooks, for the machinery).
 
-**Claim feature** — owned stats holding spell ids, answered to the
-prepared-spells collection, edited in `onActivate`. The claims make the
+**Claim feature** — state slots holding spell ids, answered to the
+prepared-spells collection, edited in `onuse`. The claims make the
 spells always-prepared without touching the player's list.
 
 ## Effects
 
 Anything ongoing: conditions, active spells, temporary states. The churn
 kind — added and removed all session, usually *by other cards*. A
-definition is typically just name, description, `onAdd`/`onRemove`, and
-`hooks[]`: no activation, no widgets. Many effects are pure reminders (the
-row for an ongoing spell) and carry no code at all.
+definition carries a name, description, `onadd:`/`onremove:`, hook keys
+(effects have only the `assigned` scope, so bare keys — live while the
+effect is active), and optionally a widget row (`viewdef:`) and private
+state slots (`state:`) — no `onuse`; effects aren't invoked. Many effects are pure reminders (the row for an ongoing
+spell) and carry no code at all.
 
 **Instances are (name, version).** Version 0 is a **singleton**: re-adding
 replaces, so adding Poisoned twice is one Poisoned. Effects that can
 coexist derive their version from their source — two castings of Bless
 from different casters are two instances, correctly, and when one caster's
 concentration breaks the other survives. The benefit still applies once
-per roll: same-label offers collapse (Part IV).
+per roll: same-label offers collapse (Part IV). State is instance-scoped,
+so stateful instances coexist freely — effects need no singleton rule to
+hold state.
 
-**Lifecycle**: add registers hooks and runs `onAdd`; remove runs
-`onRemove` and unregisters. An effect may remove itself from inside its
+**Lifecycle**: add registers hooks and runs `onadd`; remove runs
+`onremove` and unregisters. An effect may remove itself from inside its
 own hook — Concentration failing its save does — safely.
 
 **The delta pair** is the classic effect body (Part II). Mage Armor:
 
 ```
-onAdd:     AC 3 + "AC" ^Set
-onRemove:  AC 3 - "AC" ^Set
+onadd: AC 3 + "AC" ^Set
+onremove: AC 3 - "AC" ^Set
 ```
 
 **Roll-participation effects** offer rather than force: Bless's roll hook
@@ -436,8 +510,16 @@ effects mostly offer disadvantage the same way — the player applies it
 when the table says it applies.
 
 **Concentration** is an app-installed singleton effect; authors interact
-with it only through spell attributes (below) and the cleanup edge it
-drives.
+with it only through spell attributes (below), the cleanup edge it
+drives, and the per-cast `^NoConcentration` opt-out.
+
+**ROM precedence.** The app pre-defines some effects (Concentration, the
+generic "Spell" row, Bless, Guidance, Resistance, Mage Armor, Witch Bolt,
+Fire Resistance, and the 2024 conditions), and definition lookup returns
+the **first** match — ROM defs register at boot, so a card-embedded `=E`
+with the same name is shadowed on-device. Still author the companion (it
+keeps the card self-contained for scanning), but don't rely on a card
+copy to *change* a ROM-defined effect's behavior.
 
 ## Items
 
@@ -445,14 +527,15 @@ What the character carries. The window-rich kind:
 
 | Field | Meaning |
 |---|---|
-| `flags` | `wearable` (1), `attunable` (2) |
-| `viewDef` | optional widget row on the inventory line (a wand's pips) |
-| `onAdd` / `onRemove` | possession edges |
-| `onEquip` / `onUnequip` | worn window (wearables) |
-| `onAttune` / `onUnattune` | attunement window (attunables) |
-| `onUse` | offered as "Use"; **the return value signals consumption**: leave 1 to decrement quantity, 0 to keep |
-| `hooks[]` | registered while possessed |
-| `state[]` | private state: named instance-scoped slots |
+| `flags:` | `wearable` (1), `attunable` (2) |
+| `viewdef:` | optional widget row on the inventory line (a wand's pips) |
+| `onadd:` / `onremove:` | possession edges |
+| `onequip:` / `onunequip:` | worn window (wearables) |
+| `onattune:` / `onunattune:` | attunement window (attunables) |
+| `onuse:` | offered as "Use"; **the return value signals consumption**: leave 1 to decrement quantity, 0 to keep |
+| hook keys (`listattacks:`, …) | `assigned`-scope: live while possessed |
+| `<hook>, equipped:` / `<hook>, attuned:` | scoped to the worn / attuned window |
+| `state:` | private state: named instance-scoped slots |
 
 **Private state** is the item's persistent memory: `"charges" ^State`
 reads, `value "charges" ^SetState` writes, per instance. Stateless items
@@ -463,14 +546,15 @@ stats page, so stateful items should offer their own correction
 affordances where it matters.
 
 **Scope to the right window.** Possession-wide behavior (a weapon's attack
-offer) lives in the top-level hooks. Worn-only behavior lives in the equip
-window; attunement-only in the attune window:
+offer) is an `assigned`-scope hook. Worn-only behavior is `equipped`-scope,
+attunement-only `attuned`-scope — declared, so the runtime holds it live
+across the window and you never write the register/unregister. The equip
+edges then carry only the delta:
 
 ```
-onEquip:    AC 2 + "AC" ^Set
-            [ …stealth disadvantage offer… ] "preroll" ^Hook
-onUnequip:  AC 2 - "AC" ^Set
-            "preroll" ^Unhook
+onequip:   AC 2 + "AC" ^Set
+onunequip: AC 2 - "AC" ^Set
+preroll, equipped: [ …stealth disadvantage offer… ]
 ```
 
 **A weapon** offers its attack while possessed. The offer's action builds
@@ -478,41 +562,39 @@ the attack record *at attack time* — stat references resolve at that
 moment, so everything stays live — and hands it to the attack flow:
 
 ```
-hooks:  "listattacks" →
-    [ {"Dagger" {4 {1 20 FinesseAttackMod}} {8 {1 4 FinesseMod}} "Piercing"} ^Attack ]
-    "Dagger"
-    FinesseMod "1d4+%d Piercing" ^Format
+listattacks: [{"Dagger" {4 {1 20 FinesseAttackMod}} {8 {1 4 FinesseMod}} "Piercing"} ^Attack]
+  "Dagger" FinesseMod "1d4+%d Piercing" ^Format
 ```
 
 (The record is `{name attackSpec damageSpec typeHash}`; spec format in
 Part V. A versatile weapon answers two offers. Flat damage rides a
 zero-dice group — `{8 {0 0 ModSTR 1 +}}` — so riders can still add dice.)
 
-**A consumable** puts its behavior in `onUse` and returns 1. A spell
+**A consumable** puts its behavior in `onuse` and returns 1. A spell
 scroll is one line — a free cast through the normal machinery, so
 concentration and every cast-consumer compose:
 
 ```
-onUse:  "Fireball" 0 ^ExpendCast  1
+onuse: "Fireball" 0 ^ExpendCast 1
 ```
 
 **Charges** combine private state, a widget, and a recharge hook:
 
 ```
-state:   charges = 7
-viewDef: "Wand" ^Label ^Spacing [7 7 "charges" ^State -] ^Charges
-onUse:   "charges" ^State 1 <  ["No charges" ^Alert 0] ?
-         "charges" ^State 1 - "charges" ^SetState
-         …the effect…  0
-hooks:   "longrest" → "charges" ^State 6 ^Rand 1 + +  : 7 > [_ 7] ?  "charges" ^SetState
+state: { charges: 7 }
+viewdef: "Wand" ^Label ^Spacing [7 7 "charges" ^State -] ^Charges
+onuse: "charges" ^State 1 < ["No charges" ^Alert 0] ?
+  "charges" ^State 1 - "charges" ^SetState
+  …the effect…  0
+longrest: "charges" ^State 6 ^Rand 1 + +  : 7 > [_ 7] ?  "charges" ^SetState
 ```
 
 **Set-with-restore** handles "your Strength becomes 21" — absolute sets
 don't compose (in the rules or the app), so stash and restore:
 
 ```
-onEquip:   STR "oldstr" ^SetState   21 "STR" ^Set
-onUnequip: "oldstr" ^State "STR" ^Set
+onequip: STR "oldstr" ^SetState  21 "STR" ^Set
+onunequip: "oldstr" ^State "STR" ^Set
 ```
 
 ## Spells
@@ -522,63 +604,92 @@ else is prose in the description:
 
 | Field | Meaning |
 |---|---|
-| `level` | 0 for cantrips |
-| `school` | interned string ("Divination") |
-| `time`, `range`, `duration` | interned display strings |
-| `attrs` | bitmask: Verbal 1, Somatic 2, **Concentration 4, Ritual 8** |
-| `onAdd` / `onRemove` | learn/forget edges |
-| `onPrepare` / `onUnprepare` | prepared-window edges |
-| `onUnconcentrate` | cleanup when this spell's concentration ends |
-| `onUse` | the cast's behavior, run by every cast path: `<level> onUse` |
-| `hooks[]` | registered while learned |
+| `level:` | 0 for cantrips |
+| `school:` | interned string ("Divination") |
+| `time:`, `range:`, `duration:` | interned display strings |
+| `attrs:` | letters V, S, **C (Concentration), R (Ritual), E (leaves an ongoing effect row on cast — UI-invisible)** |
+| `onadd:` / `onremove:` | learn/forget edges |
+| `onprepare:` / `onunprepare:` | prepared-window edges |
+| `onunconcentrate:` | cleanup when this spell's concentration ends |
+| `onuse:` | the cast's behavior, run by every cast path with the effective level on the stack — never below the spell's own level; a free cast arrives at spell level, a cantrip at 0 |
+| `<hook>, prepared:` | scoped to the prepared window — where nearly all spell hooks belong (an attack spell's `listattacks`). `assigned` scope would fire while the spell merely sits learned, which is almost never wanted |
+| `state:` | private state: named instance-scoped slots. *Pending: spell records don't carry state at runtime yet — keep durable spell state on a companion effect* |
 
-V and S are informational. **Concentration and Ritual are mechanical**:
-the Concentration bit gets tracking installed automatically on cast, and
-the Ritual bit is what ritual-casting features look for. Material
-components are omitted by design.
+V and S are informational. **Concentration, Ritual, and Effect are
+mechanical**: the Concentration bit installs concentration tracking
+automatically on cast; the Ritual bit is what ritual-casting features
+look for; the **Effect bit** makes the cast leave an ongoing row (see "A
+spell with a duration" below) — it's the one-letter opt-in that replaces
+an `onuse: _ "<Name>" ^AddSpellEffect` line, and it never shows in the
+UI. Material components are omitted by design.
 
-**Most spells are data plus one convention.** The description carries the
-rules; the cast flow carries the bookkeeping; concentration tracking is
-automatic. The convention an author supplies: **a spell with a duration
-should add an effect** on cast, so the ongoing state is visible and
-removable on the effects page. Beyond that, author code only for spells
-that *do* something in the app:
+**Most spells are pure data.** The description carries the rules; the
+cast flow carries the bookkeeping, driven by the spell's attributes: an
+`E`-attr cast leaves an ongoing row (a def matching the spell's name when
+one exists, the generic "Spell (Name)" reminder row otherwise), and a
+`C`-attr cast installs concentration tracking. Neither needs a line of
+statlang. Author code only for spells that *do* something more in the
+app:
 
-**An attack spell** brackets its attack offer in the prepared window, and
-its action casts first (paying the slot), then attacks:
+**An attack spell** puts the attack itself in `onuse` — run by every cast
+path, so casting from the picker, a scroll, or a free cast all reach the
+same attack — and declares a `prepared`-scope `listattacks` offer whose
+action is just a cast (`^Cast` runs the cast-offers flow and pays; on
+cancel it returns -1 and `onuse` never runs; `_` drops the pushed level).
+The scope handles register/unregister; there's no `onprepare`/`onunprepare`
+boilerplate:
 
 ```
-onPrepare:   [ "Fire Bolt" ^Cast : 0 < [_] ?  _
-               {"Fire Bolt" {4 {1 20 SpellAttackMod}} {8 {CantripBonus 10 0}} "Fire"} ^Attack ]
-             "listattacks" ^Hook
-             …offer label/description…
-onUnprepare: "listattacks" ^Unhook
+listattacks, prepared: [["Fire Bolt" ^Cast _] "Fire Bolt" CantripBonus "%dd10 Fire" ^Format]
+onuse: _ "Fire Bolt" CantripBonus 10 0 "Fire" ^SpellAttack
 ```
+
+(`^SpellAttack` is the standard record — spell attack mod to hit, one
+damage group; a leveled spell folds its dice from the pushed level first,
+and gates its offer on `^Castable`. An attack whose shape is unusual
+builds the record by hand and calls `^Attack`.)
 
 The prepared window fires only on real transitions — a spell prepared by
 both the user list and a feature claim gets one window, no double-fire.
 
 **A save-or-effect spell** tells and asks rather than rolling the target's
-save: `^Alert` the DC with live values, roll the damage as a
-damage-category roll so riders apply. Judged rolls (a DC'd `^Roll`
+save: `^Alert` the DC with live values, then roll the damage with
+`^DamageRoll` — a damage-category roll, so riders apply. Fold the upcast
+into the count; the clamp makes the same line safe for a free cast:
+
+```
+onuse: 5 + "FbDice" ^Let
+  SpellSaveDC "DEX save DC %d; 8d6 Fire, half on save" ^Alert
+  FbDice 6 0 "Fire" ^DamageRoll _
+```
+
+(A cantrip's count is `CantripBonus`; two damage types are two groups in
+a hand-built spec through `^Roll`.) Judged rolls (a DC'd `^Roll`
 returning the player's verdict) are for saves *this character* makes.
 
-**A spell with a duration** pairs with an effect card, typically embedded
-on the same physical card: the cast adds it with `^AddSpellEffect`, which
-uses an effect def matching the spell's name when one exists (that
-effect's `onadd`/`onremove` carry the mechanics) or a generic
-"Spell (Name)" reminder row otherwise. This is the recommendation, not
-something the cast flow does for you.
+**A spell with a duration** leaves its row by setting the **`E`
+attribute** — no code (`^AddSpellEffect` runs under the hood: a def
+matching the spell's name wins; else the generic "Spell (Name)"
+reminder). Embed an `=E` companion only when the effect carries mechanics
+(a delta pair, a roll offer) or a genuinely useful one-line reminder; the
+effect shares the spell's name, which is how the cast's machinery finds
+it. A spell whose real ongoing row is *differently named* — a cast-time
+variant (Fire Shield's warm/chill) or a condition it adds — simply
+**omits `E`** and adds its own row in onuse; there's no auto-row to
+collide with.
 
-Concentration spells follow the same convention, plus a sync pattern: the
-cast leaves *two* rows — the automatic Concentration instance and the
-spell's own effect — and each removes the other, so dropping either from
-the effects page keeps the state honest. **`onunconcentrate`** fires when
-this spell's concentration ends (failed save, replacement cast, long
-rest, the effects page) and removes what the cast added; the effect's
-`onremove` removes Concentration in turn. Removal of an absent effect is
-a no-op, so the mutual references converge instead of looping. Hold
-Person, in full:
+A concentration spell that also sets `E` gets its own row *plus* the
+automatic Concentration instance (set both letters: `C` for the tracking,
+`E` for the row), and the runtime keeps the pair in sync: dropping the
+Concentration row (failed save, replacement cast, long rest, the effects
+page) removes the spell's row, and dropping the spell's row removes
+Concentration — version-checked, so a stale row can never end a later,
+unrelated concentration. Neither the spell nor its `=E` writes any of
+this. **`onunconcentrate`** remains the spell's *custom* cleanup, for
+casts that add more than their own row (Witch Bolt's arc): it fires when
+this spell's concentration ends, before the automatic removals. A
+concentration spell that needs no separate row sets `C` alone. Hold
+Person, in full — the save alert is its only code:
 
 ```
 =S Hold Person
@@ -587,21 +698,20 @@ school: Enchantment
 time: Action
 range: 60 feet
 duration: Concentration, up to 1 minute
-attrs: VSC
-onuse: _ "Hold Person" ^AddSpellEffect
-onunconcentrate: "Hold Person" ^RemoveEffect
+attrs: VSCE
+onuse: _ SpellSaveDC "WIS save DC %d; fail: Paralyzed" ^Alert
 
 (rules text)
 
 =E Hold Person
-onremove: "Concentration" ^RemoveEffect
 
 Target is Paralyzed; repeats the WIS save at the end of each of its turns.
 ```
 
-A spell whose cast adds several effects unwinds them all in
-`onunconcentrate` — cleanup lives with the spell, not a name-matching
-rule.
+**Slot-dependent concentration** (Bestow Curse at 5+, Major Image at 4+)
+opts out per cast: `onuse` checks the level and calls `^NoConcentration`,
+which quietly drops the just-installed Concentration row — no cleanup
+cascade, the spell's own row stays.
 
 ---
 
@@ -650,12 +760,22 @@ continuations —
   no preroll, postroll re-fires on the new results.
 
 Gate once-per-roll behavior with a flow variable — the variable dies with
-the flow, so "per roll" falls out:
+the flow, so "per roll" falls out. Bless, in full (an `=E`'s bare
+`preroll:` key; the callback receives spec and results, and so does its
+action):
 
 ```
-preroll:  0 "BlessApplied" ^Var 1 < [ [action] "Bless" ] ?  0
-action:   1 "BlessApplied" ^Let  spec results 1 4 0 ^AddGroup  ^DismissModal  ^Reopen
+preroll: _ _ 6 ^RollIs
+  0 "BlessApplied" ^Var 1 < &
+  [[1 4 0 ^AddGroup 1 "BlessApplied" ^Let ^DismissModal ^Reopen] "Bless"] ? 0
 ```
+
+(The callback drops its spec/results copies and asks `^RollIs` — mask 6 is
+attack|save. The gate reads the flag with `^Var`, never test-and-sets it:
+offers are re-collected on every `^Reopen`, so a gate that set its own
+flag would hide the offer before the player ever pressed it. The action
+sets the flag; its `^AddGroup` peeks the spec and results it was given,
+leaving them on the stack for `^Reopen` to consume.)
 
 The composition idioms, spelled out once:
 
@@ -679,8 +799,9 @@ Fires when the attack menu is built, inside the flow's own context (so
 `^Format` descriptions survive into the menu, and the chosen action runs
 in the flow it continues). The description is the player's choosing
 information — live values, a spell's level — or 0. The action performs its
-own consumption, then `^Attack`; or returns to cancel. Weapons answer from
-possession; attack spells from the prepared window.
+own consumption, then `^Attack`; or returns to cancel. Weapons answer via
+an `assigned`-scope hook (live while possessed); attack spells via a
+`prepared`-scope hook (live while prepared).
 
 Inside the flow the record's name hash sits in the `CurAttack` flow
 variable, for riders that only apply to certain attacks.
@@ -694,12 +815,14 @@ their claim stats; answers are "locked": always prepared, exempt from the
 maximums.
 
 **"castoffers"** — `spellId -- offers` or `spellId -- 0`
-The player chose a spell to cast. Answer with a list of (action, label)
-pairs — your ways of casting it. One total offer runs directly; several
-menu; none dims the spell. **Each action performs its own expenditure**,
-ending in `^ExpendCast` — consumption stays with the offerer. Spellcasting
-answers with slot levels via `^SlotOffers`; free-cast features add a
-gated offer.
+The player chose a spell to cast. Answer with a list of (action, label,
+data) **triples** — your ways of casting it, `data` riding along to the
+action, which runs with `(spellId, data)` on its stack (an action with no
+use for it starts with `_`). One total offer runs directly; several menu;
+none dims the spell. **Each action performs its own expenditure**, ending
+in `^ExpendCast` — consumption stays with the offerer. Spellcasting
+answers with slot levels via `^SlotOffers`, each offer's data its slot
+level; free-cast features add a gated offer.
 
 **"spellcast"** — `spellId slotLevel --`
 A cast happened; the slot is already paid (0 = no slot: cantrip, ritual,
@@ -713,11 +836,16 @@ Damage is recorded but not yet applied. The amount is in the `Damage` flow
 variable; adjust it there. `type` is a string hash of the damage type (or
 "None"). The first matching resistance sets the `Resisted` flow variable
 and later ones see it — one resistance per event, per the rules
-(`Vulnerable` likewise). Fire resistance, in full:
+(`Vulnerable` likewise). `^Resist` is that whole protocol; fire
+resistance, in full:
 
 ```
-\ _ "Fire" = 0 "Resisted" ^Var 1 < & [1 "Resisted" ^Let  Damage 2 / "Damage" ^Let] ?
+predamage: "Fire" ^Resist
 ```
+
+(A callback with its own arithmetic — Gaseous Form's multi-type set —
+works the variables directly: match the type, check-and-set `Resisted`,
+halve `Damage`.)
 
 **"damage"** — `amount --`
 Hit points have changed (temp HP absorbed first; amount is the full damage
@@ -778,8 +906,8 @@ offer's action).
 | `^Set` | `value name --` | any | write a stat; the difference lands in the adjustment (Part II) |
 | `^Let` | `value name --` | any | create/update a flow variable |
 | `^Var` | `default name -- value` | any | read a variable, defaulting when unset |
-| `^Hook` | `[code] name --` | lifecycle | register a callback owned by the current entity |
-| `^Unhook` | `name --` | lifecycle | remove every callback of that name the entity owns |
+| `^Hook` | `[code] name --` | lifecycle | escape hatch: register a runtime-built callback owned by the current entity. Prefer a scoped hook declaration — a `^Hook` callback isn't scope-declared, so it won't survive a save |
+| `^Unhook` | `name --` | lifecycle | remove every callback of that name the entity owns (pairs with `^Hook`) |
 | `^Rand` | `n -- roll` | any | uniform 1..n |
 | `^Menu` | `labels -- index` | any | chooser over label hashes; -1 on dismiss |
 | `^DismissModal` | `--` | action | dismiss the modal this code runs over, before a continuation |
@@ -791,14 +919,19 @@ offer's action).
 | `^Roll` | `spec results dc title info -- verdict/total` | any | start a roll flow. dc 0: returns the total (-1 dismissed). dc >0: judged, returns the player's verdict 1/0/-1. title: string hash (0 = "Roll"); info: display address or 0 — why this dialog appeared |
 | `^Reroll` | `spec results --` | action | finish: roll zero slots, keep the rest, no preroll |
 | `^Reopen` | `spec results --` | action | reshape: edit state, results rezeroed, preroll re-collected |
-| `^AddGroup` | `spec results num die mod --` | roll | append a group and its zero slots (peeks the lists) |
-| `^SetAdv` / `^SetDisadv` | `spec results --` | roll | OR the mode bit; test slot inserted/removed as needed |
-| `^SetCrit` | `spec results --` | roll | OR the crit bit; pool groups gain their doubled slots |
+| `^AddGroup` | `spec results num die mod -- spec results` | roll | append a group and its zero slots (peeks the lists, leaving them on the stack) |
+| `^SetAdv` / `^SetDisadv` | `spec results -- spec results` | roll | OR the mode bit; test slot inserted/removed as needed. Peeks, so the traps chain: `^SetAdv ^SetDisadv` forces effective-normal |
+| `^SetCrit` | `spec results -- spec results` | roll | OR the crit bit; pool groups gain their doubled slots (peeks) |
+| `^DamageRoll` | `num die mod type -- total` | any | build and run a damage-category roll of one group. num clamps at 0 (a free cast's negative upcast fold rolls nothing); title is the current card's name; the info line is "<Type> damage" (type 0 for none). Riders compose as on any damage roll. Multi-type damage still builds a spec for `^Roll` |
+| `^RollIs` | `mask -- 0/1` | roll | test the current roll's category bits against a mask — the offer-gate for riders (`6 ^RollIs`: attack or save) |
 | `^PickDie` | `results -- slot` | action | the results grid as a picker; -1 on dismiss; zero slots skipped |
 | `^RollTotal` | `spec results -- spec results total` | roll | total the way the dialog computes it (kept die, signs, mods) |
 | `^Attack` | `{name attackSpec damageSpec typeHash} --` | action | run the attack flow: attack roll with Hit/Miss verdict, then damage with crit carried. Parks the name in `CurAttack` |
+| `^SpellAttack` | `name num die mod type --` | action | the standard spell attack: builds `{name {4 {1 20 SpellAttackMod}} {8 {num die mod}} type}` (num clamped at 0) and runs `^Attack` |
 | `^Damage` | `amount --` | any | apply damage through the standard path (temp HP, "damage" hook) |
 | `^Heal` | `amount --` | any | heal respecting max HP and temp-HP ordering |
+| `^Resist` | `amount type resistType --` | predamage | the whole resistance callback: when type matches and no resistance has applied this event, set `Resisted` and halve `Damage`. `predamage: "Fire" ^Resist` |
+| `^Vulnerable` | `amount type vulnType --` | predamage | the same protocol doubling `Damage` via the `Vulnerable` flag |
 
 ### Effects
 
@@ -807,7 +940,8 @@ offer's action).
 | `^AddEffect` | `version name --` | any | add an instance (version 0 = singleton, idempotent) |
 | `^RemoveEffect` | `name --` | any | remove every instance of the name; no-op when none |
 | `^Concentrate` | `spellId --` | any | drop any concentration (firing its spell's cleanup), start concentrating on this spell. Automatic for Concentration-attr casts |
-| `^AddSpellEffect` | `spellId --` | any | the ongoing-spell row: a matching effect def wins; else a generic labeled row. No-op for instantaneous; concentration spells never reach it |
+| `^NoConcentration` | `--` | onuse | per-cast concentration opt-out: quietly drop the automatic Concentration row for the spell being cast — no cleanup cascade, its spell row stays. For spells whose upcast sheds concentration (Bestow Curse 5+, Major Image 4+) |
+| `^AddSpellEffect` | `spellId --` | any | the ongoing-spell row: a matching effect def wins; else a generic labeled row. No-op for instantaneous. The cast flow calls this automatically for every duration spell (Part III) — card code only needs it off the beaten path |
 | `^SpellDuration` | `-- view` | view | label of the building effect's spell duration |
 
 ### Spells
@@ -815,6 +949,7 @@ offer's action).
 | Trap | Signature | Flow | Notes |
 |---|---|---|---|
 | `^Cast` | `spellId -- level` | action | run the cast-offers collection mid-flow; pushes the level cast (0 free), -1 on cancel |
+| `^Castable` | `spellId -- 0/1` | any | whether any cast offer can currently pay for the spell — the gate for a leveled attack spell's `listattacks` offer (cantrips need no gate) |
 | `^CastSpell` | `--` | any | open the Cast Spell picker |
 | `^CastLevel` | `level --` | any | the picker pinned to a slot level |
 | `^PrepareSpell` | `--` | any | the Prepare Spell flow |
@@ -833,10 +968,11 @@ offer's action).
 | Trap | Signature | Flow | Notes |
 |---|---|---|---|
 | `^State` | `name -- value` | any | read a private state slot |
-| `^SetState` | `value name --` | any | write one (bound rows repaint) |
+| `^SetState` | `value name --` | any | write one (bound rows repaint; the prepared-spell set recollects, since claims live in state) |
 | `^Equipped` | `-- 0/1` | any | worn? For one-off checks — scope whole behaviors with windows (Part III) |
 | `^Attuned` | `-- 0/1` | any | attuned? Same guidance |
-| `^ToggleFlags` | `flags --` | activate | inline selection over the row's Spent widgets; [A] toggles the paired stat, [B] ends |
+| `^Version` | `-- version` | any | the current instance's version (features and effects; 0 for a singleton). Magic Initiate reads it to pick its class list; it also drives the row label "Name (Version)" |
+| `^ToggleFlags` | `flags --` | onuse | inline selection over the row's Spent widgets; [A] toggles the paired state slot, [B] ends |
 
 ### Widgets (view expressions)
 
@@ -863,7 +999,8 @@ deliberately adjust (Part II).
 - **Core**: `Level MaxHP HP TmpHP NumHitDie HitDieType AC Speed PB
   PasvPercep Initiative Gold MaxAttuned`
 - **Attack/spell math**: `MeleeAttackMod RangeAttackMod FinesseMod
-  FinesseAttackMod SpellAttackMod SpellSaveDC CantripBonus`
+  FinesseAttackMod SpellAttackMod SpellSaveDC SpellMod CantripBonus`
+  (`SpellMod` is the bare spellcasting ability modifier)
 - **Abilities**: `STR DEX CON INT WIS CHA`, modifiers `ModSTR … ModCHA`,
   saves `SaveSTR … SaveCHA`
 - **Skills**: `Acrobatics … Survival`, each with `<Skill>Prof` and

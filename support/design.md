@@ -1,5 +1,7 @@
 # Design
 
+> This document is the source of truth, and it leads the implementation: where the code and this design diverge, the implementation is incomplete — not the design. Read intent from here; never infer a contract from whatever the code happens to do yet. A hook whose callbacks all do one thing today does not make that the hook's definition.
+
 StatSheet is a GBA app intended to replace a player's D&D character sheet. It keeps track of all of a player's stats, and allows easily performing common actions and responding to events.
 
 A session consists of many elements of play, not all of which affect a player's stats. StatSheet is only intended to track stats, so much of a session is irrelevant. However, stats can change when an *event* occurs, whether that's something the DM says occurs or it's an action the player takes. The app allows the player to take relevant actions or to record relevant events that may affect the player's stats.
@@ -119,7 +121,7 @@ The Spellcasting feature owns the prepared-spells list and the main casting flow
 
 The list the player edits here is Spellcasting's answer to the "preparedspells" hook; features with always-prepared spells answer with their own (see "The Spellbook").
 
-On "castoffers", Spellcasting offers each castable slot level — "Level N" for each level at or above the spell's level with slots remaining, enumerated by a trap; a cantrip gets a single free offer. The offer's action expends the slot. On "longrest", Spellcasting clears all nine used-slot counters ("You regain all expended slots when you finish a Long Rest") — slot lifecycle belongs here, not to the level features.
+On "castoffers", Spellcasting offers each castable slot level — "Level N" for each level at or above the spell's level with slots remaining, enumerated by a trap; a cantrip gets a single free offer. The offer's action expends the slot. On "longrest", Spellcasting does two things: it clears all nine used-slot counters ("You regain all expended slots when you finish a Long Rest") — slot lifecycle belongs here, not to the level features — and it offers **Change Prepared Spells**, a checklist item opening the same Prepare picker as its activation menu. Preparing spells is available at any time, so the offer gates nothing; the long rest is simply where the app *prompts* the choice.
 
 Each spell level also has a feature ("L1 Spells"), showing its slots as a charges widget. These are display and shortcut only: activating one is the upcast shortcut — the picker pinned to that slot level, listing prepared leveled spells of that level or lower.
 
@@ -193,7 +195,9 @@ Second, it fires the **"levelup" hook**, collecting each assigned card's offered
 
 Third, it **scans the defined features** for any to auto-grant: a feature whose `level` attribute matches the new level and whose `subclass` attribute is empty or matches the character's `Subclass` stat, and which isn't already granted. Matches are shown in a checklist whose action grants the feature — running its `onadd` like any grant. This runs *after* the levelup hook, and the ordering is deliberate: a feature gained *this* level isn't assigned yet when the hook fires, so its own levelup offer can't appear the same turn. Its `onadd` is its behavior for the level it's gained; its levelup hook is what it offers on every *subsequent* level. A feature that acts every level therefore splits cleanly across the two.
 
-The **checklist** is a menu variant for walking a set of one-time steps (see "UI Architecture"). Like a menu, the D-pad moves a cursor and [A] runs the selected item, which runs to completion and returns to the checklist; unlike a menu, a run item then draws with a checkmark and the cursor advances to the next unrun item, so the player sees what remains and works down the list. [B] leaves. The title reflects the new level ("Level 8"). Short and long rests use the same checklist — they are the same shape, a set of offered actions worked through once.
+The **checklist** is a menu variant for walking a set of one-time steps (see "UI Architecture"). Like a menu, the D-pad moves a cursor and [A] runs the selected item, which runs to completion and returns to the checklist; unlike a menu, a run item then draws with a checkmark and the cursor advances to the next unrun item, so the player sees what remains and works down the list. [B] leaves. The title reflects the new level ("Level 8").
+
+Short and long rests use the same checklist. A rest's effects divide in two: the **automatic** — applied with no decision, in C or by recharge callbacks (hit points to maximum, spell slots restored) — and the **interactive** — what the player chooses or must act on. Only the interactive half becomes checklist items: card offers through the rest hook, plus the rest flow's own built-in steps. A short rest's built-in steps are **Spend Hit Dice**, present when Hit Dice remain and HP is below maximum, and **Attune**, present when an unattuned attunable item exists and an attunement slot is free. An action being freely available otherwise does not exclude it — the rest is where the app *prompts* the choice, just as Level Up prompts a level's choices though Level itself edits freely on the stats page. Re-preparing spells is the canonical long-rest item on exactly this basis.
 
 ## Rolling Dice
 
@@ -346,7 +350,7 @@ An item definition (from ROM or a card) carries a name, description, flags, life
 
 **Quantity.** Every inventory entry has one. Stateless items stack (three Potions of Healing are one entry, ×3); items with private state never stack — each acquisition is its own entry with its own state, which is what lets two Wands of Magic Missiles coexist. Use-consumption and Drop decrement; at zero the entry leaves and onRemove runs.
 
-**Attunement.** The limit is a stat (`MaxAttuned = 3`) so the table can adjust it; the equipment page shows the live count against it. Attuning happens from the item menu (the short-rest timing is the table's business) and is refused at the limit. An item's `assigned`-scope hooks are live while possessed; behavior that should only apply while worn or attuned is declared `equipped`- or `attuned`-scoped, and the runtime holds it live only across that window (see "Cards"). The `^Equipped`/`^Attuned` predicates (which read the current entity's status) are for one-off checks inside code that runs anyway, not for gating whole callbacks.
+**Attunement.** The limit is a stat (`MaxAttuned = 3`) so the table can adjust it; the equipment page shows the live count against it. Attuning happens from the item menu and is refused at the limit; a short rest also offers **Attune** as a checklist item whenever an unattuned attunable item and a free slot exist. The item menu keeps attunement available at any time — the rest simply prompts it (availability and prompting are distinct; see "Leveling Up"). An item's `assigned`-scope hooks are live while possessed; behavior that should only apply while worn or attuned is declared `equipped`- or `attuned`-scoped, and the runtime holds it live only across that window (see "Cards"). The `^Equipped`/`^Attuned` predicates (which read the current entity's status) are for one-off checks inside code that runs anyway, not for gating whole callbacks.
 
 **Gold** is hardcoded: a stat, shown as a directly-editable row at the top of the equipment page.
 
@@ -531,7 +535,7 @@ Fired when a spell is cast, after the offer's expenditure. slotLevel is the slot
 -- 0
 ```
 
-Fired when the player takes a short rest (hit-dice spending is part of the rest flow itself, not an offer). Callbacks may offer actions — Arcane Recovery's dialog, Memorize Spell's swap — shown as a checklist the player works through (see "Leveling Up").
+Fired when the player takes a short rest. The rest's own steps — spending Hit Dice, attuning an item — are part of the flow itself, shown conditionally, not card offers (see "Leveling Up"). Callbacks may offer additional actions — Arcane Recovery's dialog, Memorize Spell's swap — shown in the same checklist the player works through.
 
 ### "damage"
 
@@ -554,10 +558,11 @@ Statlang applies hit-point changes through the `^Damage` and `^Heal` traps, whic
 ### "longrest"
 
 ```
+-- action label
 --
 ```
 
-Fired when the player takes a long rest, after the standard rulebook effects are applied in C (regain all HP and spent hit dice, temporary hit points end). Callbacks take no inputs and leave nothing — features recharge themselves here (e.g. Portent rerolling its foretold dice, Spellcasting restoring every spell slot). Ability score and HP-maximum restoration belong to the effects system, since reductions will be effects.
+Fired when the player takes a long rest, after the standard rulebook effects are applied in C (regain all HP and spent hit dice, temporary hit points end). Long-rest card behaviors split two ways (see "Leveling Up"): **automatic recharges** do their work and leave nothing — Portent rerolling its foretold dice, Spellcasting restoring every spell slot — while **player choices** leave `(action, label)` to add a checklist item, collected exactly as a short rest collects its offers — Spellcasting offering Change Prepared Spells. Both kinds coexist on this one hook; a callback that isn't offering just leaves the stack empty (or `0`, as on "shortrest"). Ability score and HP-maximum restoration belong to the effects system, since reductions will be effects.
 
 ### "levelup"
 

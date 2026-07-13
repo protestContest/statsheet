@@ -20,7 +20,7 @@
 						"make",
 						"clean"
 					],
-					"name": "Clean"
+					"name": "Clean",
 				},
 				{
 					"cmd":
@@ -28,10 +28,10 @@
 						"make",
 						"run"
 					],
-					"name": "Run"
+					"name": "Run",
 				}
 			],
-			"working_dir": "${folder:${project_path:${file_path}}}"
+			"working_dir": "${folder:${project_path:${file_path}}}",
 		}
 	],
 	"folders":
@@ -41,8 +41,11 @@
 			"binary_file_patterns": [
 				"build/",
 				"dist/"
-			]
-		}
+			],
+		},
+		{
+			"path": "/Users/zack/Developer/GBA/card-reader"
+		},
 	],
 	"settings":
 	{
@@ -50,8 +53,8 @@
 		{
 			"clangd":
 			{
-				"enabled": true
-			}
-		}
-	}
+				"enabled": true,
+			},
+		},
+	},
 }

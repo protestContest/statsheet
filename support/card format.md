@@ -1,8 +1,16 @@
 # Card Binary Format
 
-The compiled form of a physical card's payload: what the packer emits from
-card files (see "card authoring.md" for the source syntax) and what the app
-parses out of the scan path and the ROM card database. Version 0.
+The compiled form of a card's payload: what the packer emits from card files
+(see "card authoring.md" for the source syntax) and what the app parses out
+of the scan path and the ROM card database. Version 0.
+
+One format serves every kind — feature, effect, item, spell. A card is a
+kind byte, a name, a flat list of typed attributes, and a description; the
+kind decides which attributes the loader looks for, but the encoding is
+identical. A spell's `level`/`school` are attributes exactly as a feature's
+`level`/`subclass` are, so the same loader (and the same resident card
+arena) handles a ROM-packed standard card and a scanned card without a
+branch — the design's "ROM defs and scanned cards share one structure."
 
 A physical card carries one payload. On an NFC tag, the payload travels as
 a single resource data block (res archive v0, written by the write-station
@@ -62,10 +70,27 @@ Value types:
 | 0 | 4-byte integer | numbers and bitmasks (level, flags, attrs) |
 | 1 | NUL-terminated string | display string; **interned** at load (registered in the hash→text map, referenced by hash thereafter) |
 | 2 | NUL-terminated statlang code | executable text; **not interned** — kept at a stable address in the resident copy and run in place |
+| 3 | 4-byte scope hash, then NUL-terminated statlang code | a scoped hook callback: the scope hash selects the lifecycle window it is live for, the code is the callback body |
+| 4 | slot count (1), then that many (4-byte name hash, 4-byte integer) pairs | private state slots and their initial values |
 
-Duplicate name hashes within one card are disallowed; the packer rejects
-them. (A hook that needs several behaviors branches or offers within its
-one expression.)
+Type 3 (hook) is the only place a name hash may repeat within a card: the
+same hook name may appear under several scopes (an `onprepare`-scoped and an
+`onequip`-scoped `preroll`, say), and each is a distinct entry sharing the
+name hash but differing in scope hash. The packer keys its duplicate check
+on the full `(name, scope)` pair — the source text `preroll, equipped` —
+so an exact repeat is still rejected, but same-name/different-scope is not.
+For every other type, a repeated name hash is an error. (A hook that needs
+several behaviors within one scope branches or offers inside its one
+expression; it does not get a second entry.)
+
+Type 4 (state) is pre-parsed by the packer, not evaluated at load: the
+loader copies the (name hash, initial value) pairs straight into the
+instance's slot table, so a card can be reconstituted without running any
+statlang — the property that lets the whole ROM set and a scanned card load
+through the same eval-free path. Each slot value is a constant: an integer
+literal stored as-is, or a string constant stored as its hash (slots are
+`i32`, and a string slot holds a hash). `^State` matches a slot by its name
+hash.
 
 The description is an embedded resource data block per "res archive.md":
 a u32 header — uncompressed size in the high 24 bits, compression type in
@@ -77,27 +102,48 @@ into the heap on demand, the same contract as ROM descriptions.
 ## Attribute keys
 
 The key namespace is the card-file entry names — canonically lowercase —
-hashed exactly as written (see "card authoring.md", Card files).
-Expected types:
+hashed exactly as written (see "card authoring.md", Card files). The packer
+decides an entry's value type from two small closed vocabularies plus the
+literal shape of the value; the loader never needs the key to know the type,
+because the type byte carries it.
 
-- integer (0): `level`, `flags`, `attrs` (Verbal 1, Somatic 2,
-  Concentration 4, Ritual 8)
-- string (1): `school`, `time`, `range`, `duration`
-- code (2): every lifecycle edge (`onadd`, `onequip`, `onuse`, …), every
-  hook name (`preroll`, `listattacks`, …), `viewdef`, and `state` (a list
-  expression of name/initial-value pairs, run at assignment to initialize
-  the instance's private state)
+**Code keys** — emitted as code (type 2). A fixed vocabulary: every
+lifecycle edge (`onadd`, `onremove`, `onequip`, `onunequip`, `onattune`,
+`onunattune`, `onprepare`, `onunprepare`, `onunconcentrate`, `onuse`) plus
+`viewdef`. `viewdef` sits here rather than among the generic attributes so
+that its statlang value is never mistaken for a bare-word string.
 
-The loader dispatches on the type byte, not the key, so unknown keys are
-skippable data rather than parse errors.
+**Hook keys** — emitted as hooks (type 3). A fixed vocabulary of hook names
+(`preroll`, `postroll`, `listattacks`, `castoffers`, `spellcast`,
+`shortrest`, `longrest`, `damage`, `predamage`, `levelup`, `preparedspells`,
+…). An optional `, scope` on the source entry sets the scope hash; omitted,
+the scope is `assigned`.
+
+**`state`** — emitted as a slot table (type 4), from the `{ slot: value, … }`
+list.
+
+**Everything else is a generic attribute**, typed by the value's literal
+shape: a bare integer → integer (0); anything else → string (1), stored as
+its hash. No quoting is needed — `level: 2` is an integer, `school:
+Divination` and `duration: 1 min` are strings. This is where a kind's
+metadata lives, open-endedly: a feature's `subclass`, a spell's `school`/
+`time`/`range`/`duration`, an item's `flags`, the shared `attrs` bitmask
+(Verbal 1, Somatic 2, Concentration 4, Ritual 8, Effect 16). Adding a new
+metadata field needs no vocabulary change — it is just another attribute the
+loader reads if its kind cares and skips if not.
+
+The loader dispatches on the type byte, not the key, so a key it does not
+recognize is skippable data rather than a parse error.
 
 ## Hashing
 
-Name hashes, the title's ID, and statlang string hashes are all the same
-function — the app's HashStr — and the packer must match it bit-for-bit,
-hashing the key text exactly as written (`Hash("onuse")`, lowercase).
-A mismatch produces cards that load but never fire; there is no runtime
-check that can catch it.
+Name hashes, scope hashes, string-slot values, the title's ID, and statlang
+string hashes are all the same function — the app's HashStr — and the packer
+must match it bit-for-bit, hashing the text exactly as written (`Hash("onuse")`,
+`Hash("prepared")`, lowercase). The scope hashes are `Hash("assigned")`,
+`Hash("equipped")`, `Hash("attuned")`, `Hash("prepared")`; the loader maps
+each to its `SCOPE_*` window. A mismatch produces cards that load but never
+fire; there is no runtime check that can catch it.
 
 ## Limits
 

@@ -5,6 +5,8 @@
 #include "stats.h"
 #include "hooks.h"
 #include "save.h"
+#include "feature.h"
+#include "item.h"
 
 // action menu stubs; each will grow into its dialog flow
 static const struct { char *label; char *stat; } saves[] = {
@@ -211,91 +213,179 @@ static void RollDiceAction(void)    { RunDiceDialog(); }
 static void InitiativeAction(void)  { RunD20Test("Initiative", ROLL_CHECK, StatValue("Initiative")); }
 
 /*
-A short rest changes nothing by itself — hit-die spending will be its own
-flow — but features offer follow-ups through the "shortrest" hook (Arcane
-Recovery's dialog, Memorize Spell's swap). The offers show as a menu the
-player can run any number of before dismissing it; offers recollect after
-each action, so a feature that expended itself drops out.
+A rest, and Level Up, present a checklist (design.md "Leveling Up"): the
+flow's own built-in steps plus the offers cards answer with on the rest or
+levelup hook. A checklist item is one of a few kinds, dispatched by
+RunChecklistItem; [Select] opens the backing card where there is one.
 */
-static void *restOwners[8];  // the open offers menu's cards, for [Select]
+enum { CI_OFFER, CI_HITDICE, CI_ATTUNE, CI_FEATURE };
+static u8 ciKind[16];
+static u8 *ciAction[16];            // CI_OFFER: the offer's bytecode
+static void *ciOwner[16];           // CI_OFFER: offering card (and [Select])
+static FeatureDef *ciFeature[16];   // CI_FEATURE: the feature to grant
 
-static void ShortRestSelect(Menu *menu, i32 index)
+static bool HasUnattuned(void)
 {
-  ShowCardDetail(restOwners[index]);
+  for (u32 n = 0; n < NumItems(); n++) {
+    Item *it = ItemAt(n);
+    if ((it->def->flags & ITEM_ATTUNABLE) && !it->attuned) return true;
+  }
+  return false;
 }
 
-static void ShortRestAction(void)
+// built-in short-rest step: spend one Hit Die, healing die + CON modifier
+// ("minimum of 0 hit points regained"). Re-runnable to spend more.
+static void SpendHitDie(void)
 {
-  while (true) {
-    u8 *actions[8];
-    u32 labels[8];
-    void **owners = restOwners;
-    MenuItem items[8];
-    u32 num = 0;
+  if (StatValue("NumHitDie") <= 0) return;  // nothing left to spend
+  DiceGroup g = { nil, 1, DieIndexForSize(StatValue("HitDieType")),
+                  (i16)StatValue("ModCON") };
+  i32 healed = RunRoll("Hit Dice", ROLL_HITDICE, &g, 1);
+  if (healed < 0) return;  // dismissed without rolling; the die stays unspent
+  UpdateStat(GetStat("NumHitDie"), StatValue("NumHitDie") - 1);
+  ApplyHeal(Max(0, healed));
+}
 
-    // snapshot, like every firing: a callback may register or unregister
-    HookSnap *snap = SnapshotHookVec(HashStr("shortrest"));
-    for (u32 n = 0; n < VecCount(snap) && num < ArrayCount(actions); n++) {
-      void *owner = snap[n].owner;
-      void *prev = SetCurrentEntity(owner);  // the callback may read state
-      CalcState st;
-      InitCalcState(&st);
-      st.pc = snap[n].code;
-      Eval(&st);
-      if (st.top == 2) {
-        u32 label = st.stack[--st.top];
-        u8 *action = (u8*)st.stack[--st.top];
-        // same-label offers collapse to one (first wins), as everywhere
-        bool dup = false;
-        for (u32 i = 0; i < num; i++) {
-          if (labels[i] == label) dup = true;
-        }
-        if (!dup) {
-          actions[num] = action;
-          labels[num] = label;
-          owners[num] = owner;
-          items[num].label = GetString(label);
-          items[num].handler = nil;
-          items[num].detail = nil;
-          items[num].disabled = false;
-          num++;
-        }
-      } else {
-        Assert(st.top == 1 && st.stack[0] == 0);
-        st.top = 0;
-      }
-      FreeContext(&st);
-      SetCurrentEntity(prev);
-    }
-    FreeVec(snap);
-    if (num == 0) break;
+// built-in short-rest step: attune one item, refused past MaxAttuned like the
+// item menu (design.md "Attunement")
+static void AttuneOne(void)
+{
+  if (NumAttuned() >= (u32)StatValue("MaxAttuned")) {
+    Alert("Attunement limit reached");
+    return;
+  }
+  MenuItem items[16] = {0};
+  u32 idx[16];
+  u32 num = 0;
+  for (u32 n = 0; n < NumItems() && num < ArrayCount(items); n++) {
+    Item *it = ItemAt(n);
+    if (!(it->def->flags & ITEM_ATTUNABLE) || it->attuned) continue;
+    items[num].label = it->def->name;
+    idx[num] = n;
+    num++;
+  }
+  if (num == 0) return;
+  Menu menu;
+  InitMenu(&menu, items, num);
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) SetItemAttuned(idx[choice], true);
+}
 
-    Menu menu;
-    InitMenu(&menu, items, num);
-    menu.onSelect = ShortRestSelect;
-    i32 choice = RunMenu(&menu);
-    if (choice < 0) break;
+// a card offer: run its stored action in the offering card's context
+static void RunOffer(u32 i)
+{
+  void *prev = SetCurrentEntity(ciOwner[i]);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = ciAction[i];
+  Eval(&st);
+  Assert(st.top == 0);
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+}
 
-    // the offering card is the current entity while its action runs
-    void *prev = SetCurrentEntity(owners[choice]);
-    CalcState st;
-    InitCalcState(&st);
-    st.pc = actions[choice];
-    Eval(&st);
-    Assert(st.top == 0);
-    FreeContext(&st);
-    SetCurrentEntity(prev);
+static void RunChecklistItem(u32 i)
+{
+  switch (ciKind[i]) {
+  case CI_OFFER:   RunOffer(i); break;
+  case CI_HITDICE: SpendHitDie(); break;
+  case CI_ATTUNE:  AttuneOne(); break;
+  case CI_FEATURE: GrantFeature(ciFeature[i]); break;
   }
 }
 
+static void ChecklistItemSelect(u32 i)
+{
+  if (ciKind[i] == CI_OFFER)   ShowCardDetail(ciOwner[i]);
+  if (ciKind[i] == CI_FEATURE) RunFeatureDefDetail(ciFeature[i]);
+}
+
 /*
-2024 Long Rest: "You regain all lost Hit Points and all spent Hit Point
-Dice"; temporary hit points end; then features recharge through the
-"longrest" hook — Spellcasting restores every spell slot there, so rests do
-the right thing for casters and non-casters alike. Ability score and
-HP-maximum restoration wait for the effects system — a negative adjustment
-isn't distinguishable from character customization, so reductions will be
-modeled as effects.
+Collect a rest/levelup hook's offers into the checklist arrays, appended
+after `base` items, returning the new count. Every callback is evaluated, so
+imperative work — a long rest's recharges — runs regardless; only a callback
+that leaves (action, label) becomes an item, while one leaving nothing (a
+recharge) or 0 (a declined offer) contributes none. Same-label offers
+collapse to the first, as everywhere.
+*/
+static u32 CollectOffers(char *hook, MenuItem *items, u32 base, u32 cap)
+{
+  u32 labels[16];
+  u32 num = base;
+  // snapshot, like every firing: a callback may register or unregister
+  HookSnap *snap = SnapshotHookVec(HashStr(hook));
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    void *prev = SetCurrentEntity(snap[n].owner);  // a callback may read state
+    CalcState st;
+    InitCalcState(&st);
+    st.pc = snap[n].code;
+    Eval(&st);
+    if (st.top == 2) {
+      u32 label = st.stack[--st.top];
+      u8 *action = (u8*)st.stack[--st.top];
+      bool dup = false;
+      for (u32 i = base; i < num; i++) if (labels[i] == label) dup = true;
+      if (!dup && num < cap) {
+        ciKind[num] = CI_OFFER;
+        ciAction[num] = action;
+        ciOwner[num] = snap[n].owner;
+        labels[num] = label;
+        items[num].label = GetString(label);
+        num++;
+      }
+    } else {
+      Assert(st.top == 0 || (st.top == 1 && st.stack[0] == 0));
+    }
+    st.top = 0;
+    FreeContext(&st);
+    SetCurrentEntity(prev);
+  }
+  FreeVec(snap);
+  return num;
+}
+
+static void RunChecklistItems(char *title, MenuItem *items, u32 num)
+{
+  if (num == 0) return;
+  bool done[16];
+  Checklist cl;
+  InitChecklist(&cl, title, items, done, num, RunChecklistItem);
+  cl.onSelect = ChecklistItemSelect;
+  RunChecklist(&cl);
+}
+
+/*
+A short rest's checklist is its built-in steps — Spend Hit Dice (Hit Dice
+remain and HP below max) and Attune (an unattuned attunable item and a free
+slot) — then the offers features answer with on "shortrest" (Arcane Recovery,
+Memorize Spell). See design.md "Leveling Up".
+*/
+static void ShortRestAction(void)
+{
+  MenuItem items[16] = {0};
+  u32 num = 0;
+  if (StatValue("NumHitDie") > 0 && StatValue("HP") < StatValue("MaxHP")) {
+    ciKind[num] = CI_HITDICE;
+    items[num].label = "Spend Hit Dice";
+    num++;
+  }
+  if (NumAttuned() < (u32)StatValue("MaxAttuned") && HasUnattuned()) {
+    ciKind[num] = CI_ATTUNE;
+    items[num].label = "Attune";
+    num++;
+  }
+  num = CollectOffers("shortrest", items, num, ArrayCount(items));
+  RunChecklistItems("Short Rest", items, num);
+}
+
+/*
+2024 Long Rest: regain all lost HP and spent Hit Dice, temporary HP ends
+(applied here in C). The "longrest" hook then does double duty: imperative
+recharges (Spellcasting's slots, Portent's dice) run as it's collected, and
+any player-choice offer (Spellcasting's Change Prepared Spells) becomes a
+checklist item — the automatic/interactive split of design.md "Leveling Up".
+Ability-score and HP-maximum restoration wait for the effects system, since
+reductions will be modeled as effects.
 */
 static void LongRestAction(void)
 {
@@ -305,7 +395,9 @@ static void LongRestAction(void)
   Stat *hitDice = GetStat("NumHitDie");
   if (hitDice->adj < 0) UpdateStat(hitDice, hitDice->value);
 
-  FireHook("longrest");
+  MenuItem items[16] = {0};
+  u32 num = CollectOffers("longrest", items, 0, ArrayCount(items));
+  RunChecklistItems("Long Rest", items, num);
 }
 
 // the related-roll and rest groups, one submenu each
@@ -343,6 +435,45 @@ static void SaveAction(void)
   Alert("Game saved");
 }
 
+/*
+Level Up (design.md "Leveling Up"): raise the Level stat (Level-derived stats
+recompute through the DAG), work the per-level offers cards already held make
+on "levelup" as a checklist, then grant any feature that unlocks at the new
+level — after the offers, so a feature gained this level doesn't also offer
+this turn.
+*/
+static void LevelUpAction(void)
+{
+  Stat *level = GetStat("Level");
+  UpdateStat(level, StatValue("Level") + 1);
+  i32 newLevel = StatValue("Level");
+
+  static char title[16];
+  title[0] = 0;
+  char *cur = StrCat(title, "Level ");
+  cur = NumToString(newLevel, cur);
+  *cur = 0;
+
+  MenuItem items[16] = {0};
+  u32 num = CollectOffers("levelup", items, 0, ArrayCount(items));
+  RunChecklistItems(title, items, num);
+
+  // features that unlock at the new level (subclass empty or matching)
+  MenuItem fitems[16] = {0};
+  u32 fnum = 0;
+  for (u32 i = 0; i < NumFeatureDefs() && fnum < ArrayCount(fitems); i++) {
+    FeatureDef *def = GetFeatureDefAt(i);
+    if (def->level != newLevel) continue;
+    if (def->subclass && HashStr(def->subclass) != (u32)StatValue("Subclass")) continue;
+    if (FeatureGranted(def)) continue;
+    ciKind[fnum] = CI_FEATURE;
+    ciFeature[fnum] = def;
+    fitems[fnum].label = def->name;
+    fnum++;
+  }
+  RunChecklistItems(title, fitems, fnum);
+}
+
 // the shared entries, on every page
 static MenuItem actionItems[] = {
   {"Dice Check", DiceCheckAction, nil, false},
@@ -351,6 +482,7 @@ static MenuItem actionItems[] = {
   {"Damage/Heal", DamageHealAction, nil, false},
   {"Initiative", InitiativeAction, nil, false},
   {"Rest", RestAction, nil, false},
+  {"Level Up", LevelUpAction, nil, false},
   {"Save", SaveAction, nil, false},
 };
 

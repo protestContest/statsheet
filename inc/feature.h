@@ -34,6 +34,8 @@ typedef struct {
   HookDef *hooks;
   u32 numState;
   StatDef *stateDefs;  // named private slots with initial values
+  u16 level;      // auto-granted at this level on Level Up (0 = not auto-granted)
+  char *subclass; // the subclass it belongs to, or nil for a base-class feature
 } FeatureDef;
 
 /*

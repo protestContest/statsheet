@@ -571,6 +571,9 @@ static i16 DieIndex(i32 size)
   return 5;
 }
 
+// die size (6, 8, 20, ...) -> index into the die-type table (for roll groups)
+i16 DieIndexForSize(i32 size) { return DieIndex(size); }
+
 /*
 Hook callbacks and actions get (spec, results) as lists, copied in per
 evaluation and claimed back after, per design.md "Lists". The spec is

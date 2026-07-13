@@ -210,6 +210,7 @@ static FeatureDef heroicInsp = {
   inspHooks,
   ArrayCount(inspState),
   inspState,
+  0, nil,
 };
 
 /*
@@ -258,6 +259,7 @@ static FeatureDef portent = {
   portentHooks,
   ArrayCount(portentState),
   portentState,
+  2, nil,
 };
 
 /*
@@ -294,6 +296,7 @@ static FeatureDef spellcasting = {
   " : 0 = [_ ^CastSpell] ? 1 = [^PrepareSpell] ?",
   ArrayCount(spellcastingHooks), spellcastingHooks,
   0, nil,
+  1, nil,
 };
 
 /*
@@ -315,6 +318,7 @@ static FeatureDef ritualAdept = {
   "\"Ritual Adept\" ^Label",
   nil,
   ArrayCount(ritualHooks), ritualHooks,
+  0, nil,
   0, nil,
 };
 
@@ -351,6 +355,7 @@ static FeatureDef arcaneRecovery = {
   nil,
   ArrayCount(arcaneRecHooks), arcaneRecHooks,
   ArrayCount(arcaneRecState), arcaneRecState,
+  1, nil,
 };
 
 /*
@@ -369,6 +374,7 @@ static FeatureDef memorizeSpell = {
   nil,
   ArrayCount(memorizeHooks), memorizeHooks,
   0, nil,
+  5, nil,
 };
 
 /*
@@ -402,6 +408,7 @@ static FeatureDef expertDivination = {
   nil,
   ArrayCount(expertDivHooks), expertDivHooks,
   0, nil,
+  6, nil,
 };
 
 /*
@@ -429,6 +436,7 @@ static FeatureDef scholar = {
   " : \"ScholarSkill\" ^SetState 1 \\ ^Set",
   0, nil,
   ArrayCount(scholarState), scholarState,
+  0, nil,
 };
 
 /*
@@ -465,6 +473,7 @@ static FeatureDef magicInitWiz = {
   " ^PickSpell : 0 = [_ _] ? \\ ^SetState",
   ArrayCount(miWizHooks), miWizHooks,
   ArrayCount(miWizState), miWizState,
+  0, nil,
 };
 
 // instance scoping is the point: both Magic Initiates use the same slot
@@ -490,6 +499,7 @@ static FeatureDef magicInitClr = {
   " ^PickSpell : 0 = [_ _] ? \\ ^SetState",
   ArrayCount(miClrHooks), miClrHooks,
   ArrayCount(miWizState), miWizState,
+  0, nil,
 };
 
 /*
@@ -504,6 +514,7 @@ static FeatureDef spellsL1 = {
   "1 ^CastLevel",
   0, nil,
   0, nil,
+  1, nil,
 };
 
 static FeatureDef spellsL2 = {
@@ -513,6 +524,7 @@ static FeatureDef spellsL2 = {
   "2 ^CastLevel",
   0, nil,
   0, nil,
+  3, nil,
 };
 
 static FeatureDef spellsL3 = {
@@ -522,6 +534,7 @@ static FeatureDef spellsL3 = {
   "3 ^CastLevel",
   0, nil,
   0, nil,
+  5, nil,
 };
 
 // the ROM feature set; the seeded grant list (until level-up and card scan
