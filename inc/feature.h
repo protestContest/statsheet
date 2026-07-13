@@ -56,7 +56,10 @@ void RevokeFeature(FeatureDef *def);  // removes the def's instance
 Feature **GrantedFeatures(void);  // vec of instances
 u32 NumFeatureDefs(void);
 FeatureDef *GetFeatureDefAt(u32 n);
+FeatureDef *FindFeatureDef(u32 nameHash);
 bool FeatureGranted(FeatureDef *def);
+// restore a granted instance from a save (save.c): saved version + state, no onadd
+void RestoreFeature(FeatureDef *def, u32 version, i32 *state, u32 stateLen);
 void UseFeature(Feature *feat);
 
 // row dep observation, driven by the features page while it's shown

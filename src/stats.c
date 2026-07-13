@@ -2,12 +2,6 @@
 #include "calc.h"
 #include "kit.h"
 
-typedef struct {
-  u32 id;
-  i32 value;
-  i32 adj;
-} SavedStat;
-
 static HashMap statMap = EmptyHashMap;
 static Stat *statList = 0;
 
@@ -103,15 +97,15 @@ void CalcStat(Stat *stat)
   FreeContext(&state);
 }
 
-static SavedStat *GetSavedStat(u32 id, u32 numStats)
+// restore a saved stat adjustment (see save.c): set the delta and let it
+// propagate to dependents. Tolerant of a stale id (a stat that no longer
+// exists) — it's simply skipped.
+void RestoreStatAdj(u32 id, i32 adj)
 {
-  SavedStat *saved = (SavedStat*)SAVE_DATA;
-  for (u32 i = 0; i < numStats; i++) {
-    if (saved[i].id == id) {
-      return &saved[i];
-    }
-  }
-  return 0;
+  u32 index;
+  if (!HashMapFetch(&statMap, id, &index)) return;
+  Stat *stat = &statList[index];
+  UpdateStat(stat, stat->value + adj);
 }
 
 void InitStats(void)
@@ -142,15 +136,10 @@ void InitStats(void)
     AddStat(&stat);
   }
 
+  // compute every stat fresh; saved adjustments are applied afterward by
+  // LoadGame (see save.c), which propagates each delta through the DAG
   for (u32 i = 0; i < numStats; i++) {
-    Stat *stat = &statList[i];
-    SavedStat *saved = GetSavedStat(stat->id, numStats);
-    if (saved) {
-      stat->value = saved->value;
-      stat->adj = saved->adj;
-    } else {
-      CalcStat(stat);
-    }
+    CalcStat(&statList[i]);
   }
 }
 
@@ -247,13 +236,3 @@ void UpdateStat(Stat *stat, i32 value)
   StatUpdated(stat);
 }
 
-void SaveStats(void)
-{
-  SavedStat *cur = (SavedStat*)SAVE_DATA;
-  for (u32 i = 0; i < VecCount(statList); i++) {
-    cur->id = statList[i].id;
-    cur->value = statList[i].value;
-    cur->adj = statList[i].adj;
-    cur++;
-  }
-}

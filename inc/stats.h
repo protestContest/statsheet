@@ -38,4 +38,5 @@ typedef void (*StatObserver)(void *ctx);
 void ObserveStat(u32 id, StatObserver fn, void *ctx);
 void UnobserveStat(u32 id, void *ctx);
 
-void SaveStats(void);
+// restore a saved stat adjustment (save.c): set the delta, propagate it
+void RestoreStatAdj(u32 id, i32 adj);

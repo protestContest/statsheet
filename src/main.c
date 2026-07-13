@@ -8,6 +8,7 @@
 #include "feature.h"
 #include "effect.h"
 #include "item.h"
+#include "save.h"
 
 int main(void)
 {
@@ -26,6 +27,12 @@ int main(void)
   InitEffects();
   InitFeatures();
   InitItems();
+
+  // restore a saved game if one exists (fresh carts have no valid save, so
+  // the seeded loadout stands). Then force the prepared union so restored
+  // (or seeded) attack spells offer their attacks immediately.
+  LoadGame();
+  EnsurePrepared();
 
   InitPageList();
   InitFeaturePage(&featurePage);

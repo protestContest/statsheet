@@ -47,6 +47,10 @@ char *SpellCode(u32 offset);  // an expression offset resolved, or nil
 
 void InitSpells(void);
 u32 NumSpells(void);
+u32 NumKnown(void);            // the known list, for the save to iterate
+u32 KnownSpellAt(u32 n);
+// restore a known spell from a save (save.c): assigned hooks, no onAdd
+void RestoreSpell(u32 id, bool isPrepared);
 Spell *GetSpellAt(u32 n);
 Spell *GetSpell(u32 id);
 Spell *FindSpell(u32 id);          // as GetSpell, nil for unknown ids
@@ -73,6 +77,7 @@ PreparedCantrips and PreparedSpells stats — cantrips count separately),
 which measure the user list alone. The swap flow handles hitting them.
 */
 bool SpellPrepared(u32 id);   // in the union
+void EnsurePrepared(void);    // force the union to recompute (register prepared hooks)
 bool SpellLocked(u32 id);     // prepared by a feature, not the user list
 void PrepareSpell(u32 id);
 void UnprepareSpell(u32 id);

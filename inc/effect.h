@@ -53,6 +53,8 @@ EffectDef *FindEffectDef(u32 nameHash);
 u32 NumActiveEffects(void);
 Effect *ActiveEffectAt(u32 n);
 void AddEffect(u32 nameHash, u32 version);
+// restore an active instance from a save (save.c): saved version + state, no onAdd
+void RestoreEffect(EffectDef *def, u32 version, i32 *state, u32 stateLen);
 void RemoveEffectAt(u32 n);
 void RemoveEffectNamed(u32 nameHash);  // every instance of the name
 u32 EffectsVersion(void);              // bumps on any add/remove

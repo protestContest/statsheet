@@ -4,6 +4,7 @@
 #include "hooks.h"
 #include "spells.h"
 #include "stats.h"
+#include "save.h"
 #include "views.h"
 
 static FeatureDef **defined = 0;  // vec of definitions
@@ -89,6 +90,34 @@ void RevokeFeature(FeatureDef *def)
     InvalidatePrepared();
     return;
   }
+}
+
+// find a definition by name hash — the save's restore looks defs up this way
+FeatureDef *FindFeatureDef(u32 nameHash)
+{
+  for (u32 i = 0; i < VecCount(defined); i++) {
+    if (HashStr(defined[i]->name) == nameHash) return defined[i];
+  }
+  return nil;
+}
+
+// rebuild a granted instance from a save (see save.c): saved version and
+// state, hooks by scope, no lifecycle re-run. Features have no onadd, so a
+// restore differs from a grant only in using the saved state/version.
+void RestoreFeature(FeatureDef *def, u32 version, i32 *state, u32 stateLen)
+{
+  Feature *feat = Alloc(sizeof(Feature));
+  feat->def = def;
+  feat->version = version;
+  feat->view = nil;
+  feat->state = 0;
+  for (u32 i = 0; i < def->numState; i++) {
+    VecPush(feat->state, i < stateLen ? state[i] : def->stateDefs[i].value);
+  }
+  VecPush(granted, feat);
+  if (def->viewDef) BuildFeatureView(feat);
+  RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_ASSIGNED, feat);
+  InvalidatePrepared();
 }
 
 Feature **GrantedFeatures(void)
@@ -495,32 +524,17 @@ static FeatureDef spellsL3 = {
   0, nil,
 };
 
+// the ROM feature set; the seeded grant list (until level-up and card scan
+// build a character's real features) is this same list
+static FeatureDef *romFeatures[] = {
+  &heroicInsp, &portent, &spellcasting, &ritualAdept, &arcaneRecovery,
+  &memorizeSpell, &expertDivination, &scholar, &magicInitWiz, &magicInitClr,
+  &spellsL1, &spellsL2, &spellsL3,
+};
+
 void InitFeatures(void)
 {
-  DefineFeature(&heroicInsp);
-  GrantFeature(&heroicInsp);
-  DefineFeature(&portent);
-  GrantFeature(&portent);
-  DefineFeature(&spellcasting);
-  GrantFeature(&spellcasting);
-  DefineFeature(&ritualAdept);
-  GrantFeature(&ritualAdept);
-  DefineFeature(&arcaneRecovery);
-  GrantFeature(&arcaneRecovery);
-  DefineFeature(&memorizeSpell);
-  GrantFeature(&memorizeSpell);
-  DefineFeature(&expertDivination);
-  GrantFeature(&expertDivination);
-  DefineFeature(&scholar);
-  GrantFeature(&scholar);
-  DefineFeature(&magicInitWiz);
-  GrantFeature(&magicInitWiz);
-  DefineFeature(&magicInitClr);
-  GrantFeature(&magicInitClr);
-  DefineFeature(&spellsL1);
-  GrantFeature(&spellsL1);
-  DefineFeature(&spellsL2);
-  GrantFeature(&spellsL2);
-  DefineFeature(&spellsL3);
-  GrantFeature(&spellsL3);
+  for (u32 i = 0; i < ArrayCount(romFeatures); i++) DefineFeature(romFeatures[i]);
+  if (HasSave()) return;  // a saved game restores the granted set
+  for (u32 i = 0; i < ArrayCount(romFeatures); i++) GrantFeature(romFeatures[i]);
 }

@@ -59,6 +59,8 @@ ItemDef *FindItemDef(u32 nameHash);
 u32 NumItems(void);
 Item *ItemAt(u32 n);
 void AddItem(u32 nameHash, i32 quantity);
+// restore an entry from a save (save.c): flags = quantity<<16 | equip<<0 | attune<<1
+void RestoreItem(ItemDef *def, u32 flags, i32 *state, u32 stateLen);
 void DropItemAt(u32 n);  // one unit; the entry leaves when it empties
 void UseItemAt(u32 n);
 void SetItemEquipped(u32 n, bool on);

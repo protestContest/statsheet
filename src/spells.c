@@ -3,6 +3,7 @@
 #include "hooks.h"
 #include "kit.h"
 #include "stats.h"
+#include "save.h"
 
 // records point directly into the packed resource; lifecycle expressions
 // are offsets into it (the record format in tools/rmake pack_spells.c)
@@ -85,6 +86,7 @@ void InitSpells(void)
   numSpells = *((u32*)data);
   spellList = (Spell*)(data + sizeof(u32));
 
+  if (HasSave()) return;  // a saved game restores the known/prepared lists
   for (u32 i = 0; i < ArrayCount(seedKnown); i++) {
     LearnSpell(HashStr(seedKnown[i]));
   }
@@ -167,6 +169,10 @@ u32 NumSpells(void)
 {
   return numSpells;
 }
+
+// the known list, for the save to iterate
+u32 NumKnown(void) { return VecCount(known); }
+u32 KnownSpellAt(u32 n) { Assert(n < VecCount(known)); return known[n]; }
 
 Spell *GetSpellAt(u32 n)
 {
@@ -323,6 +329,14 @@ bool SpellPrepared(u32 id)
   return InUnion(id);
 }
 
+// force the prepared union to recompute now, registering prepared-scope
+// hooks — called after a boot seed or a save restore so an attack spell's
+// listattacks offer is live before the spellbook is ever viewed
+void EnsurePrepared(void)
+{
+  if (!unionValid) CollectPrepared();
+}
+
 bool SpellLocked(u32 id)
 {
   return SpellPrepared(id) && !InUserList(id);
@@ -344,6 +358,22 @@ void UnprepareSpell(u32 id)
       InvalidatePrepared();
       return;
     }
+  }
+}
+
+// restore a known spell from a save (see save.c): register its assigned-scope
+// hooks (no onAdd), and add it to the user prepared list if it was prepared.
+// The prepared union recomputes lazily, registering its prepared-scope hooks.
+void RestoreSpell(u32 id, bool isPrepared)
+{
+  if (SpellKnown(id)) return;
+  VecPush(known, id);
+  knownVersion++;
+  Spell *spell = FindSpell(id);
+  if (spell) RegisterSpellHooks(spell, SCOPE_ASSIGNED);
+  if (isPrepared) {
+    VecPush(prepared, id);
+    InvalidatePrepared();
   }
 }
 

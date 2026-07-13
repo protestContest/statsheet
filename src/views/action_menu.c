@@ -4,6 +4,7 @@
 #include "ui.h"
 #include "stats.h"
 #include "hooks.h"
+#include "save.h"
 
 // action menu stubs; each will grow into its dialog flow
 static const struct { char *label; char *stat; } saves[] = {
@@ -336,6 +337,12 @@ static void RestAction(void)
   }
 }
 
+static void SaveAction(void)
+{
+  SaveGame();
+  Alert("Game saved");
+}
+
 // the shared entries, on every page
 static MenuItem actionItems[] = {
   {"Dice Check", DiceCheckAction, nil, false},
@@ -344,6 +351,7 @@ static MenuItem actionItems[] = {
   {"Damage/Heal", DamageHealAction, nil, false},
   {"Initiative", InitiativeAction, nil, false},
   {"Rest", RestAction, nil, false},
+  {"Save", SaveAction, nil, false},
 };
 
 // pages register their extras at init (Add Item, Learn Spell, ...); the

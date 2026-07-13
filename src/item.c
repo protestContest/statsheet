@@ -1,4 +1,5 @@
 #include "item.h"
+#include "save.h"
 #include "hooks.h"
 #include "kit.h"
 #include "views.h"
@@ -152,6 +153,36 @@ void AddItem(u32 nameHash, i32 quantity)
   } else {
     for (i32 n = 0; n < quantity; n++) NewItem(def, 1);
   }
+  NotifyItems();
+}
+
+/*
+Rebuild an inventory entry from a save (see save.c). flags packs quantity in
+the high half and the equipped/attuned bits in the low half. State and the
+worn/attuned status are restored directly, with hooks registered by scope —
+no onAdd/onEquip/onAttune re-run (their deltas are in the saved adjustments).
+*/
+void RestoreItem(ItemDef *def, u32 flags, i32 *state, u32 stateLen)
+{
+  Item *item = Alloc(sizeof(Item));
+  item->def = def;
+  item->quantity = (i32)(flags >> 16);
+  item->equipped = (flags & 1) != 0;
+  item->attuned = (flags & 2) != 0;
+  item->state = 0;
+  for (u32 i = 0; i < def->numState; i++) {
+    VecPush(item->state, i < stateLen ? state[i] : def->state[i].value);
+  }
+  item->view = nil;
+  VecPush(items, item);
+  if (def->viewDef) {
+    void *prev = SetCurrentEntity(item);
+    item->view = (View*)BuildWidgetRow(def->viewDef);
+    SetCurrentEntity(prev);
+  }
+  RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_ASSIGNED, item);
+  if (item->equipped) RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_EQUIPPED, item);
+  if (item->attuned) RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_ATTUNED, item);
   NotifyItems();
 }
 
@@ -398,7 +429,8 @@ void InitItems(void)
   DefineItem(&healingPotion);
   DefineItem(&wand);
 
-  // a starter loadout, until the inventory persists in the save
+  if (HasSave()) return;  // a saved game restores the inventory
+  // a starter loadout, until level-up and card scanning build the real one
   AddItem(HashStr("Quarterstaff"), 1);
   AddItem(HashStr("Dagger"), 1);
   AddItem(HashStr("Potion of Healing"), 3);

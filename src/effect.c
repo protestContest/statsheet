@@ -244,6 +244,32 @@ void AddEffect(u32 nameHash, u32 version)
   NotifyEffects();
 }
 
+// rebuild an active instance from a save (see save.c): saved version and
+// state, hooks by scope, no onAdd — its stat deltas are already in the
+// restored adjustments.
+void RestoreEffect(EffectDef *def, u32 version, i32 *state, u32 stateLen)
+{
+  Effect *effect = Alloc(sizeof(Effect));
+  effect->def = def;
+  effect->version = version;
+  effect->label = BuildLabel(def, version);
+  effect->view = nil;
+  effect->state = 0;
+  for (u32 i = 0; i < def->numState; i++) {
+    VecPush(effect->state, i < stateLen ? state[i] : def->stateDefs[i].value);
+  }
+  VecPush(active, effect);
+  if (def->viewDef) {
+    void *prev = SetCurrentEntity(effect);
+    building = effect;
+    effect->view = (View*)BuildWidgetRow(def->viewDef);
+    building = nil;
+    SetCurrentEntity(prev);
+  }
+  RegisterScopeHooks(def->hooks, def->numHooks, SCOPE_ASSIGNED, effect);
+  NotifyEffects();
+}
+
 // the entity when it's an active instance — one link of the kind chain
 Effect *EffectForEntity(void *entity)
 {
