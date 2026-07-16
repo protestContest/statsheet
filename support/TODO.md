@@ -153,18 +153,17 @@ Behavior fixes:
 Save (decision 2026-07-13: normal SRAM chip only, single save version — no
 version migration; a mismatched version reading as "no save" is accepted):
 
-- **Scanned card-def block is saved uncompressed** — `SaveCardDefs`
-  (`save.c:215`) writes payload blocks verbatim; design ("Data Cards",
-  "System Limits") specifies "compressed as a block" and budgets ~28KB /
-  30-70 cards on that basis.
-- **No SRAM marker string** — nothing in the repo declares `SRAM_V…`, which
-  is how carts/emulators detect the normal-SRAM chip we've settled on; add
-  the marker (one kept string in ROM).
-- **Checkpoint autosave** (decision 2026-07-16) — save on completing a
-  rest, completing a Level Up, and committing a scan, alongside the
-  action menu's manual Save entry (now canonized in design.md "Data
-  Cards" / "UI Architecture"). The rest/levelup checkpoints need the
-  SaveStats calls wired in.
+- ✓ **Scanned card-def block compressed** — the blocks concatenate and
+  LZSS as one blob (`SaveCardDefs`, save version 2; old saves read as
+  no-save per the no-migration decision). The compressor is an on-device
+  port of the packer's (`src/kit/lzss.c`), round-trip-tested on host
+  against a reference decoder (47 cases incl. incompressible + run
+  stress, ASan-clean).
+- ✓ **SRAM marker string** — `SRAM_V113` kept in ROM (`save.c`, read
+  through a volatile pointer so -gc-sections can't drop it).
+- ✓ **Checkpoint autosave** — SaveGame on completing a rest and a Level Up
+  (`action_menu.c`), alongside the manual Save entry; the scan-commit
+  checkpoint arrives with §6.
 
 Smaller divergences — all resolved 2026-07-16 by amending the design to the
 code's behavior:
@@ -191,28 +190,58 @@ now settled in the design; the per-card content fixes stay listed in Card
 Notes.md for the authoring pass, and most become authorable once these
 land.
 
-- **Dependent effects** — `^AddDependent` (instance versioned by the
-  adding instance's identity), recursive one-way removal cascade, re-add
-  of an existing instance is a no-op (state survives — was replace),
-  effects-page same-name collapse with a per-source menu (row widgets
-  bind to the oldest live instance), optional effect `onuse` surfaced as
-  a Use menu entry, and Add Effect opening the row menu when the chosen
-  effect is already active.
-  → design.md "Effects" / "Dependent effects".
-- **Roll context variables** — the flows park `CurSkill` / `CurSave` /
-  `CurDamageType` / `ConcSave`; riders read via `^Var`.
-  → design.md "Roll context".
-- **Group source stamping** — optional 4th group element; `^AddGroup`,
-  `^DamageRoll`, `^SpellAttack` stamp the current entity; the results
-  grid labels results by group source. → design.md "Rolling Dice".
-- **`^PickSpell` filter** — `{minLevel maxLevel school attrs known}`,
-  0 = unfiltered. → card authoring.md Part V.
-- **Counter stats** — `SpeedZeroed` folded into Speed's formula,
-  `CantSpeak` plus the V-attr cast reminder in the cast flow,
-  `WornArmor`/`WieldingShield` (authored on armor/shield cards).
-  → design.md "Effects", "The Spellbook".
-- **"levelup" silent work** — collection tolerates empty returns like
-  "longrest" (`action_menu.c`). → design.md "Hooks".
+All implemented 2026-07-16 (emulator pass pending, with the save items
+above):
+
+- ✓ **Dependent effects** — `^AddDependent` (instance versioned by the
+  adding instance's identity fold, source resolved live for labels),
+  recursive one-way removal cascade at the removal chokepoint
+  (Concentration and the spell rows keep their own linkage, excluded),
+  re-add of an existing instance is a no-op (state survives — was
+  replace), effects-page same-name collapse with a per-instance menu (row
+  widgets and Use bind to the oldest live instance), optional effect
+  `onuse` surfaced as a Use menu entry, and Add Effect opening the row
+  menu when the chosen effect is already active (`effect.c`,
+  `effects_page.c`).
+- ✓ **Roll context variables** — the check/save/initiative flows, the
+  attack flow's damage step, and `^DamageRoll` park `CurSkill` /
+  `CurSave` / `CurDamageType` (`SetFlowVar`, calc.c); the damage hook now
+  fires inside a flow so Concentration's card parks `CurSave`/`ConcSave`
+  for its save (`res/Effects/concentration.txt`).
+- ✓ **Group source stamping** — optional 4th group element; `^AddGroup`,
+  `^DamageRoll`, `^SpellAttack` stamp the current entity; the dialog
+  shows a stamped group's source as its row label.
+- ✓ **`^PickSpell` filter** — five plain values `minLevel maxLevel school
+  attrs known` (flat, not a list — a list would collide with list ID 0);
+  `0 9 0 0 0` = whole database. Magic Initiate's claim editors updated.
+- ✓ **Counter stats** — `SpeedZeroed` folded into Speed's formula,
+  `CantSpeak` with the V-attr Cast / Don't Cast confirm (`spells.c`
+  CastSpell — the gate precedes the slot, "spellcast", and onuse;
+  declining cancels, and entry points return the player where they were
+  via `LastCastCancelled`; the generic confirm dialog is
+  `src/views/confirm.c`), `WieldingShield` on the shield card; `WornArmor`
+  defined, authored onto armor cards in the authoring pass. Known wart: an
+  offer action's own pre-expenditure (Magic Initiate's Used toggle, a
+  wand's charge, a scroll's consumption) precedes the gate — noted in
+  authoring Part III; revisit if it bites (^ExpendCast could push a
+  cast-happened flag).
+- ✓ **"levelup" silent work** — the shared rest/levelup collector already
+  tolerated empty returns; verified, no change needed.
+- ✓ **Confirm gates** (decision 2026-07-16) — the generic confirm dialog
+  (`src/views/confirm.c`, safe out rightmost + pre-selected) guards:
+  Verbal cast while mute, Concentration-replacing cast (names what
+  breaks), Long Rest, Level Up, and Drop of a stateful/attuned item —
+  and is exposed to card code as `^Confirm` (a potion at full HP,
+  Dodging at Speed 0; authorable in the content pass). Everything
+  reversible stays one press. → design.md "UI Architecture".
+- ✓ **First condition slice authored** (`res/Effects/conditions.txt`) —
+  Incapacitated (breaks concentration, CantSpeak counter), Paralyzed /
+  Petrified / Stunned / Unconscious (dependent adds, save reminders,
+  SpeedZeroed; Petrified's resist-all), Grappled / Prone (auto
+  disadvantage per the corpus pattern), Exhaustion (ranked singleton,
+  −2×rank preroll, Speed −5/rank, longrest decrement). These exercise all
+  the new machinery; the remaining conditions and the rest of Card
+  Notes.md stay for the authoring pass.
 
 Rejected on purpose, recorded in design.md "Design Boundaries": stat
 filter hooks, item versions / generic scrolls & wands, compound hook
@@ -225,3 +254,10 @@ level") — no corpus card adds Exhaustion programmatically (the 2024
 sources are DM-announced hazards), so re-add stays a plain no-op and
 ranks adjust through the row's Use menu. Revisit if a cumulative card
 ever needs the automatic path.
+
+Deferred (2026-07-16): a splash/boot screen over the save-restore work —
+boot is visibly longer now that a checkpoint save always exists (the
+restore path cascades each saved stat adjustment through the DAG). Needs
+art from Zack. If the delay grows, the algorithmic fix is batching the
+adjustment restore into one DAG-ordered recalc sweep with observer
+notifications suppressed during load.

@@ -73,9 +73,13 @@ bool SpellCastable(Card *spell);
 
 // expends a slot of slotLevel and fires "spellcast". slotLevel 0 expends
 // nothing: a cantrip, or a free cast of a leveled spell (a ritual, a
-// feature's own slot).
+// feature's own slot). A cast may be declined at its confirm gate (a
+// Verbal spell while CantSpeak is up) before anything expends — the cast
+// flow clears the flag before an offer's action runs and reads it after.
 void CastSpell(Card *spell, i16 slotLevel);
-i16 LastCastLevel(void);  // the most recent cast's expended slot
+i16 LastCastLevel(void);        // the most recent cast's expended slot
+bool LastCastCancelled(void);   // declined at the confirm gate?
+void ClearCastCancelled(void);
 
 // concentration on the spell ended: runs its onunconcentrate cleanup,
 // called from the Concentration effect's removal (any path)

@@ -2,7 +2,10 @@
 # on damage, the CON save: DC = max(10, half the damage), judged through
 # the roll dialog (Portent and Inspiration offers apply); a Fail verdict
 # drops the effect, a dismissed dialog changes nothing. Sleep ends it.
-damage: {2 {1 20 SaveCON}} {0} ;
+# CurSave/ConcSave park in the flow first, so riders can gate on the
+# save's ability or on concentration itself (War Caster).
+damage: "CON" "CurSave" ^Let 1 "ConcSave" ^Let
+  {2 {1 20 SaveCON}} {0} ;
   2 / : 10 > \ 10 - * 10 +
   : "CON Save" \
   "Concentration: CON save DC %d on damage" ^Format

@@ -15,6 +15,7 @@
 #define Push(state, val) do {(state)->stack[(state)->top++] = (val);} while (0)
 
 static void TrapAlert(CalcState *state);
+static void TrapConfirm(CalcState *state);
 static void TrapFormat(CalcState *state);
 static void TrapSet(CalcState *state);
 static void TrapLet(CalcState *state);
@@ -41,11 +42,13 @@ typedef struct {
 
 static TrapDef trapDefs[] = {
   {"Alert", TrapAlert},
+  {"Confirm", TrapConfirm},
   {"Format", TrapFormat},
   {"Set", TrapSet},
   {"Let", TrapLet},
   {"Var", TrapVar},
   {"AddEffect", TrapAddEffect},
+  {"AddDependent", TrapAddDependent},
   {"RemoveEffect", TrapRemoveEffect},
   {"Concentrate", TrapConcentrate},
   {"AddSpellEffect", TrapAddSpellEffect},
@@ -136,6 +139,23 @@ char *EntityCardName(void *entity)
   return nil;
 }
 
+// the entity's defining card id through the same chain, or 0 — what the
+// group-adding traps stamp as a dice group's source (design.md "Rolling
+// Dice"); the id is a registered title, so GetString(id) always displays
+u32 EntityCardId(void *entity)
+{
+  if (!entity) return 0;
+  Item *item = ItemForEntity(entity);
+  if (item) return item->def->id;
+  Feature *feat = FeatureForEntity(entity);
+  if (feat) return feat->def->id;
+  Effect *effect = EffectForEntity(entity);
+  if (effect) return effect->def->id;
+  Card *spell = SpellForEntity(entity);
+  if (spell) return spell->id;
+  return 0;
+}
+
 /*
 The shared formatter: pops the format's % values off the stack and builds
 the text. A format with no placeholders allocates nothing — the interned
@@ -206,6 +226,24 @@ static void TrapAlert(CalcState *state)
   char *msg = FormatArgs(state, Pop(state), &allocated);
   Alert(msg);
   if (allocated) Free(msg);
+}
+
+/*
+<values…> <fmt> <yes> <no> ^Confirm -- 0/1: the modal confirm with ^Alert's
+formatting; yes/no are label hashes. The no button is the pre-selected safe
+out. ^Alert tells, ^Menu chooses, ^Confirm asks — a card's gate for "you
+may, at a cost" (a potion at full HP, Dodging at Speed 0).
+*/
+static void TrapConfirm(CalcState *state)
+{
+  RequireArgs(state, 3);
+  u32 noHash = Pop(state);
+  u32 yesHash = Pop(state);
+  bool allocated;
+  char *msg = FormatArgs(state, Pop(state), &allocated);
+  bool yes = RunConfirm(msg, GetString(yesHash), GetString(noHash));
+  if (allocated) Free(msg);
+  Push(state, yes ? 1 : 0);
 }
 
 // <values> <fmt> ^Format: builds a display string, pushing its address —

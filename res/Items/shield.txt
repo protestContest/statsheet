@@ -1,6 +1,6 @@
 =I Shield
 flags: wearable
-onequip: AC 2 + "AC" ^Set
-onunequip: AC 2 - "AC" ^Set
+onequip: AC 2 + "AC" ^Set  WieldingShield 1 + "WieldingShield" ^Set
+onunequip: AC 2 - "AC" ^Set  WieldingShield 1 - "WieldingShield" ^Set
 
 +2 AC while wielded

@@ -108,6 +108,8 @@ typedef struct {
   i16 count;
   i16 dieIndex;  // index into the die type table (d4..d100), not a die size
   i16 mod;
+  u32 source;    // the contributing card's id, or 0 — stamped by the
+                 // group-adding traps; the row label displays it
 } DiceGroup;
 
 // Runs the roll dialog with the caller's groups (pre-filled but editable).
@@ -345,6 +347,10 @@ void TrapPickSlots(CalcState *state);
 
 // a modal number entry; returns the value, or -1 on cancel
 i32 RunNumberPrompt(char *title, i32 initial, i32 min, i32 max);
+
+// a modal yes/no confirm (confirm.c): a message over two buttons, the no
+// button rightmost and pre-selected as the safe out. True for yes.
+bool RunConfirm(char *text, char *yesLabel, char *noLabel);
 
 // hit-point changes: the Damage/heal action's implementation, shared with
 // the ^Damage/^Heal traps (action_menu.c)

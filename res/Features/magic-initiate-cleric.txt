@@ -3,7 +3,7 @@ viewdef: "Magic Initiate (Clr)" ^Label ^Spacing [1 "Used" ^State -] ^Check
 onuse: {"Cantrip 1" "Cantrip 2" "Spell"} ^Menu
   : 0 < [_] ?
   {"Cantrip1" "Cantrip2" "Spell"} \ @
-  ^PickSpell : 0 = [_ _] ? \ ^SetState
+  0 9 0 0 0 ^PickSpell : 0 = [_ _] ? \ ^SetState
 state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, Used: 0 }
 preparedspells: {"Cantrip1" ^State "Cantrip2" ^State "Spell" ^State}
 castoffers: : "Spell" ^State = 1 "Used" ^State - &

@@ -1,9 +1,11 @@
 #include "spells.h"
 #include "calc.h"
+#include "effect.h"
 #include "hooks.h"
 #include "kit.h"
 #include "stats.h"
 #include "save.h"
+#include "views.h"
 
 // spell records are 'S' cards in the resident card layer (card.c); the
 // attribute-name hashes below are what the accessors read by
@@ -405,6 +407,7 @@ bool SpellCastable(Card *spell)
 }
 
 static i16 lastCastLevel = 0;
+static bool castCancelled = false;
 
 // the slot the most recent cast expended — how ^Cast reports the level
 // after the offer's action has run
@@ -413,9 +416,52 @@ i16 LastCastLevel(void)
   return lastCastLevel;
 }
 
+// whether the most recent CastSpell was declined at its confirm gate —
+// cleared by the cast flow before an offer's action runs, so a stale
+// flag can't misreport an action that never reached CastSpell
+bool LastCastCancelled(void)
+{
+  return castCancelled;
+}
+
+void ClearCastCancelled(void)
+{
+  castCancelled = false;
+}
+
 void CastSpell(Card *spell, i16 slotLevel)
 {
   i32 level = SpellLevel(spell);
+  castCancelled = false;
+
+  // a Verbal component against a stopped tongue: confirm before anything
+  // expends — the gate sits ahead of the slot, the "spellcast" hook, and
+  // onuse, so declining cancels the whole cast (design.md "The
+  // Spellbook"). Mute conditions delta the CantSpeak counter.
+  if ((SpellAttrs(spell) & SPELL_V) && StatValue("CantSpeak") > 0) {
+    if (!RunConfirm("Verbal component - you can't speak!", "Cast", "Don't Cast")) {
+      castCancelled = true;
+      return;
+    }
+  }
+
+  // a Concentration cast replaces any concentration in force — the classic
+  // table loss, so it confirms at the same gate, naming what breaks
+  // (design.md "Concentration"). ^NoConcentration upcasts still replace,
+  // so the confirm is right for them too.
+  u32 concSpell = (SpellAttrs(spell) & SPELL_CONC) ? ConcentratingOn() : 0;
+  if (concSpell) {
+    static char msg[64];
+    msg[0] = 0;
+    char *cur = StrCat(msg, "Breaks concentration on ");
+    *cur = 0;  // StrCat appends at the terminator
+    cur = StrCat(cur, GetString(concSpell));
+    *cur = 0;
+    if (!RunConfirm(msg, "Cast", "Don't Cast")) {
+      castCancelled = true;
+      return;
+    }
+  }
   // slotLevel 0 for a leveled spell is a free cast: nothing expended
   if (level > 0 && slotLevel > 0) {
     Assert(slotLevel >= (i16)level && SlotsAvailable(slotLevel) > 0);

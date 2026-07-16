@@ -21,7 +21,7 @@ static void (*changedFn)(void) = nil;
 static Card *concentrationDef = nil;
 static Card *genericSpellDef = nil;
 
-static u32 hViewdef, hOnAdd, hOnRemove;
+static u32 hViewdef, hOnAdd, hOnRemove, hOnUse;
 
 // The effects page observes existence changes the way stat rows observe
 // values: adds and removes push a notification, so the page stays current
@@ -78,12 +78,36 @@ static void RunEffectCode(Effect *effect, char *code)
   SetCurrentEntity(prev);
 }
 
-// "Name (Version)" for versioned instances; the bare def name otherwise
+/*
+Dependent effects (design.md "Dependent effects"): a consequence condition
+is versioned by the *adding instance's identity*, so the same condition
+from independent sources coexists as instances, and removing the source
+cascade-removes what it brought. The identity fold below is that version.
+*/
+static u32 DependentVersion(Effect *e)
+{
+  return e->version ? e->def->id ^ e->version : e->def->id;
+}
+
+// the live instance a dependent version derives from, or nil — a dependent
+// never outlives its source (the cascade), so a live dependent resolves
+static Effect *SourceOf(u32 version)
+{
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (DependentVersion(active[i]) == version) return active[i];
+  }
+  return nil;
+}
+
+// "Name (Version)" for versioned instances; the bare def name otherwise.
+// A dependent's version is a derived hash with no interned text, so it
+// labels by its source's name instead ("Incapacitated (Petrified)").
 static char *BuildLabel(Card *def, u32 version)
 {
   char *name = GetString(def->id);
   if (!version) return name;
-  char *ver = GetString(version);
+  Effect *src = SourceOf(version);
+  char *ver = GetString(src ? src->def->id : version);
   char *label = Alloc(StrLen(name) + StrLen(ver) + 4);
   char *cur = label;
   for (char *p = name; *p; p++) *cur++ = *p;
@@ -104,6 +128,14 @@ static Effect *ActiveConcentration(void)
     if (active[i]->def == concentrationDef) return active[i];
   }
   return nil;
+}
+
+// the spell being concentrated on, or 0 — the cast flow's replacement
+// confirm reads it ("Breaks concentration on Witch Bolt")
+u32 ConcentratingOn(void)
+{
+  Effect *conc = ActiveConcentration();
+  return conc ? conc->version : 0;
 }
 
 // the rows a cast added for a spell: the authored def's singleton
@@ -168,6 +200,30 @@ void RemoveEffectAt(u32 n)
       RemoveEffectNamed(HashStr("Concentration"));
     }
   }
+
+  /*
+  The dependent cascade (design.md "Dependent effects"): removing an
+  instance removes every instance versioned by its identity, recursively —
+  Petrified takes its Incapacitated with it, and each removal here runs the
+  full chokepoint again for chains. One-way: removing a dependent never
+  touches its source. Concentration and the spell rows keep their own
+  bidirectional linkage above, so they're excluded.
+  */
+  if (!quietConc) {
+    u32 depVersion = version ? def->id ^ version : def->id;
+    bool cascaded = true;
+    while (cascaded) {  // removals shift indices; rescan
+      cascaded = false;
+      for (u32 i = 0; i < VecCount(active); i++) {
+        Effect *e = active[i];
+        if (e->version != depVersion) continue;
+        if (e->def == concentrationDef || e->def == genericSpellDef) continue;
+        RemoveEffectAt(i);
+        cascaded = true;
+        break;
+      }
+    }
+  }
 }
 
 void RemoveEffectNamed(u32 nameHash)
@@ -185,25 +241,17 @@ void RemoveEffectNamed(u32 nameHash)
   }
 }
 
-// replaces an existing (name, version) instance: re-adding is idempotent
-// and starts fresh, like a feature regrant
+// re-adding an existing (name, version) instance is a no-op — AddEffect is
+// idempotent and the instance keeps its state (re-adding Exhaustion must
+// not reset its rank; design.md "Effects")
 void AddEffect(u32 nameHash, u32 version)
 {
   Card *def = FindCard('E', nameHash);
   Assert(def);
 
-  // a replacement, not an ending: the fresh-start removal runs onremove
-  // but must not fire the concentration sync cascade (a card re-adding
-  // its own row would otherwise drop its own concentration)
-  bool prevQuiet = quietConc;
-  quietConc = true;
   for (u32 i = 0; i < VecCount(active); i++) {
-    if (active[i]->def == def && active[i]->version == version) {
-      RemoveEffectAt(i);
-      break;
-    }
+    if (active[i]->def == def && active[i]->version == version) return;
   }
-  quietConc = prevQuiet;
 
   Effect *effect = Alloc(sizeof(Effect));
   effect->def = def;
@@ -281,6 +329,30 @@ i32 *EffectStateSlot(void *entity, u32 nameHash)
   return nil;
 }
 
+// the (name, version) instance if it's active, or nil — how the Add Effect
+// flow tells an already-active pick from a fresh one
+Effect *ActiveEffectNamed(u32 nameHash, u32 version)
+{
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i]->def->id == nameHash && active[i]->version == version) {
+      return active[i];
+    }
+  }
+  return nil;
+}
+
+// the effect's Use — its correction affordance (Exhaustion adjusting its
+// rank), run from the row's menu; leaves nothing
+void RunEffectUse(Effect *effect)
+{
+  RunEffectCode(effect, CardCode(effect->def, hOnUse));
+}
+
+bool EffectHasUse(Card *def)
+{
+  return CardCode(def, hOnUse) != nil;
+}
+
 // traps -------------------------------------------------------------------
 
 // <version> <name> ^AddEffect
@@ -290,6 +362,28 @@ void TrapAddEffect(CalcState *state)
   u32 nameHash = (u32)state->stack[--state->top];
   u32 version = (u32)state->stack[--state->top];
   AddEffect(nameHash, version);
+}
+
+/*
+<name> ^AddDependent: add the named effect versioned by the current
+instance's identity — consequences from independent sources coexist, and
+removing this instance cascade-removes what it added (see RemoveEffectAt).
+An effect adds its implications (Petrified's Incapacitated); a spell's
+onuse may add a condition the cast imposes, versioned by the spell.
+*/
+void TrapAddDependent(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 nameHash = (u32)state->stack[--state->top];
+  void *entity = CurrentEntity();
+  Effect *e = EffectForEntity(entity);
+  if (e) {
+    AddEffect(nameHash, DependentVersion(e));
+    return;
+  }
+  Card *spell = SpellForEntity(entity);
+  Assert(spell);  // dependents come from effects and spells
+  AddEffect(nameHash, spell->id);
 }
 
 // <name> ^RemoveEffect: removes every instance of the name; no-op when none
@@ -355,6 +449,7 @@ void InitEffects(void)
   hViewdef = HashStr("viewdef");
   hOnAdd = HashStr("onadd");
   hOnRemove = HashStr("onremove");
+  hOnUse = HashStr("onuse");
   concentrationDef = FindCard('E', HashStr("Concentration"));
   genericSpellDef = FindCard('E', HashStr("Spell"));
   Assert(concentrationDef && genericSpellDef);

@@ -11,31 +11,75 @@
 #define rowPitch (LineHeight() + 2)
 
 /*
-The effects page: one name row per active effect, in add order. The cursor
-selects a row, wrapping at the ends; [A] opens a menu with "Remove Effect".
-Effects are added by flows (casting a Concentration spell) or manually via
-the action menu's "Add Effect".
+The effects page: one name row per active *definition*, in add order —
+same-name instances collapse to one row bound to the oldest instance, and
+the row's menu lists each instance by source (design.md "Dependent
+effects"). The cursor selects a row, wrapping at the ends; [A] opens the
+row's menu: Use (when the def declares onuse) and removal. Effects are
+added by flows (casting a Concentration spell) or manually via the action
+menu's "Add Effect".
 */
 
 static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
 
 static EffectsPage *effectsPage = 0;  // the single instance, for the observer
 
-// each row: the instance's label ("Name" or "Name (Version)") leading, the
-// def's widget row (durations, state) filling the rest
+static u32 *rowFirst = 0;  // vec: row -> index of its oldest instance
+
+static void RebuildRows(void)
+{
+  VecTrunc(rowFirst, 0);
+  for (u32 i = 0; i < NumActiveEffects(); i++) {
+    Effect *e = ActiveEffectAt(i);
+    bool dup = false;
+    for (u32 r = 0; r < VecCount(rowFirst); r++) {
+      if (ActiveEffectAt(rowFirst[r])->def == e->def) dup = true;
+    }
+    if (!dup) VecPush(rowFirst, i);
+  }
+}
+
+static u32 NumRows(void) { return VecCount(rowFirst); }
+
+static Effect *RowEffect(u32 r)
+{
+  Assert(r < VecCount(rowFirst));
+  return ActiveEffectAt(rowFirst[r]);
+}
+
+static u32 RowCount(u32 r)  // instances collapsed into the row
+{
+  Card *def = RowEffect(r)->def;
+  u32 count = 0;
+  for (u32 i = 0; i < NumActiveEffects(); i++) {
+    if (ActiveEffectAt(i)->def == def) count++;
+  }
+  return count;
+}
+
+// a collapsed row shows the bare definition name; a lone instance keeps
+// its own label ("Bless (Alia)")
+static char *RowLabel(u32 r)
+{
+  Effect *e = RowEffect(r);
+  return RowCount(r) > 1 ? GetString(e->def->id) : e->label;
+}
+
+// each row: the label leading, the def's widget row (durations, state)
+// filling the rest, bound to the row's oldest instance
 static void EffectsListDraw(View *view)
 {
   FontInfo info;
   GetFontInfo(&info);
-  for (u32 i = 0; i < NumActiveEffects(); i++) {
-    Effect *effect = ActiveEffectAt(i);
+  for (u32 r = 0; r < NumRows(); r++) {
+    Effect *effect = RowEffect(r);
     Rect row;
-    SetRect(&row, sideMargin, topPad + i*rowPitch,
-        SCREEN_W - SCROLL_BAR_WIDTH - sideMargin, topPad + (i + 1)*rowPitch);
+    SetRect(&row, sideMargin, topPad + r*rowPitch,
+        SCREEN_W - SCROLL_BAR_WIDTH - sideMargin, topPad + (r + 1)*rowPitch);
     if (!RectVisible(&row)) continue;
     SetColor(BLACK);
     MoveTo(row.left, row.top + info.ascent);
-    Print(effect->label);
+    Print(RowLabel(r));
     if (effect->view) {
       void *prev = SetCurrentEntity(effect);  // bindings read instance state
       DrawView(effect->view);
@@ -46,19 +90,20 @@ static void EffectsListDraw(View *view)
 
 static void LayoutList(EffectsPage *page)
 {
+  RebuildRows();
   i16 rowRight = SCREEN_W - SCROLL_BAR_WIDTH - sideMargin;
-  for (u32 i = 0; i < NumActiveEffects(); i++) {
-    Effect *effect = ActiveEffectAt(i);
+  for (u32 r = 0; r < NumRows(); r++) {
+    Effect *effect = RowEffect(r);
     if (!effect->view) continue;
-    i16 left = sideMargin + (i16)TextWidth(effect->label) + 8;
+    i16 left = sideMargin + (i16)TextWidth(RowLabel(r)) + 8;
     Point proposed;
     proposed.h = rowRight - left;
     proposed.v = LineHeight();
-    PlaceView(effect->view, left, topPad + i*rowPitch);
+    PlaceView(effect->view, left, topPad + r*rowPitch);
     LayoutView(effect->view, proposed);
   }
 
-  i16 contentHeight = topPad + NumActiveEffects()*rowPitch + topPad;
+  i16 contentHeight = topPad + NumRows()*rowPitch + topPad;
   SetRect(&page->list.bounds, 0, 0, SCREEN_W - SCROLL_BAR_WIDTH, contentHeight);
   page->scroll.contentHeight = contentHeight;
   i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
@@ -79,7 +124,7 @@ static Rect SelectedRow(EffectsPage *page)
 // stays whatever it was; a hidden cursor is re-shown on activation)
 static void MoveCursor(EffectsPage *page)
 {
-  if (page->selected >= NumActiveEffects()) {
+  if (page->selected >= NumRows()) {
     HideSprite(page->cursorSprite);
     return;
   }
@@ -92,7 +137,7 @@ static void MoveCursor(EffectsPage *page)
 static void PlaceCursor(EffectsPage *page)
 {
   MoveCursor(page);
-  if (page->selected < NumActiveEffects()) ShowSprite(page->cursorSprite);
+  if (page->selected < NumRows()) ShowSprite(page->cursorSprite);
 }
 
 static void MoveSelection(EffectsPage *page, u32 selected)
@@ -116,16 +161,51 @@ static void RefreshEffectsPage(EffectsPage *page)
 {
   page->effectsSeen = EffectsVersion();
   LayoutList(page);
-  u32 count = NumActiveEffects();
+  u32 count = NumRows();
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
   RedrawPage();
   PlaceCursor(page);
 }
 
+#define maxRowInstances 8
+
+/*
+[A] on a row: Use (when the definition declares onuse — the correction
+affordance), then removal. A lone instance gets "Remove Effect"; a
+collapsed row lists each instance by its label ("Incapacitated
+(Petrified)"), so inspection and exact removal are the same menu.
+*/
+static void RunRowMenu(u32 row)
+{
+  Effect *first = RowEffect(row);
+  Card *def = first->def;
+
+  u32 idx[maxRowInstances];
+  u32 n = 0;
+  for (u32 i = 0; i < NumActiveEffects() && n < maxRowInstances; i++) {
+    if (ActiveEffectAt(i)->def == def) idx[n++] = i;
+  }
+
+  bool hasUse = EffectHasUse(def);
+  MenuItem items[maxRowInstances + 1] = {0};
+  u32 num = 0;
+  if (hasUse) items[num++].label = "Use";
+  for (u32 k = 0; k < n; k++) {
+    items[num++].label = n == 1 ? "Remove Effect" : ActiveEffectAt(idx[k])->label;
+  }
+
+  Menu menu;
+  InitMenu(&menu, items, num);
+  i32 choice = RunMenu(&menu);
+  if (choice < 0) return;
+  if (hasUse && choice == 0) RunEffectUse(first);
+  else RemoveEffectAt(idx[choice - (hasUse ? 1 : 0)]);
+}
+
 static bool EffectsPageInput(View *view, u16 input)
 {
   EffectsPage *page = (EffectsPage*)view;
-  u32 count = NumActiveEffects();
+  u32 count = NumRows();
   if (count == 0) return false;
 
   u32 sel = page->selected;
@@ -140,15 +220,11 @@ static bool EffectsPageInput(View *view, u16 input)
     else if (KeyPressed(BTN_DOWN)) MoveSelection(page, 0);
   }
   if (KeyPressed(BTN_A)) {
-    MenuItem items[1] = {0};
-    items[0].label = "Remove Effect";
-    Menu menu;
-    InitMenu(&menu, items, 1);
-    if (RunMenu(&menu) == 0) RemoveEffectAt(page->selected);
+    RunRowMenu(page->selected);
     RefreshEffectsPage(page);
   }
   if (KeyPressed(BTN_SELECT)) {
-    RunEffectDetail(ActiveEffectAt(page->selected));
+    RunEffectDetail(RowEffect(page->selected));
   }
   return false;
 }
@@ -166,7 +242,7 @@ static void EffectsChanged(void)
   if (!page || !PageIsCurrent(&page->asView)) return;
   page->effectsSeen = EffectsVersion();
   LayoutList(page);
-  u32 count = NumActiveEffects();
+  u32 count = NumRows();
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
   InvalRect(&page->scroll.asView.bounds);
   MoveCursor(page);  // covers removals with no reactivation to follow
@@ -198,7 +274,22 @@ static void AddEffectAction(void)
   InitMenu(&menu, items, count);
   menu.onSelect = AddEffectSelect;
   i32 choice = RunMenu(&menu);
-  if (choice >= 0) AddEffect(defs[choice]->id, 0);
+  if (choice < 0) return;
+
+  // an already-active pick opens the existing row's menu instead of
+  // silently no-op'ing — landing on Use and Remove, which is how a
+  // DM-announced Exhaustion level gets recorded (design.md "Effects")
+  if (ActiveEffectNamed(defs[choice]->id, 0)) {
+    RebuildRows();  // the row index may be stale under the open menu
+    for (u32 r = 0; r < NumRows(); r++) {
+      if (RowEffect(r)->def == defs[choice]) {
+        RunRowMenu(r);
+        break;
+      }
+    }
+  } else {
+    AddEffect(defs[choice]->id, 0);
+  }
 }
 
 static void EffectsPageActivate(View *view, bool active)
@@ -214,7 +305,7 @@ static void EffectsPageActivate(View *view, bool active)
   if (page->effectsSeen != EffectsVersion()) {
     page->effectsSeen = EffectsVersion();
     LayoutList(page);
-    u32 count = NumActiveEffects();
+    u32 count = NumRows();
     if (page->selected >= count) page->selected = count ? count - 1 : 0;
     RedrawPage();
   }

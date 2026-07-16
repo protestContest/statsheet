@@ -6,7 +6,7 @@ TmpHP = 0
 NumHitDie = Level
 HitDieType = 6
 AC = 10 ModDEX +
-Speed = 30
+Speed = 30 SpeedZeroed 0 > [_ 0] ?
 PB = Level 1 - 4 / 2 +
 PasvPercep = 10 Perception +
 Initiative = ModDEX
@@ -134,3 +134,8 @@ CantripBonus = 1 Level 4 > + Level 10 > + Level 16 > +
 Gold = 25
 MaxAttuned = 3
 Subclass = 0
+
+SpeedZeroed = 0
+CantSpeak = 0
+WornArmor = 0
+WieldingShield = 0

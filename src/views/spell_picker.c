@@ -88,6 +88,8 @@ static void CastOfferSelect(Menu *menu, i32 index)
 }
 
 // Runs the cast flow for a spell: 1 = cast, 0 = cancelled, -1 = no offers.
+// A cast declined at CastSpell's confirm gate (a Verbal spell while mute)
+// reports as cancelled, so entry points return the player where they were.
 i32 RunCastOffers(Card *spell)
 {
   CastOffer *offers = CollectCastOffers(spell);
@@ -97,8 +99,9 @@ i32 RunCastOffers(Card *spell)
   if (count == 0) {
     result = -1;
   } else if (count == 1) {
+    ClearCastCancelled();
     RunOffer(spell, &offers[0]);
-    result = 1;
+    result = LastCastCancelled() ? 0 : 1;
   } else {
     MenuItem items[maxCastOffers];
     for (u32 i = 0; i < count; i++) {
@@ -114,8 +117,9 @@ i32 RunCastOffers(Card *spell)
     i32 choice = RunMenu(&menu);
     castMenuOffers = 0;
     if (choice >= 0) {
+      ClearCastCancelled();
       RunOffer(spell, &offers[choice]);
-      result = 1;
+      result = LastCastCancelled() ? 0 : 1;
     } else {
       result = 0;
     }
@@ -216,7 +220,7 @@ void RunSpellPicker(i16 pinnedLevel)
       bool cast;
       if (pinnedLevel > 0) {
         CastSpell(spell, pinnedLevel);
-        cast = true;
+        cast = !LastCastCancelled();
       } else {
         cast = RunCastOffers(spell) == 1;
       }
@@ -464,24 +468,48 @@ void TrapSpellDuration(CalcState *state)
   state->stack[state->top++] = (i32)NewLabelView(GetString(SpellDuration(spell)));
 }
 
-// ^PickSpell: choose a spell from the book; pushes its id, or 0 on cancel.
-// How claim features store which spells they own (e.g. Magic Initiate).
+/*
+<minLevel> <maxLevel> <school> <attrs> <known> ^PickSpell: choose a spell;
+pushes its id, or 0 on cancel. The filter is five plain values: the level
+range, a school hash (0 = any), an attribute mask all of which must be set
+(8 = Ritual), and known 1 to restrict to the character's book — `0 9 0 0 0`
+is the whole database. One dialog serves the claim editors (Magic
+Initiate), the savant picks, and every other choose-a-spell feature.
+*/
 void TrapPickSpell(CalcState *state)
 {
+  Assert(state->top >= 5);
+  bool knownOnly = state->stack[--state->top] != 0;
+  u32 attrs = (u32)state->stack[--state->top];
+  u32 school = (u32)state->stack[--state->top];
+  i32 maxLevel = state->stack[--state->top];
+  i32 minLevel = state->stack[--state->top];
+
+  Card **spells = 0;   // vec, parallel to the items
   MenuItem *items = 0;
   for (u32 i = 0; i < NumSpells(); i++) {
     Card *spell = GetSpellAt(i);
+    i32 level = SpellLevel(spell);
+    if (level < minLevel || level > maxLevel) continue;
+    if (school && SpellSchool(spell) != school) continue;
+    if ((SpellAttrs(spell) & attrs) != attrs) continue;
+    if (knownOnly && !SpellKnown(spell->id)) continue;
+    VecPush(spells, spell);
     MenuItem item;
     item.label = GetString(spell->id);
     item.handler = nil;
-    item.detail = levelStrs[SpellLevel(spell)];
+    item.detail = levelStrs[level];
     item.disabled = false;
     VecPush(items, item);
   }
 
-  Menu menu;
-  InitMenu(&menu, items, VecCount(items));
-  i32 choice = RunMenu(&menu);
-  state->stack[state->top++] = choice >= 0 ? (i32)GetSpellAt(choice)->id : 0;
+  i32 choice = -1;
+  if (VecCount(items) > 0) {  // an over-narrow filter picks nothing
+    Menu menu;
+    InitMenu(&menu, items, VecCount(items));
+    choice = RunMenu(&menu);
+  }
+  state->stack[state->top++] = choice >= 0 ? (i32)spells[choice]->id : 0;
   FreeVec(items);
+  FreeVec(spells);
 }

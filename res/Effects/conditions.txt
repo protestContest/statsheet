@@ -5,25 +5,109 @@
 =E Deafened
 
 =E Exhaustion
+# A ranked singleton (design.md "Effects"): the rank lives in state, and
+# onuse — the row menu's Use — is the correction affordance. Re-adding an
+# active effect is a no-op, so Add Effect routes here for another level.
+# Each rank change carries its 5-foot Speed delta; onremove reverses
+# whatever ranks remain (a whole-row removal at rank 3 gives back 15).
+state: { rank: 1 }
+viewdef: ^Spacing ["rank" ^State] ^Value
+onadd: Speed 5 - "Speed" ^Set
+onremove: Speed "rank" ^State 5 * + "Speed" ^Set
+onuse: { "Add a level" "Remove a level" } ^Menu
+  : 0 < [_] ?
+  : 0 = [_ "rank" ^State 1 + "rank" ^SetState Speed 5 - "Speed" ^Set] ?
+  _ "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ?
+  "rank" ^SetState Speed 5 + "Speed" ^Set
+# -2 x rank on any d20 test (mask 71), written into the test group's mod.
+# A mutation, not an offer, so it test-and-sets its flow gate — applied
+# once per roll even through ^Reopen re-collection.
+preroll: 71 ^RollIs 0 "ExhApplied" ^Var 1 < &
+  [1 "ExhApplied" ^Let _ : 1 @ : 2 @ "rank" ^State 2 * - 2 \ ! _ 0] ?
+  _ _ 0
+longrest: "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ?
+  "rank" ^SetState Speed 5 + "Speed" ^Set
+
+Measured in six levels; a condition can give you levels of Exhaustion, and finishing a Long Rest removes one. While you have this condition: you take a −2 penalty per level of Exhaustion on D20 Tests (attack rolls, ability checks, and saving throws), and your Speed is reduced by 5 feet per level. At level 6, you die.
 
 =E Frightened
 
 =E Grappled
+# Speed 0 through the counter (several zeroing conditions compose;
+# design.md "Effects"). Attack disadvantage auto-applies; uncheck it when
+# attacking the grappler itself.
+onadd: SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
+
+Your Speed is 0 and can't increase. You have Disadvantage on attack rolls against any target other than the grappler. The condition ends if the grappler is Incapacitated or if you are moved away.
 
 =E Incapacitated
+# The dependent target: Paralyzed, Petrified, Stunned, and Unconscious all
+# ^AddDependent this, and instances from independent sources coexist —
+# each add breaks concentration (a no-op when none) and bumps the
+# CantSpeak counter its removal reverses (the V-component cast reminder).
+onadd: "Concentration" ^RemoveEffect  CantSpeak 1 + "CantSpeak" ^Set
+onremove: CantSpeak 1 - "CantSpeak" ^Set
+
+You can't take any action, Bonus Action, or Reaction. You can't concentrate. If you're at the point of being able to speak, you can't. Any Speed you have doesn't let you take the Move action's benefits beyond momentum already underway.
 
 =E Invisible
 
 =E Paralyzed
+# Incapacitated rides as a dependent — no onremove partner; the cascade
+# is the automatic reverse (design.md "Dependent effects").
+onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Paralyzed: STR and DEX saves auto-fail" ^Alert 0] ? 0
+
+You have the Incapacitated condition and can't move or speak. You automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage, and any attack that hits you from within 5 feet is a Critical Hit.
 
 =E Petrified
+# Resistance to all damage works the predamage variables directly (no type
+# match), honoring the one-resistance-per-event flag. The Poisoned
+# *condition* immunity stays in the prose — it's an add the table declines.
+onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Petrified: STR and DEX saves auto-fail" ^Alert 0] ? 0
+predamage: _ _ 0 "Resisted" ^Var 1 <
+  [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?
+
+You are transformed, along with any nonmagical object you're wearing or carrying, into a solid inanimate substance. You have the Incapacitated condition, can't move or speak, and are unaware of your surroundings. Attack rolls against you have Advantage, and you automatically fail Strength and Dexterity saving throws. You have Resistance to all damage and Immunity to the Poisoned condition.
 
 =E Poisoned
 
 =E Prone
+# Attack disadvantage auto-applies (uncheck when the rule doesn't bite);
+# attacks against you depend on the attacker's range — their call.
+preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
+
+Your only movement option is to crawl unless you stand up, ending the condition. You have Disadvantage on attack rolls. An attack roll against you has Advantage if the attacker is within 5 feet, otherwise Disadvantage.
 
 =E Restrained
 
 =E Stunned
+onadd: "Incapacitated" ^AddDependent
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Stunned: STR and DEX saves auto-fail" ^Alert 0] ? 0
+
+You have the Incapacitated condition and can't move. You can speak only falteringly. You automatically fail Strength and Dexterity saving throws, and attack rolls against you have Advantage.
 
 =E Unconscious
+onadd: "Incapacitated" ^AddDependent  "Prone" ^AddDependent
+  SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Unconscious: STR and DEX saves auto-fail" ^Alert 0] ? 0
+
+You have the Incapacitated and Prone conditions, can't move or speak, and are unaware of your surroundings. You drop whatever you're holding. You automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage, and any attack that hits you from within 5 feet is a Critical Hit.

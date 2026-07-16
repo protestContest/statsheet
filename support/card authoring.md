@@ -717,7 +717,10 @@ else is prose in the description:
 
 S is informational. **V is lightly mechanical**: casting a V-attr spell
 while the `CantSpeak` counter is positive (mute conditions delta it —
-Part II) shows a reminder; the cast proceeds, the table judges.
+Part II) presents a Cast / Don't Cast confirm; declining cancels the cast
+before anything expends. (An offer action's *own* pre-expenditure — a
+toggle set before `^ExpendCast` — happens before the gate; spend-then-cast
+authors should know a declined cast doesn't refund it.)
 **Concentration, Ritual, and Effect are
 mechanical**: the Concentration bit installs concentration tracking
 automatically on cast; the Ritual bit is what ritual-casting features
@@ -1002,8 +1005,9 @@ reads the type; groups start at index 1. A group's num may be 0 — a flat,
 modifier-only contribution — and sign lives in num, so a negative flat is
 a negative mod. A group added by a trap carries a fourth element, its
 **source** — the adding card's name hash, stamped automatically by
-`^AddGroup` and the builders, shown by the dialog's results grid, ignored
-by readers indexing 0–2. Hand-built and player-edited groups have none. The **results list** parallels the spec — one slot per die,
+`^AddGroup` and the builders, shown as the group row's label in the roll
+dialog, ignored by readers indexing 0–2. Hand-built and player-edited
+groups have none. The **results list** parallels the spec — one slot per die,
 0 meaning unrolled — and every mutation preserves that pairing, which is
 why reshaping goes through traps.
 
@@ -1036,6 +1040,7 @@ offer's action).
 | Trap | Signature | Flow | Notes |
 |---|---|---|---|
 | `^Alert` | `values… fmt --` | any | format and show a message |
+| `^Confirm` | `values… fmt yes no -- 0/1` | any | a two-button confirm with ^Alert's formatting; yes/no are label hashes, the no button pre-selected as the safe out. ^Alert tells, ^Menu chooses, ^Confirm asks — the gate for "you may, at a cost": a potion at full HP (`"HP is full" "Drink" "Don't Drink" ^Confirm`), Dodging at Speed 0 |
 | `^Format` | `values… fmt -- addr` | any | build a display string; `%d` number, `%s` string-hash. Pushes an address for display-taking params; the context owns the memory |
 | `^Set` | `value name --` | any | write a stat; the difference lands in the adjustment (Part II) |
 | `^Let` | `value name --` | any | create/update a flow variable |
@@ -1095,7 +1100,7 @@ offer's action).
 | `^SpellAttrs` | `spellId -- attrs` | any | the record's attribute bits |
 | `^SpellSchool` | `spellId -- school` | any | the record's school hash |
 | `^SpellKnown` | `spellId -- 0/1` | any | in the character's book? |
-| `^PickSpell` | `filter -- spellId` | any | choose a spell; 0 on cancel. filter: 0 for the whole database unfiltered, or `{minLevel maxLevel school attrs known}` — school 0 = any, attrs a mask all of which must be set (8 = Ritual), known 1 = restrict to the character's book. Savant picks, claim editors, and ritual lists all parameterize this one dialog |
+| `^PickSpell` | `minLevel maxLevel school attrs known -- spellId` | any | choose a spell; 0 on cancel. Five plain filter values (a list would collide with list ID 0): the level range, school hash (0 = any), an attr mask all of which must be set (8 = Ritual), known 1 = restrict to the character's book. `0 9 0 0 0` is the whole database. Savant picks, claim editors, and ritual lists all parameterize this one dialog |
 | `^PickSlots` | `rows budget info -- counts confirmed` | any | the slot-recovery dialog; rows is a flat list of (label, total, used, cost); counts parallels it; apply with `^Set` |
 
 ### The current entity
@@ -1135,7 +1140,7 @@ deliberately adjust (Part II).
   PasvPercep Initiative Gold MaxAttuned`
 - **Counters** (Part II — delta ±1, read "positive = imposed"):
   `SpeedZeroed` (Speed's formula yields 0 while positive), `CantSpeak`
-  (the V-attr cast reminder), `WornArmor`, `WieldingShield` (bumped by
+  (the V-attr cast confirm), `WornArmor`, `WieldingShield` (bumped by
   armor/shield equip edges)
 - **Attack/spell math**: `MeleeAttackMod RangeAttackMod FinesseMod
   FinesseAttackMod SpellAttackMod SpellSaveDC SpellMod CantripBonus`

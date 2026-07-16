@@ -30,19 +30,38 @@ static const struct { char *label; char *stat; } skills[] = {
 static MenuItem skillItems[ArrayCount(skills)];
 static Menu skillMenu;
 
+/*
+Roll context (design.md "Roll context"): the flow that starts a roll parks
+the machine-checkable context in flow variables before the roll's own flow
+opens (nested flows inherit), so riders gate on it through ^Var — Dodging
+on CurSave "DEX", Cloak of Elvenkind on CurSkill "Stealth".
+*/
+static void RunContextTest(char *title, u32 type, i32 mod, char *var, char *value)
+{
+  OpenFlowContext();
+  SetFlowVar(var, (i32)HashStr(value));
+  RunD20Test(title, type, mod);
+  CloseFlowContext();
+}
+
 static void SkillCheckAction(void)
 {
   i32 choice = RunMenu(&skillMenu);
   if (choice >= 0) {
-    RunD20Test(skills[choice].label, ROLL_CHECK, StatValue(skills[choice].stat));
+    RunContextTest(skills[choice].label, ROLL_CHECK,
+        StatValue(skills[choice].stat), "CurSkill", skills[choice].stat);
   }
 }
+
+// the bare ability names cards compare CurSave against ("DEX")
+static char *saveAbility[] = {"STR", "DEX", "CON", "INT", "WIS", "CHA"};
 
 static void SavingThrowAction(void)
 {
   i32 choice = RunMenu(&saveMenu);
   if (choice >= 0) {
-    RunD20Test(saves[choice].label, ROLL_SAVE, StatValue(saves[choice].stat));
+    RunContextTest(saves[choice].label, ROLL_SAVE,
+        StatValue(saves[choice].stat), "CurSave", saveAbility[choice]);
   }
 }
 // the attack list: every "listattacks" offer plus Unarmed Strike
@@ -73,7 +92,11 @@ void ApplyDamage(i32 amount)
     i32 hp = StatValue("HP");
     UpdateStat(GetStat("HP"), Max(0, hp - rest));
   }
+  // the hook fires inside a flow, so a callback's ^Lets reach the roll it
+  // starts — Concentration parks CurSave/ConcSave before its CON save
+  OpenFlowContext();
   FireHook1("damage", amount);
+  CloseFlowContext();
 }
 
 void ApplyHeal(i32 amount)
@@ -209,8 +232,12 @@ static void DamageHealAction(void)
 }
 
 static void RollDiceAction(void)    { RunDiceDialog(); }
-// initiative is a Dexterity check (2024)
-static void InitiativeAction(void)  { RunD20Test("Initiative", ROLL_CHECK, StatValue("Initiative")); }
+// initiative is a Dexterity check (2024); CurSkill carries its name
+static void InitiativeAction(void)
+{
+  RunContextTest("Initiative", ROLL_CHECK, StatValue("Initiative"),
+      "CurSkill", "Initiative");
+}
 
 /*
 A rest, and Level Up, present a checklist (design.md "Leveling Up"): the
@@ -239,7 +266,7 @@ static void SpendHitDie(void)
 {
   if (StatValue("NumHitDie") <= 0) return;  // nothing left to spend
   DiceGroup g = { nil, 1, DieIndexForSize(StatValue("HitDieType")),
-                  (i16)StatValue("ModCON") };
+                  (i16)StatValue("ModCON"), 0 };
   i32 healed = RunRoll("Hit Dice", ROLL_HITDICE, &g, 1);
   if (healed < 0) return;  // dismissed without rolling; the die stays unspent
   UpdateStat(GetStat("NumHitDie"), StatValue("NumHitDie") - 1);
@@ -376,6 +403,7 @@ static void ShortRestAction(void)
   }
   num = CollectOffers("shortrest", items, num, ArrayCount(items));
   RunChecklistItems("Short Rest", items, num);
+  SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
 
 /*
@@ -389,6 +417,11 @@ reductions will be modeled as effects.
 */
 static void LongRestAction(void)
 {
+  // confirmed: selecting it applies restoration and every recharge at once,
+  // and the completed rest overwrites the save checkpoint — the most
+  // destructive single press in the app
+  if (!RunConfirm("Take a Long Rest?", "Rest", "Cancel")) return;
+
   UpdateStat(GetStat("TmpHP"), 0);  // first: HP's calc depends on TmpHP
   UpdateStat(GetStat("HP"), StatValue("MaxHP"));
 
@@ -398,6 +431,7 @@ static void LongRestAction(void)
   MenuItem items[16] = {0};
   u32 num = CollectOffers("longrest", items, 0, ArrayCount(items));
   RunChecklistItems("Long Rest", items, num);
+  SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
 
 // the related-roll and rest groups, one submenu each
@@ -445,14 +479,26 @@ this turn.
 static void LevelUpAction(void)
 {
   Stat *level = GetStat("Level");
-  UpdateStat(level, StatValue("Level") + 1);
-  i32 newLevel = StatValue("Level");
+  i32 newLevel = StatValue("Level") + 1;
 
   static char title[16];
   title[0] = 0;
   char *cur = StrCat(title, "Level ");
   cur = NumToString(newLevel, cur);
   *cur = 0;
+
+  // confirmed: choosing it bumps Level (cascading every derived stat) and
+  // ends in a save checkpoint — unwinding an accident is manual
+  static char prompt[24];
+  prompt[0] = 0;
+  cur = StrCat(prompt, "Level up to ");
+  *cur = 0;  // StrCat appends at the terminator
+  cur = NumToString(newLevel, cur);
+  *cur++ = '?';
+  *cur = 0;
+  if (!RunConfirm(prompt, "Level Up", "Cancel")) return;
+
+  UpdateStat(level, newLevel);
 
   MenuItem items[16] = {0};
   u32 num = CollectOffers("levelup", items, 0, ArrayCount(items));
@@ -473,6 +519,7 @@ static void LevelUpAction(void)
     fnum++;
   }
   RunChecklistItems(title, fitems, fnum);
+  SaveGame();  // a completed Level Up is a save checkpoint
 }
 
 // the shared entries, on every page

@@ -264,7 +264,21 @@ static void RunItemMenu(ItemsPage *page)
   case actUse:    UseItemAt(n); break;
   case actEquip:  SetItemEquipped(n, !item->equipped); break;
   case actAttune: SetItemAttuned(n, !item->attuned); break;
-  case actDrop:   DropItemAt(n); break;
+  case actDrop:
+    // dropping a stateful or attuned item destroys what can't be rebuilt
+    // (charges, the attunement) — those confirm; a stackable loses nothing
+    if (def->numSlots > 0 || item->attuned) {
+      static char prompt[48];
+      prompt[0] = 0;
+      char *cur = StrCat(prompt, "Drop ");
+      *cur = 0;  // StrCat appends at the terminator
+      cur = StrCat(cur, GetString(def->id));
+      *cur++ = '?';
+      *cur = 0;
+      if (!RunConfirm(prompt, "Drop", "Cancel")) break;
+    }
+    DropItemAt(n);
+    break;
   }
   RefreshItemsPage(page);
 }

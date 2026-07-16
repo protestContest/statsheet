@@ -539,6 +539,16 @@ void *LoadResource(char *name, void *dst);
 u32 ResourceSize(char *name);
 void *Uncompress(void *src, void *dst);
 
+/*
+On-device LZSS: compresses src into dst as a standard resource blob (u32
+header, then the BIOS-format stream LZSSUnComp/Uncompress reads back).
+dst must hold CompressBound(len) bytes; returns the blob's total size.
+The save uses it to store the scanned card-def block compressed
+(design.md "Data Cards").
+*/
+#define LZSSCompBound(len) ((len) + (len)/8 + 16)
+u32 LZSSComp(u8 *src, u32 len, u8 *dst);
+
 
 // BIOS
 

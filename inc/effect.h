@@ -10,11 +10,14 @@ Effects are the card kind whose assignment changes constantly — a definition
 state slots) is defined once; instances are added and removed all session.
 
 An instance is (def, version): the name identifies the definition, the
-version disambiguates instances. Version 0 is a singleton — re-adding
-replaces the instance (AddEffect is idempotent); coexisting effects derive
-the version from their source as an interned string hash (Concentration's
-is the spell id), displayed as "Name (Version)". State is instance-scoped,
-so stateful instances coexist freely (each casting its own tracker).
+version disambiguates instances. Version 0 is a singleton — re-adding an
+existing instance is a no-op (AddEffect is idempotent; state survives, so
+Exhaustion keeps its rank). Coexisting effects derive the version from
+their source: an interned string hash (Concentration's is the spell id) or
+a dependent's source-identity fold (^AddDependent), displayed as
+"Name (Version)" / "Name (Source)". Removing an instance cascade-removes
+its dependents — see design.md "Dependent effects". State is
+instance-scoped, so stateful instances coexist freely.
 
 Instances are heap-allocated: their addresses are hook owners and the
 current entity, so they must be stable. Add: initialize state, build the
@@ -47,6 +50,19 @@ void ObserveEffects(void (*fn)(void)); // notified on any add/remove
 // the instance whose row is being built, for viewDef traps (^SpellDuration)
 Effect *BuildingEffect(void);
 
+// the (name, version) instance if active, or nil — the Add Effect flow's
+// already-active test (version 0: the manual-add singleton)
+Effect *ActiveEffectNamed(u32 nameHash, u32 version);
+
+// the spell being concentrated on, or 0 — the cast flow's replacement
+// confirm reads it
+u32 ConcentratingOn(void);
+
+// the effect's optional onuse — its correction affordance (Exhaustion's
+// rank), surfaced as Use on the row's menu (design.md "Effects")
+void RunEffectUse(Effect *effect);
+bool EffectHasUse(Card *def);
+
 // the entity's named state slot when it's an active effect instance; nil
 // when the entity is some other card (the ^State resolution chain)
 i32 *EffectStateSlot(void *entity, u32 nameHash);
@@ -58,10 +74,12 @@ Effect *EffectForEntity(void *entity);  // the entity as an instance, or nil
 void RunEffectDetail(Effect *effect);
 void RunEffectDefDetail(Card *def);
 
-// <version> <name> ^AddEffect / <name> ^RemoveEffect /
-// <spellId> ^Concentrate (replace-then-add with the spell as version) /
-// <spellId> ^AddSpellEffect (the ongoing-spell row for a cast)
+// <version> <name> ^AddEffect / <name> ^AddDependent (versioned by the
+// current instance's identity, cascade-removed with it) / <name>
+// ^RemoveEffect / <spellId> ^Concentrate (replace-then-add with the spell
+// as version) / <spellId> ^AddSpellEffect (the ongoing-spell row for a cast)
 void TrapAddEffect(CalcState *state);
+void TrapAddDependent(CalcState *state);
 void TrapRemoveEffect(CalcState *state);
 void TrapConcentrate(CalcState *state);
 void TrapNoConcentration(CalcState *state);

@@ -577,7 +577,9 @@ i16 DieIndexForSize(i32 size) { return DieIndex(size); }
 /*
 Hook callbacks and actions get (spec, results) as lists, copied in per
 evaluation and claimed back after, per design.md "Lists". The spec is
-{type, {num, die, mod}...} — lists carry die sizes, not die indices.
+{type, {num, die, mod}...} — lists carry die sizes, not die indices — and
+a group with a source carries it as a fourth element (readers indexing
+0-2 are unaffected).
 */
 static void PushRollArgs(CalcState *st, RollDialog *d, u32 *specID, u32 *resultsID)
 {
@@ -588,6 +590,7 @@ static void PushRollArgs(CalcState *st, RollDialog *d, u32 *specID, u32 *results
     VecPush(g, d->groups[i].count);
     VecPush(g, dieTypes[d->groups[i].dieIndex]);
     VecPush(g, d->groups[i].mod);
+    if (d->groups[i].source) VecPush(g, (i32)d->groups[i].source);
     VecPush(spec, (i32)AddList(st, g));
   }
   *specID = AddList(st, spec);
@@ -611,8 +614,11 @@ static void ClaimRollArgs(CalcState *st, RollDialog *d, u32 specID, u32 resultsI
   d->numGroups = Min((i16)(VecCount(spec) - 1), MAX_DICE_GROUPS);
   for (i16 i = 0; i < d->numGroups; i++) {
     i32 *g = ClaimList(st, spec[i + 1]);
-    Assert(VecCount(g) == 3);
-    d->groups[i].label = nil;
+    Assert(VecCount(g) >= 3);
+    // the optional fourth element is the group's source card, shown as the
+    // row's label — "where did this d4 come from?"
+    d->groups[i].source = VecCount(g) >= 4 ? (u32)g[3] : 0;
+    d->groups[i].label = d->groups[i].source ? GetString(d->groups[i].source) : nil;
     i16 count = (i16)g[0];
     // clamp magnitude, keep sign; zero is legal (a modifier-only group)
     i16 mag = Min(maxDice, Abs(count));
@@ -1044,7 +1050,7 @@ static void RegridDialog(RollDialog *d, i16 row)
 static void AddDiceGroup(RollDialog *d)
 {
   Assert(d->numGroups < MAX_DICE_GROUPS);
-  DiceGroup g = {nil, 1, 1, 0};  // 1d6 + 0
+  DiceGroup g = {nil, 1, 1, 0, 0};  // 1d6 + 0
   d->groups[d->numGroups++] = g;
   RegridDialog(d, d->gRow);
 }
@@ -1733,7 +1739,7 @@ static bool SpecTwoTest(CalcState *state, i32 *spec)
   if (!(type & ROLL_D20TEST)) return false;
   if (mode != ROLL_ADV && mode != ROLL_DISADV) return false;
   i32 *g0 = GetList(state, spec[1]);
-  return VecCount(g0) == 3 && g0[0] == 1 && g0[1] == 20;
+  return VecCount(g0) >= 3 && g0[0] == 1 && g0[1] == 20;  // >=: a source may ride 4th
 }
 
 static void SetModeBit(CalcState *state, u32 bit)
@@ -1846,10 +1852,11 @@ void TrapDamageRoll(CalcState *state)
   d->outcome = -1;
   d->type = ROLL_DAMAGE;
   d->numGroups = 1;
-  d->groups[0].label = nil;
+  d->groups[0].label = nil;  // the title already names the card
   d->groups[0].count = (i16)Min(maxDice, num);
   d->groups[0].dieIndex = DieIndex(die);
   d->groups[0].mod = (i16)Max(-99, Min(99, mod));
+  d->groups[0].source = EntityCardId(CurrentEntity());
 
   d->rolled = false;
   d->keptSlot = -1;
@@ -1859,6 +1866,9 @@ void TrapDamageRoll(CalcState *state)
   d->numPostOffers = 0;
 
   OpenFlowContext();
+  // the damage type is machine-checkable roll context (design.md "Roll
+  // context"): Elemental Adept's rewrite gates on it
+  if (typeHash) SetFlowVar("CurDamageType", (i32)typeHash);
   RecomputeShape(d);
   CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   i32 total = RunFlow(d);
@@ -1873,7 +1883,9 @@ group to the spec and its zero result slots to the results, together —
 maintaining the invariant. Like the mode traps it peeks spec and results,
 popping only its own arguments, so an action can follow with ^Reroll. A
 negative num is a subtracting group (Bless adds "1 4 0"; Bane would spec a
-negative die count elsewhere in the roll).
+negative die count elsewhere in the roll). The group's source is stamped
+with the current card, so the dialog can answer "where did this d4 come
+from?" (design.md "Rolling Dice").
 */
 void TrapAddGroup(CalcState *state)
 {
@@ -1888,6 +1900,8 @@ void TrapAddGroup(CalcState *state)
   VecPush(group, num);
   VecPush(group, die);
   VecPush(group, mod);
+  u32 source = EntityCardId(CurrentEntity());
+  if (source) VecPush(group, (i32)source);
   u32 groupID = AddList(state, group);
 
   i32 *spec = GetList(state, specID);
@@ -1929,7 +1943,7 @@ void TrapPickDie(CalcState *state)
 // The generic roller keeps its spec across visits
 void RunDiceDialog(void)
 {
-  static DiceGroup groups[1] = {{nil, 1, 5, 0}};  // 1 d20 + 0
+  static DiceGroup groups[1] = {{nil, 1, 5, 0, 0}};  // 1 d20 + 0
 
   RunRoll("Roll Dice", 0, groups, 1);
   groups[0] = dialog.groups[0];
@@ -1942,6 +1956,6 @@ i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups)
 
 void RunD20Test(char *title, u32 type, i32 modifier)
 {
-  DiceGroup group = {nil, 1, 5, (i16)Max(-99, Min(99, modifier))};  // 1d20 + mod
+  DiceGroup group = {nil, 1, 5, (i16)Max(-99, Min(99, modifier)), 0};  // 1d20 + mod
   RunRoll(title, type, &group, 1);
 }

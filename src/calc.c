@@ -138,6 +138,16 @@ void SetContextVar(CalcState *state, u32 id, i32 value)
   VecPush(state->ctx->vars, var);
 }
 
+// the C-side ^Let: roll-context parking from the flows themselves
+void SetFlowVar(char *name, i32 value)
+{
+  Assert(flowDepth > 0);
+  CalcState st;
+  InitCalcState(&st);  // attaches to the open flow
+  SetContextVar(&st, HashStr(name), value);
+  FreeContext(&st);
+}
+
 bool GetContextVar(CalcState *state, u32 id, i32 *value)
 {
   ContextVar *vars = state->ctx->vars;

@@ -80,6 +80,11 @@ void CloseFlowContext(void);
 void SetContextVar(CalcState *state, u32 id, i32 value);
 bool GetContextVar(CalcState *state, u32 id, i32 *value);
 
+// Park a variable in the open flow context — how the C-side flows publish
+// roll context (CurSkill, CurSave, CurDamageType; design.md "Roll context").
+// A flow must be open.
+void SetFlowVar(char *name, i32 value);
+
 // Calls fn for each symbol an expression references, including inside quotes
 // (strings and trap names are skipped). Used to find an expression's stat
 // dependencies, e.g. to observe them.

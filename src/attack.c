@@ -199,6 +199,7 @@ void TrapSpellAttack(CalcState *state)
   VecPush(dg, num);
   VecPush(dg, die);
   VecPush(dg, mod);
+  VecPush(dg, (i32)name);  // the damage group's source: the spell itself
   i32 *dspec = 0;
   VecPush(dspec, ROLL_DAMAGE);
   VecPush(dspec, (i32)AddList(state, dg));
@@ -238,6 +239,10 @@ void TrapAttack(CalcState *state)
     i32 *dspec = GetList(state, dspecID);
     Assert(VecCount(dspec) >= 2);
     if (crit) dspec[0] |= ROLL_CRIT;  // the dialog doubles each group's dice
+
+    // the damage type is roll context for the damage roll's riders
+    // (design.md "Roll context")
+    if (typeHash) SetFlowVar("CurDamageType", (i32)typeHash);
 
     // the damage roll: title is the attack, info the type ("Cold damage")
     static bool registered = false;
