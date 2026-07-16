@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# ///
+"""Compile a card text file to the card binary format.
+
+Usage:  pack-card <file.txt> [-o out.card] [--check]
+
+The text format is specified in bisquik/support/card authoring.md ("Card
+files"); the binary in bisquik/support/card format.md. With --check, no
+output file is written — the compiled sizes are reported against the tag
+budgets instead (exit 1 if the payload fits no supported tag).
+"""
+
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cardlib
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="pack-card")
+    ap.add_argument("file", help="card text file")
+    ap.add_argument("-o", "--output", help="output path (default: <file>.card)")
+    ap.add_argument("--check", action="store_true",
+                    help="report sizes vs tag budgets; write nothing")
+    args = ap.parse_args()
+
+    with open(args.file, "r", encoding="utf-8") as f:
+        text = f.read()
+    try:
+        cards = cardlib.parse_cards(text, where=args.file)
+        binary = cardlib.compile_cards(cards)
+        # always verify the round trip before trusting the output
+        decoded = cardlib.decode_cards(binary)
+        assert len(decoded) == len(cards)
+    except cardlib.CardError as e:
+        sys.exit(f"error: {e}")
+
+    if args.check:
+        print(f"{args.file}: {len(cards)} card(s)")
+        report = cardlib.size_report(cards, binary)
+        print(report)
+        outer, _ = cardlib.pack_resource(binary)
+        sys.exit(0 if len(outer) <= cardlib.CLASSIC4K_BUDGET else 1)
+
+    out = args.output or os.path.splitext(args.file)[0] + ".card"
+    with open(out, "wb") as f:
+        f.write(binary)
+    kinds = ", ".join(f"={c.kind} {c.title}" for c in cards)
+    print(f"{out}: {len(binary)} bytes ({kinds})")
+
+
+if __name__ == "__main__":
+    main()

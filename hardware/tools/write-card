@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["pyserial"]
+# ///
+"""Write a card to an NFC tag via the reader's USB write station.
+
+Usage:  write-card <file> [--port /dev/tty...] [--no-verify] [--check]
+
+The file may be either a card text file (starts with "=", compiled to the
+card binary first — see bisquik/support/card authoring.md) or a pre-built
+binary payload, which is written verbatim. Either way the payload is
+wrapped as a single v0 resource data block (LZSS when it helps) — the
+on-tag format from bisquik/support/res archive.md.
+
+Speaks the line-oriented CDC protocol from DESIGN.md §8.2:
+commands V/P/W/R, replies "OK ..."/"ERR ...", debug lines prefixed "#".
+"""
+
+import argparse
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cardlib
+
+POLL_INTERVAL = 0.3   # seconds between P probes while waiting for a tag
+WRITE_TIMEOUT = 15.0  # W includes one-time formatting on blank tags
+
+
+class Reader:
+    def __init__(self, port: str):
+        import serial
+        self.ser = serial.Serial(port, 115200, timeout=1.0)
+
+    def command(self, cmd: str, timeout: float = 3.0) -> str:
+        """Send one command line, return the OK/ERR reply line (skipping # debug)."""
+        self.ser.reset_input_buffer()
+        self.ser.write((cmd + "\n").encode("ascii"))
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            line = self.ser.readline().decode("ascii", errors="replace").strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith(("OK", "ERR")):
+                return line
+        sys.exit(f"error: no reply to {cmd!r} within {timeout:.0f}s")
+
+
+def parse_fields(reply: str) -> dict:
+    """'OK chip=NTAG216 uid=04A1 cap=868' -> {'chip': 'NTAG216', ...}"""
+    return dict(f.split("=", 1) for f in reply.split()[1:] if "=" in f)
+
+
+def load_payload(path: str, store: bool):
+    """Read the file; compile card text when detected. Returns
+    (payload_block, description) — the on-tag bytes and a summary line."""
+    with open(path, "rb") as f:
+        data = f.read()
+    if not data:
+        sys.exit("error: file is empty")
+
+    if data[:1] == b"=":
+        try:
+            cards = cardlib.parse_cards(data.decode("utf-8"), where=path)
+            binary = cardlib.compile_cards(cards)
+            cardlib.decode_cards(binary)  # verify before writing anywhere
+        except cardlib.CardError as e:
+            sys.exit(f"error: {e}")
+        desc = f"{len(cards)} card(s): " + ", ".join(
+            f"={c.kind} {c.title}" for c in cards)
+        source = cards
+    else:
+        binary, source, desc = data, None, f"{len(data)} raw bytes"
+
+    block, scheme = cardlib.pack_resource(binary, store=store)
+    return block, binary, source, f"{desc}; {len(binary)}B -> {len(block)}B on tag ({scheme})"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="write-card")
+    ap.add_argument("file", help="card text file or binary payload")
+    ap.add_argument("--port", help="serial port (default: autodetect Pico)")
+    ap.add_argument("--no-verify", action="store_true", help="skip read-back check")
+    ap.add_argument("--store", action="store_true", help="pack outer block uncompressed")
+    ap.add_argument("--check", action="store_true",
+                    help="report sizes vs tag budgets; no hardware needed")
+    args = ap.parse_args()
+
+    payload, binary, cards, summary = load_payload(args.file, args.store)
+
+    if args.check:
+        print(f"{args.file}: {summary}")
+        if cards:
+            print(cardlib.size_report(cards, binary))
+        else:
+            for tag, budget in (("NTAG216", cardlib.NTAG216_BUDGET),
+                                ("Classic 4K", cardlib.CLASSIC4K_BUDGET)):
+                fits = "fits" if len(payload) <= budget else "DOES NOT FIT"
+                print(f"  {tag:11s} {budget:5d}B  {fits} "
+                      f"({100 * len(payload) // budget}% full)")
+        sys.exit(0 if len(payload) <= cardlib.CLASSIC4K_BUDGET else 1)
+
+    reader = Reader(cardlib.find_port(args.port))
+
+    reply = reader.command("V")
+    if not reply.startswith("OK"):
+        sys.exit(f"error: unexpected device identity: {reply}")
+    print(f"connected: {reply[3:].strip()}")
+
+    print(f"{summary} — waiting for tag (ctrl-c to abort)...")
+    warned = False
+    while True:
+        reply = reader.command("P")
+        if reply.startswith("OK"):
+            tag = parse_fields(reply)
+            cap = int(tag.get("cap", "0"))
+            if len(payload) <= cap:
+                break
+            if not warned:
+                print(f"tag {tag.get('chip')} holds {cap}B < {len(payload)}B — "
+                      f"present a larger tag")
+                warned = True
+        time.sleep(POLL_INTERVAL)
+
+    print(f"tag: {tag.get('chip')} uid={tag.get('uid')} cap={cap}B — writing...")
+    reply = reader.command("W " + payload.hex(), timeout=WRITE_TIMEOUT)
+    if not reply.startswith("OK"):
+        sys.exit(f"error: write failed: {reply}")
+
+    if not args.no_verify:
+        reply = reader.command("R", timeout=WRITE_TIMEOUT)
+        if not reply.startswith("OK"):
+            sys.exit(f"error: read-back failed: {reply}")
+        if bytes.fromhex(reply.split(None, 1)[1].strip()) != payload:
+            sys.exit("error: verification MISMATCH — card contents differ from file")
+        print("verified: read-back matches")
+
+    print(f"done: wrote {len(payload)} bytes to {tag.get('chip')} uid={tag.get('uid')}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("\naborted")

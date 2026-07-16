@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["pyserial"]
+# ///
+"""Read a card back from an NFC tag via the reader's USB write station.
+
+Usage:  read-card [outfile] [--port /dev/tty...] [--raw]
+
+Polls for a tag, reads its payload (DESIGN.md §8.2 `R` command), unpacks the
+top-level v0 resource block (LZSS-decompressing it — the inverse of what
+write-card packs) and writes the inner card binary to a file for inspection
+in a hex editor. --raw dumps the on-tag block verbatim, without unpacking.
+
+Default filename: card-<uid>.bin in the current directory.
+
+Speaks the line-oriented CDC protocol from DESIGN.md §8.2:
+commands V/P/R, replies "OK ..."/"ERR ...", debug lines prefixed "#".
+"""
+
+import argparse
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cardlib
+
+POLL_INTERVAL = 0.3   # seconds between P probes while waiting for a tag
+READ_TIMEOUT = 15.0   # R may re-authenticate every Classic 4K sector
+
+
+class Reader:
+    def __init__(self, port: str):
+        import serial
+        self.ser = serial.Serial(port, 115200, timeout=1.0)
+
+    def command(self, cmd: str, timeout: float = 3.0) -> str:
+        """Send one command line, return the OK/ERR reply line (skipping # debug)."""
+        self.ser.reset_input_buffer()
+        self.ser.write((cmd + "\n").encode("ascii"))
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            line = self.ser.readline().decode("ascii", errors="replace").strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith(("OK", "ERR")):
+                return line
+        sys.exit(f"error: no reply to {cmd!r} within {timeout:.0f}s")
+
+
+def parse_fields(reply: str) -> dict:
+    """'OK chip=NTAG216 uid=04A1 cap=868' -> {'chip': 'NTAG216', ...}"""
+    return dict(f.split("=", 1) for f in reply.split()[1:] if "=" in f)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="read-card")
+    ap.add_argument("outfile", nargs="?",
+                    help="output file (default: card-<uid>.bin)")
+    ap.add_argument("--port", help="serial port (default: autodetect Pico)")
+    ap.add_argument("--raw", action="store_true",
+                    help="dump the on-tag block verbatim (skip resource unpack)")
+    args = ap.parse_args()
+
+    reader = Reader(cardlib.find_port(args.port))
+
+    reply = reader.command("V")
+    if not reply.startswith("OK"):
+        sys.exit(f"error: unexpected device identity: {reply}")
+    print(f"connected: {reply[3:].strip()}")
+
+    print("waiting for tag (ctrl-c to abort)...")
+    tag = {}
+    while True:
+        reply = reader.command("P")
+        if reply.startswith("OK"):
+            tag = parse_fields(reply)
+            break
+        time.sleep(POLL_INTERVAL)
+
+    print(f"tag: {tag.get('chip')} uid={tag.get('uid')} "
+          f"cap={tag.get('cap')}B — reading...")
+    reply = reader.command("R", timeout=READ_TIMEOUT)
+    if not reply.startswith("OK"):
+        sys.exit(f"error: read failed: {reply}")
+    parts = reply.split(None, 1)
+    if len(parts) < 2:
+        sys.exit("error: tag has no payload")
+    try:
+        block = bytes.fromhex(parts[1].strip())
+    except ValueError:
+        sys.exit(f"error: reply is not valid hex: {reply}")
+
+    if args.raw:
+        data, label = block, f"{len(block)}B on-tag block (raw)"
+    else:
+        try:
+            data, consumed = cardlib.unpack_resource(block)
+        except Exception as e:
+            sys.exit(f"error: could not unpack resource block: {e} "
+                     f"(try --raw to dump the on-tag bytes verbatim)")
+        if consumed != len(block):
+            print(f"note: {len(block) - consumed} trailing byte(s) after the "
+                  f"resource block ignored")
+        label = f"{len(data)}B unpacked payload (from {len(block)}B on tag)"
+
+    out = args.outfile or f"card-{tag.get('uid', 'unknown')}.bin"
+    with open(out, "wb") as f:
+        f.write(data)
+    print(f"wrote {label} to {out}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("\naborted")
