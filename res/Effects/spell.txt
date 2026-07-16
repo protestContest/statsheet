@@ -1,0 +1,4 @@
+=E Spell
+viewdef: ^Spacing ^SpellDuration
+
+An ongoing spell

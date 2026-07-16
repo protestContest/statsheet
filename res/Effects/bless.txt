@@ -1,0 +1,13 @@
+=E Bless
+viewdef: ^Spacing "1min" ^Label
+# gated by a flow variable: the action sets BlessApplied in the flow
+# context, the ^Reopen continuation inherits it, and the re-collected
+# offer stays silent — "once per roll" is the variable's lifetime.
+# The gate reads with ^Var, never test-and-sets: collection would
+# consume the latch without the button being pressed.
+preroll: _ _ 6 ^RollIs
+  0 "BlessApplied" ^Var 1 < &
+  [[1 4 0 ^AddGroup 1 "BlessApplied" ^Let ^DismissModal ^Reopen]
+  "Bless"] ? 0
+
+Add 1d4 to attack rolls and saving throws

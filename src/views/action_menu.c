@@ -222,13 +222,13 @@ enum { CI_OFFER, CI_HITDICE, CI_ATTUNE, CI_FEATURE };
 static u8 ciKind[16];
 static u8 *ciAction[16];            // CI_OFFER: the offer's bytecode
 static void *ciOwner[16];           // CI_OFFER: offering card (and [Select])
-static FeatureDef *ciFeature[16];   // CI_FEATURE: the feature to grant
+static Card *ciFeature[16];   // CI_FEATURE: the feature to grant
 
 static bool HasUnattuned(void)
 {
   for (u32 n = 0; n < NumItems(); n++) {
     Item *it = ItemAt(n);
-    if ((it->def->flags & ITEM_ATTUNABLE) && !it->attuned) return true;
+    if ((ItemFlags(it->def) & ITEM_ATTUNABLE) && !it->attuned) return true;
   }
   return false;
 }
@@ -259,8 +259,8 @@ static void AttuneOne(void)
   u32 num = 0;
   for (u32 n = 0; n < NumItems() && num < ArrayCount(items); n++) {
     Item *it = ItemAt(n);
-    if (!(it->def->flags & ITEM_ATTUNABLE) || it->attuned) continue;
-    items[num].label = it->def->name;
+    if (!(ItemFlags(it->def) & ITEM_ATTUNABLE) || it->attuned) continue;
+    items[num].label = GetString(it->def->id);
     idx[num] = n;
     num++;
   }
@@ -461,14 +461,15 @@ static void LevelUpAction(void)
   // features that unlock at the new level (subclass empty or matching)
   MenuItem fitems[16] = {0};
   u32 fnum = 0;
-  for (u32 i = 0; i < NumFeatureDefs() && fnum < ArrayCount(fitems); i++) {
-    FeatureDef *def = GetFeatureDefAt(i);
-    if (def->level != newLevel) continue;
-    if (def->subclass && HashStr(def->subclass) != (u32)StatValue("Subclass")) continue;
+  for (u32 i = 0; i < NumCardsOfType('F') && fnum < ArrayCount(fitems); i++) {
+    Card *def = CardOfTypeAt('F', i);
+    if (CardInt(def, HashStr("level"), 0) != newLevel) continue;
+    u32 subclass = CardStringHash(def, HashStr("subclass"));
+    if (subclass && subclass != (u32)StatValue("Subclass")) continue;
     if (FeatureGranted(def)) continue;
     ciKind[fnum] = CI_FEATURE;
     ciFeature[fnum] = def;
-    fitems[fnum].label = def->name;
+    fitems[fnum].label = GetString(def->id);
     fnum++;
   }
   RunChecklistItems(title, fitems, fnum);

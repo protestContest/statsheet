@@ -1,0 +1,25 @@
+=F Expert Divination
+level: 6
+viewdef: "Expert Divination" ^Label
+# fires on a Divination cast from a level-2+ slot. Rows are limited to
+# levels with an expended slot below the cast's level and no higher than
+# 5 (a zero total hides a row), and the whole dialog is silently skipped
+# when no slot qualifies. The cap is a context variable so the row
+# expressions can reference it (quotes don't capture).
+spellcast: \ ^SpellSchool "Divination" = \ : 1 > ; &
+  [1 - "EDCap" ^Let
+  L1SlotsUsed EDCap 0 > * L2SlotsUsed EDCap 1 > * +
+  L3SlotsUsed EDCap 2 > * + L4SlotsUsed EDCap 3 > * +
+  L5SlotsUsed EDCap 4 > * + 0 >
+  [{"L1" L1Slots EDCap 0 > * L1SlotsUsed 0 > * L1SlotsUsed 1
+  "L2" L2Slots EDCap 1 > * L2SlotsUsed 0 > * L2SlotsUsed 1
+  "L3" L3Slots EDCap 2 > * L3SlotsUsed 0 > * L3SlotsUsed 1
+  "L4" L4Slots EDCap 3 > * L4SlotsUsed 0 > * L4SlotsUsed 1
+  "L5" L5Slots EDCap 4 > * L5SlotsUsed 0 > * L5SlotsUsed 1}
+  1 "Expert Divination: regain one slot" ^Format ^PickSlots
+  [: 0 @ "L1SlotsUsed" ^Set : 1 @ "L2SlotsUsed" ^Set
+  : 2 @ "L3SlotsUsed" ^Set : 3 @ "L4SlotsUsed" ^Set
+  4 @ "L5SlotsUsed" ^Set] ?
+  _] ?] ? _
+
+Regain a slot casting Divination level 2+

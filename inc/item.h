@@ -1,6 +1,6 @@
 #pragma once
 #include "calc.h"
-#include "feature.h"  // HookDef, StatDef
+#include "card.h"
 #include "view.h"
 
 #define ITEM_WEARABLE  1
@@ -8,15 +8,14 @@
 
 /*
 Items are the third member of the feature/effect family, with a lifecycle
-keyed to possession. A definition carries flags, lifecycle expressions,
-hooks, private state slots, and an optional widget row; see design.md
-"Inventory".
+keyed to possession. A definition — an 'I' card — carries flags, lifecycle
+expressions, hooks, private state slots, and an optional widget row; see
+design.md "Inventory".
 
 Lifecycle expressions run at that item's transitions (not global hooks):
-onAdd/onRemove at possession (weapons contribute attack records here),
-onEquip/onUnequip for wearables, onAttune/onUnattune for attunables, and
-onUse — whose single return value signals consumption (1 = decrement the
-quantity, 0 = keep).
+onadd/onremove at possession, onequip/onunequip for wearables,
+onattune/onunattune for attunables, and onuse — whose single return value
+signals consumption (1 = decrement the quantity, 0 = keep).
 
 Private state is instance-scoped: named slots declared in the definition,
 initialized per instance, read and written by ^State/^SetState against the
@@ -27,40 +26,23 @@ state (two wands, two charge pools).
 */
 
 typedef struct {
-  char *name;
-  char *description;
-  u32 flags;
-  char *viewDef;
-  char *onAdd, *onRemove;
-  char *onEquip, *onUnequip;
-  char *onAttune, *onUnattune;
-  char *onUse;
-  u32 numHooks;
-  HookDef *hooks;
-  u32 numState;
-  StatDef *state;  // named private slots with initial values
-} ItemDef;
-
-typedef struct {
-  ItemDef *def;
+  Card *def;
   i32 quantity;
   bool equipped;
   bool attuned;
-  i32 *state;  // per-instance values, parallel to def->state
+  i32 *state;  // per-instance values, parallel to def->slots
   View *view;  // built widget row, or nil
 } Item;
 
 void InitItems(void);
-void DefineItem(ItemDef *def);
-u32 NumItemDefs(void);
-ItemDef *GetItemDefAt(u32 n);
-ItemDef *FindItemDef(u32 nameHash);
+u32 ItemFlags(Card *def);   // the def's ITEM_* flags attribute
+char *ItemOnUse(Card *def); // the def's onuse code, nil when absent
 
 u32 NumItems(void);
 Item *ItemAt(u32 n);
 void AddItem(u32 nameHash, i32 quantity);
 // restore an entry from a save (save.c): flags = quantity<<16 | equip<<0 | attune<<1
-void RestoreItem(ItemDef *def, u32 flags, i32 *state, u32 stateLen);
+void RestoreItem(Card *def, u32 flags, i32 *state, u32 stateLen);
 void DropItemAt(u32 n);  // one unit; the entry leaves when it empties
 void UseItemAt(u32 n);
 void SetItemEquipped(u32 n, bool on);
@@ -73,7 +55,7 @@ void ObserveItems(void (*fn)(void));  // notified on any inventory change
 // instance, verified against the table; nil when it's some other card
 Item *CurrentItem(void);
 Item *ItemForEntity(void *entity);  // the entity as an instance, or nil
-void RunItemDefDetail(ItemDef *def);  // the card detail (card_detail.c)
+void RunItemDefDetail(Card *def);   // the card detail (card_detail.c)
 
 // the entity's named state slot when it's an inventory instance; nil when
 // the entity is some other card (the ^State resolution chain — see traps.c)

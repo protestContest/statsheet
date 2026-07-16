@@ -1,0 +1,7 @@
+=F Ritual Adept
+viewdef: "Ritual Adept" ^Label
+castoffers: : ^SpellKnown \ : ^SpellAttrs 8 & 0 > ; &
+  [_ {[_ 0 ^ExpendCast] "Ritual" 0}] ?
+  _ {}
+
+Cast any ritual in the book without a slot

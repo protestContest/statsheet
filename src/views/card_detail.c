@@ -148,25 +148,34 @@ void RunCardDetail(char *title, char *meta1, char *meta2, char *desc,
 
 // the kind details -----------------------------------------------------
 
-void RunItemDefDetail(ItemDef *def)
+// a def's description under the fetch-show-free contract; a card may
+// carry none, and Free of the static "" is a no-op
+static char *DefDescription(Card *def)
+{
+  char *desc = CardDescription(def);
+  return desc ? desc : "";
+}
+
+void RunItemDefDetail(Card *def)
 {
   char *meta = nil;
-  bool wear = (def->flags & ITEM_WEARABLE) != 0;
-  bool attune = (def->flags & ITEM_ATTUNABLE) != 0;
+  u32 flags = ItemFlags(def);
+  bool wear = (flags & ITEM_WEARABLE) != 0;
+  bool attune = (flags & ITEM_ATTUNABLE) != 0;
   if (wear && attune) meta = "Wearable, requires attunement";
   else if (wear) meta = "Wearable";
   else if (attune) meta = "Requires attunement";
-  RunCardDetail(def->name, meta, nil, def->description, nil, nil);
+  RunCardDetail(GetString(def->id), meta, nil, DefDescription(def), nil, nil);
 }
 
-void RunFeatureDefDetail(FeatureDef *def)
+void RunFeatureDefDetail(Card *def)
 {
-  RunCardDetail(def->name, nil, nil, def->description, nil, nil);
+  RunCardDetail(GetString(def->id), nil, nil, DefDescription(def), nil, nil);
 }
 
-void RunEffectDefDetail(EffectDef *def)
+void RunEffectDefDetail(Card *def)
 {
-  RunCardDetail(def->name, nil, nil, def->description, nil, nil);
+  RunCardDetail(GetString(def->id), nil, nil, DefDescription(def), nil, nil);
 }
 
 // The generic "Spell" tracker routes to its spell's card — the def has no
@@ -174,14 +183,14 @@ void RunEffectDefDetail(EffectDef *def)
 // label titles it, so a versioned card reads "Bless (Cleric)".
 void RunEffectDetail(Effect *effect)
 {
-  if (StrEq(effect->def->name, "Spell")) {
-    Spell *spell = FindSpell(effect->version);
+  if (effect->def->id == HashStr("Spell")) {
+    Card *spell = FindSpell(effect->version);
     if (spell) {
       RunSpellDetail(spell);
       return;
     }
   }
-  RunCardDetail(effect->label, nil, nil, effect->def->description, nil, nil);
+  RunCardDetail(effect->label, nil, nil, DefDescription(effect->def), nil, nil);
 }
 
 // resolves an entity — a hook owner, an offer's card — through the kind
@@ -204,6 +213,6 @@ void ShowCardDetail(void *entity)
     RunEffectDetail(effect);
     return;
   }
-  Spell *spell = SpellForEntity(entity);
+  Card *spell = SpellForEntity(entity);
   if (spell) RunSpellDetail(spell);
 }

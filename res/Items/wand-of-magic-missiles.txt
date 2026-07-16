@@ -1,0 +1,13 @@
+=I Wand of Magic Missiles
+flags: attunable
+viewdef: ^Spacing [7 7 "charges" ^State -] ^Charges
+state: { charges: 7 }
+onuse: ^Attuned 1 < ["Not attuned" ^Alert 0] ?
+  "charges" ^State 1 < ["No charges" ^Alert 0] ?
+  "charges" ^State 1 - "charges" ^SetState
+  "Magic Missile" 0 ^ExpendCast 0
+longrest: "charges" ^State 4 + 6 ^Rand +
+  : 7 > [_ 7 "charges" ^SetState] ?
+  "charges" ^SetState
+
+7 charges; expend 1 to cast Magic Missile. Regains 1d6+4 at dawn

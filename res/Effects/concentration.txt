@@ -1,0 +1,15 @@
+=E Concentration
+# on damage, the CON save: DC = max(10, half the damage), judged through
+# the roll dialog (Portent and Inspiration offers apply); a Fail verdict
+# drops the effect, a dismissed dialog changes nothing. Sleep ends it.
+damage: {2 {1 20 SaveCON}} {0} ;
+  2 / : 10 > \ 10 - * 10 +
+  : "CON Save" \
+  "Concentration: CON save DC %d on damage" ^Format
+  ^Roll
+  : 0 < [_] ?
+  0 = ["Concentration" ^RemoveEffect
+  "Concentration broken" ^Alert] ?
+longrest: "Concentration" ^RemoveEffect
+
+Maintaining a spell; ends on damage (CON save), incapacitation, or sleep

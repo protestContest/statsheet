@@ -8,7 +8,7 @@ attrs: VSCE
 # damage mod = spellcasting ability mod (SpellSaveDC 8 - PB -). The =E
 # offers the free Bonus Action repeat (no cast, nothing expended) under a
 # distinct label so it can't collapse with the recast offer.
-prepared listattacks: "Sword" ^Castable 0 = [0] ? ["Sword" ^Cast _] "Sword" SpellSaveDC 8 - PB - "4d12+%d Force" ^Format
+listattacks, prepared: "Sword" ^Castable 0 = [0] ? ["Sword" ^Cast _] "Sword" SpellSaveDC 8 - PB - "4d12+%d Force" ^Format
 onuse: _ "Sword" 4 12 SpellSaveDC 8 - PB - "Force" ^SpellAttack
 
 You create a spectral sword that hovers within range. It lasts for the duration.

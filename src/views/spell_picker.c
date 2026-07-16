@@ -30,7 +30,7 @@ typedef struct {
   void *owner;  // the offering card: current entity when the action runs
 } CastOffer;
 
-static CastOffer *CollectCastOffers(Spell *spell)  // vec; caller frees
+static CastOffer *CollectCastOffers(Card *spell)  // vec; caller frees
 {
   CastOffer *offers = 0;
   // snapshot, like every firing: a callback may register or unregister
@@ -63,7 +63,7 @@ static CastOffer *CollectCastOffers(Spell *spell)  // vec; caller frees
   return offers;
 }
 
-static void RunOffer(Spell *spell, CastOffer *offer)
+static void RunOffer(Card *spell, CastOffer *offer)
 {
   void *prev = SetCurrentEntity(offer->owner);
   CalcState st;
@@ -88,7 +88,7 @@ static void CastOfferSelect(Menu *menu, i32 index)
 }
 
 // Runs the cast flow for a spell: 1 = cast, 0 = cancelled, -1 = no offers.
-i32 RunCastOffers(Spell *spell)
+i32 RunCastOffers(Card *spell)
 {
   CastOffer *offers = CollectCastOffers(spell);
   u32 count = Min(VecCount(offers), maxCastOffers);
@@ -127,14 +127,14 @@ i32 RunCastOffers(Spell *spell)
 
 // the picker --------------------------------------------------------------
 
-static Spell **pickerSpells = 0;  // vec, parallel to the menu items
+static Card **pickerSpells = 0;  // vec, parallel to the menu items
 static MenuItem *pickerItems = 0; // vec
 static i16 pickerPinned = 0;
 
 static char *levelStrs[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 static char *prepStrs[] = {"*-", "*1", "*2", "*3", "*4", "*5", "*6", "*7", "*8", "*9"};
 
-static bool PickerCastable(Spell *spell)
+static bool PickerCastable(Card *spell)
 {
   if (pickerPinned > 0) return SlotsAvailable(pickerPinned) > 0;
   CastOffer *offers = CollectCastOffers(spell);
@@ -143,9 +143,9 @@ static bool PickerCastable(Spell *spell)
   return any;
 }
 
-static int CompareSpellPtrs(Spell *a, Spell *b)
+static int CompareSpellPtrs(Card *a, Card *b)
 {
-  if (a->level != b->level) return a->level - b->level;
+  if (SpellLevel(a) != SpellLevel(b)) return SpellLevel(a) - SpellLevel(b);
   return CompareStr(GetString(a->id), GetString(b->id));
 }
 
@@ -153,7 +153,7 @@ static int CompareSpellPtrs(Spell *a, Spell *b)
 static void SortPickerSpells(void)
 {
   for (u32 i = 1; i < VecCount(pickerSpells); i++) {
-    Spell *key = pickerSpells[i];
+    Card *key = pickerSpells[i];
     u32 j = i;
     while (j > 0 && CompareSpellPtrs(pickerSpells[j-1], key) > 0) {
       pickerSpells[j] = pickerSpells[j-1];
@@ -186,19 +186,19 @@ void RunSpellPicker(i16 pinnedLevel)
   pickerItems = 0;
 
   for (u32 i = 0; i < NumSpells(); i++) {
-    Spell *spell = GetSpellAt(i);
+    Card *spell = GetSpellAt(i);
     if (!SpellPrepared(spell->id)) continue;
-    if (pinnedLevel > 0 && (spell->level == 0 || (i16)spell->level > pinnedLevel)) continue;
+    if (pinnedLevel > 0 && (SpellLevel(spell) == 0 || (i16)SpellLevel(spell) > pinnedLevel)) continue;
     VecPush(pickerSpells, spell);
   }
   SortPickerSpells();
 
   for (u32 i = 0; i < VecCount(pickerSpells); i++) {
-    Spell *spell = pickerSpells[i];
+    Card *spell = pickerSpells[i];
     MenuItem item;
     item.label = GetString(spell->id);
     item.handler = nil;
-    item.detail = levelStrs[spell->level];
+    item.detail = levelStrs[SpellLevel(spell)];
     item.disabled = !PickerCastable(spell);
     VecPush(pickerItems, item);
   }
@@ -212,7 +212,7 @@ void RunSpellPicker(i16 pinnedLevel)
     while (true) {
       i32 choice = RunMenu(&menu);
       if (choice < 0) break;
-      Spell *spell = pickerSpells[choice];
+      Card *spell = pickerSpells[choice];
       bool cast;
       if (pinnedLevel > 0) {
         CastSpell(spell, pinnedLevel);
@@ -243,16 +243,16 @@ prepared ones dimmed (the swap flow chooses what they replace), and the
 picker closes after one successful prepare.
 */
 
-static Spell **prepSpells = 0;   // vec, parallel to the menu items
+static Card **prepSpells = 0;   // vec, parallel to the menu items
 static MenuItem *prepItems = 0;  // vec
 static bool prepSingle = false;
 
 static void PrepRefresh(void)
 {
   for (u32 i = 0; i < VecCount(prepSpells); i++) {
-    Spell *spell = prepSpells[i];
+    Card *spell = prepSpells[i];
     bool prep = SpellPrepared(spell->id);
-    prepItems[i].detail = prep ? prepStrs[spell->level] : levelStrs[spell->level];
+    prepItems[i].detail = prep ? prepStrs[SpellLevel(spell)] : levelStrs[SpellLevel(spell)];
     prepItems[i].disabled = prepSingle ? prep : SpellLocked(spell->id);
   }
 }
@@ -270,9 +270,9 @@ static void RunPrepare(bool single)
   prepSingle = single;
 
   for (u32 i = 0; i < NumSpells(); i++) {
-    Spell *spell = GetSpellAt(i);
+    Card *spell = GetSpellAt(i);
     if (!SpellKnown(spell->id)) continue;  // preparing draws from the book
-    if (single && spell->level == 0) continue;
+    if (single && SpellLevel(spell) == 0) continue;
     VecPush(prepSpells, spell);
     MenuItem item;
     item.label = GetString(spell->id);
@@ -289,7 +289,7 @@ static void RunPrepare(bool single)
 
   i32 choice;
   while ((choice = RunMenu(&menu)) >= 0) {
-    Spell *spell = prepSpells[choice];
+    Card *spell = prepSpells[choice];
     u32 version = PreparedVersion();
     if (SpellPrepared(spell->id)) UnprepareSpell(spell->id);
     else PrepareWithSwap(spell);
@@ -370,17 +370,17 @@ void TrapSlotOffers(CalcState *state)
   Assert(state->top >= 2);
   u8 *action = (u8*)state->stack[--state->top];
   u32 spellId = (u32)state->stack[--state->top];
-  Spell *spell = GetSpell(spellId);
+  Card *spell = GetSpell(spellId);
 
   i32 *offers = 0;
   VecMakeRoom(offers, 1);  // allocate even when empty; nil table entries mean claimed
   if (SpellPrepared(spellId)) {
-    if (spell->level == 0) {
+    if (SpellLevel(spell) == 0) {
       VecPush(offers, (i32)action);
       VecPush(offers, (i32)HashStr(slotLabels[0]));
       VecPush(offers, 0);
     } else {
-      for (i16 n = spell->level; n <= MaxSlotLevel(); n++) {
+      for (i16 n = SpellLevel(spell); n <= MaxSlotLevel(); n++) {
         if (SlotsAvailable(n) == 0) continue;
         VecPush(offers, (i32)action);
         VecPush(offers, (i32)HashStr(slotLabels[n]));
@@ -402,10 +402,10 @@ void TrapCast(CalcState *state)
 {
   Assert(state->top >= 1);
   u32 spellId = (u32)state->stack[--state->top];
-  Spell *spell = GetSpell(spellId);
+  Card *spell = GetSpell(spellId);
   i32 level = -1;
   if (RunCastOffers(spell) == 1) {
-    level = Max((i32)LastCastLevel(), (i32)spell->level);
+    level = Max((i32)LastCastLevel(), (i32)SpellLevel(spell));
   }
   state->stack[state->top++] = level;
 }
@@ -435,7 +435,7 @@ void TrapSpellAttrs(CalcState *state)
 {
   Assert(state->top >= 1);
   u32 spellId = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = GetSpell(spellId)->attrs;
+  state->stack[state->top - 1] = SpellAttrs(GetSpell(spellId));
 }
 
 // <spellId> ^SpellSchool: the spell's school as a string hash
@@ -443,7 +443,7 @@ void TrapSpellSchool(CalcState *state)
 {
   Assert(state->top >= 1);
   u32 spellId = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = GetSpell(spellId)->school;
+  state->stack[state->top - 1] = SpellSchool(GetSpell(spellId));
 }
 
 // <spellId> ^SpellKnown: whether the spell is in the character's book
@@ -460,8 +460,8 @@ void TrapSpellDuration(CalcState *state)
 {
   Effect *effect = BuildingEffect();
   Assert(effect && effect->version);
-  Spell *spell = GetSpell(effect->version);
-  state->stack[state->top++] = (i32)NewLabelView(GetString(spell->duration));
+  Card *spell = GetSpell(effect->version);
+  state->stack[state->top++] = (i32)NewLabelView(GetString(SpellDuration(spell)));
 }
 
 // ^PickSpell: choose a spell from the book; pushes its id, or 0 on cancel.
@@ -470,11 +470,11 @@ void TrapPickSpell(CalcState *state)
 {
   MenuItem *items = 0;
   for (u32 i = 0; i < NumSpells(); i++) {
-    Spell *spell = GetSpellAt(i);
+    Card *spell = GetSpellAt(i);
     MenuItem item;
     item.label = GetString(spell->id);
     item.handler = nil;
-    item.detail = levelStrs[spell->level];
+    item.detail = levelStrs[SpellLevel(spell)];
     item.disabled = false;
     VecPush(items, item);
   }

@@ -245,6 +245,9 @@ void Eval(CalcState *state)
     }
     switch (*state->pc++) {
     case opNoop:
+    case '\n':   // authored card code joins continuation lines with
+    case '\t':   // newlines; whitespace is all separator
+    case '\r':
       break;
     case opAdd:
       Assert(state->top >= 2);

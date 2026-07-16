@@ -28,7 +28,9 @@ RES_MANIFEST := res/Manifest.txt
 
 SRC_S := $(wildcard $(SRC_DIR)/*.s $(SRC_DIR)/**/*.s)
 SRC_C := $(wildcard $(SRC_DIR)/*.c $(SRC_DIR)/**/*.c)
-RES_R := $(wildcard $(RES_DIR)/*) $(wildcard $(RES_DIR)/Spells/*)
+RES_R := $(wildcard $(RES_DIR)/*) $(wildcard $(RES_DIR)/Spells/*) \
+	$(wildcard $(RES_DIR)/Features/*) $(wildcard $(RES_DIR)/Effects/*) \
+	$(wildcard $(RES_DIR)/Items/*)
 
 DEFINES += -D__GBA__ -DDEBUG
 ARCH := -mcpu=arm7tdmi -mtune=arm7tdmi

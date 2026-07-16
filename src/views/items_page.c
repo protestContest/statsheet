@@ -108,7 +108,7 @@ static void ItemsListDraw(View *view)
 
     SetColor(BLACK);
     MoveTo(row.left, row.top + info.ascent);
-    Print(item->def->name);
+    Print(GetString(item->def->id));
 
     i16 right = row.right;
     if (item->quantity > 1) {
@@ -141,7 +141,7 @@ static void LayoutList(ItemsPage *page)
     Item *item = ItemAt(i);
     if (!item->view) continue;
     Rect row = RowRect(rowFirstItem + i);
-    i16 left = row.left + (i16)TextWidth(item->def->name) + 8;
+    i16 left = row.left + (i16)TextWidth(GetString(item->def->id)) + 8;
     i16 trailer = TrailerWidth(item);
     i16 right = row.right - trailer - (trailer ? colGap : 0);
     Point proposed;
@@ -217,7 +217,7 @@ static void RunItemMenu(ItemsPage *page)
 {
   u32 n = page->selected - rowFirstItem;
   Item *item = ItemAt(n);
-  ItemDef *def = item->def;
+  Card *def = item->def;
 
   enum { actAttack, actUse, actEquip, actAttune, actDrop };
   i16 acts[5];
@@ -228,15 +228,15 @@ static void RunItemMenu(ItemsPage *page)
     items[count].label = "Attack";
     acts[count++] = actAttack;
   }
-  if (def->onUse) {
+  if (ItemOnUse(def)) {
     items[count].label = "Use";
     acts[count++] = actUse;
   }
-  if (def->flags & ITEM_WEARABLE) {
+  if (ItemFlags(def) & ITEM_WEARABLE) {
     items[count].label = item->equipped ? "Unequip" : "Equip";
     acts[count++] = actEquip;
   }
-  if (def->flags & ITEM_ATTUNABLE) {
+  if (ItemFlags(def) & ITEM_ATTUNABLE) {
     items[count].label = item->attuned ? "Unattune" : "Attune";
     acts[count++] = actAttune;
   }
@@ -328,21 +328,21 @@ static void ItemsChanged(void)
 // the page's action menu extra: adds any defined item to the inventory
 static void AddItemSelect(Menu *menu, i32 index)
 {
-  RunItemDefDetail(GetItemDefAt((u32)index));  // rows index the defs directly
+  RunItemDefDetail(CardOfTypeAt('I', (u32)index));  // rows index the defs directly
 }
 
 static void AddItemAction(void)
 {
   MenuItem items[16] = {0};
-  u32 count = Min(NumItemDefs(), ArrayCount(items));
+  u32 count = Min(NumCardsOfType('I'), ArrayCount(items));
   for (u32 i = 0; i < count; i++) {
-    items[i].label = GetItemDefAt(i)->name;
+    items[i].label = GetString(CardOfTypeAt('I', i)->id);
   }
   Menu menu;
   InitMenu(&menu, items, count);
   menu.onSelect = AddItemSelect;
   i32 choice = RunMenu(&menu);
-  if (choice >= 0) AddItem(HashStr(GetItemDefAt(choice)->name), 1);
+  if (choice >= 0) AddItem(CardOfTypeAt('I', (u32)choice)->id, 1);
 }
 
 static void ItemsPageActivate(View *view, bool active)

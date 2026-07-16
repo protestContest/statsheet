@@ -1,6 +1,6 @@
 #pragma once
 #include "calc.h"
-#include "feature.h"  // HookDef
+#include "card.h"
 
 /*
 Hooks are named events that components register statlang expressions for.
@@ -11,10 +11,10 @@ each in its own calc state and context, per the contract in design.md.
 
 void RegisterHook(char *name, char *code);
 
-// register/unregister a definition's hooks for one scope, owned by the
+// register/unregister a card definition's hooks for one scope, owned by the
 // instance — how the runtime opens/closes a scope window (design.md "Hooks")
-void RegisterScopeHooks(HookDef *hooks, u32 numHooks, u8 scope, void *owner);
-void UnregisterScopeHooks(HookDef *hooks, u32 numHooks, u8 scope, void *owner);
+void RegisterCardHooks(Card *def, u8 scope, void *owner);
+void UnregisterCardHooks(Card *def, u8 scope, void *owner);
 void UnregisterAllOwned(void *owner);  // every hook the owner registered
 
 // Owned registration: the owner rides along and becomes the current entity

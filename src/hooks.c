@@ -70,23 +70,23 @@ static u32 SnapshotHooks(u32 hookId, HookEntry snap[])
   return n;
 }
 
-// scope-window registration: register/unregister a def's hooks for one
+// scope-window registration: register/unregister a card def's hooks for one
 // scope, owned by the instance. The runtime calls these at the window's
 // open/close edges, so the live hook set is a pure function of def + flags.
-void RegisterScopeHooks(HookDef *defs, u32 numHooks, u8 scope, void *owner)
+void RegisterCardHooks(Card *def, u8 scope, void *owner)
 {
-  for (u32 i = 0; i < numHooks; i++) {
-    if (defs[i].scope == scope) {
-      RegisterOwnedHook(defs[i].name, defs[i].action, owner);
+  for (u32 i = 0; i < def->numHooks; i++) {
+    if (def->hooks[i].scope == scope) {
+      RegisterOwnedHookId(def->hooks[i].name, (u8*)def->hooks[i].code, owner);
     }
   }
 }
 
-void UnregisterScopeHooks(HookDef *defs, u32 numHooks, u8 scope, void *owner)
+void UnregisterCardHooks(Card *def, u8 scope, void *owner)
 {
-  for (u32 i = 0; i < numHooks; i++) {
-    if (defs[i].scope == scope) {
-      UnregisterOwnedHook(defs[i].name, defs[i].action, owner);
+  for (u32 i = 0; i < def->numHooks; i++) {
+    if (def->hooks[i].scope == scope) {
+      UnregisterOwnedHookId(def->hooks[i].name, (u8*)def->hooks[i].code, owner);
     }
   }
 }

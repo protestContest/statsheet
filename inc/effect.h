@@ -1,13 +1,13 @@
 #pragma once
 #include "calc.h"
-#include "feature.h"  // HookDef, StatDef
+#include "card.h"
+#include "view.h"
 
 /*
 An effect is any ongoing state: a condition, concentration, an active spell.
 Effects are the card kind whose assignment changes constantly — a definition
-carries a name, description, optional widget row, optional add/remove
-expressions, hook behaviors, and private state slots; instances are added
-and removed all session.
+('E' card: name, description, optional widget row, onadd/onremove, hooks,
+state slots) is defined once; instances are added and removed all session.
 
 An instance is (def, version): the name identifies the definition, the
 version disambiguates instances. Version 0 is a singleton — re-adding
@@ -18,43 +18,27 @@ so stateful instances coexist freely (each casting its own tracker).
 
 Instances are heap-allocated: their addresses are hook owners and the
 current entity, so they must be stable. Add: initialize state, build the
-row, register owned hooks, run onAdd. Remove: run onRemove, unregister,
-free — effects apply and undo their stat changes in onAdd/onRemove (deltas
+row, register owned hooks, run onadd. Remove: run onremove, unregister,
+free — effects apply and undo their stat changes in onadd/onremove (deltas
 only). Hook firing snapshots callbacks, so an effect may remove itself
 from its own hook.
 */
 
 typedef struct {
-  char *name;
-  char *description;
-  char *viewDef;   // optional widget row (state, duration labels)
-  char *onAdd;
-  char *onRemove;
-  u32 numHooks;
-  HookDef *hooks;
-  u32 numState;
-  StatDef *stateDefs;  // named private slots with initial values
-} EffectDef;
-
-typedef struct {
-  EffectDef *def;
+  Card *def;
   u32 version;
   char *label;  // "Name" or "Name (Version)"; owned when versioned
   View *view;   // built widget row, or nil
-  i32 *state;   // per-instance values, parallel to def->stateDefs
+  i32 *state;   // per-instance values, parallel to def->slots
 } Effect;
 
 void InitEffects(void);
-void DefineEffect(EffectDef *def);
-u32 NumEffectDefs(void);
-EffectDef *GetEffectDefAt(u32 n);
-EffectDef *FindEffectDef(u32 nameHash);
 
 u32 NumActiveEffects(void);
 Effect *ActiveEffectAt(u32 n);
 void AddEffect(u32 nameHash, u32 version);
-// restore an active instance from a save (save.c): saved version + state, no onAdd
-void RestoreEffect(EffectDef *def, u32 version, i32 *state, u32 stateLen);
+// restore an active instance from a save (save.c): saved version + state, no onadd
+void RestoreEffect(Card *def, u32 version, i32 *state, u32 stateLen);
 void RemoveEffectAt(u32 n);
 void RemoveEffectNamed(u32 nameHash);  // every instance of the name
 u32 EffectsVersion(void);              // bumps on any add/remove
@@ -72,7 +56,7 @@ Effect *EffectForEntity(void *entity);  // the entity as an instance, or nil
 // the card details (card_detail.c); instances of the generic "Spell"
 // tracker route to their spell's card
 void RunEffectDetail(Effect *effect);
-void RunEffectDefDetail(EffectDef *def);
+void RunEffectDefDetail(Card *def);
 
 // <version> <name> ^AddEffect / <name> ^RemoveEffect /
 // <spellId> ^Concentrate (replace-then-add with the spell as version) /

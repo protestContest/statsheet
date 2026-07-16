@@ -1,0 +1,6 @@
+=F Memorize Spell
+level: 5
+viewdef: "Memorize Spell" ^Label
+shortrest: [^SwapSpell] "Memorize Spell"
+
+Swap one prepared spell on a short rest

@@ -1,4 +1,5 @@
 #pragma once
+#include "card.h"
 
 #define SPELL_V       1
 #define SPELL_S       2
@@ -7,54 +8,31 @@
 #define SPELL_EFFECT  16  // leaves an ongoing effect row on cast; UI-invisible
 
 /*
-A spell record holds what code dispatches on; everything else is prose in its
-description. Records live in the packed Spells resource, sorted by level then
-name; display strings are interned (GetString), and the description is its
-own compressed resource (GetDescription).
-
-Spells are cards: the record carries lifecycle expressions as offsets into
-the Spells resource (0 = none), resolved with SpellCode — statlang source,
-resident in ROM, authored in the res/Spells files.
+A spell is a card record — type 'S' in the ROM card database (or scanned
+in), loaded by the card layer (see inc/card.h). What code dispatches on is
+in its attributes, read through the accessors below; everything else is
+prose in its description (CardDescription). The database lists in (level,
+name) order; lifecycle expressions and scoped hooks are the card's own,
+run in place.
 */
-typedef struct Spell {
-  u32 id;        // hash of the name; GetString(id) is the display name
-  u32 school;    // string hashes
-  u32 time;
-  u32 range;
-  u32 duration;
-  u32 descId;    // description resource id
-  u32 onAdd, onRemove;              // learn/forget (the assignment)
-  u32 onPrepare, onUnprepare;       // the prepared window
-  u32 onUnconcentrate;              // concentration on this spell ended
-  u32 onUse;                        // the cast's behavior: <level> onUse
-  u32 hooksOff;                     // offset to SpellHook[numHooks], or 0
-  u16 level;     // 0 for cantrips
-  u16 attrs;
-  u16 numHooks;
-  u16 pad;
-} Spell;   // 60 bytes; must match pack_spells.c
-
-// a spell's scoped hook, registered by the runtime over its scope window
-// (design.md "Hooks") — almost always SCOPE_PREPARED (live while prepared).
-// `code` is a resource offset resolved by SpellCode; `name` an interned hash.
-typedef struct {
-  u32 name;    // hook-name hash ("listattacks")
-  u32 code;    // expression offset
-  u32 scope;   // SCOPE_*
-} SpellHook;
-
-char *SpellCode(u32 offset);  // an expression offset resolved, or nil
-
 void InitSpells(void);
 u32 NumSpells(void);
+Card *GetSpellAt(u32 n);           // database order
+Card *GetSpell(u32 id);            // asserts on unknown ids
+Card *FindSpell(u32 id);           // as GetSpell, nil for unknown ids
+Card *SpellForEntity(void *entity);  // the entity as a spell card, or nil
+
+i32 SpellLevel(Card *spell);       // 0 for cantrips
+u32 SpellAttrs(Card *spell);       // the SPELL_* bitmask
+u32 SpellSchool(Card *spell);      // interned string hashes
+u32 SpellTime(Card *spell);
+u32 SpellRange(Card *spell);
+u32 SpellDuration(Card *spell);
+
 u32 NumKnown(void);            // the known list, for the save to iterate
 u32 KnownSpellAt(u32 n);
 // restore a known spell from a save (save.c): assigned hooks, no onAdd
 void RestoreSpell(u32 id, bool isPrepared);
-Spell *GetSpellAt(u32 n);
-Spell *GetSpell(u32 id);
-Spell *FindSpell(u32 id);          // as GetSpell, nil for unknown ids
-Spell *SpellForEntity(void *entity);  // the entity as a record, or nil
 
 /*
 The database carries every wizard spell; the known list is the character's
@@ -91,12 +69,12 @@ i32 SlotsAvailable(i16 level);
 i16 MaxSlotLevel(void);
 
 // whether any slot can cast it (cantrips always can, if prepared)
-bool SpellCastable(Spell *spell);
+bool SpellCastable(Card *spell);
 
 // expends a slot of slotLevel and fires "spellcast". slotLevel 0 expends
 // nothing: a cantrip, or a free cast of a leveled spell (a ritual, a
 // feature's own slot).
-void CastSpell(Spell *spell, i16 slotLevel);
+void CastSpell(Card *spell, i16 slotLevel);
 i16 LastCastLevel(void);  // the most recent cast's expended slot
 
 // concentration on the spell ended: runs its onunconcentrate cleanup,

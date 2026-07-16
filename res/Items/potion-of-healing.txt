@@ -1,0 +1,8 @@
+=I Potion of Healing
+# heals through the roll dialog (item dice always roll for real) and the
+# ^Heal trap; a dismissed dialog leaves the potion unconsumed
+onuse: {16 {2 4 2}} {0 0} 0 "Healing" 0 ^Roll
+  : 0 < [_ 0] ?
+  ^Heal 1
+
+Drink to regain 2d4 + 2 hit points

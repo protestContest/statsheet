@@ -1,0 +1,6 @@
+=I Shield
+flags: wearable
+onequip: AC 2 + "AC" ^Set
+onunequip: AC 2 - "AC" ^Set
+
++2 AC while wielded

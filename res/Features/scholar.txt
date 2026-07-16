@@ -1,0 +1,17 @@
+=F Scholar
+viewdef: "Scholar" ^Label
+# the claim records the chosen expertise flag; the sheet seeds
+# InvestigationExp (Stats.txt), so the claim starts matching it
+state: { ScholarSkill: "InvestigationExp" }
+# changing the choice clears the old claim and sets the new — never
+# proficiency, never another source's expertise. The clear is its own
+# called quote so an empty claim aborts only the clear.
+onuse: {"Arcana" "History" "Investigation"
+  "Medicine" "Nature" "Religion"} ^Menu
+  : 0 < [_] ?
+  {"ArcanaExp" "HistoryExp" "InvestigationExp"
+  "MedicineExp" "NatureExp" "ReligionExp"} \ @
+  ["ScholarSkill" ^State : 0 = [_] ? 0 \ ^Set] .
+  : "ScholarSkill" ^SetState 1 \ ^Set
+
+Expertise in a chosen skill

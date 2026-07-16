@@ -422,8 +422,9 @@ typedef struct {
 
 void InitSpellbookPage(SpellbookPage *page);
 
-struct Spell;
-void RunSpellDetail(struct Spell *spell);
+
+struct Card;
+void RunSpellDetail(struct Card *spell);
 
 /*
 The card detail (card_detail.c): the universal [Select] answer — any UI
@@ -441,7 +442,7 @@ void ShowCardDetail(void *entity);  // resolve the kind, show its card
 // Preparing past the maximum offers a swap: choose a prepared spell of the
 // same kind to unprepare in its place. Shared by the spellbook detail and
 // the prepare picker.
-void PrepareWithSwap(struct Spell *spell);
+void PrepareWithSwap(struct Card *spell);
 
 // The spell picker: the main casting flow (see spell_picker.c). pinnedLevel 0
 // lists all prepared spells and collects cast offers after the spell; a
@@ -450,7 +451,7 @@ void RunSpellPicker(i16 pinnedLevel);
 
 // Runs the cast-offer flow for a spell, from any entry point.
 // Returns 1 = cast, 0 = cancelled, -1 = no offers (not castable).
-i32 RunCastOffers(struct Spell *spell);
+i32 RunCastOffers(struct Card *spell);
 
 // Spellcasting's Prepare Spell flow: toggle prepared spells across the book.
 void RunPreparePicker(void);

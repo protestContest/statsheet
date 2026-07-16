@@ -22,7 +22,7 @@ static i16 ContentTop(void) { return LineHeight() + 2; }
 
 static u32 VisibleCount(void) { return VecCount(spellbook->visible); }
 
-static Spell *VisibleSpell(u32 n)
+static Card *VisibleSpell(u32 n)
 {
   return GetSpellAt(spellbook->visible[n]);
 }
@@ -103,7 +103,7 @@ static void SpellListDraw(View *view)
   i16 levelW = (i16)TextWidth("2");
 
   for (u32 i = 0; i < VisibleCount(); i++) {
-    Spell *spell = VisibleSpell(i);
+    Card *spell = VisibleSpell(i);
     Rect row;
     SetRect(&row, sideMargin, i*rowHeight,
         SCREEN_W - SCROLL_BAR_WIDTH - sideMargin, (i + 1)*rowHeight);
@@ -128,25 +128,25 @@ static void SpellListDraw(View *view)
     MoveTo(nameX, baseline);
     Print(buf);
 
-    if (spell->level == 0) {
+    if (SpellLevel(spell) == 0) {
       buf[0] = '-'; buf[1] = 0;
     } else {
-      *NumToString(spell->level, buf) = 0;
+      *NumToString(SpellLevel(spell), buf) = 0;
     }
     MoveTo(levelX + levelW - (i16)TextWidth(buf), baseline);
     Print(buf);
 
-    char *time = AbbrevTime(GetString(spell->time));
+    char *time = AbbrevTime(GetString(SpellTime(spell)));
     MoveTo(timeX + timeW - (i16)TextWidth(time), baseline);
     Print(time);
 
-    char *range = AbbrevRange(GetString(spell->range), buf);
+    char *range = AbbrevRange(GetString(SpellRange(spell)), buf);
     MoveTo(rangeX + rangeW - (i16)TextWidth(range), baseline);
     Print(range);
 
     char *cur = buf;
-    if (spell->attrs & SPELL_CONC) *cur++ = 'C';
-    if (spell->attrs & SPELL_RITUAL) *cur++ = 'R';
+    if (SpellAttrs(spell) & SPELL_CONC) *cur++ = 'C';
+    if (SpellAttrs(spell) & SPELL_RITUAL) *cur++ = 'R';
     *cur = 0;
     MoveTo(attrsX + attrsW - (i16)TextWidth(buf), baseline);
     Print(buf);
@@ -173,7 +173,7 @@ static void PlaceCursor(SpellbookPage *page)
 
 // Cast from the detail collects offers like any other entry point — an
 // unprepared ritual spell offers just "Ritual".
-static void CastFromDetail(Spell *spell)
+static void CastFromDetail(Card *spell)
 {
   if (RunCastOffers(spell) < 0) Alert("Not castable");
 }
@@ -183,22 +183,22 @@ Preparing past the maximum (the PreparedSpells / PreparedCantrips stats)
 offers a swap: choose a prepared spell of the same kind to unprepare.
 Feature-claimed spells aren't swappable — they were never in the user list.
 */
-void PrepareWithSwap(Spell *spell)
+void PrepareWithSwap(Card *spell)
 {
-  bool cantrip = spell->level == 0;
+  bool cantrip = SpellLevel(spell) == 0;
   u32 max = StatValue(cantrip ? "PreparedCantrips" : "PreparedSpells");
   if (NumPreparedOfKind(cantrip) < max) {
     PrepareSpell(spell->id);
     return;
   }
 
-  Spell *swappable[32];
+  Card *swappable[32];
   MenuItem items[32];
   u32 count = 0;
   for (u32 i = 0; i < NumSpells() && count < 32; i++) {
-    Spell *other = GetSpellAt(i);
+    Card *other = GetSpellAt(i);
     if (!SpellPrepared(other->id) || SpellLocked(other->id)) continue;
-    if ((other->level == 0) != cantrip) continue;
+    if ((SpellLevel(other) == 0) != cantrip) continue;
     swappable[count] = other;
     items[count].label = GetString(other->id);
     items[count].handler = nil;
@@ -216,7 +216,7 @@ void PrepareWithSwap(Spell *spell)
   }
 }
 
-static void RunSpellActions(Spell *spell)
+static void RunSpellActions(Card *spell)
 {
   MenuItem items[2] = {0};
   items[0].label = "Cast";
@@ -244,42 +244,44 @@ static char *Append(char *cur, char *s)
 
 static void SpellDetailAction(void *ctx)
 {
-  RunSpellActions((Spell*)ctx);
+  RunSpellActions((Card*)ctx);
 }
 
 // The spell's card through the shared detail view: "L2 Divination" and
 // "Action  60ft  1min  VSC" as the metadata lines, the description below.
 // [Start] opens the same actions menu as [A] on the spellbook row.
-void RunSpellDetail(Spell *spell)
+void RunSpellDetail(Card *spell)
 {
   char m1[48];
   char *cur = m1;
-  if (spell->level > 0) {
+  if (SpellLevel(spell) > 0) {
     *cur++ = 'L';
-    cur = NumToString(spell->level, cur);
+    cur = NumToString(SpellLevel(spell), cur);
     cur = Append(cur, " ");
   } else {
     cur = Append(cur, "Cantrip ");
   }
-  cur = Append(cur, GetString(spell->school));
+  cur = Append(cur, GetString(SpellSchool(spell)));
   *cur = 0;
 
   char m2[48];
   char buf[16];
   cur = m2;
-  cur = Append(cur, GetString(spell->time));  // normalized (e.g. "Reaction")
+  cur = Append(cur, GetString(SpellTime(spell)));  // normalized (e.g. "Reaction")
   cur = Append(cur, "  ");
-  cur = Append(cur, AbbrevRange(GetString(spell->range), buf));
+  cur = Append(cur, AbbrevRange(GetString(SpellRange(spell)), buf));
   cur = Append(cur, "  ");
-  cur = Append(cur, GetString(spell->duration));  // normalized in the data
+  cur = Append(cur, GetString(SpellDuration(spell)));  // normalized in the data
   cur = Append(cur, "  ");
-  if (spell->attrs & SPELL_V) cur = Append(cur, "V");
-  if (spell->attrs & SPELL_S) cur = Append(cur, "S");
-  if (spell->attrs & SPELL_CONC) cur = Append(cur, "C");
-  if (spell->attrs & SPELL_RITUAL) cur = Append(cur, "R");
+  if (SpellAttrs(spell) & SPELL_V) cur = Append(cur, "V");
+  if (SpellAttrs(spell) & SPELL_S) cur = Append(cur, "S");
+  if (SpellAttrs(spell) & SPELL_CONC) cur = Append(cur, "C");
+  if (SpellAttrs(spell) & SPELL_RITUAL) cur = Append(cur, "R");
   *cur = 0;
 
-  RunCardDetail(GetString(spell->id), m1, m2, GetDescription(spell->descId),
+  // a card may carry no description; Free of the static "" is a no-op
+  char *desc = CardDescription(spell);
+  RunCardDetail(GetString(spell->id), m1, m2, desc ? desc : "",
       SpellDetailAction, spell);
 }
 
@@ -365,7 +367,7 @@ static void FilterPreparedAction(void)
 // the page's action menu extra: adds any unknown spell to the book —
 // manual entry until spells arrive by card scan. The page reactivates
 // behind the menu and rebuilds off KnownVersion.
-static Spell **learnSpells = 0;  // the open learn menu's rows, for [Select]
+static Card **learnSpells = 0;  // the open learn menu's rows, for [Select]
 
 static void LearnSpellSelect(Menu *menu, i32 index)
 {
@@ -375,15 +377,15 @@ static void LearnSpellSelect(Menu *menu, i32 index)
 static void LearnSpellAction(void)
 {
   static char *levelStrs[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
-  Spell **spells = 0;   // vec
+  Card **spells = 0;   // vec
   MenuItem *items = 0;  // vec
   for (u32 i = 0; i < NumSpells(); i++) {
-    Spell *spell = GetSpellAt(i);
+    Card *spell = GetSpellAt(i);
     if (SpellKnown(spell->id)) continue;
     VecPush(spells, spell);
     MenuItem item = {0};
     item.label = GetString(spell->id);
-    item.detail = levelStrs[spell->level];
+    item.detail = levelStrs[SpellLevel(spell)];
     VecPush(items, item);
   }
 

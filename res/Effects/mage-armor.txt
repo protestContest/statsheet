@@ -1,0 +1,8 @@
+=E Mage Armor
+viewdef: ^Spacing "8hr" ^Label
+# deltas, never absolutes: 13 + DEX is +3 over this character's unarmored
+# base, applied in onadd and reversed in onremove so effects compose
+onadd: AC 3 + "AC" ^Set
+onremove: AC 3 - "AC" ^Set
+
+AC 13 + DEX while unarmored

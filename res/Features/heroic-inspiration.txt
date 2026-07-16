@@ -1,0 +1,10 @@
+=F Heroic Inspiration
+viewdef: "Heroic Inspiration" ^Label ^Spacing ["Inspiration" ^State] ^Check
+onuse: 1 "Inspiration" ^State - "Inspiration" ^SetState
+state: { Inspiration: 0 }
+postroll: _ _ "Inspiration" ^State
+  [[: ^PickDie : 0 < [_ _ _] ?
+  \ : ; 0 ! 0 "Inspiration" ^SetState ^DismissModal ^Reroll]
+  "Use Inspiration"] ? 0
+
+Reroll any one die, expending this

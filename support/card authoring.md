@@ -158,6 +158,13 @@ activation adds the chosen sense; a rest removes what expires. Durations
 are never tracked — a row persists until removed, because round-counting
 belongs to the table.
 
+A condition that *implies* another (Petrified means Incapacitated) adds it
+as a **dependent**: the implied instance is versioned by its source, so two
+causes of Incapacitated coexist and the player stays Incapacitated until
+the last one ends — and removing a source automatically removes what it
+brought. The effects page shows one row per name and lists the sources
+behind it.
+
 ## Activating features, using items
 
 Feature rows on the features page do something when activated — anything
@@ -232,7 +239,8 @@ Four places, in decreasing lifetime:
    `value "Name" ^Let` writes, bare symbols read (variables-first),
    `default "Name" ^Var` reads with a fallback. Never saved, never
    observed; they die with the flow. This is how riders remember "I
-   already applied this roll".
+   already applied this roll", and how the roll flows publish their
+   context — `CurSave`, `CurSkill`, `CurDamageType`, `ConcSave` (Part IV).
 4. **Adjustments** — how a card modifies a stat it doesn't own.
 
 **The delta convention** governs place 4, and it's the most important rule
@@ -250,6 +258,15 @@ the player's own manual adjustments. An absolute write (`18 "AC" ^Set`)
 composes with nothing and can't be undone without knowing what it
 clobbered. (For rules that genuinely say "becomes N", see set-with-restore
 in Part III — Items.)
+
+One delta shape has its own name. When several sources can impose the same
+*binary* state — speed zeroed, unable to speak — don't touch the target
+stat: delta a **counter stat** whose formula folds it in (`SpeedZeroed`,
+`CantSpeak`, `WornArmor`, `WieldingShield` — Part V lists them). Each
+source adds 1 going on and subtracts 1 going off; the consumer reads
+"positive = imposed". Counters compose like all deltas, so three
+speed-zeroing conditions unwind in any order and Speed returns exactly
+when the last one ends.
 
 ---
 
@@ -291,7 +308,10 @@ Two rules hold everywhere:
 - **Scope behavior to its window.** Declare a hook at the narrowest scope
   that fits; don't put a wide hook that checks a condition on every fire.
   The `^Equipped`/`^Attuned` predicates are for one-off decisions inside
-  code that runs anyway, not for gating whole callbacks.
+  code that runs anyway, not for gating whole callbacks. (One sanctioned
+  exception: worn-*and*-attuned behavior has no compound scope on purpose —
+  scope to `attuned` and check `^Equipped` in the expression; the full
+  idiom is under Items.)
 
 The low-level `[code] "name" ^Hook` / `"name" ^Unhook` traps still exist
 for the rare hook whose *code* must be built at runtime — but a hook
@@ -339,8 +359,10 @@ A hook entry may name the **scope** it lives for, after a comma:
 membership) — so `listattacks:` is the assigned-scope form and
 `listattacks, prepared:` binds the same hook to the prepared window. The
 scopes are `assigned`, `equipped`, `attuned`, and `prepared`; which windows
-a kind has is in its table below. The same hook name may appear under
-several scopes; each is its own declaration.
+a kind has is in its table below. The same hook name may appear several
+times — under different scopes or the same one — and each entry is its own
+independent callback: a versatile weapon carries two `listattacks` entries,
+one per grip.
 
 `state:` declares the card's private slots as a **named-slot list** —
 `{ slot: value, … }`, each value a constant: an integer, or a quoted string
@@ -365,8 +387,8 @@ A line beginning with `#` in the first column of a metadata block is a
 **comment** — stripped at compile, zero tag bytes. Use one or two short
 lines to explain non-obvious choices. Comments must be unindented (an
 indented line continues the previous field) and can't appear in the
-description. Each field may appear once per card — a duplicate key is a
-compile error.
+description. Each non-hook field may appear once per card — a duplicate
+key is a compile error.
 
 A blank line ends the metadata block; everything after it is the
 **description** — free text, trimmed of leading and trailing whitespace
@@ -481,11 +503,16 @@ kind — added and removed all session, usually *by other cards*. A
 definition carries a name, description, `onadd:`/`onremove:`, hook keys
 (effects have only the `assigned` scope, so bare keys — live while the
 effect is active), and optionally a widget row (`viewdef:`) and private
-state slots (`state:`) — no `onuse`; effects aren't invoked. Many effects are pure reminders (the row for an ongoing
+state slots (`state:`), and optionally `onuse:` — offered as **Use** on the row's
+menu, and rare: an effect's onuse exists for the correction affordance a
+stateful condition needs (Exhaustion adjusting its rank, below), not as a
+verb. Many effects are pure reminders (the row for an ongoing
 spell) and carry no code at all.
 
 **Instances are (name, version).** Version 0 is a **singleton**: re-adding
-replaces, so adding Poisoned twice is one Poisoned. Effects that can
+an existing instance is a no-op, so adding Poisoned twice is one Poisoned —
+and the instance keeps its state (re-adding Exhaustion doesn't reset its
+rank). Effects that can
 coexist derive their version from their source — two castings of Bless
 from different casters are two instances, correctly, and when one caster's
 concentration breaks the other survives. The benefit still applies once
@@ -508,6 +535,56 @@ onremove: AC 3 - "AC" ^Set
 offers "Bless"; its action adds the d4 and re-opens the roll. Condition
 effects mostly offer disadvantage the same way — the player applies it
 when the table says it applies.
+
+**A condition that implies another** adds the implied condition as a
+**dependent** — versioned by the adding instance, so the same condition
+from independent sources coexists, and removed automatically when its
+source is removed. It's one line with no `onremove` partner (the cascade
+is the automatic reverse), while ordinary deltas keep their symmetric
+pair. Paralyzed, in full — the dependent add, the speed counter (Part II),
+and a save reminder gated on roll context (Part IV):
+
+```
+=E Paralyzed
+onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Paralyzed: STR and DEX saves auto-fail" ^Alert 0] ? 0
+
+(rules text)
+```
+
+**A ranked condition** keeps its rank in state, with `onuse` as the
+correction affordance — the one place an effect carries onuse. Re-adding
+an active singleton is a no-op, so the rank only moves through the card's
+own menu (and its rest recharge). The preroll *mutates* rather than
+offers, so it test-and-sets its flow-variable gate — fires once per roll,
+even through `^Reopen`:
+
+```
+=E Exhaustion
+state: { rank: 1 }
+viewdef: "Exhaustion" ^Label ^Spacing ["rank" ^State] ^Value
+onuse: { "Add a level" "Remove a level" } ^Menu
+  : 0 < [_] ?
+  : 0 = [_ "rank" ^State 1 + "rank" ^SetState] ?
+  _ "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ? "rank" ^SetState
+preroll: 71 ^RollIs 0 "ExhApplied" ^Var 1 < &
+  [1 "ExhApplied" ^Let _ : 1 @ : 2 @ "rank" ^State 2 * - 2 \ ! _ 0] ?
+  _ _ 0
+longrest: "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ? "rank" ^SetState
+
+(rules text)
+```
+
+(The preroll subtracts 2 × rank from the d20 test's modifier — mask 71 is
+"any d20 test" — writing the group's mod slot directly; a long rest
+removes one level, and the effect ends below rank 1. Death at rank 6 is
+the table's to notice. The DM announcing another level reaches the same
+menu: Add Effect on an already-active effect opens the row's menu rather
+than no-op'ing silently.)
 
 **Concentration** is an app-installed singleton effect; authors interact
 with it only through spell attributes (below), the cleanup edge it
@@ -549,11 +626,13 @@ affordances where it matters.
 offer) is an `assigned`-scope hook. Worn-only behavior is `equipped`-scope,
 attunement-only `attuned`-scope — declared, so the runtime holds it live
 across the window and you never write the register/unregister. The equip
-edges then carry only the delta:
+edges then carry only the deltas — armor bumps the `WornArmor` counter
+alongside its AC (shields bump `WieldingShield`), so other cards can ask
+"am I unarmored?" (Part II):
 
 ```
-onequip:   AC 2 + "AC" ^Set
-onunequip: AC 2 - "AC" ^Set
+onequip:   AC 2 + "AC" ^Set  WornArmor 1 + "WornArmor" ^Set
+onunequip: AC 2 - "AC" ^Set  WornArmor 1 - "WornArmor" ^Set
 preroll, equipped: [ …stealth disadvantage offer… ]
 ```
 
@@ -597,6 +676,27 @@ onequip: STR "oldstr" ^SetState  21 "STR" ^Set
 onunequip: "oldstr" ^State "STR" ^Set
 ```
 
+**Worn *and* attuned** — some items work only while both (an Amulet of
+Health). There is deliberately no compound scope: scope hooks to `attuned`
+and check `^Equipped` in the expression; stat work runs on *both* windows'
+edges, guarded by an applied-toggle in state so the pair applies once and
+reverses once, whichever edge completes or breaks the pair. The four edges
+are honest boilerplate — the cost of not having a compound scope, paid by
+a handful of cards:
+
+```
+state: { applied: 0, oldcon: 0 }
+onequip: ^Attuned "applied" ^State 1 < & CON 19 < &
+  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^Set] ?
+onattune: ^Equipped "applied" ^State 1 < & CON 19 < &
+  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^Set] ?
+onunequip: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^Set] ?
+onunattune: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^Set] ?
+```
+
+(The `CON 19 <` guard is the item's own rule — it does nothing for a
+character whose Constitution is already 19 or higher.)
+
 ## Spells
 
 The spellbook. A spell record holds what code dispatches on; everything
@@ -615,7 +715,10 @@ else is prose in the description:
 | `<hook>, prepared:` | scoped to the prepared window — where nearly all spell hooks belong (an attack spell's `listattacks`). `assigned` scope would fire while the spell merely sits learned, which is almost never wanted |
 | `state:` | private state: named instance-scoped slots. *Pending: spell records don't carry state at runtime yet — keep durable spell state on a companion effect* |
 
-V and S are informational. **Concentration, Ritual, and Effect are
+S is informational. **V is lightly mechanical**: casting a V-attr spell
+while the `CantSpeak` counter is positive (mute conditions delta it —
+Part II) shows a reminder; the cast proceeds, the table judges.
+**Concentration, Ritual, and Effect are
 mechanical**: the Concentration bit installs concentration tracking
 automatically on cast; the Ritual bit is what ritual-casting features
 look for; the **Effect bit** makes the cast leave an ongoing row (see "A
@@ -640,7 +743,7 @@ The scope handles register/unregister; there's no `onprepare`/`onunprepare`
 boilerplate:
 
 ```
-listattacks, prepared: [["Fire Bolt" ^Cast _] "Fire Bolt" CantripBonus "%dd10 Fire" ^Format]
+listattacks, prepared: ["Fire Bolt" ^Cast _] "Fire Bolt" CantripBonus "%dd10 Fire" ^Format
 onuse: _ "Fire Bolt" CantripBonus 10 0 "Fire" ^SpellAttack
 ```
 
@@ -759,6 +862,18 @@ continuations —
 - `^Reroll` **finishes** one: every zero slot rolls, nonzero slots keep,
   no preroll, postroll re-fires on the new results.
 
+**Roll context.** The category bits gate the *what* (`^RollIs`); flow
+variables carry the rest of the machine-checkable context, parked by the
+flow that starts the roll: `CurSkill` (skill checks; "Initiative" for
+initiative rolls), `CurSave` (the ability, parked by every saving-throw
+flow, Concentration's included), `CurDamageType` (the attack flow's damage
+step and `^DamageRoll`), and `ConcSave` (1 during Concentration's save).
+Read them with the defaulting `^Var` — `0 "CurSave" ^Var "DEX" =` — so a
+roll that never parked one reads 0. Dodging's DEX-save gate, Cloak of
+Elvenkind's Stealth gate, and War Caster's concentration gate are all this
+one idiom; what the variables can't say ("against undead") stays with the
+table.
+
 Gate once-per-roll behavior with a flow variable — the variable dies with
 the flow, so "per roll" falls out. Bless, in full (an `=E`'s bare
 `preroll:` key; the callback receives spec and results, and so does its
@@ -856,10 +971,25 @@ taken). Concentration's save lives here. Healing fires no hook.
 **"shortrest"** — `-- action label` or `-- 0`
 Offers collect into a menu the player may run any of.
 
-**"longrest"** — `--`
-No inputs, no outputs: recharge. Used-toggles clear, foretold dice reroll,
-overnight effects remove themselves. Slot restoration belongs to
-Spellcasting — don't touch the slot stats.
+**"longrest"** — `-- action label` or `--`
+Two kinds of work share this hook. Recharge is the silent kind — do it and
+leave nothing: used-toggles clear, foretold dice reroll, overnight effects
+remove themselves (slot restoration belongs to Spellcasting — don't touch
+the slot stats). A player *choice* instead leaves `(action, label)`,
+collected into the same checklist as a short rest's offers — Spellcasting's
+Change Prepared Spells is the canonical one.
+
+## Leveling up
+
+**"levelup"** — `-- action label`, `--`, or `-- 0`
+Fired by Level Up after the Level stat is raised, and before the auto-grant
+scan of defined features. Offer the choice this level brings — an ability
+score increase, spells to learn, a class pick, or just a reminder alert —
+collected into a checklist like a rest's offers; or, as with "longrest"
+recharges, do silent per-level work and leave nothing (Tough's `MaxHP 2 +
+"MaxHP" ^Set`). Only cards already assigned
+answer: a feature granted *this* level does its gain-level work in `onadd`
+and offers here from the next level on.
 
 ---
 
@@ -870,7 +1000,10 @@ Spellcasting — don't touch the slot stats.
 A roll is `{type {num die mod} …}`: the type, then dice groups. `spec 0 @`
 reads the type; groups start at index 1. A group's num may be 0 — a flat,
 modifier-only contribution — and sign lives in num, so a negative flat is
-a negative mod. The **results list** parallels the spec — one slot per die,
+a negative mod. A group added by a trap carries a fourth element, its
+**source** — the adding card's name hash, stamped automatically by
+`^AddGroup` and the builders, shown by the dialog's results grid, ignored
+by readers indexing 0–2. Hand-built and player-edited groups have none. The **results list** parallels the spec — one slot per die,
 0 meaning unrolled — and every mutation preserves that pairing, which is
 why reshaping goes through traps.
 
@@ -888,7 +1021,8 @@ Type bits:
 | 0x100 / 0x200 | advantage / disadvantage (both = effective normal) |
 | 0x400 | crit (dice doubled) |
 
-Category bits all clear = generic roll. "Any d20 test" is `type 0x47 &`.
+Category bits all clear = generic roll. "Any d20 test" is `type 0x47 &`
+(written `71` in source — Statlang literals are decimal).
 
 ## Traps
 
@@ -919,10 +1053,10 @@ offer's action).
 | `^Roll` | `spec results dc title info -- verdict/total` | any | start a roll flow. dc 0: returns the total (-1 dismissed). dc >0: judged, returns the player's verdict 1/0/-1. title: string hash (0 = "Roll"); info: display address or 0 — why this dialog appeared |
 | `^Reroll` | `spec results --` | action | finish: roll zero slots, keep the rest, no preroll |
 | `^Reopen` | `spec results --` | action | reshape: edit state, results rezeroed, preroll re-collected |
-| `^AddGroup` | `spec results num die mod -- spec results` | roll | append a group and its zero slots (peeks the lists, leaving them on the stack) |
+| `^AddGroup` | `spec results num die mod -- spec results` | roll | append a group and its zero slots (peeks the lists, leaving them on the stack); stamps the group's source with the current card |
 | `^SetAdv` / `^SetDisadv` | `spec results -- spec results` | roll | OR the mode bit; test slot inserted/removed as needed. Peeks, so the traps chain: `^SetAdv ^SetDisadv` forces effective-normal |
 | `^SetCrit` | `spec results -- spec results` | roll | OR the crit bit; pool groups gain their doubled slots (peeks) |
-| `^DamageRoll` | `num die mod type -- total` | any | build and run a damage-category roll of one group. num clamps at 0 (a free cast's negative upcast fold rolls nothing); title is the current card's name; the info line is "<Type> damage" (type 0 for none). Riders compose as on any damage roll. Multi-type damage still builds a spec for `^Roll` |
+| `^DamageRoll` | `num die mod type -- total` | any | build and run a damage-category roll of one group. num clamps at 0 (a free cast's negative upcast fold rolls nothing); title is the current card's name; the info line is "<Type> damage" (type 0 for none); parks `CurDamageType` and stamps the group's source. Riders compose as on any damage roll. Multi-type damage still builds a spec for `^Roll` |
 | `^RollIs` | `mask -- 0/1` | roll | test the current roll's category bits against a mask — the offer-gate for riders (`6 ^RollIs`: attack or save) |
 | `^PickDie` | `results -- slot` | action | the results grid as a picker; -1 on dismiss; zero slots skipped |
 | `^RollTotal` | `spec results -- spec results total` | roll | total the way the dialog computes it (kept die, signs, mods) |
@@ -937,8 +1071,9 @@ offer's action).
 
 | Trap | Signature | Flow | Notes |
 |---|---|---|---|
-| `^AddEffect` | `version name --` | any | add an instance (version 0 = singleton, idempotent) |
-| `^RemoveEffect` | `name --` | any | remove every instance of the name; no-op when none |
+| `^AddEffect` | `version name --` | any | add an instance (version 0 = singleton; re-adding an existing instance is a no-op — state survives) |
+| `^AddDependent` | `name --` | any | add an instance versioned by the current instance's identity and linked to it: removing this card's instance cascade-removes it (Petrified's Incapacitated). No `onremove` partner needed |
+| `^RemoveEffect` | `name --` | any | remove every instance of the name; no-op when none. Removals cascade to dependents |
 | `^Concentrate` | `spellId --` | any | drop any concentration (firing its spell's cleanup), start concentrating on this spell. Automatic for Concentration-attr casts |
 | `^NoConcentration` | `--` | onuse | per-cast concentration opt-out: quietly drop the automatic Concentration row for the spell being cast — no cleanup cascade, its spell row stays. For spells whose upcast sheds concentration (Bestow Curse 5+, Major Image 4+) |
 | `^AddSpellEffect` | `spellId --` | any | the ongoing-spell row: a matching effect def wins; else a generic labeled row. No-op for instantaneous. The cast flow calls this automatically for every duration spell (Part III) — card code only needs it off the beaten path |
@@ -960,7 +1095,7 @@ offer's action).
 | `^SpellAttrs` | `spellId -- attrs` | any | the record's attribute bits |
 | `^SpellSchool` | `spellId -- school` | any | the record's school hash |
 | `^SpellKnown` | `spellId -- 0/1` | any | in the character's book? |
-| `^PickSpell` | `-- spellId` | any | choose from the book; 0 on cancel |
+| `^PickSpell` | `filter -- spellId` | any | choose a spell; 0 on cancel. filter: 0 for the whole database unfiltered, or `{minLevel maxLevel school attrs known}` — school 0 = any, attrs a mask all of which must be set (8 = Ritual), known 1 = restrict to the character's book. Savant picks, claim editors, and ritual lists all parameterize this one dialog |
 | `^PickSlots` | `rows budget info -- counts confirmed` | any | the slot-recovery dialog; rows is a flat list of (label, total, used, cost); counts parallels it; apply with `^Set` |
 
 ### The current entity
@@ -998,6 +1133,10 @@ deliberately adjust (Part II).
 
 - **Core**: `Level MaxHP HP TmpHP NumHitDie HitDieType AC Speed PB
   PasvPercep Initiative Gold MaxAttuned`
+- **Counters** (Part II — delta ±1, read "positive = imposed"):
+  `SpeedZeroed` (Speed's formula yields 0 while positive), `CantSpeak`
+  (the V-attr cast reminder), `WornArmor`, `WieldingShield` (bumped by
+  armor/shield equip edges)
 - **Attack/spell math**: `MeleeAttackMod RangeAttackMod FinesseMod
   FinesseAttackMod SpellAttackMod SpellSaveDC SpellMod CantripBonus`
   (`SpellMod` is the bare spellcasting ability modifier)

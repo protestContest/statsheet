@@ -1,0 +1,22 @@
+=F Spellcasting
+level: 1
+viewdef: "Spellcasting" ^Label
+onuse: {"Cast Spell" "Prepare Spell"} ^Menu
+  : 0 = [_ ^CastSpell] ? 1 = [^PrepareSpell] ?
+preparedspells: ^PreparedList
+castoffers: [^ExpendCast] ^SlotOffers
+# the C attribute begins concentrating on the spell; the E attribute
+# leaves its ongoing row (^AddSpellEffect: a matching def, else the
+# generic reminder). Each test is its own called quote so a fired guard
+# aborts only that test, not the whole hook.
+spellcast: _ "ScSp" ^Let ScSp ^SpellAttrs "ScAt" ^Let
+  [ScAt 4 & 0 > [ScSp ^Concentrate] ?] .
+  [ScAt 16 & 0 > [ScSp ^AddSpellEffect] ?] .
+# recharge (the nine used-slot counters clear), then the canonical
+# player-choice checklist item: re-preparing spells
+longrest: 0 "L1SlotsUsed" ^Set 0 "L2SlotsUsed" ^Set 0 "L3SlotsUsed" ^Set
+  0 "L4SlotsUsed" ^Set 0 "L5SlotsUsed" ^Set 0 "L6SlotsUsed" ^Set
+  0 "L7SlotsUsed" ^Set 0 "L8SlotsUsed" ^Set 0 "L9SlotsUsed" ^Set
+  [^PrepareSpell] "Change Prepared Spells"
+
+Cast or prepare a spell

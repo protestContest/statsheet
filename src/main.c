@@ -9,6 +9,7 @@
 #include "effect.h"
 #include "item.h"
 #include "save.h"
+#include "card.h"
 
 int main(void)
 {
@@ -23,6 +24,7 @@ int main(void)
   InitSpritesheet("sprites.tga");
   InitTraps();
   InitStats();
+  InitCards();
   InitSpells();
   InitEffects();
   InitFeatures();

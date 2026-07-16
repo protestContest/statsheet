@@ -1,0 +1,9 @@
+=E Witch Bolt
+viewdef: ^Spacing "1min" ^Label
+# the arc: a Bonus Action deals the damage automatically — a plain damage
+# roll, no attack roll. The label differs from the spell's own cast offer,
+# so both list.
+listattacks: [{8 {1 12 0}} {0} 0 "Witch Bolt Arc" 0 ^Roll _]
+  "Witch Bolt Arc" "1d12 Lightning" ^Format
+
+The arc persists: a Bonus Action deals 1d12 Lightning automatically

@@ -1,0 +1,17 @@
+=F Arcane Recovery
+level: 1
+viewdef: "Arcane Recovery" ^Label ^Spacing
+  [1 "ArcaneRecoveryUsed" ^State -] ^Check
+state: { ArcaneRecoveryUsed: 0 }
+shortrest: 1 "ArcaneRecoveryUsed" ^State -
+  [[{"L1" L1Slots L1SlotsUsed 1 "L2" L2Slots L2SlotsUsed 2
+  "L3" L3Slots L3SlotsUsed 3 "L4" L4Slots L4SlotsUsed 4
+  "L5" L5Slots L5SlotsUsed 5}
+  Level 1 + 2 / 0 ^PickSlots
+  [: 0 @ "L1SlotsUsed" ^Set : 1 @ "L2SlotsUsed" ^Set
+  : 2 @ "L3SlotsUsed" ^Set : 3 @ "L4SlotsUsed" ^Set
+  4 @ "L5SlotsUsed" ^Set 1 "ArcaneRecoveryUsed" ^SetState] ?
+  _] "Arcane Recovery"] ? 0
+longrest: 0 "ArcaneRecoveryUsed" ^SetState
+
+Recover spell slots on a short rest

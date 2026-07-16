@@ -5,6 +5,7 @@
 #include "effect.h"
 #include "item.h"
 #include "spells.h"
+#include "card.h"
 
 /*
 The save image lives in SRAM, which is an 8-bit bus: every access is one
@@ -102,9 +103,9 @@ static void SaveFeatures(void)
   u32 n = VecCount(g);
   PutU16((u16)n);
   for (u32 i = 0; i < n; i++) {
-    PutU32(HashStr(g[i]->def->name));
+    PutU32(g[i]->def->id);
     PutU32(g[i]->version);
-    PutState(g[i]->state, g[i]->def->numState);
+    PutState(g[i]->state, g[i]->def->numSlots);
   }
 }
 
@@ -115,7 +116,7 @@ static void LoadFeatures(void)
     u32 name = GetU32(), version = GetU32();
     i32 state[MAX_STATE];
     u16 len = GetState(state);
-    FeatureDef *def = FindFeatureDef(name);
+    Card *def = FindCard('F', name);
     if (def) RestoreFeature(def, version, state, len);
   }
 }
@@ -126,9 +127,9 @@ static void SaveEffects(void)
   PutU16((u16)n);
   for (u32 i = 0; i < n; i++) {
     Effect *e = ActiveEffectAt(i);
-    PutU32(HashStr(e->def->name));
+    PutU32(e->def->id);
     PutU32(e->version);
-    PutState(e->state, e->def->numState);
+    PutState(e->state, e->def->numSlots);
   }
 }
 
@@ -139,7 +140,7 @@ static void LoadEffects(void)
     u32 name = GetU32(), version = GetU32();
     i32 state[MAX_STATE];
     u16 len = GetState(state);
-    EffectDef *def = FindEffectDef(name);
+    Card *def = FindCard('E', name);
     if (def) RestoreEffect(def, version, state, len);
   }
 }
@@ -152,9 +153,9 @@ static void SaveItems(void)
     Item *it = ItemAt(i);
     u32 flags = ((u32)it->quantity << 16)
               | (it->equipped ? 1u : 0u) | (it->attuned ? 2u : 0u);
-    PutU32(HashStr(it->def->name));
+    PutU32(it->def->id);
     PutU32(flags);
-    PutState(it->state, it->def->numState);
+    PutState(it->state, it->def->numSlots);
   }
 }
 
@@ -165,7 +166,7 @@ static void LoadItems(void)
     u32 name = GetU32(), flags = GetU32();
     i32 state[MAX_STATE];
     u16 len = GetState(state);
-    ItemDef *def = FindItemDef(name);
+    Card *def = FindCard('I', name);
     if (def) RestoreItem(def, flags, state, len);
   }
 }
@@ -207,6 +208,34 @@ bool HasSave(void)
       && SAVE_DATA[2] == MAGIC2 && SAVE_DATA[3] == SAVE_VERSION;
 }
 
+// The non-ROM (scanned) card definitions: each resident payload block written
+// verbatim and reloaded through the card loader on boot, before instances
+// rebuild (design.md "Data Cards"). None until a scan or a restore populates
+// the arena, so a fresh or ROM-only game writes just a zero count.
+static void SaveCardDefs(void)
+{
+  u32 n = NumCardBlocks();
+  PutU32(n);
+  for (u32 i = 0; i < n; i++) {
+    u32 len;
+    u8 *b = CardBlockBytes(i, &len);
+    PutU32(len);
+    for (u32 j = 0; j < len; j++) PutByte(b[j]);
+  }
+}
+
+static void LoadCardDefs(void)
+{
+  u32 n = GetU32();
+  for (u32 i = 0; i < n; i++) {
+    u32 len = GetU32();
+    u8 *buf = Alloc(len);
+    for (u32 j = 0; j < len; j++) buf[j] = GetByte();
+    LoadCardPayload(buf, len);  // the loader keeps its own resident copy
+    Free(buf);
+  }
+}
+
 void SaveGame(void)
 {
   pos = 0;
@@ -214,7 +243,7 @@ void SaveGame(void)
   PutByte(MAGIC1);
   PutByte(MAGIC2);
   PutByte(SAVE_VERSION);
-  PutU32(0);  // non-ROM card defs: none yet
+  SaveCardDefs();
   SaveStatAdjustments();
   SaveFeatures();
   SaveEffects();
@@ -226,7 +255,7 @@ bool LoadGame(void)
 {
   if (!HasSave()) return false;  // absent or unknown version: fresh game
   pos = 4;    // past magic + version
-  GetU32();   // numDefs — none yet
+  LoadCardDefs();
   LoadStatAdjustments();
   // features before spells: feature claims (Magic Initiate) feed the
   // prepared union, though it recomputes lazily either way

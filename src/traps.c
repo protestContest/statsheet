@@ -1,6 +1,7 @@
 #include "traps.h"
 #include "attack.h"
 #include "effect.h"
+#include "feature.h"
 #include "hooks.h"
 #include "item.h"
 #include "kit.h"
@@ -125,12 +126,12 @@ char *EntityCardName(void *entity)
 {
   if (!entity) return nil;
   Item *item = ItemForEntity(entity);
-  if (item) return item->def->name;
+  if (item) return GetString(item->def->id);
   Feature *feat = FeatureForEntity(entity);
-  if (feat) return feat->def->name;
+  if (feat) return GetString(feat->def->id);
   Effect *effect = EffectForEntity(entity);
   if (effect) return effect->label;
-  Spell *spell = SpellForEntity(entity);
+  Card *spell = SpellForEntity(entity);
   if (spell) return GetString(spell->id);
   return nil;
 }

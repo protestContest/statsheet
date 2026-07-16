@@ -1,0 +1,6 @@
+=F L1 Spells
+level: 1
+viewdef: "L1 Spells" ^Label ^Spacing [L1Slots L1SlotsUsed] ^Charges
+onuse: 1 ^CastLevel
+
+Cast a prepared spell with a level 1 slot

@@ -1,0 +1,24 @@
+=F Portent
+level: 2
+viewdef: "Portent" ^Label ^Spacing
+  ["Portent1" ^State "Portent1Used" ^State] ^Spent
+  ["Portent2" ^State "Portent2Used" ^State] ^Spent
+# spending a foretold roll on another creature's turn: inline selection
+# over the row's Spent widgets, [A] toggling the used state slot
+onuse: {"Portent1Used" "Portent2Used"} ^ToggleFlags
+state: { Portent1: 0, Portent2: 0, Portent1Used: 0, Portent2Used: 0 }
+preroll: _ 0 @ 71 & 0 >
+  "Portent1" ^State 1 "Portent1Used" ^State - *
+  "Portent2" ^State 1 "Portent2Used" ^State - * + 0 > &
+  [[{"Portent1" ^State 1 "Portent1Used" ^State - *
+  "Portent2" ^State 1 "Portent2Used" ^State - *} ^PickDie
+  : 0 < [_ _ _] ?
+  : 0 = [_ ^SetAdv ^SetDisadv : 0 "Portent1" ^State !
+  1 "Portent1Used" ^SetState ^DismissModal ^Reroll] ?
+  _ ^SetAdv ^SetDisadv : 0 "Portent2" ^State !
+  1 "Portent2Used" ^SetState ^DismissModal ^Reroll]
+  "Use Portent"] ? 0
+longrest: 20 ^Rand "Portent1" ^SetState 20 ^Rand "Portent2" ^SetState
+  0 "Portent1Used" ^SetState 0 "Portent2Used" ^SetState
+
+Replace a D20 Test with a foretold roll

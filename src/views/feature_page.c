@@ -154,7 +154,7 @@ static void FeaturePageShown(View *view, bool shown)
 
 // the page's action menu extra: grants any defined, ungranted feature —
 // manual entry until every feature arrives by card scan
-static FeatureDef *addFeatureDefs[24];  // the open menu's rows, for [Select]
+static Card *addFeatureDefs[24];  // the open menu's rows, for [Select]
 
 static void AddFeatureSelect(Menu *menu, i32 index)
 {
@@ -163,14 +163,14 @@ static void AddFeatureSelect(Menu *menu, i32 index)
 
 static void AddFeatureAction(void)
 {
-  FeatureDef **defs = addFeatureDefs;
+  Card **defs = addFeatureDefs;
   MenuItem items[24] = {0};
   u32 count = 0;
-  for (u32 i = 0; i < NumFeatureDefs() && count < ArrayCount(items); i++) {
-    FeatureDef *feat = GetFeatureDefAt(i);
+  for (u32 i = 0; i < NumCardsOfType('F') && count < ArrayCount(items); i++) {
+    Card *feat = CardOfTypeAt('F', i);
     if (FeatureGranted(feat)) continue;
     defs[count] = feat;
-    items[count].label = feat->name;
+    items[count].label = GetString(feat->id);
     count++;
   }
   if (count == 0) {

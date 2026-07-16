@@ -8,7 +8,7 @@ attrs: VS
 # the ^Menu labels double as the damage-type strings: the chosen hash is
 # fetched straight from the list, so one ^SpellAttack serves all six types.
 # Dice = level+2. The Leap rider (doubles on the d8s) stays manual.
-prepared listattacks: "Chromatic Orb" ^Castable 0 = [0] ? ["Chromatic Orb" ^Cast _] "Chromatic Orb" "3d8, choose type" ^Format
+listattacks, prepared: "Chromatic Orb" ^Castable 0 = [0] ? ["Chromatic Orb" ^Cast _] "Chromatic Orb" "3d8, choose type" ^Format
 onuse: 2 + "COD" ^Let
   {"Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder"} : ^Menu
   : 0 < [_ _] ? @ "COT" ^Let

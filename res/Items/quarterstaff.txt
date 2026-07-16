@@ -1,0 +1,10 @@
+=I Quarterstaff
+# versatile: an entry per grip — each listattacks entry is its own offer
+listattacks: [{"Quarterstaff" {4 {1 20 MeleeAttackMod}} {8 {1 6 ModSTR}}
+  "Bludgeoning"} ^Attack]
+  "Quarterstaff" "1d6 Bludgeoning" ^Format
+listattacks: [{"Quarterstaff (2H)" {4 {1 20 MeleeAttackMod}} {8 {1 8 ModSTR}}
+  "Bludgeoning"} ^Attack]
+  "Quarterstaff (2H)" "1d8 Bludgeoning" ^Format
+
+Simple melee weapon, 1d6 bludgeoning, versatile (1d8)

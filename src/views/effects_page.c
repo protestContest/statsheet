@@ -175,7 +175,7 @@ static void EffectsChanged(void)
 // the page's action menu extra: adds any defined effect manually — mostly
 // conditions the DM hands out. The generic "Spell" tracker is skipped;
 // casts instance it themselves.
-static EffectDef *addEffectDefs[24];  // the open menu's rows, for [Select]
+static Card *addEffectDefs[24];  // the open menu's rows, for [Select]
 
 static void AddEffectSelect(Menu *menu, i32 index)
 {
@@ -184,21 +184,21 @@ static void AddEffectSelect(Menu *menu, i32 index)
 
 static void AddEffectAction(void)
 {
-  EffectDef **defs = addEffectDefs;
+  Card **defs = addEffectDefs;
   MenuItem items[24] = {0};
   u32 count = 0;
-  for (u32 i = 0; i < NumEffectDefs() && count < ArrayCount(items); i++) {
-    EffectDef *def = GetEffectDefAt(i);
-    if (CompareStr(def->name, "Spell") == 0) continue;
+  for (u32 i = 0; i < NumCardsOfType('E') && count < ArrayCount(items); i++) {
+    Card *def = CardOfTypeAt('E', i);
+    if (def->id == HashStr("Spell")) continue;
     defs[count] = def;
-    items[count].label = def->name;
+    items[count].label = GetString(def->id);
     count++;
   }
   Menu menu;
   InitMenu(&menu, items, count);
   menu.onSelect = AddEffectSelect;
   i32 choice = RunMenu(&menu);
-  if (choice >= 0) AddEffect(HashStr(defs[choice]->name), 0);
+  if (choice >= 0) AddEffect(defs[choice]->id, 0);
 }
 
 static void EffectsPageActivate(View *view, bool active)

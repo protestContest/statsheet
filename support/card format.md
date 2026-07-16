@@ -74,14 +74,12 @@ Value types:
 | 4 | slot count (1), then that many (4-byte name hash, 4-byte integer) pairs | private state slots and their initial values |
 
 Type 3 (hook) is the only place a name hash may repeat within a card: the
-same hook name may appear under several scopes (an `onprepare`-scoped and an
-`onequip`-scoped `preroll`, say), and each is a distinct entry sharing the
-name hash but differing in scope hash. The packer keys its duplicate check
-on the full `(name, scope)` pair — the source text `preroll, equipped` —
-so an exact repeat is still rejected, but same-name/different-scope is not.
-For every other type, a repeated name hash is an error. (A hook that needs
-several behaviors within one scope branches or offers inside its one
-expression; it does not get a second entry.)
+same hook name may appear any number of times — under several scopes (a
+`prepared`-scoped and an `equipped`-scoped `preroll`, say) or within one —
+and each entry is an independent callback, registered separately over its
+scope's window. That is how a card answers an offer-shaped hook more than
+once: a versatile weapon's two `listattacks` entries are its two grips.
+For every other type, a repeated name hash is an error.
 
 Type 4 (state) is pre-parsed by the packer, not evaluated at load: the
 loader copies the (name hash, initial value) pairs straight into the
@@ -144,6 +142,19 @@ must match it bit-for-bit, hashing the text exactly as written (`Hash("onuse")`,
 `Hash("equipped")`, `Hash("attuned")`, `Hash("prepared")`; the loader maps
 each to its `SCOPE_*` window. A mismatch produces cards that load but never
 fire; there is no runtime check that can catch it.
+
+## ROM packing
+
+The ROM card databases use this same payload format: each kind's source
+folder (`res/Spells`, …) packs to one resource named after it, holding one
+payload per card file (the file's primary and its companions — exactly what
+that physical card would carry). The resource is a framed sequence: a u32
+payload count, then per payload a u32 byte length and the payload,
+zero-padded to 4-byte alignment so every payload — and so every embedded
+description header — stays word-aligned in ROM. Payloads are ordered by the
+primary's (level, name), which is the database order listing pages show.
+The packer is `PackCards` in tools/rmake; the loader registers each payload
+in place at boot through the same parser a scanned card uses.
 
 ## Limits
 

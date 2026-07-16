@@ -1,0 +1,4 @@
+=E Fire Resistance
+predamage: "Fire" ^Resist
+
+Fire damage is halved

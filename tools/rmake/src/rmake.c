@@ -12,7 +12,7 @@
 #include "pack_stats.h"
 #include "strings.h"
 #include "descriptions.h"
-#include "pack_spells.h"
+#include "pack_cards.h"
 #include "util.h"
 
 /*
@@ -41,7 +41,7 @@ static PackMethod methods[] = {
   {"R", PackRunLength},
   {"PackStats", PackStats},
   {"PackSprite", PackSprite},
-  {"PackSpells", PackSpells},
+  {"PackCards", PackCards},
 };
 
 void Filter(u8 *data, u32 size, u32 dataSize)
@@ -68,7 +68,7 @@ void Filter(u8 *data, u32 size, u32 dataSize)
 
 void EncodeItem(ResInfo *info)
 {
-  // a folder item is traversed by its pack method (e.g. PackSpells)
+  // a folder item is traversed by its pack method (e.g. PackCards)
   struct stat st;
   if (stat(info->path, &st) == 0 && S_ISDIR(st.st_mode)) {
     info->size = 0;

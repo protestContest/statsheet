@@ -1,0 +1,29 @@
+=E Blinded
+
+=E Charmed
+
+=E Deafened
+
+=E Exhaustion
+
+=E Frightened
+
+=E Grappled
+
+=E Incapacitated
+
+=E Invisible
+
+=E Paralyzed
+
+=E Petrified
+
+=E Poisoned
+
+=E Prone
+
+=E Restrained
+
+=E Stunned
+
+=E Unconscious

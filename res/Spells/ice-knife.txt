@@ -7,7 +7,7 @@ duration: Inst
 attrs: S
 # burst fires hit or miss, so onuse continues past ^SpellAttack into the save
 # alert + burst roll. Post-attack continuation needs runtime verification.
-prepared listattacks: "Ice Knife" ^Castable 0 = [0] ? ["Ice Knife" ^Cast _] "Ice Knife" "1d10 Piercing + 2d6 Cold" ^Format
+listattacks, prepared: "Ice Knife" ^Castable 0 = [0] ? ["Ice Knife" ^Cast _] "Ice Knife" "1d10 Piercing + 2d6 Cold" ^Format
 onuse: 1 - "IKUp" ^Let
   "Ice Knife" 1 10 0 "Piercing" ^SpellAttack
   SpellSaveDC "Burst (hit or miss): DEX save DC %d; Cold, 5 ft around target" ^Alert

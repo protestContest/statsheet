@@ -5,36 +5,35 @@
 #include "stats.h"
 #include "save.h"
 
-// records point directly into the packed resource; lifecycle expressions
-// are offsets into it (the record format in tools/rmake pack_spells.c)
-static Spell *spellList = 0;
-static u32 numSpells = 0;
-static u8 *spellsBase = 0;
+// spell records are 'S' cards in the resident card layer (card.c); the
+// attribute-name hashes below are what the accessors read by
+static u32 hLevel, hAttrs, hSchool, hTime, hRange, hDuration;
+static u32 hOnAdd, hOnUnconcentrate, hOnPrepare, hOnUnprepare, hOnUse;
 
-char *SpellCode(u32 offset)
+Card *FindSpell(u32 id)  // as GetSpell, nil for ids not in the DB
 {
-  return offset ? (char*)(spellsBase + offset) : nil;
+  return FindCard('S', id);
 }
 
-Spell *FindSpell(u32 id)  // as GetSpell, nil for ids not in the DB
+// the entity when it's a spell card — one link of the kind chain
+Card *SpellForEntity(void *entity)
 {
-  for (u32 i = 0; i < numSpells; i++) {
-    if (spellList[i].id == id) return &spellList[i];
+  for (u32 i = 0; i < NumCardsOfType('S'); i++) {
+    Card *c = CardOfTypeAt('S', i);
+    if (c == (Card*)entity) return c;
   }
   return nil;
 }
 
-// the entity when it's a spell record — one link of the kind chain
-Spell *SpellForEntity(void *entity)
-{
-  for (u32 i = 0; i < numSpells; i++) {
-    if (&spellList[i] == (Spell*)entity) return &spellList[i];
-  }
-  return nil;
-}
+i32 SpellLevel(Card *spell)    { return CardInt(spell, hLevel, 0); }
+u32 SpellAttrs(Card *spell)    { return (u32)CardInt(spell, hAttrs, 0); }
+u32 SpellSchool(Card *spell)   { return CardStringHash(spell, hSchool); }
+u32 SpellTime(Card *spell)     { return CardStringHash(spell, hTime); }
+u32 SpellRange(Card *spell)    { return CardStringHash(spell, hRange); }
+u32 SpellDuration(Card *spell) { return CardStringHash(spell, hDuration); }
 
-// lifecycle expressions run with the spell record as the current entity
-static void RunSpellCode(Spell *spell, char *code)
+// lifecycle expressions run with the spell card as the current entity
+static void RunSpellCode(Card *spell, char *code)
 {
   if (!code) return;
   void *prev = SetCurrentEntity(spell);
@@ -48,7 +47,7 @@ static void RunSpellCode(Spell *spell, char *code)
 }
 
 // as RunSpellCode, with one input pushed (onUse takes the cast level)
-static void RunSpellCode1(Spell *spell, char *code, i32 arg)
+static void RunSpellCode1(Card *spell, char *code, i32 arg)
 {
   if (!code) return;
   void *prev = SetCurrentEntity(spell);
@@ -81,10 +80,17 @@ static char *seedPrepared[] = {
 
 void InitSpells(void)
 {
-  u8 *data = GetResource("Spells");
-  spellsBase = data;
-  numSpells = *((u32*)data);
-  spellList = (Spell*)(data + sizeof(u32));
+  hLevel = HashStr("level");
+  hAttrs = HashStr("attrs");
+  hSchool = HashStr("school");
+  hTime = HashStr("time");
+  hRange = HashStr("range");
+  hDuration = HashStr("duration");
+  hOnAdd = HashStr("onadd");
+  hOnUnconcentrate = HashStr("onunconcentrate");
+  hOnPrepare = HashStr("onprepare");
+  hOnUnprepare = HashStr("onunprepare");
+  hOnUse = HashStr("onuse");
 
   if (HasSave()) return;  // a saved game restores the known/prepared lists
   for (u32 i = 0; i < ArrayCount(seedKnown); i++) {
@@ -123,33 +129,8 @@ bool SpellKnown(u32 id)
 // chokepoint calls this); the spell removes whatever its cast added
 void SpellUnconcentrated(u32 spellId)
 {
-  Spell *spell = FindSpell(spellId);
-  if (spell) RunSpellCode(spell, SpellCode(spell->onUnconcentrate));
-}
-
-// scoped hooks: register/unregister a spell's declared hooks for one scope,
-// owned by the spell record. The runtime opens the `prepared` window at
-// prepare and the `assigned` window at learn (design.md "Hooks"). Almost
-// all spell hooks are prepared-scope (a listattacks offer live while
-// prepared); assigned-scope would fire while merely learned.
-static void RegisterSpellHooks(Spell *spell, u32 scope)
-{
-  SpellHook *hooks = (SpellHook*)(spellsBase + spell->hooksOff);
-  for (u32 i = 0; i < spell->numHooks; i++) {
-    if (hooks[i].scope == scope) {
-      RegisterOwnedHookId(hooks[i].name, (u8*)SpellCode(hooks[i].code), spell);
-    }
-  }
-}
-
-static void UnregisterSpellHooks(Spell *spell, u32 scope)
-{
-  SpellHook *hooks = (SpellHook*)(spellsBase + spell->hooksOff);
-  for (u32 i = 0; i < spell->numHooks; i++) {
-    if (hooks[i].scope == scope) {
-      UnregisterOwnedHookId(hooks[i].name, (u8*)SpellCode(hooks[i].code), spell);
-    }
-  }
+  Card *spell = FindSpell(spellId);
+  if (spell) RunSpellCode(spell, CardCode(spell, hOnUnconcentrate));
 }
 
 // learning is the spell's assignment: assigned-scope hooks register, onAdd fires
@@ -158,35 +139,32 @@ void LearnSpell(u32 id)
   if (SpellKnown(id)) return;
   VecPush(known, id);
   knownVersion++;
-  Spell *spell = FindSpell(id);
+  Card *spell = FindSpell(id);
   if (spell) {
-    RegisterSpellHooks(spell, SCOPE_ASSIGNED);
-    RunSpellCode(spell, SpellCode(spell->onAdd));
+    RegisterCardHooks(spell, SCOPE_ASSIGNED, spell);
+    RunSpellCode(spell, CardCode(spell, hOnAdd));
   }
 }
 
 u32 NumSpells(void)
 {
-  return numSpells;
+  return NumCardsOfType('S');
 }
 
 // the known list, for the save to iterate
 u32 NumKnown(void) { return VecCount(known); }
 u32 KnownSpellAt(u32 n) { Assert(n < VecCount(known)); return known[n]; }
 
-Spell *GetSpellAt(u32 n)
+Card *GetSpellAt(u32 n)
 {
-  Assert(n < numSpells);
-  return &spellList[n];
+  return CardOfTypeAt('S', n);
 }
 
-Spell *GetSpell(u32 id)
+Card *GetSpell(u32 id)
 {
-  for (u32 i = 0; i < numSpells; i++) {
-    if (spellList[i].id == id) return &spellList[i];
-  }
-  Assert(false);
-  return 0;
+  Card *spell = FindCard('S', id);
+  Assert(spell);
+  return spell;
 }
 
 // prepared spells -------------------------------------------------------
@@ -306,18 +284,18 @@ static void CollectPrepared(void)
   */
   for (u32 i = 0; i < VecCount(oldUnion); i++) {
     if (InUnion(oldUnion[i])) continue;
-    Spell *spell = FindSpell(oldUnion[i]);  // empty claims put 0 in the union
+    Card *spell = FindSpell(oldUnion[i]);  // empty claims put 0 in the union
     if (spell) {
-      RunSpellCode(spell, SpellCode(spell->onUnprepare));
-      UnregisterSpellHooks(spell, SCOPE_PREPARED);
+      RunSpellCode(spell, CardCode(spell, hOnUnprepare));
+      UnregisterCardHooks(spell, SCOPE_PREPARED, spell);
     }
   }
   for (u32 i = 0; i < VecCount(unionIds); i++) {
     if (InList(oldUnion, unionIds[i])) continue;
-    Spell *spell = FindSpell(unionIds[i]);
+    Card *spell = FindSpell(unionIds[i]);
     if (spell) {
-      RegisterSpellHooks(spell, SCOPE_PREPARED);
-      RunSpellCode(spell, SpellCode(spell->onPrepare));
+      RegisterCardHooks(spell, SCOPE_PREPARED, spell);
+      RunSpellCode(spell, CardCode(spell, hOnPrepare));
     }
   }
   FreeVec(oldUnion);
@@ -369,8 +347,8 @@ void RestoreSpell(u32 id, bool isPrepared)
   if (SpellKnown(id)) return;
   VecPush(known, id);
   knownVersion++;
-  Spell *spell = FindSpell(id);
-  if (spell) RegisterSpellHooks(spell, SCOPE_ASSIGNED);
+  Card *spell = FindSpell(id);
+  if (spell) RegisterCardHooks(spell, SCOPE_ASSIGNED, spell);
   if (isPrepared) {
     VecPush(prepared, id);
     InvalidatePrepared();
@@ -381,8 +359,7 @@ u32 NumPreparedOfKind(bool cantrips)
 {
   u32 count = 0;
   for (u32 i = 0; i < VecCount(prepared); i++) {
-    Spell *spell = GetSpell(prepared[i]);
-    if (cantrips == (spell->level == 0)) count++;
+    if (cantrips == (SpellLevel(GetSpell(prepared[i])) == 0)) count++;
   }
   return count;
 }
@@ -417,10 +394,11 @@ i16 MaxSlotLevel(void)
   return level;
 }
 
-bool SpellCastable(Spell *spell)
+bool SpellCastable(Card *spell)
 {
-  if (spell->level == 0) return true;
-  for (i16 n = spell->level; n <= MaxSlotLevel(); n++) {
+  i32 level = SpellLevel(spell);
+  if (level == 0) return true;
+  for (i16 n = (i16)level; n <= MaxSlotLevel(); n++) {
     if (SlotsAvailable(n) > 0) return true;
   }
   return false;
@@ -435,21 +413,22 @@ i16 LastCastLevel(void)
   return lastCastLevel;
 }
 
-void CastSpell(Spell *spell, i16 slotLevel)
+void CastSpell(Card *spell, i16 slotLevel)
 {
+  i32 level = SpellLevel(spell);
   // slotLevel 0 for a leveled spell is a free cast: nothing expended
-  if (spell->level > 0 && slotLevel > 0) {
-    Assert(slotLevel >= (i16)spell->level && SlotsAvailable(slotLevel) > 0);
+  if (level > 0 && slotLevel > 0) {
+    Assert(slotLevel >= (i16)level && SlotsAvailable(slotLevel) > 0);
     Stat *usedStat = GetStat(SlotStatName(slotLevel, true));
     UpdateStat(usedStat, usedStat->value + usedStat->adj + 1);
   }
   lastCastLevel = slotLevel;
   FireHook2("spellcast", spell->id, slotLevel);
 
-  // the spell's own behavior: onUse runs on every cast, from any entry
+  // the spell's own behavior: onuse runs on every cast, from any entry
   // point, with the effective level (a free cast is cast at spell level)
-  if (spell->onUse) {
-    RunSpellCode1(spell, SpellCode(spell->onUse),
-        Max((i32)slotLevel, (i32)spell->level));
+  char *onUse = CardCode(spell, hOnUse);
+  if (onUse) {
+    RunSpellCode1(spell, onUse, Max((i32)slotLevel, level));
   }
 }

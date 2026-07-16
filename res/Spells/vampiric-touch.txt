@@ -8,7 +8,7 @@ attrs: VSCE
 # dice = slot level (3d6 at 3, +1d6 per level above). The =E offers the
 # free repeat (base 3d6 — effects can't see the cast level) plus a
 # postroll heal-half button gated on this attack's damage rolls.
-prepared listattacks: "Vampiric Touch" ^Castable 0 = [0] ? ["Vampiric Touch" ^Cast _] "Vampiric Touch" "3d6 Necrotic, heal half" ^Format
+listattacks, prepared: "Vampiric Touch" ^Castable 0 = [0] ? ["Vampiric Touch" ^Cast _] "Vampiric Touch" "3d6 Necrotic, heal half" ^Format
 onuse: "VTDice" ^Let "Vampiric Touch" VTDice 6 0 "Necrotic" ^SpellAttack
 
 The touch of your shadow-wreathed hand can siphon life force from others to heal your wounds. Make a melee spell attack against one creature within reach. On a hit, the target takes 3d6 Necrotic damage, and you regain Hit Points equal to half the amount of Necrotic damage dealt.
