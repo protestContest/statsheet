@@ -1,0 +1,6 @@
+=I Spell Scroll of Fireball
+# The guide's one-line consumable: a free cast through the normal machinery,
+# so concentration and every cast-consumer compose. Consumed on use.
+onuse: "Fireball" 0 ^ExpendCast 1
+
+Bearing the spell Fireball, this scroll lets you cast the spell (save DC 15, +7 attack bonus if needed) without providing components. Casting it consumes the scroll.

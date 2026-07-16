@@ -12,3 +12,11 @@ A willing creature you touch shape-shifts, along with everything it's wearing an
 While in this form, the target's only method of movement is a Fly Speed of 10 feet, and it can hover. The target can enter and occupy the space of another creature. The target has Resistance to Bludgeoning, Piercing, and Slashing damage; it has Immunity to the Prone condition; and it has Advantage on Strength, Dexterity, and Constitution saving throws. The target can pass through narrow openings, but it treats liquids as though they were solid surfaces.
 The target can't talk or manipulate objects, and any objects it was carrying or holding can't be dropped, used, or otherwise interacted with. Finally, the target can't attack or cast spells.
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 3.
+
+=E Gaseous Form
+predamage: \ _ : : "Bludgeoning" = \ "Piercing" = | \ "Slashing" = |
+  0 "Resisted" ^Var 1 < & [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?
+preroll: _ _ 2 ^RollIs 0 "GFApplied" ^Var 1 < &
+  [[^SetAdv 1 "GFApplied" ^Let ^DismissModal ^Reopen] "Gaseous Form"] ? 0
+
+Misty: Fly 10 ft; resist B/P/S; Adv STR/DEX/CON saves; no attacks/casts.

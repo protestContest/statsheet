@@ -19,4 +19,4 @@ longrest: 0 "L1SlotsUsed" ^Set 0 "L2SlotsUsed" ^Set 0 "L3SlotsUsed" ^Set
   0 "L7SlotsUsed" ^Set 0 "L8SlotsUsed" ^Set 0 "L9SlotsUsed" ^Set
   [^PrepareSpell] "Change Prepared Spells"
 
-Cast or prepare a spell
+You have learned to cast spells through dedicated study of magic. Intelligence is your spellcasting ability. Your spell save DC is 8 + your Proficiency Bonus + your Intelligence modifier, and your spell attack bonus is your Proficiency Bonus + your Intelligence modifier. The app tracks your prepared spells, spell slots, and cantrips; casting, preparation, and slot recovery run through it directly.

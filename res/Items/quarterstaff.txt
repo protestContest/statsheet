@@ -7,4 +7,4 @@ listattacks: [{"Quarterstaff (2H)" {4 {1 20 MeleeAttackMod}} {8 {1 8 ModSTR}}
   "Bludgeoning"} ^Attack]
   "Quarterstaff (2H)" "1d8 Bludgeoning" ^Format
 
-Simple melee weapon, 1d6 bludgeoning, versatile (1d8)
+A simple melee weapon with the Versatile (1d8) property. Deals 1d6 Bludgeoning damage one-handed, or 1d8 when wielded with two hands.

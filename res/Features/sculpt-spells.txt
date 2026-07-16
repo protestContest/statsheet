@@ -1,0 +1,5 @@
+=F Sculpt Spells
+level: 6
+subclass: Evoker
+
+When you cast an Evocation spell that affects other creatures you can see, you can choose a number of them equal to 1 + the spell's level. The chosen creatures automatically succeed on their saving throws against the spell and take no damage if they would normally take half on a success.

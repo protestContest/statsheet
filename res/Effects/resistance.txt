@@ -1,7 +1,0 @@
-=E Resistance
-viewdef: ^Spacing "1min" ^Label
-preroll: _ _ 2 ^RollIs
-  [[1 4 0 ^AddGroup "Resistance" ^RemoveEffect ^DismissModal ^Reopen]
-  "Resistance"] ? 0
-
-Add 1d4 to one saving throw; the spell then ends

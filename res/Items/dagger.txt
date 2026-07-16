@@ -4,4 +4,4 @@ listattacks: [{"Dagger" {4 {1 20 FinesseAttackMod}} {8 {1 4 FinesseMod}}
   "Piercing"} ^Attack]
   "Dagger" "1d4 Piercing" ^Format
 
-Simple melee weapon, 1d4 piercing, finesse, light, thrown (20/60)
+A simple light melee weapon with the Finesse, Light, Nick, and Thrown (20/60) properties. Deals 1d4 Piercing damage.

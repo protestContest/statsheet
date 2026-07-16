@@ -15,3 +15,13 @@ A beam of crackling energy lances toward a creature within range, forming a sust
 On each of your subsequent turns, you can take a Bonus Action to deal 1d12 Lightning damage to the target automatically, even if the first attack missed.
 The spell ends if the target is ever outside the spell's range or if it has Total Cover from you.
 Using a Higher-Level Spell Slot. The initial damage increases by 1d12 for each spell slot level above 1.
+
+=E Witch Bolt
+viewdef: ^Spacing "1min" ^Label
+# the arc: a Bonus Action deals the damage automatically — a plain damage
+# roll, no attack roll. The label differs from the spell's own cast offer,
+# so both list.
+listattacks: [{8 {1 12 0}} {0} 0 "Witch Bolt Arc" 0 ^Roll _]
+  "Witch Bolt Arc" "1d12 Lightning" ^Format
+
+The arc persists: a Bonus Action deals 1d12 Lightning automatically

@@ -1,7 +1,0 @@
-=E Guidance
-viewdef: ^Spacing "1min" ^Label
-preroll: _ _ 1 ^RollIs
-  [[1 4 0 ^AddGroup "Guidance" ^RemoveEffect ^DismissModal ^Reopen]
-  "Guidance"] ? 0
-
-Add 1d4 to one ability check; the spell then ends

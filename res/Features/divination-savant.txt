@@ -1,0 +1,5 @@
+=F Divination Savant
+level: 3
+subclass: Diviner
+
+You gain two 1st-level Divination spells for your spellbook. Whenever you add a Wizard spell to your spellbook, you can copy a Divination spell for half the usual gold and time.

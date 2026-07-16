@@ -11,4 +11,4 @@ castoffers: : "Spell" ^State = 1 "Used" ^State - &
   _ {}
 longrest: 0 "Used" ^SetState
 
-Two cantrips and a spell with one free cast
+You learn two cantrips and one 1st-level spell of your choice from the Cleric spell list. The 1st-level spell is always prepared and can be cast once per Long Rest without a slot (or with a slot if you have Spellcasting). Intelligence is your ability for these spells. Activate this feature to choose your spells.

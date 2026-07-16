@@ -1,0 +1,5 @@
+=F Abjuration Savant
+level: 3
+subclass: Abjurer
+
+You gain two 1st-level Abjuration spells for your spellbook. Whenever you add a Wizard spell to your spellbook, you can copy an Abjuration spell for half the usual gold and time.

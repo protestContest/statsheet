@@ -1,0 +1,9 @@
+=I Amulet of Health
+flags: wearable attunable
+# Set-with-restore, as Headband of Intellect. CON becomes 19; ModCON,
+# CON saves, and MaxHP recompute from the set.
+state: { oldcon: 0 }
+onattune: CON "oldcon" ^SetState  19 "CON" ^Set
+onunattune: "oldcon" ^State "CON" ^Set
+
+While attuned to and wearing this amulet, your Constitution score becomes 19 unless it is already 19 or higher.

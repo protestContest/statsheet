@@ -14,4 +14,4 @@ shortrest: 1 "ArcaneRecoveryUsed" ^State -
   _] "Arcane Recovery"] ? 0
 longrest: 0 "ArcaneRecoveryUsed" ^SetState
 
-Recover spell slots on a short rest
+Once per day when you finish a Short Rest, you can recover expended spell slots. The slots can have a combined level equal to no more than half your Wizard level (rounded up), and none can be level 6 or higher.

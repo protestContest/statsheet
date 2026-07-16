@@ -8,3 +8,7 @@ attrs: VSCE
 # the penalty is on ENEMY rolls - the automatic rows are reminder only.
 
 Whenever a creature makes an attack roll against you before the spell ends, the attacker subtracts 1d4 from the attack roll.
+
+=E Blade Ward
+
+Attackers subtract 1d4 from attack rolls against you.

@@ -1,0 +1,15 @@
+=F Fey Touched
+# +1 INT as a delta (spell DC/attack recompute), plus two claimed spells
+# (Misty Step and one other) answered as always-prepared. Free once-per-day
+# casts stay a table note.
+state: { FTSpell1: 0, FTSpell2: 0 }
+onadd: INT 1 + "INT" ^Set
+onremove: INT 1 - "INT" ^Set
+# slot 2 filters to 1st-level; Divination-or-Enchantment spans two schools,
+# so that half of the choice stays with the player
+onuse: { "Misty Step" "Other 1st-level spell" } ^Menu
+  : 0 = [_ 0 9 0 0 0 ^PickSpell "FTSpell1" ^SetState] ?
+  1 = [1 1 0 0 0 ^PickSpell "FTSpell2" ^SetState] ?
+preparedspells: { "FTSpell1" ^State "FTSpell2" ^State }
+
+Your Intelligence increases by 1, to a maximum of 20. You learn Misty Step and one 1st-level Divination or Enchantment spell of your choice. Both are always prepared, and you can cast each once per Long Rest without a slot (or normally with slots). Activate this feature to choose the spells.

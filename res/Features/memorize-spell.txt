@@ -3,4 +3,4 @@ level: 5
 viewdef: "Memorize Spell" ^Label
 shortrest: [^SwapSpell] "Memorize Spell"
 
-Swap one prepared spell on a short rest
+Whenever you finish a Short Rest, you can study your spellbook and replace one of the prepared spells from your Wizard feature with another spell from the book.

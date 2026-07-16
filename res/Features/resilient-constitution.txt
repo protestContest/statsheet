@@ -1,0 +1,8 @@
+=F Resilient: Constitution
+# +1 CON as a delta - ModCON, CON saves, and MaxHP all recompute. Save
+# proficiency isn't in the writable stat namespace, so toggle it on the
+# stats page (noted in the text).
+onadd: CON 1 + "CON" ^Set
+onremove: CON 1 - "CON" ^Set
+
+Your Constitution increases by 1, to a maximum of 20. You also gain proficiency in Constitution saving throws - enable it on the character sheet.

@@ -1,0 +1,4 @@
+=F Spell Mastery
+level: 18
+
+Choose one 1st-level and one 2nd-level spell in your spellbook that have a casting time of an action. While prepared, you can cast those spells at their lowest level without expending a spell slot. To change your choices, study your spellbook for 1 hour during a rest.

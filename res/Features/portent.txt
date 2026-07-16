@@ -1,5 +1,6 @@
 =F Portent
-level: 2
+level: 3
+subclass: Diviner
 viewdef: "Portent" ^Label ^Spacing
   ["Portent1" ^State "Portent1Used" ^State] ^Spent
   ["Portent2" ^State "Portent2Used" ^State] ^Spent
@@ -21,4 +22,4 @@ preroll: _ 0 @ 71 & 0 >
 longrest: 20 ^Rand "Portent1" ^SetState 20 ^Rand "Portent2" ^SetState
   0 "Portent1Used" ^SetState 0 "Portent2Used" ^SetState
 
-Replace a D20 Test with a foretold roll
+When you finish a Long Rest, roll two d20s and record the numbers. You can replace any attack roll, saving throw, or ability check made by you or a creature you can see with one of these foretold rolls. You must choose to do so before the roll, and each foretelling can be used only once.

@@ -3,4 +3,4 @@ flags: wearable
 onequip: AC 2 + "AC" ^Set  WieldingShield 1 + "WieldingShield" ^Set
 onunequip: AC 2 - "AC" ^Set  WieldingShield 1 - "WieldingShield" ^Set
 
-+2 AC while wielded
+A shield is made from wood or metal and carried in one hand. Wielding it increases your Armor Class by 2. You can benefit from only one shield at a time.

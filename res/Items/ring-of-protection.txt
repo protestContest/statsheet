@@ -1,0 +1,12 @@
+=I Ring of Protection
+flags: attunable
+onattune: AC 1 + "AC" ^Set
+  SaveSTR 1 + "SaveSTR" ^Set  SaveDEX 1 + "SaveDEX" ^Set
+  SaveCON 1 + "SaveCON" ^Set  SaveINT 1 + "SaveINT" ^Set
+  SaveWIS 1 + "SaveWIS" ^Set  SaveCHA 1 + "SaveCHA" ^Set
+onunattune: AC 1 - "AC" ^Set
+  SaveSTR 1 - "SaveSTR" ^Set  SaveDEX 1 - "SaveDEX" ^Set
+  SaveCON 1 - "SaveCON" ^Set  SaveINT 1 - "SaveINT" ^Set
+  SaveWIS 1 - "SaveWIS" ^Set  SaveCHA 1 - "SaveCHA" ^Set
+
+While attuned to and wearing this ring, you gain a +1 bonus to Armor Class and saving throws.

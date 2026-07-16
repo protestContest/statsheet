@@ -1,7 +1,8 @@
 =F Ritual Adept
+level: 1
 viewdef: "Ritual Adept" ^Label
 castoffers: : ^SpellKnown \ : ^SpellAttrs 8 & 0 > ; &
   [_ {[_ 0 ^ExpendCast] "Ritual" 0}] ?
   _ {}
 
-Cast any ritual in the book without a slot
+You can cast any spell with the Ritual tag in your spellbook as a Ritual without preparing it, as long as the spell is in your book. Ritual casting takes 10 minutes longer than the spell's normal casting time and expends no spell slot.

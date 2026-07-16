@@ -9,3 +9,9 @@ attrs: VSE
 # Cast on an ally: the row lands here — remove it and let the ally track it
 
 You touch a willing creature and bestow a limited ability to see into the immediate future. For the duration, the target has Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against it. The spell ends early if you cast it again.
+
+=E Foresight
+preroll: _ _ 71 ^RollIs 0 "FsApplied" ^Var 1 < &
+  [[^SetAdv 1 "FsApplied" ^Let ^DismissModal ^Reopen] "Foresight"] ? 0
+
+Advantage on D20 Tests; attack rolls against you have Disadvantage.

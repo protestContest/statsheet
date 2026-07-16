@@ -1,0 +1,3 @@
+=F Alert
+
+You gain a bonus to your Initiative equal to your Proficiency Bonus. Additionally, immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat, provided neither of you has the Incapacitated condition.

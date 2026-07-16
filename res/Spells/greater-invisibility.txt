@@ -4,11 +4,15 @@ school: Illusion
 time: Action
 range: Touch
 duration: 1 min
-attrs: VSC
-# two rows: the Invisible condition carries the mechanics; the spell's own
-# row (added and concentration-synced automatically) ends with it. The custom
-# cleanup below removes the extra Invisible row when concentration ends.
-onuse: _ 0 "Invisible" ^AddEffect
-onunconcentrate: "Invisible" ^RemoveEffect
+attrs: VSCE
+# Same self-contained shape as Invisibility, minus the terminators: the
+# embedded effect grants Advantage and stays through attacks and casts. It
+# ends only when concentration does, and the row is concentration-synced,
+# so no explicit cleanup is needed.
 
 A creature you touch has the Invisible condition until the spell ends.
+
+=E Greater Invisibility
+preroll: 4 ^RollIs [^SetAdv _ _ 0] ? _ _ 0
+
+Invisible: Advantage on attack rolls, persisting through your attacks and casts until the spell ends.

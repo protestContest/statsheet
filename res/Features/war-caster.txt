@@ -1,0 +1,8 @@
+=F War Caster
+# Advantage on Constitution saves to maintain Concentration. The offer
+# appears on any save (mask 2); the player presses it on the concentration
+# save the damage flow raises.
+preroll: _ _ 2 ^RollIs 0 "WCApplied" ^Var 1 < &
+  [[^SetAdv 1 "WCApplied" ^Let ^DismissModal ^Reopen] "War Caster (Conc.)"] ? 0
+
+You have Advantage on Constitution saving throws to maintain Concentration. You can also perform the somatic components of spells with weapons or a shield in hand, and you can cast a spell as an Opportunity Attack instead of making a melee attack.

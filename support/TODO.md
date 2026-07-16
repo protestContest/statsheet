@@ -6,7 +6,7 @@ implementation tasks, with pointers to the design for details. Sources:
 - app design → `support/design.md`
 - card binary format → `support/card format.md`
 - card authoring, statlang, traps → `support/card authoring.md`
-- reader device & link protocol → `../card-reader/DESIGN.md`
+- reader device & link protocol → `../hardware/DESIGN.md`
 
 ## 1. State-shape refactor — DONE
 
@@ -89,7 +89,7 @@ applies, a weapon's attack offers still fire, a save round-trips).
 
 ## 6. Card scanning — reader link + scan flow
 
-→ design.md "Data Cards"; `../card-reader/DESIGN.md` §7. The resident-def
+→ design.md "Data Cards"; `../hardware/DESIGN.md` §7. The resident-def
 foundation (arena, loader, index, save persistence) is §4; this is the
 live-scan path on top of it.
 
@@ -102,7 +102,7 @@ live-scan path on top of it.
   scanned card in the detail view as a preview with footer buttons
   (define+assign by type / Keep Reference / [B] discards), dedup against the
   resident index via `FindCard`.
-- **Firmware**: the `SLEEP` command (0x09) in the reader (card-reader repo).
+- **Firmware**: the `SLEEP` command (0x09) in the reader (hardware/firmware).
 
 ## 7. Doc coherence fixes — DONE
 
@@ -112,7 +112,7 @@ DESFire capacity numbers, payload-compression wording, a missing "levelup" /
 recharge-only "longrest" in card authoring.md Part IV, a spurious quote in
 the Fire Bolt example, lifecycle-edge names used as scope names in card
 format.md). All fixed in place; the large card is MIFARE Classic 4K ~3.4KB
-per `../card-reader/DESIGN.md` (DESFire was rejected there).
+per `../hardware/DESIGN.md` (DESFire was rejected there).
 
 ## 8. Code ↔ design divergences  (audit 2026-07-13)
 
@@ -121,14 +121,23 @@ against the code at `refactor` head; everything not listed here checked out
 (hook scoping/firing, all 61 traps, roll/attack flows, concentration linkage,
 prepared-set union, save order/flags, card-format v0 loader, pages/widgets).
 
-Missing cards — deferred: the current ROM set is scaffolding, and the final
-set arrives in the big authoring pass after the §4 migration (author them as
-card files then, not C structs now):
+Missing cards — update 2026-07-16: the big-pass corpus (formerly
+`../card-reader/cards`, briefly `cards/`) is fully merged into `res/` —
+441 ROM cards (245 S / 144 E / 32 F / 20 I). All 245 spells adopted from
+the corpus (companions and the self-contained Invisibility redesigns
+included; the four effects that existed both as spell companions and
+standalone defs — Guidance, Mage Armor, Resistance, Witch Bolt — now live
+solely as companions in their spell files). Overlapping features/items
+kept the res mechanics and gained the corpus descriptions and
+`level:`/`subclass:` attributes (Portent corrected to level 3 / Diviner).
+The corpus "Magic Initiate: Wizard" def was deliberately not copied — res
+carries the working "(Wizard)"/"(Cleric)" pair pending §5. Still open:
 
 - **The Third Eye** (feature + its three effects; only `value_view.c:7`
-  remembers it). → design.md "The Third Eye".
-- **Spell Mastery.** → design.md "Spell Mastery".
-- **Signature Spells.** → design.md "Signature Spells".
+  remembers it) — in neither tree. → design.md "The Third Eye".
+- **Spell Mastery / Signature Spells** — present as prose-only cards
+  (level 18/20); the designed claim-slot mechanics are authoring work.
+  → design.md "Spell Mastery", "Signature Spells".
 - **Nothing answers "levelup" yet** — the hook fires and collects
   (`action_menu.c:458`) but no card registers for it. Card content; folds
   into §3's audit item and the authoring pass.

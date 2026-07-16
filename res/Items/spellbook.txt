@@ -1,0 +1,3 @@
+=I Spellbook
+
+A leather-bound tome of 100 pages holding your Wizard spells. It is the source of the spells you prepare, and the only place your written spells persist. If lost, you can prepare only from spells stored elsewhere; you can copy new spells into it (50 gp and 2 hours of work per spell level).

@@ -1,0 +1,10 @@
+=F Spell Resistance
+level: 14
+subclass: Abjurer
+# Advantage on saves vs spells (mask 2), offered; the player presses it
+# when the save is against a spell. The damage Resistance is type-agnostic
+# (any type, if from a spell), so it stays a table judgment.
+preroll: _ _ 2 ^RollIs 0 "SRApplied" ^Var 1 < &
+  [[^SetAdv 1 "SRApplied" ^Let ^DismissModal ^Reopen] "Spell Resistance"] ? 0
+
+You have Advantage on saving throws against spells, and you have Resistance to the damage of spells.

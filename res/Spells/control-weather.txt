@@ -31,3 +31,7 @@ Stage - Condition
 3 - Strong wind
 4 - Gale
 5 - Storm
+
+=E Control Weather
+
+Controlling weather within 5 miles; ends early if you go indoors.

@@ -7,3 +7,7 @@ duration: 1 hr
 attrs: VSE
 
 For the duration, the willing creature you touch has Truesight with a range of 120 feet.
+
+=E True Seeing
+
+Truesight 120 ft.

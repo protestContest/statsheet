@@ -1,0 +1,3 @@
+=I Bag of Holding
+
+This bag has an interior space considerably larger than its outside dimensions - roughly 2 feet by 4 feet on the inside. It can hold up to 500 pounds, not exceeding a volume of 64 cubic feet, and always weighs 15 pounds regardless of contents. Retrieving an item takes a Utilize action. If overloaded, pierced, or torn, the bag ruptures and its contents scatter into the Astral Plane.

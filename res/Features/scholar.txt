@@ -1,4 +1,5 @@
 =F Scholar
+level: 2
 viewdef: "Scholar" ^Label
 # the claim records the chosen expertise flag; the sheet seeds
 # InvestigationExp (Stats.txt), so the claim starts matching it
@@ -14,4 +15,4 @@ onuse: {"Arcana" "History" "Investigation"
   ["ScholarSkill" ^State : 0 = [_] ? 0 \ ^Set] .
   : "ScholarSkill" ^SetState 1 \ ^Set
 
-Expertise in a chosen skill
+You have expertise (double your Proficiency Bonus) with one skill of your choice from Arcana, History, Investigation, Nature, or Religion, provided you're proficient in it. Activate this feature to choose or change the skill.

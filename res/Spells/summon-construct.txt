@@ -30,3 +30,7 @@ Multiattack. The spirit makes a number of Slam attacks equal to half this spell'
 Slam. Melee Attack Roll: Bonus equals your spell attack modifier, reach 5 ft. Hit: 1d8 + 4 + the spell's level Bludgeoning damage..
 Reactions
 Berserk Lashing (Clay Only). Trigger: The spirit takes damage from a creature. Response: The spirit makes a Slam attack against that creature if possible, or the spirit moves up to half its Speed toward that creature without provoking Opportunity Attacks.
+
+=E Summon Construct
+
+Construct spirit manifested; it acts just after your turn.

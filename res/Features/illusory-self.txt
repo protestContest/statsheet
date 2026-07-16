@@ -1,0 +1,13 @@
+=F Illusory Self
+level: 10
+subclass: Illusionist
+# No "being attacked" hook exists, so this is a used-toggle the player
+# flips when they spend the reaction; it refreshes on a rest.
+state: { ISUsed: 0 }
+viewdef: "Illusory Self" ^Label ^Spacing [1 "ISUsed" ^State] ^Spent
+onuse: "ISUsed" ^State 0 > ["Already used - rest to recharge" ^Alert] ?
+  1 "ISUsed" ^SetState
+shortrest: 0 "ISUsed" ^SetState
+longrest: 0 "ISUsed" ^SetState
+
+When you are hit by an attack, you can take a Reaction to interpose an illusory duplicate, causing the attack to miss. Once you use this feature, you can't use it again until you finish a Short or Long Rest. Activate it to mark the use as spent.

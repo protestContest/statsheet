@@ -1,0 +1,21 @@
+=F Arcane Ward
+level: 3
+subclass: Abjurer
+# A ward HP pool in state. An Abjuration cast of level 1+ adds 2x its slot
+# level, capped at 2*Level + INT mod. predamage spends the ward first,
+# min(ward, Damage), before HP take the rest. min(a,b) = b*(a>b)+a*(a<=b).
+state: { ward: 0 }
+viewdef: "Arcane Ward" ^Label ^Spacing ["ward" ^State] ^Value
+spellcast: "sl" ^Let ^SpellSchool "Abjuration" = sl 0 > &
+  [ "ward" ^State sl 2 * + "nw" ^Let
+    Level 2 * ModINT + "mx" ^Let
+    nw mx - 0 > "og" ^Let
+    mx og * nw 1 og - * + "ward" ^SetState ] ?
+predamage: _ _ "ward" ^State 0 >
+  [ "ward" ^State "w" ^Let  Damage "d" ^Let
+    d w - 0 > "g" ^Let
+    w g * d 1 g - * + "ab" ^Let
+    Damage ab - "Damage" ^Let
+    w ab - "ward" ^SetState ] ?
+
+When you cast an Abjuration spell of level 1+, your magical ward gains Hit Points equal to twice the spell's level. The ward's maximum is twice your Wizard level + your Intelligence modifier. While the ward has Hit Points, any damage you take is subtracted from it first.

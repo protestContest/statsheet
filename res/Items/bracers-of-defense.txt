@@ -1,0 +1,9 @@
+=I Bracers of Defense
+flags: wearable attunable
+# +2 AC while attuned, only when wearing no armor and no shield - the app
+# can't check that, so the text states the condition and the delta applies
+# while attuned.
+onattune: AC 2 + "AC" ^Set
+onunattune: AC 2 - "AC" ^Set
+
+While attuned to and wearing these bracers, you gain a +2 bonus to Armor Class if you are wearing no armor and using no shield.

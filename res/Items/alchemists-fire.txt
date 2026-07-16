@@ -1,0 +1,6 @@
+=I Alchemist's Fire
+# Thrown improvised weapon; roll the 1d4 Fire for the table to read. The
+# attack and ongoing burning are resolved against the target off-sheet.
+onuse: 1 4 0 "Fire" ^DamageRoll _ 1
+
+As a Magic action, throw this flask at a creature or object within 20 feet, making a ranged attack (DC 10 Dexterity check for the target to extinguish). On a hit, the target takes 1d4 Fire damage at the start of each of its turns until it uses an action to douse the flames.

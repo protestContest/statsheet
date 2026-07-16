@@ -9,3 +9,12 @@ attrs: VSE
 # the row automatically.
 
 You touch a willing creature who isn't wearing armor. Until the spell ends, the target's base AC becomes 13 plus its Dexterity modifier. The spell ends early if the target dons armor.
+
+=E Mage Armor
+viewdef: ^Spacing "8hr" ^Label
+# deltas, never absolutes: 13 + DEX is +3 over this character's unarmored
+# base, applied in onadd and reversed in onremove so effects compose
+onadd: AC 3 + "AC" ^Set
+onremove: AC 3 - "AC" ^Set
+
+AC 13 + DEX while unarmored

@@ -9,3 +9,7 @@ attrs: VSCE
 # the spell rides an ally (touch-cast) — the player halves at the table
 
 Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.
+
+=E Stoneskin
+
+Target resists Bludgeoning, Piercing, and Slashing damage.

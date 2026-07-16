@@ -1,0 +1,9 @@
+=F Empowered Evocation
+level: 10
+subclass: Evoker
+# +INT to one Evocation spell's damage per turn: a flat group ({0 0 ModINT})
+# offered on damage rolls (mask 8). The player presses it on an Evocation.
+preroll: _ _ 8 ^RollIs 0 "EEApplied" ^Var 1 < &
+  [[0 0 ModINT ^AddGroup 1 "EEApplied" ^Let ^DismissModal ^Reopen] "Empowered (+INT)"] ? 0
+
+Whenever you roll damage for a Wizard Evocation spell, you can add your Intelligence modifier to one damage roll of that spell.

@@ -1,5 +1,6 @@
 =F Expert Divination
 level: 6
+subclass: Diviner
 viewdef: "Expert Divination" ^Label
 # fires on a Divination cast from a level-2+ slot. Rows are limited to
 # levels with an expended slot below the cast's level and no higher than
@@ -22,4 +23,4 @@ spellcast: \ ^SpellSchool "Divination" = \ : 1 > ; &
   4 @ "L5SlotsUsed" ^Set] ?
   _] ?] ? _
 
-Regain a slot casting Divination level 2+
+When you cast a Divination spell of level 1-4 using a spell slot, you regain one expended spell slot. The recovered slot must be of a level lower than the spell you cast and no higher than 5th level.
