@@ -531,6 +531,7 @@ static MenuItem actionItems[] = {
   {"Initiative", InitiativeAction, nil, false},
   {"Rest", RestAction, nil, false},
   {"Level Up", LevelUpAction, nil, false},
+  {"Scan Card", RunScanDialog, nil, false},
   {"Save", SaveAction, nil, false},
 };
 

@@ -134,23 +134,46 @@ static Card *ParseCard(u8 *block, u32 blockLen, u32 *cursor)
   return c;
 }
 
-// parse a resident payload and index its cards; block must stay resident
-// (a ROM database block, or an arena copy the caller owns)
-static u32 RegisterPayload(u8 *block, u32 len)
+// parse every card in a resident payload into descriptors, without
+// indexing — the shared parse for registration and scan previews
+static Card **ParseCards(u8 *block, u32 len)  // vec; caller owns
 {
   Rd r = { block, block + len };
   R8(&r);                    // version (v0)
   u32 count = R8(&r);
   u32 cursor = 2;            // past version + count
-  u32 primary = 0;
+  Card **parsed = 0;
+  VecMakeRoom(parsed, 1);
   for (u32 i = 0; i < count && cursor < len; i++) {
-    Card *c = ParseCard(block, len, &cursor);
-    VecPush(cards, c);
-    u32 slot = KindSlot(c->type);
-    HashMapSet(&cardIndex[slot], c->id, (u32)c);
-    VecPush(kindCards[slot], c);
-    if (i == 0) primary = c->id;
+    VecPush(parsed, ParseCard(block, len, &cursor));
   }
+  return parsed;
+}
+
+static void IndexCard(Card *c)
+{
+  VecPush(cards, c);
+  u32 slot = KindSlot(c->type);
+  HashMapSet(&cardIndex[slot], c->id, (u32)c);
+  VecPush(kindCards[slot], c);
+}
+
+static void FreeCardDesc(Card *c)
+{
+  FreeVec(c->attrs);
+  FreeVec(c->hooks);
+  FreeVec(c->slots);
+  Free(c);
+}
+
+// parse a resident payload and index its cards; block must stay resident
+// (a ROM database block, or an arena copy the caller owns)
+static u32 RegisterPayload(u8 *block, u32 len)
+{
+  Card **parsed = ParseCards(block, len);
+  u32 primary = VecCount(parsed) ? parsed[0]->id : 0;
+  for (u32 i = 0; i < VecCount(parsed); i++) IndexCard(parsed[i]);
+  FreeVec(parsed);
   return primary;
 }
 
@@ -235,6 +258,54 @@ char *CardDescription(Card *c)
 
 u32 NumCardBlocks(void) { return VecCount(blockPtrs); }
 u8 *CardBlockBytes(u32 n, u32 *len) { *len = blockLens[n]; return blockPtrs[n]; }
+
+/*
+Scan previews (design.md "Data Cards"): a scanned payload is parsed for
+display before the player commits anything. The copy is resident from the
+moment it parses — parsing interns the card's strings against it, and the
+intern map has no removal — so a discarded scan strands its ~1-3KB block
+(bounded by taps per session, gone at power-off). Committing indexes the
+cards that aren't already defined (a re-scan of a ROM card defines
+nothing) and, when any were new, adds the block to the save's non-ROM
+list; discarding just frees the descriptors.
+*/
+CardPreview PreviewCardPayload(u8 *payload, u32 len)
+{
+  CardPreview p;
+  p.block = Alloc(len);
+  Copy(payload, p.block, len);
+  p.len = len;
+  p.cards = ParseCards(p.block, len);
+  return p;
+}
+
+void CommitPreview(CardPreview *p)
+{
+  bool any = false;
+  for (u32 i = 0; i < VecCount(p->cards); i++) {
+    Card *c = p->cards[i];
+    if (FindCard(c->type, c->id)) {  // already defined: ROM or a prior scan
+      FreeCardDesc(c);
+      continue;
+    }
+    IndexCard(c);
+    any = true;
+  }
+  if (any) {
+    VecPush(blockPtrs, p->block);
+    VecPush(blockLens, p->len);
+  }
+  FreeVec(p->cards);
+  p->cards = 0;
+}
+
+void DiscardPreview(CardPreview *p)
+{
+  for (u32 i = 0; i < VecCount(p->cards); i++) FreeCardDesc(p->cards[i]);
+  FreeVec(p->cards);
+  p->cards = 0;
+  // p->block stays resident: parsing interned strings against it
+}
 
 /*
 Round-trip a hand-built payload: an encoder that mirrors the format spec, then

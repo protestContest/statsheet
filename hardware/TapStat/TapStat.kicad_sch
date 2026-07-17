@@ -2229,6 +2229,10 @@
 		(uuid "585fede7-c690-4dc5-b71d-6db976be22a5")
 	)
 	(no_connect
+		(at 149.86 48.26)
+		(uuid "5a92bd41-319b-4513-a432-71715df06687")
+	)
+	(no_connect
 		(at 111.76 93.98)
 		(uuid "5c4bf44f-72f4-43d7-9a28-329cba3d5647")
 	)
@@ -2239,10 +2243,6 @@
 	(no_connect
 		(at 111.76 111.76)
 		(uuid "9b9f45c6-fa58-4947-9eca-2e0de2576796")
-	)
-	(no_connect
-		(at 149.86 43.18)
-		(uuid "a0094c7c-c5e3-4d99-8dd2-a17d80a76110")
 	)
 	(no_connect
 		(at 111.76 106.68)
@@ -2430,16 +2430,6 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 43.18) (xy 137.16 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5fab82be-1c6a-4d02-95bd-fc403edb8ba9")
-	)
-	(wire
-		(pts
 			(xy 165.1 91.44) (xy 165.1 101.6)
 		)
 		(stroke
@@ -2517,6 +2507,16 @@
 			(type default)
 		)
 		(uuid "8b22a26b-b618-4310-ba7d-6cb7c6d87a30")
+	)
+	(wire
+		(pts
+			(xy 137.16 43.18) (xy 149.86 43.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "92508ffc-dc42-4032-bde7-e0cf47d43e41")
 	)
 	(wire
 		(pts
@@ -2610,16 +2610,6 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 48.26) (xy 149.86 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d27d1bd7-c08c-4520-8476-5239d3ac44e7")
-	)
-	(wire
-		(pts
 			(xy 177.8 99.06) (xy 167.64 99.06)
 		)
 		(stroke
@@ -2689,7 +2679,7 @@
 		(uuid "3a7c1b11-340b-4d2e-be32-6284fedccf8d")
 	)
 	(label "BATT_SW"
-		(at 138.43 48.26 0)
+		(at 139.7 43.18 0)
 		(effects
 			(font
 				(size 1.27 1.27)

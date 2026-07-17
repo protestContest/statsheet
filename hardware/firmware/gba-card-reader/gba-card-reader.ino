@@ -502,6 +502,15 @@ void loop() {
   if (proto.takeAck()) {
     dbg("payload ACKed by GBA");
   }
+  if (proto.takeSleepRequest()) {
+    // the GBA closed its scan dialog: end the window now instead of
+    // waiting out the timeout (same path — DESIGN.md §7.2 SLEEP)
+    if (scanState == WINDOW) {
+      scanState = IDLE;
+      ws.setBusy(false);
+      dbg("scan window closed by GBA");
+    }
+  }
 
   if (scanState == WINDOW) {
     if ((uint32_t)(now - windowStartMs) > SCAN_WINDOW_MS) {

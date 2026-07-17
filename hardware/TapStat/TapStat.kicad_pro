@@ -76,11 +76,11 @@
           ""
         ],
         [
-          "silk_edge_clearance|200000000|120000000|972acbf1-1c49-48e0-946c-0c30f5b8bb9d|606cf8e9-ae2e-477f-9d06-7e8c934153f8",
+          "silk_edge_clearance|100000000|111400000|972acbf1-1c49-48e0-946c-0c30f5b8bb9d|05cadd2e-56ef-4c5f-9657-fe01394bde8b",
           ""
         ],
         [
-          "silk_edge_clearance|200000000|122000000|972acbf1-1c49-48e0-946c-0c30f5b8bb9d|05cadd2e-56ef-4c5f-9657-fe01394bde8b",
+          "silk_edge_clearance|100000000|113400000|972acbf1-1c49-48e0-946c-0c30f5b8bb9d|606cf8e9-ae2e-477f-9d06-7e8c934153f8",
           ""
         ]
       ],
@@ -687,7 +687,7 @@
         "uuid": "58a8bc13-d901-465f-bf7d-e362bd37f8dd"
       }
     ],
-    "used_designators": "PN1,#FLG1-6,LINK1,LED1,BT1,R1,BAT1,D1-2,#PWR1-6,A1,SW1,J1-4",
+    "used_designators": "PN1,#FLG1-6,LINK1,LED1,R1,BT1,BAT1,A1,#PWR1-6,D1-2,SW1,J1-4",
     "variants": []
   },
   "sheets": [

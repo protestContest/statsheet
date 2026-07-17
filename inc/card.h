@@ -93,6 +93,23 @@ char *CardCode(Card *c, u32 name);               // a type-2 code pointer, nil i
 u32 NumCardBlocks(void);
 u8 *CardBlockBytes(u32 n, u32 *len);
 
+/*
+A scan preview: the payload parsed into unregistered descriptors for the
+detail view, committed or discarded by the player (design.md "Data Cards").
+cards[0] is the primary. The block is resident either way once parsed;
+commit indexes the new cards (dedup via FindCard) and save-lists the block,
+discard frees only the descriptors.
+*/
+typedef struct {
+  u8 *block;
+  u32 len;
+  Card **cards;  // vec
+} CardPreview;
+
+CardPreview PreviewCardPayload(u8 *payload, u32 len);
+void CommitPreview(CardPreview *p);
+void DiscardPreview(CardPreview *p);
+
 // Round-trips a hand-built payload through the loader and asserts the parse;
 // unwired from boot (call it to validate on emulator).
 void CardSelfTest(void);

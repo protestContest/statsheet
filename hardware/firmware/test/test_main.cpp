@@ -60,6 +60,32 @@ static int test_link_happy_path() {
   return 0;
 }
 
+static int test_link_sleep() {
+  LinkProtocol lp;
+
+  // no-op from SLEEPING
+  CHECK(lp.onCommand(CMD_SLEEP, 0) == ST_SLEEPING);
+  CHECK(!lp.takeSleepRequest());
+  CHECK(lp.onCommand(CMD_STATUS, 1) == ST_SLEEPING);
+
+  // closes an open scan window, edge-triggered
+  CHECK(lp.onCommand(CMD_SCAN, 2) == ST_SCANNING);
+  lp.takeScanRequest();
+  CHECK(lp.onCommand(CMD_SLEEP, 3) == ST_SLEEPING);
+  CHECK(lp.takeSleepRequest());
+  CHECK(!lp.takeSleepRequest());
+  CHECK(lp.onCommand(CMD_STATUS, 4) == ST_SLEEPING);
+
+  // no-op from READY: the payload survives until ACK or the next SCAN
+  uint8_t payload[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+  lp.setPayload(payload, 8);
+  CHECK(lp.onCommand(CMD_SLEEP, 5) == ST_SLEEPING);
+  CHECK(!lp.takeSleepRequest());
+  CHECK(lp.hasPayload());
+  CHECK(lp.onCommand(CMD_STATUS, 6) == ST_READY);
+  return 0;
+}
+
 static int test_link_reserved_values() {
   // No reply is ever 0x00 or 0xFF for protocol commands with an all-0xAA
   // payload (data bytes may be anything, but framing replies must not float).
@@ -68,7 +94,7 @@ static int test_link_reserved_values() {
   memset(payload, 0xAA, sizeof payload);
   lp.setPayload(payload, 16);
   for (uint8_t cmd : {CMD_STATUS, CMD_CRC_HI, CMD_CRC_LO, CMD_ACK, CMD_SCAN,
-                      (uint8_t)0x99 /* unknown */}) {
+                      CMD_SLEEP, (uint8_t)0x99 /* unknown */}) {
     uint8_t r = lp.onCommand(cmd, 0);
     CHECK(r != 0x00 && r != 0xFF);
   }
@@ -298,6 +324,7 @@ static int test_write_station() {
 int main() {
   if (test_crc16()) return 1;
   if (test_link_happy_path()) return 1;
+  if (test_link_sleep()) return 1;
   if (test_link_reserved_values()) return 1;
   if (test_link_stall_and_restart()) return 1;
   if (test_link_unknown_resets_read()) return 1;

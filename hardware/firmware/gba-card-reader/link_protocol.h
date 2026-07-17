@@ -23,6 +23,7 @@ constexpr uint8_t CMD_CRC_HI = 0x05;
 constexpr uint8_t CMD_CRC_LO = 0x06;
 constexpr uint8_t CMD_ACK    = 0x07;
 constexpr uint8_t CMD_SCAN   = 0x08;
+constexpr uint8_t CMD_SLEEP  = 0x09;
 
 // Status/reply values deliberately avoid 0x00 and 0xFF: those are what a
 // stuck or floating line reads as (DESIGN.md §9.1).
@@ -55,6 +56,7 @@ class LinkProtocol {
   // Edge-triggered flags for the main loop.
   bool takeScanRequest() { bool f = scanReq_; scanReq_ = false; return f; }
   bool takeAck() { bool f = acked_; acked_ = false; return f; }
+  bool takeSleepRequest() { bool f = sleepReq_; sleepReq_ = false; return f; }
 
   // Call periodically with a millisecond clock: aborts a stalled read.
   void tick(uint32_t nowMs) {
@@ -83,6 +85,15 @@ class LinkProtocol {
         status_ = ST_SCANNING;
         scanReq_ = true;
         return ST_SCANNING;
+      case CMD_SLEEP:
+        // End a scan window early (the GBA dismissed its scan dialog). A
+        // no-op from SLEEPING (already asleep) and from READY (the payload
+        // survives until ACK or the next SCAN) — DESIGN.md §7.2.
+        if (status_ == ST_SCANNING) {
+          status_ = ST_SLEEPING;
+          sleepReq_ = true;
+        }
+        return ST_SLEEPING;
       default:
         idx_ = 0;
         return RESYNC;
@@ -105,6 +116,7 @@ class LinkProtocol {
   uint8_t status_ = ST_SLEEPING;
   bool scanReq_ = false;
   bool acked_ = false;
+  bool sleepReq_ = false;
   uint32_t lastCmdMs_ = 0;
 };
 

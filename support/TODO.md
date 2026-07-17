@@ -87,22 +87,36 @@ applies, a weapon's attack offers still fire, a save round-trips).
 
 - One definition, two instances versioned by class-name hash.
 
-## 6. Card scanning — reader link + scan flow
+## 6. Card scanning — reader link + scan flow — IMPLEMENTED (hardware pass pending)
 
 → design.md "Data Cards"; `../hardware/DESIGN.md` §7. The resident-def
 foundation (arena, loader, index, save persistence) is §4; this is the
-live-scan path on top of it.
+live-scan path on top of it. Implemented 2026-07-16:
 
-- **SIO link driver**: Normal mode 256 kHz, the command set (STATUS / LEN /
-  NEXT / CRC / ACK / SCAN / SLEEP), VBlank STATUS poll, burst payload read,
-  CRC16 verify, framing recovery (§9). Spec-only until reader hardware is on
-  hand.
-- **"Scan Card" action + scan dialog**: reader-state display, the SCAN / poll
-  STATUS / re-wake-on-timeout loop, CRC + ACK, SLEEP on dismiss; then the
-  scanned card in the detail view as a preview with footer buttons
-  (define+assign by type / Keep Reference / [B] discards), dedup against the
-  resident index via `FindCard`.
-- **Firmware**: the `SLEEP` command (0x09) in the reader (hardware/firmware).
+- ✓ **SIO link driver** (`src/reader.c`, `inc/reader.h`) — Normal mode
+  8-bit master at 256 kHz, the full command set incl. SLEEP, per-frame
+  STATUS poll, pipelined burst payload read, CRC16 verify, ACK only after
+  the CRC passes (a failed read retries next poll — the reader keeps the
+  payload until ACK), reserved-value detection for reader-absent. A C port
+  of the natively-tested reference driver (`hardware/gba/card_reader.h`).
+- ✓ **"Scan Card" action + scan dialog** (`src/views/scan_dialog.c`) —
+  reader-state display, re-SCAN when the reader's window times out (so
+  scanning is continuous), SLEEP on dismiss; then the preview: card detail,
+  then the commit menu (assign verb by type / Keep Reference / View Card /
+  [B] discards). Commit dedups against the resident index (`CommitPreview`
+  in card.c: parse-without-indexing, index only new defs, save-list the
+  block) and is a save checkpoint. A discarded scan strands its resident
+  block (~1-3KB; strings interned against it — bounded by taps/session).
+- ✓ **Firmware SLEEP** (0x09) — protocol + main loop
+  (`hardware/firmware/gba-card-reader`), reference GBA driver's
+  `requestSleep()`, native tests extended (1312 checks green): no-op from
+  SLEEPING and READY, closes an open window immediately.
+
+Remaining — **real hardware only** (emulators don't model the link; on
+them the line floats and the dialog correctly shows "No reader
+connected"): the DESIGN.md §10 bring-up checklist — clock polarity/bit
+order, the abuse tests (hot-plug, mid-transfer yank, CRC retry, debounce),
+and tuning. Also still open: v2 pod hardware (§4.4).
 
 ## 7. Doc coherence fixes — DONE
 

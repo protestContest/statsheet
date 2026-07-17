@@ -352,6 +352,10 @@ i32 RunNumberPrompt(char *title, i32 initial, i32 min, i32 max);
 // button rightmost and pre-selected as the safe out. True for yes.
 bool RunConfirm(char *text, char *yesLabel, char *noLabel);
 
+// the card-scan flow (scan_dialog.c): scan dialog -> preview -> commit,
+// looping until dismissed (design.md "Data Cards")
+void RunScanDialog(void);
+
 // hit-point changes: the Damage/heal action's implementation, shared with
 // the ^Damage/^Heal traps (action_menu.c)
 void ApplyDamage(i32 amount);

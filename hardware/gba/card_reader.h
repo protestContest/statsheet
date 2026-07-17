@@ -31,7 +31,7 @@ namespace cardreader {
 // Keep in sync with firmware/gba-card-reader/link_protocol.h.
 constexpr uint8_t CMD_STATUS = 0x01, CMD_LEN_HI = 0x02, CMD_LEN_LO = 0x03,
                   CMD_NEXT = 0x04, CMD_CRC_HI = 0x05, CMD_CRC_LO = 0x06,
-                  CMD_ACK = 0x07, CMD_SCAN = 0x08;
+                  CMD_ACK = 0x07, CMD_SCAN = 0x08, CMD_SLEEP = 0x09;
 constexpr uint8_t ST_SLEEPING = 0xA0, ST_SCANNING = 0xA1, ST_READY = 0xA2;
 
 constexpr uint16_t MAX_PAYLOAD = 3402;  // Classic 4K ZJMS capacity
@@ -66,6 +66,14 @@ class CardReader {
   void requestScan() {
     xfer_(CMD_SCAN);  // reply is stale; the slave acts on receipt
     state_ = State::SCANNING;
+  }
+
+  // Close a scan window early (the player dismissed the scan UI) so the
+  // reader's field powers off at once. Safe to send from any state — a
+  // no-op from SLEEPING and READY (DESIGN.md §7.2).
+  void requestSleep() {
+    xfer_(CMD_SLEEP);
+    if (state_ == State::SCANNING) state_ = State::SLEEPING;
   }
 
   // Call once per frame. Cheap (one transfer) unless a card is ready, in
