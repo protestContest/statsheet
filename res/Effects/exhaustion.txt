@@ -1,0 +1,27 @@
+=E Exhaustion
+# A ranked singleton (design.md "Effects"): the rank lives in state, and
+# onedit — the row menu's Edit, record maintenance — moves it. Re-adding
+# an active effect is a no-op, so Add Effect routes here for another
+# level. Each rank change carries its 5-foot Speed delta; onremove
+# reverses whatever ranks remain (a whole-row removal at rank 3 gives
+# back 15). Reaching rank 6 alerts: you die.
+state: { rank: 1 }
+viewdef: ^Spacing ["rank" ^State] ^Value
+onadd: Speed 5 - "Speed" ^Set
+onremove: Speed "rank" ^State 5 * + "Speed" ^Set
+onedit: { "Add a level" "Remove a level" } ^Menu
+  : 0 < [_] ?
+  : 0 = [_ "rank" ^State 1 + "rank" ^SetState Speed 5 - "Speed" ^Set
+    "rank" ^State 5 > ["Exhaustion 6: you die" ^Alert] ?] ?
+  _ "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ?
+  "rank" ^SetState Speed 5 + "Speed" ^Set
+# -2 x rank on any d20 test (mask 71), written into the test group's mod.
+# A mutation, not an offer, so it test-and-sets its flow gate — applied
+# once per roll even through ^Reopen re-collection.
+preroll: 71 ^RollIs 0 "ExhApplied" ^Var 1 < &
+  [1 "ExhApplied" ^Let _ : 1 @ : 2 @ "rank" ^State 2 * - 2 \ ! _ 0] ?
+  _ _ 0
+longrest: "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ?
+  "rank" ^SetState Speed 5 + "Speed" ^Set
+
+Measured in six levels; a condition can give you levels of Exhaustion, and finishing a Long Rest removes one. While you have this condition: you take a −2 penalty per level of Exhaustion on D20 Tests (attack rolls, ability checks, and saving throws), and your Speed is reduced by 5 feet per level. At level 6, you die.

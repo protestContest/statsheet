@@ -1,0 +1,10 @@
+=E Stunned
+# "can't move" is the SpeedZeroed counter, as its siblings do.
+onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Stunned: STR and DEX saves auto-fail" ^Alert 0] ? 0
+
+You have the Incapacitated condition and can't move. You can speak only falteringly. You automatically fail Strength and Dexterity saving throws, and attack rolls against you have Advantage.

@@ -1,0 +1,7 @@
+=E Charmed
+# The attack restriction reminds at the attack roll; the charmer's social
+# Advantage is another creature's roll - off this sheet.
+preroll: _ _ 4 ^RollIs
+  ["Charmed: you can't attack or target the charmer" ^Alert 0] ? 0
+
+You can't attack the charmer or target them with damaging abilities or magical effects. The charmer has Advantage on any ability check to interact with you socially.

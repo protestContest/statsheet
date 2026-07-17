@@ -22,7 +22,8 @@ typedef struct {
 } Feature;
 
 void InitFeatures(void);
-void GrantFeature(Card *def);   // creates an instance, runs onadd
+void GrantFeature(Card *def);   // creates an instance, runs onadd (version 0)
+void GrantFeatureVersion(Card *def, u32 version);  // a repeatable feat's instance
 void RevokeFeature(Card *def);  // runs onremove, removes the instance
 Feature **GrantedFeatures(void);  // vec of instances
 bool FeatureGranted(Card *def);
@@ -30,6 +31,9 @@ bool FeatureGranted(Card *def);
 // hooks by scope, no onadd re-run
 void RestoreFeature(Card *def, u32 version, i32 *state, u32 stateLen);
 void UseFeature(Feature *feat);
+void EditFeature(Feature *feat);
+bool FeatureHasUse(Card *def);
+bool FeatureHasEdit(Card *def);
 
 // row dep observation, driven by the features page while it's shown
 void ObserveFeature(Feature *feat);

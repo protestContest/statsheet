@@ -1,0 +1,12 @@
+=E Unconscious
+# The drop-held-items reminder fires at the moment it happens (onadd).
+onadd: "Incapacitated" ^AddDependent  "Prone" ^AddDependent
+  SpeedZeroed 1 + "SpeedZeroed" ^Set
+  "Unconscious: you drop whatever you're holding" ^Alert
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Unconscious: STR and DEX saves auto-fail" ^Alert 0] ? 0
+
+You have the Incapacitated and Prone conditions, can't move or speak, and are unaware of your surroundings. You drop whatever you're holding. You automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage, and any attack that hits you from within 5 feet is a Critical Hit.

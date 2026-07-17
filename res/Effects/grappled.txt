@@ -1,0 +1,9 @@
+=E Grappled
+# Speed 0 through the counter (several zeroing conditions compose;
+# design.md "Effects"). Attack disadvantage auto-applies; uncheck it when
+# attacking the grappler itself.
+onadd: SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
+
+Your Speed is 0 and can't increase. You have Disadvantage on attack rolls against any target other than the grappler. The condition ends if the grappler is Incapacitated or if you are moved away.

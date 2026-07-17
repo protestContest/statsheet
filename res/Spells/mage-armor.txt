@@ -4,9 +4,11 @@ school: Abjuration
 time: Action
 range: Touch
 duration: 8 hr
-attrs: VSE
-# the doc's worked example: the =E carries the AC delta pair; the cast adds
-# the row automatically.
+attrs: VS
+# the doc's worked example: the =E carries the AC delta pair, added only
+# on a self-cast (the targeting gate).
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Mage Armor" ^AddSpellEffect
 
 You touch a willing creature who isn't wearing armor. Until the spell ends, the target's base AC becomes 13 plus its Dexterity modifier. The spell ends early if the target dons armor.
 

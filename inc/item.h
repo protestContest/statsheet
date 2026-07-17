@@ -37,6 +37,8 @@ typedef struct {
 void InitItems(void);
 u32 ItemFlags(Card *def);   // the def's ITEM_* flags attribute
 char *ItemOnUse(Card *def); // the def's onuse code, nil when absent
+char *ItemOnEdit(Card *def); // the def's onedit code, nil when absent
+void EditItemAt(u32 n);      // run onedit (correction; no consumption)
 
 u32 NumItems(void);
 Item *ItemAt(u32 n);

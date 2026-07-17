@@ -1,0 +1,9 @@
+=E Incapacitated
+# The dependent target: Paralyzed, Petrified, Stunned, and Unconscious all
+# ^AddDependent this, and instances from independent sources coexist —
+# each add breaks concentration (a no-op when none) and bumps the
+# CantSpeak counter its removal reverses (the V-component cast reminder).
+onadd: "Concentration" ^RemoveEffect  CantSpeak 1 + "CantSpeak" ^Set
+onremove: CantSpeak 1 - "CantSpeak" ^Set
+
+You can't take any action, Bonus Action, or Reaction. You can't concentrate. If you're at the point of being able to speak, you can't. Any Speed you have doesn't let you take the Move action's benefits beyond momentum already underway.

@@ -1,0 +1,6 @@
+=E Prone
+# Attack disadvantage auto-applies (uncheck when the rule doesn't bite);
+# attacks against you depend on the attacker's range — their call.
+preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
+
+Your only movement option is to crawl unless you stand up, ending the condition. You have Disadvantage on attack rolls. An attack roll against you has Advantage if the attacker is within 5 feet, otherwise Disadvantage.

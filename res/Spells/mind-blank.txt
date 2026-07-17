@@ -4,13 +4,20 @@ school: Abjuration
 time: Action
 range: Touch
 duration: 24 hr
-attrs: VSE
-# reminder only (the row is automatic): the immunity usually lands on an
-# ally, and a silent auto-predamage hook would be wrong there. Zeroing
-# Damage stays manual.
+attrs: VS
+# the buff can land on an ally: tracking applies only on a self-cast
+# (design.md "Effects" - the targeting gate)
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Mind Blank" ^AddSpellEffect
 
 Until the spell ends, one willing creature you touch has Immunity to Psychic damage and the Charmed condition. The target is also unaffected by anything that would sense its emotions or alignment, read its thoughts, or magically detect its location, and no spell - not even Wish - can gather information about the target, observe it remotely, or control its mind.
 
 =E Mind Blank
+# Psychic immunity zeroes typed damage; Charmed immunity confirms at the
+# add (the preadd veto). Scry/read/locate protection stays prose.
+predamage: "Psychic" ^Immune
+preadd: "Charmed" =
+  ["Mind Blank: Immune to Charmed - add anyway?" "Add" "Immune" ^Confirm
+  1 < [^Prevent] ?] ?
 
 Immune to Psychic and Charmed; can't be scried, read, or located.

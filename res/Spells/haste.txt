@@ -4,17 +4,21 @@ school: Transmutation
 time: Action
 range: 30 ft
 duration: 1 min
-attrs: VSCE
+attrs: VSC
 # Speed doubling stays prose (a multiplicative delta doesn't compose).
-# Dropping concentration swaps the Haste row for the Lethargic after-effect.
-onunconcentrate: 0 "Lethargic" ^AddEffect
+# The row applies only on a self-cast (the targeting gate); the Lethargic
+# after-effect rides the row's onremove, so it lands whenever the buff
+# ends - concentration drop, duration, manual removal - and never lands
+# when the spell rode an ally.
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Haste" ^AddSpellEffect
 
 Choose a willing creature that you can see within range. Until the spell ends, the target's Speed is doubled, it gains a +2 bonus to Armor Class, it has Advantage on Dexterity saving throws, and it gains an additional action on each of its turns. That action can be used to take only the Attack (one attack only), Dash, Disengage, Hide, or Utilize action.
 When the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn, as a wave of lethargy washes over it.
 
 =E Haste
 onadd: AC 2 + "AC" ^Set
-onremove: AC 2 - "AC" ^Set
+onremove: AC 2 - "AC" ^Set  0 "Lethargic" ^AddEffect
 preroll: _ _ 2 ^RollIs
   0 "HstAdv" ^Var 1 < &
   [[^SetAdv 1 "HstAdv" ^Let ^DismissModal ^Reopen] "Haste: Adv (DEX save)"] ? 0
@@ -22,5 +26,9 @@ preroll: _ _ 2 ^RollIs
 +2 AC, Adv on DEX saves, Speed x2, one extra limited action.
 
 =E Lethargic
+# the full mechanics: Incapacitated as a dependent, Speed 0 through the
+# counter; remove the row at the end of the next turn.
+onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
 
-No actions or moves until the end of its next turn; remove then.
+Incapacitated, Speed 0 until the end of its next turn; remove then.

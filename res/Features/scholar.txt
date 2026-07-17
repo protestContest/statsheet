@@ -6,8 +6,9 @@ viewdef: "Scholar" ^Label
 state: { ScholarSkill: "InvestigationExp" }
 # changing the choice clears the old claim and sets the new — never
 # proficiency, never another source's expertise. The clear is its own
-# called quote so an empty claim aborts only the clear.
-onuse: {"Arcana" "History" "Investigation"
+# called quote so an empty claim aborts only the clear. A claim editor
+# is record maintenance: onedit, no verb (design.md "Cards").
+onedit: {"Arcana" "History" "Investigation"
   "Medicine" "Nature" "Religion"} ^Menu
   : 0 < [_] ?
   {"ArcanaExp" "HistoryExp" "InvestigationExp"

@@ -1,7 +1,8 @@
 =I Shield +1
 flags: wearable
-# +3 AC while worn (base 2 + enchantment 1).
-onequip: AC 3 + "AC" ^Set
-onunequip: AC 3 - "AC" ^Set
+# +3 AC while worn (base 2 + enchantment 1). Bumps WieldingShield like the
+# plain shield, so "using no shield" checks (Bracers of Defense) see it.
+onequip: AC 3 + "AC" ^Set  WieldingShield 1 + "WieldingShield" ^Set
+onunequip: AC 3 - "AC" ^Set  WieldingShield 1 - "WieldingShield" ^Set
 
 While wielding this shield, you have a bonus to your Armor Class of 3 (the shield's base +2 plus its +1 enchantment).

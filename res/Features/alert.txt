@@ -1,3 +1,14 @@
 =F Alert
+# +PB to Initiative as a tracked delta: the granted PB is stashed so
+# revoke reverses exactly, and levelup re-adjusts when PB grows (silent
+# work). The swap reminder fires after the Initiative roll (a check
+# carrying CurSkill "Initiative").
+state: { pb: 0 }
+onadd: PB "pb" ^SetState  Initiative PB + "Initiative" ^Set
+onremove: Initiative "pb" ^State - "Initiative" ^Set  0 "pb" ^SetState
+levelup: PB "pb" ^State - : 1 < [_] ?
+  Initiative + "Initiative" ^Set  PB "pb" ^SetState
+postroll: _ _ 1 ^RollIs 0 "CurSkill" ^Var "Initiative" = &
+  ["Alert: you may swap Initiative with a willing ally (neither of you Incapacitated)" ^Alert 0] ? 0
 
 You gain a bonus to your Initiative equal to your Proficiency Bonus. Additionally, immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat, provided neither of you has the Incapacitated condition.

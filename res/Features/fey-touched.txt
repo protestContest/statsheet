@@ -1,15 +1,23 @@
 =F Fey Touched
 # +1 INT as a delta (spell DC/attack recompute), plus two claimed spells
-# (Misty Step and one other) answered as always-prepared. Free once-per-day
-# casts stay a table note.
-state: { FTSpell1: 0, FTSpell2: 0 }
+# (Misty Step and one other) answered as always-prepared. Each gets one
+# free cast per Long Rest: castoffers gated on its own used toggle,
+# cleared on longrest. The claim editor is onedit (record maintenance).
+viewdef: "Fey Touched" ^Label ^Spacing
+  [1 "FT1Used" ^State -] ^Check [1 "FT2Used" ^State -] ^Check
+state: { FTSpell1: 0, FTSpell2: 0, FT1Used: 0, FT2Used: 0 }
 onadd: INT 1 + "INT" ^Set
 onremove: INT 1 - "INT" ^Set
 # slot 2 filters to 1st-level; Divination-or-Enchantment spans two schools,
 # so that half of the choice stays with the player
-onuse: { "Misty Step" "Other 1st-level spell" } ^Menu
+onedit: { "Misty Step" "Other 1st-level spell" } ^Menu
   : 0 = [_ 0 9 0 0 0 ^PickSpell "FTSpell1" ^SetState] ?
   1 = [1 1 0 0 0 ^PickSpell "FTSpell2" ^SetState] ?
-preparedspells: { "FTSpell1" ^State "FTSpell2" ^State }
+castoffers: : "FTSpell1" ^State = 1 "FT1Used" ^State - &
+  [_ {[_ 1 "FT1Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0}] ?
+  : "FTSpell2" ^State = 1 "FT2Used" ^State - &
+  [_ {[_ 1 "FT2Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0}] ?
+  _ {}
+longrest: 0 "FT1Used" ^SetState  0 "FT2Used" ^SetState
 
 Your Intelligence increases by 1, to a maximum of 20. You learn Misty Step and one 1st-level Divination or Enchantment spell of your choice. Both are always prepared, and you can cast each once per Long Rest without a slot (or normally with slots). Activate this feature to choose the spells.

@@ -187,9 +187,11 @@ static void RunRowMenu(u32 row)
   }
 
   bool hasUse = EffectHasUse(def);
-  MenuItem items[maxRowInstances + 1] = {0};
+  bool hasEdit = EffectHasEdit(def);
+  MenuItem items[maxRowInstances + 2] = {0};
   u32 num = 0;
   if (hasUse) items[num++].label = "Use";
+  if (hasEdit) items[num++].label = "Edit";
   for (u32 k = 0; k < n; k++) {
     items[num++].label = n == 1 ? "Remove Effect" : ActiveEffectAt(idx[k])->label;
   }
@@ -198,8 +200,12 @@ static void RunRowMenu(u32 row)
   InitMenu(&menu, items, num);
   i32 choice = RunMenu(&menu);
   if (choice < 0) return;
-  if (hasUse && choice == 0) RunEffectUse(first);
-  else RemoveEffectAt(idx[choice - (hasUse ? 1 : 0)]);
+  u32 lead = 0;
+  if (hasUse && choice == (i32)lead) { RunEffectUse(first); return; }
+  if (hasUse) lead++;
+  if (hasEdit && choice == (i32)lead) { RunEffectEdit(first); return; }
+  if (hasEdit) lead++;
+  RemoveEffectAt(idx[choice - (i32)lead]);
 }
 
 static bool EffectsPageInput(View *view, u16 input)

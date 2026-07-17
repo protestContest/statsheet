@@ -1,0 +1,20 @@
+=F Wizard Subclass
+level: 3
+# Sets the Subclass stat, which the level-up auto-grant filters subclass
+# features against (design.md "Leveling Up"). The pick index lives in
+# state (the Options row reads it); onadd applies a pre-seeded pick
+# silently - no UI at boot-seed time - and onedit changes it. A subclass
+# chosen the same level-up as this grant lands via Edit on the new row.
+state: { pick: 2 }
+viewdef: "Subclass" ^Label ^Spacing
+  {"-" "Abjurer" "Diviner" "Evoker" "Illusionist"} ["pick" ^State] ^Options
+onadd: "pick" ^State 0 >
+  [{"Abjurer" "Diviner" "Evoker" "Illusionist"} "pick" ^State 1 - @
+  "Subclass" ^Set] ?
+onremove: 0 "Subclass" ^Set
+onedit: {"Abjurer" "Diviner" "Evoker" "Illusionist"} ^Menu
+  : 0 < [_] ?
+  : 1 + "pick" ^SetState
+  {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @ "Subclass" ^Set
+
+At Wizard level 3, choose an Arcane Tradition: Abjurer, Diviner, Evoker, or Illusionist. Your choice grants you subclass features at levels 3, 6, 10, and 14. Edit this feature to record the choice.

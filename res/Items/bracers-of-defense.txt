@@ -1,9 +1,13 @@
 =I Bracers of Defense
 flags: wearable attunable
-# +2 AC while attuned, only when wearing no armor and no shield - the app
-# can't check that, so the text states the condition and the delta applies
-# while attuned.
-onattune: AC 2 + "AC" ^Set
-onunattune: AC 2 - "AC" ^Set
+# +2 AC while attuned, only when wearing no armor and no shield - checked
+# against the WornArmor/WieldingShield counters at attune time, with an
+# applied toggle so unattune reverses only what attune did. Donning armor
+# while attuned isn't watched: re-attune to correct.
+state: { applied: 0 }
+onattune: WornArmor 1 < WieldingShield 1 < &
+  [AC 2 + "AC" ^Set  1 "applied" ^SetState] ?
+onunattune: "applied" ^State 1 < [] ?
+  AC 2 - "AC" ^Set  0 "applied" ^SetState
 
 While attuned to and wearing these bracers, you gain a +2 bonus to Armor Class if you are wearing no armor and using no shield.

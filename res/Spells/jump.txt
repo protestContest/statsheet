@@ -4,9 +4,13 @@ school: Transmutation
 time: Bonus
 range: Touch
 duration: 1 min
-attrs: VSE
+attrs: VS
 # the automatic reminder row suffices; the jump itself is movement at the
 # table.
+# the buff can land on an ally: tracking applies only on a self-cast
+# (design.md "Effects" - the targeting gate)
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Jump" ^AddSpellEffect
 
 You touch a willing creature. Once on each of its turns until the spell ends, that creature can jump up to 30 feet by spending 10 feet of movement.
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.

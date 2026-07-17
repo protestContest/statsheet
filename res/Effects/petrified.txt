@@ -1,0 +1,18 @@
+=E Petrified
+# Resistance to all damage works the predamage variables directly (no type
+# match), honoring the one-resistance-per-event flag. Poisoned immunity
+# rides the preadd hook: adding Poisoned confirms, the safe-out declines
+# (design.md "Effects").
+onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preadd: "Poisoned" =
+  ["Petrified: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
+  1 < [^Prevent] ?] ?
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Petrified: STR and DEX saves auto-fail" ^Alert 0] ? 0
+predamage: _ _ 0 "Resisted" ^Var 1 <
+  [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?
+
+You are transformed, along with any nonmagical object you're wearing or carrying, into a solid inanimate substance. You have the Incapacitated condition, can't move or speak, and are unaware of your surroundings. Attack rolls against you have Advantage, and you automatically fail Strength and Dexterity saving throws. You have Resistance to all damage and Immunity to the Poisoned condition.

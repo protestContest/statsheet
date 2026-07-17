@@ -1,0 +1,10 @@
+=E Restrained
+# Speed 0 through the counter; Disadvantage auto-applies on attack rolls
+# (mask 4) and — now that CurSave carries the ability — on DEX saves too.
+onadd: SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: 4 ^RollIs
+  2 ^RollIs 0 "CurSave" ^Var "DEX" = & |
+  [^SetDisadv _ _ 0] ? _ _ 0
+
+Your Speed is 0 and can't increase. You have Disadvantage on attack rolls and Dexterity saving throws. Attack rolls against you have Advantage.

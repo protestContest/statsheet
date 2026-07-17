@@ -4,6 +4,10 @@ school: Transmutation
 time: Action
 range: 30 ft
 duration: 24 hr
-attrs: VSRE
+attrs: VSR
+# the buff can land on an ally: tracking applies only on a self-cast
+# (design.md "Effects" - the targeting gate)
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Water Breathing" ^AddSpellEffect
 
 This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.

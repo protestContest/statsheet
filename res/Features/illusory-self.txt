@@ -1,13 +1,23 @@
 =F Illusory Self
 level: 10
 subclass: Illusionist
-# No "being attacked" hook exists, so this is a used-toggle the player
-# flips when they spend the reaction; it refreshes on a rest.
+# The use surfaces where it matters: every typed damage while the toggle
+# is free asks whether the Reaction negates the hit - "Use" zeroes the
+# damage and spends the toggle (the app can't tell attack damage from
+# other damage; the safe-out changes nothing). onuse spends it manually
+# (the table announced a miss); onedit fixes a stuck toggle either way.
 state: { ISUsed: 0 }
 viewdef: "Illusory Self" ^Label ^Spacing [1 "ISUsed" ^State] ^Spent
 onuse: "ISUsed" ^State 0 > ["Already used - rest to recharge" ^Alert] ?
   1 "ISUsed" ^SetState
+onedit: {"Mark available" "Mark used"} ^Menu
+  : 0 < [_] ?
+  0 = [0 "ISUsed" ^SetState] ?
+  1 "ISUsed" ^SetState
+predamage: _ _ "ISUsed" ^State 1 <
+  ["Illusory Self: use your Reaction to make the attack miss?" "Use" "No" ^Confirm
+  1 = [1 "ISUsed" ^SetState  0 "Damage" ^Let] ?] ?
 shortrest: 0 "ISUsed" ^SetState
 longrest: 0 "ISUsed" ^SetState
 
-When you are hit by an attack, you can take a Reaction to interpose an illusory duplicate, causing the attack to miss. Once you use this feature, you can't use it again until you finish a Short or Long Rest. Activate it to mark the use as spent.
+When you are hit by an attack, you can take a Reaction to interpose an illusory duplicate, causing the attack to miss. Once you use this feature, you can't use it again until you finish a Short or Long Rest.

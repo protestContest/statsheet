@@ -15,7 +15,7 @@ static u32 itemsVersion = 0;
 static void (*changedFn)(void) = nil;
 
 static u32 hFlags, hViewdef, hOnAdd, hOnRemove;
-static u32 hOnEquip, hOnUnequip, hOnAttune, hOnUnattune, hOnUse;
+static u32 hOnEquip, hOnUnequip, hOnAttune, hOnUnattune, hOnUse, hOnEdit;
 
 u32 ItemFlags(Card *def)
 {
@@ -25,6 +25,11 @@ u32 ItemFlags(Card *def)
 char *ItemOnUse(Card *def)
 {
   return CardCode(def, hOnUse);
+}
+
+char *ItemOnEdit(Card *def)
+{
+  return CardCode(def, hOnEdit);
 }
 
 void ObserveItems(void (*fn)(void))
@@ -224,6 +229,16 @@ void UseItemAt(u32 n)
   }
 }
 
+// the correction affordance — onedit; no consumption, unlike Use
+void EditItemAt(u32 n)
+{
+  Assert(n < VecCount(items));
+  Item *item = items[n];
+  if (!ItemOnEdit(item->def)) return;
+  RunItemCode(item, ItemOnEdit(item->def));
+  NotifyItems();
+}
+
 // the equip window: register the item's equipped-scope hooks and run onequip
 // on the way in, run onunequip and drop them on the way out (design.md "Cards")
 void SetItemEquipped(u32 n, bool on)
@@ -319,6 +334,7 @@ void InitItems(void)
   hOnAttune = HashStr("onattune");
   hOnUnattune = HashStr("onunattune");
   hOnUse = HashStr("onuse");
+  hOnEdit = HashStr("onedit");
 
   if (HasSave()) return;  // a saved game restores the inventory
   // a starter loadout, until level-up and card scanning build the real one

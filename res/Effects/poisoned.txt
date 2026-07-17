@@ -1,0 +1,6 @@
+=E Poisoned
+# Auto-applies Disadvantage on your attack rolls and ability checks
+# (mask 4|1 = 5).
+preroll: 5 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
+
+You have Disadvantage on attack rolls and ability checks.

@@ -5,15 +5,17 @@ time: Bonus
 range: Touch
 duration: 1 hr
 attrs: VSE
-# base +1 only: the effect can't see the cast level, so the 3-5/6+ upcast
-# bonus stays at the table. Press the offer only for the touched weapon.
+# the bonus scales with the seeded CastLevel: +1, +2 at 3-5, +3 at 6+.
+# Press the offer only for the touched weapon.
 
 You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls and damage rolls. The spell ends early if you cast it again.
 Using a Higher-Level Spell Slot. The bonus increases to +2 with a level 3-5 spell slot. The bonus increases to +3 with a level 6+ spell slot.
 
 =E Magic Weapon
+state: { CastLevel: 2 }
 preroll: _ _ 12 ^RollIs
   0 "MWApplied" ^Var 1 < &
-  [[0 0 1 ^AddGroup 1 "MWApplied" ^Let ^DismissModal ^Reopen] "+1 Magic Weapon"] ? 0
+  [[0 0 1 "CastLevel" ^State 2 > + "CastLevel" ^State 5 > + ^AddGroup
+  1 "MWApplied" ^Let ^DismissModal ^Reopen] "Magic Weapon"] ? 0
 
-+1 to attack and damage with the touched weapon; press when using it.
++1 to attack and damage with the touched weapon (+2 at slot 3-5, +3 at 6+); press when using it.

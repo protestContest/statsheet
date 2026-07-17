@@ -1,0 +1,11 @@
+=E Paralyzed
+# Incapacitated rides as a dependent — no onremove partner; the cascade
+# is the automatic reverse (design.md "Dependent effects").
+onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
+onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+preroll: _ _ 2 ^RollIs
+  0 "CurSave" ^Var "STR" =
+  0 "CurSave" ^Var "DEX" = | &
+  ["Paralyzed: STR and DEX saves auto-fail" ^Alert 0] ? 0
+
+You have the Incapacitated condition and can't move or speak. You automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage, and any attack that hits you from within 5 feet is a Critical Hit.

@@ -1,5 +1,12 @@
 =F Sculpt Spells
 level: 6
 subclass: Evoker
+# The auto-succeed lands on other creatures; the player's job is to
+# remember to pick them, so the reminder fires on every Evocation cast
+# with the count (1 + the cast's slot level; a free cast reads the slot
+# as 0 and the spell's own level governs at the table).
+spellcast: \ : ^SpellSchool "Evocation" =
+  [\ 1 + "Sculpt Spells: choose %d creature(s) to auto-succeed and take no damage" ^Alert _] ?
+  _ _
 
 When you cast an Evocation spell that affects other creatures you can see, you can choose a number of them equal to 1 + the spell's level. The chosen creatures automatically succeed on their saving throws against the spell and take no damage if they would normally take half on a success.

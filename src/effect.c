@@ -1,4 +1,5 @@
 #include "effect.h"
+#include "feature.h"
 #include "hooks.h"
 #include "kit.h"
 #include "spells.h"
@@ -21,7 +22,7 @@ static void (*changedFn)(void) = nil;
 static Card *concentrationDef = nil;
 static Card *genericSpellDef = nil;
 
-static u32 hViewdef, hOnAdd, hOnRemove, hOnUse;
+static u32 hViewdef, hOnAdd, hOnRemove, hOnUse, hOnEdit;
 
 // The effects page observes existence changes the way stat rows observe
 // values: adds and removes push a notification, so the page stays current
@@ -244,6 +245,29 @@ void RemoveEffectNamed(u32 nameHash)
 // re-adding an existing (name, version) instance is a no-op — AddEffect is
 // idempotent and the instance keeps its state (re-adding Exhaustion must
 // not reset its rank; design.md "Effects")
+// condition immunity rides the "preadd" hook: before a new instance is
+// created, fire preadd with the name; a handler vetoes with ^Prevent after
+// confirming with the player (design.md "Effects"). A module-static flag,
+// saved/restored around the fire so a nested add (a handler that adds an
+// effect) can't clobber an outer veto.
+static bool addPrevented;
+
+void TrapPrevent(CalcState *state)
+{
+  (void)state;
+  addPrevented = true;
+}
+
+static bool PreAddVetoed(u32 nameHash)
+{
+  bool saved = addPrevented;
+  addPrevented = false;
+  FireHook1("preadd", (i32)nameHash);
+  bool vetoed = addPrevented;
+  addPrevented = saved;
+  return vetoed;
+}
+
 void AddEffect(u32 nameHash, u32 version)
 {
   Card *def = FindCard('E', nameHash);
@@ -252,6 +276,10 @@ void AddEffect(u32 nameHash, u32 version)
   for (u32 i = 0; i < VecCount(active); i++) {
     if (active[i]->def == def && active[i]->version == version) return;
   }
+
+  // fires on every add but save-restore (which rebuilds via RestoreEffect);
+  // idempotence above means only genuinely new instances reach here
+  if (PreAddVetoed(nameHash)) return;
 
   Effect *effect = Alloc(sizeof(Effect));
   effect->def = def;
@@ -353,6 +381,17 @@ bool EffectHasUse(Card *def)
   return CardCode(def, hOnUse) != nil;
 }
 
+// the correction affordance — onedit; surfaced as Edit on the row's menu
+void RunEffectEdit(Effect *effect)
+{
+  RunEffectCode(effect, CardCode(effect->def, hOnEdit));
+}
+
+bool EffectHasEdit(Card *def)
+{
+  return CardCode(def, hOnEdit) != nil;
+}
+
 // traps -------------------------------------------------------------------
 
 // <version> <name> ^AddEffect
@@ -364,26 +403,66 @@ void TrapAddEffect(CalcState *state)
   AddEffect(nameHash, version);
 }
 
+// the version a dependent takes from its source — the current entity's
+// identity fold. An effect's is DependentVersion; a feature's is the same
+// name^version fold (def->id for a singleton); a spell's is its id (spells
+// carry no version). This is the stamp AddDependent writes and
+// RemoveDependent matches, so a source removes exactly what it added.
+static u32 EntityDependentVersion(void *entity)
+{
+  Effect *e = EffectForEntity(entity);
+  if (e) return DependentVersion(e);
+  Feature *f = FeatureForEntity(entity);
+  if (f) return f->version ? f->def->id ^ f->version : f->def->id;
+  Card *spell = SpellForEntity(entity);
+  Assert(spell);  // dependents come from effects, features, and spells
+  return spell->id;
+}
+
 /*
 <name> ^AddDependent: add the named effect versioned by the current
 instance's identity — consequences from independent sources coexist, and
 removing this instance cascade-removes what it added (see RemoveEffectAt).
 An effect adds its implications (Petrified's Incapacitated); a spell's
-onuse may add a condition the cast imposes, versioned by the spell.
+onuse may add a condition the cast imposes; a feature grants a shared
+sense (The Third Eye's Darkvision), told apart from another source's copy.
 */
 void TrapAddDependent(CalcState *state)
 {
   Assert(state->top >= 1);
   u32 nameHash = (u32)state->stack[--state->top];
-  void *entity = CurrentEntity();
-  Effect *e = EffectForEntity(entity);
-  if (e) {
-    AddEffect(nameHash, DependentVersion(e));
-    return;
+  AddEffect(nameHash, EntityDependentVersion(CurrentEntity()));
+}
+
+// remove the single instance matching (name, version); cascades to its own
+// dependents through RemoveEffectAt. No-op when absent.
+void RemoveEffectVersioned(u32 nameHash, u32 version)
+{
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i]->def->id == nameHash && active[i]->version == version) {
+      RemoveEffectAt(i);
+      return;
+    }
   }
-  Card *spell = SpellForEntity(entity);
-  Assert(spell);  // dependents come from effects and spells
-  AddEffect(nameHash, spell->id);
+}
+
+// remove every instance a source added — its dependent cascade, run when the
+// source itself leaves (a feature revoked mid-effect; see feature.c). A 0
+// version is "no source" and never cascades.
+void RemoveEffectsBySource(u32 version)
+{
+  if (!version) return;
+  bool removed = true;
+  while (removed) {  // removals shift indices; rescan
+    removed = false;
+    for (u32 i = 0; i < VecCount(active); i++) {
+      if (active[i]->version == version) {
+        RemoveEffectAt(i);
+        removed = true;
+        break;
+      }
+    }
+  }
 }
 
 // <name> ^RemoveEffect: removes every instance of the name; no-op when none
@@ -393,15 +472,37 @@ void TrapRemoveEffect(CalcState *state)
   RemoveEffectNamed((u32)state->stack[--state->top]);
 }
 
-// <spellId> ^Concentrate: one concentration at a time — any existing
-// instance drops, and the new one's version is the spell that asked
-void TrapConcentrate(CalcState *state)
+/*
+<name> ^RemoveDependent: the source-scoped inverse of ^AddDependent —
+removes only the instance *this* entity added (matched by name and the same
+identity fold), leaving another source's same-named instance alone. For
+removing a granted effect early, before the source itself leaves (The Third
+Eye clearing its sense on a rest while the feature stays granted). No-op
+when absent.
+*/
+void TrapRemoveDependent(CalcState *state)
 {
   Assert(state->top >= 1);
-  u32 spellId = (u32)state->stack[--state->top];
+  u32 nameHash = (u32)state->stack[--state->top];
+  RemoveEffectVersioned(nameHash, EntityDependentVersion(CurrentEntity()));
+}
+
+// <spellId> ^Concentrate: one concentration at a time — any existing
+// instance drops, and the new one's version is the spell that asked
+// install concentration on a spell, replacing any in force (its cleanup
+// fires as the old instance drops). The cast flow calls this for every
+// Concentration-attr cast; ^Concentrate exposes it to card code.
+void Concentrate(u32 spellId)
+{
   u32 conc = HashStr("Concentration");
   RemoveEffectNamed(conc);
   AddEffect(conc, spellId);
+}
+
+void TrapConcentrate(CalcState *state)
+{
+  Assert(state->top >= 1);
+  Concentrate((u32)state->stack[--state->top]);
 }
 
 /*
@@ -434,14 +535,50 @@ for instantaneous spells. The cast flow calls this for every duration
 spell, concentration included (see the Spellcasting hook); card code only
 needs it off the beaten path.
 */
+// seed the (name, version) instance's CastLevel slot, if it declares one,
+// so an upcast-scaling ongoing effect can read its cast level (Magic
+// Weapon +2/+3). Never lowers an existing seed: a recast at a lower level
+// keeps the higher one — "the most potent effect applies while their
+// durations overlap." A no-op when the effect has no such slot.
+static void SeedCastLevel(u32 nameHash, u32 version, i32 level)
+{
+  u32 slotName = HashStr("CastLevel");
+  for (u32 i = 0; i < VecCount(active); i++) {
+    Effect *e = active[i];
+    if (e->def->id != nameHash || e->version != version) continue;
+    for (u32 s = 0; s < e->def->numSlots; s++) {
+      if (e->def->slots[s].name == slotName) {
+        if (level > e->state[s]) e->state[s] = level;
+        return;
+      }
+    }
+    return;
+  }
+}
+
+// the ongoing-spell row for a duration cast: an effect def matching the
+// spell's name wins (authored mechanics apply, seeded with the cast level),
+// else the generic labeled row. No-op for instantaneous. The cast flow
+// calls this for every E-attr cast; ^AddSpellEffect exposes it to card code.
+void ApplySpellEffect(u32 spellId, i32 level)
+{
+  Card *spell = GetSpell(spellId);
+  if (SpellDuration(spell) == HashStr("Inst")) return;  // no row for instantaneous
+  if (FindCard('E', spellId)) {
+    AddEffect(spellId, 0);
+    // clamp to the spell's own level so a free cast (level 0) seeds right
+    SeedCastLevel(spellId, 0, Max(level, (i32)SpellLevel(spell)));
+  } else {
+    AddEffect(HashStr("Spell"), spellId);
+  }
+}
+
 void TrapAddSpellEffect(CalcState *state)
 {
   Assert(state->top >= 1);
-  u32 spellId = (u32)state->stack[--state->top];
-  Card *spell = GetSpell(spellId);
-  if (SpellDuration(spell) == HashStr("Inst")) return;  // no row for instantaneous
-  if (FindCard('E', spellId)) AddEffect(spellId, 0);
-  else AddEffect(HashStr("Spell"), spellId);
+  // a manual add almost always runs inside a cast (onuse), where the last
+  // cast level is current; outside one the clamp above floors it anyway
+  ApplySpellEffect((u32)state->stack[--state->top], LastCastLevel());
 }
 
 void InitEffects(void)
@@ -450,6 +587,7 @@ void InitEffects(void)
   hOnAdd = HashStr("onadd");
   hOnRemove = HashStr("onremove");
   hOnUse = HashStr("onuse");
+  hOnEdit = HashStr("onedit");
   concentrationDef = FindCard('E', HashStr("Concentration"));
   genericSpellDef = FindCard('E', HashStr("Spell"));
   Assert(concentrationDef && genericSpellDef);

@@ -127,8 +127,26 @@ static bool FeaturePageInput(View *view, u16 input)
     else if (KeyPressed(BTN_DOWN)) MoveSelection(page, 0);
   }
   if (KeyPressed(BTN_A)) {
-    // whatever the activation changes repaints through the dep observers
-    UseFeature(GrantedFeatures()[page->selected]);
+    // [A] dispatches between the verb (onuse) and the correction (onedit):
+    // the sole declared one runs directly, both offer a Use / Edit menu,
+    // neither does nothing ([Select] still reads the card). Whatever the
+    // activation changes repaints through the dep observers.
+    Feature *feat = GrantedFeatures()[page->selected];
+    bool hasUse = FeatureHasUse(feat->def), hasEdit = FeatureHasEdit(feat->def);
+    if (hasUse && hasEdit) {
+      MenuItem items[2] = {0};
+      items[0].label = "Use";
+      items[1].label = "Edit";
+      Menu menu;
+      InitMenu(&menu, items, 2);
+      i32 choice = RunMenu(&menu);
+      if (choice == 0) UseFeature(feat);
+      else if (choice == 1) EditFeature(feat);
+    } else if (hasUse) {
+      UseFeature(feat);
+    } else if (hasEdit) {
+      EditFeature(feat);
+    }
   }
   if (KeyPressed(BTN_SELECT)) {
     RunFeatureDefDetail(GrantedFeatures()[page->selected]->def);

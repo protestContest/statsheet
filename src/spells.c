@@ -471,6 +471,14 @@ void CastSpell(Card *spell, i16 slotLevel)
   lastCastLevel = slotLevel;
   FireHook2("spellcast", spell->id, slotLevel);
 
+  // the C and E attributes' automatic bookkeeping, before onuse so the
+  // spell's code can react to it — ^NoConcentration drops the row just
+  // installed here, a differently-named row omits E and adds its own.
+  // Concentration installs first (replacing any in force, already
+  // confirmed above); then the ongoing-spell row.
+  if (SpellAttrs(spell) & SPELL_CONC) Concentrate(spell->id);
+  if (SpellAttrs(spell) & SPELL_EFFECT) ApplySpellEffect(spell->id, Max((i32)slotLevel, level));
+
   // the spell's own behavior: onuse runs on every cast, from any entry
   // point, with the effective level (a free cast is cast at spell level)
   char *onUse = CardCode(spell, hOnUse);

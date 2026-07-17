@@ -1,4 +1,5 @@
 #include "feature.h"
+#include "effect.h"
 #include "kit.h"
 #include "calc.h"
 #include "hooks.h"
@@ -15,7 +16,7 @@ the card accessors by the attribute-name hashes below.
 
 static Feature **granted = 0;  // vec of instance pointers, in grant order
 
-static u32 hViewdef, hOnUse, hOnAdd, hOnRemove;
+static u32 hViewdef, hOnUse, hOnEdit, hOnAdd, hOnRemove;
 
 static char *FeatViewDef(Card *def) { return CardCode(def, hViewdef); }
 
@@ -69,17 +70,20 @@ static void RunFeatureCode(Feature *feat, char *code)
   SetCurrentEntity(prev);
 }
 
-// grant creates a fresh instance and runs onadd; features are singletons
-// for now (version 0), so a def already granted is a no-op
-void GrantFeature(Card *def)
+// grant creates a fresh instance and runs onadd. An instance is (def,
+// version): ordinary features are singletons (version 0), and a
+// repeatable feat held twice is two instances of one def, versioned by
+// what distinguishes them (Magic Initiate by class-name hash; design.md
+// "Features"). Re-granting an existing (def, version) is a no-op.
+void GrantFeatureVersion(Card *def, u32 version)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->def == def) return;
+    if (granted[i]->def == def && granted[i]->version == version) return;
   }
 
   Feature *feat = Alloc(sizeof(Feature));
   feat->def = def;
-  feat->version = 0;
+  feat->version = version;
   feat->view = nil;
   feat->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
@@ -94,6 +98,13 @@ void GrantFeature(Card *def)
   InvalidatePrepared();  // its hooks may contribute prepared spells
 }
 
+void GrantFeature(Card *def)
+{
+  GrantFeatureVersion(def, 0);
+}
+
+// removes the first instance of the def — with versioned instances the
+// caller picks by version when it matters (nothing does yet)
 void RevokeFeature(Card *def)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
@@ -101,6 +112,10 @@ void RevokeFeature(Card *def)
     if (feat->def != def) continue;
 
     RunFeatureCode(feat, CardCode(def, hOnRemove));
+    // a feature revoked mid-effect takes its dependents with it (The Third
+    // Eye's granted sense), matching the effect-source cascade
+    RemoveEffectsBySource(feat->version ? feat->def->id ^ feat->version
+                                        : feat->def->id);
     UnregisterAllOwned(feat);
     UnobserveFeature(feat);
     if (feat->view) DestroyView(feat->view);
@@ -158,6 +173,15 @@ void UseFeature(Feature *feat)
   RunFeatureCode(feat, CardCode(feat->def, hOnUse));
 }
 
+// the correction affordance — onedit; [A] dispatches between use and edit
+void EditFeature(Feature *feat)
+{
+  RunFeatureCode(feat, CardCode(feat->def, hOnEdit));
+}
+
+bool FeatureHasUse(Card *def)  { return CardCode(def, hOnUse) != nil; }
+bool FeatureHasEdit(Card *def) { return CardCode(def, hOnEdit) != nil; }
+
 // the entity's named slot when it's a granted feature, nil otherwise —
 // one link of ^State's resolution chain
 i32 *FeatureStateSlot(void *entity, u32 nameHash)
@@ -174,25 +198,30 @@ i32 *FeatureStateSlot(void *entity, u32 nameHash)
 }
 
 // the seeded grant set, in page order (until level-up and card scanning
-// build a character's real features) — every def is in the ROM card set
-static char *seedGrants[] = {
-  "Heroic Inspiration", "Portent", "Spellcasting", "Ritual Adept",
-  "Arcane Recovery", "Memorize Spell", "Expert Divination", "Scholar",
-  "Magic Initiate (Wizard)", "Magic Initiate (Cleric)",
-  "L1 Spells", "L2 Spells", "L3 Spells",
+// build a character's real features) — every def is in the ROM card set.
+// A versioned entry seeds one instance of a repeatable def: the two Magic
+// Initiates are (def, Hash(class)) instances of one definition.
+static struct { char *name; char *version; } seedGrants[] = {
+  {"Heroic Inspiration", nil}, {"Wizard Subclass", nil}, {"Portent", nil},
+  {"Spellcasting", nil}, {"Ritual Adept", nil}, {"Arcane Recovery", nil},
+  {"Memorize Spell", nil}, {"Expert Divination", nil}, {"Scholar", nil},
+  {"Magic Initiate", "Wizard"}, {"Magic Initiate", "Cleric"},
+  {"L1 Spells", nil}, {"L2 Spells", nil}, {"L3 Spells", nil},
 };
 
 void InitFeatures(void)
 {
   hViewdef = HashStr("viewdef");
   hOnUse = HashStr("onuse");
+  hOnEdit = HashStr("onedit");
   hOnAdd = HashStr("onadd");
   hOnRemove = HashStr("onremove");
 
   if (HasSave()) return;  // a saved game restores the granted set
   for (u32 i = 0; i < ArrayCount(seedGrants); i++) {
-    Card *def = FindCard('F', HashStr(seedGrants[i]));
+    Card *def = FindCard('F', HashStr(seedGrants[i].name));
     Assert(def);
-    GrantFeature(def);
+    char *ver = seedGrants[i].version;
+    GrantFeatureVersion(def, ver ? HashStr(ver) : 0);
   }
 }

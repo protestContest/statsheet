@@ -365,6 +365,7 @@ void TrapDamage(CalcState *state);
 void TrapHeal(CalcState *state);
 void TrapResist(CalcState *state);
 void TrapVulnerable(CalcState *state);
+void TrapImmune(CalcState *state);
 
 typedef struct {
   View asView;

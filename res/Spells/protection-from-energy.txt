@@ -4,13 +4,24 @@ school: Abjuration
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VSCE
-# five type variants and a usually-ally target make a silent predamage
-# resistance the wrong automation - the row carries the choice as text
-# instead.
+attrs: VSC
+# the buff can land on an ally: tracking applies only on a self-cast
+# (design.md "Effects" - the targeting gate)
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Protection from Energy" ^AddSpellEffect
 
 For the duration, the willing creature you touch has Resistance to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder.
 
 =E Protection from Energy
+# the type is chosen when the row lands (onadd); the resistance is the
+# standard predamage protocol against the stored choice.
+state: { dtype: 0 }
+onadd: {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu
+  : 0 < [_] ?
+  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "dtype" ^SetState
+onedit: {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu
+  : 0 < [_] ?
+  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "dtype" ^SetState
+predamage: "dtype" ^State ^Resist
 
 Resistance to the chosen type: Acid, Cold, Fire, Lightning, or Thunder.

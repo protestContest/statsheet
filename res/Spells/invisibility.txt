@@ -4,12 +4,16 @@ school: Illusion
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VSCE
+attrs: VSC
 # Self-contained: the embedded effect carries both the Advantage and the
 # early-end triggers, so this spell - unlike Greater Invisibility - stops
 # the moment the target attacks or casts. E adds the row; C syncs
 # concentration, so dropping the row on attack/cast ends the whole spell.
 # ("Deals damage" without an attack roll or a cast stays a manual removal.)
+# the buff can land on an ally: the row and its mechanics apply
+# only on a self-cast (design.md "Effects" - the targeting gate)
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Invisibility" ^AddSpellEffect
 
 A creature you touch has the Invisible condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell.
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.

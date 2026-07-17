@@ -219,9 +219,9 @@ static void RunItemMenu(ItemsPage *page)
   Item *item = ItemAt(n);
   Card *def = item->def;
 
-  enum { actAttack, actUse, actEquip, actAttune, actDrop };
-  i16 acts[5];
-  MenuItem items[5];
+  enum { actAttack, actUse, actEdit, actEquip, actAttune, actDrop };
+  i16 acts[6];
+  MenuItem items[6];
   u32 count = 0;
 
   if (OffersAttacks(item)) {
@@ -231,6 +231,10 @@ static void RunItemMenu(ItemsPage *page)
   if (ItemOnUse(def)) {
     items[count].label = "Use";
     acts[count++] = actUse;
+  }
+  if (ItemOnEdit(def)) {
+    items[count].label = "Edit";
+    acts[count++] = actEdit;
   }
   if (ItemFlags(def) & ITEM_WEARABLE) {
     items[count].label = item->equipped ? "Unequip" : "Equip";
@@ -262,6 +266,7 @@ static void RunItemMenu(ItemsPage *page)
   switch (acts[choice]) {
   case actAttack: RunAttackList(item); break;
   case actUse:    UseItemAt(n); break;
+  case actEdit:   EditItemAt(n); break;
   case actEquip:  SetItemEquipped(n, !item->equipped); break;
   case actAttune: SetItemAttuned(n, !item->attuned); break;
   case actDrop:

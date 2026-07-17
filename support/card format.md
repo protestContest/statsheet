@@ -107,14 +107,14 @@ because the type byte carries it.
 
 **Code keys** — emitted as code (type 2). A fixed vocabulary: every
 lifecycle edge (`onadd`, `onremove`, `onequip`, `onunequip`, `onattune`,
-`onunattune`, `onprepare`, `onunprepare`, `onunconcentrate`, `onuse`) plus
-`viewdef`. `viewdef` sits here rather than among the generic attributes so
+`onunattune`, `onprepare`, `onunprepare`, `onunconcentrate`, `onuse`,
+`onedit`) plus `viewdef`. `viewdef` sits here rather than among the generic attributes so
 that its statlang value is never mistaken for a bare-word string.
 
 **Hook keys** — emitted as hooks (type 3). A fixed vocabulary of hook names
 (`preroll`, `postroll`, `listattacks`, `castoffers`, `spellcast`,
-`shortrest`, `longrest`, `damage`, `predamage`, `levelup`, `preparedspells`,
-…). An optional `, scope` on the source entry sets the scope hash; omitted,
+`shortrest`, `longrest`, `damage`, `predamage`, `preadd`, `levelup`,
+`preparedspells`, …). An optional `, scope` on the source entry sets the scope hash; omitted,
 the scope is `assigned`.
 
 **`state`** — emitted as a slot table (type 4), from the `{ slot: value, … }`

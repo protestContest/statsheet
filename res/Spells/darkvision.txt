@@ -4,11 +4,11 @@ school: Transmutation
 time: Action
 range: Touch
 duration: 8 hr
-attrs: VSE
-# non-concentration 8 hours; the automatic row takes the =E's one-liner.
+attrs: VS
+# non-concentration 8 hours. The buff can land on an ally: tracking
+# applies only on a self-cast (the targeting gate), and the row is the
+# SHARED Darkvision effect (res/Effects/darkvision.txt).
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Darkvision" ^AddSpellEffect
 
 For the duration, a willing creature you touch has Darkvision with a range of 150 feet.
-
-=E Darkvision
-
-Darkvision with a range of 150 feet.

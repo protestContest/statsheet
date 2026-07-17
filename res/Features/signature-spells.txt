@@ -1,4 +1,24 @@
 =F Signature Spells
 level: 20
+# Two claimed 3rd-level spells from the book, always prepared
+# (preparedspells), each with one free cast per rest: the castoffers gate
+# on per-spell used toggles, cleared on both rests. A free cast arrives
+# at the spell's own level (3), which is exactly "cast at 3rd level
+# without a slot". The claim editor is onedit.
+viewdef: "Signature Spells" ^Label ^Spacing
+  [1 "SS1Used" ^State -] ^Check [1 "SS2Used" ^State -] ^Check
+state: { SS1: 0, SS2: 0, SS1Used: 0, SS2Used: 0 }
+onedit: {"Signature Spell 1" "Signature Spell 2"} ^Menu
+  : 0 < [_] ?
+  0 = [3 3 0 0 1 ^PickSpell : 0 = [_] ? "SS1" ^SetState] ?
+  3 3 0 0 1 ^PickSpell : 0 = [_] ? "SS2" ^SetState
+preparedspells: {"SS1" ^State "SS2" ^State}
+castoffers: : "SS1" ^State = 1 "SS1Used" ^State - &
+  [_ {[_ 1 "SS1Used" ^SetState 0 ^ExpendCast] "Signature Spell" 0}] ?
+  : "SS2" ^State = 1 "SS2Used" ^State - &
+  [_ {[_ 1 "SS2Used" ^SetState 0 ^ExpendCast] "Signature Spell" 0}] ?
+  _ {}
+shortrest: 0 "SS1Used" ^SetState  0 "SS2Used" ^SetState
+longrest: 0 "SS1Used" ^SetState  0 "SS2Used" ^SetState
 
 Choose two 3rd-level spells in your spellbook as your signature spells. They are always prepared and don't count against the number of spells you can prepare. You can cast each of them once at 3rd level without expending a spell slot, regaining the ability to do so when you finish a Short or Long Rest.

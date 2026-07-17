@@ -1,5 +1,13 @@
 =F Improved Illusions
 level: 3
 subclass: Illusionist
+# The cantrip is a claim seeded to Minor Illusion (the usual case), edited
+# via onedit if it was already known and another cantrip is chosen; the
+# claim answers preparedspells like Magic Initiate's cantrips. The
+# Bonus-Action casting and combined sound+image have no cantrip-cast
+# event to fire at and stay prose.
+state: { IICantrip: "Minor Illusion" }
+onedit: 0 0 0 0 0 ^PickSpell : 0 = [_] ? "IICantrip" ^SetState
+preparedspells: {"IICantrip" ^State}
 
 You know the Minor Illusion cantrip. If you already know it, you learn a different Wizard cantrip. You can cast Minor Illusion as a Bonus Action, and when you cast it you can create both a sound and an image with a single casting.

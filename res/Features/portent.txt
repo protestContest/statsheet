@@ -5,8 +5,15 @@ viewdef: "Portent" ^Label ^Spacing
   ["Portent1" ^State "Portent1Used" ^State] ^Spent
   ["Portent2" ^State "Portent2Used" ^State] ^Spent
 # spending a foretold roll on another creature's turn: inline selection
-# over the row's Spent widgets, [A] toggling the used state slot
+# over the row's Spent widgets, [A] toggling the used state slot. onedit
+# corrects the record: reroll a foretold die (the physical dice were
+# rolled at the table) or clear the used flags.
 onuse: {"Portent1Used" "Portent2Used"} ^ToggleFlags
+onedit: {"Reroll Portent 1" "Reroll Portent 2" "Clear used flags"} ^Menu
+  : 0 < [_] ?
+  : 0 = [_ 20 ^Rand "Portent1" ^SetState] ?
+  1 = [20 ^Rand "Portent2" ^SetState] ?
+  0 "Portent1Used" ^SetState 0 "Portent2Used" ^SetState
 state: { Portent1: 0, Portent2: 0, Portent1Used: 0, Portent2Used: 0 }
 preroll: _ 0 @ 71 & 0 >
   "Portent1" ^State 1 "Portent1Used" ^State - *

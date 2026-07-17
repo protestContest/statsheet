@@ -36,12 +36,13 @@ words (wearable 1, attunable 2).
 
 static const char *CODE_KEYS[] = {
   "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
-  "onprepare", "onunprepare", "onunconcentrate", "onuse", "viewdef",
+  "onprepare", "onunprepare", "onunconcentrate", "onuse", "onedit", "viewdef",
 };
 
 static const char *HOOK_KEYS[] = {
   "preroll", "postroll", "listattacks", "castoffers", "spellcast",
-  "shortrest", "longrest", "damage", "predamage", "levelup", "preparedspells",
+  "shortrest", "longrest", "damage", "predamage", "preadd", "levelup",
+  "preparedspells",
 };
 
 // index is the SCOPE_* value (matches inc/feature.h); "assigned" the default

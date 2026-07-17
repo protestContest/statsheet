@@ -2,9 +2,14 @@
 level: 14
 subclass: Abjurer
 # Advantage on saves vs spells (mask 2), offered; the player presses it
-# when the save is against a spell. The damage Resistance is type-agnostic
-# (any type, if from a spell), so it stays a table judgment.
+# when the save is against a spell. The damage Resistance can't see the
+# damage's source, so every damage event asks - the confirm's safe-out
+# ("Not a spell") changes nothing, and "Resist" halves through the
+# standard one-resistance-per-event flag.
 preroll: _ _ 2 ^RollIs 0 "SRApplied" ^Var 1 < &
   [[^SetAdv 1 "SRApplied" ^Let ^DismissModal ^Reopen] "Spell Resistance"] ? 0
+predamage: _ _ 0 "Resisted" ^Var 1 <
+  ["Spell Resistance: is this spell damage?" "Resist" "Not a spell" ^Confirm
+  1 = [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?] ?
 
 You have Advantage on saving throws against spells, and you have Resistance to the damage of spells.

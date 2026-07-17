@@ -1,5 +1,9 @@
 =F Illusion Savant
 level: 3
 subclass: Illusionist
+# The two-spell grant reminds at grant time - learning goes through the
+# spellbook page's Learn Spell flow. The half-cost copying has no
+# app event (no learn hook yet) and stays prose.
+onadd: "Illusion Savant: add two 1st-level Illusion spells to your spellbook (Learn Spell)" ^Alert
 
 You gain two 1st-level Illusion spells for your spellbook. Whenever you add a Wizard spell to your spellbook, you can copy an Illusion spell for half the usual gold and time.

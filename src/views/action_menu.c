@@ -129,7 +129,9 @@ amount argument is consumed unused: the Damage flow variable is the
 working copy. "Multiple instances count as only one": the flag's
 per-event lifetime is the no-stacking rule.
 */
-static void AdjustTypedDamage(CalcState *state, u32 flagId, bool halve)
+typedef enum { DMG_HALVE, DMG_DOUBLE, DMG_ZERO } DmgOp;
+
+static void AdjustTypedDamage(CalcState *state, u32 flagId, DmgOp op)
 {
   Assert(state->top >= 3);
   u32 matchType = (u32)state->stack[--state->top];
@@ -146,17 +148,26 @@ static void AdjustTypedDamage(CalcState *state, u32 flagId, bool halve)
     Assert(false);  // outside the typed damage flow
     return;
   }
-  SetContextVar(state, HashStr("Damage"), halve ? dmg/2 : dmg*2);
+  i32 out = op == DMG_HALVE ? dmg/2 : op == DMG_DOUBLE ? dmg*2 : 0;
+  SetContextVar(state, HashStr("Damage"), out);
 }
 
 void TrapResist(CalcState *state)
 {
-  AdjustTypedDamage(state, HashStr("Resisted"), true);
+  AdjustTypedDamage(state, HashStr("Resisted"), DMG_HALVE);
 }
 
 void TrapVulnerable(CalcState *state)
 {
-  AdjustTypedDamage(state, HashStr("Vulnerable"), false);
+  AdjustTypedDamage(state, HashStr("Vulnerable"), DMG_DOUBLE);
+}
+
+// immunity zeroes the damage on a type match. Its own per-event flag keeps
+// it independent of resistance — either can fire, and 0 dominates whatever
+// a halve/double does after it (design.md "predamage")
+void TrapImmune(CalcState *state)
+{
+  AdjustTypedDamage(state, HashStr("Immune"), DMG_ZERO);
 }
 
 /*

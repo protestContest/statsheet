@@ -11,6 +11,7 @@ attrs: VSC
 # so there's no generic auto-row to collide with. The variant rows aren't
 # the spell's own row, so their Concentration onremoves stay.
 onuse: _ SpellSaveDC "Unwilling target: CON save DC %d negates" ^Alert
+  "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
   {"Enlarge" "Reduce"} ^Menu : 0 < [_] ?
   0 = [0 "Enlarge" ^AddEffect] ?
   0 "Reduce" ^AddEffect

@@ -1,0 +1,12 @@
+=E Hidden
+# Grants Advantage on your attack rolls (mask 4). Making an attack ends the
+# hidden state, so the attack roll that benefits also drops the effect.
+# (Uncheck the advantage on the exceptional attack against someone who sees
+# you; being revealed by noise stays a manual row removal.) A Verbal cast
+# reveals too - the spellcast hook reminds.
+preroll: 4 ^RollIs [^SetAdv _ _ 0] ? _ _ 0
+postroll: 4 ^RollIs ["Hidden" ^RemoveEffect _ _ 0] ? _ _ 0
+spellcast: _ : ^SpellAttrs 1 & 0 >
+  ["Hidden: a Verbal component cast reveals you" ^Alert _] ? _
+
+You are Unseen and Unheard. Your attack rolls have Advantage. You are revealed if you make a sound louder than a whisper, attack, or cast a spell with a Verbal component.

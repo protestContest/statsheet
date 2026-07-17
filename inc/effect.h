@@ -44,6 +44,8 @@ void AddEffect(u32 nameHash, u32 version);
 void RestoreEffect(Card *def, u32 version, i32 *state, u32 stateLen);
 void RemoveEffectAt(u32 n);
 void RemoveEffectNamed(u32 nameHash);  // every instance of the name
+void RemoveEffectVersioned(u32 nameHash, u32 version);  // the one (name, version)
+void RemoveEffectsBySource(u32 version);  // a source's cascade when it leaves
 u32 EffectsVersion(void);              // bumps on any add/remove
 void ObserveEffects(void (*fn)(void)); // notified on any add/remove
 
@@ -62,6 +64,8 @@ u32 ConcentratingOn(void);
 // rank), surfaced as Use on the row's menu (design.md "Effects")
 void RunEffectUse(Effect *effect);
 bool EffectHasUse(Card *def);
+void RunEffectEdit(Effect *effect);
+bool EffectHasEdit(Card *def);
 
 // the entity's named state slot when it's an active effect instance; nil
 // when the entity is some other card (the ^State resolution chain)
@@ -78,8 +82,15 @@ void RunEffectDefDetail(Card *def);
 // current instance's identity, cascade-removed with it) / <name>
 // ^RemoveEffect / <spellId> ^Concentrate (replace-then-add with the spell
 // as version) / <spellId> ^AddSpellEffect (the ongoing-spell row for a cast)
+// the E/C attribute behaviors, called by the cast flow (spells.c) and
+// exposed to card code as ^AddSpellEffect / ^Concentrate
+void ApplySpellEffect(u32 spellId, i32 level);
+void Concentrate(u32 spellId);
+
 void TrapAddEffect(CalcState *state);
 void TrapAddDependent(CalcState *state);
+void TrapRemoveDependent(CalcState *state);
+void TrapPrevent(CalcState *state);  // veto a preadd (condition immunity)
 void TrapRemoveEffect(CalcState *state);
 void TrapConcentrate(CalcState *state);
 void TrapNoConcentration(CalcState *state);

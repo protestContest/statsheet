@@ -1,8 +1,10 @@
 =I Cloak of Elvenkind
 flags: wearable attunable
-# Advantage on Stealth checks, offered on ability checks (mask 1) only while
-# attuned - a scoped hook, so the runtime holds it live across attunement.
-preroll, attuned: _ _ 1 ^RollIs 0 "CEApplied" ^Var 1 < &
+# Advantage on Stealth checks only - gated on the check flow's CurSkill -
+# while attuned (a scoped hook, live across the attunement window).
+preroll, attuned: _ _ 1 ^RollIs
+  0 "CurSkill" ^Var "Stealth" = &
+  0 "CEApplied" ^Var 1 < &
   [[^SetAdv 1 "CEApplied" ^Let ^DismissModal ^Reopen] "Cloak of Elvenkind"] ? 0
 
 While attuned to and wearing this cloak with its hood up, Wisdom (Perception) checks made to see you have Disadvantage, and you have Advantage on Dexterity (Stealth) checks made to hide.

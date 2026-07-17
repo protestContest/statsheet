@@ -4,6 +4,10 @@ school: Divination
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VE
+attrs: V
+# the buff can land on an ally: tracking applies only on a self-cast
+# (design.md "Effects" - the targeting gate)
+onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
+  "Tongues" ^AddSpellEffect
 
 This spell grants the creature you touch the ability to understand any spoken or signed language that it hears or sees. Moreover, when the target communicates by speaking or signing, any creature that knows at least one language can understand it if that creature can hear the speech or see the signing.

@@ -2,11 +2,21 @@
 flags: attunable
 viewdef: ^Spacing [7 7 "charges" ^State -] ^Charges
 state: { charges: 7 }
+# the 2-or-3-charge upcast stays prose: ^ExpendCast can't cast free at a
+# higher level (a free cast arrives at spell level). The last-charge
+# crumble is rolled here; returning 1 consumes the wand.
 onuse: ^Attuned 1 < ["Not attuned" ^Alert 0] ?
   "charges" ^State 1 < ["No charges" ^Alert 0] ?
   "charges" ^State 1 - "charges" ^SetState
-  "Magic Missile" 0 ^ExpendCast 0
-longrest: "charges" ^State 4 + 6 ^Rand +
+  "Magic Missile" 0 ^ExpendCast
+  "charges" ^State 0 = 20 ^Rand 1 = &
+  ["The wand crumbles to ash!" ^Alert 1] ?
+  0
+onedit: {"Add charge" "Remove charge"} ^Menu
+  : 0 < [_] ?
+  0 = ["charges" ^State 7 < ["charges" ^State 1 + "charges" ^SetState] ?] ?
+  "charges" ^State 0 > ["charges" ^State 1 - "charges" ^SetState] ?
+longrest: "charges" ^State 1 + 6 ^Rand +
   : 7 > [_ 7 "charges" ^SetState] ?
   "charges" ^SetState
 

@@ -35,12 +35,19 @@ ModINT = INT Mod .
 ModWIS = WIS Mod .
 ModCHA = CHA Mod .
 
-SaveSTR = ModSTR
-SaveDEX = ModDEX
-SaveCON = ModCON
-SaveINT = ModINT PB +
-SaveWIS = ModWIS PB +
-SaveCHA = ModCHA
+SaveSTR = ModSTR SaveSTRProf PB * +
+SaveDEX = ModDEX SaveDEXProf PB * +
+SaveCON = ModCON SaveCONProf PB * +
+SaveINT = ModINT SaveINTProf PB * +
+SaveWIS = ModWIS SaveWISProf PB * +
+SaveCHA = ModCHA SaveCHAProf PB * +
+
+SaveSTRProf = 0
+SaveDEXProf = 0
+SaveCONProf = 0
+SaveINTProf = 1
+SaveWISProf = 1
+SaveCHAProf = 0
 
 Acrobatics = ModDEX AcrobaticsProf PB * + AcrobaticsExp PB * +
 AnimalHandling = ModWIS AnimalHandlingProf PB * + AnimalHandlingExp PB * +

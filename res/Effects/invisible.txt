@@ -1,0 +1,7 @@
+=E Invisible
+# Auto-applies Advantage on your attack rolls (mask 4); uncheck it in the
+# dialog when the target can sense you anyway. Attacks against you taking
+# Disadvantage is the attacker's business.
+preroll: 4 ^RollIs [^SetAdv _ _ 0] ? _ _ 0
+
+You can't be seen without the aid of magic or a special sense. For hiding, you are Heavily Obscured. Attack rolls against you have Disadvantage, and your attack rolls have Advantage.

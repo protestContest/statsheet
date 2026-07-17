@@ -335,8 +335,27 @@ effect stays inert until play adds it.
 ## Card files
 
 Cards are authored as plain text and compiled to the card binary. A file
-holds any number of card definitions: the first is the physical card's
-primary, and any that follow are its embedded companions.
+holds any number of card definitions: the first is the primary, and any
+that follow are its embedded companions.
+
+**One *logical* card per file (in `res/`).** A file holds one logical
+card — which for a spell means the spell *plus the effect(s) unique to
+it*. A spell's own ongoing row is authored inline as a companion `=E`,
+**named the same as the spell** so the cast's `E`-attribute auto-adds it
+by name (Mage Armor's `=E` with its `AC` delta rides in `mage-armor.txt`);
+a spell with a cast-time choice keeps both variants inline (Fire Shield's
+warm/chill). This holds *even when the companion carries mechanics* — the
+unique effect belongs to that one logical card and mirrors the physical
+tag, which embeds its companions to stay self-contained.
+
+Only a **shared** effect — one more than one source uses (a condition like
+Blinded, a sense like Darkvision) — is its own file, referenced by name: a
+spell inflicts it with `^AddEffect`/`^AddDependent "Blinded"`, a feature
+grants it the same way, and it's defined once under `res/Effects`.
+Definition lookup returns the first match and the parser files every `=E`
+into the Effects index regardless of which file carried it, so an inline
+companion and a standalone file resolve identically. The write station
+bundles a physical tag's companions from these same sources.
 
 Each definition begins with a **title line**: `=` in the first column, the
 kind letter in the second — `S` spell, `F` feature, `I` item, `E` effect —
@@ -428,7 +447,8 @@ list of instances, not a definition that is its own single grant.
 | Field | Meaning |
 |---|---|
 | `viewdef:` | optional widget row on the features page |
-| `onuse:` | run when the player presses [A] on the row |
+| `onuse:` | the feature's verb — activation |
+| `onedit:` | the state-correction flow |
 | `onadd:` / `onremove:` | grant/revoke edges |
 | hook keys (`preroll:`, …) | `assigned`-scope: live while granted |
 | `state:` | private state: named instance-scoped slots |
@@ -436,6 +456,10 @@ list of instances, not a definition that is its own single grant.
 
 Features have only the `assigned` scope (no equip/prepare windows), so a
 feature's hook keys are plain (`preroll:`, `castoffers:`, `longrest:`, …).
+
+[A] on the row dispatches between the two invocations: the sole declared
+one runs directly, a two-entry **Use / Edit** menu appears when both
+exist, and nothing happens when neither does ([Select] reads the card).
 
 **Grant**: state slots initialize, the row is built, `assigned` hooks
 register, `onadd` runs. **Revoke** unwinds all of it; a regrant starts
@@ -454,10 +478,17 @@ settled part.)
 **Private state** is the feature's persistent memory — toggles, counters,
 foretold dice, claims (Part II). Slots are instance-scoped: two copies of
 Magic Initiate use identical slot names, each reading its own instance's.
-State is invisible to the stats page, so give the player a correction
-affordance on the card itself — a toggle the activation flips, a claim
-editor, a rest that clears. Mistakes at the table always need correcting;
-the stats page edits the sheet, card state corrections live on the card.
+State is invisible to the stats page, so **every stateful card must
+author an `onedit:`** — the editor its slots need: a claim menu, a rank
+adjuster, a toggle-and-choice reset. Mistakes at the table always need
+correcting; the stats page edits the sheet, card state corrections live
+on the card, and there is no generated fallback editor. Never author one
+flow under both keys — a Use / Edit menu whose entries do the same thing
+is the muddle the split exists to remove. A card whose only interaction
+is maintaining its record carries just the onedit (Exhaustion's rank
+menu), and the single-expression dispatch keeps it one press. The one
+omission allowed is a card whose onuse already reaches every slot
+(Heroic Inspiration's two-way toggle corrects itself).
 
 **The view** is a Statlang expression run once at row-build; widget traps
 each pop arguments and push a view, and the views left on the stack become
@@ -474,9 +505,14 @@ what changed the value:
   ["Portent2" ^State "Portent2Used" ^State] ^Spent
 ```
 
-**Activation** is the feature's verb. It can be a chooser (Scholar picking
-its skill via `^Menu`), a full dialog (Arcane Recovery's slot recovery), or
-a claim editor (Magic Initiate correcting a picked spell via `^PickSpell`).
+**Activation** (`onuse:`) is the feature's verb — a rules-mechanical act:
+Arcane Recovery's slot-recovery dialog, The Third Eye choosing its sense.
+**Editing** (`onedit:`) is bookkeeping — Scholar picking its skill via
+`^Menu`, Magic Initiate correcting a picked spell via `^PickSpell`. Put a
+flow in the one it belongs to: if pressing it changes what the character
+has done in the fiction, it's onuse; if it maintains the record, it's
+onedit — even when that's the card's only interaction. Never author one
+flow under both keys.
 
 The canonical feature shapes, each a hook plus a state slot or two:
 
@@ -493,7 +529,7 @@ longrest: 0 "FreeCastUsed" ^SetState
 bits, offering a labeled button (Part IV, roll hooks, for the machinery).
 
 **Claim feature** — state slots holding spell ids, answered to the
-prepared-spells collection, edited in `onuse`. The claims make the
+prepared-spells collection, edited in `onedit`. The claims make the
 spells always-prepared without touching the player's list.
 
 ## Effects
@@ -503,11 +539,46 @@ kind — added and removed all session, usually *by other cards*. A
 definition carries a name, description, `onadd:`/`onremove:`, hook keys
 (effects have only the `assigned` scope, so bare keys — live while the
 effect is active), and optionally a widget row (`viewdef:`) and private
-state slots (`state:`), and optionally `onuse:` — offered as **Use** on the row's
-menu, and rare: an effect's onuse exists for the correction affordance a
-stateful condition needs (Exhaustion adjusting its rank, below), not as a
-verb. Many effects are pure reminders (the row for an ongoing
-spell) and carry no code at all.
+state slots (`state:`), and optionally `onuse:` — offered as **Use** on
+the row's menu, and rare: a true verb an effect can perform — and
+`onedit:`, offered as **Edit**: the correction affordance a stateful
+condition needs. Maintaining a condition's record is editing even when
+it's the row's only interaction (Exhaustion's rank menu, below). Many
+effects are pure reminders (the row for an ongoing spell) and carry no
+code at all.
+
+**The reminder rule.** Every non-flavor clause an effect or feature
+carries must reach the player through code, never sit as prose they're
+trusted to remember — held effects are what gets forgotten. Meet it three
+ways, in order: *implement* it; *remind* with an `^Alert` fired from the
+hook that runs when it's relevant (Blinded's auto-fail on a sight check →
+`preroll` mask 1; Hidden's reveal on a Verbal cast → `spellcast`); or
+*gate* with `^Confirm` at that moment. Only pure flavor, or a rule with no
+app event to fire at (movement, the action economy, at-will senses,
+another creature's roll — see design.md "Design Boundaries"), is exempt.
+
+**Condition immunity** is authored, not declared — the effect-add mirror
+of `^Resist`. A card immune to a condition carries a **`preadd:`** hook,
+fired by `AddEffect` before a new instance is created with the name being
+added on the stack; filter by name, `^Confirm` with the player, and
+`^Prevent` the add on decline:
+
+```
+preadd: "Poisoned" =
+  ["Immune to Poisoned - gain it anyway?" "Gain" "Immune" ^Confirm
+   0 = [^Prevent] ?] ?
+```
+
+The safe-out ("Immune", pre-selected) means a reflexive press gives *no
+effect*; "Gain" is the table override. It fires on every add path except
+save-restore, and only for a genuinely new instance (a re-add of the same
+(name, version) is the silent no-op below), so an immune condition prompts
+once per distinct source. Several immunities OR more name checks. No
+`immune:` key exists — immunity is just this hook, the way resistance is
+just `^Resist`. **Stack contract:** the callback receives the name and
+must leave the stack empty on *every* branch — the firing asserts it, so
+an early-exit guard that forgets to consume the name is a runtime assert.
+In the example above the leading `=` consumes it on both paths.
 
 **Instances are (name, version).** Version 0 is a **singleton**: re-adding
 an existing instance is a no-op, so adding Poisoned twice is one Poisoned —
@@ -556,10 +627,11 @@ preroll: _ _ 2 ^RollIs
 (rules text)
 ```
 
-**A ranked condition** keeps its rank in state, with `onuse` as the
-correction affordance — the one place an effect carries onuse. Re-adding
-an active singleton is a no-op, so the rank only moves through the card's
-own menu (and its rest recharge). The preroll *mutates* rather than
+**A ranked condition** keeps its rank in state, with `onedit` as its
+maintenance — record-keeping, so Edit is the honest label, and with no
+onuse the row's menu still reaches it in one press. Re-adding an active
+singleton is a no-op, so the rank only moves through the card's own menu
+(and its rest recharge). The preroll *mutates* rather than
 offers, so it test-and-sets its flow-variable gate — fires once per roll,
 even through `^Reopen`:
 
@@ -567,7 +639,7 @@ even through `^Reopen`:
 =E Exhaustion
 state: { rank: 1 }
 viewdef: "Exhaustion" ^Label ^Spacing ["rank" ^State] ^Value
-onuse: { "Add a level" "Remove a level" } ^Menu
+onedit: { "Add a level" "Remove a level" } ^Menu
   : 0 < [_] ?
   : 0 = [_ "rank" ^State 1 + "rank" ^SetState] ?
   _ "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ? "rank" ^SetState
@@ -610,6 +682,7 @@ What the character carries. The window-rich kind:
 | `onequip:` / `onunequip:` | worn window (wearables) |
 | `onattune:` / `onunattune:` | attunement window (attunables) |
 | `onuse:` | offered as "Use"; **the return value signals consumption**: leave 1 to decrement quantity, 0 to keep |
+| `onedit:` | offered as "Edit": the state-correction flow (a wand fixing a miscounted charge); no consumption semantics |
 | hook keys (`listattacks:`, …) | `assigned`-scope: live while possessed |
 | `<hook>, equipped:` / `<hook>, attuned:` | scoped to the worn / attuned window |
 | `state:` | private state: named instance-scoped slots |
@@ -619,8 +692,8 @@ reads, `value "charges" ^SetState` writes, per instance. Stateless items
 stack into one inventory entry by quantity; stateful items never stack —
 each acquisition is its own entry with its own state (two wands, two
 charge pools). State is saved with the inventory but invisible to the
-stats page, so stateful items should offer their own correction
-affordances where it matters.
+stats page, so a stateful item must author an `onedit:` — the same
+Exhaustion-style menu pattern corrects a charge pool.
 
 **Scope to the right window.** Possession-wide behavior (a weapon's attack
 offer) is an `assigned`-scope hook. Worn-only behavior is `equipped`-scope,
@@ -712,6 +785,7 @@ else is prose in the description:
 | `onprepare:` / `onunprepare:` | prepared-window edges |
 | `onunconcentrate:` | cleanup when this spell's concentration ends |
 | `onuse:` | the cast's behavior, run by every cast path with the effective level on the stack — never below the spell's own level; a free cast arrives at spell level, a cantrip at 0 |
+| `onedit:` | the state-correction flow, should a spell ever keep state — none does today; keep durable spell state on a companion effect (which authors its own onedit) |
 | `<hook>, prepared:` | scoped to the prepared window — where nearly all spell hooks belong (an attack spell's `listattacks`). `assigned` scope would fire while the spell merely sits learned, which is almost never wanted |
 | `state:` | private state: named instance-scoped slots. *Pending: spell records don't carry state at runtime yet — keep durable spell state on a companion effect* |
 
@@ -779,10 +853,27 @@ matching the spell's name wins; else the generic "Spell (Name)"
 reminder). Embed an `=E` companion only when the effect carries mechanics
 (a delta pair, a roll offer) or a genuinely useful one-line reminder; the
 effect shares the spell's name, which is how the cast's machinery finds
-it. A spell whose real ongoing row is *differently named* — a cast-time
+it. An **upcast-scaling** ongoing effect declares a `CastLevel` state
+slot: the cast seeds it with the effective level, so the row's hooks can
+read `"CastLevel" ^State` (Magic Weapon's +2/+3) — the level the row
+otherwise can't see, since the flow, not the spell's onuse, added it. A spell whose real ongoing row is *differently named* — a cast-time
 variant (Fire Shield's warm/chill) or a condition it adds — simply
 **omits `E`** and adds its own row in onuse; there's no auto-row to
 collide with.
+
+**A buff on "a willing creature" gates on the target.** A beneficial
+effect that can land on the caster *or* an ally (Mage Armor, Haste,
+Protection from Energy, Stoneskin) must not auto-apply to the caster —
+cast on an ally, the caster's sheet would gain a buff they don't have.
+Omit `E` and ask in onuse, adding the row only on a self-cast:
+
+```
+onuse: "Apply to yourself?" "You" "Ally" ^Confirm
+  [_ "Mage Armor" ^AddSpellEffect] ?
+```
+
+On "Ally" nothing is tracked (optionally a one-line `^Alert`). Self-range
+buffs (Shield) need no gate; enemy effects never track on self.
 
 A concentration spell that also sets `E` gets its own row *plus* the
 automatic Concentration instance (set both letters: `C` for the tracking,
@@ -963,7 +1054,8 @@ predamage: "Fire" ^Resist
 
 (A callback with its own arithmetic — Gaseous Form's multi-type set —
 works the variables directly: match the type, check-and-set `Resisted`,
-halve `Damage`.)
+halve `Damage`.) `^Immune` is the third member — same protocol, `Damage`
+set to 0 on a type match (`predamage: "Psychic" ^Immune`).
 
 **"damage"** — `amount --`
 Hit points have changed (temp HP absorbed first; amount is the full damage
@@ -1071,17 +1163,20 @@ offer's action).
 | `^Heal` | `amount --` | any | heal respecting max HP and temp-HP ordering |
 | `^Resist` | `amount type resistType --` | predamage | the whole resistance callback: when type matches and no resistance has applied this event, set `Resisted` and halve `Damage`. `predamage: "Fire" ^Resist` |
 | `^Vulnerable` | `amount type vulnType --` | predamage | the same protocol doubling `Damage` via the `Vulnerable` flag |
+| `^Immune` | `amount type immuneType --` | predamage | the same protocol setting `Damage` to 0 on a type match (Mind Blank's Psychic) |
 
 ### Effects
 
 | Trap | Signature | Flow | Notes |
 |---|---|---|---|
 | `^AddEffect` | `version name --` | any | add an instance (version 0 = singleton; re-adding an existing instance is a no-op — state survives) |
-| `^AddDependent` | `name --` | any | add an instance versioned by the current instance's identity and linked to it: removing this card's instance cascade-removes it (Petrified's Incapacitated). No `onremove` partner needed |
+| `^AddDependent` | `name --` | any | add an instance versioned by the current instance's identity and linked to it: removing this card's instance cascade-removes it (Petrified's Incapacitated). No `onremove` partner needed. The current instance may be an effect, a spell, or a **feature** (The Third Eye granting a shared Darkvision) |
+| `^RemoveDependent` | `name --` | any | remove the instance *this* entity added via `^AddDependent` — matched by (name, my identity); no-op when absent. The source-scoped inverse, for removing a granted effect early (The Third Eye clearing its sense on a rest) without disturbing another source's instance of the same name |
 | `^RemoveEffect` | `name --` | any | remove every instance of the name; no-op when none. Removals cascade to dependents |
 | `^Concentrate` | `spellId --` | any | drop any concentration (firing its spell's cleanup), start concentrating on this spell. Automatic for Concentration-attr casts |
 | `^NoConcentration` | `--` | onuse | per-cast concentration opt-out: quietly drop the automatic Concentration row for the spell being cast — no cleanup cascade, its spell row stays. For spells whose upcast sheds concentration (Bestow Curse 5+, Major Image 4+) |
-| `^AddSpellEffect` | `spellId --` | any | the ongoing-spell row: a matching effect def wins; else a generic labeled row. No-op for instantaneous. The cast flow calls this automatically for every duration spell (Part III) — card code only needs it off the beaten path |
+| `^AddSpellEffect` | `spellId --` | any | the ongoing-spell row: a matching effect def wins; else a generic labeled row. No-op for instantaneous. The cast flow calls this automatically for every duration spell (Part III) — card code only needs it off the beaten path. Seeds the new instance's `CastLevel` state slot (when declared) with the cast's effective level, never lowering an existing seed (a lower recast keeps the higher — most potent applies) |
+| `^Prevent` | `--` | preadd | veto the effect add being fired — the instance is not created (condition immunity: after `^Confirm`, on decline). No-op outside a "preadd" callback |
 | `^SpellDuration` | `-- view` | view | label of the building effect's spell duration |
 
 ### Spells
@@ -1146,7 +1241,9 @@ deliberately adjust (Part II).
   FinesseAttackMod SpellAttackMod SpellSaveDC SpellMod CantripBonus`
   (`SpellMod` is the bare spellcasting ability modifier)
 - **Abilities**: `STR DEX CON INT WIS CHA`, modifiers `ModSTR … ModCHA`,
-  saves `SaveSTR … SaveCHA`
+  saves `SaveSTR … SaveCHA`, each with a `Save<Ability>Prof` flag folded
+  into its formula (`SaveCON = ModCON SaveCONProf PB * +`) — set it to
+  grant a save proficiency (Resilient), exactly as `<Skill>Prof` works
 - **Skills**: `Acrobatics … Survival`, each with `<Skill>Prof` and
   `<Skill>Exp` flags folded into its formula
 - **Spellcasting**: `PreparedCantrips PreparedSpells`, `L1Slots … L9Slots`,

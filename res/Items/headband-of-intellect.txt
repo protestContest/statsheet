@@ -2,9 +2,11 @@
 flags: wearable attunable
 # Set-with-restore: "your INT becomes 19" is an absolute set, so stash the
 # old value on attune and restore it on unattune. All INT-derived stats
-# (spell DC/attack, save, skills) recompute from the set.
+# (spell DC/attack, save, skills) recompute from the set. "Unless already
+# 19+": guarded, oldint 0 = not-applied (a real stash is >= 1).
 state: { oldint: 0 }
-onattune: INT "oldint" ^SetState  19 "INT" ^Set
-onunattune: "oldint" ^State "INT" ^Set
+onattune: INT 19 < [INT "oldint" ^SetState  19 "INT" ^Set] ?
+onunattune: "oldint" ^State : 1 < [_] ?
+  "INT" ^Set  0 "oldint" ^SetState
 
 While attuned to and wearing this headband, your Intelligence score becomes 19 unless it is already 19 or higher.

@@ -1,0 +1,44 @@
+=F The Third Eye
+level: 10
+subclass: Diviner
+# used toggle + active choice (0 none, 1 Darkvision, 2 Comprehension,
+# 3 See Invisibility). Darkvision/Comprehension are added as generic shared
+# effects sourced by this feature (^AddDependent), so a rest removes only
+# our instance (^RemoveDependent), never another source's Darkvision. See
+# Invisibility grants no effect — it enables the free-cast offer below,
+# gated on the choice. Both rests clear the slots (start-of-rest expiry and
+# end-of-rest recharge collapse into the atomic rest flow).
+state: { choice: 0, Used: 0 }
+viewdef: "The Third Eye" ^Label ^Spacing
+  {"-" "Darkvision" "Comprehend" "See Invis."} ["choice" ^State] ^Options
+onuse: "Used" ^State ["Spent until you finish a rest" ^Alert] ?
+  {"Darkvision" "Greater Comprehension" "See Invisibility"} ^Menu
+  : 0 < [_] ?
+  1 "Used" ^SetState
+  : 1 + "choice" ^SetState
+  : 0 = [_ "Darkvision" ^AddDependent] ?
+  : 1 = [_ "Greater Comprehension" ^AddDependent] ?
+  _
+# the fix-up the rest-gate would otherwise lock in: full reset (remove our
+# sense, clear the slots), or mark spent for a DM ruling. Changing choice
+# is Reset then re-activate.
+onedit: {"Reset" "Mark Used"} ^Menu
+  : 0 < [_] ?
+  0 = ["Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependent
+    0 "choice" ^SetState 0 "Used" ^SetState] ?
+  1 "Used" ^SetState
+# free cast of See Invisibility while that benefit is active (choice 3),
+# unlimited until a rest; the cast still runs the whole flow (E-row,
+# spellcast consumers). Requires See Invisibility known (a Diviner learns
+# it): Cast from the spellbook collects this offer even unprepared.
+castoffers: : "See Invisibility" = "choice" ^State 3 = &
+  [_ {[_ 0 ^ExpendCast] "Third Eye" 0}] ? _ {}
+shortrest: "Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependent
+  0 "choice" ^SetState 0 "Used" ^SetState
+longrest: "Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependent
+  0 "choice" ^SetState 0 "Used" ^SetState
+
+You can increase your powers of perception. As a Bonus Action, choose one of the following benefits, which lasts until you start a Short Rest or Long Rest. You can't use this feature again until you finish a Short Rest or Long Rest.
+Darkvision. You gain Darkvision with a range of 120 feet.
+Greater Comprehension. You can read any language.
+See Invisibility. You can cast See Invisibility without expending a spell slot.
