@@ -2,22 +2,22 @@
 #include "kit.h"
 
 /*
-The resident card layer: the loader for the card binary format (see
-"support/card format.md", version 0) and the arena that holds decoded non-ROM
-cards. One format serves every kind — a card is a type byte, a name, a flat
-list of typed attributes, and a description — so the same loader materializes
-a scanned card and (eventually) a ROM-packed one without a branch.
+The resident card layer: the index over the card binary format (see
+"support/card format.md"). One format serves every kind — a card is a type
+byte, a name, a flat list of typed attributes, and a description — so the
+same path indexes a scanned card and a ROM-packed one without a branch.
 
-A loaded card is a Card descriptor pointing into a resident copy of its
-payload block: type-2 code and the description run/serve in place from that
-copy, so the block is kept resident for the session and is exactly what the
-save persists (design.md "Data Cards"). Parsing is eval-free — state slots
-are copied straight in — so a card reconstitutes without running statlang.
+The format is read IN PLACE: a Card* points at the card's record inside
+its block — a ROM database entry or a scanned payload's resident heap
+copy — and the header, the attr/hook/slot tables, the pool strings, the
+code, and the description are all read where they sit. No per-card
+descriptor is allocated; loading a card costs its index entries (the
+id→card map, the kind's order vec, string-map registrations). Loading is
+eval-free — state slots are copied straight into instances — so a card
+reconstitutes without running statlang.
 
-ROM card databases load through the same parser: InitCards registers every
-payload in each kind's packed resource (Spells, Features, Effects, Items —
-authored in the res/ card files) in place — ROM code and descriptions
-run/serve straight from the cartridge, and ROM blocks are never part of the
+Scanned blocks stay resident for the session and are exactly what the
+save persists (design.md "Data Cards"); ROM blocks are never part of the
 save's non-ROM block list. FindCard is the single definition index over
 every kind, ROM and scanned alike.
 */
@@ -25,7 +25,7 @@ every kind, ROM and scanned alike.
 // hook scopes: the window a hook is live for. The runtime registers a hook
 // when its scope's window opens and unregisters when it closes (design.md
 // "Hooks"). `assigned` spans the whole membership; the others are per-kind
-// windows. 0 (assigned) when omitted.
+// windows. The packer emits these values directly (0 when omitted).
 enum {
   SCOPE_ASSIGNED = 0,  // onadd..onremove — all kinds
   SCOPE_EQUIPPED,      // onequip..onunequip — items
@@ -33,17 +33,22 @@ enum {
   SCOPE_PREPARED,      // onprepare..onunprepare — spells
 };
 
+// the fixed-size table records, cast onto the block in place (every u32
+// naturally aligned; see the format doc for the byte layout)
 typedef struct {
   u32 name;    // attribute name hash (Hash("level"), Hash("school"), ...)
-  u8  type;    // 0 integer, 1 string (hash), 2 code
-  i32 num;     // type 0: the integer; type 1: the interned string's hash
-  char *code;  // type 2: resident statlang, run in place
+  i32 value;   // type 0: the integer; type 1: the string's hash
+  u16 offset;  // types 1/2: pool offset from the card start (the string
+               // text / the statlang code); 0 for type 0
+  u8  vtype;   // 0 integer, 1 string, 2 code
+  u8  pad;
 } CardAttr;
 
 typedef struct {
-  u32 name;    // hook-name hash (Hash("listattacks"))
-  u8  scope;   // SCOPE_*, from the entry's scope hash
-  char *code;  // resident statlang callback, run in place
+  u32 name;        // hook-name hash (Hash("listattacks"))
+  u16 codeOffset;  // pool offset from the card start: the callback body
+  u8  scope;       // SCOPE_*, emitted by the packer
+  u8  pad;
 } CardHook;
 
 typedef struct {
@@ -51,24 +56,37 @@ typedef struct {
   i32 value;   // initial value (a string slot holds the string's hash)
 } CardSlot;
 
+#define CARD_COMPANION 1  // flags bit 0: an embedded companion (payload
+                          // position > 0): it belongs to its primary (a
+                          // spell's own row) and is reached by name from
+                          // code, never offered for manual add
+
+// the card record header; the tables follow at computed offsets
 typedef struct Card {
-  u8  type;         // 'F' feature, 'E' effect, 'S' spell, 'I' item
-  u8  companion;    // 1 = an embedded companion (payload position > 0):
-                    // it belongs to its primary (a spell's own row) and is
-                    // reached by name from code, never offered for manual
-                    // add (design.md "Data Cards")
-  u32 id;           // Hash(title); GetString(id) is the display name
-  CardAttr *attrs;  u32 numAttrs;  // generic metadata + lifecycle code
-  CardHook *hooks;  u32 numHooks;  // scoped hooks
-  CardSlot *slots;  u32 numSlots;  // private state slots
-  u8  *desc;        // resident description block (res header + data), or nil
+  u32 length;      // total record bytes incl. this field (multiple of 4)
+  u32 id;          // Hash(title); GetString(id) is the display name
+  u8  type;        // 'F' feature, 'E' effect, 'S' spell, 'I' item
+  u8  flags;       // CARD_*
+  u8  numAttrs;
+  u8  numHooks;
+  u8  numSlots;
+  u8  pad;
+  u16 descOffset;  // from the card start, 4-aligned; 0 = no description
 } Card;
+
+#define CardAttrs(c)  ((CardAttr*)((u8*)(c) + sizeof(Card)))
+#define CardHooks(c)  ((CardHook*)((u8*)CardAttrs(c) + (c)->numAttrs*sizeof(CardAttr)))
+#define CardSlots(c)  ((CardSlot*)((u8*)CardHooks(c) + (c)->numHooks*sizeof(CardHook)))
+#define CardTitle(c)  ((char*)((u8*)CardSlots(c) + (c)->numSlots*sizeof(CardSlot)))
+#define CardHookCode(c, n)  ((char*)(c) + CardHooks(c)[n].codeOffset)
+#define CardCompanion(c)    (((c)->flags & CARD_COMPANION) != 0)
 
 void InitCards(void);
 
-// Parse a card-format v0 payload into the arena, keeping a resident copy and
-// registering each card (primary + companions) in the index. Returns the
-// primary card's id (card 0), or 0 for an empty payload.
+// Index a card-format payload from a resident copy: the block is kept for
+// the session (it is what the save persists) and each card (primary +
+// companions) joins the index in place. Returns the primary card's id
+// (card 0), or 0 for an empty payload.
 u32 LoadCardPayload(u8 *payload, u32 len);
 
 // Look a card up by kind and id. The kind matters: a spell and its companion
@@ -81,15 +99,15 @@ Card *FindCard(u8 type, u32 id);
 u32 NumCardsOfType(u8 type);
 Card *CardOfTypeAt(u8 type, u32 n);
 
-// The card's description text: decompressed into the heap (or served in
-// place when stored uncompressed) — Free it when done, per the fetch-show-
-// free contract. nil when the card has none.
+// The card's description text: decompressed into the heap (or copied when
+// stored uncompressed) — Free it when done, per the fetch-show-free
+// contract. nil when the card has none.
 char *CardDescription(Card *c);
 
 // Generic attribute lookup by name hash (the kind reads what it cares about).
 i32   CardInt(Card *c, u32 name, i32 fallback);  // a type-0 integer
 u32   CardStringHash(Card *c, u32 name);         // a type-1 string's hash, 0 if none
-char *CardCode(Card *c, u32 name);               // a type-2 code pointer, nil if none
+char *CardCode(Card *c, u32 name);               // type-2 code in place, nil if none
 
 // Resident payload blocks — what the save's non-ROM def block stores. A block
 // holds one payload (a primary and any companions); the save writes each
@@ -98,11 +116,12 @@ u32 NumCardBlocks(void);
 u8 *CardBlockBytes(u32 n, u32 *len);
 
 /*
-A scan preview: the payload parsed into unregistered descriptors for the
-detail view, committed or discarded by the player (design.md "Data Cards").
-cards[0] is the primary. The block is resident either way once parsed;
-commit indexes the new cards (dedup via FindCard) and save-lists the block,
-discard frees only the descriptors.
+A scan preview: the payload's cards, unindexed, for the detail view —
+committed or discarded by the player (design.md "Data Cards"). cards[0]
+is the primary; each Card* points into the preview's block. The block is
+resident either way once previewed (its strings are interned against it);
+commit indexes the new cards (dedup via FindCard) and save-lists the
+block, discard frees only the card list.
 */
 typedef struct {
   u8 *block;

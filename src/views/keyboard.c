@@ -50,7 +50,8 @@ typedef struct {
   u32 len;
   u32 maxLen;
   i16 row, col;
-  bool lower;      // SHIFT state; starts uppercase (names lead upper)
+  bool lower;      // SHIFT state; auto-shifts: upper while empty (names
+                   // lead upper), lower after the first character
   bool accepted;
 } Keyboard;
 
@@ -195,6 +196,10 @@ static void Backspace(Keyboard *k)
   if (k->len == 0) return;
   k->text[--k->len] = 0;
   DrawText(k);
+  if (k->len == 0 && k->lower) {
+    k->lower = false;
+    RedrawLetters(k);
+  }
 }
 
 static void PressKey(Keyboard *k)
@@ -222,6 +227,11 @@ static void PressKey(Keyboard *k)
     k->text[k->len++] = (char)code;
     k->text[k->len] = 0;
     DrawText(k);
+    // auto-shift: the leading capital is typed, the rest follow lower
+    if (k->len == 1 && !k->lower) {
+      k->lower = true;
+      RedrawLetters(k);
+    }
   }
 }
 
@@ -271,7 +281,7 @@ bool RunKeyboard(char *title, char *text, u32 maxLen)
   if (k.len > maxLen) k.len = maxLen;
   k.text[k.len] = 0;
   k.maxLen = maxLen;
-  k.lower = false;
+  k.lower = k.len > 0;  // resuming mid-name: the capital is already there
   k.accepted = false;
 
   i16 w = 2*windowPad + 10*cellW;

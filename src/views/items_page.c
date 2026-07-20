@@ -15,12 +15,11 @@
 
 /*
 The items page: everything scrolls together — gold on row 0 (its number
-right-aligned and editable), the attunement charges on row 1 (filled cells
-are used slots, against the MaxAttuned limit), then one row per inventory
-entry: name leading, the definition's widgets, and right-aligned trailers
+right-aligned and editable), then one row per inventory entry: name
+leading, the definition's widgets, and right-aligned trailers
 (worn/attuned markers, then the quantity at the edge). [A] on an entry
 opens its menu: Attack (for weapons) / Use / Equip / Attune / Drop, each
-shown only when applicable. The cursor skips the attunement row.
+shown only when applicable.
 */
 
 static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
@@ -28,8 +27,7 @@ static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
 static ItemsPage *itemsPage = 0;  // the single instance, for the observer
 
 #define rowGold    0
-#define rowAttuned 1
-#define rowFirstItem 2
+#define rowFirstItem 1
 
 static i32 GoldGet(View *view)
 {
@@ -88,17 +86,6 @@ static void ItemsListDraw(View *view)
     MoveTo(row.left, row.top + info.ascent);
     Print("Gold");
     DrawView((View*)&itemsPage->gold);
-  }
-
-  row = RowRect(rowAttuned);
-  if (RectVisible(&row)) {
-    SetColor(BLACK);
-    MoveTo(row.left, row.top + info.ascent);
-    Print("Attuned");
-    i32 total = StatValue("MaxAttuned");
-    SetBackground(BG);
-    DrawCharges(row.right - ChargesWidth(total),
-        row.top + (LineHeight() - ChargeCellSize())/2, total, (i32)NumAttuned());
   }
 
   for (u32 i = 0; i < NumItems(); i++) {
@@ -167,7 +154,6 @@ static u32 LastSelectable(void)
 static void ClampSelection(ItemsPage *page)
 {
   if (page->selected > LastSelectable()) page->selected = LastSelectable();
-  if (page->selected == rowAttuned) page->selected = rowGold;
 }
 
 // positions the cursor sprite without surfacing it — safe from the

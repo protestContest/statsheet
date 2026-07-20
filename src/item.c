@@ -114,7 +114,7 @@ static Item *NewItem(Card *def, i32 quantity)
   item->attuned = false;
   item->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(item->state, def->slots[i].value);
+    VecPush(item->state, CardSlots(def)[i].value);
   }
   item->view = nil;
   // in the table first: CurrentItem verifies entities against it, and the
@@ -170,7 +170,7 @@ void RestoreItem(Card *def, u32 flags, i32 *state, u32 stateLen)
   item->attuned = (flags & 2) != 0;
   item->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(item->state, i < stateLen ? state[i] : def->slots[i].value);
+    VecPush(item->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
   }
   item->view = nil;
   VecPush(items, item);
@@ -296,7 +296,7 @@ i32 *ItemStateSlot(void *entity, u32 nameHash)
     if (items[i] != (Item*)entity) continue;
     Card *def = items[i]->def;
     for (u32 n = 0; n < def->numSlots; n++) {
-      if (def->slots[n].name == nameHash) return &items[i]->state[n];
+      if (CardSlots(def)[n].name == nameHash) return &items[i]->state[n];
     }
     Assert(false);  // the entity is an item but the slot doesn't exist
   }

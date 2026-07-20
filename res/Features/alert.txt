@@ -1,4 +1,5 @@
 =F Alert
+viewpriority: -100
 # +PB to Initiative as a tracked delta: the granted PB is stashed so
 # revoke reverses exactly, and levelup re-adjusts when PB grows (silent
 # work). The swap reminder fires after the Initiative roll (a check

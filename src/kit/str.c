@@ -184,6 +184,10 @@ char *GetString(u32 hash)
 {
   EnsureStrings();
   u32 addr;
-  Assert(HashMapFetch(&strMap, hash, &addr));
+  if (!HashMapFetch(&strMap, hash, &addr)) {
+    Log("GetString: unregistered hash follows");  // aids the crash log
+    LogNum((i32)hash);
+    Assert(false);
+  }
   return (char*)addr;
 }

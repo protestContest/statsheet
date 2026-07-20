@@ -26,12 +26,17 @@ length and the payload, zero-padded to 4-byte alignment — which keeps every
 payload, and so every embedded description header, word-aligned in ROM.
 
 The packer types each entry from two closed vocabularies plus the literal
-shape of the value: lifecycle/viewdef keys emit code (type 2), hook keys
-emit scoped hooks (type 3, scope defaulting to "assigned"), `state` emits
-the slot table (type 4), and everything else is a generic attribute — an
-integer if it looks like one, else a string stored as its hash. Two source
+shape of the value: lifecycle/viewdef keys emit code attrs (vtype 2), hook
+keys emit hook records (scope defaulting to assigned), `state` emits the
+slot table, and everything else is a generic attribute — an integer if it
+looks like one, else a string stored as hash + pool text. Two source
 sugars fold to integers: `attrs` letters (V1 S2 C4 R8 E16) and `flags`
 words (wearable 1, attunable 2).
+
+The emitted card is the fixed-offset in-place record: a 16-byte header,
+then the attr (12B), hook (8B), and slot (8B) tables, then the pool
+(title first, then strings and code), padded to 4, then the description
+block at descOffset. Every u32 lands 4-aligned by construction.
 */
 
 static const char *CODE_KEYS[] = {
@@ -42,7 +47,7 @@ static const char *CODE_KEYS[] = {
 static const char *HOOK_KEYS[] = {
   "preroll", "postroll", "listattacks", "castoffers", "spellcast",
   "shortrest", "longrest", "damage", "predamage", "preadd", "levelup",
-  "preparedspells", "setup",
+  "preparedspells", "setup", "editoffers",
 };
 
 // index is the SCOPE_* value (matches inc/feature.h); "assigned" the default
@@ -284,6 +289,11 @@ static void W32(u8 **out, u32 v)
   VecPush(*out, (v >> 16) & 0xFF);
   VecPush(*out, (v >> 24) & 0xFF);
 }
+static void W16(u8 **out, u32 v)
+{
+  VecPush(*out, v & 0xFF);
+  VecPush(*out, (v >> 8) & 0xFF);
+}
 static void WStr(u8 **out, char *s)
 {
   do { VecPush(*out, *s); } while (*s++);
@@ -292,9 +302,12 @@ static void WStr(u8 **out, char *s)
 /*
 The state entry: `{ slot: value, … }`, each value a constant — an integer,
 or a quoted string stored as its hash (interned into the ROM strings blob so
-the hash stays displayable). Emitted pre-parsed as the type-4 slot table.
+the hash stays displayable). Parsed into (name hash, value) pairs for the
+slot table.
 */
-static void EmitState(u8 **out, char *value, char *file, char *card)
+typedef struct { u32 name; u32 value; } SlotPair;
+
+static SlotPair *ParseState(char *value, char *file, char *card)  // vec
 {
   char *s = value;
   while (*s == ' ' || *s == '\t' || *s == '\n') s++;
@@ -311,10 +324,7 @@ static void EmitState(u8 **out, char *value, char *file, char *card)
   }
   *close = 0;
 
-  u32 countAt = VecCount(*out);
-  W8(out, 0);  // slot count, backpatched
-  u32 count = 0;
-
+  SlotPair *pairs = 0;
   char *item = s;
   while (item) {
     char *comma = strchr(item, ',');
@@ -338,9 +348,8 @@ static void EmitState(u8 **out, char *value, char *file, char *card)
               "quoted string in \"%s\"\n", file, name, card);
       exit(99);
     }
-    W32(out, Hash(name, strlen(name)));
-    W32(out, (u32)num);
-    count++;
+    SlotPair pair = { Hash(name, strlen(name)), (u32)num };
+    VecPush(pairs, pair);
     free(name);
     free(val);
     item = comma ? comma + 1 : NULL;
@@ -348,16 +357,17 @@ static void EmitState(u8 **out, char *value, char *file, char *card)
     if (item && !*item) break;  // trailing comma
   }
 
-  if (count > 255) {
+  if (VecCount(pairs) > 255) {
     fprintf(stderr, "%s: too many state slots in \"%s\"\n", file, card);
     exit(99);
   }
-  (*out)[countAt] = (u8)count;
+  return pairs;
 }
 
 // the description, trimmed, as an embedded resource data block — LZSS when
-// that's smaller, else uncompressed; a zero header when empty
-static void EmitDescription(u8 **out, CardSrc *card)
+// that's smaller, else uncompressed. Returns false (emitting nothing)
+// when empty: no description is a descOffset of 0.
+static bool EmitDescription(u8 **out, CardSrc *card)
 {
   // trim surrounding blank lines and terminate
   u32 lead = 0;
@@ -370,10 +380,7 @@ static void EmitDescription(u8 **out, CardSrc *card)
     RawVecCount(card->desc)--;
   }
 
-  if (VecCount(card->desc) == 0) {
-    W32(out, 0);
-    return;
-  }
+  if (VecCount(card->desc) == 0) return false;
   VecPush(card->desc, 0);  // GetDescription serves a C string
   u32 rawLen = VecCount(card->desc);
 
@@ -386,69 +393,137 @@ static void EmitDescription(u8 **out, CardSrc *card)
     for (u32 i = 0; i < rawLen; i++) VecPush(*out, (u8)card->desc[i]);
   }
   free(packed);
+  return true;
 }
 
-static void EmitCard(u8 **out, CardSrc *card, char *file)
+// backpatch a u16 at an absolute vec position
+static void P16(u8 *out, u32 at, u32 v)
 {
-  u32 lenAt = VecCount(*out);   // 3-byte length counts from here
-  W8(out, 0); W8(out, 0); W8(out, 0);
-  W8(out, (u8)card->kind);
-  WStr(out, card->name);
+  out[at] = v & 0xFF;
+  out[at+1] = (v >> 8) & 0xFF;
+}
 
-  u32 numFields = VecCount(card->fields);
-  if (numFields > 255) {
+// a pool offset, checked against the record's u16 reach
+static u32 PoolOffset(u8 **out, u32 cardAt, char *file, char *card)
+{
+  u32 off = VecCount(*out) - cardAt;
+  if (off > 0xFFFF) {
+    fprintf(stderr, "%s: card \"%s\" too large (64KB offsets)\n", file, card);
+    exit(99);
+  }
+  return off;
+}
+
+static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
+{
+  u32 cardAt = VecCount(*out);  // all offsets measure from here
+
+  // classify the fields: hooks and state to their tables, the rest attrs
+  Field **attrFields = 0;  // vecs of Field*
+  Field **hookFields = 0;
+  SlotPair *slots = 0;
+  for (u32 i = 0; i < VecCount(card->fields); i++) {
+    Field *f = &card->fields[i];
+    if (strcmp(f->key, "state") == 0) {
+      slots = ParseState(f->value, file, card->name);
+    } else if (IsHookKey(f->key)) {
+      VecPush(hookFields, f);
+    } else {
+      VecPush(attrFields, f);
+    }
+  }
+  u32 numAttrs = VecCount(attrFields);
+  u32 numHooks = VecCount(hookFields);
+  u32 numSlots = VecCount(slots);
+  if (numAttrs > 255 || numHooks > 255) {
     fprintf(stderr, "%s: too many attributes in \"%s\"\n", file, card->name);
     exit(99);
   }
-  W8(out, (u8)numFields);
 
-  for (u32 i = 0; i < numFields; i++) {
-    Field *f = &card->fields[i];
-    if (strcmp(f->key, "state") == 0) {
-      W8(out, 4);
-      W32(out, Hash(f->key, strlen(f->key)));
-      EmitState(out, f->value, file, card->name);
-    } else if (IsCodeKey(f->key)) {
-      W8(out, 2);
-      W32(out, Hash(f->key, strlen(f->key)));
-      WStr(out, f->value);
-    } else if (IsHookKey(f->key)) {
-      W8(out, 3);
-      W32(out, Hash(f->key, strlen(f->key)));
-      W32(out, Hash(f->scope, strlen(f->scope)));
-      WStr(out, f->value);
+  // the 16-byte header; length and descOffset backpatched
+  W32(out, 0);
+  W32(out, Hash(card->name, strlen(card->name)));
+  W8(out, (u8)card->kind);
+  W8(out, companion ? 1 : 0);  // flags: CARD_COMPANION
+  W8(out, (u8)numAttrs);
+  W8(out, (u8)numHooks);
+  W8(out, (u8)numSlots);
+  W8(out, 0);
+  u32 descOffAt = VecCount(*out);
+  W16(out, 0);
+
+  // the tables; pool offsets backpatched as the pool is written
+  u32 attrsAt = VecCount(*out);
+  for (u32 i = 0; i < numAttrs; i++) {
+    Field *f = attrFields[i];
+    u32 value = 0, vtype;
+    if (IsCodeKey(f->key)) {
+      vtype = 2;
     } else if (strcmp(f->key, "attrs") == 0) {
-      W8(out, 0);
-      W32(out, Hash(f->key, strlen(f->key)));
-      W32(out, ParseAttrs(f->value, file, card->name));
+      vtype = 0;
+      value = ParseAttrs(f->value, file, card->name);
     } else if (strcmp(f->key, "flags") == 0) {
-      W8(out, 0);
-      W32(out, Hash(f->key, strlen(f->key)));
-      W32(out, ParseFlags(f->value, file, card->name));
+      vtype = 0;
+      value = ParseFlags(f->value, file, card->name);
     } else if (IsInteger(f->value)) {
-      W8(out, 0);
-      W32(out, Hash(f->key, strlen(f->key)));
-      W32(out, (u32)atoi(f->value));
+      vtype = 0;
+      value = (u32)atoi(f->value);
     } else {
-      W8(out, 1);
-      W32(out, Hash(f->key, strlen(f->key)));
+      vtype = 1;
+      value = Hash(f->value, strlen(f->value));
       AddString(f->value, strlen(f->value));  // displayable via the ROM blob
-      WStr(out, f->value);
     }
+    W32(out, Hash(f->key, strlen(f->key)));
+    W32(out, value);
+    W16(out, 0);  // pool offset, backpatched for vtypes 1/2
+    W8(out, (u8)vtype);
+    W8(out, 0);
+  }
+  u32 hooksAt = VecCount(*out);
+  for (u32 i = 0; i < numHooks; i++) {
+    Field *f = hookFields[i];
+    u32 scope = 0;
+    for (u32 s = 0; s < sizeof(SCOPE_WORDS)/sizeof(*SCOPE_WORDS); s++) {
+      if (strcmp(f->scope, SCOPE_WORDS[s]) == 0) scope = s;
+    }
+    W32(out, Hash(f->key, strlen(f->key)));
+    W16(out, 0);  // code offset, backpatched
+    W8(out, (u8)scope);
+    W8(out, 0);
+  }
+  for (u32 i = 0; i < numSlots; i++) {
+    W32(out, slots[i].name);
+    W32(out, slots[i].value);
   }
 
-  // pad so the description's u32 header is 4-byte aligned in the payload
-  while (VecCount(*out) % 4) W8(out, 0);
-  EmitDescription(out, card);
-
-  u32 len = VecCount(*out) - lenAt;
-  if (len >= (1 << 24)) {
-    fprintf(stderr, "%s: card \"%s\" too large\n", file, card->name);
-    exit(99);
+  // the pool: the title first (by convention — the loader's CardTitle),
+  // then each attr's string/code, then each hook's code
+  WStr(out, card->name);
+  for (u32 i = 0; i < numAttrs; i++) {
+    Field *f = attrFields[i];
+    u8 vtype = (*out)[attrsAt + i*12 + 10];
+    if (vtype == 0) continue;
+    P16(*out, attrsAt + i*12 + 8, PoolOffset(out, cardAt, file, card->name));
+    WStr(out, f->value);
   }
-  (*out)[lenAt] = len & 0xFF;
-  (*out)[lenAt+1] = (len >> 8) & 0xFF;
-  (*out)[lenAt+2] = (len >> 16) & 0xFF;
+  for (u32 i = 0; i < numHooks; i++) {
+    P16(*out, hooksAt + i*8 + 4, PoolOffset(out, cardAt, file, card->name));
+    WStr(out, hookFields[i]->value);
+  }
+
+  // pad so the description's header is 4-aligned (the card start is)
+  while ((VecCount(*out) - cardAt) % 4) W8(out, 0);
+  u32 descOff = PoolOffset(out, cardAt, file, card->name);
+  if (EmitDescription(out, card)) P16(*out, descOffAt, descOff);
+  while ((VecCount(*out) - cardAt) % 4) W8(out, 0);
+
+  u32 len = VecCount(*out) - cardAt;
+  P16(*out, cardAt, len & 0xFFFF);
+  P16(*out, cardAt + 2, len >> 16);
+
+  FreeVec(attrFields);
+  FreeVec(hookFields);
+  FreeVec(slots);
 }
 
 static u8 *EmitPayload(PayloadSrc *p)
@@ -461,8 +536,10 @@ static u8 *EmitPayload(PayloadSrc *p)
   }
   W8(&out, 0);          // format version
   W8(&out, (u8)count);  // card 0 is the primary
+  W8(&out, 0);          // pad: card 0 starts 4-aligned
+  W8(&out, 0);
   for (u32 i = 0; i < count; i++) {
-    EmitCard(&out, &p->cards[i], p->path);
+    EmitCard(&out, &p->cards[i], i > 0, p->path);
   }
   return out;
 }

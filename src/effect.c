@@ -288,7 +288,7 @@ void AddEffect(u32 nameHash, u32 version)
   effect->view = nil;
   effect->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(effect->state, def->slots[i].value);
+    VecPush(effect->state, CardSlots(def)[i].value);
   }
   // in the table first: state resolution treats membership as existence
   VecPush(active, effect);
@@ -318,7 +318,7 @@ void RestoreEffect(Card *def, u32 version, i32 *state, u32 stateLen)
   effect->view = nil;
   effect->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(effect->state, i < stateLen ? state[i] : def->slots[i].value);
+    VecPush(effect->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
   }
   VecPush(active, effect);
   char *viewDef = CardCode(def, hViewdef);
@@ -350,7 +350,7 @@ i32 *EffectStateSlot(void *entity, u32 nameHash)
     if (active[i] != (Effect*)entity) continue;
     Card *def = active[i]->def;
     for (u32 n = 0; n < def->numSlots; n++) {
-      if (def->slots[n].name == nameHash) return &active[i]->state[n];
+      if (CardSlots(def)[n].name == nameHash) return &active[i]->state[n];
     }
     Assert(false);  // the entity is an effect but the slot doesn't exist
   }
@@ -547,7 +547,7 @@ static void SeedCastLevel(u32 nameHash, u32 version, i32 level)
     Effect *e = active[i];
     if (e->def->id != nameHash || e->version != version) continue;
     for (u32 s = 0; s < e->def->numSlots; s++) {
-      if (e->def->slots[s].name == slotName) {
+      if (CardSlots(e->def)[s].name == slotName) {
         if (level > e->state[s]) e->state[s] = level;
         return;
       }

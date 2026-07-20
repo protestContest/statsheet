@@ -1,6 +1,0 @@
-=F L2 Spells
-level: 3
-viewdef: "L2 Spells" ^Label ^Spacing [L2Slots L2SlotsUsed] ^Charges
-onuse: 2 ^CastLevel
-
-Cast a prepared spell with a level 2 slot

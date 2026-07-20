@@ -58,6 +58,15 @@ static void DrawScrollbar(Menu *menu)
   DrawListScrollbar(&bar, menu->numItems, menu->maxVisible, menu->offset);
 }
 
+static Rect ItemsArea(Menu *menu)
+{
+  Rect *b = &menu->asView.bounds;
+  i16 sb = Scrolls(menu) ? SCROLL_BAR_WIDTH + 2 : 0;
+  Rect area;
+  SetRect(&area, b->left + 3, ItemsTop(menu), b->right - 3 - sb, b->bottom - windowPad);
+  return area;
+}
+
 static void DrawItems(Menu *menu)
 {
   FontInfo info;
@@ -65,9 +74,7 @@ static void DrawItems(Menu *menu)
   i16 lineHeight = LineHeight();
   Rect *b = &menu->asView.bounds;
 
-  i16 sb = Scrolls(menu) ? SCROLL_BAR_WIDTH + 2 : 0;
-  Rect area;
-  SetRect(&area, b->left + 3, ItemsTop(menu), b->right - 3 - sb, b->bottom - windowPad);
+  Rect area = ItemsArea(menu);
   SetBackground(WIN_BG);
   EraseRect(&area);
 
@@ -75,11 +82,39 @@ static void DrawItems(Menu *menu)
   for (u32 i = menu->offset; i < last; i++) {
     MenuItem *item = &menu->items[i];
     i16 row = i - menu->offset;
-    i16 baseline = ItemsTop(menu) + row*lineHeight + info.ascent;
+    i16 top = ItemsTop(menu) + row*lineHeight;
 
-    DrawListRow(b->left + windowPad + gutterWidth, area.right - 4, baseline,
-        item->label, item->detail, item->disabled, false);
+    // a scroll step's clipped repaint renders only the exposed row
+    Rect rowRect = { area.left, top, area.right, (i16)(top + lineHeight) };
+    if (!RectVisible(&rowRect)) continue;
+
+    DrawListRow(b->left + windowPad + gutterWidth, area.right - 4,
+        top + info.ascent, item->label, item->detail, item->disabled, false);
+
+    i32 total, used;
+    if (menu->rowCharges && menu->rowCharges(menu, i, &total, &used)) {
+      DrawCharges(area.right - 4 - ChargesWidth(total),
+          top + (lineHeight - ChargeCellSize())/2, total, used);
+    }
   }
+}
+
+// Scroll the item area to the current offset: blit the surviving rows,
+// then repaint only the exposed strip through the run stack's clipped
+// pass — the scroll view's pattern (ScrollTo). A jump with no survivors
+// (a wrap, a page skip) falls back to the full redraw.
+static void ScrollItems(Menu *menu, u32 oldOffset)
+{
+  if (menu->offset == oldOffset) return;
+  Rect area = ItemsArea(menu);
+  i16 delta = (i16)(((i32)menu->offset - (i32)oldOffset)*LineHeight());
+  if (Abs(delta) >= area.bottom - area.top) {
+    DrawItems(menu);
+  } else {
+    ScrollRect(&area, 0, (i16)(-delta));
+    UpdateScreen();
+  }
+  DrawScrollbar(menu);
 }
 
 static void MenuDraw(View *view)
@@ -105,16 +140,39 @@ static bool MenuInput(View *view, u16 input)
 
   // autokey stops at the ends; wrapping around takes a fresh press
   if (KeyFired(BTN_UP)) {
+    u32 old = menu->offset;
     if (menu->selected > 0) menu->selected--;
     else if (KeyPressed(BTN_UP)) menu->selected = menu->numItems - 1;
-    if (EnsureVisible(menu)) { DrawItems(menu); DrawScrollbar(menu); }
+    EnsureVisible(menu);
+    ScrollItems(menu, old);
     PlaceMenuCursor(menu);
   }
   if (KeyFired(BTN_DOWN)) {
+    u32 old = menu->offset;
     if (menu->selected < menu->numItems - 1) menu->selected++;
     else if (KeyPressed(BTN_DOWN)) menu->selected = 0;
-    if (EnsureVisible(menu)) { DrawItems(menu); DrawScrollbar(menu); }
+    EnsureVisible(menu);
+    ScrollItems(menu, old);
     PlaceMenuCursor(menu);
+  }
+  // [Left]/[Right] move by a full page of rows in a scrolling menu
+  if (Scrolls(menu)) {
+    if (KeyFired(BTN_LEFT) && menu->selected > 0) {
+      u32 old = menu->offset;
+      menu->selected = menu->selected > menu->maxVisible
+          ? menu->selected - menu->maxVisible : 0;
+      EnsureVisible(menu);
+      ScrollItems(menu, old);
+      PlaceMenuCursor(menu);
+    }
+    if (KeyFired(BTN_RIGHT) && menu->selected < menu->numItems - 1) {
+      u32 old = menu->offset;
+      menu->selected = Min(menu->selected + menu->maxVisible,
+          menu->numItems - 1);
+      EnsureVisible(menu);
+      ScrollItems(menu, old);
+      PlaceMenuCursor(menu);
+    }
   }
   if (KeyPressed(BTN_SELECT) && menu->onSelect) {
     menu->onSelect(menu, menu->selected);
@@ -215,6 +273,7 @@ static void LayoutMenu(Menu *menu, char *title, MenuItem *items, u32 numItems)
   menu->close = false;
   menu->title = title;
   menu->onSelect = nil;
+  menu->rowCharges = nil;
 }
 
 void InitMenuTitled(Menu *menu, char *title, MenuItem *items, u32 numItems)
@@ -234,6 +293,16 @@ void InitMenuMsg(Menu *menu, char *title, char *info, MenuItem *items,
 void InitMenu(Menu *menu, MenuItem *items, u32 numItems)
 {
   InitMenuTitled(menu, nil, items, numItems);
+}
+
+// widen a laid-out menu for row decorations (charges strips) the labels
+// didn't account for; recentered, capped like the layout
+void WidenMenu(Menu *menu, i16 extra)
+{
+  Rect *b = &menu->asView.bounds;
+  i16 width = Min(SCREEN_W - 16, (i16)(b->right - b->left + extra));
+  b->left = SCREEN_W/2 - width/2;
+  b->right = b->left + width;
 }
 
 // The selection persists between runs, so reopening a menu starts on the

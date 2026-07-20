@@ -192,7 +192,8 @@ For each: Add Effect → mechanics apply; remove → everything unwinds.
   Level Up that granted it — do that level's subclass features (savants)
   reach the checklist, or does the scan order miss them? Decide/fix.
 - [ ] Arcane Recovery, Memorize Spell, Ritual Adept, Spellcasting,
-  L1/L2/L3 Spells, War Caster, Lucky — regression pass (pre-existing).
+  War Caster, Lucky — regression pass (pre-existing; the L1/L2/L3
+  Spells features are removed — slots live on the spellbook page).
 
 ## E. Items
 

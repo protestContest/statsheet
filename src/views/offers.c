@@ -254,6 +254,74 @@ bool RunOfferChecklist(char *title)
 }
 
 /*
+The EDIT presentation (design.md "Cards"): the same offer rows as the
+card's setup, plus its "editoffers" extras, as a PLAIN MENU — random
+access, no check state, no Done row, [B] leaves. Editing is revisiting,
+so nothing advances or completes; each run rebuilds the rows (an action
+may change a remembered value) with the selection kept.
+*/
+static void *editMenuOwner;
+
+static void EditMenuSelect(Menu *menu, i32 index)
+{
+  if (editMenuOwner) ShowCardDetail(editMenuOwner);
+}
+
+// run an edit row's action; the rebuild reads back any changed value
+static void RunEditAction(OfferEntry *e)
+{
+  void *prev = SetCurrentEntity(e->owner);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = e->action;
+  Eval(&st);
+  Assert(st.top <= 1);
+  st.top = 0;
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+}
+
+void RunFeatureEditMenu(void *owner, char *title)
+{
+  u32 sel = 0;
+  for (;;) {
+    OfferRun build = {0};
+    OfferRun *prev = run;
+    run = &build;
+    CollectOffersOwned("setup", owner);
+    CollectOffersOwned("editoffers", owner);
+    run = prev;
+    OfferEntry *entries = build.entries;
+    u32 num = VecCount(entries);
+    if (num == 0) return;
+
+    MenuItem *items = Alloc(num * sizeof(MenuItem));
+    for (u32 i = 0; i < num; i++) {
+      items[i].label = entries[i].text;
+      items[i].handler = nil;
+      items[i].detail = entries[i].value;
+      items[i].disabled = false;
+      items[i].leaf = false;
+    }
+    Menu menu;
+    InitMenuTitled(&menu, title, items, num);
+    menu.onSelect = EditMenuSelect;
+    if (sel >= num) sel = num - 1;
+    menu.selected = sel;
+    editMenuOwner = owner;
+    i32 choice = RunMenu(&menu);
+    editMenuOwner = nil;
+    if (choice >= 0) {
+      sel = (u32)choice;
+      RunEditAction(&entries[choice]);
+    }
+    Free(items);
+    FreeVec(entries);
+    if (choice < 0) return;
+  }
+}
+
+/*
 Run a feature's pending choices — its "setup" offers — as the feature's
 own NESTED checklist, titled with the card's name. The module's run
 pointer parks on the C stack around it, so this works from inside

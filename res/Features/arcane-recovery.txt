@@ -3,6 +3,9 @@ level: 1
 viewdef: "Arcane Recovery" ^Label ^Spacing
   ["ArcaneRecoveryUsed" ^State] ^Check
 state: { ArcaneRecoveryUsed: 0 }
+# the correction affordance: flip the used toggle (the viewdef's check
+# updates through the state notification)
+onedit: "ArcaneRecoveryUsed" ^State 0 = "ArcaneRecoveryUsed" ^SetState
 shortrest: 1 "ArcaneRecoveryUsed" ^State -
   [[{"L1" L1Slots L1SlotsUsed 1 "L2" L2Slots L2SlotsUsed 2
   "L3" L3Slots L3SlotsUsed 3 "L4" L4Slots L4SlotsUsed 4

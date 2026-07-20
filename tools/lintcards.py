@@ -29,9 +29,10 @@ TRAPS = {
     'GrantFeatureVersion': (2, 0), 'RevokeFeatureVersion': (2, 0),
     'RevertBumps': (2, 0), 'AbilityBumps': (4, 1),
     'ChooseSpells': (8, 1), 'LearnPicks': (7, 1), 'LearnSpells': (7, 0),
+    'SpellLevel': (1, 1), 'SpellPrepared': (1, 1),
     'LearnSpell': (1, 0), 'PrepareSpell': (0, 0), 'SwapSpell': (0, 0),
-    'CastSpell': (0, 0), 'CastLevel': (1, 0), 'PreparedList': (0, 1),
-    'SlotOffers': (2, 1), 'ExpendCast': (2, 0), 'Cast': (1, 1),
+    'PreparedList': (0, 1),
+    'ExpendCast': (2, 0), 'Cast': (1, 1),
     'Castable': (1, 1), 'SpellAttrs': (1, 1), 'SpellSchool': (1, 1),
     'SpellKnown': (1, 1), 'SpellDuration': (0, 1), 'PickSlots': (3, 2),
     'Roll': (5, 1), 'Reroll': (0, 0), 'Reopen': (0, 0), 'PickDie': (1, 1),
@@ -50,8 +51,9 @@ OPS = {
     ':': (1, 2), '_': (1, 0), '\\': (2, 2), '@': (2, 1), '!': (3, 0),
     '?': (2, 0), '=': (2, 1), '<': (2, 1), '>': (2, 1), '&': (2, 1),
     '|': (2, 1), '+': (2, 1), '-': (2, 1), '*': (2, 1), '/': (2, 1),
+    ';': (3, 3),  # rot: (a b c -- b c a)
 }
-NET_UNKNOWN_OPS = {'.', ';'}  # a called quote / undocumented op: net unknown
+NET_UNKNOWN_OPS = {'.'}  # a called quote: net unknown
 
 # (kind, key) -> (inputs, allowed NET effects: outputs - inputs);
 # kind '*' = any
@@ -61,6 +63,7 @@ CONTRACTS = {
     ('F', 'onuse'): (0, {0}), ('E', 'onuse'): (0, {0}),
     ('S', 'onuse'): (1, {-1}),
     ('*', 'setup'): (0, {0, 1, 2, 3}),
+    ('*', 'editoffers'): (0, {0, 1, 2, 3}),
     ('*', 'levelup'): (0, {0, 1, 2, 3}),
     ('*', 'shortrest'): (0, {0, 1, 2, 3}),
     ('*', 'longrest'): (0, {0, 1, 2, 3}),
@@ -163,7 +166,7 @@ def simulate(toks, seed):
     return (mind, depth - seed)
 
 KEYLINE = re.compile(
-    r'^(setup|levelup|onadd|onremove|onuse|onedit|onequip|onunequip'
+    r'^(setup|editoffers|levelup|onadd|onremove|onuse|onedit|onequip|onunequip'
     r'|onattune|onunattune|onprepare|onunprepare|onunconcentrate'
     r'|preroll|postroll|listattacks|castoffers|spellcast|shortrest'
     r'|longrest|damage|predamage|preadd|preparedspells|viewdef|state)'

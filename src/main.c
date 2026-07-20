@@ -21,44 +21,71 @@ static void DrawSplash(void)
 
 /*
 The splash view (design.md "Character Creation"): the boot flow's
-full-screen root. It owns the title image and the start options drawn
+full-screen root. It owns the title image and THREE SAVE SLOTS drawn
 over its lower third — stacked vertically, the shared cursor sprite
-marking the selection — so any dialog run over it (the save picker, an
-alert) repaints cleanly on close. [Up]/[Down] move, [A]/[Start] choose:
-Continue loads a save and reports loaded; New Game hands off to the
-create-character view (main's loop).
+marking the selection — so any dialog run over it (a confirm, an alert)
+repaints cleanly on close. An occupied slot shows its character's name,
+an empty one "New Game". [Up]/[Down] move; [A]/[Start] load the slot's
+character (reported loaded) or hand an empty slot to the
+create-character view (main's loop); [Select] on an occupied slot
+offers Delete behind a confirm, rebuilding the rows in place.
 */
-#define SPLASH_OPTS_Y 122
+#define NUM_SLOTS 3
+
+#define slotWindowPad 6
+#define slotGutter    12  // cursor room left of the labels
 
 typedef struct {
   View asView;
-  char *labels[2];
-  i16 x[2], y[2];
-  u32 num;
+  char names[NUM_SLOTS][16];  // owned copies: a delete compacts the
+                              // directory under SaveNameAt's pointers
+  char *labels[NUM_SLOTS];
+  Rect window;                // the slot menu's window frame
+  u32 num;                    // rows shown: the records + one New Game
   u32 sel;
   bool loaded;  // a character loaded: run the page list
 } SplashView;
 
-static void PlaceSplashCursor(SplashView *sv)
+static i16 SlotRowY(SplashView *sv, u32 row)
 {
-  PlaceListCursor(sv->x[sv->sel] - 12, sv->y[sv->sel] + 2);
+  return (i16)(sv->window.top + slotWindowPad + (i16)row*LineHeight());
 }
 
-// (re)build the option strip against the save directory — Continue only
-// while records exist; deleting the last one rebuilds without it
+static void PlaceSplashCursor(SplashView *sv)
+{
+  PlaceListCursor(sv->window.left + slotWindowPad,
+      SlotRowY(sv, sv->sel) + (LineHeight() - 8)/2 + 1);
+}
+
+// (re)build the slot rows against the save directory: the records, then
+// ONE New Game row while a slot remains free (a full directory shows no
+// New Game). The window fits the widest label, single-spaced rows,
+// bottom-anchored over the art's lower third.
 static void BuildSplashStrip(SplashView *sv)
 {
-  u32 n = 0;
-  if (NumSaves() > 0) sv->labels[n++] = "Continue";
-  sv->labels[n++] = "New Game";
-  sv->num = n;
-
-  i16 rowH = (i16)(LineHeight() + 4);
-  for (u32 i = 0; i < n; i++) {
-    sv->x[i] = (i16)((SCREEN_W - (i16)TextWidth(sv->labels[i]))/2 + 40);
-    sv->y[i] = (i16)(SPLASH_OPTS_Y + (i16)i*rowH);
+  u32 saves = Min(NumSaves(), NUM_SLOTS);
+  sv->num = Min(saves + 1, NUM_SLOTS);
+  i16 labelW = 0;
+  for (u32 i = 0; i < sv->num; i++) {
+    if (i < saves) {
+      char *src = SaveNameAt(i);
+      u32 n = 0;
+      for (; src[n] && n < 15; n++) sv->names[i][n] = src[n];
+      sv->names[i][n] = 0;
+      sv->labels[i] = sv->names[i];
+    } else {
+      sv->labels[i] = "New Game";
+    }
+    labelW = Max(labelW, (i16)TextWidth(sv->labels[i]));
   }
-  if (sv->sel >= n) sv->sel = 0;
+  if (sv->sel >= sv->num) sv->sel = sv->num - 1;
+
+  i16 w = (i16)(2*slotWindowPad + slotGutter + labelW);
+  i16 h = (i16)(2*slotWindowPad + (i16)sv->num*LineHeight());
+  sv->window.left = (i16)((SCREEN_W - w)/2 + 40);
+  sv->window.bottom = SCREEN_H - 9;
+  sv->window.right = (i16)(sv->window.left + w);
+  sv->window.top = (i16)(sv->window.bottom - h);
 }
 
 static void DrawSplashView(View *view)
@@ -67,69 +94,13 @@ static void DrawSplashView(View *view)
   FontInfo info;
   GetFontInfo(&info);
   DrawSplash();
+  DrawWindow(&sv->window);
   SetColor(BLACK);
   for (u32 i = 0; i < sv->num; i++) {
-    MoveTo(sv->x[i], sv->y[i] + info.ascent);
+    MoveTo(sv->window.left + slotWindowPad + slotGutter,
+        SlotRowY(sv, i) + info.ascent);
     Print(sv->labels[i]);
   }
-}
-
-// [Select] on a save entry: Delete behind a confirm (destruction with no
-// correction affordance — the drop-item rule). Deleting dismisses the
-// picker back to the splash, which reopens it against the compacted
-// directory on the next Continue.
-static void SavePickSelect(Menu *menu, i32 index)
-{
-  static char prompt[28];
-  prompt[0] = 0;
-  char *cur = StrCat(prompt, "Delete ");
-  *cur = 0;
-  cur = StrCat(cur, SaveNameAt((u32)index));
-  *cur++ = '?';
-  *cur = 0;
-  if (RunConfirm(prompt, "Delete", "Keep")) {
-    DeleteSaveAt((u32)index);
-    menu->close = true;
-  }
-}
-
-// the save slot selector: pick by name; true when a character loaded
-static bool RunSavePicker(void)
-{
-  u32 count = NumSaves();
-  MenuItem *items = Alloc(count * sizeof(MenuItem));
-  char *names = Alloc(count * 16);  // owned copies: a delete inside the
-                                    // menu compacts the directory under
-                                    // SaveNameAt's pointers
-  for (u32 i = 0; i < count; i++) {
-    char *dst = names + i*16;
-    char *src = SaveNameAt(i);
-    u32 n = 0;
-    for (; src[n] && n < 15; n++) dst[n] = src[n];
-    dst[n] = 0;
-    items[i].label = dst;
-    items[i].handler = nil;
-    items[i].detail = nil;
-    items[i].disabled = false;
-  }
-  Menu menu;
-  InitMenu(&menu, items, count);
-  menu.onSelect = SavePickSelect;
-  i32 pick = RunMenu(&menu);
-  Free(items);
-  Free(names);
-  if (pick < 0) return false;
-  if (LoadSaveAt((u32)pick)) return true;
-  Alert("This save can't be loaded");
-  return false;
-}
-
-static bool ContinueGame(void)
-{
-  // guards the delete-them-all case: the option strip was built when
-  // records still existed
-  if (NumSaves() == 0) return false;
-  return RunSavePicker();
 }
 
 static bool SplashInput(View *view, u16 input)
@@ -145,25 +116,37 @@ static bool SplashInput(View *view, u16 input)
     PlaceSplashCursor(sv);
   }
   if (KeyPressed(BTN_A) || KeyPressed(BTN_START)) {
-    bool isContinue = sv->num > 1 && sv->sel == 0;
-    if (isContinue) {
-      if (ContinueGame()) {
+    if (sv->sel < NumSaves()) {  // an occupied slot: load its character
+      if (LoadSaveAt(sv->sel)) {
         sv->loaded = true;
         return true;
       }
-      if (NumSaves() == 0) {  // the last record was deleted in the picker
-        BuildSplashStrip(sv);
-        DrawSplashView(view);
-        PlaceSplashCursor(sv);
-      }
+      Alert("This save can't be loaded");
       return false;
     }
-    // a new record needs headroom for a starting character
+    // an empty slot: a new record needs headroom for a starting character
     if (SaveSpaceFree() < 1024) {
       Alert("Save memory is full - delete a character first");
       return false;
     }
     return true;  // New Game: hand off to the create-character view
+  }
+  if (KeyPressed(BTN_SELECT) && sv->sel < NumSaves()) {
+    // Delete behind a confirm (destruction with no correction affordance
+    // — the drop-item rule); the compacted rows rebuild in place
+    static char prompt[28];
+    prompt[0] = 0;
+    char *cur = StrCat(prompt, "Delete ");
+    *cur = 0;
+    cur = StrCat(cur, sv->labels[sv->sel]);
+    *cur++ = '?';
+    *cur = 0;
+    if (RunConfirm(prompt, "Delete", "Keep")) {
+      DeleteSaveAt(sv->sel);
+      BuildSplashStrip(sv);
+    }
+    DrawSplashView(view);
+    PlaceSplashCursor(sv);
   }
   return false;
 }

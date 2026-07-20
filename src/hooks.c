@@ -76,8 +76,8 @@ static u32 SnapshotHooks(u32 hookId, HookEntry snap[])
 void RegisterCardHooks(Card *def, u8 scope, void *owner)
 {
   for (u32 i = 0; i < def->numHooks; i++) {
-    if (def->hooks[i].scope == scope) {
-      RegisterOwnedHookId(def->hooks[i].name, (u8*)def->hooks[i].code, owner);
+    if (CardHooks(def)[i].scope == scope) {
+      RegisterOwnedHookId(CardHooks(def)[i].name, (u8*)CardHookCode(def, i), owner);
     }
   }
 }
@@ -85,8 +85,8 @@ void RegisterCardHooks(Card *def, u8 scope, void *owner)
 void UnregisterCardHooks(Card *def, u8 scope, void *owner)
 {
   for (u32 i = 0; i < def->numHooks; i++) {
-    if (def->hooks[i].scope == scope) {
-      UnregisterOwnedHookId(def->hooks[i].name, (u8*)def->hooks[i].code, owner);
+    if (CardHooks(def)[i].scope == scope) {
+      UnregisterOwnedHookId(CardHooks(def)[i].name, (u8*)CardHookCode(def, i), owner);
     }
   }
 }

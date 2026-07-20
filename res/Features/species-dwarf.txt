@@ -1,4 +1,5 @@
 =F Dwarf
+viewpriority: -1000
 species: 1
 # Species card (species: 1 marks it for the creation picker).
 # Darkvision (120 ft) rides as the shared effect, source-scoped.

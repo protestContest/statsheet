@@ -1,10 +1,72 @@
 =F Spellcasting
 level: 1
 viewdef: "Spellcasting" ^Label
-onuse: {"Cast Spell" "Prepare Spell"} ^Menu
-  : 0 = [_ ^CastSpell] ? 1 = [^PrepareSpell] ?
+# no onuse: casting lives on the spellbook page; [A] here opens the
+# EDIT MENU of the setup rows (Cantrips / Spellbook / Prepared Spells)
 preparedspells: ^PreparedList
-castoffers: [^ExpendCast] ^SlotOffers
+# one castoffers entry per slot level plus the cantrip entry (hook
+# names repeat; each is its own callback). A level entry: the spell
+# must be ready (prepared/claimed or in the book - an unprepared book
+# spell casts behind the confirm gate), castable from the level, and
+# the level unlocked; spent slots offer a DISABLED row (action 0)
+# with the used/total pool drawn as the row's charges strip.
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel 0 > [_ {}] ?
+  _ {[0 ^ExpendCast] "Cast" 0 0}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 1 > | [_ {}] ?
+  L1Slots 0 = [_ {}] ?
+  _ L1SlotsUsed L1Slots <
+  [{[1 ^ExpendCast] "Level 1" L1SlotsUsed L1Slots}] ?
+  {0 "Level 1" L1SlotsUsed L1Slots}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 2 > | [_ {}] ?
+  L2Slots 0 = [_ {}] ?
+  _ L2SlotsUsed L2Slots <
+  [{[2 ^ExpendCast] "Level 2" L2SlotsUsed L2Slots}] ?
+  {0 "Level 2" L2SlotsUsed L2Slots}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 3 > | [_ {}] ?
+  L3Slots 0 = [_ {}] ?
+  _ L3SlotsUsed L3Slots <
+  [{[3 ^ExpendCast] "Level 3" L3SlotsUsed L3Slots}] ?
+  {0 "Level 3" L3SlotsUsed L3Slots}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 4 > | [_ {}] ?
+  L4Slots 0 = [_ {}] ?
+  _ L4SlotsUsed L4Slots <
+  [{[4 ^ExpendCast] "Level 4" L4SlotsUsed L4Slots}] ?
+  {0 "Level 4" L4SlotsUsed L4Slots}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 5 > | [_ {}] ?
+  L5Slots 0 = [_ {}] ?
+  _ L5SlotsUsed L5Slots <
+  [{[5 ^ExpendCast] "Level 5" L5SlotsUsed L5Slots}] ?
+  {0 "Level 5" L5SlotsUsed L5Slots}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 6 > | [_ {}] ?
+  L6Slots 0 = [_ {}] ?
+  _ L6SlotsUsed L6Slots <
+  [{[6 ^ExpendCast] "Level 6" L6SlotsUsed L6Slots}] ?
+  {0 "Level 6" L6SlotsUsed L6Slots}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 7 > | [_ {}] ?
+  L7Slots 0 = [_ {}] ?
+  _ L7SlotsUsed L7Slots <
+  [{[7 ^ExpendCast] "Level 7" L7SlotsUsed L7Slots}] ?
+  {0 "Level 7" L7SlotsUsed L7Slots}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 8 > | [_ {}] ?
+  L8Slots 0 = [_ {}] ?
+  _ L8SlotsUsed L8Slots <
+  [{[8 ^ExpendCast] "Level 8" L8SlotsUsed L8Slots}] ?
+  {0 "Level 8" L8SlotsUsed L8Slots}
+castoffers: : ^SpellPrepared \ : ^SpellKnown ; | 0 = [_ {}] ?
+  : ^SpellLevel : 0 = \ 9 > | [_ {}] ?
+  L9Slots 0 = [_ {}] ?
+  _ L9SlotsUsed L9Slots <
+  [{[9 ^ExpendCast] "Level 9" L9SlotsUsed L9Slots}] ?
+  {0 "Level 9" L9SlotsUsed L9Slots}
 # the C and E attributes are the cast flow's own bookkeeping now
 # (CastSpell installs concentration and the ongoing row directly), so
 # this card no longer dispatches them. Recharge (the nine used-slot

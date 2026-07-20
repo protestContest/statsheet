@@ -12,9 +12,9 @@
 The create-character view (design.md "Character Creation"): the onboarding
 rail. The screen splits into a LEFT COLUMN (window gray, fitted to the
 longest step label, edged like a modal window) holding a vertically
-centered checklist of the creation steps — Name, Base Stats,
-Spellcasting, Species, Background, Done — and a right column of the
-ordinary field where each step's dialogs run.
+centered checklist of the creation steps — Name, Base Stats, Species,
+Background, Spellcasting, Done — and a right column of the ordinary
+field where each step's dialogs run.
 
 The rail navigates freely: [Up]/[Down] move, [A] runs the selected step,
 and completing a step through its own Done AUTO-LAUNCHES the next one, so
@@ -40,15 +40,15 @@ Prepared Spells). Abandoning creation scrubs the half-built character
 enum {
   ROW_NAME,
   ROW_STATS,
-  ROW_CLASS,
   ROW_SPECIES,
   ROW_BG,
+  ROW_CLASS,
   ROW_DONE,
   NUM_ROWS,
 };
 
 static char *rowLabels[NUM_ROWS] = {
-  "Name", "Base Stats", "Spellcasting", "Species", "Background", "Done",
+  "Name", "Base Stats", "Species", "Background", "Spellcasting", "Done",
 };
 
 typedef struct {

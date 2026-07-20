@@ -1,4 +1,5 @@
 =F Abjuration Savant
+viewpriority: -100
 level: 3
 subclass: Abjurer
 # The two-spell grant and the per-slot-level growth are Choose-N learn

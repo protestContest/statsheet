@@ -2,9 +2,9 @@
 # One definition, instances versioned by class-name hash ("Wizard",
 # "Cleric") - the §5 consolidation. Slots are instance-scoped, so both
 # instances share slot names with separate values; the viewdef picks its
-# label off ^Version. The claim editor is onedit; the 1st-level spell's
-# free cast is a castoffers offer gated on the per-instance Used toggle,
-# cleared on a long rest.
+# label off ^Version. The claims edit through the setup rows (the edit
+# menu re-opens them); the 1st-level spell's free cast is a castoffers
+# offer gated on the per-instance Used toggle, cleared on a long rest.
 viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
   [^Version "Cleric" = ^Version "Druid" = 2 * +] ^Options
   ^Spacing ["Used" ^State] ^Check
@@ -19,10 +19,15 @@ setup: ["Learn Cantrips" 0 0 0 0 ^Version 0 {"Cantrip1" "Cantrip2"} ^ChooseSpell
 setup: ["Learn Spells" 1 1 0 0 ^Version 0 {"Spell"} ^ChooseSpells] "Level 1 Spell"
   "Spell" ^State
 state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, Used: 0 }
+# the edit menu's extra row (never in first-run setup): correct the
+# free-cast toggle at the table; the value column reads Used/Ready
+editoffers: ["Used" ^State 0 = : "Used" ^SetState ["Used"] ? "Ready"]
+  "Free Cast" "Ready" ["Used" ^State [_ "Used"] ?] .
 preparedspells: {"Cantrip1" ^State "Cantrip2" ^State "Spell" ^State}
-castoffers: : "Spell" ^State = 1 "Used" ^State - &
-  [_ {[_ 1 "Used" ^SetState 0 ^ExpendCast] "Magic Initiate" 0}] ?
-  _ {}
+castoffers: : "Spell" ^State = 0 = [_ {}] ?
+  _ "Used" ^State 0 =
+  [{[1 "Used" ^SetState 0 ^ExpendCast] "Magic Initiate" 0 1}] ?
+  {0 "Magic Initiate" 1 1}
 longrest: 0 "Used" ^SetState
 
 You gain the following benefits.

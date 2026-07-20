@@ -65,6 +65,16 @@ static void DrawScrollbar(Checklist *cl)
   DrawListScrollbar(&bar, cl->numItems, cl->maxVisible, cl->offset);
 }
 
+static Rect ItemsArea(Checklist *cl)
+{
+  Rect *b = &cl->asView.bounds;
+  i16 sb = Scrolls(cl) ? SCROLL_BAR_WIDTH + 2 : 0;
+  Rect area;
+  SetRect(&area, b->left + 3, ItemsTop(cl), b->right - 3 - sb,
+      b->bottom - windowPad);
+  return area;
+}
+
 static void DrawItems(Checklist *cl)
 {
   FontInfo info;
@@ -73,9 +83,7 @@ static void DrawItems(Checklist *cl)
   Rect *b = &cl->asView.bounds;
   i16 top = ItemsTop(cl);
 
-  i16 sb = Scrolls(cl) ? SCROLL_BAR_WIDTH + 2 : 0;
-  Rect area;
-  SetRect(&area, b->left + 3, top, b->right - 3 - sb, b->bottom - windowPad);
+  Rect area = ItemsArea(cl);
   SetBackground(WIN_BG);
   EraseRect(&area);
 
@@ -83,22 +91,44 @@ static void DrawItems(Checklist *cl)
   if (cl->info) {
     Rect ir;
     SetRect(&ir, b->left + 3, top - lh - 2, area.right, top - 2);
-    SetBackground(WIN_BG);
-    EraseRect(&ir);
-    SetColor(DK_GRAY);
-    MoveTo(b->left + windowPad, top - lh - 2 + info.ascent);
-    Print(cl->info);
+    if (RectVisible(&ir)) {
+      SetBackground(WIN_BG);
+      EraseRect(&ir);
+      SetColor(DK_GRAY);
+      MoveTo(b->left + windowPad, top - lh - 2 + info.ascent);
+      Print(cl->info);
+    }
   }
 
   u32 last = Min(cl->offset + cl->maxVisible, cl->numItems);
   for (u32 i = cl->offset; i < last; i++) {
     i16 row = (i16)(i - cl->offset);
-    i16 baseline = top + row*lh + info.ascent;
+    i16 rowTop = top + row*lh;
 
-    DrawListRow(b->left + windowPad + gutterWidth, area.right - 4, baseline,
-        cl->items[i].label, cl->items[i].detail,
+    // a scroll step's clipped repaint renders only the exposed row
+    Rect rowRect = { area.left, rowTop, area.right, (i16)(rowTop + lh) };
+    if (!RectVisible(&rowRect)) continue;
+
+    DrawListRow(b->left + windowPad + gutterWidth, area.right - 4,
+        rowTop + info.ascent, cl->items[i].label, cl->items[i].detail,
         cl->done[i] || cl->items[i].disabled, cl->done[i]);
   }
+}
+
+// blit-scroll to the current offset, repainting only the exposed strip
+// (the menu's ScrollItems pattern)
+static void ScrollItems(Checklist *cl, u32 oldOffset)
+{
+  if (cl->offset == oldOffset) return;
+  Rect area = ItemsArea(cl);
+  i16 delta = (i16)(((i32)cl->offset - (i32)oldOffset)*LineHeight());
+  if (Abs(delta) >= area.bottom - area.top) {
+    DrawItems(cl);
+  } else {
+    ScrollRect(&area, 0, (i16)(-delta));
+    UpdateScreen();
+  }
+  DrawScrollbar(cl);
 }
 
 static void ChecklistDraw(View *view)
@@ -115,16 +145,38 @@ static bool ChecklistInput(View *view, u16 input)
   Checklist *cl = (Checklist*)view;
 
   if (KeyFired(BTN_UP)) {
+    u32 old = cl->offset;
     if (cl->selected > 0) cl->selected--;
     else if (KeyPressed(BTN_UP)) cl->selected = cl->numItems - 1;
-    if (EnsureVisible(cl)) { DrawItems(cl); DrawScrollbar(cl); }
+    EnsureVisible(cl);
+    ScrollItems(cl, old);
     PlaceCursor(cl);
   }
   if (KeyFired(BTN_DOWN)) {
+    u32 old = cl->offset;
     if (cl->selected < cl->numItems - 1) cl->selected++;
     else if (KeyPressed(BTN_DOWN)) cl->selected = 0;
-    if (EnsureVisible(cl)) { DrawItems(cl); DrawScrollbar(cl); }
+    EnsureVisible(cl);
+    ScrollItems(cl, old);
     PlaceCursor(cl);
+  }
+  // [Left]/[Right] move by a full page of rows in a scrolling checklist
+  if (Scrolls(cl)) {
+    if (KeyFired(BTN_LEFT) && cl->selected > 0) {
+      u32 old = cl->offset;
+      cl->selected = cl->selected > cl->maxVisible
+          ? cl->selected - cl->maxVisible : 0;
+      EnsureVisible(cl);
+      ScrollItems(cl, old);
+      PlaceCursor(cl);
+    }
+    if (KeyFired(BTN_RIGHT) && cl->selected < cl->numItems - 1) {
+      u32 old = cl->offset;
+      cl->selected = Min(cl->selected + cl->maxVisible, cl->numItems - 1);
+      EnsureVisible(cl);
+      ScrollItems(cl, old);
+      PlaceCursor(cl);
+    }
   }
   if (KeyPressed(BTN_SELECT) && cl->onSelect) {
     // the covered pixels are the run stack's problem on pop; nothing of

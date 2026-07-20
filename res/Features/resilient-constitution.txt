@@ -1,4 +1,5 @@
 =F Resilient: Constitution
+viewpriority: -100
 # +1 CON as a delta - ModCON, CON saves, and MaxHP recompute - guarded at
 # the 20 cap with an applied marker so revoke reverses only what was
 # applied. Save proficiency is the SaveCONProf flag, folded into the save

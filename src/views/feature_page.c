@@ -40,9 +40,35 @@ void InvalFeatureRow(View *row)
   InvalRect(&r);
 }
 
+// the display order: descending viewpriority (a generic int attr,
+// default 0), ties keeping grant order — a stable insertion sort
+static void RebuildRows(FeaturePage *page)
+{
+  static u32 hViewPriority = 0;
+  if (!hViewPriority) hViewPriority = HashStr("viewpriority");
+
+  FreeVec(page->rows);
+  page->rows = 0;
+  Feature **feats = GrantedFeatures();
+  for (u32 i = 0; i < VecCount(feats); i++) {
+    VecPush(page->rows, feats[i]);
+  }
+  for (u32 i = 1; i < VecCount(page->rows); i++) {
+    Feature *key = page->rows[i];
+    i32 pri = CardInt(key->def, hViewPriority, 0);
+    u32 j = i;
+    while (j > 0 && CardInt(page->rows[j-1]->def, hViewPriority, 0) < pri) {
+      page->rows[j] = page->rows[j-1];
+      j--;
+    }
+    page->rows[j] = key;
+  }
+}
+
 static void LayoutRows(FeaturePage *page)
 {
-  Feature **feats = GrantedFeatures();
+  RebuildRows(page);
+  Feature **feats = page->rows;
   u32 count = VecCount(feats);
   for (u32 i = 0; i < count; i++) {
     View *row = feats[i]->view;
@@ -61,7 +87,7 @@ static void LayoutRows(FeaturePage *page)
 // Sprites position in screen coordinates, so translate out of content space.
 static void PlaceCursor(FeaturePage *page)
 {
-  Feature **feats = GrantedFeatures();
+  Feature **feats = page->rows;
   if (page->selected >= VecCount(feats)) {
     HideSprite(page->cursorSprite);
     return;
@@ -78,7 +104,7 @@ static void PlaceCursor(FeaturePage *page)
 // padding and interior rows pull the neighbor's edge into view
 static void ScrollSelectionVisible(FeaturePage *page)
 {
-  Rect r = GrantedFeatures()[page->selected]->view->bounds;
+  Rect r = page->rows[page->selected]->view->bounds;
   r.top -= topPad;
   r.bottom += topPad;
   ScrollToVisible(&page->scroll, &r);
@@ -93,7 +119,7 @@ static void MoveSelection(FeaturePage *page, u32 selected)
 
 static void FeatureListDraw(View *view)
 {
-  Feature **feats = GrantedFeatures();
+  Feature **feats = featurePage->rows;
   for (u32 i = 0; i < VecCount(feats); i++) {
     if (!RectVisible(&feats[i]->view->bounds)) continue;
     void *prev = SetCurrentEntity(feats[i]);  // bindings read the card's state
@@ -131,7 +157,7 @@ static bool FeaturePageInput(View *view, u16 input)
     // the sole declared one runs directly, both offer a Use / Edit menu,
     // neither does nothing ([Select] still reads the card). Whatever the
     // activation changes repaints through the dep observers.
-    Feature *feat = GrantedFeatures()[page->selected];
+    Feature *feat = page->rows[page->selected];
     bool hasUse = FeatureHasUse(feat->def), hasEdit = FeatureHasEdit(feat->def);
     if (hasUse && hasEdit) {
       MenuItem items[2] = {0};
@@ -149,7 +175,7 @@ static bool FeaturePageInput(View *view, u16 input)
     }
   }
   if (KeyPressed(BTN_SELECT)) {
-    RunFeatureDefDetail(GrantedFeatures()[page->selected]->def);
+    RunFeatureDefDetail(page->rows[page->selected]->def);
   }
   return false;
 }
@@ -310,8 +336,8 @@ void TrapToggleFlags(CalcState *state)
   i32 *flags = GetList(state, state->stack[--state->top]);
 
   FeaturePage *page = featurePage;
-  if (!page || page->selected >= VecCount(GrantedFeatures())) return;
-  Feature *feat = GrantedFeatures()[page->selected];
+  if (!page || page->selected >= VecCount(page->rows)) return;
+  Feature *feat = page->rows[page->selected];
   HStack *row = (HStack*)feat->view;
 
   TogglePicker tp;
@@ -341,6 +367,7 @@ void InitFeaturePage(FeaturePage *page)
       FeaturePageActivate, nil);
   page->asView.shown = FeaturePageShown;
   page->selected = 0;
+  page->rows = 0;
   page->cursorSprite = NewSprite(&cursorDef);
   SetPageAction(&page->asView, "Add Feature", AddFeatureAction);
 

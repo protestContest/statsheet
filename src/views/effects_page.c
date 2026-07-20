@@ -282,7 +282,7 @@ static void AddEffectAction(void)
     // manual adds are standalone effects (conditions, mostly): a spell's
     // embedded companion arrives via its cast, the generic tracker via the
     // flow, and Concentration is app-installed — none are offered here
-    if (def->companion) continue;
+    if (CardCompanion(def)) continue;
     if (def->id == HashStr("Spell")) continue;
     if (def->id == HashStr("Concentration")) continue;
     defs[count] = def;

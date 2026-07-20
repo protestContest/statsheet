@@ -1,4 +1,5 @@
 =F Empowered Evocation
+viewpriority: -100
 level: 10
 subclass: Evoker
 # +INT to one Evocation spell's damage per turn: a flat group ({0 0 ModINT})

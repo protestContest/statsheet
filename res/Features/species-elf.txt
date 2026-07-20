@@ -1,4 +1,5 @@
 =F Elf
+viewpriority: -1000
 species: 1
 # Species card (species: 1 marks it for the creation picker).
 # Darkvision (60 ft) rides as the shared effect, source-scoped. The
@@ -32,11 +33,14 @@ onedit: [{"Insight" "Perception" "Survival"} ^Menu
 preparedspells: {"Cant" ^State
   "S3" ^State Level 2 > *
   "S5" ^State Level 4 > *}
-castoffers: : "S3" ^State = Level 2 > & 1 "U3" ^State - &
-  [_ {[_ 1 "U3" ^SetState 0 ^ExpendCast] "Elven Lineage" 0}] ?
-  : "S5" ^State = Level 4 > & 1 "U5" ^State - &
-  [_ {[_ 1 "U5" ^SetState 0 ^ExpendCast] "Elven Lineage" 0}] ?
-  _ {}
+castoffers: : "S3" ^State = Level 2 > & 0 = [_ {}] ?
+  _ "U3" ^State 0 =
+  [{[1 "U3" ^SetState 0 ^ExpendCast] "Elven Lineage" 0 1}] ?
+  {0 "Elven Lineage" 1 1}
+castoffers: : "S5" ^State = Level 4 > & 0 = [_ {}] ?
+  _ "U5" ^State 0 =
+  [{[1 "U5" ^SetState 0 ^ExpendCast] "Elven Lineage" 0 1}] ?
+  {0 "Elven Lineage" 1 1}
 longrest: 0 "U3" ^SetState  0 "U5" ^SetState
 
 Darkvision. You have Darkvision with a range of 60 feet.

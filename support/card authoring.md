@@ -454,6 +454,7 @@ list of instances, not a definition that is its own single grant.
 | `state:` | private state: named instance-scoped slots |
 | `level:` / `subclass:` | the level a feature is auto-granted at, and the subclass it belongs to (empty = base class) |
 | `species:` / `background:` | `1` marks the card for character creation's species / background picker (design.md "Character Creation"); picked cards grant like any feature |
+| `viewpriority:` | features-page ordering: rows sort DESCENDING by it, ties in grant order; unspecified reads 0 |
 
 Features have only the `assigned` scope (no equip/prepare windows), so a
 feature's hook keys are plain (`preroll:`, `castoffers:`, `longrest:`, …).
@@ -1027,13 +1028,16 @@ maximums.
 
 **"castoffers"** — `spellId -- offers` or `spellId -- 0`
 The player chose a spell to cast. Answer with a list of (action, label,
-data) **triples** — your ways of casting it, `data` riding along to the
-action, which runs with `(spellId, data)` on its stack (an action with no
-use for it starts with `_`). One total offer runs directly; several menu;
-none dims the spell. **Each action performs its own expenditure**, ending
-in `^ExpendCast` — consumption stays with the offerer. Spellcasting
-answers with slot levels via `^SlotOffers`, each offer's data its slot
-level; free-cast features add a gated offer.
+used, total) **quads** — your ways of casting it. The action runs with
+`spellId` on its stack; **an action of 0 offers a DISABLED row** (dim,
+unchoosable — a spent slot level, an expended free cast). **used/total
+declare the offer's pool** for the menu's charges strip; 0 total draws
+none (an at-will ritual). A single enabled offer with no other rows runs
+directly; anything else menus; none dims the spell. **Each action
+performs its own expenditure**, ending in `^ExpendCast` — consumption
+stays with the offerer. Spellcasting enumerates its slot levels as ten
+separate castoffers entries (see design.md); free-cast features add a
+gated offer with a one-cell pool.
 
 **"spellcast"** — `spellId slotLevel --`
 A cast happened; the slot is already paid (0 = no slot: cantrip, ritual,
@@ -1085,6 +1089,11 @@ Initiate's spell swap) — or, as with "longrest" recharges, silent
 per-level work leaving nothing (Tough's `MaxHP 2 + "MaxHP" ^Set`).
 Character creation is not a level-up: no levelup hook fires there.
 
+**"editoffers"** — same shape as "setup"
+EDIT-ONLY rows appended to the edit menu after the setup rows — state
+the first-run setup never asks about (Magic Initiate's Free Cast
+toggle, value column Used/Ready). Never shown at grant.
+
 **"setup"** — `-- action label`, `-- action label remembered`, `--`, or `-- 0`
 A card's FIRST-ASSIGNMENT choices: offers named for the card's benefit
 headings ("Cantrips", "Two Cantrips", "Ability Scores"). The FLOW runs
@@ -1103,8 +1112,10 @@ two values) leaves it unchecked. An action may likewise leave a value
 when it runs.
 
 SETUP IS THE EDITOR: a card with setup offers needs no onedit — the
-feature row's Edit re-opens the setup checklist, remembered picks
-pre-checked (Magic Initiate, Spell Mastery). Unwinding is largely the
+feature row's Edit presents the setup rows as a PLAIN MENU (random
+access, remembered values in the dimmed column, no Done row — the
+checklist presentation belongs to grant-time setup). Unwinding is
+largely the
 ENGINE's: grants and learned spells carry the granting entity's source
 id and cascade away with its revoke; onremove covers only what the
 engine can't see (`^RevertBumps` for stat deltas, proficiency flags).
@@ -1210,14 +1221,13 @@ offer's action).
 |---|---|---|---|
 | `^Cast` | `spellId -- level` | action | run the cast-offers collection mid-flow; pushes the level cast (0 free), -1 on cancel |
 | `^Castable` | `spellId -- 0/1` | any | whether any cast offer can currently pay for the spell — the gate for a leveled attack spell's `listattacks` offer (cantrips need no gate) |
-| `^CastSpell` | `--` | any | open the Cast Spell picker |
-| `^CastLevel` | `level --` | any | the picker pinned to a slot level |
 | `^PrepareSpell` | `--` | any | the Prepare Spell flow |
 | `^SwapSpell` | `--` | any | single-swap prepare flow |
 | `^PreparedList` | `-- ids` | hook | the user-edited prepared list plus every known cantrip (2024: cantrips are known, not prepared — always ready) |
 | `^ChooseSpells` | `title minLevel maxLevel school attrs class known slots -- value` | any | slot-REMEMBERED claim picks: the entity's named state slots (a list of names; the count is its length) hold the chosen ids, the Choose-N dialog opens pre-checked with them, re-running edits the set (Magic Initiate, Fey Touched's L1 pick). known 1 restricts to the book (Spell Mastery, Signature Spells choose FROM known spells). Spells another source already learned or claimed list DISABLED (no double-picking); the item's own picks stay live. Pushes the row value: the spell for one slot, 1/0 for several. `class` (a class-name hash, 0 = any) filters to that class's hard-coded XPHB spell list (spell_lists.c) — Magic Initiate passes `^Version`, its instance's class |
 | `^LearnPicks` | `title minLevel maxLevel school attrs class count -- value` | any | the LEARNED counterpart: picks go into the book tagged with the current entity as their SOURCE — the memory is the tag, no slots — and re-running pre-checks them, learning added picks and forgetting removed ones (Spellcasting's Cantrips/Spellbook, a savant's free spells). Revoking the entity forgets them all |
-| `^SlotOffers` | `spellId action -- offers` | hook | Spellcasting's "castoffers" answer: an offer per castable slot level for any spell in the book or prepared by a claim (an unprepared book spell casts behind CastSpell's confirm gate); the one action quote serves every offer, the offer's data is the slot level |
+| `^SpellLevel` | `spellId -- level` | any | the record's spell level (0 = cantrip) |
+| `^SpellPrepared` | `spellId -- 0/1` | any | in the prepared union? (user list, claims, known cantrips) |
 | `^ExpendCast` | `spellId level --` | action | expend the slot (0 expends nothing) and cast — fires "spellcast" |
 | `^SpellAttrs` | `spellId -- attrs` | any | the record's attribute bits |
 | `^SpellSchool` | `spellId -- school` | any | the record's school hash |

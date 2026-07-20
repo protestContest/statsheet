@@ -1,4 +1,5 @@
 =F Spell Resistance
+viewpriority: -100
 level: 14
 subclass: Abjurer
 # Advantage on saves vs spells (mask 2), offered; the player presses it

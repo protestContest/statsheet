@@ -70,8 +70,11 @@ u32 NumPreparedOfKind(bool cantrips);
 u32 PreparedVersion(void);       // bumps on any change to the prepared set
 void InvalidatePrepared(void);   // a hook contributor changed; recollect
 
-// slots: how many level-n slots remain, and the highest slot level that exists
+// slots: how many level-n slots remain, the level's total and spent counts
+// (0 when the level has no slots), and the highest slot level that exists
 i32 SlotsAvailable(i16 level);
+i32 SlotsTotal(i16 level);
+i32 SlotsUsed(i16 level);
 i16 MaxSlotLevel(void);
 
 // whether any slot can cast it (cantrips always can, if prepared)

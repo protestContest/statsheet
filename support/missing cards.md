@@ -103,6 +103,55 @@ Reachable at level 19, where the ASI can be swapped for a boon.
 - Boon of Truesight
 - Boon of the Night Spirit
 
+## Items
+
+Items are a curated set (20 cards), not tracked against the full
+XPHB/XDMG tables — an item earns a card when the sheet can track its
+mechanics (charges, slots, AC, resistances, uses) or it's a likely
+hand-out in a wizard campaign. Rough priority: Pearl of Power, the
+scrolls, the potion tiers, Wand of the War Mage, the defensive wear,
+then the charge wands/staffs.
+
+### Consumables (countable uses)
+
+- Potion of Superior Healing
+- Potion of Supreme Healing
+- Spell Scroll (Level 1) through (Level 9) — generic per-level cards
+  replacing the one hard-coded Fireball scroll; the wizard scribing
+  interaction (cast once OR copy into the spellbook) is future
+  mechanics worth owning
+- Antitoxin
+- Potion of Resistance
+- Potion of Speed
+- Potion of Invisibility
+- Potion of Flying
+
+### Slot-and-casting items
+
+- Pearl of Power
+- Wand of the War Mage (+1/+2/+3)
+- Ring of Spell Storing
+- Wand of Web
+- Wand of Fireballs
+- Wand of Lightning Bolts
+- Staff of Fire
+- Staff of Frost
+- Staff of Power
+- Staff of the Magi
+
+### Defensive wear
+
+- Cloak of Displacement
+- Brooch of Shielding
+- Mantle of Spell Resistance
+- Robe of the Archmagi
+
+### Mundane
+
+- Component Pouch
+- (Background equipment lists — robe, pouches, tools — stay prose-only:
+  no mechanics, pure inventory noise)
+
 ## Wizard class features
 
 - Ability Score Improvement (levels 4, 8, 12, 16) — nothing fires at
@@ -127,8 +176,6 @@ Reachable at level 19, where the ASI can be swapped for a boon.
 - Species: 10/10
 - Backgrounds: 16/16
 - Conditions: all XPHB conditions have E cards
-- Items are a curated set (20 cards), not tracked against the full
-  XPHB/XDMG equipment tables
 
 ## Related gaps (not cards)
 

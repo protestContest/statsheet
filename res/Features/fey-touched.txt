@@ -21,11 +21,14 @@ onremove: "asi" ^State : 0 = [_] ?
   : ^Get 1 - \ ^Set  0 "asi" ^SetState
 # Divination-or-Enchantment spans two schools, so that half of the
 # choice stays with the player
-castoffers: : "Misty Step" = 1 "FT1Used" ^State - &
-  [_ {[_ 1 "FT1Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0}] ?
-  : "FTSpell2" ^State = 1 "FT2Used" ^State - &
-  [_ {[_ 1 "FT2Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0}] ?
-  _ {}
+castoffers: : "Misty Step" = 0 = [_ {}] ?
+  _ "FT1Used" ^State 0 =
+  [{[1 "FT1Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0 1}] ?
+  {0 "Fey Touched" 1 1}
+castoffers: : "FTSpell2" ^State = 0 = [_ {}] ?
+  _ "FT2Used" ^State 0 =
+  [{[1 "FT2Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0 1}] ?
+  {0 "Fey Touched" 1 1}
 longrest: 0 "FT1Used" ^SetState  0 "FT2Used" ^SetState
 
 Prerequisite: Level 4+

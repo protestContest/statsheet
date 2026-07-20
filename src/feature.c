@@ -115,7 +115,7 @@ Feature *GrantFeatureQuiet(Card *def, u32 version)
   feat->view = nil;
   feat->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(feat->state, def->slots[i].value);
+    VecPush(feat->state, CardSlots(def)[i].value);
   }
   // in the granted list first: state resolution and the view build both
   // treat membership as existence
@@ -282,7 +282,7 @@ void RestoreFeature(Card *def, u32 version, u32 source, i32 *state,
   // the record was written — saved values fill what still exists, new
   // slots take their defaults, surplus saved values drop
   for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(feat->state, i < stateLen ? state[i] : def->slots[i].value);
+    VecPush(feat->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
   }
   VecPush(granted, feat);
   BuildFeatureView(feat);
@@ -320,18 +320,19 @@ void UseFeature(Feature *feat)
 static bool CardHasSetup(Card *def)
 {
   for (u32 i = 0; i < def->numHooks; i++) {
-    if (def->hooks[i].name == HashStr("setup")) return true;
+    if (CardHooks(def)[i].name == HashStr("setup")) return true;
   }
   return false;
 }
 
-// The correction affordance: a card with "setup" offers re-opens its
-// setup checklist (setup IS the editor — remembered picks pre-checked);
-// otherwise onedit runs. [A] dispatches between use and edit.
+// The correction affordance: a card with "setup" offers opens its EDIT
+// MENU — the setup rows plus any "editoffers" extras, random access, no
+// Done (editing is revisiting, not completing); otherwise onedit runs.
+// [A] dispatches between use and edit.
 void EditFeature(Feature *feat)
 {
   if (CardHasSetup(feat->def)) {
-    RunFeatureSetup(feat, GetString(feat->def->id));
+    RunFeatureEditMenu(feat, GetString(feat->def->id));
     return;
   }
   RunFeatureCode(feat, CardCode(feat->def, hOnEdit));
@@ -352,7 +353,7 @@ i32 *FeatureStateSlot(void *entity, u32 nameHash)
     if (granted[i] != entity) continue;
     Feature *feat = granted[i];
     for (u32 n = 0; n < feat->def->numSlots; n++) {
-      if (feat->def->slots[n].name == nameHash) return &feat->state[n];
+      if (CardSlots(feat->def)[n].name == nameHash) return &feat->state[n];
     }
     Assert(false);  // the entity is a feature but the slot doesn't exist
   }

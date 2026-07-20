@@ -21,7 +21,8 @@ void DrawPageShell(char *title);
 
 /*
 A menu is a modal dialog showing a vertical list of options. [Up] and
-[Down] move the cursor, [B] dismisses. [A] has three modes per item:
+[Down] move the cursor ([Left]/[Right] by a page when it scrolls), [B]
+dismisses. [A] has three modes per item:
 
 - a plain item (no handler) closes the menu with RunMenu returning its
   index (-1 on dismiss) for the caller to dispatch on — the pick menus;
@@ -47,6 +48,10 @@ typedef struct {
 
 struct Menu;
 typedef void (*MenuSelectFn)(struct Menu *menu, i32 index);
+// optional per-row charges strip (the cast menu's slot rows): fill
+// (total, used) and return true for rows that carry one
+typedef bool (*MenuChargesFn)(struct Menu *menu, u32 index,
+    i32 *total, i32 *used);
 
 typedef struct Menu {
   View asView;
@@ -61,7 +66,13 @@ typedef struct Menu {
   char *title;            // optional title bar (the creation pickers)
   char *info;             // optional short message under the title
   MenuSelectFn onSelect;  // optional [Select] handler; items redraw after
+  MenuChargesFn rowCharges;  // optional charges strip, right-aligned in
+                             // the row; widen the menu to make room
 } Menu;
+
+// widen a laid-out menu (recentered): room for row decorations the item
+// labels don't account for (the cast menu's charges strips)
+void WidenMenu(Menu *menu, i16 extra);
 
 void InitMenu(Menu *menu, MenuItem *items, u32 numItems);
 // the leaf action a closing chain carried, cleared on read (menu.c)
@@ -136,6 +147,9 @@ void CollectOffers(char *hook);
 void PushPendingSetup(u32 before);
 bool RunOfferChecklist(char *title);
 bool RunFeatureSetup(void *owner, char *title);
+// the EDIT presentation: setup rows + "editoffers" extras as a plain
+// menu — random access, no Done row (design.md "Cards")
+void RunFeatureEditMenu(void *owner, char *title);
 void CloseRunningChecklist(void);  // finish from an item handler (Done)
 Checklist *RunningChecklist(void); // the open checklist, for its handlers
 
@@ -211,18 +225,17 @@ void TrapDamageRoll(CalcState *state);
 void TrapRollIs(CalcState *state);
 
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
-void TrapCastSpell(CalcState *state);
-void TrapCastLevel(CalcState *state);
 void TrapPrepareSpell(CalcState *state);
 void TrapSwapSpell(CalcState *state);
 void TrapPreparedList(CalcState *state);
-void TrapSlotOffers(CalcState *state);
 void TrapExpendCast(CalcState *state);
 void TrapCast(CalcState *state);
 void TrapCastable(CalcState *state);
 void TrapSpellAttrs(CalcState *state);
 void TrapSpellSchool(CalcState *state);
 void TrapSpellKnown(CalcState *state);
+void TrapSpellLevel(CalcState *state);
+void TrapSpellPrepared(CalcState *state);
 void TrapLearnSpell(CalcState *state);  // <spellId> ^LearnSpell (spells.c)
 void TrapLearnSpells(CalcState *state); // multi-select learn (spell_picker.c)
 void TrapChooseSpells(CalcState *state); // slot-remembered claims (spell_picker.c)
@@ -445,12 +458,15 @@ void TrapResist(CalcState *state);
 void TrapVulnerable(CalcState *state);
 void TrapImmune(CalcState *state);
 
+struct Feature;
 typedef struct {
   View asView;
   u32 selected;
   u32 cursorSprite;
   View list;
   ScrollView scroll;
+  struct Feature **rows;  // vec: display order — descending viewpriority
+                          // (ties keep grant order); rebuilt per layout
 } FeaturePage;
 
 void InitFeaturePage(FeaturePage *page);
@@ -504,8 +520,9 @@ typedef struct {
   u32 cursorSprite;
   View list;
   ScrollView scroll;
-  bool filterPrepared;  // [Select] toggles showing only prepared spells
+  bool filterPrepared;  // the Filter Prepared page action's toggle
   u32 knownSeen;        // KnownVersion at the last rebuild
+  u32 preparedSeen;     // PreparedVersion at the last rebuild
   u32 *visible;         // vec of spell indices currently listed
 } SpellbookPage;
 
@@ -536,7 +553,6 @@ void PrepareWithSwap(struct Card *spell);
 // The spell picker: the main casting flow (see spell_picker.c). pinnedLevel 0
 // lists all prepared spells and collects cast offers after the spell; a
 // positive level is a level feature's flow, pinned to that slot.
-void RunSpellPicker(i16 pinnedLevel);
 
 // Runs the cast-offer flow for a spell, from any entry point.
 // Returns 1 = cast, 0 = cancelled, -1 = no offers (not castable).

@@ -1,6 +1,0 @@
-=F L3 Spells
-level: 5
-viewdef: "L3 Spells" ^Label ^Spacing [L3Slots L3SlotsUsed] ^Charges
-onuse: 3 ^CastLevel
-
-Cast a prepared spell with a level 3 slot

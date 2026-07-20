@@ -11,14 +11,85 @@
 #define rowHeight (LineHeight() + 2)
 
 /*
-The spellbook: a reference list of every defined spell, sorted by level.
-Selecting one opens the spell detail — the record's fields as a header, the
-description as wrapped text, scrolled with up/down.
+The spellbook page (design.md "The Spellbook"): every known spell plus
+every feature-claimed one (the prepared union carries the claims), so
+everything the character can cast is listed even when it isn't in the
+book. Ready spells draw black, unprepared ones gray. Selecting one opens
+the spell detail — the record's fields as a header, the description as
+wrapped text, scrolled with up/down.
 */
 
 static SpellbookPage *spellbook = 0;  // the single instance
 
 static i16 ContentTop(void) { return LineHeight() + 2; }
+
+/*
+The slots header: every slot level the character has, as an "L1"-style
+label beside that level's charges strip (the shared squares element;
+spent fill from the left), laid out horizontally with a gap between
+groups and wrapping to further rows as levels accumulate. The list
+scrolls below it.
+*/
+#define slotGroupGap 10
+#define slotLabelGap 4
+#define slotHeaderPad 3  // below the last row: 2px, then the 1px rule
+                          // flush against the list, which clips below it
+
+// lays the groups out (shared by measure and draw): calls put(level,
+// x, y, total) per group, returns the header height (0 with no slots)
+static i16 LayoutSlotGroups(void (*put)(i16 level, i16 x, i16 y, i32 total))
+{
+  i16 rowH = LineHeight();
+  i16 right = SCREEN_W - SCROLL_BAR_WIDTH - sideMargin;
+  i16 x = sideMargin;
+  i16 y = ContentTop();
+  bool any = false;
+  char label[3] = "L1";
+  for (i16 level = 1; level <= MaxSlotLevel(); level++) {
+    i32 total = SlotsTotal(level);
+    if (total <= 0) continue;
+    label[1] = (char)('0' + level);
+    i16 w = (i16)TextWidth(label) + slotLabelGap + ChargesWidth(total);
+    if (any && x + w > right) {  // overflow: next row
+      x = sideMargin;
+      y += rowH;
+    }
+    if (put) put(level, x, y, total);
+    x += w + slotGroupGap;
+    any = true;
+  }
+  if (!any) return 0;
+  return (i16)(y + rowH + slotHeaderPad - ContentTop());
+}
+
+static void DrawSlotGroup(i16 level, i16 x, i16 y, i32 total)
+{
+  FontInfo info;
+  GetFontInfo(&info);
+  char label[3] = {'L', (char)('0' + level), 0};
+  SetColor(BLACK);
+  SetBackground(BG);
+  MoveTo(x, y + info.ascent);
+  Print(label);
+  DrawCharges(x + (i16)TextWidth(label) + slotLabelGap,
+      y + (LineHeight() - ChargeCellSize())/2, total, SlotsUsed(level));
+}
+
+static void DrawSlotHeader(void)
+{
+  i16 h = LayoutSlotGroups(DrawSlotGroup);
+  if (h == 0) return;
+  // the separator: a 1px full-width rule, the header's last pixel — the
+  // scroll list starts (and clips) immediately below it
+  i16 y = (i16)(ContentTop() + h - 1);
+  Rect rule = {0, y, SCREEN_W, (i16)(y + 1)};
+  FillRect(&rule, DK_GRAY);
+}
+
+static i16 SlotHeaderHeight(void)
+{
+  return LayoutSlotGroups(nil);
+}
 
 static u32 VisibleCount(void) { return VecCount(spellbook->visible); }
 
@@ -33,10 +104,14 @@ static void RebuildVisible(SpellbookPage *page)
   FreeVec(page->visible);
   page->visible = 0;
   for (u32 i = 0; i < NumSpells(); i++) {
-    if (!SpellKnown(GetSpellAt(i)->id)) continue;  // the page is the book
-    if (page->filterPrepared && !SpellPrepared(GetSpellAt(i)->id)) continue;
+    u32 id = GetSpellAt(i)->id;
+    // the book, plus the claims (a claimed spell is in the prepared union)
+    if (!SpellKnown(id) && !SpellPrepared(id)) continue;
+    if (page->filterPrepared && !SpellPrepared(id)) continue;
     VecPush(page->visible, i);
   }
+  page->knownSeen = KnownVersion();
+  page->preparedSeen = PreparedVersion();
 
   u32 count = VecCount(page->visible);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
@@ -96,7 +171,6 @@ static void SpellListDraw(View *view)
 
   // right-aligned columns, packed from the right edge
   i16 colGap = 6;
-  i16 starW = (i16)TextWidth("*");
   i16 attrsW = (i16)TextWidth("CR");
   i16 rangeW = (i16)TextWidth("120ft");
   i16 timeW = (i16)TextWidth("10 min");
@@ -115,13 +189,11 @@ static void SpellListDraw(View *view)
     i16 timeX = rangeX - colGap - timeW;
     i16 levelX = timeX - colGap - levelW;
 
-    SetColor(BLACK);
+    // ready (prepared, claimed, or a known cantrip — the prepared union
+    // carries all three) draws black; unprepared book spells gray
+    SetColor(SpellPrepared(spell->id) ? BLACK : DK_GRAY);
 
-    i16 nameX = row.left + starW + 3;
-    if (SpellPrepared(spell->id)) {
-      MoveTo(row.left, baseline);
-      Print(SpellLocked(spell->id) ? "+" : "*");  // + = feature-claimed
-    }
+    i16 nameX = row.left;
 
     char buf[40];
     TruncateTo(GetString(spell->id), buf, sizeof(buf), levelX - colGap - nameX);
@@ -295,6 +367,7 @@ static void SpellbookPageDraw(View *view)
 {
   SpellbookPage *page = (SpellbookPage*)view;
   DrawPageShell("Spellbook");
+  DrawSlotHeader();
   DrawView((View*)&page->scroll);
 }
 
@@ -335,23 +408,27 @@ static bool SpellbookPageInput(View *view, u16 input)
     MoveSelection(page, Min(page->selected + pageRows, count - 1));
   }
 
-  // [A] acts on the spell, [Select] reads its card — either can change the
-  // prepared stars, or the filtered list itself
-  bool acted = false;
+  // [A] acts on the spell, [Select] reads its card — either can change
+  // the prepared set (and so the list), or expend a slot with a cast
+  bool acted = false, ran = false;
   if (KeyPressed(BTN_A)) {
     u32 version = PreparedVersion();
     RunSpellActions(VisibleSpell(page->selected));
     acted = version != PreparedVersion();
+    ran = true;
   }
   if (KeyPressed(BTN_SELECT)) {
     u32 version = PreparedVersion();
     RunSpellDetail(VisibleSpell(page->selected));
     acted = version != PreparedVersion();
+    ran = true;
   }
   if (acted) {
     RebuildVisible(page);
     RedrawPage();
     PlaceCursor(page);
+  } else if (ran) {
+    DrawSlotHeader();  // a cast expends a slot without touching the list
   }
   return false;
 }
@@ -411,9 +488,15 @@ static void LearnSpellAction(void)
 static void SpellbookPageActivate(View *view, bool active)
 {
   SpellbookPage *page = (SpellbookPage*)view;
-  if (active && page->knownSeen != KnownVersion()) {
-    // a spell was learned while the page was away (a card scan)
-    page->knownSeen = KnownVersion();
+  // the slot rows can change shape while the page is away (a level-up
+  // adding a slot level): re-derive the list's top from the header
+  i16 top = (i16)(ContentTop() + SlotHeaderHeight());
+  bool moved = page->scroll.asView.bounds.top != top;
+  if (moved) page->scroll.asView.bounds.top = top;
+  if (active && (moved || page->knownSeen != KnownVersion()
+      || page->preparedSeen != PreparedVersion())) {
+    // the book, the claims, or the slots changed while the page was away
+    // (a card scan, a feature setup edit, a level-up)
     RebuildVisible(page);
     RedrawPage();
   }
@@ -447,7 +530,7 @@ void InitSpellbookPage(SpellbookPage *page)
   InitView(&page->list, &page->list.bounds, SpellListDraw, nil, nil, nil);
 
   Rect scrollBounds = {0, 0, SCREEN_W, SCREEN_H};
-  scrollBounds.top = ContentTop();
+  scrollBounds.top = (i16)(ContentTop() + SlotHeaderHeight());
   InitScrollView(&page->scroll, &scrollBounds, &page->list,
       NumSpells()*rowHeight);
   RebuildVisible(page);

@@ -14,7 +14,7 @@ The definition's attributes: `viewdef` (the widget row), `onuse` (run by
 `level`/`subclass` (the auto-grant conditions), scoped hooks, and `state`
 slots. Defs are read through the card accessors (CardCode, CardInt, ...).
 */
-typedef struct {
+typedef struct Feature {
   Card *def;
   u32 version;  // (name, version) identity; 0 for a singleton
   u32 source;   // the granting entity's source id (0 = player/system);

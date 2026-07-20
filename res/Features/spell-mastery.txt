@@ -14,9 +14,9 @@ setup: ["Mastery: L2 Spell" 2 2 0 0 0 1 {"SM2"} ^ChooseSpells] "L2 Spell"
   "SM2" ^State
 preparedspells: {"SM1" ^State "SM2" ^State}
 castoffers: : "SM1" ^State =
-  [_ {[_ 0 ^ExpendCast] "Spell Mastery" 0}] ?
+  [_ {[0 ^ExpendCast] "Spell Mastery" 0 0}] ?
   : "SM2" ^State =
-  [_ {[_ 0 ^ExpendCast] "Spell Mastery" 0}] ?
+  [_ {[0 ^ExpendCast] "Spell Mastery" 0 0}] ?
   _ {}
 
 You have achieved such mastery over certain spells that you can cast them at will. Choose a level 1 and a level 2 spell in your spellbook that have a casting time of an action. You always have those spells prepared, and you can cast them at their lowest level without expending a spell slot. To cast either spell at a higher level, you must expend a spell slot.

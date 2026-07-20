@@ -1,4 +1,5 @@
 =F Illusion Savant
+viewpriority: -100
 level: 3
 subclass: Illusionist
 # The two-spell grant and the per-slot-level growth are Choose-N learn

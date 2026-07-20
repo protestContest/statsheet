@@ -463,6 +463,18 @@ i32 SlotsAvailable(i16 level)
   return Max(0, total - usedCount);
 }
 
+i32 SlotsTotal(i16 level)
+{
+  if (!StatExists(SlotStatName(level, false))) return 0;
+  return StatValue(SlotStatName(level, false));
+}
+
+i32 SlotsUsed(i16 level)
+{
+  if (!StatExists(SlotStatName(level, true))) return 0;
+  return StatValue(SlotStatName(level, true));
+}
+
 i16 MaxSlotLevel(void)
 {
   i16 level = 0;
