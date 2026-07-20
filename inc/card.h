@@ -53,6 +53,10 @@ typedef struct {
 
 typedef struct Card {
   u8  type;         // 'F' feature, 'E' effect, 'S' spell, 'I' item
+  u8  companion;    // 1 = an embedded companion (payload position > 0):
+                    // it belongs to its primary (a spell's own row) and is
+                    // reached by name from code, never offered for manual
+                    // add (design.md "Data Cards")
   u32 id;           // Hash(title); GetString(id) is the display name
   CardAttr *attrs;  u32 numAttrs;  // generic metadata + lifecycle code
   CardHook *hooks;  u32 numHooks;  // scoped hooks

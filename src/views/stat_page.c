@@ -192,7 +192,7 @@ void InitStatPage(StatPage *page)
     {"Melee Atk", "MeleeAttackMod", true},  {"Range Atk", "RangeAttackMod", true},
     {"Spell Atk", "SpellAttackMod", true},  {"Save DC", "SpellSaveDC", true},
     {"Pasv Percep", "PasvPercep", true},    {"Cantrip Bonus", "CantripBonus", true},
-    {"Cantrips", "PreparedCantrips", true}, {"Spells", "PreparedSpells", true},
+    {"Cantrips", "KnownCantrips", true}, {"Spells", "PreparedSpells", true},
     {"L1 Slots", "L1Slots", true},    {"L1 Used", "L1SlotsUsed", false},
     {"L2 Slots", "L2Slots", true},    {"L2 Used", "L2SlotsUsed", false},
     {"L3 Slots", "L3Slots", true},    {"L3 Used", "L3SlotsUsed", false},

@@ -38,7 +38,7 @@ shortrest: "Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependen
 longrest: "Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependent
   0 "choice" ^SetState 0 "Used" ^SetState
 
-You can increase your powers of perception. As a Bonus Action, choose one of the following benefits, which lasts until you start a Short Rest or Long Rest. You can't use this feature again until you finish a Short Rest or Long Rest.
+You can increase your powers of perception. As a Bonus Action, choose one of the following benefits, which lasts until you start a Short or Long Rest. You can't use this feature again until you finish a Short or Long Rest.
 Darkvision. You gain Darkvision with a range of 120 feet.
 Greater Comprehension. You can read any language.
 See Invisibility. You can cast See Invisibility without expending a spell slot.

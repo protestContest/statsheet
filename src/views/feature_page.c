@@ -172,7 +172,7 @@ static void FeaturePageShown(View *view, bool shown)
 
 // the page's action menu extra: grants any defined, ungranted feature —
 // manual entry until every feature arrives by card scan
-static Card *addFeatureDefs[24];  // the open menu's rows, for [Select]
+static Card **addFeatureDefs;  // the open menu's rows, for [Select]
 
 static void AddFeatureSelect(Menu *menu, i32 index)
 {
@@ -181,24 +181,31 @@ static void AddFeatureSelect(Menu *menu, i32 index)
 
 static void AddFeatureAction(void)
 {
-  Card **defs = addFeatureDefs;
-  MenuItem items[24] = {0};
+  // sized to the whole kind — the menu scrolls, so no cap
+  Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
+  MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
+  addFeatureDefs = defs;
   u32 count = 0;
-  for (u32 i = 0; i < NumCardsOfType('F') && count < ArrayCount(items); i++) {
+  for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *feat = CardOfTypeAt('F', i);
     if (FeatureGranted(feat)) continue;
     defs[count] = feat;
     items[count].label = GetString(feat->id);
+    items[count].handler = nil;
+    items[count].detail = nil;
+    items[count].disabled = false;
     count++;
   }
   if (count == 0) {
     Alert("All features granted");
+    Free(items); Free(defs); addFeatureDefs = 0;
     return;
   }
   Menu menu;
   InitMenu(&menu, items, count);
   menu.onSelect = AddFeatureSelect;
   i32 choice = RunMenu(&menu);
+  Free(items);
   if (choice >= 0) {
     GrantFeature(defs[choice]);
     // grants normally happen before the page shows; this one is live, so
@@ -210,6 +217,8 @@ static void AddFeatureAction(void)
       }
     }
   }
+  Free(defs);
+  addFeatureDefs = 0;
 }
 
 static void FeaturePageActivate(View *view, bool active)

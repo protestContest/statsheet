@@ -336,10 +336,4 @@ void InitItems(void)
   hOnUse = HashStr("onuse");
   hOnEdit = HashStr("onedit");
 
-  if (HasSave()) return;  // a saved game restores the inventory
-  // a starter loadout, until level-up and card scanning build the real one
-  AddItem(HashStr("Quarterstaff"), 1);
-  AddItem(HashStr("Dagger"), 1);
-  AddItem(HashStr("Potion of Healing"), 3);
-  AddItem(HashStr("Wand of Magic Missiles"), 1);
 }

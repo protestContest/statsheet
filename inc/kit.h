@@ -344,6 +344,10 @@ typedef struct __attribute__((packed)) {
 
 void ClearScreen(void);
 
+// draw a PackImage resource at (x, y), clipped to the screen; pixels with
+// bit 15 set are transparent (the existing frame shows through)
+void DrawImage(char *name, i16 x, i16 y);
+
 Point GetPen(void);
 void GetPenState(PenState *pen);
 void PenSize(u16 h, u16 v);

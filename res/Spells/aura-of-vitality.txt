@@ -1,0 +1,11 @@
+=S Aura of Vitality
+level: 3
+school: Abjuration
+time: Action
+range: 30 ft
+duration: 1 min
+attrs: VC
+# statlang deferred
+onuse: _ "Unimplemented - resolve from the text" ^Alert
+
+An aura radiates from you in a 30-foot Emanation for the duration. When you create the aura and at the start of each of your turns while it persists, you can restore 2d6 Hit Points to one creature in it.

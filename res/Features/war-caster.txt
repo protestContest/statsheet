@@ -1,8 +1,21 @@
 =F War Caster
 # Advantage on Constitution saves to maintain Concentration. The offer
 # appears on any save (mask 2); the player presses it on the concentration
-# save the damage flow raises.
+# save the damage flow raises. The ASI follows Fey Touched's pattern.
+state: { asi: 0 }
+onadd: {"INT" "WIS" "CHA"} ^Menu : 0 < [_] ?
+  {"INT" "WIS" "CHA"} \ @
+  : ^Get 19 > [_] ?
+  : "asi" ^SetState
+  : ^Get 1 + \ ^Set
+onremove: "asi" ^State : 0 = [_] ?
+  : ^Get 1 - \ ^Set  0 "asi" ^SetState
 preroll: _ _ 2 ^RollIs 0 "WCApplied" ^Var 1 < &
   [[^SetAdv 1 "WCApplied" ^Let ^DismissModal ^Reopen] "War Caster (Conc.)"] ? 0
 
-You have Advantage on Constitution saving throws to maintain Concentration. You can also perform the somatic components of spells with weapons or a shield in hand, and you can cast a spell as an Opportunity Attack instead of making a melee attack.
+Prerequisite: Level 4+, Spellcasting or Pact Magic Feature
+You gain the following benefits.
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Concentration. You have Advantage on Constitution saving throws that you make to maintain Concentration.
+Reactive Spell. When a creature provokes an Opportunity Attack from you by leaving your reach, you can take a Reaction to cast a spell at the creature rather than making an Opportunity Attack. The spell must have a casting time of one action and must target only that creature.
+Somatic Components. You can perform the Somatic components of spells even when you have weapons or a Shield in one or both hands.

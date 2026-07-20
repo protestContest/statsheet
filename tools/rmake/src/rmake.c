@@ -9,6 +9,7 @@
 #include "lzss.h"
 #include "runlength.h"
 #include "pack_sprite.h"
+#include "pack_image.h"
 #include "pack_stats.h"
 #include "strings.h"
 #include "descriptions.h"
@@ -25,6 +26,7 @@ followed by an optional packing method:
   R: Compress with run-length
   PackStats: Stats file (see pack_stats.h)
   PackSprite: Sprite GIF (see pack_sprite.h)
+  PackImage: Direct-color Mode 3 image GIF (see pack_image.h)
 
 */
 
@@ -41,6 +43,7 @@ static PackMethod methods[] = {
   {"R", PackRunLength},
   {"PackStats", PackStats},
   {"PackSprite", PackSprite},
+  {"PackImage", PackImage},
   {"PackCards", PackCards},
 };
 

@@ -20,11 +20,20 @@ void RedrawPage(void);
 void DrawPageShell(char *title);
 
 /*
-A menu is a modal dialog showing a vertical list of options. [Up] and [Down]
-move the cursor, [A] chooses the selected option, [B] dismisses. Run one with
-RunMenu, which returns the chosen item index (or -1 on dismiss) — the caller
-dispatches on the result after the menu has closed, so handlers are free to
-run dialogs of their own. The caller redraws whatever the menu covered.
+A menu is a modal dialog showing a vertical list of options. [Up] and
+[Down] move the cursor, [B] dismisses. [A] has three modes per item:
+
+- a plain item (no handler) closes the menu with RunMenu returning its
+  index (-1 on dismiss) for the caller to dispatch on — the pick menus;
+- a HIERARCHICAL handler item runs in place: the menu stays on the run
+  stack beneath what the handler opens, so [B] above walks back to it
+  level by level — the action menu's groups;
+- a LEAF handler item (leaf = true) closes the WHOLE menu chain first;
+  the outermost owner collects it (TakePendingMenuLeaf) and runs it over
+  the main screen, so finishing (or backing out of) the action lands on
+  the page, not in the menus.
+
+The run stack repaints whatever a closing menu covered.
 */
 
 typedef struct {
@@ -32,6 +41,8 @@ typedef struct {
   void (*handler)(void);
   char *detail;    // optional right-aligned secondary text
   bool disabled;   // drawn dim; [A] won't choose it (still browsable)
+  bool leaf;       // handler is a LEAF action: the whole menu chain
+                   // closes first, and it runs over the main screen
 } MenuItem;
 
 struct Menu;
@@ -45,11 +56,39 @@ typedef struct Menu {
   u32 offset;      // index of the first visible item
   u32 maxVisible;  // rows that fit; the list scrolls when numItems exceeds it
   bool chosen;
+  bool close;             // an onSelect callback may set it to dismiss the
+                          // menu as cancelled (the save picker's delete)
+  char *title;            // optional title bar (the creation pickers)
+  char *info;             // optional short message under the title
   MenuSelectFn onSelect;  // optional [Select] handler; items redraw after
 } Menu;
 
 void InitMenu(Menu *menu, MenuItem *items, u32 numItems);
+// the leaf action a closing chain carried, cleared on read (menu.c)
+void (*TakePendingMenuLeaf(void))(void);
+void InitMenuTitled(Menu *menu, char *title, MenuItem *items, u32 numItems);
+void InitMenuMsg(Menu *menu, char *title, char *info, MenuItem *items,
+    u32 numItems);
 i32 RunMenu(Menu *menu);
+
+// short text entry over a character grid (design.md "UI Architecture");
+// fills text (maxLen chars + NUL), false on cancel
+bool RunKeyboard(char *title, char *text, u32 maxLen);
+
+// character creation's point-buy; writes the six base scores on confirm
+bool RunAbilityPicker(void);
+
+// The Level Up walk (level + 1: the silent auto-grants, then the levelup
+// hook's checklist) without the action-menu confirm. True when the
+// checklist closed via Done — character creation runs it for the 0 -> 1
+// step and reads false ([B]) as a step back (design.md "Character
+// Creation").
+bool RunLevelUp(void);
+
+// the create-character container view (create_character.c): drives the
+// creation dialog sequence over its own field; true when a character was
+// created and saved, false when the player backed out to the splash
+bool RunCreateCharacter(void);
 
 /*
 A checklist is a menu variant for a set of one-time steps (leveling up,
@@ -65,6 +104,12 @@ typedef struct {
   u32 numItems;
   void (*run)(u32 index);       // [A] runs this with the item's index
   void (*onSelect)(u32 index);  // optional [Select]: open the item's card
+  bool close;                   // set via CloseRunningChecklist (Done)
+  bool toggle;                  // multi-select mode: [A] flips done[] and
+                                // run() is the change notification
+  char *info;                   // optional live line under the title (the
+                                // multi-select "Choose N"); redraws with
+                                // the items
   u32 selected;
   u32 offset;
   u32 maxVisible;
@@ -72,7 +117,27 @@ typedef struct {
 
 void InitChecklist(Checklist *cl, char *title, MenuItem *items, bool *done,
     u32 numItems, void (*run)(u32 index));
+void InitChecklistToggle(Checklist *cl, char *title, char *info,
+    MenuItem *items, bool *done, u32 numItems, void (*run)(u32 index));
 void RunChecklist(Checklist *cl);
+// swap in a grown item set mid-run (an item's value widened its row)
+void ChecklistGrow(Checklist *cl, MenuItem *items, bool *done, u32 numItems);
+/*
+The offer engine (offers.c): a flow resets the build, pushes its own
+steps, collects a hook's offers, and runs the checklist. True results
+mean closed-via-Done. RunFeatureSetup runs a card's "setup" offers as
+its own nested checklist (no offers, no dialog, reported completed);
+PushPendingSetup adds a row per newly granted feature with unfinished
+setup.
+*/
+void OfferReset(void);
+void OfferPushStep(char *label, void (*fn)(void));
+void CollectOffers(char *hook);
+void PushPendingSetup(u32 before);
+bool RunOfferChecklist(char *title);
+bool RunFeatureSetup(void *owner, char *title);
+void CloseRunningChecklist(void);  // finish from an item handler (Done)
+Checklist *RunningChecklist(void); // the open checklist, for its handlers
 
 void InitActionMenu(void);
 void RunActionMenu(void);
@@ -158,9 +223,21 @@ void TrapCastable(CalcState *state);
 void TrapSpellAttrs(CalcState *state);
 void TrapSpellSchool(CalcState *state);
 void TrapSpellKnown(CalcState *state);
+void TrapLearnSpell(CalcState *state);  // <spellId> ^LearnSpell (spells.c)
+void TrapLearnSpells(CalcState *state); // multi-select learn (spell_picker.c)
+void TrapChooseSpells(CalcState *state); // slot-remembered claims (spell_picker.c)
+void TrapLearnPicks(CalcState *state);   // slot-remembered learns (spell_picker.c)
+void TrapGrantFeature(CalcState *state); // <name> ^GrantFeature (feature.c)
+void TrapGrantFeatureVersion(CalcState *state); // <version> <name> (feature.c)
+void TrapRevokeFeatureVersion(CalcState *state); // <version> <name> (feature.c)
+void TrapRevokeGrants(CalcState *state); // cascade the entity's grants (feature.c)
+void TrapGranted(CalcState *state);      // <version> <name> -- 0/1 (feature.c)
+void TrapLearned(CalcState *state);      // <minL> <maxL> -- count (spells.c)
+void TrapRevertBumps(CalcState *state); // undo a bump distribution (ability_picker.c)
+void TrapAbilityBumps(CalcState *state); // background bumps (ability_picker.c)
 void TrapSpellDuration(CalcState *state);
-void TrapPickSpell(CalcState *state);
 void TrapMenu(CalcState *state);
+void TrapChoose(CalcState *state);  // titled ^Menu with a message (menu.c)
 void TrapToggleFlags(CalcState *state);  // feature_page.c
 
 /*
@@ -222,6 +299,7 @@ typedef struct {
 } EditNumView;
 
 void InitEditNumView(EditNumView *view, Rect *bounds);
+void ShowNumArrows(EditNumView *view, bool show);  // hot hosts' affordance
 
 /*
 EditNumView's sibling for enumerated values: (label, value) options, the

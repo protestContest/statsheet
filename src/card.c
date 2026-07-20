@@ -90,6 +90,10 @@ static Card *ParseCard(u8 *block, u32 blockLen, u32 *cursor)
   c->attrs = 0; c->hooks = 0; c->slots = 0; c->desc = 0;
 
   u32 attrCount = R8(&r);
+  // pre-size: the count is known, and growing three vecs per card by
+  // doubling was a measurable slice of boot across the whole ROM set
+  VecMakeRoom(c->attrs, attrCount);
+  VecMakeRoom(c->hooks, attrCount);
   for (u32 a = 0; a < attrCount; a++) {
     u8 vt = R8(&r);
     u32 name = R32(&r);
@@ -145,7 +149,9 @@ static Card **ParseCards(u8 *block, u32 len)  // vec; caller owns
   Card **parsed = 0;
   VecMakeRoom(parsed, 1);
   for (u32 i = 0; i < count && cursor < len; i++) {
-    VecPush(parsed, ParseCard(block, len, &cursor));
+    Card *c = ParseCard(block, len, &cursor);
+    c->companion = i > 0;  // card 0 is the payload's primary
+    VecPush(parsed, c);
   }
   return parsed;
 }
@@ -253,7 +259,10 @@ char *CardDescription(Card *c)
   // pointer into an arena block would be heap-interior, and the caller's
   // fetch-show-free contract Frees what we return
   u32 size = (*(u32*)c->desc) >> 8;  // the format 4-aligns the header
-  return Uncompress(c->desc, Alloc(size));
+  char *text = Uncompress(c->desc, Alloc(size + 1));
+  text[size] = 0;  // the packer includes a NUL, but a foreign (scanned)
+                   // payload may not — terminate unconditionally
+  return text;
 }
 
 u32 NumCardBlocks(void) { return VecCount(blockPtrs); }

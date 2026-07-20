@@ -1,23 +1,34 @@
 =F Fey Touched
-# +1 INT as a delta (spell DC/attack recompute), plus two claimed spells
-# (Misty Step and one other) answered as always-prepared. Each gets one
-# free cast per Long Rest: castoffers gated on its own used toggle,
-# cleared on longrest. The claim editor is onedit (record maintenance).
+# Misty Step is FIXED ("You always have that spell and the Misty Step
+# spell prepared"); the level-1 Divination-or-Enchantment choice is a
+# setup pick, claimed beside it. Each gets one free cast per Long Rest:
+# castoffers gated on its own used toggle, cleared on longrest.
 viewdef: "Fey Touched" ^Label ^Spacing
-  [1 "FT1Used" ^State -] ^Check [1 "FT2Used" ^State -] ^Check
-state: { FTSpell1: 0, FTSpell2: 0, FT1Used: 0, FT2Used: 0 }
-onadd: INT 1 + "INT" ^Set
-onremove: INT 1 - "INT" ^Set
-# slot 2 filters to 1st-level; Divination-or-Enchantment spans two schools,
-# so that half of the choice stays with the player
-onedit: { "Misty Step" "Other 1st-level spell" } ^Menu
-  : 0 = [_ 0 9 0 0 0 ^PickSpell "FTSpell1" ^SetState] ?
-  1 = [1 1 0 0 0 ^PickSpell "FTSpell2" ^SetState] ?
-castoffers: : "FTSpell1" ^State = 1 "FT1Used" ^State - &
+  ["FT1Used" ^State] ^Check ["FT2Used" ^State] ^Check
+state: { FTSpell2: 0, FT1Used: 0, FT2Used: 0, asi: 0 }
+preparedspells: {"Misty Step" "FTSpell2" ^State}
+setup: ["Choose a L1 Spell" 1 1 0 0 0 0 {"FTSpell2"} ^ChooseSpells] "Fey Magic"
+  "FTSpell2" ^State
+# the ASI: choose INT/WIS/CHA at grant (+1, capped at 20); the chosen
+# stat's name is stashed so revoke reverses exactly. Cancelling or a
+# capped score skips the increase.
+onadd: {"INT" "WIS" "CHA"} ^Menu : 0 < [_] ?
+  {"INT" "WIS" "CHA"} \ @
+  : ^Get 19 > [_] ?
+  : "asi" ^SetState
+  : ^Get 1 + \ ^Set
+onremove: "asi" ^State : 0 = [_] ?
+  : ^Get 1 - \ ^Set  0 "asi" ^SetState
+# Divination-or-Enchantment spans two schools, so that half of the
+# choice stays with the player
+castoffers: : "Misty Step" = 1 "FT1Used" ^State - &
   [_ {[_ 1 "FT1Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0}] ?
   : "FTSpell2" ^State = 1 "FT2Used" ^State - &
   [_ {[_ 1 "FT2Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0}] ?
   _ {}
 longrest: 0 "FT1Used" ^SetState  0 "FT2Used" ^SetState
 
-Your Intelligence increases by 1, to a maximum of 20. You learn Misty Step and one 1st-level Divination or Enchantment spell of your choice. Both are always prepared, and you can cast each once per Long Rest without a slot (or normally with slots). Activate this feature to choose the spells.
+Prerequisite: Level 4+
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Your exposure to the Feywild's magic grants you the following benefits.
+Fey Magic. Choose one level 1 spell from the Divination or Enchantment school of magic. You always have that spell and the Misty Step spell prepared. You can cast each of these spells without expending a spell slot. Once you cast either spell in this way, you can't cast that spell in this way again until you finish a Long Rest. You can also cast these spells using spell slots you have of the appropriate level. The spells' spellcasting ability is the ability increased by this feat.

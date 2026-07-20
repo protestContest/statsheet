@@ -17,19 +17,34 @@ slots. Defs are read through the card accessors (CardCode, CardInt, ...).
 typedef struct {
   Card *def;
   u32 version;  // (name, version) identity; 0 for a singleton
+  u32 source;   // the granting entity's source id (0 = player/system);
+                // revoking that entity cascades here (design.md "Cards")
   View *view;   // the built row; nil until built at grant
   i32 *state;   // per-instance values, parallel to def->slots
 } Feature;
 
 void InitFeatures(void);
 void GrantFeature(Card *def);   // creates an instance, runs onadd (version 0)
-void GrantFeatureVersion(Card *def, u32 version);  // a repeatable feat's instance
+// a repeatable feat's instance; returns it (existing when already granted)
+Feature *GrantFeatureVersion(Card *def, u32 version);
+// the grant without its setup checklist — silent paths present setup
+// rows instead (the creation kit, a level's auto-grants)
+Feature *GrantFeatureQuiet(Card *def, u32 version);
+// an instance's identity as a SOURCE — what its own grants, learns, and
+// effects are tagged with (the effect-source formula)
+u32 FeatureSourceId(Feature *feat);
+// the current entity's source id, 0 when it isn't a granted feature —
+// stamped onto grants and learns made from its code
+u32 CurrentSourceId(void);
+void RevokeBySource(u32 source);  // cascade: everything a source granted
 void RevokeFeature(Card *def);  // runs onremove, removes the instance
+void RevokeFeatureVersion(Card *def, u32 version);  // a specific instance
 Feature **GrantedFeatures(void);  // vec of instances
 bool FeatureGranted(Card *def);
 // restore a granted instance from a save (save.c): saved version + state,
 // hooks by scope, no onadd re-run
-void RestoreFeature(Card *def, u32 version, i32 *state, u32 stateLen);
+void RestoreFeature(Card *def, u32 version, u32 source, i32 *state,
+    u32 stateLen);
 void UseFeature(Feature *feat);
 void EditFeature(Feature *feat);
 bool FeatureHasUse(Card *def);

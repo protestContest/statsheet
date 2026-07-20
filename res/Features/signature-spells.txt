@@ -6,12 +6,12 @@ level: 20
 # at the spell's own level (3), which is exactly "cast at 3rd level
 # without a slot". The claim editor is onedit.
 viewdef: "Signature Spells" ^Label ^Spacing
-  [1 "SS1Used" ^State -] ^Check [1 "SS2Used" ^State -] ^Check
+  ["SS1Used" ^State] ^Check ["SS2Used" ^State] ^Check
 state: { SS1: 0, SS2: 0, SS1Used: 0, SS2Used: 0 }
-onedit: {"Signature Spell 1" "Signature Spell 2"} ^Menu
-  : 0 < [_] ?
-  0 = [3 3 0 0 1 ^PickSpell : 0 = [_] ? "SS1" ^SetState] ?
-  3 3 0 0 1 ^PickSpell : 0 = [_] ? "SS2" ^SetState
+setup: ["Signature Spell 1" 3 3 0 0 0 1 {"SS1"} ^ChooseSpells] "Spell 1"
+  "SS1" ^State
+setup: ["Signature Spell 2" 3 3 0 0 0 1 {"SS2"} ^ChooseSpells] "Spell 2"
+  "SS2" ^State
 preparedspells: {"SS1" ^State "SS2" ^State}
 castoffers: : "SS1" ^State = 1 "SS1Used" ^State - &
   [_ {[_ 1 "SS1Used" ^SetState 0 ^ExpendCast] "Signature Spell" 0}] ?
@@ -21,4 +21,4 @@ castoffers: : "SS1" ^State = 1 "SS1Used" ^State - &
 shortrest: 0 "SS1Used" ^SetState  0 "SS2Used" ^SetState
 longrest: 0 "SS1Used" ^SetState  0 "SS2Used" ^SetState
 
-Choose two 3rd-level spells in your spellbook as your signature spells. They are always prepared and don't count against the number of spells you can prepare. You can cast each of them once at 3rd level without expending a spell slot, regaining the ability to do so when you finish a Short or Long Rest.
+Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them once at level 3 without expending a spell slot. When you do so, you can't cast them in this way again until you finish a Short or Long Rest. To cast either spell at a higher level, you must expend a spell slot.

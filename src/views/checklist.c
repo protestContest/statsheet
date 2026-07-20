@@ -10,18 +10,19 @@ off, and advances to the next unrun item; [B] leaves. Modeled on the menu,
 with a title bar and per-item check marks.
 */
 
-#define cursorTile  512
-#define gutterWidth 12
+#define gutterWidth 22   // cursor sprite + check mark, before the label
 #define windowPad   6
+#define detailGap   10   // least space between a label and its source
+#define maxWidth    220
 
-static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
-static u32 cursor;
-static bool cursorMade = false;
 
 static bool Scrolls(Checklist *cl) { return cl->numItems > cl->maxVisible; }
+
 static i16 ItemsTop(Checklist *cl)
 {
-  return cl->asView.bounds.top + DialogTitleHeight() + windowPad;
+  i16 top = cl->asView.bounds.top + DialogTitleHeight() + windowPad;
+  if (cl->info) top += LineHeight() + 2;
+  return top;
 }
 
 static void PlaceCursor(Checklist *cl)
@@ -29,7 +30,7 @@ static void PlaceCursor(Checklist *cl)
   i16 lh = LineHeight();
   i16 row = (i16)(cl->selected - cl->offset);
   i16 y = ItemsTop(cl) + row*lh + (lh - 8)/2 + 1;
-  PlaceSprite(cursor, cl->asView.bounds.left + windowPad, y);
+  PlaceListCursor(cl->asView.bounds.left + windowPad, y);
 }
 
 static bool EnsureVisible(Checklist *cl)
@@ -52,13 +53,16 @@ static u32 NextUndone(Checklist *cl, u32 from)
   return from;
 }
 
-// a small check mark drawn in the row's left gutter
-static void DrawCheck(i16 x, i16 y)
+
+
+static void DrawScrollbar(Checklist *cl)
 {
-  SetColor(BLACK);
-  MoveTo(x, y + 2);
-  LineTo(x + 2, y + 5);
-  LineTo(x + 6, y - 2);
+  if (!Scrolls(cl)) return;
+  Rect *b = &cl->asView.bounds;
+  Rect bar;
+  SetRect(&bar, b->right - 3 - SCROLL_BAR_WIDTH, ItemsTop(cl),
+      b->right - 3, b->bottom - windowPad);
+  DrawListScrollbar(&bar, cl->numItems, cl->maxVisible, cl->offset);
 }
 
 static void DrawItems(Checklist *cl)
@@ -75,16 +79,25 @@ static void DrawItems(Checklist *cl)
   SetBackground(WIN_BG);
   EraseRect(&area);
 
+  // the live info line ("Choose N"), under the title, above the rows
+  if (cl->info) {
+    Rect ir;
+    SetRect(&ir, b->left + 3, top - lh - 2, area.right, top - 2);
+    SetBackground(WIN_BG);
+    EraseRect(&ir);
+    SetColor(DK_GRAY);
+    MoveTo(b->left + windowPad, top - lh - 2 + info.ascent);
+    Print(cl->info);
+  }
+
   u32 last = Min(cl->offset + cl->maxVisible, cl->numItems);
   for (u32 i = cl->offset; i < last; i++) {
     i16 row = (i16)(i - cl->offset);
     i16 baseline = top + row*lh + info.ascent;
 
-    if (cl->done[i]) DrawCheck(b->left + windowPad + 1, baseline);
-
-    SetColor(cl->done[i] ? DK_GRAY : BLACK);
-    MoveTo(b->left + windowPad + gutterWidth, baseline);
-    Print(cl->items[i].label);
+    DrawListRow(b->left + windowPad + gutterWidth, area.right - 4, baseline,
+        cl->items[i].label, cl->items[i].detail,
+        cl->done[i] || cl->items[i].disabled, cl->done[i]);
   }
 }
 
@@ -94,6 +107,7 @@ static void ChecklistDraw(View *view)
   DrawWindow(&view->bounds);
   DrawDialogTitle(&view->bounds, cl->title);
   DrawItems(cl);
+  DrawScrollbar(cl);
 }
 
 static bool ChecklistInput(View *view, u16 input)
@@ -103,29 +117,42 @@ static bool ChecklistInput(View *view, u16 input)
   if (KeyFired(BTN_UP)) {
     if (cl->selected > 0) cl->selected--;
     else if (KeyPressed(BTN_UP)) cl->selected = cl->numItems - 1;
-    if (EnsureVisible(cl)) DrawItems(cl);
+    if (EnsureVisible(cl)) { DrawItems(cl); DrawScrollbar(cl); }
     PlaceCursor(cl);
   }
   if (KeyFired(BTN_DOWN)) {
     if (cl->selected < cl->numItems - 1) cl->selected++;
     else if (KeyPressed(BTN_DOWN)) cl->selected = 0;
-    if (EnsureVisible(cl)) DrawItems(cl);
+    if (EnsureVisible(cl)) { DrawItems(cl); DrawScrollbar(cl); }
     PlaceCursor(cl);
   }
   if (KeyPressed(BTN_SELECT) && cl->onSelect) {
+    // the covered pixels are the run stack's problem on pop; nothing of
+    // ours changed, so no redraw here
     cl->onSelect(cl->selected);
-    ChecklistDraw(view);  // the card detail covered us
-    ShowSprite(cursor);
-    PlaceCursor(cl);
   }
   if (KeyPressed(BTN_A)) {
+    if (cl->toggle) {
+      if (cl->items[cl->selected].disabled) return false;
+      // multi-select: flip the mark, then notify (run may veto by
+      // flipping back — a full pick list refusing one more)
+      cl->done[cl->selected] = !cl->done[cl->selected];
+      if (cl->run) cl->run(cl->selected);
+      if (cl->close) return true;
+      EnsureVisible(cl);  // run may move the selection (jump to Done)
+      ChecklistDraw(view);
+      ShowListCursor();
+      PlaceCursor(cl);
+      return false;
+    }
     if (cl->run) cl->run(cl->selected);
+    if (cl->close) return true;  // a Done item dismissed us
     cl->done[cl->selected] = true;
     cl->selected = NextUndone(cl, cl->selected);
     EnsureVisible(cl);
     // the handler may have shown a modal over us; repaint the whole view
     ChecklistDraw(view);
-    ShowSprite(cursor);
+    ShowListCursor();
     PlaceCursor(cl);
   }
   if (KeyPressed(BTN_B)) return true;
@@ -136,38 +163,43 @@ static void ChecklistActivate(View *view, bool active)
 {
   Checklist *cl = (Checklist*)view;
   if (!active) {
-    if (cursorMade) HideSprite(cursor);
+    HideListCursor();
     return;
-  }
-  if (!cursorMade) {
-    cursor = NewSprite(&cursorDef);
-    cursorMade = true;
   }
   EnsureVisible(cl);
   PlaceCursor(cl);
-  ShowSprite(cursor);
+  ShowListCursor();
 }
 
-void InitChecklist(Checklist *cl, char *title, MenuItem *items, bool *done,
-    u32 numItems, void (*run)(u32 index))
+// the shared layout; reads cl->toggle and cl->info, which the Init
+// wrappers set first (the gutter and height depend on them)
+static void LayoutChecklist(Checklist *cl, char *title, MenuItem *items,
+    bool *done, u32 numItems, void (*run)(u32 index))
 {
   Assert(numItems > 0);
   i16 lh = LineHeight();
 
-  i16 labelWidth = 0;
+  // wide enough for the longest row — its label, the least gap, and its
+  // source — clamped to maxWidth (drawing truncates labels to fit)
+  i16 rowWidth = 0;
   for (u32 i = 0; i < numItems; i++) {
-    labelWidth = Max(labelWidth, (i16)TextWidth(items[i].label));
+    i16 w = (i16)TextWidth(items[i].label);
+    if (items[i].detail) w += detailGap + (i16)TextWidth(items[i].detail);
+    rowWidth = Max(rowWidth, w);
   }
   i16 titleWidth = title ? (i16)TextWidth(title) : 0;
 
-  u32 maxVisible = (SCREEN_H - DialogTitleHeight() - 2*windowPad - 8) / lh;
+  u32 maxVisible = (SCREEN_H - DialogTitleHeight() - 2*windowPad - 8
+      - (cl->info ? lh + 2 : 0)) / lh;
   if (maxVisible < 1) maxVisible = 1;
   u32 visible = Min(numItems, maxVisible);
   bool scrolls = numItems > maxVisible;
 
-  i16 body = labelWidth + gutterWidth + 2*windowPad + (scrolls ? SCROLL_BAR_WIDTH + 2 : 0);
-  i16 width = Max(body, titleWidth + 2*windowPad);
-  i16 height = DialogTitleHeight() + visible*lh + 2*windowPad;
+  i16 body = windowPad + gutterWidth + rowWidth + 4 + 3
+      + (scrolls ? SCROLL_BAR_WIDTH + 2 : 0);
+  i16 width = Min(maxWidth, Max(Max(body, titleWidth + 2*windowPad), 120));
+  i16 height = DialogTitleHeight() + visible*lh + 2*windowPad
+      + (cl->info ? lh + 2 : 0);
 
   Rect bounds;
   bounds.left = SCREEN_W/2 - width/2;
@@ -187,8 +219,66 @@ void InitChecklist(Checklist *cl, char *title, MenuItem *items, bool *done,
   cl->maxVisible = maxVisible;
 }
 
+void InitChecklist(Checklist *cl, char *title, MenuItem *items, bool *done,
+    u32 numItems, void (*run)(u32 index))
+{
+  cl->close = false;
+  cl->toggle = false;
+  cl->info = nil;
+  for (u32 i = 0; i < numItems; i++) done[i] = false;
+  LayoutChecklist(cl, title, items, done, numItems, run);
+}
+
+// the multi-select shape: toggle mode + the live info line, set before
+// layout so the gutter and height account for them. done[] is the
+// caller's — pre-checked marks (a prepare list's current set) survive
+void InitChecklistToggle(Checklist *cl, char *title, char *info,
+    MenuItem *items, bool *done, u32 numItems, void (*run)(u32 index))
+{
+  cl->close = false;
+  cl->toggle = true;
+  cl->info = info;
+  LayoutChecklist(cl, title, items, done, numItems, run);
+}
+
+/*
+Swap in a grown item set mid-run — an item's action granted a feature
+whose offers join the open list (action_menu.c). The layout is redone
+(the shape may change), selection and handlers survive, and the old
+window's footprint repaints through the run stack; the input path draws
+the new window when the action returns.
+*/
+void ChecklistGrow(Checklist *cl, MenuItem *items, bool *done, u32 numItems)
+{
+  Rect old = cl->asView.bounds;
+  u32 sel = cl->selected;
+  void (*onSel)(u32 index) = cl->onSelect;
+  LayoutChecklist(cl, cl->title, items, done, numItems, cl->run);
+  cl->selected = sel;
+  cl->onSelect = onSel;
+  EnsureVisible(cl);
+  InvalRect(&old);
+  UpdateScreen();
+}
+
+static Checklist *running = 0;
+
+// a checklist item's handler asks the open checklist to finish — the
+// built-in Done entry (action_menu.c)
+void CloseRunningChecklist(void)
+{
+  if (running) running->close = true;
+}
+
+Checklist *RunningChecklist(void)
+{
+  return running;
+}
+
 void RunChecklist(Checklist *cl)
 {
-  for (u32 i = 0; i < cl->numItems; i++) cl->done[i] = false;
+  Checklist *prev = running;
+  running = cl;
   Run((View*)cl);
+  running = prev;
 }

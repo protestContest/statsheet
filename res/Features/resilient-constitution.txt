@@ -10,4 +10,7 @@ onremove: 0 "SaveCONProf" ^Set
   "applied" ^State 1 < [] ?
   CON 1 - "CON" ^Set  0 "applied" ^SetState
 
-Your Constitution increases by 1, to a maximum of 20. You also gain proficiency in Constitution saving throws.
+Prerequisite: Level 4+
+You gain the following benefits.
+Ability Score Increase. Choose one ability in which you lack saving throw proficiency. Increase the chosen ability score by 1, to a maximum of 20.
+Saving Throw Proficiency. You gain saving throw proficiency with the chosen ability.

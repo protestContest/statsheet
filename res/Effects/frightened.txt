@@ -3,4 +3,6 @@
 # (mask 1|4 = 5); uncheck it when the source is out of sight.
 preroll: 5 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
 
-While the source of your fear is within line of sight, you have Disadvantage on ability checks and attack rolls. You can't willingly move closer to the source.
+While you have the Frightened condition, you experience the following effects.
+Ability Checks and Attacks Affected. You have Disadvantage on ability checks and attack rolls while the source of fear is within line of sight.
+Can't Approach. You can't willingly move closer to the source of fear.

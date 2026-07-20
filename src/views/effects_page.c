@@ -167,8 +167,6 @@ static void RefreshEffectsPage(EffectsPage *page)
   PlaceCursor(page);
 }
 
-#define maxRowInstances 8
-
 /*
 [A] on a row: Use (when the definition declares onuse — the correction
 affordance), then removal. A lone instance gets "Remove Effect"; a
@@ -180,15 +178,19 @@ static void RunRowMenu(u32 row)
   Effect *first = RowEffect(row);
   Card *def = first->def;
 
-  u32 idx[maxRowInstances];
+  u32 *idx = Alloc(NumActiveEffects() * sizeof(u32));
   u32 n = 0;
-  for (u32 i = 0; i < NumActiveEffects() && n < maxRowInstances; i++) {
+  for (u32 i = 0; i < NumActiveEffects(); i++) {
     if (ActiveEffectAt(i)->def == def) idx[n++] = i;
   }
 
   bool hasUse = EffectHasUse(def);
   bool hasEdit = EffectHasEdit(def);
-  MenuItem items[maxRowInstances + 2] = {0};
+  MenuItem *items = Alloc((n + 2) * sizeof(MenuItem));
+  for (u32 i = 0; i < n + 2; i++) {
+    items[i].label = nil; items[i].handler = nil;
+    items[i].detail = nil; items[i].disabled = false;
+  }
   u32 num = 0;
   if (hasUse) items[num++].label = "Use";
   if (hasEdit) items[num++].label = "Edit";
@@ -199,13 +201,17 @@ static void RunRowMenu(u32 row)
   Menu menu;
   InitMenu(&menu, items, num);
   i32 choice = RunMenu(&menu);
-  if (choice < 0) return;
-  u32 lead = 0;
-  if (hasUse && choice == (i32)lead) { RunEffectUse(first); return; }
-  if (hasUse) lead++;
-  if (hasEdit && choice == (i32)lead) { RunEffectEdit(first); return; }
-  if (hasEdit) lead++;
-  RemoveEffectAt(idx[choice - (i32)lead]);
+  Free(items);
+  if (choice >= 0) {
+    u32 lead = 0;
+    bool ran = false;
+    if (hasUse && choice == (i32)lead) { RunEffectUse(first); ran = true; }
+    if (hasUse) lead++;
+    if (!ran && hasEdit && choice == (i32)lead) { RunEffectEdit(first); ran = true; }
+    if (hasEdit) lead++;
+    if (!ran) RemoveEffectAt(idx[choice - (i32)lead]);
+  }
+  Free(idx);
 }
 
 static bool EffectsPageInput(View *view, u16 input)
@@ -257,7 +263,7 @@ static void EffectsChanged(void)
 // the page's action menu extra: adds any defined effect manually — mostly
 // conditions the DM hands out. The generic "Spell" tracker is skipped;
 // casts instance it themselves.
-static Card *addEffectDefs[24];  // the open menu's rows, for [Select]
+static Card **addEffectDefs;  // the open menu's rows, for [Select]
 
 static void AddEffectSelect(Menu *menu, i32 index)
 {
@@ -266,21 +272,32 @@ static void AddEffectSelect(Menu *menu, i32 index)
 
 static void AddEffectAction(void)
 {
-  Card **defs = addEffectDefs;
-  MenuItem items[24] = {0};
+  // sized to the whole kind — the menu scrolls, so no cap
+  Card **defs = Alloc(NumCardsOfType('E') * sizeof(Card*));
+  MenuItem *items = Alloc(NumCardsOfType('E') * sizeof(MenuItem));
+  addEffectDefs = defs;
   u32 count = 0;
-  for (u32 i = 0; i < NumCardsOfType('E') && count < ArrayCount(items); i++) {
+  for (u32 i = 0; i < NumCardsOfType('E'); i++) {
     Card *def = CardOfTypeAt('E', i);
+    // manual adds are standalone effects (conditions, mostly): a spell's
+    // embedded companion arrives via its cast, the generic tracker via the
+    // flow, and Concentration is app-installed — none are offered here
+    if (def->companion) continue;
     if (def->id == HashStr("Spell")) continue;
+    if (def->id == HashStr("Concentration")) continue;
     defs[count] = def;
     items[count].label = GetString(def->id);
+    items[count].handler = nil;
+    items[count].detail = nil;
+    items[count].disabled = false;
     count++;
   }
   Menu menu;
   InitMenu(&menu, items, count);
   menu.onSelect = AddEffectSelect;
   i32 choice = RunMenu(&menu);
-  if (choice < 0) return;
+  Free(items);
+  if (choice < 0) { Free(defs); addEffectDefs = 0; return; }
 
   // an already-active pick opens the existing row's menu instead of
   // silently no-op'ing — landing on Use and Remove, which is how a
@@ -296,6 +313,8 @@ static void AddEffectAction(void)
   } else {
     AddEffect(defs[choice]->id, 0);
   }
+  Free(defs);
+  addEffectDefs = 0;
 }
 
 static void EffectsPageActivate(View *view, bool active)

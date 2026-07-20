@@ -106,7 +106,7 @@ SleightOfHandExp = 0
 StealthExp = 0
 SurvivalExp = 0
 
-PreparedCantrips = 3 Level 3 > + Level 9 > +
+KnownCantrips = 3 Level 3 > + Level 9 > +
 PreparedSpells =
   Level 3 +
   Level 4 > +
@@ -124,7 +124,7 @@ L7Slots = 0 Level 12 > + Level 19 > +
 L8Slots = Level 14 >
 L9Slots = Level 16 >
 
-L1SlotsUsed = 4
+L1SlotsUsed = 0
 L2SlotsUsed = 0
 L3SlotsUsed = 0
 L4SlotsUsed = 0

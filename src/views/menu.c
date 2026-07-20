@@ -3,31 +3,37 @@
 #include "ui.h"
 #include "views.h"
 
-#define cursorTile  512
 #define gutterWidth 12  // room for the cursor left of the labels
 #define windowPad   6
 
-static SpriteDef cursorDef = {
-  SpriteSize8x8,
-  0,  // static sheet palette bank
-  0,  // no animation
-  1,
-  {cursorTile}
-};
+// a leaf item's action, carried while its menu chain unwinds
+static void (*pendingLeaf)(void);
 
-// menus are modal, so every menu shares one cursor sprite
-static u32 cursor;
-static bool cursorMade = false;
+void (*TakePendingMenuLeaf(void))(void)
+{
+  void (*fn)(void) = pendingLeaf;
+  pendingLeaf = nil;
+  return fn;
+}
 
 static bool Scrolls(Menu *menu) { return menu->numItems > menu->maxVisible; }
+
+// items start below the title bar and the message line, where present
+static i16 ItemsTop(Menu *menu)
+{
+  i16 top = menu->asView.bounds.top + windowPad;
+  if (menu->title) top += 3 + DialogTitleHeight();
+  if (menu->info) top += LineHeight() + 2;
+  return top;
+}
 
 static void PlaceMenuCursor(Menu *menu)
 {
   Rect *b = &menu->asView.bounds;
   i16 lineHeight = LineHeight();
   i16 row = menu->selected - menu->offset;
-  i16 y = b->top + windowPad + row*lineHeight + (lineHeight - 8)/2 + 1;
-  PlaceSprite(cursor, b->left + windowPad, y);
+  i16 y = ItemsTop(menu) + row*lineHeight + (lineHeight - 8)/2 + 1;
+  PlaceListCursor(b->left + windowPad, y);
 }
 
 // clamps offset so the selection is visible; returns whether it moved
@@ -46,21 +52,10 @@ static void DrawScrollbar(Menu *menu)
 {
   if (!Scrolls(menu)) return;
   Rect *b = &menu->asView.bounds;
-
   Rect bar;
-  SetRect(&bar, b->right - 3 - SCROLL_BAR_WIDTH, b->top + 3, b->right - 3, b->bottom - 3);
-  FillRect(&bar, BLACK);
-
-  Rect track;
-  SetRect(&track, bar.left + 1, bar.top + 1, bar.left + 2, bar.bottom - 1);
-  i16 trackH = track.bottom - track.top;
-  i16 thumbH = Max(1, trackH * (i16)menu->maxVisible / (i16)menu->numItems);
-  i16 maxOff = menu->numItems - menu->maxVisible;
-  i16 thumbTop = track.top + (trackH - thumbH) * (i16)menu->offset / maxOff;
-
-  Rect thumb;
-  SetRect(&thumb, track.left, thumbTop, track.right, thumbTop + thumbH);
-  FillRect(&thumb, LT_GRAY);
+  SetRect(&bar, b->right - 3 - SCROLL_BAR_WIDTH, b->top + 3,
+      b->right - 3, b->bottom - 3);
+  DrawListScrollbar(&bar, menu->numItems, menu->maxVisible, menu->offset);
 }
 
 static void DrawItems(Menu *menu)
@@ -72,7 +67,7 @@ static void DrawItems(Menu *menu)
 
   i16 sb = Scrolls(menu) ? SCROLL_BAR_WIDTH + 2 : 0;
   Rect area;
-  SetRect(&area, b->left + 3, b->top + windowPad, b->right - 3 - sb, b->bottom - windowPad);
+  SetRect(&area, b->left + 3, ItemsTop(menu), b->right - 3 - sb, b->bottom - windowPad);
   SetBackground(WIN_BG);
   EraseRect(&area);
 
@@ -80,16 +75,10 @@ static void DrawItems(Menu *menu)
   for (u32 i = menu->offset; i < last; i++) {
     MenuItem *item = &menu->items[i];
     i16 row = i - menu->offset;
-    i16 baseline = b->top + windowPad + row*lineHeight + info.ascent;
+    i16 baseline = ItemsTop(menu) + row*lineHeight + info.ascent;
 
-    SetColor(item->disabled ? DK_GRAY : BLACK);
-    MoveTo(b->left + windowPad + gutterWidth, baseline);
-    Print(item->label);
-
-    if (item->detail) {
-      MoveTo(area.right - 4 - (i16)TextWidth(item->detail), baseline);
-      Print(item->detail);
-    }
+    DrawListRow(b->left + windowPad + gutterWidth, area.right - 4, baseline,
+        item->label, item->detail, item->disabled, false);
   }
 }
 
@@ -97,6 +86,15 @@ static void MenuDraw(View *view)
 {
   Menu *menu = (Menu*)view;
   DrawWindow(&view->bounds);
+  if (menu->title) DrawDialogTitle(&view->bounds, menu->title);
+  if (menu->info) {
+    FontInfo fi;
+    GetFontInfo(&fi);
+    SetColor(DK_GRAY);
+    MoveTo(view->bounds.left + windowPad,
+        ItemsTop(menu) - LineHeight() - 2 + fi.ascent);
+    Print(menu->info);
+  }
   DrawItems(menu);
   DrawScrollbar(menu);
 }
@@ -120,13 +118,32 @@ static bool MenuInput(View *view, u16 input)
   }
   if (KeyPressed(BTN_SELECT) && menu->onSelect) {
     menu->onSelect(menu, menu->selected);
+    if (menu->close) return true;  // the callback dismissed us (cancelled)
     DrawItems(menu);
     DrawScrollbar(menu);
     PlaceMenuCursor(menu);
   }
   if (KeyPressed(BTN_A) && !menu->items[menu->selected].disabled) {
-    menu->chosen = true;
-    return true;
+    MenuItem *item = &menu->items[menu->selected];
+    if (item->handler && item->leaf) {
+      // a LEAF action: unwind the whole chain first; the outermost owner
+      // runs it over the main screen (TakePendingMenuLeaf)
+      pendingLeaf = item->handler;
+      return true;
+    }
+    if (item->handler) {
+      // a HIERARCHICAL item runs in place: this menu stays on the run
+      // stack beneath whatever it opens, so [B] above walks BACK here
+      item->handler();
+      if (pendingLeaf) return true;  // a leaf below is unwinding us too
+      DrawItems(menu);
+      DrawScrollbar(menu);
+      PlaceMenuCursor(menu);
+      ShowListCursor();
+      return false;
+    }
+    menu->chosen = true;  // a plain item: choose and close; the caller
+    return true;          // dispatches on RunMenu's return
   }
   if (KeyPressed(BTN_B)) {
     return true;
@@ -139,25 +156,24 @@ static void MenuActivate(View *view, bool active)
   Menu *menu = (Menu*)view;
 
   if (!active) {
-    if (cursorMade) HideSprite(cursor);
+    HideListCursor();
     return;
   }
 
-  if (!cursorMade) {
-    cursor = NewSprite(&cursorDef);
-    cursorMade = true;
-  }
   menu->chosen = false;
   EnsureVisible(menu);
   PlaceMenuCursor(menu);
-  ShowSprite(cursor);
+  ShowListCursor();
 }
 
-void InitMenu(Menu *menu, MenuItem *items, u32 numItems)
+// the shared layout; reads menu->info, which the Init wrappers set first
+static void LayoutMenu(Menu *menu, char *title, MenuItem *items, u32 numItems)
 {
   Assert(numItems > 0);
 
   i16 lineHeight = LineHeight();
+  i16 titleH = title ? 3 + DialogTitleHeight() : 0;
+  i16 infoH = menu->info ? lineHeight + 2 : 0;
   i16 labelWidth = 0;
   i16 detailWidth = 0;
   for (u32 i = 0; i < numItems; i++) {
@@ -167,15 +183,21 @@ void InitMenu(Menu *menu, MenuItem *items, u32 numItems)
     }
   }
   labelWidth += detailWidth;
+  if (title) labelWidth = Max(labelWidth, (i16)TextWidth(title));
+  if (menu->info) labelWidth = Max(labelWidth, (i16)TextWidth(menu->info));
 
   // cap the visible rows to what fits on screen; the rest scroll
-  u32 maxVisible = (SCREEN_H - 2*windowPad - 8) / lineHeight;
+  u32 maxVisible = (SCREEN_H - 2*windowPad - 8 - titleH - infoH) / lineHeight;
   if (maxVisible < 1) maxVisible = 1;
   u32 visible = Min(numItems, maxVisible);
   bool scrolls = numItems > maxVisible;
 
-  i16 width = labelWidth + gutterWidth + 2*windowPad + (scrolls ? SCROLL_BAR_WIDTH + 2 : 0);
-  i16 height = visible*lineHeight + 2*windowPad;
+  // mirrors the draw geometry (label at windowPad+gutter, detail ending
+  // 4px inside the 3px frame margin), so the longest row never truncates
+  i16 width = Min(SCREEN_W - 16,
+      windowPad + gutterWidth + labelWidth + 4 + 3
+      + (scrolls ? SCROLL_BAR_WIDTH + 2 : 0));
+  i16 height = visible*lineHeight + 2*windowPad + titleH + infoH;
 
   Rect bounds;
   bounds.left = SCREEN_W/2 - width/2;
@@ -190,7 +212,28 @@ void InitMenu(Menu *menu, MenuItem *items, u32 numItems)
   menu->offset = 0;
   menu->maxVisible = maxVisible;
   menu->chosen = false;
+  menu->close = false;
+  menu->title = title;
   menu->onSelect = nil;
+}
+
+void InitMenuTitled(Menu *menu, char *title, MenuItem *items, u32 numItems)
+{
+  menu->info = nil;
+  LayoutMenu(menu, title, items, numItems);
+}
+
+// title plus a short message under it ("Choose a skill...")
+void InitMenuMsg(Menu *menu, char *title, char *info, MenuItem *items,
+    u32 numItems)
+{
+  menu->info = info;
+  LayoutMenu(menu, title, items, numItems);
+}
+
+void InitMenu(Menu *menu, MenuItem *items, u32 numItems)
+{
+  InitMenuTitled(menu, nil, items, numItems);
 }
 
 // The selection persists between runs, so reopening a menu starts on the
@@ -208,8 +251,8 @@ void TrapMenu(CalcState *state)
   Assert(state->top >= 1);
   i32 *labels = GetList(state, state->stack[--state->top]);
 
-  MenuItem items[16];
-  u32 count = Min(VecCount(labels), ArrayCount(items));
+  u32 count = VecCount(labels);
+  MenuItem *items = Alloc(count * sizeof(MenuItem));
   for (u32 i = 0; i < count; i++) {
     items[i].label = GetString((u32)labels[i]);
     items[i].handler = nil;
@@ -220,4 +263,38 @@ void TrapMenu(CalcState *state)
   Menu menu;
   InitMenu(&menu, items, count);
   state->stack[state->top++] = RunMenu(&menu);
+  Free(items);
+}
+
+// <title> <info> <labels> <current> ^Choose: ^Menu with a title bar and
+// a short message under it ("Skillful" / "Choose a skill to become
+// proficient in"). `current` is the previously chosen label's hash (0 =
+// none): the menu opens with it selected, so re-running a setup item
+// shows its remembered pick. Pushes the chosen index, -1 on cancel.
+void TrapChoose(CalcState *state)
+{
+  Assert(state->top >= 4);
+  u32 current = (u32)state->stack[--state->top];
+  i32 *labels = GetList(state, state->stack[--state->top]);
+  u32 info = (u32)state->stack[--state->top];
+  u32 title = (u32)state->stack[--state->top];
+
+  u32 count = VecCount(labels);
+  MenuItem *items = Alloc(count * sizeof(MenuItem));
+  for (u32 i = 0; i < count; i++) {
+    items[i].label = GetString((u32)labels[i]);
+    items[i].handler = nil;
+    items[i].detail = nil;
+    items[i].disabled = false;
+  }
+
+  Menu menu;
+  InitMenuMsg(&menu, GetString(title), GetString(info), items, count);
+  if (current) {
+    for (u32 i = 0; i < count; i++) {
+      if ((u32)labels[i] == current) menu.selected = i;
+    }
+  }
+  state->stack[state->top++] = RunMenu(&menu);
+  Free(items);
 }

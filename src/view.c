@@ -1,4 +1,5 @@
 #include "view.h"
+#include "ui.h"
 
 static View **runStack = 0;
 
@@ -117,9 +118,12 @@ void Run(View *view)
   VecPop(runStack);
   if (VecCount(runStack) > 0) {
     ActivateView(runStack[VecCount(runStack)-1], true);
+    // repaint the hole this view leaves before returning to the caller
+    InvalRect(&view->bounds);
+    UpdateScreen();
+  } else {
+    // a root modal: no view owns the area beneath, so no inval would ever
+    // repaint it — erase the hole to the app background ourselves
+    DismissDialog(&view->bounds);
   }
-
-  // repaint the hole this view leaves before returning to the caller
-  InvalRect(&view->bounds);
-  UpdateScreen();
 }

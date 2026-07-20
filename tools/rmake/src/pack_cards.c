@@ -42,7 +42,7 @@ static const char *CODE_KEYS[] = {
 static const char *HOOK_KEYS[] = {
   "preroll", "postroll", "listattacks", "castoffers", "spellcast",
   "shortrest", "longrest", "damage", "predamage", "preadd", "levelup",
-  "preparedspells",
+  "preparedspells", "setup",
 };
 
 // index is the SCOPE_* value (matches inc/feature.h); "assigned" the default

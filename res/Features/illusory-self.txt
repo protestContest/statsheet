@@ -10,14 +10,27 @@ state: { ISUsed: 0 }
 viewdef: "Illusory Self" ^Label ^Spacing [1 "ISUsed" ^State] ^Spent
 onuse: "ISUsed" ^State 0 > ["Already used - rest to recharge" ^Alert] ?
   1 "ISUsed" ^SetState
-onedit: {"Mark available" "Mark used"} ^Menu
+onedit: {"Mark available" "Mark used" "Recharge (expend a L2+ slot)"} ^Menu
   : 0 < [_] ?
-  0 = [0 "ISUsed" ^SetState] ?
-  1 "ISUsed" ^SetState
+  : 0 = [_ 0 "ISUsed" ^SetState] ?
+  : 1 = [_ 1 "ISUsed" ^SetState] ?
+  _ {"Expend L2" "Expend L3" "Expend L4" "Expend L5"
+  "Expend L6" "Expend L7" "Expend L8" "Expend L9"} ^Menu
+  : 0 < [_] ?
+  2 + "lv" ^Let
+  {0 0 L2Slots L3Slots L4Slots L5Slots L6Slots L7Slots L8Slots L9Slots} lv @
+  {0 0 L2SlotsUsed L3SlotsUsed L4SlotsUsed L5SlotsUsed
+  L6SlotsUsed L7SlotsUsed L8SlotsUsed L9SlotsUsed} lv @ -
+  1 < ["No slot of that level available" ^Alert] ?
+  {"x" "x" "L2SlotsUsed" "L3SlotsUsed" "L4SlotsUsed" "L5SlotsUsed"
+  "L6SlotsUsed" "L7SlotsUsed" "L8SlotsUsed" "L9SlotsUsed"} lv @
+  : ^Get 1 + \ ^Set
+  0 "ISUsed" ^SetState
 predamage: _ _ "ISUsed" ^State 1 <
   ["Illusory Self: use your Reaction to make the attack miss?" "Use" "No" ^Confirm
   1 = [1 "ISUsed" ^SetState  0 "Damage" ^Let] ?] ?
 shortrest: 0 "ISUsed" ^SetState
 longrest: 0 "ISUsed" ^SetState
 
-When you are hit by an attack, you can take a Reaction to interpose an illusory duplicate, causing the attack to miss. Once you use this feature, you can't use it again until you finish a Short or Long Rest.
+When a creature hits you with an attack roll, you can take a Reaction to interpose an illusory duplicate of yourself between the attacker and yourself. The attack automatically misses you, then the illusion dissipates.
+Once you use this feature, you can't use it again until you finish a Short or Long Rest. You can also restore your use of it by expending a level 2+ spell slot (no action required).

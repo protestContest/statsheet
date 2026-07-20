@@ -5,4 +5,4 @@ flags: wearable
 onequip: AC 3 + "AC" ^Set  WieldingShield 1 + "WieldingShield" ^Set
 onunequip: AC 3 - "AC" ^Set  WieldingShield 1 - "WieldingShield" ^Set
 
-While wielding this shield, you have a bonus to your Armor Class of 3 (the shield's base +2 plus its +1 enchantment).
+While holding this Shield, you have a +1 bonus to Armor Class, in addition to the Shield's normal bonus to AC.

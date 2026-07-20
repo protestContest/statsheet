@@ -13,6 +13,36 @@ void ClearScreen(void)
   BlockFill((u32*)src, (u32*)VRAM, VRAM_WORDS);
 }
 
+/*
+Draws a PackImage resource — u16 width, u16 height, then BGR555 pixels in
+VRAM row order — at (x, y), clipped to the screen. A pixel with bit 15
+set is transparent and leaves the frame's pixel in place: the display
+ignores bit 15, and the packer never sets it on an opaque color. Explicit
+u16 stores because VRAM ignores byte writes. The trailing Free is a no-op
+when the resource was served uncompressed in place (the fetch-show-free
+contract, as descriptions).
+*/
+void DrawImage(char *name, i16 x, i16 y)
+{
+  if (!HasResource(name)) return;
+  u16 *img = GetResource(name);
+  i32 w = img[0], h = img[1];
+  u16 *pixels = img + 2;
+  // honor the clip like every primitive: a partial redraw under a closing
+  // dialog must not repaint the image outside the update region
+  Rect r;
+  SetRect(&r, x, y, (i16)(x + w), (i16)(y + h));
+  SectRect(&r, &draw.clip);
+  for (i32 row = r.top; row < r.bottom; row++) {
+    u16 *src = pixels + (row - y)*w + (r.left - x);
+    u16 *dst = VRAM + row*SCREEN_W + r.left;
+    for (i32 i = 0; i < r.right - r.left; i++) {
+      if (!(src[i] & 0x8000)) dst[i] = src[i];
+    }
+  }
+  Free(img);
+}
+
 Point GetPen(void)
 {
   return pen.pos;

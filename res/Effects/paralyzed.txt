@@ -8,4 +8,9 @@ preroll: _ _ 2 ^RollIs
   0 "CurSave" ^Var "DEX" = | &
   ["Paralyzed: STR and DEX saves auto-fail" ^Alert 0] ? 0
 
-You have the Incapacitated condition and can't move or speak. You automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage, and any attack that hits you from within 5 feet is a Critical Hit.
+While you have the Paralyzed condition, you experience the following effects.
+Incapacitated. You have the Incapacitated condition.
+Speed 0. Your Speed is 0 and can't increase.
+Saving Throws Affected. You automatically fail Strength and Dexterity saving throws.
+Attacks Affected. Attack rolls against you have Advantage.
+Automatic Critical Hits. Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you.

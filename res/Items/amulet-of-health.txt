@@ -9,4 +9,4 @@ onattune: CON 19 < [CON "oldcon" ^SetState  19 "CON" ^Set] ?
 onunattune: "oldcon" ^State : 1 < [_] ?
   "CON" ^Set  0 "oldcon" ^SetState
 
-While attuned to and wearing this amulet, your Constitution score becomes 19 unless it is already 19 or higher.
+Your Constitution score is 19 while you wear this amulet. It has no effect on you if your Constitution is already 19 or higher without it.

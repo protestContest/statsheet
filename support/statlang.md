@@ -102,3 +102,18 @@ The interpreter is independent of what symbols mean. Symbol references resolve t
 ## Packing
 
 The resource packer compiles expressions nearly verbatim: numbers and names pass through (names' hashes are computed at runtime), string literals are collected into the deduped string pool and compiled to their hash, and each stat's references become its dependency list. The interpreter can also execute plain source directly — `"` hashes the inline text at runtime, producing the same value as packed code — which is how C-authored expressions work. Inline strings are interned automatically as they execute: a string already known to the map costs nothing, and a new one is copied and registered, so its hash is displayable from then on.
+
+
+## The stack linter
+
+`tools/lintcards.py` (run by every build, non-fatal; `make lint` is
+strict) simulates the FALL-THROUGH path of each code attribute — `cond
+[quote] ?` abandons when the quote runs, so the linear path is exactly
+what a stack simulation models. Against a per-(kind, key) contract of
+inputs and allowed net effects, it flags underflow (popping below the
+hook's inputs) and leaked or missing values. Quote bodies run in other
+contexts and aren't checked; expressions containing an unknown trap, an
+undocumented operator, or a variadic (`^Alert`/`^Format`) without a
+literal format string are skipped rather than guessed — no false
+positives by construction. The trap arity table lives in the script;
+keep it current when adding traps.

@@ -106,6 +106,34 @@ static void EditNumActivate(View *view, bool active)
   ShowSprite(rightArrow);
 }
 
+/*
+Place (or hide) the shared arrows around a view without entering its
+modal edit — for hot hosts (the ability picker) that adjust the value in
+place and just want the affordance on the selected row.
+*/
+void ShowNumArrows(EditNumView *view, bool show)
+{
+  if (!show) {
+    if (arrowsMade) {
+      HideSprite(leftArrow);
+      HideSprite(rightArrow);
+    }
+    return;
+  }
+  if (!arrowsMade) {
+    leftArrow = NewSprite(&arrowDef);
+    rightArrow = NewSprite(&arrowDef);
+    FlipSprite(leftArrow, true, false);
+    arrowsMade = true;
+  }
+  i16 rowHeight = view->asView.bounds.bottom - view->asView.bounds.top;
+  i16 y = view->asView.bounds.top + (rowHeight - 8)/2 + 1;
+  PlaceSprite(leftArrow, view->asView.bounds.left - 6, y);
+  PlaceSprite(rightArrow, view->asView.bounds.right - 2, y);
+  ShowSprite(leftArrow);
+  ShowSprite(rightArrow);
+}
+
 void InitEditNumView(EditNumView *view, Rect *bounds)
 {
   InitView((View*)view, bounds, DrawEditNumView, EditNumInput, EditNumActivate, nil);

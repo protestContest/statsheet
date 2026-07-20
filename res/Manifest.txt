@@ -13,4 +13,4 @@ Spells      PackCards
 Features    PackCards
 Effects     PackCards
 Items       PackCards
-
+wiz.gif   PackImage

@@ -3,4 +3,5 @@
 # (mask 4|1 = 5).
 preroll: 5 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
 
-You have Disadvantage on attack rolls and ability checks.
+While you have the Poisoned condition, you experience the following effect.
+Ability Checks and Attacks Affected. You have Disadvantage on attack rolls and ability checks.

@@ -20,4 +20,5 @@ longrest: "charges" ^State 1 + 6 ^Rand +
   : 7 > [_ 7 "charges" ^SetState] ?
   "charges" ^SetState
 
-This wand has 7 charges. While holding it, you can expend 1 charge to cast Magic Missile from it. Expending 2 or 3 charges casts the spell as if from a higher slot. The wand regains 1d6 + 1 charges daily at dawn; if you expend its last charge, roll a d20 - on a 1 the wand crumbles to ash.
+This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Magic Missile from it. For 1 charge, you cast the level 1 version of the spell. You can increase the spell's level by 1 for each additional charge you expend.
+Regaining Charges. The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.

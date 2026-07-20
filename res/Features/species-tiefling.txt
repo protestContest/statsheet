@@ -1,0 +1,43 @@
+=F Tiefling
+species: 1
+# Species card (species: 1 marks it for the creation picker).
+# Darkvision (60 ft) rides as the shared effect, source-scoped. The
+# fiendish legacy picks at grant and drives the resistance type
+# (Abyssal: Poison, Chthonic: Necrotic, Infernal: Fire); onedit re-picks.
+state: { dtype: 0, Cant: 0, S3: 0, S5: 0, U3: 0, U5: 0 }
+viewdef: "Fiendish Legacy" ^Label ^Spacing ["U3" ^State] ^Check ["U5" ^State] ^Check
+onadd: "Darkvision" ^AddDependent
+  {"Abyssal (Poison)" "Chthonic (Necrotic)" "Infernal (Fire)"} ^Menu
+  : 0 < [_] ?
+  : {"Poison" "Necrotic" "Fire"} \ @ "dtype" ^SetState
+  : 0 = [_ "Poison Spray" "Cant" ^SetState "Ray of Sickness" "S3" ^SetState "Hold Person" "S5" ^SetState] ?
+  : 1 = [_ "Chill Touch" "Cant" ^SetState "False Life" "S3" ^SetState "Ray of Enfeeblement" "S5" ^SetState] ?
+  _ "Fire Bolt" "Cant" ^SetState "Hellish Rebuke" "S3" ^SetState "Darkness" "S5" ^SetState
+onremove: "Darkvision" ^RemoveDependent
+onedit: {"Abyssal (Poison)" "Chthonic (Necrotic)" "Infernal (Fire)"} ^Menu
+  : 0 < [_] ?
+  : {"Poison" "Necrotic" "Fire"} \ @ "dtype" ^SetState
+  : 0 = [_ "Poison Spray" "Cant" ^SetState "Ray of Sickness" "S3" ^SetState "Hold Person" "S5" ^SetState] ?
+  : 1 = [_ "Chill Touch" "Cant" ^SetState "False Life" "S3" ^SetState "Ray of Enfeeblement" "S5" ^SetState] ?
+  _ "Fire Bolt" "Cant" ^SetState "Hellish Rebuke" "S3" ^SetState "Darkness" "S5" ^SetState
+predamage: "dtype" ^State ^Resist
+# the legacy cantrip and Thaumaturgy always ready; the level 3/5 spells
+# claim once the level arrives, each with one free cast per Long Rest
+preparedspells: {"Cant" ^State "Thaumaturgy"
+  "S3" ^State Level 2 > *
+  "S5" ^State Level 4 > *}
+castoffers: : "S3" ^State = Level 2 > & 1 "U3" ^State - &
+  [_ {[_ 1 "U3" ^SetState 0 ^ExpendCast] "Fiendish Legacy" 0}] ?
+  : "S5" ^State = Level 4 > & 1 "U5" ^State - &
+  [_ {[_ 1 "U5" ^SetState 0 ^ExpendCast] "Fiendish Legacy" 0}] ?
+  _ {}
+longrest: 0 "U3" ^SetState  0 "U5" ^SetState
+
+Darkvision. You have Darkvision with a range of 60 feet.
+Fiendish Legacy. You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy.
+When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy).
+Fiendish Legacies:
+Abyssal: Level 1: You have Resistance to Poison damage. You also know the Poison Spray cantrip.; Level 3: Ray of Sickness; Level 5: Hold Person
+Chthonic: Level 1: You have Resistance to Necrotic damage. You also know the Chill Touch cantrip.; Level 3: False Life; Level 5: Ray of Enfeeblement
+Infernal: Level 1: You have Resistance to Fire damage. You also know the Fire Bolt cantrip.; Level 3: Hellish Rebuke; Level 5: Darkness
+Otherworldly Presence. You know the Thaumaturgy cantrip. When you cast it with this trait, the spell uses the same spellcasting ability you use for your Fiendish Legacy Trait.

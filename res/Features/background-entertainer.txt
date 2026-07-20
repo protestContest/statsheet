@@ -1,0 +1,21 @@
+=F Entertainer
+background: 1
+# Background card (background: 1 marks it for the creation picker).
+# Skill proficiencies set their formula flags at grant; the ability
+# scores and origin feat are the card's setup checklist, run from the
+# grant. The bumps remember through their slots (onremove reverts them);
+# the feat grant is SOURCE-tagged to this card, so revoking the
+# background cascades the feat — and its claims — automatically.
+state: { b1: 0, b2: 0, b3: 0 }
+onadd: 1 "AcrobaticsProf" ^Set  1 "PerformanceProf" ^Set
+onremove: 0 "AcrobaticsProf" ^Set  0 "PerformanceProf" ^Set
+  [{"STR" "DEX" "CHA"} {"b1" "b2" "b3"} ^RevertBumps] .
+setup: [{"STR" "DEX" "CHA"} {"b1" "b2" "b3"} 3 2 ^AbilityBumps] "Ability Scores"
+  1 "b1" ^State "b2" ^State + "b3" ^State + 0 = -
+setup: ["Origin feat Musician has no card yet; track it at the table" ^Alert] "Musician"
+
+Ability Scores: Strength, Dexterity, Charisma
+Feat: Musician
+Skill Proficiencies: Acrobatics, Performance
+Tool Proficiency: Choose one kind of Musical Instrument
+Equipment: Choose A or B: (A) Musical Instrument (same as above), 2 Costumes, Mirror, Perfume, Traveler's Clothes, 11 GP; or (B) 50 GP

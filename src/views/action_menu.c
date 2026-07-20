@@ -1,4 +1,5 @@
 #include "views.h"
+#include "traps.h"
 #include "attack.h"
 #include "kit.h"
 #include "ui.h"
@@ -70,9 +71,6 @@ static void AttackAction(void)
   RunAttackList(nil);
 }
 
-// the same flow as the Spellcasting feature's Cast Spell — casting is
-// common enough to deserve the direct entry
-static void CastSpellAction(void)   { RunSpellPicker(0); }
 
 /*
 Damage applies to temporary hit points first, then real ones (HP's calc
@@ -230,16 +228,27 @@ static void HealAction(void)
   ApplyHeal(RunNumberPrompt("Heal", 0, 0, 999));
 }
 
-static void DamageHealAction(void)
+static void ShortRestAction(void);
+static void LongRestAction(void);
+
+static void HealthAction(void)
 {
-  MenuItem items[2] = {0};
-  items[0].label = "Damage";
+  MenuItem items[4] = {0};
+  items[0].label = "Take Damage";
+  items[0].handler = DamageAction;
+  items[0].leaf = true;
   items[1].label = "Heal";
+  items[1].handler = HealAction;
+  items[1].leaf = true;
+  items[2].label = "Short Rest";
+  items[2].handler = ShortRestAction;
+  items[2].leaf = true;
+  items[3].label = "Long Rest";
+  items[3].handler = LongRestAction;
+  items[3].leaf = true;
   Menu menu;
-  InitMenu(&menu, items, 2);
-  i32 choice = RunMenu(&menu);
-  if (choice == 0) DamageAction();
-  else if (choice == 1) HealAction();
+  InitMenu(&menu, items, 4);
+  RunMenu(&menu);
 }
 
 static void RollDiceAction(void)    { RunDiceDialog(); }
@@ -249,18 +258,6 @@ static void InitiativeAction(void)
   RunContextTest("Initiative", ROLL_CHECK, StatValue("Initiative"),
       "CurSkill", "Initiative");
 }
-
-/*
-A rest, and Level Up, present a checklist (design.md "Leveling Up"): the
-flow's own built-in steps plus the offers cards answer with on the rest or
-levelup hook. A checklist item is one of a few kinds, dispatched by
-RunChecklistItem; [Select] opens the backing card where there is one.
-*/
-enum { CI_OFFER, CI_HITDICE, CI_ATTUNE, CI_FEATURE };
-static u8 ciKind[16];
-static u8 *ciAction[16];            // CI_OFFER: the offer's bytecode
-static void *ciOwner[16];           // CI_OFFER: offering card (and [Select])
-static Card *ciFeature[16];   // CI_FEATURE: the feature to grant
 
 static bool HasUnattuned(void)
 {
@@ -292,104 +289,28 @@ static void AttuneOne(void)
     Alert("Attunement limit reached");
     return;
   }
-  MenuItem items[16] = {0};
-  u32 idx[16];
+  MenuItem *items = Alloc(NumItems() * sizeof(MenuItem));
+  u32 *idx = Alloc(NumItems() * sizeof(u32));
   u32 num = 0;
-  for (u32 n = 0; n < NumItems() && num < ArrayCount(items); n++) {
+  for (u32 n = 0; n < NumItems(); n++) {
     Item *it = ItemAt(n);
     if (!(ItemFlags(it->def) & ITEM_ATTUNABLE) || it->attuned) continue;
     items[num].label = GetString(it->def->id);
+    items[num].handler = nil;
+    items[num].detail = nil;
+    items[num].disabled = false;
     idx[num] = n;
     num++;
   }
-  if (num == 0) return;
-  Menu menu;
-  InitMenu(&menu, items, num);
-  i32 choice = RunMenu(&menu);
+  i32 choice = -1;
+  if (num > 0) {
+    Menu menu;
+    InitMenu(&menu, items, num);
+    choice = RunMenu(&menu);
+  }
   if (choice >= 0) SetItemAttuned(idx[choice], true);
-}
-
-// a card offer: run its stored action in the offering card's context
-static void RunOffer(u32 i)
-{
-  void *prev = SetCurrentEntity(ciOwner[i]);
-  CalcState st;
-  InitCalcState(&st);
-  st.pc = ciAction[i];
-  Eval(&st);
-  Assert(st.top == 0);
-  FreeContext(&st);
-  SetCurrentEntity(prev);
-}
-
-static void RunChecklistItem(u32 i)
-{
-  switch (ciKind[i]) {
-  case CI_OFFER:   RunOffer(i); break;
-  case CI_HITDICE: SpendHitDie(); break;
-  case CI_ATTUNE:  AttuneOne(); break;
-  case CI_FEATURE: GrantFeature(ciFeature[i]); break;
-  }
-}
-
-static void ChecklistItemSelect(u32 i)
-{
-  if (ciKind[i] == CI_OFFER)   ShowCardDetail(ciOwner[i]);
-  if (ciKind[i] == CI_FEATURE) RunFeatureDefDetail(ciFeature[i]);
-}
-
-/*
-Collect a rest/levelup hook's offers into the checklist arrays, appended
-after `base` items, returning the new count. Every callback is evaluated, so
-imperative work — a long rest's recharges — runs regardless; only a callback
-that leaves (action, label) becomes an item, while one leaving nothing (a
-recharge) or 0 (a declined offer) contributes none. Same-label offers
-collapse to the first, as everywhere.
-*/
-static u32 CollectOffers(char *hook, MenuItem *items, u32 base, u32 cap)
-{
-  u32 labels[16];
-  u32 num = base;
-  // snapshot, like every firing: a callback may register or unregister
-  HookSnap *snap = SnapshotHookVec(HashStr(hook));
-  for (u32 n = 0; n < VecCount(snap); n++) {
-    void *prev = SetCurrentEntity(snap[n].owner);  // a callback may read state
-    CalcState st;
-    InitCalcState(&st);
-    st.pc = snap[n].code;
-    Eval(&st);
-    if (st.top == 2) {
-      u32 label = st.stack[--st.top];
-      u8 *action = (u8*)st.stack[--st.top];
-      bool dup = false;
-      for (u32 i = base; i < num; i++) if (labels[i] == label) dup = true;
-      if (!dup && num < cap) {
-        ciKind[num] = CI_OFFER;
-        ciAction[num] = action;
-        ciOwner[num] = snap[n].owner;
-        labels[num] = label;
-        items[num].label = GetString(label);
-        num++;
-      }
-    } else {
-      Assert(st.top == 0 || (st.top == 1 && st.stack[0] == 0));
-    }
-    st.top = 0;
-    FreeContext(&st);
-    SetCurrentEntity(prev);
-  }
-  FreeVec(snap);
-  return num;
-}
-
-static void RunChecklistItems(char *title, MenuItem *items, u32 num)
-{
-  if (num == 0) return;
-  bool done[16];
-  Checklist cl;
-  InitChecklist(&cl, title, items, done, num, RunChecklistItem);
-  cl.onSelect = ChecklistItemSelect;
-  RunChecklist(&cl);
+  Free(items);
+  Free(idx);
 }
 
 /*
@@ -400,20 +321,15 @@ Memorize Spell). See design.md "Leveling Up".
 */
 static void ShortRestAction(void)
 {
-  MenuItem items[16] = {0};
-  u32 num = 0;
+  OfferReset();
   if (StatValue("NumHitDie") > 0 && StatValue("HP") < StatValue("MaxHP")) {
-    ciKind[num] = CI_HITDICE;
-    items[num].label = "Spend Hit Dice";
-    num++;
+    OfferPushStep("Spend Hit Dice", SpendHitDie);
   }
   if (NumAttuned() < (u32)StatValue("MaxAttuned") && HasUnattuned()) {
-    ciKind[num] = CI_ATTUNE;
-    items[num].label = "Attune";
-    num++;
+    OfferPushStep("Attune", AttuneOne);
   }
-  num = CollectOffers("shortrest", items, num, ArrayCount(items));
-  RunChecklistItems("Short Rest", items, num);
+  CollectOffers("shortrest");
+  RunOfferChecklist("Short Rest");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
 
@@ -439,9 +355,9 @@ static void LongRestAction(void)
   Stat *hitDice = GetStat("NumHitDie");
   if (hitDice->adj < 0) UpdateStat(hitDice, hitDice->value);
 
-  MenuItem items[16] = {0};
-  u32 num = CollectOffers("longrest", items, 0, ArrayCount(items));
-  RunChecklistItems("Long Rest", items, num);
+  OfferReset();
+  CollectOffers("longrest");
+  RunOfferChecklist("Long Rest");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
 
@@ -450,34 +366,56 @@ static void DiceCheckAction(void)
 {
   MenuItem items[3] = {0};
   items[0].label = "Skill Check";
+  items[0].handler = SkillCheckAction;
+  items[0].leaf = true;
   items[1].label = "Saving Throw";
+  items[1].handler = SavingThrowAction;
+  items[1].leaf = true;
   items[2].label = "Roll Dice";
+  items[2].handler = RollDiceAction;
+  items[2].leaf = true;
   Menu menu;
   InitMenu(&menu, items, 3);
-  switch (RunMenu(&menu)) {
-  case 0: SkillCheckAction(); break;
-  case 1: SavingThrowAction(); break;
-  case 2: RollDiceAction(); break;
-  }
+  RunMenu(&menu);
 }
 
-static void RestAction(void)
+static void BattleAction(void)
 {
   MenuItem items[2] = {0};
-  items[0].label = "Short Rest";
-  items[1].label = "Long Rest";
+  items[0].label = "Attack";
+  items[0].handler = AttackAction;
+  items[0].leaf = true;
+  items[1].label = "Initiative";
+  items[1].handler = InitiativeAction;
+  items[1].leaf = true;
   Menu menu;
   InitMenu(&menu, items, 2);
-  switch (RunMenu(&menu)) {
-  case 0: ShortRestAction(); break;
-  case 1: LongRestAction(); break;
-  }
+  RunMenu(&menu);
 }
 
 static void SaveAction(void)
 {
   SaveGame();
   Alert("Game saved");
+}
+
+static void LevelUpAction(void);
+
+static void SystemAction(void)
+{
+  MenuItem items[3] = {0};
+  items[0].label = "Save";
+  items[0].handler = SaveAction;
+  items[0].leaf = true;
+  items[1].label = "Level Up";
+  items[1].handler = LevelUpAction;
+  items[1].leaf = true;
+  items[2].label = "Scan Card";
+  items[2].handler = RunScanDialog;
+  items[2].leaf = true;
+  Menu menu;
+  InitMenu(&menu, items, 3);
+  RunMenu(&menu);
 }
 
 /*
@@ -487,10 +425,10 @@ on "levelup" as a checklist, then grant any feature that unlocks at the new
 level — after the offers, so a feature gained this level doesn't also offer
 this turn.
 */
-static void LevelUpAction(void)
+bool RunLevelUp(void)
 {
   Stat *level = GetStat("Level");
-  i32 newLevel = StatValue("Level") + 1;
+  i32 newLevel = level->value + level->adj + 1;
 
   static char title[16];
   title[0] = 0;
@@ -498,52 +436,62 @@ static void LevelUpAction(void)
   cur = NumToString(newLevel, cur);
   *cur = 0;
 
+  UpdateStat(level, newLevel);
+  OfferReset();
+
+  /*
+  Features that unlock at the new level (subclass empty or matching) are
+  granted automatically and SILENTLY, before the hook fires — a gain that
+  needs no decision never sits in a menu, and a missed press must not
+  cost the feature. Granting first means a feature gained this level
+  answers this level's "levelup" hook, so its interactive choices land on
+  the checklist below — the player opts into each piece of work
+  (Spellcasting's spell picks), never has it sprung on them.
+  */
+  u32 before = VecCount(GrantedFeatures());
+  for (u32 i = 0; i < NumCardsOfType('F'); i++) {
+    Card *def = CardOfTypeAt('F', i);
+    if (CardInt(def, HashStr("level"), 0) != newLevel) continue;
+    u32 subclass = CardStringHash(def, HashStr("subclass"));
+    if (subclass && subclass != (u32)StatValue("Subclass")) continue;
+    if (FeatureGranted(def)) continue;
+    GrantFeatureQuiet(def, 0);
+  }
+
+  // the new features' pending-setup rows first, then the recurring offers
+  PushPendingSetup(before);
+  CollectOffers("levelup");
+  return RunOfferChecklist(title);
+}
+
+static void LevelUpAction(void)
+{
+  Stat *level = GetStat("Level");
+  i32 newLevel = level->value + level->adj + 1;
+
   // confirmed: choosing it bumps Level (cascading every derived stat) and
   // ends in a save checkpoint — unwinding an accident is manual
   static char prompt[24];
   prompt[0] = 0;
-  cur = StrCat(prompt, "Level up to ");
+  char *cur = StrCat(prompt, "Level up to ");
   *cur = 0;  // StrCat appends at the terminator
   cur = NumToString(newLevel, cur);
   *cur++ = '?';
   *cur = 0;
   if (!RunConfirm(prompt, "Level Up", "Cancel")) return;
 
-  UpdateStat(level, newLevel);
-
-  MenuItem items[16] = {0};
-  u32 num = CollectOffers("levelup", items, 0, ArrayCount(items));
-  RunChecklistItems(title, items, num);
-
-  // features that unlock at the new level (subclass empty or matching)
-  MenuItem fitems[16] = {0};
-  u32 fnum = 0;
-  for (u32 i = 0; i < NumCardsOfType('F') && fnum < ArrayCount(fitems); i++) {
-    Card *def = CardOfTypeAt('F', i);
-    if (CardInt(def, HashStr("level"), 0) != newLevel) continue;
-    u32 subclass = CardStringHash(def, HashStr("subclass"));
-    if (subclass && subclass != (u32)StatValue("Subclass")) continue;
-    if (FeatureGranted(def)) continue;
-    ciKind[fnum] = CI_FEATURE;
-    ciFeature[fnum] = def;
-    fitems[fnum].label = GetString(def->id);
-    fnum++;
-  }
-  RunChecklistItems(title, fitems, fnum);
+  RunLevelUp();
   SaveGame();  // a completed Level Up is a save checkpoint
 }
 
 // the shared entries, on every page
+// four groups, one submenu each; the per-page extras (Learn Spell, Add
+// Item/Effect/Feature) append after these on their own pages
 static MenuItem actionItems[] = {
-  {"Dice Check", DiceCheckAction, nil, false},
-  {"Attack", AttackAction, nil, false},
-  {"Cast Spell", CastSpellAction, nil, false},
-  {"Damage/Heal", DamageHealAction, nil, false},
-  {"Initiative", InitiativeAction, nil, false},
-  {"Rest", RestAction, nil, false},
-  {"Level Up", LevelUpAction, nil, false},
-  {"Scan Card", RunScanDialog, nil, false},
-  {"Save", SaveAction, nil, false},
+  {"Dice Check", DiceCheckAction, nil, false, false},
+  {"Health", HealthAction, nil, false, false},
+  {"Battle", BattleAction, nil, false, false},
+  {"System", SystemAction, nil, false, false},
 };
 
 // pages register their extras at init (Add Item, Learn Spell, ...); the
@@ -598,11 +546,14 @@ void RunActionMenu(void)
     if (!PageIsCurrent(pageActions[i].page)) continue;
     items[count].label = pageActions[i].label;
     items[count].handler = pageActions[i].handler;
+    items[count].leaf = true;
     count++;
   }
 
   Menu menu;
   InitMenu(&menu, items, count);
-  i32 choice = RunMenu(&menu);
-  if (choice >= 0) items[choice].handler();
+  RunMenu(&menu);  // groups run in place; a leaf unwinds the chain
+  void (*leaf)(void) = TakePendingMenuLeaf();
+  if (leaf) leaf();  // over the main screen, menus gone
+  RedrawPage();  // whatever the menus and flows covered
 }

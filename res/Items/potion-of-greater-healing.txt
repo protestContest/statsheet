@@ -2,4 +2,4 @@
 onuse: {16 {4 4 4}} {0 0 0 0} 0 "Potion of Greater Healing" 0 ^Roll
   : 0 < [_ 0] ? ^Heal 1
 
-You drink this potion as a Bonus Action and regain 4d4 + 4 Hit Points.
+You regain 4d4 + 4 Hit Points when you drink this potion. The potion's red liquid glimmers when agitated.

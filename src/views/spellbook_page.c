@@ -179,26 +179,26 @@ static void CastFromDetail(Card *spell)
 }
 
 /*
-Preparing past the maximum (the PreparedSpells / PreparedCantrips stats)
-offers a swap: choose a prepared spell of the same kind to unprepare.
+Preparing past the maximum (the PreparedSpells stat; cantrips are known,
+never prepared) offers a swap: choose a prepared spell to unprepare.
 Feature-claimed spells aren't swappable — they were never in the user list.
 */
 void PrepareWithSwap(Card *spell)
 {
-  bool cantrip = SpellLevel(spell) == 0;
-  u32 max = StatValue(cantrip ? "PreparedCantrips" : "PreparedSpells");
-  if (NumPreparedOfKind(cantrip) < max) {
+  Assert(SpellLevel(spell) > 0);  // cantrips never reach the prepare flow
+  u32 max = StatValue("PreparedSpells");
+  if (NumPreparedOfKind(false) < max) {
     PrepareSpell(spell->id);
     return;
   }
 
-  Card *swappable[32];
-  MenuItem items[32];
+  Card **swappable = Alloc(NumSpells() * sizeof(Card*));
+  MenuItem *items = Alloc(NumSpells() * sizeof(MenuItem));
   u32 count = 0;
-  for (u32 i = 0; i < NumSpells() && count < 32; i++) {
+  for (u32 i = 0; i < NumSpells(); i++) {
     Card *other = GetSpellAt(i);
     if (!SpellPrepared(other->id) || SpellLocked(other->id)) continue;
-    if ((SpellLevel(other) == 0) != cantrip) continue;
+    if (SpellLevel(other) == 0) continue;
     swappable[count] = other;
     items[count].label = GetString(other->id);
     items[count].handler = nil;
@@ -214,6 +214,8 @@ void PrepareWithSwap(Card *spell)
     UnprepareSpell(swappable[choice]->id);
     PrepareSpell(spell->id);
   }
+  Free(items);
+  Free(swappable);
 }
 
 static void RunSpellActions(Card *spell)
@@ -221,7 +223,9 @@ static void RunSpellActions(Card *spell)
   MenuItem items[2] = {0};
   items[0].label = "Cast";
   items[1].label = SpellPrepared(spell->id) ? "Unprepare" : "Prepare";
-  items[1].disabled = SpellLocked(spell->id);
+  // a known cantrip is always ready (2024: known, not prepared), and a
+  // claimed spell prepares regardless — neither toggles here
+  items[1].disabled = SpellLocked(spell->id) || SpellLevel(spell) == 0;
 
   Menu menu;
   InitMenu(&menu, items, 2);

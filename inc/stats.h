@@ -27,7 +27,11 @@ Stat *GetStat(char *name);
 Stat *GetStatByID(u32 id);
 i32 StatValue(char *name);
 
+// UpdateStat sets the stat's EFFECTIVE value: the difference lands in
+// the adjustment (stat->value stays the packed base). Read effective
+// values through StatValue/StatEffective, never stat->value alone.
 void UpdateStat(Stat *stat, i32 value);
+i32 StatEffective(Stat *stat);  // value + adj
 
 /*
 Observers are notified when a stat's effective value changes, from any path:

@@ -352,15 +352,19 @@ static void AddItemSelect(Menu *menu, i32 index)
 
 static void AddItemAction(void)
 {
-  MenuItem items[16] = {0};
-  u32 count = Min(NumCardsOfType('I'), ArrayCount(items));
+  u32 count = NumCardsOfType('I');
+  MenuItem *items = Alloc(count * sizeof(MenuItem));
   for (u32 i = 0; i < count; i++) {
     items[i].label = GetString(CardOfTypeAt('I', i)->id);
+    items[i].handler = nil;
+    items[i].detail = nil;
+    items[i].disabled = false;
   }
   Menu menu;
   InitMenu(&menu, items, count);
   menu.onSelect = AddItemSelect;
   i32 choice = RunMenu(&menu);
+  Free(items);
   if (choice >= 0) AddItem(CardOfTypeAt('I', (u32)choice)->id, 1);
 }
 

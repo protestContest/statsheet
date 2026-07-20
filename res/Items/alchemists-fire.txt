@@ -3,4 +3,4 @@
 # attack and ongoing burning are resolved against the target off-sheet.
 onuse: 1 4 0 "Fire" ^DamageRoll _ 1
 
-As a Magic action, throw this flask at a creature or object within 20 feet, making a ranged attack (DC 10 Dexterity check for the target to extinguish). On a hit, the target takes 1d4 Fire damage at the start of each of its turns until it uses an action to douse the flames.
+When you take the Attack action, you can replace one of your attacks with throwing a flask of Alchemist's Fire. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 1d4 Fire damage and start burning.

@@ -67,7 +67,13 @@ $(BUILD_DIR)/%.c.o: $(SRC_DIR)/%.c
 $(BUILD_DIR)/Resources: $(RMAKE) $(RES_MANIFEST) $(RES_R)
 	@echo "  RMAKE   $(RES_MANIFEST)"
 	@mkdir -p $(@D)
+	@python3 tools/lintcards.py || true
 	@$(RMAKE) $(RES_MANIFEST) > $@
+
+# the card stack-effect linter, strict (the build run above only warns)
+.PHONY: lint
+lint:
+	python3 tools/lintcards.py
 
 $(BUILD_DIR)/Resources.o: $(BUILD_DIR)/Resources
 	@echo "  OBJCOPY $<"

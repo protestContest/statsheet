@@ -5,4 +5,4 @@ castoffers: : ^SpellKnown \ : ^SpellAttrs 8 & 0 > ; &
   [_ {[_ 0 ^ExpendCast] "Ritual" 0}] ?
   _ {}
 
-You can cast any spell with the Ritual tag in your spellbook as a Ritual without preparing it, as long as the spell is in your book. Ritual casting takes 10 minutes longer than the spell's normal casting time and expends no spell slot.
+You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn't have the spell prepared, but you must read from the book to cast a spell in this way.

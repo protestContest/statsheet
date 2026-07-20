@@ -1,0 +1,22 @@
+=F Guard
+background: 1
+# Background card (background: 1 marks it for the creation picker).
+# Skill proficiencies set their formula flags at grant; the ability
+# scores and origin feat are the card's setup checklist, run from the
+# grant. The bumps remember through their slots (onremove reverts them);
+# the feat grant is SOURCE-tagged to this card, so revoking the
+# background cascades the feat — and its claims — automatically.
+state: { b1: 0, b2: 0, b3: 0 }
+onadd: 1 "AthleticsProf" ^Set  1 "PerceptionProf" ^Set
+onremove: 0 "AthleticsProf" ^Set  0 "PerceptionProf" ^Set
+  [{"STR" "INT" "WIS"} {"b1" "b2" "b3"} ^RevertBumps] .
+setup: [{"STR" "INT" "WIS"} {"b1" "b2" "b3"} 3 2 ^AbilityBumps] "Ability Scores"
+  1 "b1" ^State "b2" ^State + "b3" ^State + 0 = -
+setup: ["Alert" ^GrantFeature 1] "Alert"
+  0 "Alert" ^Granted
+
+Ability Scores: Strength, Intelligence, Wisdom
+Feat: Alert
+Skill Proficiencies: Athletics, Perception
+Tool Proficiency: Choose one kind of Gaming Set
+Equipment: Choose A or B: (A) Spear, Light Crossbow, 20 Bolts, Gaming Set (same as above), Hooded Lantern, Manacles, Quiver, Traveler's Clothes, 12 GP; or (B) 50 GP

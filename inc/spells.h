@@ -32,7 +32,13 @@ u32 SpellDuration(Card *spell);
 u32 NumKnown(void);            // the known list, for the save to iterate
 u32 KnownSpellAt(u32 n);
 // restore a known spell from a save (save.c): assigned hooks, no onAdd
-void RestoreSpell(u32 id, bool isPrepared);
+void RestoreSpell(u32 id, bool isPrepared, u32 source);
+void ForgetSpell(u32 id);   // unlearn one (a setup re-edit swapped it out)
+void ForgetSpellsBySource(u32 source);  // a learner's revoke cascade
+u32 SpellLearnedBy(u32 id);  // the learner's source id (0 = the player)
+bool SpellInClass(u32 classHash, u32 spellId);  // the class lists (spell_lists.c)
+u32 KnownSourceAt(u32 n);
+void ResetSpellbook(void);  // creation's class-step undo (create_character.c)
 
 /*
 The database carries every wizard spell; the known list is the character's

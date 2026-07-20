@@ -1,10 +1,17 @@
 #pragma once
+#include "kit.h"
 
 /*
-The save file (design.md "Data Cards"): a magic marker + version byte, then
-the non-ROM card definitions, sparse stat adjustments, and the active card
-set. Held in 32KB SRAM (8-bit bus), read once at boot and written on commit.
+Saves (design.md "Character Creation" / "Data Cards"): SRAM holds one
+shared card-def pool plus any number of named character records, walked
+as a length-prefixed sequence. Read once at boot; written whole at
+checkpoints (compact-on-write).
 */
-void SaveGame(void);
-bool LoadGame(void);  // true if a valid save was found and restored
-bool HasSave(void);   // is a valid save present? (gates the seed loadout)
+void InitSaves(void);        // verify magic, load the pool, walk the directory
+u32  NumSaves(void);
+char *SaveNameAt(u32 n);     // the Continue menu's labels
+bool LoadSaveAt(u32 n);      // restore that character; false on version mismatch
+void DeleteSaveAt(u32 n);    // remove + compact (not the loaded character)
+void CreateSave(char *name); // register the finished new character + first write
+void SaveGame(void);         // checkpoint: rewrite pool + records
+u32  SaveSpaceFree(void);    // free SRAM bytes (gates New Game)

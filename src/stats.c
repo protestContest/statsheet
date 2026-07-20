@@ -166,6 +166,11 @@ i32 StatValue(char *name)
   return stat->value + stat->adj;
 }
 
+i32 StatEffective(Stat *stat)
+{
+  return stat->value + stat->adj;
+}
+
 Stat *GetStatByID(u32 id)
 {
   u32 index;

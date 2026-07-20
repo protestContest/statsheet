@@ -7,4 +7,6 @@ preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
 preroll: _ _ 1 ^RollIs
   ["Blinded: auto-fail checks that require sight" ^Alert 0] ? 0
 
-You can't see and automatically fail any ability check that requires sight. Attack rolls against you have Advantage, and your attack rolls have Disadvantage.
+While you have the Blinded condition, you experience the following effects.
+Can't See. You can't see and automatically fail any ability check that requires sight.
+Attacks Affected. Attack rolls against you have Advantage, and your attack rolls have Disadvantage.

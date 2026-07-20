@@ -9,4 +9,4 @@ onunattune: AC 1 - "AC" ^Set
   SaveCON 1 - "SaveCON" ^Set  SaveINT 1 - "SaveINT" ^Set
   SaveWIS 1 - "SaveWIS" ^Set  SaveCHA 1 - "SaveCHA" ^Set
 
-While attuned to and wearing this ring, you gain a +1 bonus to Armor Class and saving throws.
+You gain a +1 bonus to Armor Class and saving throws while wearing this ring.

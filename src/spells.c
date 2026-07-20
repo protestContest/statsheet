@@ -1,4 +1,5 @@
 #include "spells.h"
+#include "feature.h"
 #include "calc.h"
 #include "effect.h"
 #include "hooks.h"
@@ -63,23 +64,6 @@ static void RunSpellCode1(Card *spell, char *code, i32 arg)
   SetCurrentEntity(prev);
 }
 
-// starter loadouts, until the known and prepared lists persist in the save
-static char *seedKnown[] = {
-  "Alarm", "Arcane Eye", "Augury", "Banishment", "Clairvoyance",
-  "Comprehend Languages", "Counterspell", "Detect Magic", "Detect Thoughts",
-  "Dimension Door", "Dispel Magic", "Faithful Hound", "Feather Fall",
-  "Guidance", "Healing Word", "Hold Person", "Identify", "Invisibility",
-  "Locate Creature", "Locate Object", "Mage Hand", "Magic Mouth",
-  "Magic Weapon", "Mending", "Mind Spike", "Resistance", "See Invisibility",
-  "Sending", "Shield", "Sleep", "Thunderwave", "Tongues", "Witch Bolt",
-};
-
-static char *seedPrepared[] = {
-  "Mage Hand", "Guidance", "Mending",
-  "Detect Magic", "Shield", "Sleep", "Augury", "Hold Person",
-  "Invisibility", "Counterspell", "Dimension Door",
-};
-
 void InitSpells(void)
 {
   hLevel = HashStr("level");
@@ -94,13 +78,6 @@ void InitSpells(void)
   hOnUnprepare = HashStr("onunprepare");
   hOnUse = HashStr("onuse");
 
-  if (HasSave()) return;  // a saved game restores the known/prepared lists
-  for (u32 i = 0; i < ArrayCount(seedKnown); i++) {
-    LearnSpell(HashStr(seedKnown[i]));
-  }
-  for (u32 i = 0; i < ArrayCount(seedPrepared); i++) {
-    PrepareSpell(HashStr(seedPrepared[i]));
-  }
 }
 
 // known spells -----------------------------------------------------------
@@ -108,10 +85,14 @@ void InitSpells(void)
 /*
 The spellbook's contents: the database carries every wizard spell, and the
 known list tracks which are in the character's book. Scanning a spell card
-learns it — LearnSpell has no other caller by design; the list is seeded
-above until it persists in the save.
+learns it (LearnSpell), and the save restores it per character.
 */
-static u32 *known = 0;  // vec of spell ids
+typedef struct {
+  u32 id;
+  u32 source;  // who learned it: a feature's source id, 0 for the player
+               // (a scan, direct entry); the learner's revoke forgets it
+} KnownSpell;
+static KnownSpell *known = 0;  // vec
 static u32 knownVersion = 0;
 
 u32 KnownVersion(void)
@@ -122,9 +103,18 @@ u32 KnownVersion(void)
 bool SpellKnown(u32 id)
 {
   for (u32 i = 0; i < VecCount(known); i++) {
-    if (known[i] == id) return true;
+    if (known[i].id == id) return true;
   }
   return false;
+}
+
+// the spell's learner (a source id, 0 = the player); 0 when unknown
+u32 SpellLearnedBy(u32 id)
+{
+  for (u32 i = 0; i < VecCount(known); i++) {
+    if (known[i].id == id) return known[i].source;
+  }
+  return 0;
 }
 
 // concentration on the spell ended (any path — the effect-removal
@@ -135,17 +125,30 @@ void SpellUnconcentrated(u32 spellId)
   if (spell) RunSpellCode(spell, CardCode(spell, hOnUnconcentrate));
 }
 
-// learning is the spell's assignment: assigned-scope hooks register, onAdd fires
+// Learning is the spell's assignment: assigned-scope hooks register,
+// onAdd fires. The entry records the learner (the current entity's
+// source id — a savant's free spell, Spellcasting's picks — or 0 for
+// the player's own scans), so revoking the learner forgets it.
 void LearnSpell(u32 id)
 {
   if (SpellKnown(id)) return;
-  VecPush(known, id);
+  KnownSpell ks = { id, CurrentSourceId() };
+  VecPush(known, ks);
   knownVersion++;
   Card *spell = FindSpell(id);
   if (spell) {
     RegisterCardHooks(spell, SCOPE_ASSIGNED, spell);
     RunSpellCode(spell, CardCode(spell, hOnAdd));
   }
+  InvalidatePrepared();  // a learned cantrip joins the ready set
+}
+
+// <spellId> ^LearnSpell: add to the book (a no-op when known) — the
+// statlang face of learning, for Spellcasting's setup picks
+void TrapLearnSpell(CalcState *state)
+{
+  Assert(state->top >= 1);
+  LearnSpell((u32)state->stack[--state->top]);
 }
 
 u32 NumSpells(void)
@@ -155,7 +158,8 @@ u32 NumSpells(void)
 
 // the known list, for the save to iterate
 u32 NumKnown(void) { return VecCount(known); }
-u32 KnownSpellAt(u32 n) { Assert(n < VecCount(known)); return known[n]; }
+u32 KnownSpellAt(u32 n) { Assert(n < VecCount(known)); return known[n].id; }
+u32 KnownSourceAt(u32 n) { Assert(n < VecCount(known)); return known[n].source; }
 
 Card *GetSpellAt(u32 n)
 {
@@ -341,20 +345,90 @@ void UnprepareSpell(u32 id)
   }
 }
 
+// Forget one spell — a remembered learn pick changed (a setup item's
+// re-edit swapping a cantrip out). Unregisters its assigned hooks, drops
+// it from the user prepared list, and invalidates the union.
+void ForgetSpell(u32 id)
+{
+  for (u32 i = 0; i < VecCount(known); i++) {
+    if (known[i].id != id) continue;
+    Card *spell = FindSpell(id);
+    if (spell) UnregisterCardHooks(spell, SCOPE_ASSIGNED, spell);
+    VecDelete(known, i);
+    knownVersion++;
+    for (u32 n = 0; n < VecCount(prepared); n++) {
+      if (prepared[n] == id) { VecDelete(prepared, n); break; }
+    }
+    InvalidatePrepared();
+    return;
+  }
+}
+
+// <minLevel> <maxLevel> ^Learned: how many spells in the level range the
+// CURRENT entity learned — a setup row's remembered-check seed
+// (Spellcasting's Cantrips, a savant's picks)
+void TrapLearned(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i32 maxLevel = state->stack[--state->top];
+  i32 minLevel = state->stack[--state->top];
+  u32 source = CurrentSourceId();
+  i32 count = 0;
+  for (u32 i = 0; i < VecCount(known); i++) {
+    if (known[i].source != source) continue;
+    Card *spell = FindSpell(known[i].id);
+    if (!spell) continue;
+    i32 level = SpellLevel(spell);
+    if (level >= minLevel && level <= maxLevel) count++;
+  }
+  state->stack[state->top++] = count;
+}
+
+// forget everything a learner added — its revoke's cascade (feature.c)
+void ForgetSpellsBySource(u32 source)
+{
+  if (!source) return;
+  for (u32 i = 0; i < VecCount(known); ) {
+    if (known[i].source == source) ForgetSpell(known[i].id);
+    else i++;
+  }
+}
+
+/*
+Forget the whole book — character creation's level-walk undo
+(create_character.c). Unregisters each known spell's assigned hooks,
+clears the user prepared list, and recomputes the union so the prepare
+lifecycle unwinds cleanly; features contributing claims should be revoked
+before the call.
+*/
+void ResetSpellbook(void)
+{
+  for (u32 i = 0; i < VecCount(known); i++) {
+    Card *spell = FindSpell(known[i].id);
+    if (spell) UnregisterCardHooks(spell, SCOPE_ASSIGNED, spell);
+  }
+  FreeVec(known);
+  known = 0;
+  knownVersion++;
+  FreeVec(prepared);
+  prepared = 0;
+  InvalidatePrepared();
+  EnsurePrepared();
+}
+
 // restore a known spell from a save (see save.c): register its assigned-scope
 // hooks (no onAdd), and add it to the user prepared list if it was prepared.
 // The prepared union recomputes lazily, registering its prepared-scope hooks.
-void RestoreSpell(u32 id, bool isPrepared)
+void RestoreSpell(u32 id, bool isPrepared, u32 source)
 {
   if (SpellKnown(id)) return;
-  VecPush(known, id);
+  KnownSpell ks = { id, source };
+  VecPush(known, ks);
   knownVersion++;
   Card *spell = FindSpell(id);
   if (spell) RegisterCardHooks(spell, SCOPE_ASSIGNED, spell);
-  if (isPrepared) {
-    VecPush(prepared, id);
-    InvalidatePrepared();
-  }
+  if (isPrepared) VecPush(prepared, id);
+  InvalidatePrepared();  // restored cantrips join the ready set too
 }
 
 u32 NumPreparedOfKind(bool cantrips)
@@ -462,6 +536,23 @@ void CastSpell(Card *spell, i16 slotLevel)
       return;
     }
   }
+  // An UNPREPARED leveled spell cast from a slot confirms first — the
+  // table judgment call (a scroll copied mid-rest, a DM allowance) is
+  // allowed, not silently blocked. Level-0 casts are exempt: rituals
+  // are legitimately unprepared, cantrips and free casts are ready.
+  if (level > 0 && slotLevel > 0 && !SpellPrepared(spell->id)) {
+    static char msg[48];
+    msg[0] = 0;
+    char *cur = StrCat(msg, GetString(spell->id));
+    *cur = 0;  // StrCat appends at the terminator
+    cur = StrCat(cur, " isn't prepared!");
+    *cur = 0;
+    if (!RunConfirm(msg, "Cast", "Don't Cast")) {
+      castCancelled = true;
+      return;
+    }
+  }
+
   // slotLevel 0 for a leveled spell is a free cast: nothing expended
   if (level > 0 && slotLevel > 0) {
     Assert(slotLevel >= (i16)level && SlotsAvailable(slotLevel) > 0);

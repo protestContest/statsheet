@@ -1,16 +1,17 @@
 =F Spell Mastery
 level: 18
-# One 1st- and one 2nd-level claim from the book, always prepared, each
-# with an at-will free cast (no toggle - "at their lowest level" is the
-# free cast arriving at spell level). The action-casting-time filter and
-# the change-during-a-rest hour stay with the table; onedit edits the
-# claims any time.
+# One 1st- and one 2nd-level claim FROM THE BOOK (known 1), always
+# prepared, each with an at-will free cast (no toggle - "at their lowest
+# level" is the free cast arriving at spell level). The picks are setup
+# offers — remembered, re-editable via the row's Edit; the
+# action-casting-time filter and the change-during-a-rest hour stay with
+# the table.
 viewdef: "Spell Mastery" ^Label
 state: { SM1: 0, SM2: 0 }
-onedit: {"1st-level spell" "2nd-level spell"} ^Menu
-  : 0 < [_] ?
-  0 = [1 1 0 0 1 ^PickSpell : 0 = [_] ? "SM1" ^SetState] ?
-  2 2 0 0 1 ^PickSpell : 0 = [_] ? "SM2" ^SetState
+setup: ["Mastery: L1 Spell" 1 1 0 0 0 1 {"SM1"} ^ChooseSpells] "L1 Spell"
+  "SM1" ^State
+setup: ["Mastery: L2 Spell" 2 2 0 0 0 1 {"SM2"} ^ChooseSpells] "L2 Spell"
+  "SM2" ^State
 preparedspells: {"SM1" ^State "SM2" ^State}
 castoffers: : "SM1" ^State =
   [_ {[_ 0 ^ExpendCast] "Spell Mastery" 0}] ?
@@ -18,4 +19,5 @@ castoffers: : "SM1" ^State =
   [_ {[_ 0 ^ExpendCast] "Spell Mastery" 0}] ?
   _ {}
 
-Choose one 1st-level and one 2nd-level spell in your spellbook that have a casting time of an action. While prepared, you can cast those spells at their lowest level without expending a spell slot. To change your choices, study your spellbook for 1 hour during a rest.
+You have achieved such mastery over certain spells that you can cast them at will. Choose a level 1 and a level 2 spell in your spellbook that have a casting time of an action. You always have those spells prepared, and you can cast them at their lowest level without expending a spell slot. To cast either spell at a higher level, you must expend a spell slot.
+Whenever you finish a Long Rest, you can study your spellbook and replace one of those spells with an eligible spell of the same level from the book.

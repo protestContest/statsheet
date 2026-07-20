@@ -5,13 +5,19 @@
 # label off ^Version. The claim editor is onedit; the 1st-level spell's
 # free cast is a castoffers offer gated on the per-instance Used toggle,
 # cleared on a long rest.
-viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)"}
-  [^Version "Cleric" =] ^Options
-  ^Spacing [1 "Used" ^State -] ^Check
-onedit: {"Cantrip 1" "Cantrip 2" "Spell"} ^Menu
-  : 0 < [_] ?
-  {"Cantrip1" "Cantrip2" "Spell"} \ @
-  0 9 0 0 0 ^PickSpell : 0 = [_ _] ? \ ^SetState
+viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
+  [^Version "Cleric" = ^Version "Druid" = 2 * +] ^Options
+  ^Spacing ["Used" ^State] ^Check
+# The choices are "setup" offers named for the feat's benefits — each
+# picker filtered to the instance's CLASS list (^Version is the class
+# name's hash, exactly what ^ChooseSpells's class argument wants); the
+# grant opens them as the feat's own checklist, and a re-grant (Sage's
+# row re-selected) re-opens it with the remembered picks pre-checked —
+# the claims live in the slots the dialogs edit.
+setup: ["Learn Cantrips" 0 0 0 0 ^Version 0 {"Cantrip1" "Cantrip2"} ^ChooseSpells] "Two Cantrips"
+  1 "Cantrip1" ^State 0 = -
+setup: ["Learn Spells" 1 1 0 0 ^Version 0 {"Spell"} ^ChooseSpells] "Level 1 Spell"
+  "Spell" ^State
 state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, Used: 0 }
 preparedspells: {"Cantrip1" ^State "Cantrip2" ^State "Spell" ^State}
 castoffers: : "Spell" ^State = 1 "Used" ^State - &
@@ -19,4 +25,8 @@ castoffers: : "Spell" ^State = 1 "Used" ^State - &
   _ {}
 longrest: 0 "Used" ^SetState
 
-You learn two cantrips and one 1st-level spell of your choice from the chosen class's spell list (this instance's class is its version: Wizard or Cleric). The 1st-level spell is always prepared and can be cast once per Long Rest without a slot (or with a slot if you have Spellcasting). Intelligence is your ability for these spells. This feat is repeatable: each taking is its own instance with its own choices.
+You gain the following benefits.
+Two Cantrips. You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).
+Level 1 Spell. Choose a level 1 spell from the same list you selected for this feat's cantrips. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.
+Spell Change. Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.
+Repeatable. You can take this feat more than once, but you must choose a different spell list each time.

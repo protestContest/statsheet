@@ -453,6 +453,7 @@ list of instances, not a definition that is its own single grant.
 | hook keys (`preroll:`, …) | `assigned`-scope: live while granted |
 | `state:` | private state: named instance-scoped slots |
 | `level:` / `subclass:` | the level a feature is auto-granted at, and the subclass it belongs to (empty = base class) |
+| `species:` / `background:` | `1` marks the card for character creation's species / background picker (design.md "Character Creation"); picked cards grant like any feature |
 
 Features have only the `assigned` scope (no equip/prepare windows), so a
 feature's hook keys are plain (`preroll:`, `castoffers:`, `longrest:`, …).
@@ -508,7 +509,8 @@ what changed the value:
 **Activation** (`onuse:`) is the feature's verb — a rules-mechanical act:
 Arcane Recovery's slot-recovery dialog, The Third Eye choosing its sense.
 **Editing** (`onedit:`) is bookkeeping — Scholar picking its skill via
-`^Menu`, Magic Initiate correcting a picked spell via `^PickSpell`. Put a
+`^Menu`, Magic Initiate correcting a picked spell via its re-opened
+setup checklist. Put a
 flow in the one it belongs to: if pressing it changes what the character
 has done in the fiction, it's onuse; if it maintains the record, it's
 onedit — even when that's the card's only interaction. Never author one
@@ -1077,14 +1079,35 @@ Change Prepared Spells is the canonical one.
 ## Leveling up
 
 **"levelup"** — `-- action label`, `--`, or `-- 0`
-Fired by Level Up after the Level stat is raised, and before the auto-grant
-scan of defined features. Offer the choice this level brings — an ability
-score increase, spells to learn, a class pick, or just a reminder alert —
-collected into a checklist like a rest's offers; or, as with "longrest"
-recharges, do silent per-level work and leave nothing (Tough's `MaxHP 2 +
-"MaxHP" ^Set`). Only cards already assigned
-answer: a feature granted *this* level does its gain-level work in `onadd`
-and offers here from the next level on.
+Fired by Level Up for cards **already assigned** when the level is gained
+— the RECURRING per-level offers (Spellcasting's two-spell growth, Magic
+Initiate's spell swap) — or, as with "longrest" recharges, silent
+per-level work leaving nothing (Tough's `MaxHP 2 + "MaxHP" ^Set`).
+Character creation is not a level-up: no levelup hook fires there.
+
+**"setup"** — `-- action label`, `-- action label remembered`, `--`, or `-- 0`
+A card's FIRST-ASSIGNMENT choices: offers named for the card's benefit
+headings ("Cantrips", "Two Cantrips", "Ability Scores"). The FLOW runs
+them, as the card's own checklist titled with its name, after onadd on
+every grant (never on a save restore); re-granting an existing card
+re-opens the checklist for editing, and nesting composes (Versatile
+grants a feat whose setup checklist opens over Versatile's).
+
+Setup items are EDITORS: each remembers its choice in state, applies it
+immediately, and re-runs as an edit with the old choice pre-checked —
+use the remembered traps (`^ChooseSpells`/`^LearnPicks`/
+`^AbilityBumps`) or unwind by hand before re-choosing (Skillful clears
+its old proficiency flag). The optional third stack value seeds the row:
+a string hash shows checked with that value, 1 shows a bare check, 0 (or
+two values) leaves it unchecked. An action may likewise leave a value
+when it runs.
+
+SETUP IS THE EDITOR: a card with setup offers needs no onedit — the
+feature row's Edit re-opens the setup checklist, remembered picks
+pre-checked (Magic Initiate, Spell Mastery). Unwinding is largely the
+ENGINE's: grants and learned spells carry the granting entity's source
+id and cascade away with its revoke; onremove covers only what the
+engine can't see (`^RevertBumps` for stat deltas, proficiency flags).
 
 ---
 
@@ -1135,12 +1158,14 @@ offer's action).
 | `^Confirm` | `values… fmt yes no -- 0/1` | any | a two-button confirm with ^Alert's formatting; yes/no are label hashes, the no button pre-selected as the safe out. ^Alert tells, ^Menu chooses, ^Confirm asks — the gate for "you may, at a cost": a potion at full HP (`"HP is full" "Drink" "Don't Drink" ^Confirm`), Dodging at Speed 0 |
 | `^Format` | `values… fmt -- addr` | any | build a display string; `%d` number, `%s` string-hash. Pushes an address for display-taking params; the context owns the memory |
 | `^Set` | `value name --` | any | write a stat; the difference lands in the adjustment (Part II) |
+| `^Get` | `name -- value` | any | a stat's effective value by its name hash — the dynamic read beside `^Set`, for code whose stat name is data (a feat's chosen-ability claim) |
 | `^Let` | `value name --` | any | create/update a flow variable |
 | `^Var` | `default name -- value` | any | read a variable, defaulting when unset |
 | `^Hook` | `[code] name --` | lifecycle | escape hatch: register a runtime-built callback owned by the current entity. Prefer a scoped hook declaration — a `^Hook` callback isn't scope-declared, so it won't survive a save |
 | `^Unhook` | `name --` | lifecycle | remove every callback of that name the entity owns (pairs with `^Hook`) |
 | `^Rand` | `n -- roll` | any | uniform 1..n |
 | `^Menu` | `labels -- index` | any | chooser over label hashes; -1 on dismiss |
+| `^Choose` | `title info labels current -- index` | any | `^Menu` with a title bar and a short message; `current` (a label hash, 0 = none) pre-selects the remembered pick. -1 on cancel |
 | `^DismissModal` | `--` | action | dismiss the modal this code runs over, before a continuation |
 
 ### Rolls
@@ -1189,13 +1214,24 @@ offer's action).
 | `^CastLevel` | `level --` | any | the picker pinned to a slot level |
 | `^PrepareSpell` | `--` | any | the Prepare Spell flow |
 | `^SwapSpell` | `--` | any | single-swap prepare flow |
-| `^PreparedList` | `-- ids` | hook | the user-edited prepared list |
-| `^SlotOffers` | `spellId action -- offers` | hook | an offer per castable slot level; the action quote serves each, with the slot level as its data |
+| `^PreparedList` | `-- ids` | hook | the user-edited prepared list plus every known cantrip (2024: cantrips are known, not prepared — always ready) |
+| `^ChooseSpells` | `title minLevel maxLevel school attrs class known slots -- value` | any | slot-REMEMBERED claim picks: the entity's named state slots (a list of names; the count is its length) hold the chosen ids, the Choose-N dialog opens pre-checked with them, re-running edits the set (Magic Initiate, Fey Touched's L1 pick). known 1 restricts to the book (Spell Mastery, Signature Spells choose FROM known spells). Spells another source already learned or claimed list DISABLED (no double-picking); the item's own picks stay live. Pushes the row value: the spell for one slot, 1/0 for several. `class` (a class-name hash, 0 = any) filters to that class's hard-coded XPHB spell list (spell_lists.c) — Magic Initiate passes `^Version`, its instance's class |
+| `^LearnPicks` | `title minLevel maxLevel school attrs class count -- value` | any | the LEARNED counterpart: picks go into the book tagged with the current entity as their SOURCE — the memory is the tag, no slots — and re-running pre-checks them, learning added picks and forgetting removed ones (Spellcasting's Cantrips/Spellbook, a savant's free spells). Revoking the entity forgets them all |
+| `^SlotOffers` | `spellId action -- offers` | hook | Spellcasting's "castoffers" answer: an offer per castable slot level for any spell in the book or prepared by a claim (an unprepared book spell casts behind CastSpell's confirm gate); the one action quote serves every offer, the offer's data is the slot level |
 | `^ExpendCast` | `spellId level --` | action | expend the slot (0 expends nothing) and cast — fires "spellcast" |
 | `^SpellAttrs` | `spellId -- attrs` | any | the record's attribute bits |
 | `^SpellSchool` | `spellId -- school` | any | the record's school hash |
 | `^SpellKnown` | `spellId -- 0/1` | any | in the character's book? |
-| `^PickSpell` | `minLevel maxLevel school attrs known -- spellId` | any | choose a spell; 0 on cancel. Five plain filter values (a list would collide with list ID 0): the level range, school hash (0 = any), an attr mask all of which must be set (8 = Ritual), known 1 = restrict to the character's book. `0 9 0 0 0` is the whole database. Savant picks, claim editors, and ritual lists all parameterize this one dialog |
+| `^LearnSpell` | `spellId --` | any | add the spell to the book (no-op when known) |
+| `^LearnSpells` | `title minLevel maxLevel school attrs class count --` | any | the count-based Choose-N learn dialog — for RECURRING growth (two spells per level, the level 4/10 cantrips) where picks accumulate rather than edit; setup items use `^LearnPicks` instead |
+| `^GrantFeature` | `name --` | any | grant a defined feature by name (version 0). An undefined name alerts. A grant opens the card's setup checklist; re-granting an existing card re-opens it for editing. The instance records the CURRENT entity as its source: revoking the granter cascades here |
+| `^GrantFeatureVersion` | `version name --` | any | grant a versioned instance — `"Cleric" "Magic Initiate" ^GrantFeatureVersion`; the version is a class-name hash |
+| `^RevokeFeatureVersion` | `version name --` | any | revoke a specific instance (version 0 for singletons); revokes CASCADE — the instance's own grants, learned spells, and applied effects go with it (its source id ties them) |
+| `^RevokeGrants` | `--` | any | revoke everything the CURRENT entity granted — a changeable feat pick (Versatile) unwinding its earlier grant before a different one |
+| `^Granted` | `version name -- 0/1` | any | is the instance granted? — a feat offer's remembered-check seed |
+| `^Learned` | `minLevel maxLevel -- count` | any | how many spells in the level range the CURRENT entity learned — a `^LearnPicks` row's remembered-check seed |
+| `^RevertBumps` | `abilities slots --` | onremove | reverse and clear a remembered `^AbilityBumps` distribution |
+| `^AbilityBumps` | `abilities slots total max -- value` | any | the remembered distribution dialog: stat names, parallel state slots holding each applied bump, the points, and the per-ability cap (`3 2` = a background's +2/+1 or +1/+1/+1). Re-running edits from the un-bumped base; Done applies the difference (cap 20, confirm when points remain) and pushes 1/0 |
 | `^PickSlots` | `rows budget info -- counts confirmed` | any | the slot-recovery dialog; rows is a flat list of (label, total, used, cost); counts parallels it; apply with `^Set` |
 
 ### The current entity
@@ -1246,7 +1282,7 @@ deliberately adjust (Part II).
   grant a save proficiency (Resilient), exactly as `<Skill>Prof` works
 - **Skills**: `Acrobatics … Survival`, each with `<Skill>Prof` and
   `<Skill>Exp` flags folded into its formula
-- **Spellcasting**: `PreparedCantrips PreparedSpells`, `L1Slots … L9Slots`,
+- **Spellcasting**: `KnownCantrips PreparedSpells`, `L1Slots … L9Slots`,
   `L1SlotsUsed … L9SlotsUsed`
 
 ## The size budget

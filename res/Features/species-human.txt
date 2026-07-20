@@ -1,0 +1,54 @@
+=F Human
+species: 1
+# Species card (species: 1 marks it for the creation picker).
+# Resourceful reminds at every long rest. Skillful and Versatile are the
+# card's setup checklist, run from the grant; both picks are REMEMBERED
+# (pre-selected on re-run) and CHANGEABLE: Skillful clears the old
+# proficiency flag; Versatile's grant is SOURCE-tagged to this card, so
+# a different pick revokes the old through ^RevokeGrants and revoking
+# Human cascades it automatically — re-choosing the SAME feat re-opens
+# its setup instead (the grant trap's re-open path).
+state: { skill: 0, skillName: 0, vlabel: 0 }
+onremove: ["skill" ^State : 0 = [_] ? 0 \ ^Set] .
+longrest: "Resourceful: regain your Heroic Inspiration" ^Alert
+setup: [
+  "Skillful" "Choose a skill to become proficient in"
+  {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
+  "History" "Insight" "Intimidation" "Investigation" "Medicine"
+  "Nature" "Perception" "Performance" "Persuasion" "Religion"
+  "Sleight of Hand" "Stealth" "Survival"} "skillName" ^State ^Choose
+  : 0 < [_] ?
+  ["skill" ^State : 0 = [_] ? 0 \ ^Set] .
+  : {"AcrobaticsProf" "AnimalHandlingProf" "ArcanaProf" "AthleticsProf"
+  "DeceptionProf" "HistoryProf" "InsightProf" "IntimidationProf"
+  "InvestigationProf" "MedicineProf" "NatureProf" "PerceptionProf"
+  "PerformanceProf" "PersuasionProf" "ReligionProf" "SleightOfHandProf"
+  "StealthProf" "SurvivalProf"} \ @
+  : "skill" ^SetState  1 \ ^Set
+  {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
+  "History" "Insight" "Intimidation" "Investigation" "Medicine"
+  "Nature" "Perception" "Performance" "Persuasion" "Religion"
+  "Sleight of Hand" "Stealth" "Survival"} \ @
+  : "skillName" ^SetState] "Skillful" "skillName" ^State
+setup: [
+  "Versatile" "Choose an Origin feat"
+  {"Alert" "Crafter" "Healer" "Lucky" "Magic Initiate (Cleric)"
+  "Magic Initiate (Druid)" "Magic Initiate (Wizard)" "Musician"
+  "Savage Attacker" "Skilled" "Tavern Brawler" "Tough"} "vlabel" ^State ^Choose
+  : 0 < [_] ?
+  : {"Alert" "Crafter" "Healer" "Lucky" "Magic Initiate (Cleric)"
+  "Magic Initiate (Druid)" "Magic Initiate (Wizard)" "Musician"
+  "Savage Attacker" "Skilled" "Tavern Brawler" "Tough"} \ @ "nl" ^Let
+  ["vlabel" ^State : 0 = [_] ? nl = [] ? ^RevokeGrants 0 "vlabel" ^SetState] .
+  : 0 = [_ "Alert" ^GrantFeature nl "vlabel" ^SetState nl] ?
+  : 3 = [_ "Lucky" ^GrantFeature nl "vlabel" ^SetState nl] ?
+  : 4 = [_ "Cleric" "Magic Initiate" ^GrantFeatureVersion nl "vlabel" ^SetState nl] ?
+  : 5 = [_ "Druid" "Magic Initiate" ^GrantFeatureVersion nl "vlabel" ^SetState nl] ?
+  : 6 = [_ "Wizard" "Magic Initiate" ^GrantFeatureVersion nl "vlabel" ^SetState nl] ?
+  : 11 = [_ "Tough" ^GrantFeature nl "vlabel" ^SetState nl] ?
+  _ "That feat isn't in the app yet - track it at the table" ^Alert
+  ] "Versatile" "vlabel" ^State
+
+Resourceful. You gain Heroic Inspiration whenever you finish a Long Rest.
+Skillful. You gain proficiency in one skill of your choice.
+Versatile. You gain an Origin feat of your choice.

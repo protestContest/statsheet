@@ -1,0 +1,11 @@
+=S Shield of Faith
+level: 1
+school: Abjuration
+time: Bonus
+range: 60 ft
+duration: 10 min
+attrs: VSC
+# statlang deferred
+onuse: _ "Unimplemented - resolve from the text" ^Alert
+
+A shimmering field surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.

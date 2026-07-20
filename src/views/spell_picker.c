@@ -1,7 +1,10 @@
 #include "kit.h"
 #include "effect.h"
+#include "ui.h"
 #include "hooks.h"
 #include "spells.h"
+#include "stats.h"
+#include "feature.h"
 #include "views.h"
 
 /*
@@ -79,6 +82,9 @@ static void RunOffer(Card *spell, CastOffer *offer)
 
 #define maxCastOffers 16
 
+static char *levelStrs[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
+static char *prepStrs[] = {"*-", "*1", "*2", "*3", "*4", "*5", "*6", "*7", "*8", "*9"};
+
 static CastOffer *castMenuOffers = 0;  // the open menu's offers, for [Select]
 
 // [Select] on a cast offer: the card offering this way of casting
@@ -93,7 +99,7 @@ static void CastOfferSelect(Menu *menu, i32 index)
 i32 RunCastOffers(Card *spell)
 {
   CastOffer *offers = CollectCastOffers(spell);
-  u32 count = Min(VecCount(offers), maxCastOffers);
+  u32 count = VecCount(offers);
   i32 result;
 
   if (count == 0) {
@@ -103,7 +109,7 @@ i32 RunCastOffers(Card *spell)
     RunOffer(spell, &offers[0]);
     result = LastCastCancelled() ? 0 : 1;
   } else {
-    MenuItem items[maxCastOffers];
+    MenuItem *items = Alloc(count * sizeof(MenuItem));
     for (u32 i = 0; i < count; i++) {
       items[i].label = GetString(offers[i].label);
       items[i].handler = nil;
@@ -115,6 +121,7 @@ i32 RunCastOffers(Card *spell)
     InitMenu(&menu, items, count);
     menu.onSelect = CastOfferSelect;
     i32 choice = RunMenu(&menu);
+    Free(items);
     castMenuOffers = 0;
     if (choice >= 0) {
       ClearCastCancelled();
@@ -129,14 +136,291 @@ i32 RunCastOffers(Card *spell)
   return result;
 }
 
+
+/*
+The Choose-N dialog (design.md "Character Creation"): a toggle checklist
+over a spell list with a live "Choose N" line — N counts down as picks are
+checked, a check past the cap is vetoed, and reaching 0 jumps the cursor to
+Done. [Select] browses the spell. The caller seeds checked[] (pre-checked
+rows survive — the prepare flow starts from the current set) and reads the
+result back out of it; [B] commits like Done.
+*/
+static Card **chooseCands = 0;   // vec, parallel to the checklist rows
+static bool *chooseChecked = 0;  // the checklist's done[] (caller's)
+static u32 chooseCap = 0;
+static u32 chooseNum = 0;        // candidate count (Done sits at index num)
+static char chooseInfo[16];      // the live "Choose N" line
+
+static u32 NumChosen(void)
+{
+  u32 picked = 0;
+  for (u32 n = 0; n < chooseNum; n++) {
+    if (chooseChecked[n]) picked++;
+  }
+  return picked;
+}
+
+static void UpdateChooseInfo(void)
+{
+  u32 picked = NumChosen();
+  u32 left = chooseCap > picked ? chooseCap - picked : 0;
+  chooseInfo[0] = 0;
+  char *cur = StrCat(chooseInfo, "Choose ");
+  cur = NumToString((i32)left, cur);
+  *cur = 0;
+}
+
+static void ChooseToggled(u32 i)
+{
+  if (i == chooseNum) {  // the Done row
+    CloseRunningChecklist();
+    return;
+  }
+  if (chooseChecked[i] && NumChosen() > chooseCap) {
+    chooseChecked[i] = false;  // full: veto the check
+    return;
+  }
+  UpdateChooseInfo();
+  if (NumChosen() >= chooseCap) RunningChecklist()->selected = chooseNum;
+}
+
+static void ChooseSelect(u32 i)
+{
+  if (i < chooseNum) RunSpellDetail(chooseCands[i]);
+}
+
+// checked[] has num+1 entries (the Done row's is last); on return it holds
+// the player's picks. disabled[] (nil = none) dims rows that can't be
+// picked — a spell some other feature already learned or claimed.
+static void RunChooseN(char *title, Card **cands, bool *checked,
+    bool *disabled, u32 cap)
+{
+  u32 num = VecCount(cands);
+  MenuItem *items = Alloc((num + 1) * sizeof(MenuItem));
+  for (u32 i = 0; i < num; i++) {
+    items[i].label = GetString(cands[i]->id);
+    items[i].handler = nil;
+    items[i].detail = levelStrs[SpellLevel(cands[i])];
+    items[i].disabled = disabled && disabled[i];
+  }
+  items[num].label = "Done";
+  items[num].handler = nil;
+  items[num].detail = nil;
+  items[num].disabled = false;
+  checked[num] = false;
+
+  chooseCands = cands;
+  chooseChecked = checked;
+  chooseCap = cap;
+  chooseNum = num;
+  UpdateChooseInfo();
+
+  Checklist cl;
+  InitChecklistToggle(&cl, title, chooseInfo, items, checked, num + 1,
+      ChooseToggled);
+  cl.onSelect = ChooseSelect;
+  RunChecklist(&cl);
+
+  Free(items);
+  chooseCands = 0;
+  chooseChecked = 0;
+}
+
+/*
+<title> <minLevel> <maxLevel> <school> <attrs> <count> ^LearnSpells: the
+Choose-N learn dialog. Lists every matching spell not already known;
+committing learns each checked spell. The filter is the standard one:
+school 0 = any, attrs a mask all of which must be set.
+*/
+void TrapLearnSpells(CalcState *state)
+{
+  Assert(state->top >= 7);
+  u32 count = (u32)state->stack[--state->top];
+  u32 classList = (u32)state->stack[--state->top];
+  u32 attrs = (u32)state->stack[--state->top];
+  u32 school = (u32)state->stack[--state->top];
+  i32 maxLevel = state->stack[--state->top];
+  i32 minLevel = state->stack[--state->top];
+  u32 title = (u32)state->stack[--state->top];
+
+  Card **cands = 0;
+  for (u32 i = 0; i < NumSpells(); i++) {
+    Card *spell = GetSpellAt(i);
+    i32 level = SpellLevel(spell);
+    if (level < minLevel || level > maxLevel) continue;
+    if (school && SpellSchool(spell) != school) continue;
+    if ((SpellAttrs(spell) & attrs) != attrs) continue;
+    if (!SpellInClass(classList, spell->id)) continue;
+    if (SpellKnown(spell->id)) continue;
+    VecPush(cands, spell);
+  }
+  u32 num = VecCount(cands);
+  if (num == 0) { FreeVec(cands); return; }
+
+  bool *checked = Alloc((num + 1) * sizeof(bool));
+  for (u32 i = 0; i <= num; i++) checked[i] = false;
+  RunChooseN(GetString(title), cands, checked, nil, count);
+
+  for (u32 i = 0; i < num; i++) {
+    if (checked[i]) LearnSpell(cands[i]->id);
+  }
+  Free(checked);
+  FreeVec(cands);
+}
+
+/*
+The remembered spell picks — the setup-item contract (design.md
+"Leveling Up"): a Choose-N pre-checked with the item's earlier picks,
+re-running EDITS the set, and spells some other source already owns
+(learned into the book, claimed by another feature) list DISABLED.
+Both traps push the row value: the chosen spell for a single pick, a
+bare checked flag (1) for several, 0 when none are picked.
+
+<title> <minLevel> <maxLevel> <school> <attrs> <known> <slots>
+^ChooseSpells — CLAIMS: the current entity's named state slots hold the
+chosen ids (Magic Initiate, Fey Touched); nothing is learned. known 1
+restricts to the book (Spell Mastery choosing FROM known spells) and
+drops the foreign-spell disabling — claiming a known spell is the
+point there; other features' claims stay disabled either way.
+
+<title> <minLevel> <maxLevel> <school> <attrs> <count> ^LearnPicks —
+LEARNS: the picks go into the book tagged with the current entity as
+their SOURCE (Spellcasting's Cantrips and Spellbook, a savant's free
+spells); the memory IS the source tag — no slots — and removed picks
+are forgotten.
+*/
+static bool InIdVec(u32 *ids, u32 id)
+{
+  for (u32 i = 0; i < VecCount(ids); i++) {
+    if (ids[i] == id) return true;
+  }
+  return false;
+}
+
+// the shared dialog half: candidates by filter, own picks pre-checked,
+// foreign spells disabled; returns the checked ids (vec, caller frees)
+// and reports the row value through *value
+static u32 *PickSession(u32 title, i32 minLevel, i32 maxLevel, u32 school,
+    u32 attrs, u32 classList, bool knownOnly, u32 count, u32 *own, i32 *value)
+{
+  Card **cands = 0;
+  for (u32 i = 0; i < NumSpells(); i++) {
+    Card *spell = GetSpellAt(i);
+    i32 level = SpellLevel(spell);
+    if (level < minLevel || level > maxLevel) continue;
+    if (school && SpellSchool(spell) != school) continue;
+    if ((SpellAttrs(spell) & attrs) != attrs) continue;
+    if (!SpellInClass(classList, spell->id)) continue;
+    if (knownOnly && !SpellKnown(spell->id)) continue;
+    VecPush(cands, spell);
+  }
+  u32 num = VecCount(cands);
+  u32 *picks = 0;
+  *value = 0;
+
+  if (num > 0) {
+    bool *checked = Alloc((num + 1) * sizeof(bool));
+    bool *disabled = Alloc(num * sizeof(bool));
+    for (u32 i = 0; i < num; i++) {
+      u32 id = cands[i]->id;
+      checked[i] = InIdVec(own, id);
+      disabled[i] = !checked[i] &&
+          (knownOnly ? SpellLocked(id) : SpellKnown(id) || SpellLocked(id));
+    }
+    RunChooseN(GetString(title), cands, checked, disabled, count);
+    for (u32 i = 0; i < num; i++) {
+      if (checked[i]) VecPush(picks, cands[i]->id);
+    }
+    if (count == 1) *value = VecCount(picks) ? (i32)picks[0] : 0;
+    else *value = VecCount(picks) ? 1 : 0;
+    Free(checked);
+    Free(disabled);
+  }
+  FreeVec(cands);
+  return picks;
+}
+
+void TrapChooseSpells(CalcState *state)
+{
+  Assert(state->top >= 8);
+  i32 *slots = ClaimList(state, (u32)state->stack[--state->top]);
+  bool knownOnly = state->stack[--state->top] != 0;
+  u32 classList = (u32)state->stack[--state->top];
+  u32 attrs = (u32)state->stack[--state->top];
+  u32 school = (u32)state->stack[--state->top];
+  i32 maxLevel = state->stack[--state->top];
+  i32 minLevel = state->stack[--state->top];
+  u32 title = (u32)state->stack[--state->top];
+  u32 count = VecCount(slots);
+  void *entity = CurrentEntity();
+
+  u32 *own = 0;
+  for (u32 i = 0; i < count; i++) {
+    i32 *slot = FeatureStateSlot(entity, (u32)slots[i]);
+    Assert(slot);
+    if (*slot) VecPush(own, (u32)*slot);
+  }
+
+  i32 value;
+  u32 *picks = PickSession(title, minLevel, maxLevel, school, attrs,
+      classList, knownOnly, count, own, &value);
+  for (u32 i = 0; i < count; i++) {
+    i32 *slot = FeatureStateSlot(entity, (u32)slots[i]);
+    *slot = i < VecCount(picks) ? (i32)picks[i] : 0;
+  }
+  InvalidatePrepared();  // claims read these slots
+
+  FreeVec(picks);
+  FreeVec(own);
+  FreeVec(slots);
+  state->stack[state->top++] = value;
+}
+
+void TrapLearnPicks(CalcState *state)
+{
+  Assert(state->top >= 7);
+  u32 count = (u32)state->stack[--state->top];
+  u32 classList = (u32)state->stack[--state->top];
+  u32 attrs = (u32)state->stack[--state->top];
+  u32 school = (u32)state->stack[--state->top];
+  i32 maxLevel = state->stack[--state->top];
+  i32 minLevel = state->stack[--state->top];
+  u32 title = (u32)state->stack[--state->top];
+  u32 source = CurrentSourceId();
+
+  u32 *own = 0;  // my earlier learns in this filter
+  for (u32 i = 0; i < NumKnown(); i++) {
+    if (KnownSourceAt(i) != source) continue;
+    Card *spell = FindSpell(KnownSpellAt(i));
+    if (!spell) continue;
+    i32 level = SpellLevel(spell);
+    if (level < minLevel || level > maxLevel) continue;
+    if (school && SpellSchool(spell) != school) continue;
+    if ((SpellAttrs(spell) & attrs) != attrs) continue;
+    VecPush(own, KnownSpellAt(i));
+  }
+
+  i32 value;
+  u32 *picks = PickSession(title, minLevel, maxLevel, school, attrs,
+      classList, false, count, own, &value);
+  for (u32 i = 0; i < VecCount(own); i++) {
+    if (!InIdVec(picks, own[i])) ForgetSpell(own[i]);
+  }
+  for (u32 i = 0; i < VecCount(picks); i++) {
+    if (!InIdVec(own, picks[i])) LearnSpell(picks[i]);
+  }
+
+  FreeVec(picks);
+  FreeVec(own);
+  state->stack[state->top++] = value;
+}
+
 // the picker --------------------------------------------------------------
+
 
 static Card **pickerSpells = 0;  // vec, parallel to the menu items
 static MenuItem *pickerItems = 0; // vec
 static i16 pickerPinned = 0;
-
-static char *levelStrs[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
-static char *prepStrs[] = {"*-", "*1", "*2", "*3", "*4", "*5", "*6", "*7", "*8", "*9"};
 
 static bool PickerCastable(Card *spell)
 {
@@ -237,19 +521,48 @@ void RunSpellPicker(i16 pinnedLevel)
 // the prepare picker --------------------------------------------------------
 
 /*
-Spellcasting's Prepare Spell flow: every spell in the book, prepared ones
-starred in the detail column, feature-claimed (locked) ones dimmed.
-Selecting a spell toggles it, with the swap flow past the maximum; [Select]
-browses the detail.
+Spellcasting's Prepare Spell flow: one Choose-N dialog over the book's
+LEVELED spells against PreparedSpells, pre-checked with the current
+prepared set; committing syncs the user list to the checks. Cantrips
+never appear — 2024 cantrips are known, not prepared ("You know three
+Wizard cantrips of your choice"): a known cantrip is always ready, via
+the claim in ^PreparedList. Feature-claimed (locked) spells stay out too;
+they're prepared regardless and don't count against the maximum
+(design.md "Magic Initiate").
 
-Single-swap mode is Memorize Spell's flow: leveled spells only, already-
-prepared ones dimmed (the swap flow chooses what they replace), and the
-picker closes after one successful prepare.
+Single-swap mode below is Memorize Spell's flow: leveled spells only,
+already-prepared ones dimmed (the swap flow chooses what they replace),
+and the picker closes after one successful prepare.
 */
+static void PrepareLeveled(void)
+{
+  u32 max = StatValue("PreparedSpells");
+  Card **cands = 0;
+  for (u32 i = 0; i < NumSpells(); i++) {
+    Card *spell = GetSpellAt(i);
+    if (!SpellKnown(spell->id)) continue;  // preparing draws from the book
+    if (SpellLevel(spell) == 0) continue;
+    if (SpellLocked(spell->id)) continue;
+    VecPush(cands, spell);
+  }
+  u32 num = VecCount(cands);
+  if (num == 0) { FreeVec(cands); return; }
+
+  bool *checked = Alloc((num + 1) * sizeof(bool));
+  for (u32 i = 0; i < num; i++) checked[i] = SpellPrepared(cands[i]->id);
+  RunChooseN("Prepare Spells", cands, checked, nil, max);
+
+  for (u32 i = 0; i < num; i++) {
+    bool has = SpellPrepared(cands[i]->id);
+    if (checked[i] && !has) PrepareSpell(cands[i]->id);
+    if (!checked[i] && has) UnprepareSpell(cands[i]->id);
+  }
+  Free(checked);
+  FreeVec(cands);
+}
 
 static Card **prepSpells = 0;   // vec, parallel to the menu items
 static MenuItem *prepItems = 0;  // vec
-static bool prepSingle = false;
 
 static void PrepRefresh(void)
 {
@@ -257,7 +570,7 @@ static void PrepRefresh(void)
     Card *spell = prepSpells[i];
     bool prep = SpellPrepared(spell->id);
     prepItems[i].detail = prep ? prepStrs[SpellLevel(spell)] : levelStrs[SpellLevel(spell)];
-    prepItems[i].disabled = prepSingle ? prep : SpellLocked(spell->id);
+    prepItems[i].disabled = prep;
   }
 }
 
@@ -267,16 +580,15 @@ static void PrepSelect(Menu *menu, i32 index)
   PrepRefresh();
 }
 
-static void RunPrepare(bool single)
+static void RunMemorizeSwap(void)
 {
   prepSpells = 0;
   prepItems = 0;
-  prepSingle = single;
 
   for (u32 i = 0; i < NumSpells(); i++) {
     Card *spell = GetSpellAt(i);
     if (!SpellKnown(spell->id)) continue;  // preparing draws from the book
-    if (single && SpellLevel(spell) == 0) continue;
+    if (SpellLevel(spell) == 0) continue;
     VecPush(prepSpells, spell);
     MenuItem item;
     item.label = GetString(spell->id);
@@ -295,10 +607,9 @@ static void RunPrepare(bool single)
   while ((choice = RunMenu(&menu)) >= 0) {
     Card *spell = prepSpells[choice];
     u32 version = PreparedVersion();
-    if (SpellPrepared(spell->id)) UnprepareSpell(spell->id);
-    else PrepareWithSwap(spell);
+    PrepareWithSwap(spell);
     PrepRefresh();
-    if (single && PreparedVersion() != version) break;
+    if (PreparedVersion() != version) break;
   }
 
   FreeVec(prepSpells);
@@ -309,7 +620,7 @@ static void RunPrepare(bool single)
 
 void RunPreparePicker(void)
 {
-  RunPrepare(false);
+  PrepareLeveled();
 }
 
 // traps -------------------------------------------------------------------
@@ -337,7 +648,7 @@ void TrapPrepareSpell(CalcState *state)
 // ^SwapSpell: Memorize Spell's single-swap prepare flow
 void TrapSwapSpell(CalcState *state)
 {
-  RunPrepare(true);
+  RunMemorizeSwap();
 }
 
 // ^PreparedList: pushes the user-edited prepared list — Spellcasting's
@@ -349,6 +660,12 @@ void TrapPreparedList(CalcState *state)
   VecMakeRoom(copy, 1);  // allocate even when empty; nil table entries mean claimed
   for (u32 i = 0; i < VecCount(user); i++) {
     VecPush(copy, (i32)user[i]);
+  }
+  // cantrips are known, not prepared (2024: "You know three Wizard
+  // cantrips of your choice") — every known cantrip is claimed ready
+  for (u32 i = 0; i < NumKnown(); i++) {
+    u32 id = KnownSpellAt(i);
+    if (SpellLevel(GetSpell(id)) == 0) VecPush(copy, (i32)id);
   }
   state->stack[state->top++] = AddList(state, copy);
 }
@@ -378,7 +695,10 @@ void TrapSlotOffers(CalcState *state)
 
   i32 *offers = 0;
   VecMakeRoom(offers, 1);  // allocate even when empty; nil table entries mean claimed
-  if (SpellPrepared(spellId)) {
+  // the whole book gets slot offers, not just the prepared list: casting
+  // an UNPREPARED book spell is allowed behind CastSpell's confirm gate
+  // (claims are prepared without being known, hence the pair)
+  if (SpellPrepared(spellId) || SpellKnown(spellId)) {
     if (SpellLevel(spell) == 0) {
       VecPush(offers, (i32)action);
       VecPush(offers, (i32)HashStr(slotLabels[0]));
@@ -468,48 +788,3 @@ void TrapSpellDuration(CalcState *state)
   state->stack[state->top++] = (i32)NewLabelView(GetString(SpellDuration(spell)));
 }
 
-/*
-<minLevel> <maxLevel> <school> <attrs> <known> ^PickSpell: choose a spell;
-pushes its id, or 0 on cancel. The filter is five plain values: the level
-range, a school hash (0 = any), an attribute mask all of which must be set
-(8 = Ritual), and known 1 to restrict to the character's book — `0 9 0 0 0`
-is the whole database. One dialog serves the claim editors (Magic
-Initiate), the savant picks, and every other choose-a-spell feature.
-*/
-void TrapPickSpell(CalcState *state)
-{
-  Assert(state->top >= 5);
-  bool knownOnly = state->stack[--state->top] != 0;
-  u32 attrs = (u32)state->stack[--state->top];
-  u32 school = (u32)state->stack[--state->top];
-  i32 maxLevel = state->stack[--state->top];
-  i32 minLevel = state->stack[--state->top];
-
-  Card **spells = 0;   // vec, parallel to the items
-  MenuItem *items = 0;
-  for (u32 i = 0; i < NumSpells(); i++) {
-    Card *spell = GetSpellAt(i);
-    i32 level = SpellLevel(spell);
-    if (level < minLevel || level > maxLevel) continue;
-    if (school && SpellSchool(spell) != school) continue;
-    if ((SpellAttrs(spell) & attrs) != attrs) continue;
-    if (knownOnly && !SpellKnown(spell->id)) continue;
-    VecPush(spells, spell);
-    MenuItem item;
-    item.label = GetString(spell->id);
-    item.handler = nil;
-    item.detail = levelStrs[level];
-    item.disabled = false;
-    VecPush(items, item);
-  }
-
-  i32 choice = -1;
-  if (VecCount(items) > 0) {  // an over-narrow filter picks nothing
-    Menu menu;
-    InitMenu(&menu, items, VecCount(items));
-    choice = RunMenu(&menu);
-  }
-  state->stack[state->top++] = choice >= 0 ? (i32)spells[choice]->id : 0;
-  FreeVec(items);
-  FreeVec(spells);
-}

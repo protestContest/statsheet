@@ -9,4 +9,4 @@ onattune: INT 19 < [INT "oldint" ^SetState  19 "INT" ^Set] ?
 onunattune: "oldint" ^State : 1 < [_] ?
   "INT" ^Set  0 "oldint" ^SetState
 
-While attuned to and wearing this headband, your Intelligence score becomes 19 unless it is already 19 or higher.
+Your Intelligence score is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.

@@ -1,0 +1,11 @@
+=S Protection from Poison
+level: 2
+school: Abjuration
+time: Action
+range: Touch
+duration: 1 hr
+attrs: VS
+# statlang deferred
+onuse: _ "Unimplemented - resolve from the text" ^Alert
+
+You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage.

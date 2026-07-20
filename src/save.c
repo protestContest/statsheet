@@ -8,33 +8,63 @@
 #include "card.h"
 
 /*
-The save image lives in SRAM, which is an 8-bit bus: every access is one
-byte. We read and write sequentially through a running offset, so there is
-no staging buffer — the structure's counts bound the parse.
+SRAM holds one shared card-def pool and any number of characters (design.md
+"Character Creation" / "Data Cards"). The 8-bit bus means every access is
+one byte; we read and write sequentially through a running offset.
 
-Layout (design.md "Data Cards"):
-  magic "BSQ", version byte
-  u32 numDefs           non-ROM card defs (none until card scanning)
-  stat adjustments      u16 count, then (u32 id, i32 adj) — non-zero only
-  active cards          per kind — next increment
+Layout:
+  magic "BSQ2"
+  card-def pool         u32 numBlocks, then (u32 rawLen, u32 compLen, LZSS
+                        bytes) - every scanned def, stored once, global
+  character records     u16 length (whole record), u8 version,
+                        char name[16], payload - walked; the records are
+                        their own directory
+  terminator            u16 0 (or erased 0xFFFF)
+
+A payload is the character alone: sparse stat adjustments, then the active
+card set per kind. A write rewrites pool + every record (compact-on-write);
+SRAM is touched only at checkpoints, so the full rewrite is fine.
 */
 
+#define SAVE_SIZE 0x8000
 #define MAGIC0 'B'
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
-#define SAVE_VERSION 2  // 2: the card-def block is LZSS-compressed
+#define MAGIC3 '2'
+#define SAVE_VERSION 4   // 4: source ids on features and known spells
+                         // (3: multi-record + shared pool)
+#define NAME_BYTES 16    // 15 chars + NUL
+#define RECORD_HEAD (2 + 1 + NAME_BYTES)  // length, version, name
 
 /*
 The save-chip marker: flash carts and emulators scan the ROM image for this
 string to size save memory as battery SRAM (design.md "System Limits"). It
-has no runtime role, so HasSave reads it through a volatile pointer to keep
-it — and its section — alive under -gc-sections.
+has no runtime role, so InitSaves reads it through a volatile pointer to
+keep it - and its section - alive under -gc-sections.
 */
 static const char saveMarker[12] __attribute__((aligned(4))) = "SRAM_V113";
 
-static u32 pos;  // running SRAM byte offset
+typedef struct {
+  char name[NAME_BYTES];
+  u32 offset;   // record start in SRAM (refreshed on every rewrite)
+  u16 length;   // whole record
+  u8 version;
+} SaveDir;
 
-static void PutByte(u8 b) { SAVE_DATA[pos++] = b; }
+static SaveDir *dir = 0;    // vec: the walked directory
+static i32 current = -1;    // the loaded character's dir index
+static u32 poolEnd = 4;     // SRAM offset just past the def pool
+
+// the byte cursor: SRAM by default, or a heap buffer when serializing a
+// payload to measure it before the SRAM rewrite
+static u32 pos;
+static u8 *wout = 0;
+
+static void PutByte(u8 b)
+{
+  if (wout) wout[pos++] = b;
+  else SAVE_DATA[pos++] = b;
+}
 static void PutU16(u16 v) { PutByte(v); PutByte(v >> 8); }
 static void PutU32(u32 v)
 {
@@ -66,8 +96,13 @@ static void SaveStatAdjustments(void)
     PutU32((u32)stats[i].adj);
     count++;
   }
-  SAVE_DATA[countPos] = (u8)count;
-  SAVE_DATA[countPos + 1] = (u8)(count >> 8);
+  if (wout) {
+    wout[countPos] = (u8)count;
+    wout[countPos + 1] = (u8)(count >> 8);
+  } else {
+    SAVE_DATA[countPos] = (u8)count;
+    SAVE_DATA[countPos + 1] = (u8)(count >> 8);
+  }
 }
 
 static void LoadStatAdjustments(void)
@@ -113,6 +148,7 @@ static void SaveFeatures(void)
   for (u32 i = 0; i < n; i++) {
     PutU32(g[i]->def->id);
     PutU32(g[i]->version);
+    PutU32(g[i]->source);
     PutState(g[i]->state, g[i]->def->numSlots);
   }
 }
@@ -121,11 +157,11 @@ static void LoadFeatures(void)
 {
   u16 n = GetU16();
   for (u16 i = 0; i < n; i++) {
-    u32 name = GetU32(), version = GetU32();
+    u32 name = GetU32(), version = GetU32(), source = GetU32();
     i32 state[MAX_STATE];
     u16 len = GetState(state);
     Card *def = FindCard('F', name);
-    if (def) RestoreFeature(def, version, state, len);
+    if (def) RestoreFeature(def, version, source, state, len);
   }
 }
 
@@ -196,6 +232,7 @@ static void SaveSpells(void)
     u32 id = KnownSpellAt(i);
     PutU32(id);
     PutU32(InUserPrepared(id) ? 1u : 0u);  // flags: the prepared bit
+    PutU32(KnownSourceAt(i));
     PutU16(0);  // spells carry no state
   }
 }
@@ -204,29 +241,26 @@ static void LoadSpells(void)
 {
   u16 n = GetU16();
   for (u16 i = 0; i < n; i++) {
-    u32 id = GetU32(), flags = GetU32();
+    u32 id = GetU32(), flags = GetU32(), source = GetU32();
     GetU16();  // stateLen (0 for spells)
-    RestoreSpell(id, (flags & 1) != 0);
+    RestoreSpell(id, (flags & 1) != 0, source);
   }
 }
 
-bool HasSave(void)
+static bool HasMagic(void)
 {
-  volatile const char *marker = saveMarker;  // keep the chip marker resident
-  if (marker[0] != 'S') return false;
   return SAVE_DATA[0] == MAGIC0 && SAVE_DATA[1] == MAGIC1
-      && SAVE_DATA[2] == MAGIC2 && SAVE_DATA[3] == SAVE_VERSION;
+      && SAVE_DATA[2] == MAGIC2 && SAVE_DATA[3] == MAGIC3;
 }
 
 /*
-The non-ROM (scanned) card definitions, compressed as one block (design.md
-"Data Cards" — the ~28KB budget is figured on the compressed size): the
-resident payload blocks concatenate as (u32 len, bytes) records, the lot is
-LZSS'd, and boot decompresses and reloads each through the card loader
-before instances rebuild. None until a scan or a restore populates the
-arena, so a fresh or ROM-only game writes just a zero count.
+The card-def pool: every non-ROM definition, compressed as one block and
+stored once, global to every character (design.md "Data Cards"). The
+resident payload blocks concatenate as (u32 len, bytes) records, the lot
+is LZSS'd; boot decompresses and reloads each through the card loader
+before the splash menu, so the def index is whole for any character.
 */
-static void SaveCardDefs(void)
+static void SavePool(void)
 {
   u32 n = NumCardBlocks();
   PutU32(n);
@@ -260,7 +294,7 @@ static void SaveCardDefs(void)
   Free(raw);
 }
 
-static void LoadCardDefs(void)
+static void LoadPool(void)
 {
   u32 n = GetU32();
   if (n == 0) return;
@@ -284,26 +318,141 @@ static void LoadCardDefs(void)
   Free(raw);
 }
 
-void SaveGame(void)
+/*
+Boot: verify the magic, decompress the pool into the card arena, and walk
+the records into the directory. An old-format or blank chip reads as
+empty - the no-migration rule; unknown-version records stay in the
+directory (their bytes survive rewrites) but refuse to load.
+*/
+void InitSaves(void)
 {
+  volatile const char *marker = saveMarker;  // keep the chip marker resident
+  (void)marker[0];
+
+  dir = 0;
+  current = -1;
+  poolEnd = 4;
+  if (!HasMagic()) return;
+
+  pos = 4;
+  LoadPool();
+  poolEnd = pos;
+
+  while (pos + RECORD_HEAD < SAVE_SIZE) {
+    u32 start = pos;
+    u16 length = GetU16();
+    if (length == 0 || length == 0xFFFF) break;
+    if (start + length > SAVE_SIZE || length < RECORD_HEAD) break;
+    SaveDir d;
+    d.offset = start;
+    d.length = length;
+    d.version = GetByte();
+    for (u32 i = 0; i < NAME_BYTES; i++) d.name[i] = (char)GetByte();
+    d.name[NAME_BYTES - 1] = 0;
+    VecPush(dir, d);
+    pos = start + length;
+  }
+}
+
+u32 NumSaves(void) { return VecCount(dir); }
+
+char *SaveNameAt(u32 n)
+{
+  Assert(n < VecCount(dir));
+  return dir[n].name;
+}
+
+// free SRAM beyond the pool, every record, and the terminator
+u32 SaveSpaceFree(void)
+{
+  u32 used = poolEnd + 2;
+  for (u32 i = 0; i < VecCount(dir); i++) used += dir[i].length;
+  return used < SAVE_SIZE ? SAVE_SIZE - used : 0;
+}
+
+// serialize the live character into a heap payload; caller frees
+static u32 SerializeCharacter(u8 **buf)
+{
+  wout = Alloc(SAVE_SIZE);
   pos = 0;
-  PutByte(MAGIC0);
-  PutByte(MAGIC1);
-  PutByte(MAGIC2);
-  PutByte(SAVE_VERSION);
-  SaveCardDefs();
   SaveStatAdjustments();
   SaveFeatures();
   SaveEffects();
   SaveItems();
   SaveSpells();
+  u32 len = pos;
+  *buf = wout;
+  wout = 0;
+  return len;
 }
 
-bool LoadGame(void)
+/*
+The full rewrite: magic, pool (from the live arena), then every record -
+the current character's from a fresh serialization, the others copied out
+of SRAM first (compaction may slide them over their old bytes). Directory
+offsets refresh as the records land.
+*/
+static void WriteAll(void)
 {
-  if (!HasSave()) return false;  // absent or unknown version: fresh game
-  pos = 4;    // past magic + version
-  LoadCardDefs();
+  u32 n = VecCount(dir);
+  u8 **bodies = n ? Alloc(n * sizeof(u8*)) : 0;
+  u32 *lens = n ? Alloc(n * sizeof(u32)) : 0;
+
+  for (u32 i = 0; i < n; i++) {
+    if ((i32)i == current) {
+      lens[i] = SerializeCharacter(&bodies[i]);
+      dir[i].version = SAVE_VERSION;
+    } else {
+      lens[i] = dir[i].length - RECORD_HEAD;
+      bodies[i] = Alloc(lens[i]);
+      u32 src = dir[i].offset + RECORD_HEAD;
+      for (u32 b = 0; b < lens[i]; b++) bodies[i][b] = SAVE_DATA[src + b];
+    }
+  }
+
+  pos = 0;
+  PutByte(MAGIC0); PutByte(MAGIC1); PutByte(MAGIC2); PutByte(MAGIC3);
+  SavePool();
+  poolEnd = pos;
+  for (u32 i = 0; i < n; i++) {
+    dir[i].offset = pos;
+    dir[i].length = (u16)(RECORD_HEAD + lens[i]);
+    PutU16(dir[i].length);
+    PutByte(dir[i].version);
+    for (u32 c = 0; c < NAME_BYTES; c++) PutByte((u8)dir[i].name[c]);
+    for (u32 b = 0; b < lens[i]; b++) PutByte(bodies[i][b]);
+    Free(bodies[i]);
+  }
+  PutU16(0);  // terminator
+  if (bodies) Free(bodies);
+  if (lens) Free(lens);
+}
+
+void SaveGame(void)
+{
+  Assert(current >= 0);  // checkpoints only fire with a character loaded
+  WriteAll();
+}
+
+// registers the finished new character as a record and writes it - the
+// creation flow's final step (nothing persists before this)
+void CreateSave(char *name)
+{
+  SaveDir d = {0};
+  u32 i = 0;
+  for (; name[i] && i < NAME_BYTES - 1; i++) d.name[i] = name[i];
+  d.name[i] = 0;
+  d.version = SAVE_VERSION;
+  VecPush(dir, d);
+  current = (i32)VecCount(dir) - 1;
+  WriteAll();
+}
+
+bool LoadSaveAt(u32 n)
+{
+  Assert(n < VecCount(dir));
+  if (dir[n].version != SAVE_VERSION) return false;  // no migration
+  pos = dir[n].offset + RECORD_HEAD;
   LoadStatAdjustments();
   // features before spells: feature claims (Magic Initiate) feed the
   // prepared union, though it recomputes lazily either way
@@ -311,5 +460,13 @@ bool LoadGame(void)
   LoadEffects();
   LoadItems();
   LoadSpells();
+  current = (i32)n;
   return true;
+}
+
+void DeleteSaveAt(u32 n)
+{
+  Assert(n < VecCount(dir) && (i32)n != current);
+  VecDelete(dir, n);
+  WriteAll();  // compacts; nothing is loaded at the Continue menu
 }

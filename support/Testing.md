@@ -10,6 +10,43 @@ engine mechanisms are proven once before the content that rides on them.
 Emulator first (mGBA); the link-cable reader is hardware-only (§H).
 Check items off in place as they pass.
 
+> **Setup note (2026-07-17):** the fixed dev loadout is gone — boot runs
+> character creation. Tests below that assume a leveled character start
+> by creating one and leveling it up as needed.
+
+## A0. Character creation & saves
+
+- [ ] **Splash menu.** Fresh SRAM: only New Game shows. With a save:
+  Continue appears; one save loads directly, several list by name.
+- [ ] **Keyboard.** QWERTY layout; SHIFT/[Select] flips case and redraws
+  letters; DEL/[B] backspace, [B]-on-empty cancels; SPACE; DONE/[Start]
+  accepts; 15-char cap; targeted redraws (no full-dialog flicker); the
+  name labels the record.
+- [ ] **Species & background picks.** Menus list exactly the marked cards;
+  [Select] reads one; the pick grants (Elf's Darkvision row, Sage's
+  Arcana/History proficiency + bump/feat alert); cancelling a later step
+  revokes earlier grants (no residue on re-entry).
+- [ ] **Ability picker.** EditNumView rows ([A] activates, arrows adjust,
+  commit clamps to 8–15 and the budget), Done row commits, [B] cancels;
+  27 points at the 2024 costs; budget reads live.
+- [ ] **Level 0 → 1 walk.** Level-1 features grant automatically and
+  SILENTLY (no Gain rows, no dialogs sprung); the checklist then offers
+  "Choose Spells" — opt-in — whose action runs the multi-select learn
+  dialogs (3 cantrips, 6 level-1 spells; checks capped, Done commits,
+  known spells absent from the list) and the prepare flow; HP lands at
+  max. Backing out before the walk persists nothing (power-cycle check).
+- [ ] **First save at completion** — the record exists only after the
+  walk finishes.
+- [ ] **Multi-save isolation.** Create two characters; states, claims,
+  and assignments never bleed; Continue loads each correctly.
+- [ ] **Delete.** [Select] on a Continue entry → confirm → record gone,
+  remaining saves load, SRAM compacts.
+- [ ] **Shared def pool.** Scan a card as character A: B's def lists show
+  it (defined for all) but B holds no assignment; re-scanning as B dedups
+  (no second pool copy); pool survives A's deletion.
+- [ ] **Old-format SRAM** ("BSQ"/v2) reads as empty per the no-migration
+  rule — fresh boot goes to New Game, no crash.
+
 ## A. Engine mechanisms — do these first
 
 Each scenario is the single proof of a mechanism; everything later is
@@ -62,9 +99,13 @@ repetition of these paths.
   ranks, seeded CastLevels, picked types), stat adjustments (AC deltas,
   save profs), active rows incl. per-file conditions, no lifecycle
   re-runs (no double deltas, no boot-time menus/alerts).
-- [ ] **Boot time.** Watch the restore length; if it drags, the planned
-  fix is batching the adjustment restore into one DAG-ordered recalc
-  (design note; splash screen deferred on art).
+- [ ] **Splash + boot time.** `wiz.gif` (PackImage → direct-color Mode 3
+  rows, bit 15 = transparent, drawn via DrawImage) displays immediately
+  at boot, holds through init + pool load, then the vertically stacked
+  option strip (cursor sprite) waits and the flow proceeds cleanly. Re-export the art with a
+  truly transparent background to exercise the bit-15 skip (the current
+  file paints its background opaque). If the restore drags, the planned fix is
+  batching the adjustment restore into one DAG-ordered recalc.
 
 ## B. Rolls & core flows
 
@@ -82,10 +123,26 @@ repetition of these paths.
 - [ ] Damage/Heal action: typed damage, resistance flags one-per-event,
   temp HP order, Concentration CON save on damage taken.
 - [ ] Short/long rest checklists: hit dice, attune, recharges (slots,
-  Portent, toggles), Change Prepared Spells offer.
+  Portent, toggles), Change Prepared Spells offer; every checklist ends
+  with Done and dismisses cleanly (page repaints after the action menu).
+- [ ] Card descriptions display clean at the tail (Arcane Recovery was
+  reported garbled; packed data verified byte-clean, CardDescription now
+  force-terminates — if it recurs it's the detail view's draw).
+- [ ] **Content menus are uncapped** (2026-07-17: caps removed — Add
+  Effect/Feature/Item, prepare-swap, `^Menu`, cast offers, attune picker,
+  and the checklists are all content-sized and scroll): Add Feature lists
+  every ungranted def (was silently truncated at 24), Add Item all 20
+  items (was 16), and a long checklist scrolls.
 - [ ] V-attr cast while CantSpeak > 0 confirms; declining cancels fully.
 
 ## C. Conditions (17 files)
+
+- [ ] **The Add Effect menu lists exactly the standalone effects** — the
+  17 conditions plus Bless, Darkvision, Fire Resistance, Greater
+  Comprehension (21 entries) — and never a spell's embedded companion,
+  the generic "Spell" tracker, or Concentration (the `companion` flag,
+  stamped at parse from payload position; scanned standalone effects
+  join the list).
 
 For each: Add Effect → mechanics apply; remove → everything unwinds.
 
@@ -196,16 +253,59 @@ real SRAM. v2 pod hardware: `../hardware/DESIGN.md` §4.4.
 
 ## Deferred work (not test items — the surviving backlog)
 
-- Splash/boot screen — needs art (Zack); batched adjustment-restore if
-  boot drags (§A boot-time item).
+- Batched adjustment-restore if boot drags behind the splash (§A).
 - Tier B damage-source dimension; learn-spell + cantrip-cast trigger
   hooks; die-floor and random-table traps — all recorded with revisit
   triggers in design.md "Design Boundaries".
 - `RevokeFeature` takes no version (removes a def's first instance);
-  add a version pick when a caller needs it.
+  add a version pick when a caller needs it. Related: Add Feature grants
+  version 0 only, so a repeatable feat's second instance (Magic Initiate
+  taken twice) is unreachable in-game since the dev seeds retired — needs
+  a version-aware grant picker.
+- Switching characters means rebooting — the splash flow runs once; an
+  in-game "quit to menu" would need teardown of every live instance.
 - `SourceOf` labels a feature-sourced dependent correctly only for
   singleton features; generalize if a *versioned* feature ever sources
   a dependent (effect.c note).
 - Wand 2–3-charge upcast needs a cast-free-at-level primitive.
+- Six origin feats have no cards yet (Crafter, Skilled, Musician, Healer,
+  Tavern Brawler, Savage Attacker) — their background offers alert
+  instead of granting; author them and the generator picks them up.
+- Boot time between splash and menu is the init block (cards + stats +
+  pool); vecs now pre-size, but if it still drags, time InitCards vs
+  InitStats vs InitSaves on-device before optimizing further.
+- Two engine *collection* buffers remain fixed (distinct from the removed
+  menu caps): a roll's offer pool (`maxOffers` 10/roll, roll_dialog) and
+  the hook-snapshot buffer (hooks.c). Both are per-event and generous;
+  grow them if a build ever fields >10 simultaneous roll offers.
 - Physical-card write station (bundles primaries with companions from
   the same `res/` sources).
+
+
+## Refactor regression points (2026-07-19 overnight consolidation)
+
+The source/cascade unification, widget kit, offer-engine extraction,
+picker unification, and stack linter landed together. Highest-value
+manual checks:
+
+- **Cascade revokes**: Versatile → pick a feat → re-pick a DIFFERENT feat
+  (old one and its claims gone); switch Background (its feat + bumps
+  unwind; the species and its choices survive); abandon creation (clean
+  slate — features page empty on next New Game).
+- **Remembered learns without slots**: Spellcasting's Cantrips/Spellbook
+  re-open pre-checked; swapping a cantrip out unlearns it (spellbook
+  page); the "Cantrips" row seeds checked after any learn.
+- **Setup as editor**: features page → [A] on Magic Initiate / Spell
+  Mastery opens the setup checklist (onedit is gone from those cards);
+  Fey Touched's Misty Step is fixed, its L1 pick is a setup row.
+- **Save v4**: older saves refuse to load (no-migration rule — expected);
+  create → save → Continue → verify claims, learned spells, and a
+  granted feat's cascade all restore (revoke the background after a load
+  and watch the feat go with it).
+- **Shared widgets**: cursor appears/hides correctly across nested
+  dialogs (one sprite now); menu + checklist scrollbars and truncation
+  look identical; long Alert text wraps instead of overflowing.
+- **Known-cantrip rename**: stats page "Cantrips" row shows the
+  KnownCantrips count.
+- **Linter**: `make lint` is clean; a deliberate stack error in a card
+  fails it.

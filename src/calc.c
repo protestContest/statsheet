@@ -177,6 +177,7 @@ void FreeContext(CalcState *state)
 
 void ScanSymbols(u8 *code, SymbolFn fn, void *ctx)
 {
+  if (!code) return;  // a viewdef-less card observes nothing
   u8 *pc = code;
   while (*pc != opHalt) {
     if (*pc == opStr) {

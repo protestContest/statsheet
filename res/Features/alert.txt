@@ -11,4 +11,6 @@ levelup: PB "pb" ^State - : 1 < [_] ?
 postroll: _ _ 1 ^RollIs 0 "CurSkill" ^Var "Initiative" = &
   ["Alert: you may swap Initiative with a willing ally (neither of you Incapacitated)" ^Alert 0] ? 0
 
-You gain a bonus to your Initiative equal to your Proficiency Bonus. Additionally, immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat, provided neither of you has the Incapacitated condition.
+You gain the following benefits.
+Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll.
+Initiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can't make this swap if you or the ally has the Incapacitated condition.

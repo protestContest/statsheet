@@ -7,4 +7,7 @@ preroll: _ _ 2 ^RollIs
   0 "CurSave" ^Var "DEX" = | &
   ["Stunned: STR and DEX saves auto-fail" ^Alert 0] ? 0
 
-You have the Incapacitated condition and can't move. You can speak only falteringly. You automatically fail Strength and Dexterity saving throws, and attack rolls against you have Advantage.
+While you have the Stunned condition, you experience the following effects.
+Incapacitated. You have the Incapacitated condition.
+Saving Throws Affected. You automatically fail Strength and Dexterity saving throws.
+Attacks Affected. Attack rolls against you have Advantage.

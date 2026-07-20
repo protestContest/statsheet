@@ -1,4 +1,7 @@
 #include "kit.h"
+#include "feature.h"
+#include "effect.h"
+#include "item.h"
 #include "sprite.h"
 #include "ui.h"
 #include "views.h"
@@ -225,6 +228,40 @@ static void PlaceCursor(RollDialog *d);
 static void PrepareDialog(RollDialog *d);
 static i16 SlotSign(RollDialog *d, i16 slot);
 static bool SpecTwoTest(CalcState *state, i32 *spec);
+
+// a group's source id resolved to its card, any kind; nil when it
+// doesn't resolve (0, or a versioned instance's xor'd id)
+static Card *SourceCard(u32 id)
+{
+  if (!id) return nil;
+  Card *def;
+  if ((def = FindCard('S', id))) return def;
+  if ((def = FindCard('F', id))) return def;
+  if ((def = FindCard('E', id))) return def;
+  if ((def = FindCard('I', id))) return def;
+  return nil;
+}
+
+// At a roll's ENTRY, the primary group takes the initiating card as its
+// source — so [Select] can open the spell/feature behind the roll. Only
+// entries stamp: rider continuations (^Reopen/^Reroll re-claims) run in
+// the rider's context and must not claim the primary group.
+static void StampPrimarySource(RollDialog *d)
+{
+  if (d->numGroups && !d->groups[0].source) {
+    d->groups[0].source = EntityCardId(CurrentEntity());
+  }
+}
+
+static void ShowSourceCard(Card *def)
+{
+  switch (def->type) {
+  case 'S': RunSpellDetail(def); break;
+  case 'F': RunFeatureDefDetail(def); break;
+  case 'E': RunEffectDefDetail(def); break;
+  case 'I': RunItemDefDetail(def); break;
+  }
+}
 
 // [Select] in the collapsed offers menu: the offering card's detail
 static void OfferMenuSelect(Menu *menu, i32 index)
@@ -615,10 +652,11 @@ static void ClaimRollArgs(CalcState *st, RollDialog *d, u32 specID, u32 resultsI
   for (i16 i = 0; i < d->numGroups; i++) {
     i32 *g = ClaimList(st, spec[i + 1]);
     Assert(VecCount(g) >= 3);
-    // the optional fourth element is the group's source card, shown as the
-    // row's label — "where did this d4 come from?"
+    // The optional fourth element is the group's source card. It draws
+    // nothing — the rows have no room for a label — but [Select] on the
+    // row answers "where did this d4 come from?" with the card's detail.
     d->groups[i].source = VecCount(g) >= 4 ? (u32)g[3] : 0;
-    d->groups[i].label = d->groups[i].source ? GetString(d->groups[i].source) : nil;
+    d->groups[i].label = nil;
     i16 count = (i16)g[0];
     // clamp magnitude, keep sign; zero is legal (a modifier-only group)
     i16 mag = Min(maxDice, Abs(count));
@@ -644,7 +682,7 @@ predecessors' mutations through the shared lists — and the result claims
 back into the record once. Each callback's offer is (action, label) or 0,
 told apart by stack depth.
 */
-static void CollectOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 *numOffers)
+static void CollectRollOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 *numOffers)
 {
   // snapshot, like every firing: a callback may register or unregister
   HookSnap *snap = SnapshotHookVec(HashStr(hookName));
@@ -735,7 +773,7 @@ static void ComputeRoll(RollDialog *d)
   Assert(slot == d->numResults);
 
   d->rolled = true;
-  CollectOffers(d, "postroll", d->postOffers, &d->numPostOffers);
+  CollectRollOffers(d, "postroll", d->postOffers, &d->numPostOffers);
 
   // for a two-die test, keep the higher (advantage) or lower (disadvantage)
   i16 skipSlot = -1;
@@ -1126,13 +1164,30 @@ static bool RollDialogInput(View *view, u16 input)
       if (d->gRow < d->numGroups) RunFieldControl(d);
       else AddDiceGroup(d);
     }
-    if (KeyPressed(BTN_SELECT) && onFields && d->numGroups > 1) {  // in-grid
-      MenuItem items[1] = {0};
-      items[0].label = "Remove";
-      Menu menu;
-      InitMenu(&menu, items, 1);
-      if (RunMenu(&menu) == 0) RemoveDiceGroup(d);
-      else PlaceCursor(d);
+    if (KeyPressed(BTN_SELECT) && onFields) {  // in-grid row menu
+      // the row's source card ("where did this d4 come from?"), then
+      // Remove where the roll keeps at least one group
+      Card *src = SourceCard(d->groups[d->gRow].source);
+      bool removable = d->numGroups > 1;
+      u32 n = 0;
+      i32 srcItem = -1, removeItem = -1;
+      MenuItem items[2] = {0};
+      if (src) {
+        srcItem = (i32)n;
+        items[n++].label = GetString(src->id);
+      }
+      if (removable) {
+        removeItem = (i32)n;
+        items[n++].label = "Remove";
+      }
+      if (n > 0) {
+        Menu menu;
+        InitMenu(&menu, items, n);
+        i32 pick = RunMenu(&menu);
+        if (pick >= 0 && pick == srcItem) ShowSourceCard(src);
+        else if (pick >= 0 && pick == removeItem) RemoveDiceGroup(d);
+        PlaceCursor(d);
+      }
     }
     if (KeyPressed(BTN_B)) {
       d->inGroups = false;
@@ -1517,6 +1572,7 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
   dialog.type = type;
   dialog.numGroups = numGroups;
   for (u32 i = 0; i < numGroups; i++) dialog.groups[i] = groups[i];
+  StampPrimarySource(&dialog);
 
   dialog.rolled = false;
   dialog.keptSlot = -1;
@@ -1529,7 +1585,7 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
 
   // preroll sees all-zero results sized by the spec, and may transform it
   RecomputeShape(&dialog);
-  CollectOffers(&dialog, "preroll", dialog.preOffers, &dialog.numPreOffers);
+  CollectRollOffers(&dialog, "preroll", dialog.preOffers, &dialog.numPreOffers);
 
   i32 total = RunFlow(&dialog);
   CloseFlowContext();
@@ -1562,6 +1618,7 @@ void TrapRoll(CalcState *state)
   u32 specID = state->stack[--state->top];
 
   ClaimRollArgs(state, d, specID, resultsID);
+  StampPrimarySource(d);
 
   d->title = titleHash ? GetString(titleHash) : "Roll";
   d->info = infoStr;
@@ -1577,7 +1634,7 @@ void TrapRoll(CalcState *state)
 
   OpenFlowContext();
   RecomputeShape(d);
-  CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
+  CollectRollOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   i32 total = RunFlow(d);
   CloseFlowContext();
   state->stack[state->top++] = d->dc ? d->outcome : total;
@@ -1599,6 +1656,7 @@ i32 RunAttackRoll(CalcState *state, u32 specID, char *title, bool *crit)
   VecMakeRoom(res, 1);  // allocate even when empty; nil table entries mean claimed
   u32 resultsID = AddList(state, res);
   ClaimRollArgs(state, d, specID, resultsID);
+  StampPrimarySource(d);
 
   d->title = title;
   d->info = nil;
@@ -1614,7 +1672,7 @@ i32 RunAttackRoll(CalcState *state, u32 specID, char *title, bool *crit)
 
   OpenFlowContext();  // inherits the attack flow's context
   RecomputeShape(d);
-  CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
+  CollectRollOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   RunFlow(d);
   CloseFlowContext();
 
@@ -1718,7 +1776,7 @@ void TrapReopen(CalcState *state)
 
   OpenFlowContext();  // inherits: a continuation stays in its flow
   RecomputeShape(d);
-  CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
+  CollectRollOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   RunFlow(d);
   CloseFlowContext();
 }
@@ -1852,7 +1910,9 @@ void TrapDamageRoll(CalcState *state)
   d->outcome = -1;
   d->type = ROLL_DAMAGE;
   d->numGroups = 1;
-  d->groups[0].label = nil;  // the title already names the card
+  // the primary group's source is the casting card itself: no label
+  // (the title names it), but [Select] on the row opens its detail
+  d->groups[0].label = nil;
   d->groups[0].count = (i16)Min(maxDice, num);
   d->groups[0].dieIndex = DieIndex(die);
   d->groups[0].mod = (i16)Max(-99, Min(99, mod));
@@ -1870,7 +1930,7 @@ void TrapDamageRoll(CalcState *state)
   // context"): Elemental Adept's rewrite gates on it
   if (typeHash) SetFlowVar("CurDamageType", (i32)typeHash);
   RecomputeShape(d);
-  CollectOffers(d, "preroll", d->preOffers, &d->numPreOffers);
+  CollectRollOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   i32 total = RunFlow(d);
   CloseFlowContext();
   Assert(state->top < ArrayCount(state->stack));

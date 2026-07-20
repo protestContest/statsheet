@@ -18,6 +18,7 @@ static void TrapAlert(CalcState *state);
 static void TrapConfirm(CalcState *state);
 static void TrapFormat(CalcState *state);
 static void TrapSet(CalcState *state);
+static void TrapGet(CalcState *state);
 static void TrapLet(CalcState *state);
 static void TrapVar(CalcState *state);
 static void TrapState(CalcState *state);
@@ -45,6 +46,7 @@ static TrapDef trapDefs[] = {
   {"Confirm", TrapConfirm},
   {"Format", TrapFormat},
   {"Set", TrapSet},
+  {"Get", TrapGet},
   {"Let", TrapLet},
   {"Var", TrapVar},
   {"AddEffect", TrapAddEffect},
@@ -87,8 +89,20 @@ static TrapDef trapDefs[] = {
   {"SpellAttrs", TrapSpellAttrs},
   {"SpellSchool", TrapSpellSchool},
   {"SpellKnown", TrapSpellKnown},
-  {"PickSpell", TrapPickSpell},
+  {"LearnSpell", TrapLearnSpell},
+  {"LearnSpells", TrapLearnSpells},
+  {"ChooseSpells", TrapChooseSpells},
+  {"LearnPicks", TrapLearnPicks},
+  {"GrantFeature", TrapGrantFeature},
+  {"GrantFeatureVersion", TrapGrantFeatureVersion},
+  {"RevokeFeatureVersion", TrapRevokeFeatureVersion},
+  {"RevokeGrants", TrapRevokeGrants},
+  {"Granted", TrapGranted},
+  {"Learned", TrapLearned},
+  {"RevertBumps", TrapRevertBumps},
+  {"AbilityBumps", TrapAbilityBumps},
   {"Menu", TrapMenu},
+  {"Choose", TrapChoose},
   {"ToggleFlags", TrapToggleFlags},
   {"State", TrapState},
   {"SetState", TrapSetState},
@@ -358,6 +372,16 @@ static void TrapSet(CalcState *state)
   u32 id = Pop(state);
   i32 value = Pop(state);
   UpdateStat(GetStatByID(id), value);
+}
+
+// <name> ^Get: a stat's effective value by name hash — the dynamic read
+// beside ^Set. A bare symbol reads a stat statically; ^Get serves code
+// whose stat name is data (a feat's chosen-ability claim).
+static void TrapGet(CalcState *state)
+{
+  RequireArgs(state, 1);
+  Stat *stat = GetStatByID((u32)Pop(state));
+  state->stack[state->top++] = stat->value + stat->adj;
 }
 
 /*

@@ -6,4 +6,4 @@ onadd: Level 2 * : "hp" ^SetState  MaxHP + "MaxHP" ^Set
 onremove: MaxHP "hp" ^State - "MaxHP" ^Set  0 "hp" ^SetState
 levelup: MaxHP 2 + "MaxHP" ^Set  "hp" ^State 2 + "hp" ^SetState
 
-Your Hit Point maximum increases by an amount equal to twice your level when you gain this feat. Whenever you gain a level thereafter, your Hit Point maximum increases by an additional 2 Hit Points.
+Your Hit Point maximum increases by an amount equal to twice your character level when you gain this feat. Whenever you gain a character level thereafter, your Hit Point maximum increases by an additional 2 Hit Points.
