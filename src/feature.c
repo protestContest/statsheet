@@ -66,6 +66,15 @@ static void BuildFeatureView(Feature *feat)
   SetCurrentEntity(prev);
 }
 
+// state changed: the viewdef is a pure function of state, so rebuild the
+// row (a state-bound label refreshes; the page relayouts after). Called
+// from ^SetState.
+void RebuildFeatureView(Feature *feat)
+{
+  if (feat->view) DestroyView(feat->view);
+  BuildFeatureView(feat);
+}
+
 // lifecycle expressions run with the instance as the current entity
 static void RunFeatureCode(Feature *feat, char *code)
 {

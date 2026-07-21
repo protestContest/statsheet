@@ -6,6 +6,7 @@
 #include "item.h"
 #include "kit.h"
 #include "spells.h"
+#include "sprite.h"
 #include "ui.h"
 #include "views.h"
 #include "stats.h"
@@ -25,6 +26,7 @@ static void TrapState(CalcState *state);
 static void TrapSetState(CalcState *state);
 static void TrapVersion(CalcState *state);
 static void TrapLabel(CalcState *state);
+static void TrapTile(CalcState *state);
 static void TrapSpacing(CalcState *state);
 static void TrapCheck(CalcState *state);
 static void TrapSpent(CalcState *state);
@@ -70,6 +72,7 @@ static TrapDef trapDefs[] = {
   {"Immune", TrapImmune},
   {"NoConcentration", TrapNoConcentration},
   {"Label", TrapLabel},
+  {"Tile", TrapTile},
   {"Spacing", TrapSpacing},
   {"Check", TrapCheck},
   {"Spent", TrapSpent},
@@ -83,6 +86,9 @@ static TrapDef trapDefs[] = {
   {"PreparedList", TrapPreparedList},
   {"PickSlots", TrapPickSlots},
   {"ExpendCast", TrapExpendCast},
+  {"CastCancelled", TrapCastCancelled},
+  {"PickSpell", TrapPickSpell},
+  {"PickLevel", TrapPickLevel},
   {"SpellAttrs", TrapSpellAttrs},
   {"SpellSchool", TrapSpellSchool},
   {"SpellKnown", TrapSpellKnown},
@@ -284,8 +290,23 @@ static void TrapLabel(CalcState *state)
 {
   RequireArgs(state, 1);
   u32 strHash = Pop(state);
-  LabelView *label = NewLabelView(GetString(strHash));
+  // hash 0 is an unset slot (a blank Spell Scroll's spell) — an empty
+  // label, not a lookup crash, so ^Label works on optional state
+  LabelView *label = NewLabelView(strHash ? GetString(strHash) : "");
   Push(state, (i32)label);
+}
+
+// <tileNum> ^Tile: an 8x8 spritesheet tile drawn into the row by copying
+// its pixels (like a glyph), not an OAM sprite. The number is sheet-
+// relative — 0 is the first tile — so the card author counts from the top
+// of sprites.tga, not from the 512 base the sheet loads into. A state-read
+// number (`[expr] ^State ^Tile`) is captured at build and refreshes on the
+// row's rebuild.
+static void TrapTile(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u16 tile = (u16)Pop(state);
+  Push(state, (i32)NewTileView(SHEET_TILE_BASE + tile));
 }
 
 static void TrapSpacing(CalcState *state)
@@ -451,16 +472,21 @@ static void TrapSetState(CalcState *state)
   void *entity = CurrentEntity();
   Assert(entity);
 
+  // a card's row is a pure function of its state, so a write rebuilds the
+  // row before the page relayouts and repaints — this is what lets a
+  // state-bound ^Label (a Spell Scroll's spell name) refresh on edit
   i32 *slot;
   if ((slot = ItemStateSlot(entity, nameHash))) {
     *slot = value;
+    RebuildItemView((Item*)entity);
     NotifyItemState();
   } else if ((slot = FeatureStateSlot(entity, nameHash))) {
     *slot = value;
-    View *row = ((Feature*)entity)->view;
-    if (row) InvalFeatureRow(row);
+    RebuildFeatureView((Feature*)entity);
+    RelayoutFeatures();
   } else if ((slot = EffectStateSlot(entity, nameHash))) {
     *slot = value;
+    RebuildEffectView((Effect*)entity);
     NotifyEffectState();
   } else {
     Assert(false);

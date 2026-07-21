@@ -520,6 +520,16 @@ void CastSpell(Card *spell, i16 slotLevel)
   i32 level = SpellLevel(spell);
   castCancelled = false;
 
+  // slotLevel > 0 expends that slot; 0 is a free cast at the spell's own
+  // level; < 0 is a free cast at an explicit level (a Spell Scroll written
+  // above the spell's base level: -N casts at level N). A free cast expends
+  // nothing and reports 0 to "spellcast", so slot-triggered riders (Expert
+  // Divination, Arcane Recovery gates) never fire on it.
+  i32 castLevel = slotLevel > 0 ? slotLevel
+      : slotLevel < 0 ? Max((i32)-slotLevel, level)
+      : level;
+  i16 slotUsed = slotLevel > 0 ? slotLevel : 0;
+
   // a Verbal component against a stopped tongue: confirm before anything
   // expends — the gate sits ahead of the slot, the "spellcast" hook, and
   // onuse, so declining cancels the whole cast (design.md "The
@@ -565,14 +575,14 @@ void CastSpell(Card *spell, i16 slotLevel)
     }
   }
 
-  // slotLevel 0 for a leveled spell is a free cast: nothing expended
+  // a free cast (slotLevel <= 0) expends nothing
   if (level > 0 && slotLevel > 0) {
     Assert(slotLevel >= (i16)level && SlotsAvailable(slotLevel) > 0);
     Stat *usedStat = GetStat(SlotStatName(slotLevel, true));
     UpdateStat(usedStat, usedStat->value + usedStat->adj + 1);
   }
-  lastCastLevel = slotLevel;
-  FireHook2("spellcast", spell->id, slotLevel);
+  lastCastLevel = (i16)castLevel;
+  FireHook2("spellcast", spell->id, slotUsed);
 
   // the C and E attributes' automatic bookkeeping, before onuse so the
   // spell's code can react to it — ^NoConcentration drops the row just
@@ -580,12 +590,13 @@ void CastSpell(Card *spell, i16 slotLevel)
   // Concentration installs first (replacing any in force, already
   // confirmed above); then the ongoing-spell row.
   if (SpellAttrs(spell) & SPELL_CONC) Concentrate(spell->id);
-  if (SpellAttrs(spell) & SPELL_EFFECT) ApplySpellEffect(spell->id, Max((i32)slotLevel, level));
+  if (SpellAttrs(spell) & SPELL_EFFECT) ApplySpellEffect(spell->id, castLevel);
 
   // the spell's own behavior: onuse runs on every cast, from any entry
-  // point, with the effective level (a free cast is cast at spell level)
+  // point, with the effective level (a free cast is cast at spell level,
+  // or a scroll's written level)
   char *onUse = CardCode(spell, hOnUse);
   if (onUse) {
-    RunSpellCode1(spell, onUse, Max((i32)slotLevel, level));
+    RunSpellCode1(spell, onUse, castLevel);
   }
 }

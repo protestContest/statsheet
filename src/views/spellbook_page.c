@@ -34,6 +34,8 @@ scrolls below it.
 #define slotLabelGap 4
 #define slotHeaderPad 3  // below the last row: 2px, then the 1px rule
                           // flush against the list, which clips below it
+#define slotTileW    8   // a numeral tile is 8x8, drawn in place of "L1" text
+#define digitTile(d) (SHEET_TILE_BASE + 3 + (d))  // tiles 4..12 draw digits 1..9
 
 // lays the groups out (shared by measure and draw): calls put(level,
 // x, y, total) per group, returns the header height (0 with no slots)
@@ -44,12 +46,10 @@ static i16 LayoutSlotGroups(void (*put)(i16 level, i16 x, i16 y, i32 total))
   i16 x = sideMargin;
   i16 y = ContentTop();
   bool any = false;
-  char label[3] = "L1";
   for (i16 level = 1; level <= MaxSlotLevel(); level++) {
     i32 total = SlotsTotal(level);
     if (total <= 0) continue;
-    label[1] = (char)('0' + level);
-    i16 w = (i16)TextWidth(label) + slotLabelGap + ChargesWidth(total);
+    i16 w = slotTileW + slotLabelGap + ChargesWidth(total);
     if (any && x + w > right) {  // overflow: next row
       x = sideMargin;
       y += rowH;
@@ -64,14 +64,15 @@ static i16 LayoutSlotGroups(void (*put)(i16 level, i16 x, i16 y, i32 total))
 
 static void DrawSlotGroup(i16 level, i16 x, i16 y, i32 total)
 {
-  FontInfo info;
-  GetFontInfo(&info);
-  char label[3] = {'L', (char)('0' + level), 0};
+  // the level is a numeral tile (1..9) where the "L1" text used to be
+  Rect r = {x-1, y+1, x+9, y+11};
   SetColor(BLACK);
-  SetBackground(BG);
-  MoveTo(x, y + info.ascent);
-  Print(label);
-  DrawCharges(x + (i16)TextWidth(label) + slotLabelGap,
+  FrameRect(&r);
+  InsetRect(&r, 1, 1);
+  FrameRect(&r);
+  DrawTile(digitTile(level), x, y + (LineHeight() - slotTileW)/2);
+  SetBackground(BG);  // DrawCharges erases its frame to the background
+  DrawCharges(x + slotTileW,
       y + (LineHeight() - ChargeCellSize())/2, total, SlotsUsed(level));
 }
 

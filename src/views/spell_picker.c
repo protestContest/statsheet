@@ -617,14 +617,129 @@ void TrapCastable(CalcState *state)
   FreeVec(offers);
 }
 
-// <spellId> <level> ^ExpendCast: expends the slot (0 expends nothing) and
-// casts, firing "spellcast"
+// <spellId> <level> ^ExpendCast: expends the slot (0 expends nothing, a
+// negative level free-casts at that level — a Spell Scroll) and casts,
+// firing "spellcast"
 void TrapExpendCast(CalcState *state)
 {
   Assert(state->top >= 2);
   i16 level = (i16)state->stack[--state->top];
   u32 spellId = (u32)state->stack[--state->top];
   CastSpell(GetSpell(spellId), level);
+}
+
+// ^CastCancelled -- 0|1: whether the most recent cast was declined at its
+// confirm gate (a Verbal spell while mute, a concentration break). A Spell
+// Scroll reads it after ^ExpendCast so an interrupted cast doesn't burn the
+// scroll ("If the casting is interrupted, the scroll isn't lost").
+void TrapCastCancelled(CalcState *state)
+{
+  state->stack[state->top++] = LastCastCancelled() ? 1 : 0;
+}
+
+// the level-group picker rows, shared by ^PickSpell's inner menu detail
+static Card **pickCands;
+static char *pickLevelLabels[] = {
+  "Cantrips", "Level 1", "Level 2", "Level 3", "Level 4",
+  "Level 5", "Level 6", "Level 7", "Level 8", "Level 9",
+};
+
+static void PickSpellSelect(Menu *menu, i32 index)
+{
+  RunSpellDetail(pickCands[index]);
+}
+
+// one level's spells as a single-select menu; on a pick, stores the chosen
+// id in *out and returns true
+static bool PickSpellFromLevel(char *title, i32 level, u32 current, u32 *out)
+{
+  Card **cands = 0;   // vec
+  MenuItem *items = 0;  // vec
+  u32 sel = 0;
+  for (u32 i = 0; i < NumSpells(); i++) {
+    Card *spell = GetSpellAt(i);
+    if (SpellLevel(spell) != level) continue;
+    if (spell->id == current) sel = VecCount(items);
+    VecPush(cands, spell);
+    MenuItem item = {0};
+    item.label = GetString(spell->id);
+    VecPush(items, item);
+  }
+  pickCands = cands;
+  Menu menu;
+  InitMenuTitled(&menu, title, items, VecCount(items));
+  menu.selected = sel;
+  menu.onSelect = PickSpellSelect;
+  i32 choice = RunMenu(&menu);
+  bool picked = choice >= 0;
+  if (picked) *out = cands[choice]->id;
+  pickCands = 0;
+  FreeVec(cands);
+  FreeVec(items);
+  return picked;
+}
+
+// <title> <current> ^PickSpell -- spellId: a single spell chosen from the
+// whole database, browsed by level; current (0 = none) preselects its
+// level. Pushes the chosen id, or 0 when dismissed (leaving current as-is
+// is the caller's job — 0 means "no change").
+void TrapPickSpell(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 current = (u32)state->stack[--state->top];
+  u32 title = (u32)state->stack[--state->top];
+
+  u32 avail[ArrayCount(pickLevelLabels)] = {0};
+  for (u32 i = 0; i < NumSpells(); i++) avail[SpellLevel(GetSpellAt(i))]++;
+
+  MenuItem items[ArrayCount(pickLevelLabels)] = {0};
+  for (u32 i = 0; i < ArrayCount(pickLevelLabels); i++) {
+    items[i].label = pickLevelLabels[i];
+    items[i].disabled = avail[i] == 0;
+  }
+  Menu menu;
+  InitMenuTitled(&menu, GetString(title), items, ArrayCount(pickLevelLabels));
+  if (current) menu.selected = (u32)SpellLevel(GetSpell(current));
+
+  // [B] in a level's list returns here; picking a spell closes both
+  for (;;) {
+    i32 level = RunMenu(&menu);
+    if (level < 0) { state->stack[state->top++] = 0; return; }
+    u32 chosen = 0;
+    if (PickSpellFromLevel(pickLevelLabels[level], level, current, &chosen)) {
+      state->stack[state->top++] = chosen;
+      return;
+    }
+  }
+}
+
+// <spellId> <current> ^PickLevel -- level: the cast level for a Spell
+// Scroll of this spell — a menu from the spell's own level up to 9,
+// preselected at current. A cantrip has only one level, returned without a
+// menu. On dismiss, keeps current (floored at the spell's base level).
+void TrapPickLevel(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i32 current = state->stack[--state->top];
+  u32 spellId = (u32)state->stack[--state->top];
+  i32 base = SpellLevel(GetSpell(spellId));
+  if (base <= 0) { state->stack[state->top++] = 0; return; }
+
+  MenuItem items[ArrayCount(pickLevelLabels)] = {0};
+  i32 rowLevel[ArrayCount(pickLevelLabels)];
+  u32 n = 0, sel = 0;
+  for (i32 lv = base; lv < (i32)ArrayCount(pickLevelLabels); lv++) {
+    if (lv == current) sel = n;
+    items[n].label = pickLevelLabels[lv];
+    rowLevel[n] = lv;
+    n++;
+  }
+  Menu menu;
+  InitMenuTitled(&menu, "Scroll Level", items, n);
+  menu.selected = sel;
+  i32 choice = RunMenu(&menu);
+  i32 result = choice >= 0 ? rowLevel[choice] : Max(current, base);
+  state->stack[state->top++] = result;
 }
 
 // <spellId> ^SpellAttrs: the spell's attribute bits

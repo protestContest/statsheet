@@ -53,6 +53,7 @@ bool FeatureHasEdit(Card *def);
 // row dep observation, driven by the features page while it's shown
 void ObserveFeature(Feature *feat);
 void UnobserveFeature(Feature *feat);
+void RebuildFeatureView(Feature *feat);  // ^SetState: viewdef follows state
 
 // the entity's named state slot when it's a granted feature; nil when the
 // entity is some other card (the ^State resolution chain — see traps.c)

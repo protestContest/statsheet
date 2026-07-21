@@ -344,8 +344,6 @@ because they have countable uses or thrown-item mechanics. 8 PHB rows;
 - Antitoxin
 - Holy Water
 - Poison, Basic
-- Spell Scroll (Cantrip)
-- Spell Scroll (Level 1)
 
 Notes:
 
@@ -353,23 +351,16 @@ Notes:
   Superior, and Supreme Healing are 2024 DMG magic items — out of scope
   per the skip-magic-items decision (a `potion-of-greater-healing.txt`
   card exists regardless).
-- Spell Scroll (Cantrip / Level 1) are PHB gear rows but straddle
-  magic-item territory; the wizard scribing interaction (cast once OR
-  copy into the spellbook) is future mechanics worth owning. A
-  hard-coded `spell-scroll-fireball.txt` exists today.
-  - Build ONE generic Spell Scroll, not a card per spell (sanctioned by
-    design.md "No item versions" — the spell is state, not a version).
-    The contained spell is data: a `state` slot holds the spell (a name
-    hash, set at scan/setup time; an unset slot is a blank scroll), and
-    `onuse` reads the slot instead of a literal —
-    `"scrollspell" ^State 0 ^ExpendCast` in place of today's hard-coded
-    `"Fireball" 0 ^ExpendCast`. This is the same "hold a chosen spell in
-    a slot" pattern the feats use (Magic Initiate / Fey Touched via
-    `^ChooseSpells`; learned spells via `^LearnPicks`). Save DC / attack
-    bonus can derive from the stored spell's level rather than be
-    authored per tier. Open questions: how the spell is set (a value on
-    the physical tag vs. a setup pick), and confirming `^ExpendCast`
-    accepts the spell hash off the stack the same as a literal.
+- **Spell Scroll — DONE.** One generic `spell-scroll.txt` replaced the
+  three hard-coded scrolls, holding the spell and its written level in
+  `ScrollSpell`/`ScrollLevel` state slots (design.md "No item versions").
+  `onedit` inscribes it (`^PickSpell` + `^PickLevel`), `onuse` free-casts
+  the stored spell at the written level (`^ExpendCast` at a negative
+  level, so `CastSpell` expends nothing but manifests at that level),
+  guarded by `^CastCancelled` so an interrupted cast keeps the scroll.
+  Because stateful items don't stack, any number of distinct scrolls
+  coexist. Save DC / attack derive from the written level (the spell's
+  own `onuse` still prints the caster's DC — a known table-ruling gap).
 
 ## Combat effects
 

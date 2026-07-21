@@ -84,6 +84,17 @@ static void LayoutRows(FeaturePage *page)
   page->scroll.contentHeight = contentHeight;
 }
 
+// a feature's state changed and its row was rebuilt (^SetState): relay the
+// rows and repaint. Features have no version/observer relayout like items
+// and effects, so ^SetState reaches the page through here.
+void RelayoutFeatures(void)
+{
+  FeaturePage *page = featurePage;
+  if (!page || !PageIsCurrent(&page->asView)) return;
+  LayoutRows(page);
+  RedrawPage();
+}
+
 // Sprites position in screen coordinates, so translate out of content space.
 static void PlaceCursor(FeaturePage *page)
 {

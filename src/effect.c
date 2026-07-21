@@ -268,6 +268,28 @@ static bool PreAddVetoed(u32 nameHash)
   return vetoed;
 }
 
+// (re)build the row from the def's viewdef as this instance; `building`
+// lets widget traps resolve the instance during the build
+static void BuildEffectView(Effect *effect)
+{
+  effect->view = nil;
+  char *viewDef = CardCode(effect->def, hViewdef);
+  if (!viewDef) return;
+  void *prev = SetCurrentEntity(effect);
+  building = effect;
+  effect->view = (View*)BuildWidgetRow(viewDef);
+  building = nil;
+  SetCurrentEntity(prev);
+}
+
+// state changed: the viewdef is a pure function of state, so rebuild the
+// row (the page relayouts and repaints after). Called from ^SetState.
+void RebuildEffectView(Effect *effect)
+{
+  if (effect->view) DestroyView(effect->view);
+  BuildEffectView(effect);
+}
+
 void AddEffect(u32 nameHash, u32 version)
 {
   Card *def = FindCard('E', nameHash);
@@ -293,14 +315,7 @@ void AddEffect(u32 nameHash, u32 version)
   // in the table first: state resolution treats membership as existence
   VecPush(active, effect);
 
-  char *viewDef = CardCode(def, hViewdef);
-  if (viewDef) {
-    void *prev = SetCurrentEntity(effect);  // bindings may read state
-    building = effect;
-    effect->view = (View*)BuildWidgetRow(viewDef);
-    building = nil;
-    SetCurrentEntity(prev);
-  }
+  BuildEffectView(effect);
   RegisterCardHooks(def, SCOPE_ASSIGNED, effect);
   RunEffectCode(effect, CardCode(def, hOnAdd));
   NotifyEffects();
@@ -321,14 +336,7 @@ void RestoreEffect(Card *def, u32 version, i32 *state, u32 stateLen)
     VecPush(effect->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
   }
   VecPush(active, effect);
-  char *viewDef = CardCode(def, hViewdef);
-  if (viewDef) {
-    void *prev = SetCurrentEntity(effect);
-    building = effect;
-    effect->view = (View*)BuildWidgetRow(viewDef);
-    building = nil;
-    SetCurrentEntity(prev);
-  }
+  BuildEffectView(effect);
   RegisterCardHooks(def, SCOPE_ASSIGNED, effect);
   NotifyEffects();
 }

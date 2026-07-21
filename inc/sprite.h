@@ -41,4 +41,8 @@ void AdvanceSprite(u32 sprite);
 void SetSpriteFrame(u32 sprite, u32 frame);
 void SetSpriteTiles(u32 sprite, char *tileSheet);
 
+// the static spritesheet loads into OBJ VRAM starting here (mode 3 exposes
+// only OBJ tiles 512..1023); DrawTile numbers are absolute from this base
+#define SHEET_TILE_BASE 512
+
 void DrawTile(u16 tileNum, i16 x, i16 y);

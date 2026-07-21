@@ -116,3 +116,4 @@ OptionsView *NewOptionsView(i32 *labels, u32 numLabels, u8 *binding)
   v->binding = binding;
   return v;
 }
+

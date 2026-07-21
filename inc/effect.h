@@ -42,6 +42,7 @@ Effect *ActiveEffectAt(u32 n);
 void AddEffect(u32 nameHash, u32 version);
 // restore an active instance from a save (save.c): saved version + state, no onadd
 void RestoreEffect(Card *def, u32 version, i32 *state, u32 stateLen);
+void RebuildEffectView(Effect *effect);  // ^SetState: viewdef follows state
 void RemoveEffectAt(u32 n);
 void RemoveEffectNamed(u32 nameHash);  // every instance of the name
 void RemoveEffectVersioned(u32 nameHash, u32 version);  // the one (name, version)

@@ -45,6 +45,7 @@ Item *ItemAt(u32 n);
 void AddItem(u32 nameHash, i32 quantity);
 // restore an entry from a save (save.c): flags = quantity<<16 | equip<<0 | attune<<1
 void RestoreItem(Card *def, u32 flags, i32 *state, u32 stateLen);
+void RebuildItemView(Item *item);  // ^SetState: viewdef is a function of state
 void DropItemAt(u32 n);  // one unit; the entry leaves when it empties
 void UseItemAt(u32 n);
 void SetItemEquipped(u32 n, bool on);

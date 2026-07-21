@@ -6,7 +6,7 @@
 // tile rows of the static sheet kept resident (32 tiles each); the rest of
 // OBJ VRAM from tile FIRST_FREE_TILE up is available for dynamic tiles
 #define STATIC_SHEET_ROWS 2
-#define FIRST_FREE_TILE   (512 + STATIC_SHEET_ROWS*32)
+#define FIRST_FREE_TILE   (SHEET_TILE_BASE + STATIC_SHEET_ROWS*32)
 
 #define ObjShow   0x0
 #define ObjHide   0x2
@@ -134,7 +134,7 @@ void InitSpritesheet(char *tileSheet)
   TGA *tiles = GetResource(tileSheet);
   Assert(tiles);
   Rect r = {0, 0, tiles->width, STATIC_SHEET_ROWS*8};
-  LoadTiles(tiles, &r, 512);
+  LoadTiles(tiles, &r, SHEET_TILE_BASE);
   SetPalette(0, (u8*)tiles->data, tiles->paletteSize, tiles->paletteDepth);
 }
 

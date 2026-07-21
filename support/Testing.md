@@ -208,9 +208,14 @@ For each: Add Effect → mechanics apply; remove → everything unwinds.
 - [ ] Wand of Magic Missiles — attune gate, charge spend + cast, empty
   refusal, crumble d20 on last charge (consumes wand), Edit fixes
   charges, longrest regains 1d6+1 capped at 7.
-- [ ] Potions (heal + cap), Alchemist's Fire, Spell Scroll of Fireball
-  (free cast through the full flow), Bag of Holding, Cloak/Ring of
+- [ ] Potions (heal + cap), Alchemist's Fire, Bag of Holding, Cloak/Ring of
   Protection (+1 AC and saves).
+- [ ] Spell Scroll — Edit inscribes it: Choose Spell (level-grouped picker)
+  then Scroll Level (spell's level up to 9); blank scroll refuses Use; Use
+  free-casts the stored spell at the written level through the full flow
+  (Concentration, ongoing effect, upcast damage scale) and consumes one
+  scroll; a cancelled cast (Verbal while muted) leaves the scroll. Two
+  scrolls of different spells coexist as separate entries.
 
 ## F. Spells
 

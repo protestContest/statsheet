@@ -105,6 +105,28 @@ static i32 RunItemUse(Item *item)
   return consumed;
 }
 
+// (re)build the widget row from the def's viewdef, as this instance so
+// state-reading widgets (^Label of a state slot, ^Charges) resolve against
+// it. A def with no viewdef leaves view nil (the page draws just the name).
+static void BuildItemView(Item *item)
+{
+  item->view = nil;
+  char *viewDef = CardCode(item->def, hViewdef);
+  if (!viewDef) return;
+  void *prev = SetCurrentEntity(item);
+  item->view = (View*)BuildWidgetRow(viewDef);
+  SetCurrentEntity(prev);
+}
+
+// state changed: the viewdef is a pure function of state, so rebuild the
+// row (a state-bound label refreshes; the page relayouts and repaints
+// after). Called from ^SetState.
+void RebuildItemView(Item *item)
+{
+  if (item->view) DestroyView(item->view);
+  BuildItemView(item);
+}
+
 static Item *NewItem(Card *def, i32 quantity)
 {
   Item *item = Alloc(sizeof(Item));
@@ -120,12 +142,7 @@ static Item *NewItem(Card *def, i32 quantity)
   // in the table first: CurrentItem verifies entities against it, and the
   // view build and onadd both run as this instance
   VecPush(items, item);
-  char *viewDef = CardCode(def, hViewdef);
-  if (viewDef) {
-    void *prev = SetCurrentEntity(item);  // bindings may read state at build
-    item->view = (View*)BuildWidgetRow(viewDef);
-    SetCurrentEntity(prev);
-  }
+  BuildItemView(item);
   RegisterCardHooks(def, SCOPE_ASSIGNED, item);
   RunItemCode(item, CardCode(def, hOnAdd));
   return item;
@@ -174,12 +191,7 @@ void RestoreItem(Card *def, u32 flags, i32 *state, u32 stateLen)
   }
   item->view = nil;
   VecPush(items, item);
-  char *viewDef = CardCode(def, hViewdef);
-  if (viewDef) {
-    void *prev = SetCurrentEntity(item);
-    item->view = (View*)BuildWidgetRow(viewDef);
-    SetCurrentEntity(prev);
-  }
+  BuildItemView(item);
   RegisterCardHooks(def, SCOPE_ASSIGNED, item);
   if (item->equipped) RegisterCardHooks(def, SCOPE_EQUIPPED, item);
   if (item->attuned) RegisterCardHooks(def, SCOPE_ATTUNED, item);

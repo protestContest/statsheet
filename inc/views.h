@@ -229,6 +229,9 @@ void TrapPrepareSpell(CalcState *state);
 void TrapSwapSpell(CalcState *state);
 void TrapPreparedList(CalcState *state);
 void TrapExpendCast(CalcState *state);
+void TrapCastCancelled(CalcState *state); // ^CastCancelled -- 0/1 (spell_picker.c)
+void TrapPickSpell(CalcState *state);   // <title> <current> -- id (spell_picker.c)
+void TrapPickLevel(CalcState *state);   // <spellId> <current> -- level (spell_picker.c)
 void TrapCast(CalcState *state);
 void TrapCastable(CalcState *state);
 void TrapSpellAttrs(CalcState *state);
@@ -354,6 +357,15 @@ typedef struct {
 
 LabelView *NewLabelView(char *text);
 
+// an 8x8 spritesheet tile blitted straight into the row (^DrawTile), no
+// OAM sprite — the pixels are copied from the loaded sheet like a glyph
+typedef struct {
+  View asView;
+  u16 tile;
+} TileView;
+
+TileView *NewTileView(u16 tile);
+
 /*
 An HStack lays out its children left to right, offering space by layout
 priority (see LayoutView). A spacer accepts whatever it's offered at priority
@@ -474,6 +486,7 @@ void InitFeaturePage(FeaturePage *page);
 // Feature rows live in the scroll view's content coordinates; observers
 // invalidate their on-screen rect through this translation.
 void InvalFeatureRow(View *row);
+void RelayoutFeatures(void);  // rebuilt row (^SetState): relay + repaint
 
 typedef struct {
   View asView;
