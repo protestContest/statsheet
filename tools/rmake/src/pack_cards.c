@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 /*
 The general card packer: card files in, card-format v0 payloads out.
@@ -551,28 +552,42 @@ static int ComparePayloads(const void *a, const void *b)
   return strcmp(pa->cards[0].name, pb->cards[0].name);
 }
 
-void PackCards(ResInfo *info)
+// collect every card file under dirPath, recursing into category subfolders
+// (res/Items/Weapons, res/Spells/3, …) — the folder tree is source-side
+// organization only; the packed order is the (level, name) sort below, so it
+// is independent of how the files are foldered
+static void CollectCards(const char *dirPath, PayloadSrc **payloads)
 {
-  DIR *dir = opendir(info->path);
+  DIR *dir = opendir(dirPath);
   if (!dir) {
-    fprintf(stderr, "PackCards: can't open folder %s\n", info->path);
+    fprintf(stderr, "PackCards: can't open folder %s\n", dirPath);
     exit(99);
   }
-
-  PayloadSrc *payloads = 0;
   struct dirent *ent;
   while ((ent = readdir(dir))) {
     if (ent->d_name[0] == '.') continue;
     char path[512];
-    snprintf(path, sizeof(path), "%s/%s", info->path, ent->d_name);
+    snprintf(path, sizeof(path), "%s/%s", dirPath, ent->d_name);
+    struct stat st;
+    if (stat(path, &st) != 0) continue;
+    if (S_ISDIR(st.st_mode)) {
+      CollectCards(path, payloads);
+      continue;
+    }
     PayloadSrc p = {0};
     p.path = strdup(path);
     p.cards = ParseCardFile(path);
     char *level = FieldValue(&p.cards[0], "level");
     p.level = level && IsInteger(level) ? atoi(level) : 0;
-    VecPush(payloads, p);
+    VecPush(*payloads, p);
   }
   closedir(dir);
+}
+
+void PackCards(ResInfo *info)
+{
+  PayloadSrc *payloads = 0;
+  CollectCards(info->path, &payloads);
 
   // database order: the primary's (level, name) — what listing pages show
   qsort(payloads, VecCount(payloads), sizeof(PayloadSrc), ComparePayloads);

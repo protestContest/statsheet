@@ -28,9 +28,13 @@ RES_MANIFEST := res/Manifest.txt
 
 SRC_S := $(wildcard $(SRC_DIR)/*.s $(SRC_DIR)/**/*.s)
 SRC_C := $(wildcard $(SRC_DIR)/*.c $(SRC_DIR)/**/*.c)
-RES_R := $(wildcard $(RES_DIR)/*) $(wildcard $(RES_DIR)/Spells/*) \
-	$(wildcard $(RES_DIR)/Features/*) $(wildcard $(RES_DIR)/Effects/*) \
-	$(wildcard $(RES_DIR)/Items/*)
+# card files live in category/level subfolders (res/Items/Weapons, res/Spells/3);
+# glob both the folder level and one deeper so a card edit retriggers the repack
+RES_R := $(wildcard $(RES_DIR)/*) \
+	$(wildcard $(RES_DIR)/Spells/*) $(wildcard $(RES_DIR)/Spells/*/*) \
+	$(wildcard $(RES_DIR)/Features/*) $(wildcard $(RES_DIR)/Features/*/*) \
+	$(wildcard $(RES_DIR)/Effects/*) $(wildcard $(RES_DIR)/Effects/*/*) \
+	$(wildcard $(RES_DIR)/Items/*) $(wildcard $(RES_DIR)/Items/*/*)
 
 DEFINES += -D__GBA__ -DDEBUG
 ARCH := -mcpu=arm7tdmi -mtune=arm7tdmi

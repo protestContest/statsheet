@@ -348,6 +348,17 @@ warm/chill). This holds *even when the companion carries mechanics* — the
 unique effect belongs to that one logical card and mirrors the physical
 tag, which embeds its companions to stay self-contained.
 
+**Folder organization.** Within each kind, files are grouped into
+subfolders — items, features, and effects by their `category` (`res/Items/Weapons`,
+`res/Features/Species`, `res/Effects/Conditions`), spells by level
+(`res/Spells/0` for cantrips through `res/Spells/9`). Multi-word categories
+hyphenate (`res/Features/Epic-Boons`) so the paths stay make-safe; a card
+with no `category` sits in the kind's root. The folder is **source
+organization only**: the packer recurses through it, a card's category and
+level come from its own attributes (not the folder name), and the packed
+order is the `(level, name)` sort regardless of how files are foldered — so
+moving a file between folders never changes the ROM.
+
 Only a **shared** effect — one more than one source uses (a condition like
 Blinded, a sense like Darkvision) — is its own file, referenced by name: a
 spell inflicts it with `^AddEffect`/`^AddDependent "Blinded"`, a feature
