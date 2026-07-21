@@ -1,0 +1,7 @@
+=F Inspiring Leader
+category: General Feats
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Wisdom or Charisma score by 1, to a maximum of 20.
+Inspiring Speech. As a Magic action, you can deliver an inspiring speech to a number of creatures of your choice equal to your Proficiency Bonus who can hear and understand you within 30 feet. Each of them gains Temporary Hit Points equal to your character level plus the modifier of the ability you increased with this feat. A creature can't gain these Temporary Hit Points again until it finishes a Short or Long Rest.

@@ -1,4 +1,5 @@
 =F Spell Mastery
+category: Wizard
 level: 18
 # One 1st- and one 2nd-level claim FROM THE BOOK (known 1), always
 # prepared, each with an at-will free cast (no toggle - "at their lowest

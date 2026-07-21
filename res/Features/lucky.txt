@@ -1,4 +1,5 @@
 =F Lucky
+category: Origin Feats
 # Luck points = PB, refreshed on a long rest. On any d20 test (mask 0x47),
 # spend one for post-hoc Advantage: ^SetAdv then ^Reroll inserts and rolls
 # the extra die, keeping the higher. postroll so it's a reaction to the die.

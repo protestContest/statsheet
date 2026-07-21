@@ -1,4 +1,5 @@
 =I Cloak of Elvenkind
+category: Magical
 flags: wearable attunable
 # Advantage on Stealth checks only - gated on the check flow's CurSkill -
 # while attuned (a scoped hook, live across the attunement window).

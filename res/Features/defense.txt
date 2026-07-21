@@ -1,0 +1,5 @@
+=F Defense
+category: Fighting Styles
+
+Fighting Style feat (Prerequisite: Fighting Style feature).
+While you're wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.

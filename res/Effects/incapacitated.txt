@@ -1,4 +1,5 @@
 =E Incapacitated
+category: Conditions
 # The dependent target: Paralyzed, Petrified, Stunned, and Unconscious all
 # ^AddDependent this, and instances from independent sources coexist —
 # each add breaks concentration (a no-op when none) and bumps the

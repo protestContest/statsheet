@@ -1,0 +1,8 @@
+=F Great Weapon Master
+category: General Feats
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+General feat (Prerequisite: Level 4+, Strength 13+).
+Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
+Heavy Weapon Mastery. When you hit a creature with a weapon that has the Heavy property as part of the Attack action on your turn, you can cause the weapon to deal extra damage to the target. The extra damage equals your Proficiency Bonus. You can use this benefit only once per turn.
+Ferocity. When you score a Critical Hit against a creature or reduce a creature to 0 Hit Points with a weapon that has the Heavy property, you can make one attack with that weapon as a Bonus Action.

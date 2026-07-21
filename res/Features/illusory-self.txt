@@ -1,4 +1,5 @@
 =F Illusory Self
+category: Wizard
 level: 10
 subclass: Illusionist
 # The use surfaces where it matters: every typed damage while the toggle

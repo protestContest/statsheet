@@ -1,4 +1,5 @@
 =F Spellcasting
+category: Wizard
 level: 1
 viewdef: "Spellcasting" ^Label
 # no onuse: casting lives on the spellbook page; [A] here opens the

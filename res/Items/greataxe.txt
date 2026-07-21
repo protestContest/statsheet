@@ -1,0 +1,4 @@
+=I Greataxe
+category: Weapons
+
+A Martial Melee weapon with the Heavy, and Two-Handed properties. Deals 1d12 Slashing damage. Mastery: Cleave.

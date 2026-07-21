@@ -1,0 +1,4 @@
+=I Jug
+category: Containers
+
+Holds up to 1 gallon.

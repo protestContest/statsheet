@@ -1,4 +1,5 @@
 =F Spell Resistance
+category: Wizard
 viewpriority: -100
 level: 14
 subclass: Abjurer

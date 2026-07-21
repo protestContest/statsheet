@@ -1,4 +1,5 @@
 =E Petrified
+category: Conditions
 # Resistance to all damage works the predamage variables directly (no type
 # match), honoring the one-resistance-per-event flag. Poisoned immunity
 # rides the preadd hook: adding Poisoned confirms, the safe-out declines

@@ -1,4 +1,5 @@
 =I Alchemist's Fire
+category: Consumable
 # Thrown improvised weapon; roll the 1d4 Fire for the table to read. The
 # attack and ongoing burning are resolved against the target off-sheet.
 onuse: 1 4 0 "Fire" ^DamageRoll _ 1

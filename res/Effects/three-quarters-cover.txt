@@ -1,0 +1,4 @@
+=E Three-Quarters Cover
+category: Other
+
+A target with Three-Quarters Cover has a +5 bonus to AC and Dexterity saving throws. A target has Three-Quarters Cover if an object covers at least three-quarters of it. If behind more than one degree of cover, a target benefits only from the most protective degree.

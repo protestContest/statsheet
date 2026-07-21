@@ -1,0 +1,7 @@
+=F Heavily Armored
+category: General Feats
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+General feat (Prerequisite: Level 4+, proficiency with Medium armor).
+Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
+Training with Heavy Armor. You gain proficiency with Heavy armor.

@@ -1,0 +1,4 @@
+=I Signal Whistle
+category: Adventuring Gear
+
+When blown as a Utilize action, produces a sound that can be heard up to 600 feet away.

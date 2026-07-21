@@ -1,0 +1,4 @@
+=I Traveler's Clothes
+category: Adventuring Gear
+
+Resilient garments designed for travel in various environments.

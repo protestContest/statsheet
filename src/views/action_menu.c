@@ -29,6 +29,7 @@ static const struct { char *label; char *stat; } skills[] = {
   {"Stealth", "Stealth"},         {"Survival", "Survival"},
 };
 static MenuItem skillItems[ArrayCount(skills)];
+static char skillMods[ArrayCount(skills)][8];
 static Menu skillMenu;
 
 /*
@@ -47,6 +48,18 @@ static void RunContextTest(char *title, u32 type, i32 mod, char *var, char *valu
 
 static void SkillCheckAction(void)
 {
+  for (u32 i = 0; i < ArrayCount(skills); i++) {
+    i32 mod = StatValue(skills[i].stat);
+    char *cur = skillMods[i];
+    if (mod >= 0) *cur++ = '+';
+    *NumToString(mod, cur) = 0;
+    skillItems[i].detail = skillMods[i];
+  }
+  // relayout with the freshly formatted details, keeping the remembered
+  // selection across the re-init
+  u32 selected = skillMenu.selected;
+  InitMenu(&skillMenu, skillItems, ArrayCount(skillItems));
+  skillMenu.selected = selected;
   i32 choice = RunMenu(&skillMenu);
   if (choice >= 0) {
     RunContextTest(skills[choice].label, ROLL_CHECK,

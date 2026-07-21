@@ -323,12 +323,9 @@ void Alert(char *text)
 
   DrawWindow(&bounds);
   for (u32 i = 0; i < numLines; i++) {
-    i16 baseline = (i16)(bounds.top + 9 + (i16)i*lh + info.ascent);
+    i16 baseline = (i16)(bounds.top + 8 + (i16)i*lh + info.ascent);
     SetColor(BLACK);
-    MoveTo(bounds.left + 9, baseline);
-    Print(lines[i]);
-    SetColor(WHITE);
-    MoveTo(bounds.left + 8, baseline - 1);
+    MoveTo(bounds.left + 8, baseline);
     Print(lines[i]);
   }
 

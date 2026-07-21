@@ -1,4 +1,5 @@
 =E Prone
+category: Conditions
 # Attack disadvantage auto-applies (uncheck when the rule doesn't bite);
 # attacks against you depend on the attacker's range — their call.
 preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0

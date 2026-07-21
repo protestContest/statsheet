@@ -1,0 +1,6 @@
+=F Druidic Warrior
+category: Fighting Styles
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+Fighting Style feat (Prerequisite: Fighting Style feature).
+You learn two Druid cantrips of your choice. Wisdom is your spellcasting ability for them. Whenever you gain a level, you can replace one of these cantrips with another Druid cantrip.

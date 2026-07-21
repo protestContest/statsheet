@@ -1,0 +1,4 @@
+=I Whip
+category: Weapons
+
+A Martial Melee weapon with the Finesse, and Reach properties. Deals 1d4 Slashing damage. Mastery: Slow.

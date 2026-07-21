@@ -1,4 +1,5 @@
 =F The Third Eye
+category: Wizard
 level: 10
 subclass: Diviner
 # used toggle + active choice (0 none, 1 Darkvision, 2 Comprehension,

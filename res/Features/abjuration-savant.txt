@@ -1,4 +1,5 @@
 =F Abjuration Savant
+category: Wizard
 viewpriority: -100
 level: 3
 subclass: Abjurer

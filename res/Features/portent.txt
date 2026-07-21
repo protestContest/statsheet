@@ -1,4 +1,5 @@
 =F Portent
+category: Wizard
 level: 3
 subclass: Diviner
 viewdef: "Portent" ^Label ^Spacing

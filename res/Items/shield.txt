@@ -1,4 +1,5 @@
 =I Shield
+category: Armor
 flags: wearable
 onequip: AC 2 + "AC" ^Set  WieldingShield 1 + "WieldingShield" ^Set
 onunequip: AC 2 - "AC" ^Set  WieldingShield 1 - "WieldingShield" ^Set

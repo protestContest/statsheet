@@ -1,0 +1,4 @@
+=I Woodcarver's Tools
+category: Tools
+
+Artisan's Tools. Ability: Dexterity. Utilize: Carve a pattern in wood (DC 10). Craft: Club, Greatclub, Quarterstaff, Arcane Focus, Arrows, Bolts, Druidic Focus, Ink Pen, Needles.

@@ -1,4 +1,5 @@
 =F Entertainer
+category: Backgrounds
 viewpriority: -1000
 background: 1
 # Background card (background: 1 marks it for the creation picker).

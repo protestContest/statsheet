@@ -1,0 +1,8 @@
+=F Charger
+category: General Feats
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Improved Dash. When you take the Dash action, your Speed increases by 10 feet for that action.
+Charge Attack. If you move at least 10 feet in a straight line toward a target immediately before hitting it with a melee attack as part of the Attack action, choose one: the target takes an extra 1d8 damage of the weapon's type, or you push the target up to 10 feet away. You can use this benefit only once per turn.

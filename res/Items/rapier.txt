@@ -1,0 +1,4 @@
+=I Rapier
+category: Weapons
+
+A Martial Melee weapon with the Finesse property. Deals 1d8 Piercing damage. Mastery: Vex.

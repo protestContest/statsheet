@@ -1,0 +1,4 @@
+=I Halberd
+category: Weapons
+
+A Martial Melee weapon with the Heavy, Reach, and Two-Handed properties. Deals 1d10 Slashing damage. Mastery: Cleave.

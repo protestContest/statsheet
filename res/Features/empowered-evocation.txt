@@ -1,4 +1,5 @@
 =F Empowered Evocation
+category: Wizard
 viewpriority: -100
 level: 10
 subclass: Evoker

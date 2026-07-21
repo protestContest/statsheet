@@ -1,0 +1,6 @@
+=F Unarmed Fighting
+category: Fighting Styles
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+Fighting Style feat (Prerequisite: Fighting Style feature).
+Your Unarmed Strikes can deal Bludgeoning damage equal to 1d6 plus your Strength modifier on a hit. If you aren't holding any weapons or a Shield when you make the attack roll, the d6 becomes a d8. At the start of each of your turns, you can deal 1d4 Bludgeoning damage to one creature that has the Grappled condition from you.

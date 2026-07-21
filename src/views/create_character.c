@@ -297,6 +297,12 @@ bool RunCreateCharacter(void)
     if (FeatureGranted(def)) continue;
     GrantFeatureQuiet(def, 0);
   }
+  // Heroic Inspiration isn't a class feature (no level marker); every
+  // fresh character starts with it
+  Card *inspiration = FindCard('F', HashStr("Heroic Inspiration"));
+  if (inspiration && !FeatureGranted(inspiration)) {
+    GrantFeatureQuiet(inspiration, 0);
+  }
 
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
   InitView(&cv.asView, &bounds, DrawCreate, CreateInput, CreateActivate, nil);

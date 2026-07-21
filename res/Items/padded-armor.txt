@@ -1,0 +1,4 @@
+=I Padded Armor
+category: Armor
+
+Light armor. Base Armor Class 11 + your Dexterity modifier. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

@@ -1,4 +1,5 @@
 =I Headband of Intellect
+category: Magical
 flags: wearable attunable
 # Set-with-restore: "your INT becomes 19" is an absolute set, so stash the
 # old value on attune and restore it on unattune. All INT-derived stats

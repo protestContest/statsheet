@@ -1,0 +1,4 @@
+=I Perfume
+category: Adventuring Gear
+
+Comes in a 4-ounce vial. For 1 hour after applying it to yourself, you have Advantage on Charisma (Persuasion) checks to influence an Indifferent Humanoid within 5 feet.

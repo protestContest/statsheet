@@ -1,4 +1,5 @@
 =E Paralyzed
+category: Conditions
 # Incapacitated rides as a dependent — no onremove partner; the cascade
 # is the automatic reverse (design.md "Dependent effects").
 onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set

@@ -1,4 +1,5 @@
 =E Unconscious
+category: Conditions
 # The drop-held-items reminder fires at the moment it happens (onadd).
 onadd: "Incapacitated" ^AddDependent  "Prone" ^AddDependent
   SpeedZeroed 1 + "SpeedZeroed" ^Set

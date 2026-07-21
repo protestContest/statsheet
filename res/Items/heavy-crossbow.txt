@@ -1,0 +1,4 @@
+=I Heavy Crossbow
+category: Weapons
+
+A Martial Ranged weapon with the Ammunition (Range 100/400; Bolt), Heavy, Loading, and Two-Handed properties. Deals 1d10 Piercing damage. Mastery: Push.

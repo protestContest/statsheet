@@ -1,0 +1,4 @@
+=I Handaxe
+category: Weapons
+
+A Simple Melee weapon with the Light, and Thrown (Range 20/60) properties. Deals 1d6 Slashing damage. Mastery: Vex.

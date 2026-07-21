@@ -1,4 +1,5 @@
 =E Invisible
+category: Conditions
 # Auto-applies Advantage on your attack rolls (mask 4); uncheck it in the
 # dialog when the target can sense you anyway. Attacks against you taking
 # Disadvantage is the attacker's business.

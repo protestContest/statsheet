@@ -1,4 +1,5 @@
 =I Spell Scroll of Fireball
+category: Magical
 # The guide's one-line consumable: a free cast through the normal machinery,
 # so concentration and every cast-consumer compose. Consumed on use.
 onuse: "Fireball" 0 ^ExpendCast 1

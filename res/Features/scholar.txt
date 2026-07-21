@@ -1,4 +1,5 @@
 =F Scholar
+category: Wizard
 level: 2
 viewdef: "Scholar" ^Label
 # the claim records the chosen expertise flag; the sheet seeds

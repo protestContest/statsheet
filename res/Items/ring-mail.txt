@@ -1,0 +1,4 @@
+=I Ring Mail
+category: Armor
+
+Heavy armor. Base Armor Class 14. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

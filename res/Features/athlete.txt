@@ -1,0 +1,9 @@
+=F Athlete
+category: General Feats
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Climb Speed. You gain a Climb Speed equal to your Speed.
+Standing Up. When you have the Prone condition, you can right yourself by spending only 5 feet of movement.
+Jumping. You can make a running long or high jump after moving only 5 feet on foot rather than 10 feet.

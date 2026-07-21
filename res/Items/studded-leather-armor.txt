@@ -1,0 +1,4 @@
+=I Studded Leather Armor
+category: Armor
+
+Light armor. Base Armor Class 12 + your Dexterity modifier.

@@ -1,0 +1,4 @@
+=I Iron Spikes
+category: Adventuring Gear
+
+Come in bundles of ten. As a Utilize action, hammer one into wood, earth, or similar material to jam a door shut or to tie a Rope or Chain to it.

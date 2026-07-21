@@ -1,4 +1,5 @@
 =F Memorize Spell
+category: Wizard
 level: 5
 viewdef: "Memorize Spell" ^Label
 shortrest: [^SwapSpell] "Memorize Spell"

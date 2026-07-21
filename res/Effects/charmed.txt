@@ -1,4 +1,5 @@
 =E Charmed
+category: Conditions
 # The attack restriction reminds at the attack roll; the charmer's social
 # Advantage is another creature's roll - off this sheet.
 preroll: _ _ 4 ^RollIs

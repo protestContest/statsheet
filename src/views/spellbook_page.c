@@ -455,34 +455,70 @@ static void LearnSpellSelect(Menu *menu, i32 index)
   RunSpellDetail(learnSpells[index]);
 }
 
-static void LearnSpellAction(void)
+static char *spellLevelLabels[] = {
+  "Cantrips", "Level 1", "Level 2", "Level 3", "Level 4",
+  "Level 5", "Level 6", "Level 7", "Level 8", "Level 9",
+};
+
+// lists one level's unknown spells; true = one was learned
+static bool LearnSpellAtLevel(i32 level)
 {
-  static char *levelStrs[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
   Card **spells = 0;   // vec
   MenuItem *items = 0;  // vec
   for (u32 i = 0; i < NumSpells(); i++) {
     Card *spell = GetSpellAt(i);
     if (SpellKnown(spell->id)) continue;
+    if (SpellLevel(spell) != level) continue;
     VecPush(spells, spell);
     MenuItem item = {0};
     item.label = GetString(spell->id);
-    item.detail = levelStrs[SpellLevel(spell)];
     VecPush(items, item);
   }
 
-  if (VecCount(items) == 0) {
-    Alert("All spells known");
-  } else {
-    learnSpells = spells;
-    Menu menu;
-    InitMenu(&menu, items, VecCount(items));
-    menu.onSelect = LearnSpellSelect;
-    i32 choice = RunMenu(&menu);
-    if (choice >= 0) LearnSpell(spells[choice]->id);
-    learnSpells = 0;
+  bool learned = false;
+  learnSpells = spells;
+  Menu menu;
+  InitMenuTitled(&menu, spellLevelLabels[level], items, VecCount(items));
+  menu.onSelect = LearnSpellSelect;
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) {
+    LearnSpell(spells[choice]->id);
+    learned = true;
   }
+  learnSpells = 0;
   FreeVec(spells);
   FreeVec(items);
+  return learned;
+}
+
+static void LearnSpellAction(void)
+{
+  u32 avail[ArrayCount(spellLevelLabels)] = {0};
+  u32 total = 0;
+  for (u32 i = 0; i < NumSpells(); i++) {
+    Card *spell = GetSpellAt(i);
+    if (SpellKnown(spell->id)) continue;
+    avail[SpellLevel(spell)]++;
+    total++;
+  }
+  if (total == 0) {
+    Alert("All spells known");
+    return;
+  }
+
+  MenuItem items[ArrayCount(spellLevelLabels)] = {0};
+  for (u32 i = 0; i < ArrayCount(spellLevelLabels); i++) {
+    items[i].label = spellLevelLabels[i];
+    items[i].disabled = avail[i] == 0;  // every spell known: browsable, dim
+  }
+  Menu menu;
+  InitMenu(&menu, items, ArrayCount(spellLevelLabels));
+  // [B] in a level's list returns here; learning closes both
+  for (;;) {
+    i32 level = RunMenu(&menu);
+    if (level < 0) return;
+    if (LearnSpellAtLevel(level)) return;
+  }
 }
 
 static void SpellbookPageActivate(View *view, bool active)

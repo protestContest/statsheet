@@ -1,4 +1,5 @@
 =E Deafened
+category: Conditions
 # The auto-fail is a table call; the reminder fires at ability checks.
 preroll: _ _ 1 ^RollIs
   ["Deafened: auto-fail checks that require hearing" ^Alert 0] ? 0

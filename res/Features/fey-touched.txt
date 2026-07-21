@@ -1,4 +1,5 @@
 =F Fey Touched
+category: General Feats
 # Misty Step is FIXED ("You always have that spell and the Misty Step
 # spell prepared"); the level-1 Divination-or-Enchantment choice is a
 # setup pick, claimed beside it. Each gets one free cast per Long Rest:

@@ -205,8 +205,29 @@ static void AddFeatureSelect(Menu *menu, i32 index)
   RunFeatureDefDetail(addFeatureDefs[index]);
 }
 
-static void AddFeatureAction(void)
+static char *featureCategories[] = {
+  "Species", "Backgrounds", "Origin Feats", "General Feats",
+  "Fighting Styles", "Epic Boons", "Wizard",
+};
+
+// ungranted features in a category; uncategorized defs (the engine-managed
+// ones) are offered under no category at all
+static u32 AvailableFeatures(u32 category)
 {
+  u32 count = 0;
+  for (u32 i = 0; i < NumCardsOfType('F'); i++) {
+    Card *feat = CardOfTypeAt('F', i);
+    if (CardStringHash(feat, HashStr("category")) != category) continue;
+    if (FeatureGranted(feat)) continue;
+    count++;
+  }
+  return count;
+}
+
+// lists one category's ungranted features; true = one was granted
+static bool AddFeatureFromCategory(char *category)
+{
+  u32 want = HashStr(category);
   // sized to the whole kind — the menu scrolls, so no cap
   Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
   MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
@@ -214,6 +235,7 @@ static void AddFeatureAction(void)
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *feat = CardOfTypeAt('F', i);
+    if (CardStringHash(feat, HashStr("category")) != want) continue;
     if (FeatureGranted(feat)) continue;
     defs[count] = feat;
     items[count].label = GetString(feat->id);
@@ -222,17 +244,13 @@ static void AddFeatureAction(void)
     items[count].disabled = false;
     count++;
   }
-  if (count == 0) {
-    Alert("All features granted");
-    Free(items); Free(defs); addFeatureDefs = 0;
-    return;
-  }
   Menu menu;
-  InitMenu(&menu, items, count);
+  InitMenuTitled(&menu, category, items, count);
   menu.onSelect = AddFeatureSelect;
   i32 choice = RunMenu(&menu);
   Free(items);
-  if (choice >= 0) {
+  bool granted = choice >= 0;
+  if (granted) {
     GrantFeature(defs[choice]);
     // grants normally happen before the page shows; this one is live, so
     // pick up the new row's stat observation the show pass would have done
@@ -245,6 +263,31 @@ static void AddFeatureAction(void)
   }
   Free(defs);
   addFeatureDefs = 0;
+  return granted;
+}
+
+static void AddFeatureAction(void)
+{
+  MenuItem items[ArrayCount(featureCategories)] = {0};
+  u32 total = 0;
+  for (u32 i = 0; i < ArrayCount(featureCategories); i++) {
+    u32 avail = AvailableFeatures(HashStr(featureCategories[i]));
+    items[i].label = featureCategories[i];
+    items[i].disabled = avail == 0;  // fully granted: browsable, dim
+    total += avail;
+  }
+  if (total == 0) {
+    Alert("All features granted");
+    return;
+  }
+  Menu menu;
+  InitMenu(&menu, items, ArrayCount(featureCategories));
+  // [B] in a category's list returns here; granting closes both
+  for (;;) {
+    i32 cat = RunMenu(&menu);
+    if (cat < 0) return;
+    if (AddFeatureFromCategory(featureCategories[cat])) return;
+  }
 }
 
 static void FeaturePageActivate(View *view, bool active)

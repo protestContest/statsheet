@@ -1,0 +1,4 @@
+=I Dart
+category: Weapons
+
+A Simple Ranged weapon with the Finesse, and Thrown (Range 20/60) properties. Deals 1d4 Piercing damage. Mastery: Vex.

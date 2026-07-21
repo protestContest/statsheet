@@ -1,4 +1,5 @@
 =E Concentration
+category: Other
 # on damage, the CON save: DC = max(10, half the damage), judged through
 # the roll dialog (Portent and Inspiration offers apply); a Fail verdict
 # drops the effect, a dismissed dialog changes nothing. Sleep ends it.

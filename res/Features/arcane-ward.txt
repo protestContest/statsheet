@@ -1,4 +1,5 @@
 =F Arcane Ward
+category: Wizard
 level: 3
 subclass: Abjurer
 # A ward HP pool in state. An Abjuration cast of level 1+ adds 2x its slot

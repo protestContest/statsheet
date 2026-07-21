@@ -1,0 +1,4 @@
+=I Hand Crossbow
+category: Weapons
+
+A Martial Ranged weapon with the Ammunition (Range 30/120; Bolt), Light, and Loading properties. Deals 1d6 Piercing damage. Mastery: Vex.

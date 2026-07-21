@@ -1,0 +1,4 @@
+=I Flail
+category: Weapons
+
+A Martial Melee weapon with no special properties. Deals 1d8 Bludgeoning damage. Mastery: Sap.

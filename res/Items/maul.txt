@@ -1,0 +1,4 @@
+=I Maul
+category: Weapons
+
+A Martial Melee weapon with the Heavy, and Two-Handed properties. Deals 2d6 Bludgeoning damage. Mastery: Topple.

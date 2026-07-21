@@ -1,4 +1,5 @@
 =F Signature Spells
+category: Wizard
 level: 20
 # Two claimed 3rd-level spells from the book, always prepared
 # (preparedspells), each with one free cast per rest: the castoffers gate

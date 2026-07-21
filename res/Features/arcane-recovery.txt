@@ -1,4 +1,5 @@
 =F Arcane Recovery
+category: Wizard
 level: 1
 viewdef: "Arcane Recovery" ^Label ^Spacing
   ["ArcaneRecoveryUsed" ^State] ^Check

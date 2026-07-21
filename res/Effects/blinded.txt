@@ -1,4 +1,5 @@
 =E Blinded
+category: Conditions
 # Auto-applies Disadvantage on your attack rolls (mask 4). Attacks against
 # you gaining Advantage is the attacker's business, off this sheet. The
 # second preroll is the sight-check reminder (the auto-fail is a table

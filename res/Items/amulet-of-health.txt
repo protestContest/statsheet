@@ -1,4 +1,5 @@
 =I Amulet of Health
+category: Magical
 flags: wearable attunable
 # Set-with-restore, as Headband of Intellect. CON becomes 19; ModCON,
 # CON saves, and MaxHP recompute from the set. "Unless already 19+": the

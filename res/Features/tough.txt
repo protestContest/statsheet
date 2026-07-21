@@ -1,4 +1,5 @@
 =F Tough
+category: Origin Feats
 viewpriority: -100
 # 2 x Level to Max HP at grant, stashed for exact reversal at revoke;
 # +2 more on every level gained after (levelup silent work).

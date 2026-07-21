@@ -1,4 +1,5 @@
 =F Wizard Subclass
+category: Wizard
 level: 3
 # Sets the Subclass stat, which the level-up auto-grant filters subclass
 # features against (design.md "Leveling Up"). The pick index lives in

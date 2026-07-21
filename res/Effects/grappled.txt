@@ -1,4 +1,5 @@
 =E Grappled
+category: Conditions
 # Speed 0 through the counter (several zeroing conditions compose;
 # design.md "Effects"). Attack disadvantage auto-applies; uncheck it when
 # attacking the grappler itself.

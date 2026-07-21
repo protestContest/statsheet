@@ -1,4 +1,5 @@
 =I Leather Armor
+category: Armor
 flags: wearable
 # Base AC 11 + DEX; the sheet's unarmored base is 10 + DEX, so worn leather
 # is a +1 delta (full DEX still applies, as with Mage Armor's +3). Armor

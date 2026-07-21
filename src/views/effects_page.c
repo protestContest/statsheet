@@ -270,8 +270,12 @@ static void AddEffectSelect(Menu *menu, i32 index)
   RunEffectDefDetail(addEffectDefs[index]);
 }
 
-static void AddEffectAction(void)
+static char *effectCategories[] = { "Conditions", "Other" };
+
+// lists one category's effects; true = one was picked (close the browse)
+static bool AddEffectFromCategory(char *category)
 {
+  u32 want = HashStr(category);
   // sized to the whole kind — the menu scrolls, so no cap
   Card **defs = Alloc(NumCardsOfType('E') * sizeof(Card*));
   MenuItem *items = Alloc(NumCardsOfType('E') * sizeof(MenuItem));
@@ -285,6 +289,7 @@ static void AddEffectAction(void)
     if (CardCompanion(def)) continue;
     if (def->id == HashStr("Spell")) continue;
     if (def->id == HashStr("Concentration")) continue;
+    if (CardStringHash(def, HashStr("category")) != want) continue;
     defs[count] = def;
     items[count].label = GetString(def->id);
     items[count].handler = nil;
@@ -293,11 +298,11 @@ static void AddEffectAction(void)
     count++;
   }
   Menu menu;
-  InitMenu(&menu, items, count);
+  InitMenuTitled(&menu, category, items, count);
   menu.onSelect = AddEffectSelect;
   i32 choice = RunMenu(&menu);
   Free(items);
-  if (choice < 0) { Free(defs); addEffectDefs = 0; return; }
+  if (choice < 0) { Free(defs); addEffectDefs = 0; return false; }
 
   // an already-active pick opens the existing row's menu instead of
   // silently no-op'ing — landing on Use and Remove, which is how a
@@ -315,6 +320,23 @@ static void AddEffectAction(void)
   }
   Free(defs);
   addEffectDefs = 0;
+  return true;
+}
+
+static void AddEffectAction(void)
+{
+  MenuItem items[ArrayCount(effectCategories)] = {0};
+  for (u32 i = 0; i < ArrayCount(effectCategories); i++) {
+    items[i].label = effectCategories[i];
+  }
+  Menu menu;
+  InitMenu(&menu, items, ArrayCount(effectCategories));
+  // [B] in a category's list returns here; picking an effect closes both
+  for (;;) {
+    i32 cat = RunMenu(&menu);
+    if (cat < 0) return;
+    if (AddEffectFromCategory(effectCategories[cat])) return;
+  }
 }
 
 static void EffectsPageActivate(View *view, bool active)

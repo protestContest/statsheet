@@ -1,4 +1,5 @@
 =E Stunned
+category: Conditions
 # "can't move" is the SpeedZeroed counter, as its siblings do.
 onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
 onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set

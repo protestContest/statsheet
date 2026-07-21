@@ -1,0 +1,4 @@
+=I Shortbow
+category: Weapons
+
+A Simple Ranged weapon with the Ammunition (Range 80/320; Arrow), and Two-Handed properties. Deals 1d6 Piercing damage. Mastery: Vex.

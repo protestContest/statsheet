@@ -1,0 +1,4 @@
+=I Paper
+category: Adventuring Gear
+
+One sheet of Paper can hold about 250 handwritten words.

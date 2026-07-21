@@ -1,0 +1,5 @@
+=F Musician
+category: Origin Feats
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+Origin feat. Grants proficiency with three Musical Instruments of your choice, and lets you perform after a rest to hand Heroic Inspiration to a number of allies equal to your Proficiency Bonus.

@@ -1,4 +1,5 @@
 =E Bless
+category: Other
 viewdef: ^Spacing "1min" ^Label
 # gated by a flow variable: the action sets BlessApplied in the flow
 # context, the ^Reopen continuation inherits it, and the re-collected

@@ -1,4 +1,5 @@
 =F Illusion Savant
+category: Wizard
 viewpriority: -100
 level: 3
 subclass: Illusionist

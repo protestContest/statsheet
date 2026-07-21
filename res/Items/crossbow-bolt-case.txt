@@ -1,0 +1,4 @@
+=I Crossbow Bolt Case
+category: Containers
+
+Holds up to 20 Bolts.

@@ -1,0 +1,6 @@
+=F Protection
+category: Fighting Styles
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+Fighting Style feat (Prerequisite: Fighting Style feature).
+When a creature you can see attacks a target, other than you, within 5 feet of you, you can take a Reaction to interpose your Shield if you're holding one. You impose Disadvantage on the triggering attack roll.

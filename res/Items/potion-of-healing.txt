@@ -1,4 +1,5 @@
 =I Potion of Healing
+category: Magical
 # heals through the roll dialog (item dice always roll for real) and the
 # ^Heal trap; a dismissed dialog leaves the potion unconsumed
 onuse: {16 {2 4 2}} {0 0} 0 "Healing" 0 ^Roll

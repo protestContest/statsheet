@@ -1,4 +1,5 @@
 =E Frightened
+category: Conditions
 # Auto-applies Disadvantage on your ability checks and attack rolls
 # (mask 1|4 = 5); uncheck it when the source is out of sight.
 preroll: 5 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0

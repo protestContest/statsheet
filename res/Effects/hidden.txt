@@ -1,4 +1,5 @@
 =E Hidden
+category: Other
 # Grants Advantage on your attack rolls (mask 4). Making an attack ends the
 # hidden state, so the attack roll that benefits also drops the effect.
 # (Uncheck the advantage on the exceptional attack against someone who sees

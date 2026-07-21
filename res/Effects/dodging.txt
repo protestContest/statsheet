@@ -1,4 +1,5 @@
 =E Dodging
+category: Other
 # The Dodge action: Advantage on DEX saves (gated on CurSave). You can't
 # Dodge at Speed 0, so adding it confirms and declines remove the row;
 # "while Incapacitated" stays with the table. Attacks against you taking

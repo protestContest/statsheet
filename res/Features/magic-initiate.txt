@@ -1,4 +1,5 @@
 =F Magic Initiate
+category: Origin Feats
 # One definition, instances versioned by class-name hash ("Wizard",
 # "Cleric") - the §5 consolidation. Slots are instance-scoped, so both
 # instances share slot names with separate values; the viewdef picks its

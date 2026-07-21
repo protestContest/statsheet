@@ -1,4 +1,5 @@
 =F Expert Divination
+category: Wizard
 level: 6
 subclass: Diviner
 viewdef: "Expert Divination" ^Label

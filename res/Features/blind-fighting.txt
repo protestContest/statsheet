@@ -1,0 +1,6 @@
+=F Blind Fighting
+category: Fighting Styles
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+Fighting Style feat (Prerequisite: Fighting Style feature).
+You have Blindsight with a range of 10 feet. Within that range, you can see anything that isn't behind Total Cover even if you have the Blinded condition or are in Darkness. Moreover, in that range you can see a creature that has the Invisible condition.

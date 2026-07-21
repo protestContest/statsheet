@@ -1,0 +1,4 @@
+=I Holy Symbol
+category: Adventuring Gear
+
+Takes the form of an Amulet (worn or held), an Emblem (borne on fabric or a Shield), or a Reliquary (held). A Cleric or Paladin can use it as a Spellcasting Focus.

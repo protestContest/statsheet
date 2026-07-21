@@ -1,4 +1,5 @@
 =F War Caster
+category: General Feats
 viewpriority: -100
 # Advantage on Constitution saves to maintain Concentration. The offer
 # appears on any save (mask 2); the player presses it on the concentration

@@ -1,4 +1,5 @@
 =I Bracers of Defense
+category: Magical
 flags: wearable attunable
 # +2 AC while attuned, only when wearing no armor and no shield - checked
 # against the WornArmor/WieldingShield counters at attune time, with an

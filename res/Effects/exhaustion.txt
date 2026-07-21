@@ -1,4 +1,5 @@
 =E Exhaustion
+category: Conditions
 # A ranked singleton (design.md "Effects"): the rank lives in state, and
 # onedit — the row menu's Edit, record maintenance — moves it. Re-adding
 # an active effect is a no-op, so Add Effect routes here for another

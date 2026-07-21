@@ -1,0 +1,8 @@
+=F Mage Slayer
+category: General Feats
+# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Concentration Breaker. When you damage a creature that is concentrating on a spell, it has Disadvantage on the saving throw it makes to maintain Concentration. You can use this benefit only once per turn.
+Guarded Mind. If you fail an Intelligence, Wisdom, or Charisma saving throw, you can cause yourself to succeed instead. Once you use this benefit, you can't do so again until you finish a Short or Long Rest.

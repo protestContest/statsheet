@@ -330,28 +330,64 @@ static void ItemsChanged(void)
   MoveCursor(page);
 }
 
-// the page's action menu extra: adds any defined item to the inventory
+// the page's action menu extra: adds any defined item to the inventory,
+// browsed by category
+static char *itemCategories[] = {
+  "Weapons", "Armor", "Tools", "Consumable", "Containers", "Magical",
+  "Adventuring Gear",
+};
+
+static Card **addItemDefs;  // the open menu's rows, for [Select]
+
 static void AddItemSelect(Menu *menu, i32 index)
 {
-  RunItemDefDetail(CardOfTypeAt('I', (u32)index));  // rows index the defs directly
+  RunItemDefDetail(addItemDefs[index]);
+}
+
+// lists one category's items; true = one was added (close the browse)
+static bool AddItemFromCategory(char *category)
+{
+  u32 want = HashStr(category);
+  Card **defs = Alloc(NumCardsOfType('I') * sizeof(Card*));
+  MenuItem *items = Alloc(NumCardsOfType('I') * sizeof(MenuItem));
+  addItemDefs = defs;
+  u32 count = 0;
+  for (u32 i = 0; i < NumCardsOfType('I'); i++) {
+    Card *def = CardOfTypeAt('I', i);
+    if (CardStringHash(def, HashStr("category")) != want) continue;
+    defs[count] = def;
+    items[count].label = GetString(def->id);
+    items[count].handler = nil;
+    items[count].detail = nil;
+    items[count].disabled = false;
+    count++;
+  }
+  Menu menu;
+  InitMenuTitled(&menu, category, items, count);
+  menu.onSelect = AddItemSelect;
+  i32 choice = RunMenu(&menu);
+  Free(items);
+  bool added = choice >= 0;
+  if (added) AddItem(defs[choice]->id, 1);
+  Free(defs);
+  addItemDefs = 0;
+  return added;
 }
 
 static void AddItemAction(void)
 {
-  u32 count = NumCardsOfType('I');
-  MenuItem *items = Alloc(count * sizeof(MenuItem));
-  for (u32 i = 0; i < count; i++) {
-    items[i].label = GetString(CardOfTypeAt('I', i)->id);
-    items[i].handler = nil;
-    items[i].detail = nil;
-    items[i].disabled = false;
+  MenuItem items[ArrayCount(itemCategories)] = {0};
+  for (u32 i = 0; i < ArrayCount(itemCategories); i++) {
+    items[i].label = itemCategories[i];
   }
   Menu menu;
-  InitMenu(&menu, items, count);
-  menu.onSelect = AddItemSelect;
-  i32 choice = RunMenu(&menu);
-  Free(items);
-  if (choice >= 0) AddItem(CardOfTypeAt('I', (u32)choice)->id, 1);
+  InitMenu(&menu, items, ArrayCount(itemCategories));
+  // [B] in a category's list returns here; picking an item closes both
+  for (;;) {
+    i32 cat = RunMenu(&menu);
+    if (cat < 0) return;
+    if (AddItemFromCategory(itemCategories[cat])) return;
+  }
 }
 
 static void ItemsPageActivate(View *view, bool active)

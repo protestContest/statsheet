@@ -1,4 +1,5 @@
 =F Elemental Adept
+category: General Feats
 # The chosen type is a claim (onedit); the reminder fires on your damage
 # rolls of that type (CurDamageType). The 1-counts-as-2 die floor has no
 # trap yet, and ignoring the target's Resistance is the DM's math - both

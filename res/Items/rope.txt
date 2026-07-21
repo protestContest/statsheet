@@ -1,0 +1,4 @@
+=I Rope
+category: Adventuring Gear
+
+As a Utilize action, tie a knot on a DC 10 Dexterity (Sleight of Hand) check; the Rope can be burst with a DC 20 Strength (Athletics) check. It can bind a Grappled, Incapacitated, or Restrained creature (Restrained; escape is a DC 15 Dexterity check).

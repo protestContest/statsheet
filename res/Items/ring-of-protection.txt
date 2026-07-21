@@ -1,4 +1,5 @@
 =I Ring of Protection
+category: Magical
 flags: attunable
 onattune: AC 1 + "AC" ^Set
   SaveSTR 1 + "SaveSTR" ^Set  SaveDEX 1 + "SaveDEX" ^Set
