@@ -3,8 +3,8 @@ category: Conditions
 # Speed 0 through the counter (several zeroing conditions compose;
 # design.md "Effects"). Attack disadvantage auto-applies; uncheck it when
 # attacking the grappler itself.
-onadd: SpeedZeroed 1 + "SpeedZeroed" ^Set
-onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+onadd: CantWalk 1 + "CantWalk" ^Set
+onremove: CantWalk 1 - "CantWalk" ^Set
 preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
 
 While you have the Grappled condition, you experience the following effects.

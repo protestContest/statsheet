@@ -3,19 +3,24 @@ category: Backgrounds
 viewpriority: -1000
 background: 1
 # Background card (background: 1 marks it for the creation picker).
-# Skill proficiencies set their formula flags at grant; the ability
-# scores and origin feat are the card's setup checklist, run from the
-# grant. The bumps remember through their slots (onremove reverts them);
-# the feat grant is SOURCE-tagged to this card, so revoking the
-# background cascades the feat — and its claims — automatically.
+# Skill proficiencies and the FIXED origin feat (Magic Initiate) are set
+# at grant in onadd; the feat is source-tagged to this card, so its setup
+# surfaces as a row on the background's own setup checklist (a fixed
+# grant needs no "pick" step) and revoking the background cascades it —
+# claims and all. The ability scores are the one real choice, a setup
+# item. The bumps remember through their slots (onremove reverts them).
 state: { b1: 0, b2: 0, b3: 0 }
+# equipment is the table's option A, granted once at first add (a re-pick
+# of the background re-grants — the table corrects duplicates)
 onadd: 1 "ArcanaProf" ^Set  1 "HistoryProf" ^Set
+  1 "Quarterstaff" ^AddItem  1 "Calligrapher's Supplies" ^AddItem
+  1 "Book" ^AddItem  8 "Parchment" ^AddItem  1 "Robe" ^AddItem
+  Gold 8 + "Gold" ^Set
+  "Wizard" "Magic Initiate" ^GrantFeatureVersion
 onremove: 0 "ArcanaProf" ^Set  0 "HistoryProf" ^Set
   [{"CON" "INT" "WIS"} {"b1" "b2" "b3"} ^RevertBumps] .
 setup: [{"CON" "INT" "WIS"} {"b1" "b2" "b3"} 3 2 ^AbilityBumps] "Ability Scores"
   1 "b1" ^State "b2" ^State + "b3" ^State + 0 = -
-setup: ["Wizard" "Magic Initiate" ^GrantFeatureVersion 1]
-  "Magic Initiate (Wiz)"  "Wizard" "Magic Initiate" ^Granted
 
 Ability Scores: Constitution, Intelligence, Wisdom
 Feat: Magic Initiate (Wizard)

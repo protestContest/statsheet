@@ -14,6 +14,7 @@ You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Ch
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2. You can choose a different ability for each target.
 
 =E Enhance Ability
+viewdef: ^Spacing ^SpellDuration
 # Bless-style once-per-roll Advantage offer on ability checks (mask 1);
 # whether the check uses the chosen ability is the player's judgment.
 preroll: _ _ 1 ^RollIs

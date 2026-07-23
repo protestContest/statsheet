@@ -1,6 +1,7 @@
 =F Spellcasting
 category: Wizard
 level: 1
+viewpriority: -900
 viewdef: "Spellcasting" ^Label
 # no onuse: casting lives on the spellbook page; [A] here opens the
 # EDIT MENU of the setup rows (Cantrips / Spellbook / Prepared Spells)

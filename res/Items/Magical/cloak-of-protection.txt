@@ -1,15 +1,35 @@
 =I Cloak of Protection
 category: Magical
 flags: wearable attunable
-# +1 AC and +1 to every saving throw while attuned; the attunement window
-# carries the deltas (worn is the requirement, attunement the benefit gate).
-onattune: AC 1 + "AC" ^Set
-  SaveSTR 1 + "SaveSTR" ^Set  SaveDEX 1 + "SaveDEX" ^Set
-  SaveCON 1 + "SaveCON" ^Set  SaveINT 1 + "SaveINT" ^Set
-  SaveWIS 1 + "SaveWIS" ^Set  SaveCHA 1 + "SaveCHA" ^Set
-onunattune: AC 1 - "AC" ^Set
-  SaveSTR 1 - "SaveSTR" ^Set  SaveDEX 1 - "SaveDEX" ^Set
-  SaveCON 1 - "SaveCON" ^Set  SaveINT 1 - "SaveINT" ^Set
-  SaveWIS 1 - "SaveWIS" ^Set  SaveCHA 1 - "SaveCHA" ^Set
+# Worn AND attuned: no compound scope exists, so both windows carry the
+# same guarded apply/unwind, an "applied" toggle keeping it idempotent
+# whichever edge completes or breaks the pair (guide "Items" worked
+# example - the four-edge shape, preferred here over matching Ring of
+# Protection's attune-only shape since the text says "while you wear").
+state: { applied: 0 }
+onequip: ^Attuned "applied" ^State 1 < &
+  [1 "applied" ^SetState
+   AC 1 + "AC" ^Set
+   SaveSTR 1 + "SaveSTR" ^Set  SaveDEX 1 + "SaveDEX" ^Set
+   SaveCON 1 + "SaveCON" ^Set  SaveINT 1 + "SaveINT" ^Set
+   SaveWIS 1 + "SaveWIS" ^Set  SaveCHA 1 + "SaveCHA" ^Set] ?
+onattune: ^Equipped "applied" ^State 1 < &
+  [1 "applied" ^SetState
+   AC 1 + "AC" ^Set
+   SaveSTR 1 + "SaveSTR" ^Set  SaveDEX 1 + "SaveDEX" ^Set
+   SaveCON 1 + "SaveCON" ^Set  SaveINT 1 + "SaveINT" ^Set
+   SaveWIS 1 + "SaveWIS" ^Set  SaveCHA 1 + "SaveCHA" ^Set] ?
+onunequip: "applied" ^State
+  [0 "applied" ^SetState
+   AC 1 - "AC" ^Set
+   SaveSTR 1 - "SaveSTR" ^Set  SaveDEX 1 - "SaveDEX" ^Set
+   SaveCON 1 - "SaveCON" ^Set  SaveINT 1 - "SaveINT" ^Set
+   SaveWIS 1 - "SaveWIS" ^Set  SaveCHA 1 - "SaveCHA" ^Set] ?
+onunattune: "applied" ^State
+  [0 "applied" ^SetState
+   AC 1 - "AC" ^Set
+   SaveSTR 1 - "SaveSTR" ^Set  SaveDEX 1 - "SaveDEX" ^Set
+   SaveCON 1 - "SaveCON" ^Set  SaveINT 1 - "SaveINT" ^Set
+   SaveWIS 1 - "SaveWIS" ^Set  SaveCHA 1 - "SaveCHA" ^Set] ?
 
 You gain a +1 bonus to Armor Class and saving throws while you wear this cloak.

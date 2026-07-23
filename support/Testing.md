@@ -153,13 +153,13 @@ For each: Add Effect → mechanics apply; remove → everything unwinds.
 - [ ] Exhaustion — rank via Edit; −2×rank on d20 tests; Speed −5/rank;
   longrest decrements; rank 6 alerts death; removal restores Speed.
 - [ ] Frightened — disadv on checks+attacks (uncheckable in dialog).
-- [ ] Grappled — SpeedZeroed; attack disadv.
+- [ ] Grappled — CantWalk; attack disadv.
 - [ ] Hidden — attack adv; attack ends it; Verbal cast reminds.
 - [ ] Incapacitated — breaks concentration; CantSpeak counter (V-cast
   confirm); dependent instances coexist and unwind per-source.
 - [ ] Invisible — attack adv.
 - [ ] Paralyzed / Petrified / Stunned / Unconscious — Incapacitated
-  dependent, SpeedZeroed, STR/DEX auto-fail alerts; Petrified resist-all
+  dependent, CantWalk, STR/DEX auto-fail alerts; Petrified resist-all
   + Poisoned preadd; Unconscious +Prone + drop-items alert.
 - [ ] Poisoned / Prone / Restrained — disadv sets; Restrained DEX-save
   disadv via CurSave.
@@ -204,7 +204,7 @@ For each: Add Effect → mechanics apply; remove → everything unwinds.
   attune (test all four combinations; Shield +1 must count as a shield).
 - [ ] Cloak of Elvenkind — advantage offer only on Stealth checks.
 - [ ] Shield / Shield +1 — AC and WieldingShield both move.
-- [ ] Leather Armor — AC + WornArmor.
+- [ ] Leather Armor — AC + WearingArmor.
 - [ ] Wand of Magic Missiles — attune gate, charge spend + cast, empty
   refusal, crumble d20 on last charge (consumes wand), Edit fixes
   charges, longrest regains 1d6+1 capped at 7.

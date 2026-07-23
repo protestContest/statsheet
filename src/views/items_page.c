@@ -28,6 +28,41 @@ static ItemsPage *itemsPage = 0;  // the single instance, for the observer
 
 #define rowGold    0
 #define rowFirstItem 1
+#define indentW   12   // a contained entry's left inset per nesting level
+
+/*
+Display rows decouple from storage order: top-level entries (no container)
+list in order, and an OPEN container's contents follow it, indented. The
+visible list is rebuilt whenever the inventory changes.
+*/
+typedef struct { u16 item; u8 indent; } VisRow;
+static VisRow *visRows = 0;  // vec, display order
+
+static void RebuildVisible(void)
+{
+  FreeVec(visRows);
+  visRows = 0;
+  u32 n = NumItems();
+  for (u32 i = 0; i < n; i++) {
+    Item *it = ItemAt(i);
+    if (it->container) continue;  // shown under its open container instead
+    VisRow r = { (u16)i, 0 };
+    VecPush(visRows, r);
+    if (ItemIsContainer(it->def) && it->open) {
+      for (u32 j = 0; j < n; j++) {
+        if (ItemAt(j)->container == it) {
+          VisRow c = { (u16)j, 1 };
+          VecPush(visRows, c);
+        }
+      }
+    }
+  }
+}
+
+static u32 NumVisible(void) { return VecCount(visRows); }
+static u32 RowItemIndex(u32 row) { return visRows[row - rowFirstItem].item; }
+static Item *RowItem(u32 row) { return ItemAt(RowItemIndex(row)); }
+static i16 RowIndent(u32 row) { return (i16)visRows[row - rowFirstItem].indent * indentW; }
 
 static i32 GoldGet(View *view)
 {
@@ -88,14 +123,20 @@ static void ItemsListDraw(View *view)
     DrawView((View*)&itemsPage->gold);
   }
 
-  for (u32 i = 0; i < NumItems(); i++) {
-    Item *item = ItemAt(i);
-    row = RowRect(rowFirstItem + i);
+  for (u32 v = 0; v < NumVisible(); v++) {
+    u32 r = rowFirstItem + v;
+    Item *item = RowItem(r);
+    row = RowRect(r);
     if (!RectVisible(&row)) continue;
 
+    i16 nameX = row.left + RowIndent(r);
     SetColor(BLACK);
-    MoveTo(row.left, row.top + info.ascent);
+    MoveTo(nameX, row.top + info.ascent);
     Print(GetString(item->def->id));
+    // an empty container flags itself so it's clear it holds nothing
+    if (ItemIsContainer(item->def) && ContainerIsEmpty(item)) {
+      Print(" (Empty)");
+    }
 
     i16 right = row.right;
     if (item->quantity > 1) {
@@ -124,11 +165,14 @@ static void ItemsListDraw(View *view)
 
 static void LayoutList(ItemsPage *page)
 {
-  for (u32 i = 0; i < NumItems(); i++) {
-    Item *item = ItemAt(i);
+  RebuildVisible();
+  for (u32 v = 0; v < NumVisible(); v++) {
+    u32 r = rowFirstItem + v;
+    Item *item = RowItem(r);
     if (!item->view) continue;
-    Rect row = RowRect(rowFirstItem + i);
-    i16 left = row.left + (i16)TextWidth(GetString(item->def->id)) + 8;
+    Rect row = RowRect(r);
+    i16 left = row.left + RowIndent(r)
+        + (i16)TextWidth(GetString(item->def->id)) + 8;
     i16 trailer = TrailerWidth(item);
     i16 right = row.right - trailer - (trailer ? colGap : 0);
     Point proposed;
@@ -138,17 +182,17 @@ static void LayoutList(ItemsPage *page)
     LayoutView(item->view, proposed);
   }
 
-  i16 contentHeight = topPad + (rowFirstItem + NumItems())*rowPitch + topPad;
+  i16 contentHeight = topPad + (rowFirstItem + NumVisible())*rowPitch + topPad;
   SetRect(&page->list.bounds, 0, 0, SCREEN_W - SCROLL_BAR_WIDTH, contentHeight);
   page->scroll.contentHeight = contentHeight;
   i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
   if (page->scroll.offset > contentHeight - viewH) page->scroll.offset = 0;
 }
 
-// the highest selectable row: the last entry, or gold when the bag is empty
+// the highest selectable row: the last visible entry, or gold when empty
 static u32 LastSelectable(void)
 {
-  return NumItems() ? rowFirstItem + NumItems() - 1 : rowGold;
+  return NumVisible() ? rowFirstItem + NumVisible() - 1 : rowGold;
 }
 
 static void ClampSelection(ItemsPage *page)
@@ -182,6 +226,36 @@ static void MoveSelection(ItemsPage *page, u32 selected)
   PlaceCursor(page);
 }
 
+/*
+Left/Right page the VIEW, not the cursor: the scroll jumps by a window
+and the cursor lands on the first fully visible row. Pinned at an end,
+the press falls back to the extreme row.
+*/
+static void PageScroll(ItemsPage *page, i32 dir)
+{
+  u32 last = LastSelectable();
+  Rect *sb = &page->scroll.asView.bounds;
+  i16 viewH = sb->bottom - sb->top;
+  i16 old = page->scroll.offset;
+  ScrollBy(&page->scroll, (i16)(dir*viewH));
+  if (page->scroll.offset == old) {
+    MoveSelection(page, dir < 0 ? rowGold : last);
+    return;
+  }
+  i16 top = page->scroll.offset;
+  i16 bottom = (i16)(top + viewH);
+  u32 sel = dir < 0 ? rowGold : last;
+  for (u32 i = rowGold; i <= last; i++) {
+    Rect r = RowRect(i);
+    if (r.top >= top && r.bottom <= bottom) {
+      sel = i;
+      break;
+    }
+  }
+  page->selected = sel;
+  PlaceCursor(page);
+}
+
 static void ItemsPageDraw(View *view)
 {
   ItemsPage *page = (ItemsPage*)view;
@@ -198,18 +272,75 @@ static void RefreshItemsPage(ItemsPage *page)
   PlaceCursor(page);
 }
 
+// is `maybe` somewhere above `of` in the container chain? (a cycle guard
+// for Put-item-in)
+static bool IsAncestor(Item *maybe, Item *of)
+{
+  for (Item *c = of->container; c; c = c->container) {
+    if (c == maybe) return true;
+  }
+  return false;
+}
+
+// a top-level entry, not the container and not one of its ancestors
+static bool CanPutIn(Item *cand, Item *container)
+{
+  return !cand->container && cand != container && !IsAncestor(cand, container);
+}
+
+static u32 PutCandidateCount(Item *container)
+{
+  u32 count = 0;
+  for (u32 i = 0; i < NumItems(); i++) {
+    if (CanPutIn(ItemAt(i), container)) count++;
+  }
+  return count;
+}
+
+// choose a non-contained entry to place inside the container
+static void RunPutItemIn(u32 containerN)
+{
+  Item *container = ItemAt(containerN);
+  u32 *cand = Alloc(NumItems() * sizeof(u32));
+  MenuItem *mi = Alloc(NumItems() * sizeof(MenuItem));
+  u32 count = 0;
+  for (u32 i = 0; i < NumItems(); i++) {
+    if (!CanPutIn(ItemAt(i), container)) continue;
+    cand[count] = i;
+    mi[count].label = GetString(ItemAt(i)->def->id);
+    mi[count].handler = nil;
+    mi[count].detail = nil;
+    mi[count].disabled = false;
+    count++;
+  }
+  if (count) {
+    Menu menu;
+    InitMenuTitled(&menu, "Put in", mi, count);
+    i32 choice = RunMenu(&menu);
+    if (choice >= 0) PutItemInContainer(cand[choice], containerN);
+  }
+  Free(cand);
+  Free(mi);
+}
+
 // [A] on an entry: the contextual item menu
 static void RunItemMenu(ItemsPage *page)
 {
-  u32 n = page->selected - rowFirstItem;
+  u32 n = RowItemIndex(page->selected);
   Item *item = ItemAt(n);
   Card *def = item->def;
+  bool container = ItemIsContainer(def);
 
-  enum { actAttack, actUse, actEdit, actEquip, actAttune, actDrop };
-  i16 acts[6];
-  MenuItem items[6];
+  enum { actOpen, actAttack, actUse, actEdit, actEquip, actAttune,
+         actPutIn, actTakeOut, actDrop };
+  i16 acts[10];
+  MenuItem items[10];
   u32 count = 0;
 
+  if (container) {  // a container leads with Open/Close
+    items[count].label = item->open ? "Close" : "Open";
+    acts[count++] = actOpen;
+  }
   if (OffersAttacks(item)) {
     items[count].label = "Attack";
     acts[count++] = actAttack;
@@ -229,6 +360,14 @@ static void RunItemMenu(ItemsPage *page)
   if (ItemFlags(def) & ITEM_ATTUNABLE) {
     items[count].label = item->attuned ? "Unattune" : "Attune";
     acts[count++] = actAttune;
+  }
+  if (container && PutCandidateCount(item)) {  // above Drop
+    items[count].label = "Put item in";
+    acts[count++] = actPutIn;
+  }
+  if (item->container) {  // a contained entry can be taken back out
+    items[count].label = "Take out";
+    acts[count++] = actTakeOut;
   }
   items[count].label = "Drop";
   acts[count++] = actDrop;
@@ -250,15 +389,20 @@ static void RunItemMenu(ItemsPage *page)
   if (choice < 0) return;
 
   switch (acts[choice]) {
+  case actOpen:   SetItemOpen(n, !item->open); break;
   case actAttack: RunAttackList(item); break;
   case actUse:    UseItemAt(n); break;
   case actEdit:   EditItemAt(n); break;
   case actEquip:  SetItemEquipped(n, !item->equipped); break;
   case actAttune: SetItemAttuned(n, !item->attuned); break;
+  case actPutIn:  RunPutItemIn(n); break;
+  case actTakeOut: TakeItemOut(n); break;
   case actDrop:
     // dropping a stateful or attuned item destroys what can't be rebuilt
-    // (charges, the attunement) — those confirm; a stackable loses nothing
-    if (def->numSlots > 0 || item->attuned) {
+    // (charges, the attunement) — those confirm; so does a non-empty
+    // container, which takes its contents with it; a stackable loses nothing
+    if (def->numSlots > 0 || item->attuned
+        || (container && !ContainerIsEmpty(item))) {
       static char prompt[48];
       prompt[0] = 0;
       char *cur = StrCat(prompt, "Drop ");
@@ -307,12 +451,15 @@ static bool ItemsPageInput(View *view, u16 input)
     else if (sel >= rowFirstItem && sel < last) MoveSelection(page, sel + 1);
     else if (sel == last && KeyPressed(BTN_DOWN)) MoveSelection(page, rowGold);
   }
+  // left/right page the view (see PageScroll)
+  if (KeyFired(BTN_LEFT)) PageScroll(page, -1);
+  if (KeyFired(BTN_RIGHT)) PageScroll(page, 1);
   if (KeyPressed(BTN_A)) {
     if (sel == rowGold) RunGoldEdit(page);
     else RunItemMenu(page);
   }
   if (KeyPressed(BTN_SELECT) && sel >= rowFirstItem) {
-    RunItemDefDetail(ItemAt(sel - rowFirstItem)->def);
+    RunItemDefDetail(RowItem(sel)->def);
   }
   return false;
 }

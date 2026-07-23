@@ -1,4 +1,14 @@
 =I Scholar's Pack
 category: Adventuring Gear
+# a bundle: adding the pack expands to these; the pack itself
+# isn't kept (design.md "Inventory")
+contents: 1 "Backpack" ^AddItem
+  1 "Book" ^AddItem
+  1 "Ink" ^AddItem
+  1 "Ink Pen" ^AddItem
+  1 "Lamp" ^AddItem
+  10 "Oil" ^AddItem
+  10 "Parchment" ^AddItem
+  1 "Tinderbox" ^AddItem
 
 Contains: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, and Tinderbox.

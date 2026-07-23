@@ -1,13 +1,18 @@
 =I Headband of Intellect
 category: Magical
 flags: wearable attunable
-# Set-with-restore: "your INT becomes 19" is an absolute set, so stash the
-# old value on attune and restore it on unattune. All INT-derived stats
-# (spell DC/attack, save, skills) recompute from the set. "Unless already
-# 19+": guarded, oldint 0 = not-applied (a real stash is >= 1).
-state: { oldint: 0 }
-onattune: INT 19 < [INT "oldint" ^SetState  19 "INT" ^Set] ?
-onunattune: "oldint" ^State : 1 < [_] ?
-  "INT" ^Set  0 "oldint" ^SetState
+# Worn AND attuned: no compound scope exists, so both windows carry the
+# same guarded apply/unwind, an "applied" toggle keeping it idempotent
+# whichever edge completes or breaks the pair (guide "Items" worked
+# example). Set-with-restore for the absolute "INT becomes 19", guarded
+# by INT 19 < so a character already at 19+ sees no effect; oldint 0
+# marks not-applied (a real stash is >= 1).
+state: { applied: 0, oldint: 0 }
+onequip: ^Attuned "applied" ^State 1 < & INT 19 < &
+  [1 "applied" ^SetState INT "oldint" ^SetState 19 "INT" ^Set] ?
+onattune: ^Equipped "applied" ^State 1 < & INT 19 < &
+  [1 "applied" ^SetState INT "oldint" ^SetState 19 "INT" ^Set] ?
+onunequip: "applied" ^State [0 "applied" ^SetState "oldint" ^State "INT" ^Set] ?
+onunattune: "applied" ^State [0 "applied" ^SetState "oldint" ^State "INT" ^Set] ?
 
 Your Intelligence score is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.

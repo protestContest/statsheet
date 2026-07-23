@@ -1,0 +1,41 @@
+=F Wizard
+category: Wizard
+class: 1
+level: 1
+viewpriority: -1000
+# The class card: the class table's facts and the grant engine. onadd
+# catch-up grants via ^GrantClassFeatures (a class card added to a
+# leveled character pulls in everything owed) and each level-up re-fires
+# it; the subclass card fires it again after a pick. Save proficiencies
+# and the hit die are claimed here (Stats.txt seeds them 0). The two
+# skill picks follow Human Skillful's remembered-claim shape; the rules
+# want two DIFFERENT skills — the table enforces that, not the app.
+# Simple-weapon proficiency and starting equipment stay prose (the
+# attack mods already assume proficiency).
+state: { skill1: 0, skill2: 0 }
+# equipment is the table's option A, granted once at first add — items
+# don't unwind on remove, so a revoke-and-regrant duplicates (the table
+# corrects inventory)
+onadd: 1 "SaveINTProf" ^Set  1 "SaveWISProf" ^Set  6 "HitDieType" ^Set
+  2 "Dagger" ^AddItem  1 "Quarterstaff" ^AddItem  1 "Robe" ^AddItem
+  1 "Spellbook" ^AddItem  1 "Scholar's Pack" ^AddItem
+  Gold 5 + "Gold" ^Set
+  "Wizard" ^GrantClassFeatures
+onremove: 0 "SaveINTProf" ^Set  0 "SaveWISProf" ^Set  0 "HitDieType" ^Set
+  ["skill1" ^State : 0 = [_] ? 0 \ ^Set] .
+  ["skill2" ^State : 0 = [_] ? 0 \ ^Set] .
+levelup: "Wizard" ^GrantClassFeatures
+setup: [{"Arcana" "History" "Insight" "Investigation"
+  "Medicine" "Nature" "Religion"}
+  {"ArcanaProf" "HistoryProf" "InsightProf" "InvestigationProf"
+  "MedicineProf" "NatureProf" "ReligionProf"}
+  {"skill1" "skill2"}
+  "Skills" "skill proficiencies" ^ChooseProfs] "Skills"
+
+Primary Ability: Intelligence
+Hit Point Die: D6 per Wizard level
+Saving Throw Proficiencies: Intelligence and Wisdom
+Skill Proficiencies: Choose 2: Arcana, History, Insight, Investigation, Medicine, Nature, or Religion
+Weapon Proficiencies: Simple weapons
+Armor Training: None
+Starting Equipment: Choose A or B: (A) 2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, and 5 GP; or (B) 55 GP

@@ -1,9 +1,10 @@
 =F Elemental Adept
 category: General Feats
-# The chosen type is a claim (onedit); the reminder fires on your damage
-# rolls of that type (CurDamageType). The 1-counts-as-2 die floor has no
-# trap yet, and ignoring the target's Resistance is the DM's math - both
-# ride the one reminder.
+# The chosen type is a claim (a setup offer, so it lands on the checklist
+# and the row's Edit menu); the reminder fires on your damage rolls of
+# that type (CurDamageType). The 1-counts-as-2 die floor has no trap yet,
+# and ignoring the target's Resistance is the DM's math - both ride the
+# one reminder.
 state: { dtype: 0, asi: 0 }
 viewdef: "Elemental Adept" ^Label
 onadd: {"INT" "WIS" "CHA"} ^Menu : 0 < [_] ?
@@ -13,9 +14,11 @@ onadd: {"INT" "WIS" "CHA"} ^Menu : 0 < [_] ?
   : ^Get 1 + \ ^Set
 onremove: "asi" ^State : 0 = [_] ?
   : ^Get 1 - \ ^Set  0 "asi" ^SetState
-onedit: {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu
+setup: [{"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu
   : 0 < [_] ?
-  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "dtype" ^SetState
+  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @
+  : "dtype" ^SetState] "Energy Mastery"
+  "dtype" ^State
 preroll: _ _ 8 ^RollIs
   "dtype" ^State 0 > &
   0 "CurDamageType" ^Var "dtype" ^State = &

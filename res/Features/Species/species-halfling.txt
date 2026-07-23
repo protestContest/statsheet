@@ -3,7 +3,9 @@ category: Species
 viewpriority: -1000
 species: 1
 # Species card (species: 1 marks it for the creation picker).
-# Luck reminds after d20 tests (reroll 1s is the table's roll).
+# Luck reminds after d20 tests (reroll 1s is the table's roll). Brave
+# (Advantage on saves to avoid/end Frightened) stays prose — same as
+# Elf's Fey Ancestry, which save applies isn't knowable to the app.
 postroll: _ _ 71 ^RollIs ["Halfling Luck: you may reroll a 1 on the d20" ^Alert 0] ? 0
 
 Brave. You have Advantage on saving throws you make to avoid or end the Frightened condition.

@@ -18,7 +18,8 @@ Interposing Hand. The hand grants you Half Cover against attacks and other effec
 Using a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d8 and the damage of the Grasping Hand increases by 2d6 for each spell slot level above 5.
 
 =E Hand
-listattacks: [{"Clenched Fist" {4 {1 20 SpellAttackMod}} {8 {5 8 0}} "Force"} ^Attack]
+viewdef: ^Spacing ^SpellDuration
+listattacks: {"other" [{"Clenched Fist" {4 {1 20 SpellAttackMod}} {8 {5 8 0}} "Force"} ^Attack]}
   "Clenched Fist" "5d8 Force" ^Format
 
 Bonus Action: move 60 ft, then Fist/Forceful/Grasping/Interposing.

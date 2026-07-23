@@ -12,7 +12,7 @@ species: 1
 # its setup instead (the grant trap's re-open path).
 state: { skill: 0, skillName: 0, vlabel: 0 }
 onremove: ["skill" ^State : 0 = [_] ? 0 \ ^Set] .
-longrest: "Resourceful: regain your Heroic Inspiration" ^Alert
+longrest: 1 "HeroicInspiration" ^Set
 setup: [
   "Skillful" "Choose a skill to become proficient in"
   {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"

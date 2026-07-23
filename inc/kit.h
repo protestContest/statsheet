@@ -246,6 +246,10 @@ void Error(char *msg);
 
 void AssertFail(char *file, u32 line, char *msg);
 
+// The game registers a resolver naming the card code currently running
+// ("Card.attr", or nil), shown on the assert screen and logged on failure.
+void SetCrashContextFn(char *(*fn)(void));
+
 // Str
 
 #define IsSpace(c)      ((c) == ' ' || (c) == '\t')
@@ -271,6 +275,7 @@ i32 CompareStr(char *s1, char *s2);
 // interned strings: hash → address of the string's bytes, wherever they live
 void RegisterString(char *str);
 u32 InternString(char *str, u32 len);
+char *LookupString(u32 hash);  // GetString without the assert; nil if unknown
 char *GetString(u32 hash);
 
 // Hashmap

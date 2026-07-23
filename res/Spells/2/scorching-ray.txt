@@ -7,7 +7,7 @@ duration: Inst
 attrs: VS
 # rays = cast level + 1, via a self-calling quote parked in a flow
 # variable — an untested idiom; verify the recursion before relying on it.
-listattacks, prepared: "Scorching Ray" ^Castable 0 = [0] ? ["Scorching Ray" ^Cast _] "Scorching Ray" "3 rays, 2d6 Fire each" ^Format
+listattacks, prepared: "Scorching Ray" ^Castable 0 = [0] ? {"spell" "Scorching Ray"} "Scorching Ray" "3 rays, 2d6 Fire each" ^Format
 onuse: 1 + "SRN" ^Let
   [SRN 1 < [] ? SRN 1 - "SRN" ^Let
   "Scorching Ray" 2 6 0 "Fire" ^SpellAttack

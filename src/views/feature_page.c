@@ -84,13 +84,27 @@ static void LayoutRows(FeaturePage *page)
   page->scroll.contentHeight = contentHeight;
 }
 
-// a feature's state changed and its row was rebuilt (^SetState): relay the
-// rows and repaint. Features have no version/observer relayout like items
-// and effects, so ^SetState reaches the page through here.
-void RelayoutFeatures(void)
+// a feature's state changed and its row was rebuilt (^SetState). A state
+// write never adds, removes, or reorders rows and never changes a row's
+// fixed size — so only the one rebuilt row needs laying out in place and
+// repainting, not the whole page. Its index is stable (viewpriority order
+// doesn't depend on state), so place the new view at that row's slot.
+void RefreshFeatureRow(void *feat)
 {
   FeaturePage *page = featurePage;
   if (!page || !PageIsCurrent(&page->asView)) return;
+  for (u32 i = 0; i < VecCount(page->rows); i++) {
+    if (page->rows[i] != feat) continue;
+    View *row = ((Feature*)feat)->view;
+    Point proposed = { (i16)(SCREEN_W - SCROLL_BAR_WIDTH - 2*sideMargin),
+                       LineHeight() };
+    PlaceView(row, sideMargin, topPad + (i16)i*rowPitch);
+    LayoutView(row, proposed);
+    InvalFeatureRow(row);
+    return;
+  }
+  // not in the current row set (a just-granted feature not yet in rows):
+  // fall back to a full relayout
   LayoutRows(page);
   RedrawPage();
 }
@@ -125,6 +139,38 @@ static void MoveSelection(FeaturePage *page, u32 selected)
 {
   page->selected = selected;
   ScrollSelectionVisible(page);
+  PlaceCursor(page);
+}
+
+/*
+Left/Right page the VIEW, not the cursor: the scroll jumps by a window
+and the cursor lands on the first row fully inside it (rows vary in
+height here, so the search walks the laid-out bounds). Pinned at an end,
+the press falls back to the extreme row.
+*/
+static void PageScroll(FeaturePage *page, i32 dir)
+{
+  u32 count = VecCount(page->rows);
+  if (count == 0) return;
+  Rect *sb = &page->scroll.asView.bounds;
+  i16 viewH = sb->bottom - sb->top;
+  i16 old = page->scroll.offset;
+  ScrollBy(&page->scroll, (i16)(dir*viewH));
+  if (page->scroll.offset == old) {
+    MoveSelection(page, dir < 0 ? 0 : count - 1);
+    return;
+  }
+  i16 top = page->scroll.offset;
+  i16 bottom = (i16)(top + viewH);
+  u32 sel = dir < 0 ? 0 : count - 1;
+  for (u32 i = 0; i < count; i++) {
+    Rect *r = &page->rows[i]->view->bounds;
+    if (r->top >= top && r->bottom <= bottom) {
+      sel = i;
+      break;
+    }
+  }
+  page->selected = sel;
   PlaceCursor(page);
 }
 
@@ -163,6 +209,9 @@ static bool FeaturePageInput(View *view, u16 input)
     if (sel + 1 < count) MoveSelection(page, sel + 1);
     else if (KeyPressed(BTN_DOWN)) MoveSelection(page, 0);
   }
+  // left/right page the view (see PageScroll)
+  if (KeyFired(BTN_LEFT)) PageScroll(page, -1);
+  if (KeyFired(BTN_RIGHT)) PageScroll(page, 1);
   if (KeyPressed(BTN_A)) {
     // [A] dispatches between the verb (onuse) and the correction (onedit):
     // the sole declared one runs directly, both offer a Use / Edit menu,

@@ -4,8 +4,8 @@ category: Conditions
 # match), honoring the one-resistance-per-event flag. Poisoned immunity
 # rides the preadd hook: adding Poisoned confirms, the safe-out declines
 # (design.md "Effects").
-onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
-onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^Set
+onremove: CantWalk 1 - "CantWalk" ^Set
 preadd: "Poisoned" =
   ["Petrified: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
   1 < [^Prevent] ?] ?

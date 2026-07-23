@@ -7,7 +7,3 @@ duration: 10 min
 attrs: VSCE
 
 You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.
-
-=E Expeditious Retreat
-
-Dash as a Bonus Action each turn.

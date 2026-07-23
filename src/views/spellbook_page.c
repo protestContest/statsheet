@@ -65,11 +65,13 @@ static i16 LayoutSlotGroups(void (*put)(i16 level, i16 x, i16 y, i32 total))
 static void DrawSlotGroup(i16 level, i16 x, i16 y, i32 total)
 {
   // the level is a numeral tile (1..9) where the "L1" text used to be
-  Rect r = {x-1, y+1, x+9, y+11};
+  Rect r = {x, y+1, x+9, y+11};
   SetColor(BLACK);
   FrameRect(&r);
   InsetRect(&r, 1, 1);
   FrameRect(&r);
+  MoveTo(x-1, y+2);
+  LineTo(x-1, y+9);
   DrawTile(digitTile(level), x, y + (LineHeight() - slotTileW)/2);
   SetBackground(BG);  // DrawCharges erases its frame to the background
   DrawCharges(x + slotTileW,
@@ -108,7 +110,6 @@ static void RebuildVisible(SpellbookPage *page)
     u32 id = GetSpellAt(i)->id;
     // the book, plus the claims (a claimed spell is in the prepared union)
     if (!SpellKnown(id) && !SpellPrepared(id)) continue;
-    if (page->filterPrepared && !SpellPrepared(id)) continue;
     VecPush(page->visible, i);
   }
   page->knownSeen = KnownVersion();
@@ -382,15 +383,33 @@ static void MoveSelection(SpellbookPage *page, u32 selected)
   PlaceCursor(page);
 }
 
+/*
+Left/Right page the VIEW, not the cursor: the scroll jumps by a full
+window of rows and the cursor lands on the first fully visible row.
+Pinned at an end, the press falls back to the extreme row.
+*/
+static void PageScroll(SpellbookPage *page, i32 dir)
+{
+  u32 count = VisibleCount();
+  Rect *sb = &page->scroll.asView.bounds;
+  i16 pageH = (i16)(((sb->bottom - sb->top)/rowHeight)*rowHeight);
+  i16 old = page->scroll.offset;
+  ScrollBy(&page->scroll, (i16)(dir*pageH));
+  if (page->scroll.offset == old) {
+    MoveSelection(page, dir < 0 ? 0 : count - 1);
+    return;
+  }
+  u32 first = (u32)((page->scroll.offset + rowHeight - 1)/rowHeight);
+  page->selected = Min(first, count - 1);
+  PlaceCursor(page);
+}
+
 static bool SpellbookPageInput(View *view, u16 input)
 {
   SpellbookPage *page = (SpellbookPage*)view;
 
   u32 count = VisibleCount();
   if (count == 0) return false;
-
-  Rect *sb = &page->scroll.asView.bounds;
-  u32 pageRows = (sb->bottom - sb->top)/rowHeight;
 
   // autokey stops at the ends; wrapping around takes a fresh press
   if (KeyFired(BTN_UP)) {
@@ -401,13 +420,9 @@ static bool SpellbookPageInput(View *view, u16 input)
     if (page->selected < count - 1) MoveSelection(page, page->selected + 1);
     else if (KeyPressed(BTN_DOWN)) MoveSelection(page, 0);
   }
-  // left/right move by a full page of rows
-  if (KeyFired(BTN_LEFT) && page->selected > 0) {
-    MoveSelection(page, page->selected > pageRows ? page->selected - pageRows : 0);
-  }
-  if (KeyFired(BTN_RIGHT) && page->selected < count - 1) {
-    MoveSelection(page, Min(page->selected + pageRows, count - 1));
-  }
+  // left/right page the view (see PageScroll)
+  if (KeyFired(BTN_LEFT)) PageScroll(page, -1);
+  if (KeyFired(BTN_RIGHT)) PageScroll(page, 1);
 
   // [A] acts on the spell, [Select] reads its card — either can change
   // the prepared set (and so the list), or expend a slot with a cast
@@ -432,18 +447,6 @@ static bool SpellbookPageInput(View *view, u16 input)
     DrawSlotHeader();  // a cast expends a slot without touching the list
   }
   return false;
-}
-
-// the filter's home since [Select] became the card detail
-static void FilterPreparedAction(void)
-{
-  SpellbookPage *page = spellbook;
-  page->filterPrepared = !page->filterPrepared;
-  page->selected = 0;
-  page->scroll.offset = 0;
-  RebuildVisible(page);
-  RedrawPage();
-  PlaceCursor(page);
 }
 
 // the page's action menu extra: adds any unknown spell to the book —
@@ -556,8 +559,6 @@ void InitSpellbookPage(SpellbookPage *page)
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
   SetPageAction(&page->asView, "Learn Spell", LearnSpellAction);
-  SetPageAction(&page->asView, "Filter Prepared", FilterPreparedAction);
-  page->filterPrepared = false;
   page->knownSeen = KnownVersion();
   page->visible = 0;
   page->list.bounds.left = 0;

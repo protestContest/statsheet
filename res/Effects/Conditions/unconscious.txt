@@ -1,10 +1,13 @@
 =E Unconscious
 category: Conditions
 # The drop-held-items reminder fires at the moment it happens (onadd).
-onadd: "Incapacitated" ^AddDependent  "Prone" ^AddDependent
-  SpeedZeroed 1 + "SpeedZeroed" ^Set
+# Prone is a plain add, not a dependent: the text says you remain Prone
+# when Unconscious ends, so it must survive the cascade that clears
+# Incapacitated.
+onadd: "Incapacitated" ^AddDependent  0 "Prone" ^AddEffect
+  CantWalk 1 + "CantWalk" ^Set
   "Unconscious: you drop whatever you're holding" ^Alert
-onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+onremove: CantWalk 1 - "CantWalk" ^Set
 preroll: _ _ 2 ^RollIs
   0 "CurSave" ^Var "STR" =
   0 "CurSave" ^Var "DEX" = | &

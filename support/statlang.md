@@ -34,10 +34,13 @@ Stack effects use `--` between before and after; top of stack is on the right.
 | `_` | a -- | drop |
 | `\` | a b -- b a | swap |
 | `;` | a b c -- b c a | rotate: third value to top |
+| `(` | a -- | push a onto the auxiliary stack |
+| `)` | -- a | pop the auxiliary stack onto the value stack |
 | `?` | cond quote -- | guard: when cond is nonzero, execute the quote and abandon the rest of the current call |
 | `[` | -- quote | begin a quote: push its address, skip to after the matching `]` |
 | `]` | | end a quote: return to the caller, or to the end of the expression |
 | `.` | quote -- | call a quote; control resumes here when it completes |
+| `$` | -- | recurse: reset the PC to the start of the enclosing quote (found by scanning back for its `[`); a jump, not a call |
 | `#` | list -- len | list length |
 | `@` | list i -- val | fetch list element |
 | `!` | list i val -- | set list element |
@@ -58,6 +61,12 @@ Quotes don't capture their environment. Code that needs context beyond its stack
 
 Quote addresses are ordinary stack values and stay valid as long as their code is resident (ROM, or a loaded card). They can be handed to the host — a hook callback returns an action as a quote — but should not be persisted.
 
+## Recursion and the auxiliary stack
+
+There is no loop op; iteration is recursion. `$` resets the program counter to the start of the enclosing quote — at run time the interpreter scans back from the `$` for the matching `[`, balancing any nested brackets between. It is a jump, not a call: the call stack is untouched, so a `$` loop runs in constant call-stack depth, and a guard (`cond [ ... ] ?`) still abandons to the quote's *original* caller rather than to a `$` iteration. A `$` must sit inside a quote — one at the top level of an expression has no `[` to return to (the linter rejects it).
+
+A quote's stack arguments and its own loop bookkeeping compete for the top of the value stack. The **auxiliary stack** is a second value stack that gives a place to park values off the data stack for the duration of a call: `(` moves the top of the value stack onto it, `)` moves it back. It is per-evaluation and LIFO — the same lifetime as the value stack, never persisted. Because nesting is LIFO, one aux stack composes across nested calls as long as each quote pops only what it pushed. Stashing bookkeeping there is what lets a quote body run with arbitrary stack arguments beneath it — so a control combinator like `times` (run a quote N times) can be defined in Statlang itself, with no variables.
+
 ## Lists
 
 `{ ... }` evaluates its items and collects them into a vec. The vec's address is stored in the evaluation context's list table, and the list's ID — its index in that table — is pushed. Lists nest: an element can be another list's ID. Because access goes through the table, a list can grow (via a reshaping trap) without invalidating IDs already on the stack.
@@ -66,7 +75,7 @@ Lists are transient. IDs are meaningful only within the evaluation context that 
 
 ## Evaluation contexts
 
-Code runs in a calc state (value stack, call stack, program counter) paired with an evaluation context holding the list table. The host protocol for one evaluation:
+Code runs in a calc state (value stack, auxiliary stack, call stack, program counter) paired with an evaluation context holding the list table. The host protocol for one evaluation:
 
 1. Create the state and context.
 2. Pass in any list arguments with `AddList`, children first, parents referencing their IDs. Adding is an ownership transfer: the host must not use those vec addresses afterwards.
@@ -111,7 +120,9 @@ strict) simulates the FALL-THROUGH path of each code attribute — `cond
 [quote] ?` abandons when the quote runs, so the linear path is exactly
 what a stack simulation models. Against a per-(kind, key) contract of
 inputs and allowed net effects, it flags underflow (popping below the
-hook's inputs) and leaked or missing values. Quote bodies run in other
+hook's inputs) and leaked or missing values. Independently of the
+contract it rejects a `$` outside every quote — it would have no
+enclosing `[` to jump back to. Quote bodies run in other
 contexts and aren't checked; expressions containing an unknown trap, an
 undocumented operator, or a variadic (`^Alert`/`^Format`) without a
 literal format string are skipped rather than guessed — no false

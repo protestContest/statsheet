@@ -1,13 +1,18 @@
 =I Amulet of Health
 category: Magical
 flags: wearable attunable
-# Set-with-restore, as Headband of Intellect. CON becomes 19; ModCON,
-# CON saves, and MaxHP recompute from the set. "Unless already 19+": the
-# set is guarded, and oldcon 0 marks not-applied (a real stash is >= 1),
-# so unattune restores only what attune changed.
-state: { oldcon: 0 }
-onattune: CON 19 < [CON "oldcon" ^SetState  19 "CON" ^Set] ?
-onunattune: "oldcon" ^State : 1 < [_] ?
-  "CON" ^Set  0 "oldcon" ^SetState
+# Worn AND attuned: no compound scope exists, so both windows carry the
+# same guarded apply/unwind, an "applied" toggle keeping it idempotent
+# whichever edge completes or breaks the pair (guide "Items" worked
+# example). Set-with-restore for the absolute "CON becomes 19", guarded
+# by CON 19 < so a character already at 19+ sees no effect; oldcon 0
+# marks not-applied (a real stash is >= 1).
+state: { applied: 0, oldcon: 0 }
+onequip: ^Attuned "applied" ^State 1 < & CON 19 < &
+  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^Set] ?
+onattune: ^Equipped "applied" ^State 1 < & CON 19 < &
+  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^Set] ?
+onunequip: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^Set] ?
+onunattune: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^Set] ?
 
 Your Constitution score is 19 while you wear this amulet. It has no effect on you if your Constitution is already 19 or higher without it.

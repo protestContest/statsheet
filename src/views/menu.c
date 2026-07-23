@@ -18,13 +18,26 @@ void (*TakePendingMenuLeaf(void))(void)
 
 static bool Scrolls(Menu *menu) { return menu->numItems > menu->maxVisible; }
 
-// items start below the title bar and the message line, where present
-static i16 ItemsTop(Menu *menu)
+// the flush top of the scrolling area: right under the title/info of a
+// titled menu, so they clip scrolled pixels with no seam; else the
+// window's own top pad
+static i16 AreaTop(Menu *menu)
 {
-  i16 top = menu->asView.bounds.top + windowPad;
-  if (menu->title) top += 3 + DialogTitleHeight();
+  Rect *b = &menu->asView.bounds;
+  if (!menu->title && !menu->info) return b->top + windowPad;
+  i16 top = b->top + 3;
+  if (menu->title) top += DialogTitleHeight();
   if (menu->info) top += LineHeight() + 2;
   return top;
+}
+
+// rows tile the scroll area from its top edge — the whole-row blit
+// scroll (ScrollRect + a one-line exposed-strip repaint) depends on this,
+// so no internal offset here. Flush under the title, which clips the
+// scrolled pixels.
+static i16 ItemsTop(Menu *menu)
+{
+  return AreaTop(menu);
 }
 
 static void PlaceMenuCursor(Menu *menu)
@@ -53,7 +66,8 @@ static void DrawScrollbar(Menu *menu)
   if (!Scrolls(menu)) return;
   Rect *b = &menu->asView.bounds;
   Rect bar;
-  SetRect(&bar, b->right - 3 - SCROLL_BAR_WIDTH, b->top + 3,
+  // spans the scroll area — flush under the title, matching the rows
+  SetRect(&bar, b->right - 3 - SCROLL_BAR_WIDTH, AreaTop(menu),
       b->right - 3, b->bottom - 3);
   DrawListScrollbar(&bar, menu->numItems, menu->maxVisible, menu->offset);
 }
@@ -63,7 +77,7 @@ static Rect ItemsArea(Menu *menu)
   Rect *b = &menu->asView.bounds;
   i16 sb = Scrolls(menu) ? SCROLL_BAR_WIDTH + 2 : 0;
   Rect area;
-  SetRect(&area, b->left + 3, ItemsTop(menu), b->right - 3 - sb, b->bottom - windowPad);
+  SetRect(&area, b->left + 3, AreaTop(menu), b->right - 3 - sb, b->bottom - windowPad);
   return area;
 }
 
@@ -126,8 +140,9 @@ static void MenuDraw(View *view)
     FontInfo fi;
     GetFontInfo(&fi);
     SetColor(DK_GRAY);
-    MoveTo(view->bounds.left + windowPad,
-        ItemsTop(menu) - LineHeight() - 2 + fi.ascent);
+    // the info line sits just under the title, above the scroll area
+    i16 y = view->bounds.top + 3 + (menu->title ? DialogTitleHeight() : 0);
+    MoveTo(view->bounds.left + windowPad, y + fi.ascent);
     Print(menu->info);
   }
   DrawItems(menu);
@@ -255,7 +270,12 @@ static void LayoutMenu(Menu *menu, char *title, MenuItem *items, u32 numItems)
   i16 width = Min(SCREEN_W - 16,
       windowPad + gutterWidth + labelWidth + 4 + 3
       + (scrolls ? SCROLL_BAR_WIDTH + 2 : 0));
-  i16 height = visible*lineHeight + 2*windowPad + titleH + infoH;
+  // the scroll area (AreaTop .. bottom-windowPad) must be exactly
+  // visible*lineHeight so rows tile it with no slack — the blit-scroll
+  // depends on it. A titled/info menu's rows sit flush under the header
+  // (AreaTop = titleH+infoH), an untitled menu's under a top windowPad.
+  i16 areaTopOff = (title || menu->info) ? titleH + infoH : windowPad;
+  i16 height = areaTopOff + visible*lineHeight + windowPad;
 
   Rect bounds;
   bounds.left = SCREEN_W/2 - width/2;

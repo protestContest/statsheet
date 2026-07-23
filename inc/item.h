@@ -25,14 +25,24 @@ by quantity; stateful items never stack, so each instance keeps its own
 state (two wands, two charge pools).
 */
 
-typedef struct {
+typedef struct Item {
   Card *def;
   i32 quantity;
   bool equipped;
   bool attuned;
+  bool open;             // a container's open/closed state (design.md)
+  struct Item *container;  // the container holding this entry, or nil (top-level)
   i32 *state;  // per-instance values, parallel to def->slots
   View *view;  // built widget row, or nil
 } Item;
+
+// a container is an Item whose def is category Containers; it holds other
+// entries (their `container` points at it) and has an open/closed state.
+bool ItemIsContainer(Card *def);
+void SetItemOpen(u32 n, bool open);          // toggle a container's state
+void PutItemInContainer(u32 itemN, u32 containerN);  // place an entry inside
+void TakeItemOut(u32 n);                      // back to the top level
+bool ContainerIsEmpty(Item *container);      // no entry points at it
 
 void InitItems(void);
 u32 ItemFlags(Card *def);   // the def's ITEM_* flags attribute
@@ -66,5 +76,6 @@ i32 *ItemStateSlot(void *entity, u32 nameHash);
 void NotifyItemState(void);  // repaint rows bound to state
 
 // ^Equipped -- 0|1 / ^Attuned -- 0|1 (against the current entity)
+void TrapAddItem(CalcState *state);  // <quantity> <name> ^AddItem
 void TrapEquipped(CalcState *state);
 void TrapAttuned(CalcState *state);

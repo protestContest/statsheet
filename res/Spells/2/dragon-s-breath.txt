@@ -16,6 +16,7 @@ You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poiso
 Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.
 
 =E Dragon's Breath
+viewdef: ^Spacing ^SpellDuration
 # type chosen when the row lands; the exhale is an attack-list offer
 # rolling (CastLevel + 1)d6 of the chosen type after the save alert.
 state: { dtype: 0, CastLevel: 2 }
@@ -25,8 +26,8 @@ onadd: {"Acid" "Cold" "Fire" "Lightning" "Poison"} ^Menu
 onedit: {"Acid" "Cold" "Fire" "Lightning" "Poison"} ^Menu
   : 0 < [_] ?
   {"Acid" "Cold" "Fire" "Lightning" "Poison"} \ @ "dtype" ^SetState
-listattacks: [SpellSaveDC "Exhale: DEX save DC %d, half on save" ^Alert
-  "CastLevel" ^State 1 + 6 0 "dtype" ^State ^DamageRoll _]
+listattacks: {"other" [SpellSaveDC "Exhale: DEX save DC %d, half on save" ^Alert
+  "CastLevel" ^State 1 + 6 0 "dtype" ^State ^DamageRoll _]}
   "Dragon's Breath"
   "CastLevel" ^State 1 + "dtype" ^State "%dd6 %s Cone" ^Format
 

@@ -17,6 +17,7 @@ The target can't talk or manipulate objects, and any objects it was carrying or 
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 3.
 
 =E Gaseous Form
+viewdef: ^Spacing ^SpellDuration
 predamage: \ _ : : "Bludgeoning" = \ "Piercing" = | \ "Slashing" = |
   0 "Resisted" ^Var 1 < & [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?
 preroll: _ _ 2 ^RollIs 0 "GFApplied" ^Var 1 < &

@@ -29,6 +29,9 @@ typedef enum {
   opLen = '#',
   opList = '{',
   opListEnd = '}',
+  opRecurse = '$',
+  opPush = '(',
+  opPop = ')',
 } OpCode;
 
 /*
@@ -56,8 +59,10 @@ typedef struct {
   u8 *pc;
   u8 *callStack[256];
   i32 stack[256];
+  i32 aux[256];
   u32 callTop;
   u32 top;
+  u32 auxTop;
   Context *ctx;
   bool ownsCtx;       // eval-private context, freed by FreeContext
   u32 listMarks[16];  // stack depth at each open `{`
@@ -67,6 +72,9 @@ typedef struct {
 void InitCalcState(CalcState *state);         // attaches to the open flow, else private
 void InitPrivateCalcState(CalcState *state);  // always eval-private (bindings, stat calcs)
 void Eval(CalcState *state);
+// the code start of the innermost running Eval, for crash diagnostics
+// (the resolver maps it to a Card.attr); nil when no card code is running
+u8 *CurrentEvalCode(void);
 i32 EvalQuote(u8 *quote);
 void EvalQuote2(u8 *quote, i32 *a, i32 *b);
 

@@ -15,12 +15,13 @@ For the duration, the target appears dead to outward inspection and to spells us
 The target also has Resistance to all damage except Psychic damage, and it has Immunity to the Poisoned condition.
 
 =E Feign Death
+viewdef: ^Spacing ^SpellDuration
 # the full mechanics: Blinded and Incapacitated ride as dependents, Speed
 # 0 through the counter, resistance to everything but Psychic, and
 # Poisoned immunity through the preadd confirm.
 onadd: "Blinded" ^AddDependent  "Incapacitated" ^AddDependent
-  SpeedZeroed 1 + "SpeedZeroed" ^Set
-onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+  CantWalk 1 + "CantWalk" ^Set
+onremove: CantWalk 1 - "CantWalk" ^Set
 predamage: : "Psychic" = [_ _] ?
   _ _ 0 "Resisted" ^Var 1 <
   [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?

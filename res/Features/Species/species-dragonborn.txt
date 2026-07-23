@@ -8,7 +8,8 @@ species: 1
 # Weapon's type. The breath is a listattacks offer — save alert (DC 8 +
 # CON mod + PB) and a damage roll scaling 1d10/2d10/3d10/4d10 at levels
 # 5/11/17 — with PB uses per rest tracked in state; onedit re-picks the
-# ancestry. Shape (Cone vs Line) is the table's call.
+# ancestry. Shape (Cone vs Line) is the table's call. Draconic Flight
+# (level 5, once per Long Rest, temporary Fly Speed) stays prose.
 state: { dtype: 0, used: 0 }
 viewdef: "Breath Weapon" ^Label ^Spacing [PB "used" ^State] ^Fraction
 onadd: "Darkvision" ^AddDependent
@@ -20,13 +21,12 @@ onedit: {"Acid" "Cold" "Fire" "Lightning" "Poison"} ^Menu
   : 0 < [_] ?
   {"Acid" "Cold" "Fire" "Lightning" "Poison"} \ @ "dtype" ^SetState
 predamage: "dtype" ^State ^Resist
-listattacks: ["used" ^State PB 1 - > ["No breath uses left" ^Alert] ?
+listattacks: {"other" ["used" ^State PB 1 - > ["No breath uses left" ^Alert] ?
   "used" ^State 1 + "used" ^SetState
   8 ModCON + PB + "Breath Weapon: DEX save DC %d, half on save" ^Alert
-  1 Level 4 > + Level 10 > + Level 16 > + 10 0 "dtype" ^State ^DamageRoll _]
+  1 Level 4 > + Level 10 > + Level 16 > + 10 0 "dtype" ^State ^DamageRoll _]}
   "Breath Weapon"
   1 Level 4 > + Level 10 > + Level 16 > + "%dd10" ^Format
-shortrest: 0 "used" ^SetState
 longrest: 0 "used" ^SetState
 
 Draconic Ancestry. Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.

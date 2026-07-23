@@ -155,14 +155,28 @@ checklist.
 void PushPendingSetup(u32 before)
 {
   Feature **granted = GrantedFeatures();
+  OfferEntry *rows = 0;  // vec
   for (u32 i = before; i < VecCount(granted); i++) {
     if (!FeatureSetupPending(granted[i])) continue;
     OfferEntry e = {0};
     e.isSetup = true;
     e.owner = granted[i];
     SetEntryText(&e, GetString(granted[i]->def->id));
-    VecPush(run->entries, e);
+    VecPush(rows, e);
   }
+  // the setup rows LEAD the checklist: first-assignment choices before
+  // the recurring offers (design.md "Leveling Up"), so they insert at
+  // the front of whatever CollectOffers already gathered
+  u32 n = VecCount(rows);
+  if (n) {
+    u32 old = VecCount(run->entries);
+    for (u32 i = 0; i < n; i++) VecPush(run->entries, rows[i]);  // grow
+    for (i32 i = (i32)old - 1; i >= 0; i--) {
+      run->entries[i + n] = run->entries[i];
+    }
+    for (u32 i = 0; i < n; i++) run->entries[i] = rows[i];
+  }
+  FreeVec(rows);
 }
 
 // A card offer: run its stored action in the offering card's context.
@@ -190,13 +204,68 @@ static void RunOfferAction(u32 i)
   SetCurrentEntity(prev);
 }
 
+/*
+An entry's work may grant features — the subclass pick's
+^GrantClassFeatures pulls in every subclass feature owed. Their pending
+setup rows join THIS checklist immediately, appended ahead of the Done
+row (append, not front-insert: the checklist's done[] marks and selection
+are index-parallel and must not shift), and ChecklistGrow relayouts the
+open window around them.
+*/
+static void AppendPendingSetup(u32 before)
+{
+  Feature **granted = GrantedFeatures();
+  u32 added = 0;
+  for (u32 i = before; i < VecCount(granted); i++) {
+    if (!FeatureSetupPending(granted[i])) continue;
+    OfferEntry e = {0};
+    e.isSetup = true;
+    e.owner = granted[i];
+    SetEntryText(&e, GetString(granted[i]->def->id));
+    VecPush(run->entries, e);
+    added++;
+  }
+  if (added == 0) return;
+
+  // keep Done last: rotate it past the appended rows
+  u32 n = VecCount(run->entries);
+  u32 doneIdx = n - added - 1;
+  bool doneMark = run->done[doneIdx];
+  OfferEntry doneE = run->entries[doneIdx];
+  for (u32 k = doneIdx; k < n - 1; k++) {
+    run->entries[k] = run->entries[k + 1];
+  }
+  run->entries[n - 1] = doneE;
+
+  MenuItem *items = Alloc(n * sizeof(MenuItem));
+  bool *done = Alloc(n * sizeof(bool));
+  for (u32 i = 0; i < n; i++) {
+    items[i].label = run->entries[i].text;
+    items[i].handler = nil;
+    items[i].detail = run->entries[i].value;
+    items[i].disabled = false;
+    done[i] = i < doneIdx ? run->done[i] : run->entries[i].checked;
+  }
+  done[n - 1] = doneMark;
+  Free(run->items);
+  Free(run->done);
+  run->items = items;
+  run->done = done;
+  ChecklistGrow(&run->cl, items, done, n);
+}
+
 static void RunEntry(u32 i)
 {
   OfferEntry *e = &run->entries[i];
-  if (e->isDone) CloseRunningChecklist();
-  else if (e->isSetup) RunFeatureSetup(e->owner, e->text);
+  if (e->isDone) {
+    CloseRunningChecklist();
+    return;
+  }
+  u32 before = VecCount(GrantedFeatures());
+  if (e->isSetup) RunFeatureSetup(e->owner, e->text);
   else if (e->builtin) e->builtin();
   else if (e->action) RunOfferAction(i);
+  if (VecCount(GrantedFeatures()) > before) AppendPendingSetup(before);
 }
 
 static void EntrySelect(u32 i)
@@ -295,6 +364,14 @@ void RunFeatureEditMenu(void *owner, char *title)
     u32 num = VecCount(entries);
     if (num == 0) return;
 
+    // a single row is no menu: run it directly (the subclass card's one
+    // setup opens its own titled chooser)
+    if (num == 1) {
+      RunEditAction(&entries[0]);
+      FreeVec(entries);
+      return;
+    }
+
     MenuItem *items = Alloc(num * sizeof(MenuItem));
     for (u32 i = 0; i < num; i++) {
       items[i].label = entries[i].text;
@@ -335,6 +412,20 @@ bool RunFeatureSetup(void *owner, char *title)
   run = &nested;
 
   CollectOffersOwned("setup", owner);
+  // features this card granted from its onadd (a background's origin feat)
+  // are quiet grants; surface their setups as rows on this checklist, so
+  // the player does them here rather than in a sprung dialog
+  u32 src = FeatureSourceId((Feature*)owner);
+  Feature **granted = GrantedFeatures();
+  for (u32 i = 0; i < VecCount(granted); i++) {
+    if (granted[i]->source != src) continue;
+    if (!FeatureSetupPending(granted[i])) continue;
+    OfferEntry e = {0};
+    e.isSetup = true;
+    e.owner = granted[i];
+    SetEntryText(&e, GetString(granted[i]->def->id));
+    VecPush(run->entries, e);
+  }
   bool completed = RunEntries(title);
 
   run = prev;

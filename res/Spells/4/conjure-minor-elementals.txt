@@ -11,6 +11,7 @@ In addition, the ground in the Emanation is Difficult Terrain for your enemies.
 Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.
 
 =E Conjure Minor Elementals
+viewdef: ^Spacing ^SpellDuration
 # Bless-style once-per-roll offer on damage rolls (mask 8); base 2d8 —
 # the effect can't see the cast level, so upcast dice stay manual.
 preroll: _ _ 8 ^RollIs

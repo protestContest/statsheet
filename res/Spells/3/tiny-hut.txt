@@ -12,6 +12,7 @@ The atmosphere inside the Emanation is comfortable and dry, regardless of the we
 The spell ends early if you leave the Emanation or if you cast it again.
 
 =E Tiny Hut
+viewdef: ^Spacing ^SpellDuration
 longrest: "Tiny Hut" ^RemoveEffect
 
 10-ft opaque dome; ends if you leave it or cast it again.

@@ -140,14 +140,120 @@ Feature *GrantFeatureQuiet(Card *def, u32 version)
 // (a save restore never comes through here)
 Feature *GrantFeatureVersion(Card *def, u32 version)
 {
-  Feature *feat = GrantFeatureQuiet(def, version);
-  RunFeatureSetup(feat, GetString(def->id));
-  return feat;
+  // a quiet grant: the feat's setup never opens as a nested dialog. It
+  // surfaces as a pending-setup ROW instead — appended to the open
+  // checklist when granted from a checklist item (Human's Versatile,
+  // offers.c AppendPendingSetup), or led by the granting card's own
+  // setup checklist when granted from onadd (a background's origin feat,
+  // RunFeatureSetup pushes rows for features it sourced). So the player
+  // does the setup as a list item, never a dialog-within-a-dialog.
+  return GrantFeatureQuiet(def, version);
 }
 
 void GrantFeature(Card *def)
 {
   GrantFeatureVersion(def, 0);
+}
+
+/*
+<category> ^GrantClassFeatures: the class card's grant engine — quietly
+grant every defined feature of the category whose level has arrived
+(a `level:` attribute <= Level, subclass empty or matching, not already
+granted). Catch-up rather than exact-level, so it's idempotent: the
+class card fires it on levelup AND onadd (a class card added to a
+leveled character pulls in everything owed), and the subclass card
+fires it after a pick — "each of your subclass's features that are of
+your Wizard level or lower." Grants stay silent; the levelup flow
+surfaces the newcomers' pending setups (design.md "Leveling Up").
+*/
+void TrapGrantClassFeatures(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 category = (u32)state->stack[--state->top];
+  i32 level = StatValue("Level");
+  for (u32 i = 0; i < NumCardsOfType('F'); i++) {
+    Card *def = CardOfTypeAt('F', i);
+    if (CardStringHash(def, HashStr("category")) != category) continue;
+    i32 at = CardInt(def, HashStr("level"), 0);
+    if (at < 1 || at > level) continue;
+    u32 subclass = CardStringHash(def, HashStr("subclass"));
+    if (subclass && subclass != (u32)StatValue("Subclass")) continue;
+    if (FeatureGranted(def)) continue;
+    GrantFeatureQuiet(def, 0);
+  }
+}
+
+/*
+The claimed-flag multi-select (a class's skill proficiencies): choose up
+to numSlots of the labels; each chosen sets its `flags[i]` stat to 1 and
+records the flag in a claim slot, so a later edit preselects the current
+picks and clears only what THIS feature set (never another source's
+proficiency). Used both from the creation rail (direct call) and the
+card's setup via ^ChooseProfs.
+*/
+#define MAX_PROF 32
+void RunChooseProfs(void *entity, char *title, char *noun,
+    char **labels, char **flags, u32 num, char **slots, u32 numSlots)
+{
+  Assert(num <= MAX_PROF && numSlots <= MAX_PROF);
+  i32 *slotPtr[MAX_PROF];
+  for (u32 k = 0; k < numSlots; k++) {
+    slotPtr[k] = FeatureStateSlot(entity, HashStr(slots[k]));
+    Assert(slotPtr[k]);
+  }
+  bool checked[MAX_PROF + 1];
+  for (u32 i = 0; i <= num; i++) checked[i] = false;
+  for (u32 i = 0; i < num; i++) {
+    u32 fh = HashStr(flags[i]);
+    for (u32 k = 0; k < numSlots; k++) {
+      if ((u32)*slotPtr[k] == fh) checked[i] = true;
+    }
+  }
+
+  RunMultiChoose(title, noun, labels, num, numSlots, checked);
+
+  // clear the old claims (only flags this feature set), then set the new
+  for (u32 k = 0; k < numSlots; k++) {
+    if (*slotPtr[k]) {
+      UpdateStat(GetStatByID((u32)*slotPtr[k]), 0);
+      *slotPtr[k] = 0;
+    }
+  }
+  u32 s = 0;
+  for (u32 i = 0; i < num && s < numSlots; i++) {
+    if (!checked[i]) continue;
+    UpdateStat(GetStat(flags[i]), 1);
+    *slotPtr[s++] = (i32)HashStr(flags[i]);
+  }
+}
+
+// <labels> <flags> <slots> <title> <noun> ^ChooseProfs: the card-facing
+// wrapper (the Wizard's Skills setup). Lists of display names, flag stat
+// names, and claim-slot names; runs on the current feature entity.
+void TrapChooseProfs(CalcState *state)
+{
+  Assert(state->top >= 5);
+  u32 noun = (u32)state->stack[--state->top];
+  u32 title = (u32)state->stack[--state->top];
+  i32 *slots = ClaimList(state, (u32)state->stack[--state->top]);
+  i32 *flags = ClaimList(state, (u32)state->stack[--state->top]);
+  i32 *labels = ClaimList(state, (u32)state->stack[--state->top]);
+  u32 num = VecCount(labels);
+  u32 numSlots = VecCount(slots);
+  Assert(num <= MAX_PROF && numSlots <= MAX_PROF);
+
+  char *labelStrs[MAX_PROF], *flagStrs[MAX_PROF], *slotStrs[MAX_PROF];
+  for (u32 i = 0; i < num; i++) {
+    labelStrs[i] = GetString((u32)labels[i]);
+    flagStrs[i] = GetString((u32)flags[i]);
+  }
+  for (u32 k = 0; k < numSlots; k++) slotStrs[k] = GetString((u32)slots[k]);
+
+  RunChooseProfs(CurrentEntity(), GetString(title), GetString(noun),
+      labelStrs, flagStrs, num, slotStrs, numSlots);
+  FreeVec(labels);
+  FreeVec(flags);
+  FreeVec(slots);
 }
 
 // <name> ^GrantFeature: grant a defined feature by name (version 0; a

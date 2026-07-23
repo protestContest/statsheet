@@ -2,8 +2,8 @@
 category: Conditions
 # Speed 0 through the counter; Disadvantage auto-applies on attack rolls
 # (mask 4) and — now that CurSave carries the ability — on DEX saves too.
-onadd: SpeedZeroed 1 + "SpeedZeroed" ^Set
-onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+onadd: CantWalk 1 + "CantWalk" ^Set
+onremove: CantWalk 1 - "CantWalk" ^Set
 preroll: 4 ^RollIs
   2 ^RollIs 0 "CurSave" ^Var "DEX" = & |
   [^SetDisadv _ _ 0] ? _ _ 0

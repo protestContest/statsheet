@@ -13,6 +13,7 @@ onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
 Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.
 
 =E Stoneskin
+viewdef: ^Spacing ^SpellDuration
 predamage: \ _ : : "Bludgeoning" = \ "Piercing" = | \ "Slashing" = |
   0 "Resisted" ^Var 1 < & [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?
 

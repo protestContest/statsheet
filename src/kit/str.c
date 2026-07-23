@@ -191,3 +191,12 @@ char *GetString(u32 hash)
   }
   return (char*)addr;
 }
+
+// GetString's non-asserting sibling: the text for a hash, or nil when
+// unknown — the save layer asks "is this stored value a live string?"
+char *LookupString(u32 hash)
+{
+  EnsureStrings();
+  u32 addr;
+  return HashMapFetch(&strMap, hash, &addr) ? (char*)addr : nil;
+}

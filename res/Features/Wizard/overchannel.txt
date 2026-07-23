@@ -1,5 +1,9 @@
 =F Overchannel
 category: Wizard
+level: 14
+subclass: Evoker
+# Damage maximization and the escalating Necrotic backlash have no app
+# event to hook (no cast-time damage-roll interception) and stay prose.
 
 Evoker feature (level 14).
 You can increase the power of your spells. When you cast a Wizard spell with a spell slot of levels 1-5 that deals damage, you can deal maximum damage with that spell on the turn you cast it.

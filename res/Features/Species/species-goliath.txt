@@ -3,7 +3,11 @@ category: Species
 viewpriority: -1000
 species: 1
 # Species card (species: 1 marks it for the creation picker).
-# Speed 35: +5 over the base 30. Giant Ancestry picks its boon at grant
+# Speed 35: +5 over the base 30 applied on the sheet, but the
+# description below (matching the other species' prose) never states a
+# Speed line — no sibling species card carries one either, so there's
+# no established format to add it to. Flagging the discrepancy here
+# rather than inventing prose. Giant Ancestry picks its boon at grant
 # (onedit re-picks) and tracks PB uses per Long Rest; using it shows the
 # boon's rule. Large Form and Powerful Build stay prose.
 state: { giant: 0, uses: 0 }

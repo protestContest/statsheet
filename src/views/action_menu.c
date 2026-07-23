@@ -234,6 +234,9 @@ static void DamageAction(void)
   if (choice < 0) choice = 0;  // dismissed: untyped
 
   ApplyTypedDamage(amount, HashStr(damageTypes[choice]));
+
+  // dropping to 0 hands the screen to the death save flow
+  if (StatValue("HP") <= 0) RunDeathSave();
 }
 
 static void HealAction(void)
@@ -449,32 +452,33 @@ bool RunLevelUp(void)
   cur = NumToString(newLevel, cur);
   *cur = 0;
 
+  i32 maxBefore = StatValue("MaxHP");
   UpdateStat(level, newLevel);
   OfferReset();
 
   /*
-  Features that unlock at the new level (subclass empty or matching) are
-  granted automatically and SILENTLY, before the hook fires — a gain that
-  needs no decision never sits in a menu, and a missed press must not
-  cost the feature. Granting first means a feature gained this level
-  answers this level's "levelup" hook, so its interactive choices land on
-  the checklist below — the player opts into each piece of work
-  (Spellcasting's spell picks), never has it sprung on them.
+  Class-feature grants ride the class card's "levelup" callback — its
+  ^GrantClassFeatures fires quietly inside this collection (design.md
+  "Leveling Up"). The offers collected are the RECURRING per-level ones;
+  a feature granted during the fire answers the hook from the next level
+  on (the snapshot preceded it), and its first-assignment choices
+  surface below as pending setups, pushed to the checklist's front.
   */
   u32 before = VecCount(GrantedFeatures());
-  for (u32 i = 0; i < NumCardsOfType('F'); i++) {
-    Card *def = CardOfTypeAt('F', i);
-    if (CardInt(def, HashStr("level"), 0) != newLevel) continue;
-    u32 subclass = CardStringHash(def, HashStr("subclass"));
-    if (subclass && subclass != (u32)StatValue("Subclass")) continue;
-    if (FeatureGranted(def)) continue;
-    GrantFeatureQuiet(def, 0);
-  }
-
-  // the new features' pending-setup rows first, then the recurring offers
-  PushPendingSetup(before);
   CollectOffers("levelup");
-  return RunOfferChecklist(title);
+
+  PushPendingSetup(before);
+  // a checklist item that widens the grants mid-run (the level-3
+  // subclass pick) grows the open checklist in place (offers.c
+  // AppendPendingSetup) — no follow-up pass needed
+  bool completed = RunOfferChecklist(title);
+
+  // new vitality arrives as current HP too: whatever Max HP the whole
+  // flow gained (the level's own points, a CON bump, Tough's +2) heals
+  // by the same amount
+  i32 gained = StatValue("MaxHP") - maxBefore;
+  if (gained > 0) ApplyHeal(gained);
+  return completed;
 }
 
 static void LevelUpAction(void)

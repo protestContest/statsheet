@@ -1,9 +1,11 @@
 =F War Caster
 category: General Feats
 viewpriority: -100
-# Advantage on Constitution saves to maintain Concentration. The offer
-# appears on any save (mask 2); the player presses it on the concentration
-# save the damage flow raises. The ASI follows Fey Touched's pattern.
+# Advantage on Constitution saves to maintain Concentration - not on CON
+# saves generally. Gated on mask 2 (save) plus ConcSave, which
+# Concentration's own save flow parks at 1 around its CON save (design.md
+# "Roll context"), so the offer only appears on that specific save. The
+# ASI follows Fey Touched's pattern.
 state: { asi: 0 }
 onadd: {"INT" "WIS" "CHA"} ^Menu : 0 < [_] ?
   {"INT" "WIS" "CHA"} \ @
@@ -12,7 +14,7 @@ onadd: {"INT" "WIS" "CHA"} ^Menu : 0 < [_] ?
   : ^Get 1 + \ ^Set
 onremove: "asi" ^State : 0 = [_] ?
   : ^Get 1 - \ ^Set  0 "asi" ^SetState
-preroll: _ _ 2 ^RollIs 0 "WCApplied" ^Var 1 < &
+preroll: _ _ 2 ^RollIs 0 "WCApplied" ^Var 1 < & 0 "ConcSave" ^Var &
   [[^SetAdv 1 "WCApplied" ^Let ^DismissModal ^Reopen] "War Caster (Conc.)"] ? 0
 
 Prerequisite: Level 4+, Spellcasting or Pact Magic Feature

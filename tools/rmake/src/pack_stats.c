@@ -181,6 +181,8 @@ StatInfo *ParseStatFile(char *path, u32 size)
   char *data = malloc(size);
   fread(data, size, 1, f);
   fclose(f);
+  // the ROM font is MacRoman — same one-site transcode as ParseCardFile
+  size = MacRomanize(data, data, size);
 
   Parser p = {data, data + size, path, 0, 0};
   SkipWhitespace(&p);

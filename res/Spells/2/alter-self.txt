@@ -12,10 +12,11 @@ Change Appearance. You alter your appearance. You decide what you look like, inc
 Natural Weapons. You grow claws (Slashing), fangs (Piercing), horns (Piercing), or hooves (Bludgeoning). When you use your Unarmed Strike to deal damage with that new growth, it deals 1d6 damage of the type in parentheses instead of dealing the normal damage for your Unarmed Strike, and you use your spellcasting ability modifier for the attack and damage rolls rather than using Strength.
 
 =E Alter Self
+viewdef: ^Spacing ^SpellDuration
 # Natural Weapons offer: nothing expended, so a plain ^Attack record. Mod is
 # the spellcasting ability mod (SpellSaveDC 8 - PB -); type shows Slashing
 # (claws) - the player judges the actual growth's type at the table.
-listattacks: [{"Natural Weapons" {4 {1 20 SpellAttackMod}} {8 {1 6 SpellSaveDC 8 - PB -}} "Slashing"} ^Attack]
+listattacks: {"other" [{"Natural Weapons" {4 {1 20 SpellAttackMod}} {8 {1 6 SpellSaveDC 8 - PB -}} "Slashing"} ^Attack]}
   "Natural Weapons" SpellSaveDC 8 - PB - "1d6+%d, type by growth" ^Format
 
 Altered form: Magic action to switch mode. Natural Weapons attack offered.

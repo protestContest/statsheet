@@ -18,6 +18,22 @@ static u8 *MatchBracket(u8 *pc)
   return 0;
 }
 
+static u8 *MatchPrevBracket(u8 *pc)
+{
+  u32 count = 0;
+  while (*pc != opHalt) {
+    if (*pc == opQuote) {
+      if (count == 0) return pc+1;
+      count--;
+    } else if (*pc == opReturn) {
+      count++;
+    }
+    pc--;
+  }
+  Assert(false);
+  return 0;
+}
+
 static u8 *FindHalt(u8 *pc)
 {
   while (*pc != opHalt) pc++;
@@ -78,6 +94,7 @@ static void InitState(CalcState *state, Context *ctx, bool owns)
   state->pc = 0;
   state->callTop = 0;
   state->top = 0;
+  state->auxTop = 0;
   state->numMarks = 0;
   state->ctx = ctx;
   state->ownsCtx = owns;
@@ -224,8 +241,17 @@ void EvalQuote2(u8 *quote, i32 *a, i32 *b)
   FreeContext(&state);
 }
 
+// the code pointer the innermost Eval started at — an exact card
+// attribute/hook code start, which the crash path reverse-maps to a
+// Card.attr name (calc.h). Save/restore nests: a trap that runs another
+// card's code (a roll callback) sets and restores its own.
+static u8 *g_evalEntry = 0;
+u8 *CurrentEvalCode(void) { return g_evalEntry; }
+
 void Eval(CalcState *state)
 {
+  u8 *prevEntry = g_evalEntry;
+  g_evalEntry = state->pc;
   while (*state->pc != opHalt) {
     if (IsDigit(*state->pc)) {
       Assert(state->top < ArrayCount(state->stack));
@@ -416,8 +442,23 @@ void Eval(CalcState *state)
       state->stack[state->top++] = AddList(state, list);
       break;
     }
+    case opRecurse:
+      // pc is past the '$'; scan from the '$' itself (skipped, not a bracket)
+      // so the enclosing quote's own closing ']' is never miscounted
+      state->pc = MatchPrevBracket(state->pc - 1);
+      break;
+    case opPush:
+      Assert(state->top >= 1);
+      Assert(state->auxTop < ArrayCount(state->aux));
+      state->aux[state->auxTop++] = state->stack[--state->top];
+      break;
+    case opPop:
+      Assert(state->auxTop >= 1);
+      state->stack[state->top++] = state->aux[--state->auxTop];
+      break;
     default:
       Assert(false);
     }
   }
+  g_evalEntry = prevEntry;
 }

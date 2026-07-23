@@ -257,10 +257,11 @@ static void RunChooseN(char *title, Card **cands, bool *checked,
 }
 
 /*
-<title> <minLevel> <maxLevel> <school> <attrs> <count> ^LearnSpells: the
-Choose-N learn dialog. Lists every matching spell not already known;
-committing learns each checked spell. The filter is the standard one:
-school 0 = any, attrs a mask all of which must be set.
+<title> <minLevel> <maxLevel> <school> <attrs> <classList> <count>
+^LearnSpells: the Choose-N learn dialog. Lists every matching spell not
+already known; committing learns each checked spell. The filter is the
+standard one: school 0 = any, attrs a mask all of which must be set,
+classList the class spell list the candidates must belong to.
 */
 void TrapLearnSpells(CalcState *state)
 {
@@ -784,12 +785,15 @@ void TrapSpellPrepared(CalcState *state)
 }
 
 // ^SpellDuration: a label of the building effect instance's spell duration
-// — the generic spell effect's widget (see effect.c)
+// — the generic spell effect's widget (see effect.c), and any authored
+// companion's. The generic instance carries the spell in its version; an
+// authored companion is version 0 but shares the spell's name, so its own
+// def id resolves the spell.
 void TrapSpellDuration(CalcState *state)
 {
   Effect *effect = BuildingEffect();
-  Assert(effect && effect->version);
-  Card *spell = GetSpell(effect->version);
+  Assert(effect);
+  Card *spell = GetSpell(effect->version ? effect->version : effect->def->id);
   state->stack[state->top++] = (i32)NewLabelView(GetString(SpellDuration(spell)));
 }
 

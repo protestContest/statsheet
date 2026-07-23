@@ -7,7 +7,7 @@ duration: Inst
 attrs: VS
 # attack cantrip; dice scale by CantripBonus. The attack lives in onuse
 # so every cast path runs it.
-listattacks, prepared: ["Poison Spray" ^Cast _] "Poison Spray" CantripBonus "%dd12 Poison" ^Format
+listattacks, prepared: {"spell" "Poison Spray"} "Poison Spray" CantripBonus "%dd12 Poison" ^Format
 onuse: _ "Poison Spray" CantripBonus 12 0 "Poison" ^SpellAttack
 
 You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage.

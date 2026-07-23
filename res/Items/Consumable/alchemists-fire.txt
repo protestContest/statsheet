@@ -2,6 +2,8 @@
 category: Consumable
 # Thrown improvised weapon; roll the 1d4 Fire for the table to read. The
 # attack and ongoing burning are resolved against the target off-sheet.
-onuse: 1 4 0 "Fire" ^DamageRoll _ 1
+# A dismissed roll leaves the flask unconsumed (guard shape as
+# potion-of-healing; matches the same fix applied to acid/holy water).
+onuse: 1 4 0 "Fire" ^DamageRoll : 0 < [_ 0] ? _ 1
 
 When you take the Attack action, you can replace one of your attacks with throwing a flask of Alchemist's Fire. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 1d4 Fire damage and start burning.

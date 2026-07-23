@@ -7,7 +7,7 @@ duration: Inst
 attrs: VS
 # dice = cast level + 1; the Poisoned condition lands on the target —
 # the table's business
-listattacks, prepared: "Ray of Sickness" ^Castable 0 = [0] ? ["Ray of Sickness" ^Cast _] "Ray of Sickness" "2d8 Poison" ^Format
+listattacks, prepared: "Ray of Sickness" ^Castable 0 = [0] ? {"spell" "Ray of Sickness"} "Ray of Sickness" "2d8 Poison" ^Format
 onuse: 1 + "RSDice" ^Let "Ray of Sickness" RSDice 8 0 "Poison" ^SpellAttack
 
 You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn.

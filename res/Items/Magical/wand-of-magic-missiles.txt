@@ -1,13 +1,12 @@
 =I Wand of Magic Missiles
 category: Magical
-flags: attunable
 viewdef: ^Spacing [7 7 "charges" ^State -] ^Charges
 state: { charges: 7 }
-# the 2-or-3-charge upcast stays prose: ^ExpendCast can't cast free at a
-# higher level (a free cast arrives at spell level). The last-charge
-# crumble is rolled here; returning 1 consumes the wand.
-onuse: ^Attuned 1 < ["Not attuned" ^Alert 0] ?
-  "charges" ^State 1 < ["No charges" ^Alert 0] ?
+# 2024: this wand requires no attunement. the 2-or-3-charge upcast stays
+# prose: ^ExpendCast can't cast free at a higher level (a free cast
+# arrives at spell level). The last-charge crumble is rolled here;
+# returning 1 consumes the wand.
+onuse: "charges" ^State 1 < ["No charges" ^Alert 0] ?
   "charges" ^State 1 - "charges" ^SetState
   "Magic Missile" 0 ^ExpendCast
   "charges" ^State 0 = 20 ^Rand 1 = &

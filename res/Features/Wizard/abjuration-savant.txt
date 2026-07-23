@@ -11,7 +11,7 @@ subclass: Abjurer
 setup: ["Abjuration Savant" 1 2 "Abjuration" 0 "Wizard" 2 ^LearnPicks] "Savant Spells"
   1 2 ^Learned 0 >
 levelup: Level 5 = Level 7 = | Level 9 = | Level 11 = | Level 13 = | Level 15 = | Level 17 = |
-  [["Abjuration Savant" 1 Level 1 + 2 / "Abjuration" 0 1 ^LearnSpells] "Savant Spell"] ?
+  [["Abjuration Savant" 1 Level 1 + 2 / "Abjuration" 0 "Wizard" 1 ^LearnSpells] "Savant Spell"] ?
 
 Choose two Wizard spells from the Abjuration school, each of which must be no higher than level 2, and add them to your spellbook for free.
 In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Abjuration school to your spellbook for free. The chosen spell must be of a level for which you have spell slots.

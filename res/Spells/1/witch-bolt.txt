@@ -8,7 +8,7 @@ attrs: VSCE
 # dice = level+1 d12; the arc row is added automatically before onuse
 # runs ("even if the first attack missed"). The offer gates on
 # castability (a leveled spell needs a slot).
-listattacks, prepared: "Witch Bolt" ^Castable 0 = [0] ? ["Witch Bolt" ^Cast _] "Witch Bolt" "2d12 Lightning" ^Format
+listattacks, prepared: "Witch Bolt" ^Castable 0 = [0] ? {"spell" "Witch Bolt"} "Witch Bolt" "2d12 Lightning" ^Format
 onuse: 1 + "WBDice" ^Let "Witch Bolt" WBDice 12 0 "Lightning" ^SpellAttack
 
 A beam of crackling energy lances toward a creature within range, forming a sustained arc of lightning between you and the target. Make a ranged spell attack against it. On a hit, the target takes 2d12 Lightning damage.
@@ -21,7 +21,7 @@ viewdef: ^Spacing "1min" ^Label
 # the arc: a Bonus Action deals the damage automatically — a plain damage
 # roll, no attack roll. The label differs from the spell's own cast offer,
 # so both list.
-listattacks: [{8 {1 12 0}} {0} 0 "Witch Bolt Arc" 0 ^Roll _]
+listattacks: {"other" [{8 {1 12 0}} {0} 0 "Witch Bolt Arc" 0 ^Roll _]}
   "Witch Bolt Arc" "1d12 Lightning" ^Format
 
 The arc persists: a Bonus Action deals 1d12 Lightning automatically

@@ -112,9 +112,13 @@ static TrapDef trapDefs[] = {
   {"State", TrapState},
   {"SetState", TrapSetState},
   {"Version", TrapVersion},
+  {"AddItem", TrapAddItem},
   {"Equipped", TrapEquipped},
   {"Attuned", TrapAttuned},
   {"Attack", TrapAttack},
+  {"PickAttack", TrapPickAttack},
+  {"GrantClassFeatures", TrapGrantClassFeatures},
+  {"ChooseProfs", TrapChooseProfs},
   {"Hook", TrapHook},
   {"Unhook", TrapUnhook},
   {"Cast", TrapCast},
@@ -483,7 +487,7 @@ static void TrapSetState(CalcState *state)
   } else if ((slot = FeatureStateSlot(entity, nameHash))) {
     *slot = value;
     RebuildFeatureView((Feature*)entity);
-    RelayoutFeatures();
+    RefreshFeatureRow(entity);  // one row, not a whole-page relayout
   } else if ((slot = EffectStateSlot(entity, nameHash))) {
     *slot = value;
     RebuildEffectView((Effect*)entity);

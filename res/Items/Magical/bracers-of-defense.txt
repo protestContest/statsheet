@@ -1,14 +1,21 @@
 =I Bracers of Defense
 category: Magical
 flags: wearable attunable
-# +2 AC while attuned, only when wearing no armor and no shield - checked
-# against the WornArmor/WieldingShield counters at attune time, with an
-# applied toggle so unattune reverses only what attune did. Donning armor
-# while attuned isn't watched: re-attune to correct.
+# Worn AND attuned, and only with no armor and no shield: no compound
+# scope exists, so both windows carry the same guarded apply/unwind, an
+# "applied" toggle keeping it idempotent whichever edge completes or
+# breaks the pair (guide "Items" worked example). The no-armor/no-shield
+# check (WearingArmor/WieldingShield counters) only runs at the equip/attune
+# edge that completes the pair - donning or doffing armor or a shield
+# afterward, while the bracers stay worn and attuned, isn't observed by
+# this card's hooks; unequip and re-equip (or unattune/re-attune) the
+# bracers to re-evaluate.
 state: { applied: 0 }
-onattune: WornArmor 1 < WieldingShield 1 < &
-  [AC 2 + "AC" ^Set  1 "applied" ^SetState] ?
-onunattune: "applied" ^State 1 < [] ?
-  AC 2 - "AC" ^Set  0 "applied" ^SetState
+onequip: ^Attuned "applied" ^State 1 < & WearingArmor 1 < & WieldingShield 1 < &
+  [1 "applied" ^SetState AC 2 + "AC" ^Set] ?
+onattune: ^Equipped "applied" ^State 1 < & WearingArmor 1 < & WieldingShield 1 < &
+  [1 "applied" ^SetState AC 2 + "AC" ^Set] ?
+onunequip: "applied" ^State [0 "applied" ^SetState AC 2 - "AC" ^Set] ?
+onunattune: "applied" ^State [0 "applied" ^SetState AC 2 - "AC" ^Set] ?
 
 While wearing these bracers, you gain a +2 bonus to Armor Class if you are wearing no armor and using no Shield.

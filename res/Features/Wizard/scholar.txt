@@ -1,20 +1,28 @@
 =F Scholar
 category: Wizard
 level: 2
-viewdef: "Scholar" ^Label
-# the claim records the chosen expertise flag; the sheet seeds
-# InvestigationExp (Stats.txt), so the claim starts matching it
-state: { ScholarSkill: "InvestigationExp" }
-# changing the choice clears the old claim and sets the new — never
-# proficiency, never another source's expertise. The clear is its own
-# called quote so an empty claim aborts only the clear. A claim editor
-# is record maintenance: onedit, no verb (design.md "Cards").
-onedit: {"Arcana" "History" "Investigation"
-  "Medicine" "Nature" "Religion"} ^Menu
+# the row shows the chosen skill (skillName), blank until picked.
+viewdef: "Scholar" ^Label ^Spacing "skillName" ^State ^Label
+# the claim is a setup offer (so it lands on the level-2 checklist and the
+# row's Edit menu, not just a silent onedit): a titled ^Choose that
+# preselects the current pick. ScholarSkill holds the claimed "<Skill>Exp"
+# flag name, skillName the display name for the row. Changing the choice
+# clears the old claim before setting the new - never proficiency, never
+# another source's expertise. onremove clears whatever's claimed.
+state: { ScholarSkill: 0, skillName: 0 }
+setup: [
+  "Scholar" "Choose a skill for Expertise"
+  {"Arcana" "History" "Investigation"
+  "Medicine" "Nature" "Religion"} "skillName" ^State ^Choose
   : 0 < [_] ?
-  {"ArcanaExp" "HistoryExp" "InvestigationExp"
-  "MedicineExp" "NatureExp" "ReligionExp"} \ @
   ["ScholarSkill" ^State : 0 = [_] ? 0 \ ^Set] .
+  : {"ArcanaExp" "HistoryExp" "InvestigationExp"
+  "MedicineExp" "NatureExp" "ReligionExp"} \ @
   : "ScholarSkill" ^SetState 1 \ ^Set
+  {"Arcana" "History" "Investigation"
+  "Medicine" "Nature" "Religion"} \ @
+  : "skillName" ^SetState] "Scholar" "skillName" ^State
+onremove: ["ScholarSkill" ^State : 0 = [_] ? 0 \ ^Set] .
+  0 "skillName" ^SetState
 
 While studying magic, you also specialized in another field of study. Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Expertise in the chosen skill.

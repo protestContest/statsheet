@@ -5,6 +5,9 @@ subclass: Abjurer
 # A ward HP pool in state. An Abjuration cast of level 1+ adds 2x its slot
 # level, capped at 2*Level + INT mod. predamage spends the ward first,
 # min(ward, Damage), before HP take the rest. min(a,b) = b*(a>b)+a*(a<=b).
+# The ward lasts until a Long Rest and can't be re-created until one either
+# - longrest silently empties it (the cap math already stops it building
+# past a fresh ward's max, so there's no separate created/used flag).
 state: { ward: 0 }
 viewdef: "Arcane Ward" ^Label ^Spacing ["ward" ^State] ^Value
 # the Bonus-Action recharge: expend any available slot, the ward regains
@@ -35,6 +38,7 @@ predamage: _ _ "ward" ^State 0 >
     w g * d 1 g - * + "ab" ^Let
     Damage ab - "Damage" ^Let
     w ab - "ward" ^SetState ] ?
+longrest: 0 "ward" ^SetState
 
 You can weave magic around yourself for protection. When you cast an Abjuration spell with a spell slot, you can simultaneously use a strand of the spell's magic to create a magical ward on yourself that lasts until you finish a Long Rest. The ward has a Hit Point maximum equal to twice your Wizard level plus your Intelligence modifier. Whenever you take damage, the ward takes the damage instead, and if you have any Resistances or Vulnerabilities, apply them before reducing the ward's Hit Points. If the damage reduces the ward to 0 Hit Points, you take any remaining damage. While the ward has 0 Hit Points, it can't absorb damage, but its magic remains.
 Whenever you cast an Abjuration spell with a spell slot, the ward regains a number of Hit Points equal to twice the level of the spell slot. Alternatively, as a Bonus Action, you can expend a spell slot, and the ward regains a number of Hit Points equal to twice the level of the spell slot expended.

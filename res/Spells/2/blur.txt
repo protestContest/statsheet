@@ -8,7 +8,3 @@ attrs: VCE
 # disadvantage is on ENEMY rolls - no rider on own rolls; reminder row only.
 
 Your body becomes blurred. For the duration, any creature has Disadvantage on attack rolls against you. An attacker is immune to this effect if it perceives you with Blindsight or Truesight.
-
-=E Blur
-
-Attackers have Disadvantage (unless Blindsight/Truesight).

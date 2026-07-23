@@ -7,7 +7,7 @@ duration: Inst
 attrs: S
 # five fixed attack flows in sequence, one per target — dismiss a roll
 # to skip a strike (fewer than five targets). No upcast.
-listattacks, prepared: "Steel Wind Strike" ^Castable 0 = [0] ? ["Steel Wind Strike" ^Cast _] "Steel Wind Strike" "5 attacks, 6d10 Force each" ^Format
+listattacks, prepared: "Steel Wind Strike" ^Castable 0 = [0] ? {"spell" "Steel Wind Strike"} "Steel Wind Strike" "5 attacks, 6d10 Force each" ^Format
 onuse: _
   "Steel Wind Strike" 6 10 0 "Force" ^SpellAttack
   "Steel Wind Strike" 6 10 0 "Force" ^SpellAttack

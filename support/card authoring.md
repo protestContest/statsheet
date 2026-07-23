@@ -214,7 +214,10 @@ must know which is which.
   the quote's `]` abandons the rest of the current call — an early return.
 
 Ops: `+ - * / %` arithmetic, `& | ~` bitwise, `= < >` comparison (1/0),
-`:` dup, `_` drop, `\` swap, `;` rot, `.` call, `?` guard.
+`:` dup, `_` drop, `\` swap, `;` rot, `.` call, `?` guard, `$` recurse
+(re-run the enclosing quote from the top — the loop primitive), `( )`
+push/pop the auxiliary stack (park a value off the data stack across a
+call). See `statlang.md` "Recursion and the auxiliary stack".
 
 Stack signatures in this guide read `before -- after`, top of stack on the
 right.
@@ -261,8 +264,8 @@ in Part III — Items.)
 
 One delta shape has its own name. When several sources can impose the same
 *binary* state — speed zeroed, unable to speak — don't touch the target
-stat: delta a **counter stat** whose formula folds it in (`SpeedZeroed`,
-`CantSpeak`, `WornArmor`, `WieldingShield` — Part V lists them). Each
+stat: delta a **counter stat** whose formula folds it in (`CantWalk`,
+`CantSpeak`, `WearingArmor`, `WieldingShield` — Part V lists them). Each
 source adds 1 going on and subtracts 1 going off; the consumer reads
 "positive = imposed". Counters compose like all deltas, so three
 speed-zeroing conditions unwind in any order and Speed returns exactly
@@ -340,13 +343,14 @@ that follow are its embedded companions.
 
 **One *logical* card per file (in `res/`).** A file holds one logical
 card — which for a spell means the spell *plus the effect(s) unique to
-it*. A spell's own ongoing row is authored inline as a companion `=E`,
-**named the same as the spell** so the cast's `E`-attribute auto-adds it
-by name (Mage Armor's `=E` with its `AC` delta rides in `mage-armor.txt`);
-a spell with a cast-time choice keeps both variants inline (Fire Shield's
-warm/chill). This holds *even when the companion carries mechanics* — the
-unique effect belongs to that one logical card and mirrors the physical
-tag, which embeds its companions to stay self-contained.
+it*. A spell's own ongoing row, **when it carries mechanics** (a hook-less
+row is the generic reminder's job — see "A spell with a duration"), is
+authored inline as a companion `=E`, **named the same as the spell** so
+the cast's `E`-attribute auto-adds it by name (Mage Armor's `=E` with its
+`AC` delta rides in `mage-armor.txt`); a spell with a cast-time choice
+keeps both variants inline (Fire Shield's warm/chill). The unique effect
+belongs to that one logical card and mirrors the physical tag, which
+embeds its companions to stay self-contained.
 
 **Folder organization.** Within each kind, files are grouped into
 subfolders — items, features, and effects by their `category` (`res/Items/Weapons`,
@@ -463,7 +467,7 @@ list of instances, not a definition that is its own single grant.
 | `onadd:` / `onremove:` | grant/revoke edges |
 | hook keys (`preroll:`, …) | `assigned`-scope: live while granted |
 | `state:` | private state: named instance-scoped slots |
-| `level:` / `subclass:` | the level a feature is auto-granted at, and the subclass it belongs to (empty = base class) |
+| `level:` / `subclass:` | the level a feature arrives at and the subclass it belongs to (empty = base class) — read by the class card's `^GrantClassFeatures`, not by any C scan |
 | `species:` / `background:` | `1` marks the card for character creation's species / background picker (design.md "Character Creation"); picked cards grant like any feature |
 | `viewpriority:` | features-page ordering: rows sort DESCENDING by it, ties in grant order; unspecified reads 0 |
 
@@ -481,12 +485,13 @@ are singletons (version 0); version is reserved for a repeatable feat
 held as several instances of one definition (how a twice-taken Magic
 Initiate would be modeled), which no card does yet.
 
-**Auto-grant by level.** Leveling up bumps the `Level` stat (recomputing
-every Level-derived stat) and then grants any defined feature whose
-`level` matches and whose `subclass` is empty or matches the `Subclass`
-stat and isn't already held. A "Wizard Subclass" feature sets `Subclass`.
-(The Level Up flow is planned; the `level`/`subclass` attributes are the
-settled part.)
+**Grants by level — the class card.** The `level:`/`subclass:`
+attributes mark when a feature arrives; **the class card's
+`^GrantClassFeatures` reads them** (design.md "Leveling Up"). The Wizard
+card fires it on `onadd` and on `levelup`, and the "Wizard Subclass"
+card fires it from its pick after setting `Subclass` — a quiet,
+idempotent catch-up (level ≤ Level), so late picks and late-added class
+cards pull in everything owed. No C scan grants features.
 
 **Private state** is the feature's persistent memory — toggles, counters,
 foretold dice, claims (Part II). Slots are instance-scoped: two copies of
@@ -631,8 +636,8 @@ and a save reminder gated on roll context (Part IV):
 
 ```
 =E Paralyzed
-onadd: "Incapacitated" ^AddDependent  SpeedZeroed 1 + "SpeedZeroed" ^Set
-onremove: SpeedZeroed 1 - "SpeedZeroed" ^Set
+onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^Set
+onremove: CantWalk 1 - "CantWalk" ^Set
 preroll: _ _ 2 ^RollIs
   0 "CurSave" ^Var "STR" =
   0 "CurSave" ^Var "DEX" = | &
@@ -713,28 +718,36 @@ Exhaustion-style menu pattern corrects a charge pool.
 offer) is an `assigned`-scope hook. Worn-only behavior is `equipped`-scope,
 attunement-only `attuned`-scope — declared, so the runtime holds it live
 across the window and you never write the register/unregister. The equip
-edges then carry only the deltas — armor bumps the `WornArmor` counter
+edges then carry only the deltas — armor bumps the `WearingArmor` counter
 alongside its AC (shields bump `WieldingShield`), so other cards can ask
 "am I unarmored?" (Part II):
 
 ```
-onequip:   AC 2 + "AC" ^Set  WornArmor 1 + "WornArmor" ^Set
-onunequip: AC 2 - "AC" ^Set  WornArmor 1 - "WornArmor" ^Set
+onequip:   AC 2 + "AC" ^Set  WearingArmor 1 + "WearingArmor" ^Set
+onunequip: AC 2 - "AC" ^Set  WearingArmor 1 - "WearingArmor" ^Set
 preroll, equipped: [ …stealth disadvantage offer… ]
 ```
 
-**A weapon** offers its attack while possessed. The offer's action builds
-the attack record *at attack time* — stat references resolve at that
-moment, so everything stays live — and hands it to the attack flow:
+**A weapon** offers its attack while possessed. The offer is **data, not
+an action** (design.md "Make an attack"): a typed record the attack
+runner interprets, built when the list fires so stat references stay
+live:
 
 ```
-listattacks: [{"Dagger" {4 {1 20 FinesseAttackMod}} {8 {1 4 FinesseMod}} "Piercing"} ^Attack]
+listattacks: {"weapon" "melee" {1 4 FinesseMod} "Piercing"}
   "Dagger" FinesseMod "1d4+%d Piercing" ^Format
 ```
 
-(The record is `{name attackSpec damageSpec typeHash}`; spec format in
-Part V. A versatile weapon answers two offers. Flat damage rides a
-zero-dice group — `{8 {0 0 ModSTR 1 +}}` — so riders can still add dice.)
+(The weapon record is `{"weapon" <kind> {num die mod} <type>}` — kind
+`"melee"` or `"ranged"`. There is **no authored to-hit**: the runner
+derives it as the damage mod + PB, so the one authored mod can't be
+mispaired with its attack mod. The attack's name is the offer's label. A
+versatile weapon answers two offers with distinct labels. Flat damage
+rides a zero-dice group — `{0 4 ModSTR 1 +}`. An attack that fits
+neither the weapon nor the spell shape — a to-hit that isn't
+damage + PB — answers `{"other" [action]}`, the opaque escape hatch;
+its quote runs exactly as the old action offers did, typically
+`[{name attackSpec damageSpec typeHash} ^Attack]`.)
 
 **A consumable** puts its behavior in `onuse` and returns 1. A spell
 scroll is one line — a free cast through the normal machinery, so
@@ -828,13 +841,13 @@ app:
 **An attack spell** puts the attack itself in `onuse` — run by every cast
 path, so casting from the picker, a scroll, or a free cast all reach the
 same attack — and declares a `prepared`-scope `listattacks` offer whose
-action is just a cast (`^Cast` runs the cast-offers flow and pays; on
-cancel it returns -1 and `onuse` never runs; `_` drops the pushed level).
+record just names the spell: the runner sends `{"spell" <name>}` through
+the cast-offers flow (which pays; a cancelled cast never reaches `onuse`).
 The scope handles register/unregister; there's no `onprepare`/`onunprepare`
 boilerplate:
 
 ```
-listattacks, prepared: ["Fire Bolt" ^Cast _] "Fire Bolt" CantripBonus "%dd10 Fire" ^Format
+listattacks, prepared: {"spell" "Fire Bolt"} "Fire Bolt" CantripBonus "%dd10 Fire" ^Format
 onuse: _ "Fire Bolt" CantripBonus 10 0 "Fire" ^SpellAttack
 ```
 
@@ -864,10 +877,14 @@ returning the player's verdict) are for saves *this character* makes.
 **A spell with a duration** leaves its row by setting the **`E`
 attribute** — no code (`^AddSpellEffect` runs under the hood: a def
 matching the spell's name wins; else the generic "Spell (Name)"
-reminder). Embed an `=E` companion only when the effect carries mechanics
-(a delta pair, a roll offer) or a genuinely useful one-line reminder; the
-effect shares the spell's name, which is how the cast's machinery finds
-it. An **upcast-scaling** ongoing effect declares a `CastLevel` state
+reminder). Embed an `=E` companion **only when the effect carries
+mechanics** (a delta pair, a roll offer, state): the generic row already
+shows the live duration via `^SpellDuration`, so a reminder-text-only
+companion strictly loses information — the reminder belongs to the
+generic row. An authored companion shares the spell's name (how the
+cast's machinery finds it) and opens its viewdef with
+`^Spacing ^SpellDuration` so its row keeps the duration display the
+generic row would have shown. An **upcast-scaling** ongoing effect declares a `CastLevel` state
 slot: the cast seeds it with the effective level, so the row's hooks can
 read `"CastLevel" ^State` (Magic Weapon's +2/+3) — the level the row
 otherwise can't see, since the flow, not the spell's onuse, added it. A spell whose real ongoing row is *differently named* — a cast-time
@@ -897,8 +914,10 @@ page) removes the spell's row, and dropping the spell's row removes
 Concentration — version-checked, so a stale row can never end a later,
 unrelated concentration. Neither the spell nor its `=E` writes any of
 this. **`onunconcentrate`** remains the spell's *custom* cleanup, for
-casts that add more than their own row (Witch Bolt's arc): it fires when
-this spell's concentration ends, before the automatic removals. A
+casts that add more than their own row (Delayed Blast Fireball's
+release roll): it fires when this spell's concentration ends, before the
+automatic removals. (Witch Bolt needs none — its arc offer lives on its
+`=E` row and dies with it.) A
 concentration spell that needs no separate row sets `C` alone. Hold
 Person, in full — the save alert is its only code:
 
@@ -1206,6 +1225,7 @@ offer's action).
 | `^RollTotal` | `spec results -- spec results total` | roll | total the way the dialog computes it (kept die, signs, mods) |
 | `^Attack` | `{name attackSpec damageSpec typeHash} --` | action | run the attack flow: attack roll with Hit/Miss verdict, then damage with crit carried. Parks the name in `CurAttack` |
 | `^SpellAttack` | `name num die mod type --` | action | the standard spell attack: builds `{name {4 {1 20 SpellAttackMod}} {8 {num die mod}} type}` (num clamped at 0) and runs `^Attack` |
+| `^PickAttack` | `type -- value/0` | any | the filtered attack chooser: collects the listattacks offers of one type (`"weapon"`/`"spell"`/`"other"`), menus them (one match auto-picks), and returns the chosen record's value unrun — a weapon's `{kind {num die mod} type}` for the caller to reshape (True Strike), a spell's name hash, an other's action address. 0 on cancel or no offers |
 | `^Damage` | `amount --` | any | apply damage through the standard path (temp HP, "damage" hook) |
 | `^Heal` | `amount --` | any | heal respecting max HP and temp-HP ordering |
 | `^Resist` | `amount type resistType --` | predamage | the whole resistance callback: when type matches and no resistance has applied this event, set `Resisted` and halve `Damage`. `predamage: "Fire" ^Resist` |
@@ -1245,6 +1265,9 @@ offer's action).
 | `^SpellKnown` | `spellId -- 0/1` | any | in the character's book? |
 | `^LearnSpell` | `spellId --` | any | add the spell to the book (no-op when known) |
 | `^LearnSpells` | `title minLevel maxLevel school attrs class count --` | any | the count-based Choose-N learn dialog — for RECURRING growth (two spells per level, the level 4/10 cantrips) where picks accumulate rather than edit; setup items use `^LearnPicks` instead |
+| `^AddItem` | `quantity name --` | any | grant equipment (a class or background's starting gear). Stateless items stack; grants don't unwind on revoke — a re-grant duplicates, the table corrects. Unknown names assert |
+| `^ChooseProfs` | `labels flags slots title noun --` | any | a Choose-N multi-select over `labels`, capped at `slots`' count; a chosen entry sets its `flags[i]` stat to 1 and records the flag in a claim slot (clears only what it set). The Wizard's Skills. Info line: "Choose N `noun`" |
+| `^GrantClassFeatures` | `category --` | any | the class card's grant engine: quietly grant every defined feature of the category whose `level:` has arrived (≤ Level, `subclass:` empty or matching, not already granted). Catch-up and idempotent — fired from the class card's `onadd` and `levelup`, and from the subclass card's pick. New grants stay silent; the level-up flow surfaces their pending setups |
 | `^GrantFeature` | `name --` | any | grant a defined feature by name (version 0). An undefined name alerts. A grant opens the card's setup checklist; re-granting an existing card re-opens it for editing. The instance records the CURRENT entity as its source: revoking the granter cascades here |
 | `^GrantFeatureVersion` | `version name --` | any | grant a versioned instance — `"Cleric" "Magic Initiate" ^GrantFeatureVersion`; the version is a class-name hash |
 | `^RevokeFeatureVersion` | `version name --` | any | revoke a specific instance (version 0 for singletons); revokes CASCADE — the instance's own grants, learned spells, and applied effects go with it (its source id ties them) |
@@ -1291,8 +1314,8 @@ deliberately adjust (Part II).
 - **Core**: `Level MaxHP HP TmpHP NumHitDie HitDieType AC Speed PB
   PasvPercep Initiative Gold MaxAttuned`
 - **Counters** (Part II — delta ±1, read "positive = imposed"):
-  `SpeedZeroed` (Speed's formula yields 0 while positive), `CantSpeak`
-  (the V-attr cast confirm), `WornArmor`, `WieldingShield` (bumped by
+  `CantWalk` (Speed's formula yields 0 while positive), `CantSpeak`
+  (the V-attr cast confirm), `WearingArmor`, `WieldingShield` (bumped by
   armor/shield equip edges)
 - **Attack/spell math**: `MeleeAttackMod RangeAttackMod FinesseMod
   FinesseAttackMod SpellAttackMod SpellSaveDC SpellMod CantripBonus`

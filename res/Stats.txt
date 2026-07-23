@@ -4,9 +4,9 @@ MaxHP = ModCON 4 + Level * 2 +
 HP = TmpHP
 TmpHP = 0
 NumHitDie = Level
-HitDieType = 6
+HitDieType = 0
 AC = 10 ModDEX +
-Speed = 30 SpeedZeroed 0 > [_ 0] ?
+Speed = 30 CantWalk 0 > [_ 0] ?
 PB = Level 1 - 4 / 2 +
 PasvPercep = 10 Perception +
 Initiative = ModDEX
@@ -35,19 +35,26 @@ ModINT = INT Mod .
 ModWIS = WIS Mod .
 ModCHA = CHA Mod .
 
-SaveSTR = ModSTR SaveSTRProf PB * +
-SaveDEX = ModDEX SaveDEXProf PB * +
-SaveCON = ModCON SaveCONProf PB * +
-SaveINT = ModINT SaveINTProf PB * +
-SaveWIS = ModWIS SaveWISProf PB * +
-SaveCHA = ModCHA SaveCHAProf PB * +
+SaveSTR = ModSTR SaveSTRProf PB * + SaveSTRExp PB * +
+SaveDEX = ModDEX SaveDEXProf PB * + SaveDEXExp PB * +
+SaveCON = ModCON SaveCONProf PB * + SaveCONExp PB * +
+SaveINT = ModINT SaveINTProf PB * + SaveINTExp PB * +
+SaveWIS = ModWIS SaveWISProf PB * + SaveWISExp PB * +
+SaveCHA = ModCHA SaveCHAProf PB * + SaveCHAExp PB * +
 
 SaveSTRProf = 0
 SaveDEXProf = 0
 SaveCONProf = 0
-SaveINTProf = 1
-SaveWISProf = 1
+SaveINTProf = 0
+SaveWISProf = 0
 SaveCHAProf = 0
+
+SaveSTRExp = 0
+SaveDEXExp = 0
+SaveCONExp = 0
+SaveINTExp = 0
+SaveWISExp = 0
+SaveCHAExp = 0
 
 Acrobatics = ModDEX AcrobaticsProf PB * + AcrobaticsExp PB * +
 AnimalHandling = ModWIS AnimalHandlingProf PB * + AnimalHandlingExp PB * +
@@ -95,7 +102,7 @@ DeceptionExp = 0
 HistoryExp = 0
 InsightExp = 0
 IntimidationExp = 0
-InvestigationExp = 1
+InvestigationExp = 0
 MedicineExp = 0
 NatureExp = 0
 PerceptionExp = 0
@@ -124,6 +131,12 @@ L7Slots = 0 Level 12 > + Level 19 > +
 L8Slots = Level 14 >
 L9Slots = Level 16 >
 
+# highest castable slot level: the progression is contiguous, so the
+# count of levels with any slots is the maximum (the scroll check's gate)
+MaxSpellLevel = L1Slots 0 > L2Slots 0 > + L3Slots 0 > +
+  L4Slots 0 > + L5Slots 0 > + L6Slots 0 > +
+  L7Slots 0 > + L8Slots 0 > + L9Slots 0 > +
+
 L1SlotsUsed = 0
 L2SlotsUsed = 0
 L3SlotsUsed = 0
@@ -142,7 +155,14 @@ Gold = 25
 MaxAttuned = 3
 Subclass = 0
 
-SpeedZeroed = 0
+CantWalk = 0
 CantSpeak = 0
-WornArmor = 0
+WearingArmor = 0
 WieldingShield = 0
+HeroicInspiration = 0
+
+DeathFails = 0
+DeathPasses = 0
+
+GrappleDC = 8 ModSTR + PB +
+ShoveDC = 8 ModSTR + PB +

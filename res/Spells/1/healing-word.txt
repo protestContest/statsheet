@@ -5,11 +5,15 @@ time: Bonus
 range: 60 ft
 duration: Inst
 attrs: V
-# rolled, never auto-applied: 60 ft range means the target is usually an
-# ally. mod is the spellcasting ability modifier (SpellSaveDC - 8 - PB).
+# You/Ally gate (mage-armor shape): both branches roll, only You applies
+# it - via ^Heal with the dismiss guard (arcane-vigor shape); Ally stays
+# display-only since there's no other sheet to apply HP to. mod is the
+# spellcasting ability modifier (SpellSaveDC - 8 - PB).
 onuse: 1 - "HWUp" ^Let
+  "Cast on yourself?" "You" "Ally" ^Confirm "HWSelf" ^Let
   {16 {2 4 SpellSaveDC 8 - PB -}} {0 0} HWUp 2 * 4 0 ^AddGroup
-  0 "Healing Word" 0 ^Roll _
+  0 "Healing Word" 0 ^Roll
+  HWSelf 1 = [: 0 < [_] ? ^Heal] ? _
 
 A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.
 Using a Higher-Level Spell Slot. The healing increases by 2d4 for each spell slot level above 1.

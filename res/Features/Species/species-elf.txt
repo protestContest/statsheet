@@ -7,8 +7,13 @@ species: 1
 # lineage picks at grant and claims its cantrip plus the level 3/5
 # spells (always prepared, gated on level, one free cast each per Long
 # Rest). Keen Senses picks its skill; both picks are called quotes so
-# cancelling one doesn't abandon the other, and onedit re-picks. Drow
-# Darkvision range and the Trance/Fey Ancestry rules stay prose.
+# cancelling one doesn't abandon the other. onedit offers a Lineage /
+# Keen Senses menu re-picking either: the lineage branch unwinds the
+# old Wood Elf Speed bonus (mirroring onremove) before applying the new
+# choice, and the Cant/S3/S5 spell-name slots simply get overwritten —
+# safe because preparedspells reads them live each time, so there's no
+# separate cantrip to "unlearn". Drow Darkvision range and the
+# Trance/Fey Ancestry rules stay prose.
 state: { lin: 0, keen: 0, Cant: 0, S3: 0, S5: 0, U3: 0, U5: 0 }
 viewdef: "Elven Lineage" ^Label ^Spacing ["U3" ^State] ^Check ["U5" ^State] ^Check
 onadd: "Darkvision" ^AddDependent
@@ -26,7 +31,17 @@ onadd: "Darkvision" ^AddDependent
 onremove: "Darkvision" ^RemoveDependent
   ["lin" ^State 2 = [Speed 5 - "Speed" ^Set] ?] .
   ["keen" ^State : 0 = [_] ? 0 \ ^Set] .
-onedit: [{"Insight" "Perception" "Survival"} ^Menu
+onedit: {"Lineage" "Keen Senses"} ^Menu
+  : 0 < [_] ?
+  : 0 = [_ {"Drow" "High Elf" "Wood Elf"} ^Menu
+  : 0 < [_] ?
+  ["lin" ^State 2 = [Speed 5 - "Speed" ^Set] ?] .
+  : "lin" ^SetState
+  : 0 = [_ "Dancing Lights" "Cant" ^SetState "Faerie Fire" "S3" ^SetState "Darkness" "S5" ^SetState] ?
+  : 1 = [_ "Prestidigitation" "Cant" ^SetState "Detect Magic" "S3" ^SetState "Misty Step" "S5" ^SetState] ?
+  _ "Druidcraft" "Cant" ^SetState "Longstrider" "S3" ^SetState "Pass without Trace" "S5" ^SetState
+  Speed 5 + "Speed" ^Set] ?
+  _ [{"Insight" "Perception" "Survival"} ^Menu
   : 0 < [_] ?
   ["keen" ^State : 0 = [_] ? 0 \ ^Set] .
   {"InsightProf" "PerceptionProf" "SurvivalProf"} \ @

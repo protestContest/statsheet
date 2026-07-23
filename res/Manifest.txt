@@ -14,3 +14,5 @@ Features    PackCards
 Effects     PackCards
 Items       PackCards
 wiz.gif   PackImage
+skull.gif PackImage
+death-save.gif PackImage

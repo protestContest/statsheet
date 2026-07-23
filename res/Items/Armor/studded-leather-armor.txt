@@ -1,4 +1,10 @@
 =I Studded Leather Armor
 category: Armor
+flags: wearable
+# Base AC 12 + DEX; the sheet's unarmored base is 10 + DEX, so worn
+# studded leather is a +2 delta (full DEX still applies), same shape as
+# leather armor.
+onequip: AC 2 + "AC" ^Set  WearingArmor 1 + "WearingArmor" ^Set
+onunequip: AC 2 - "AC" ^Set  WearingArmor 1 - "WearingArmor" ^Set
 
 Light armor. Base Armor Class 12 + your Dexterity modifier.

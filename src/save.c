@@ -31,7 +31,7 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '2'
-#define SAVE_VERSION 4   // 4: source ids on features and known spells
+#define SAVE_VERSION 6   // 6: string pool for state-referenced strings
                          // (3: multi-record + shared pool)
 #define NAME_BYTES 16    // 15 chars + NUL
 #define RECORD_HEAD (2 + 1 + NAME_BYTES)  // length, version, name
@@ -129,6 +129,64 @@ static void PutState(i32 *state, u32 len)
   for (u32 i = 0; i < len; i++) PutU32((u32)state[i]);
 }
 
+/*
+The string pool: strings are stored as hashes everywhere, resolved through
+the session-only strMap (a code literal interns when its opStr runs, a
+^Format result when it's built). A hash STORED in card state — Scholar's
+chosen skill — must still resolve after a fresh load, when the code that
+interned it never re-ran. So the save carries the text of every string any
+instance's state references, deduped, and interns them all before the
+instances restore (design.md "Data Cards").
+*/
+static void ScanStateStrings(i32 *state, u32 len, HashMap *seen, char ***out)
+{
+  for (u32 i = 0; i < len; i++) {
+    u32 h = (u32)state[i];
+    char *s = LookupString(h);  // nil for an int value (not a live string)
+    if (!s || HashMapContains(seen, h)) continue;
+    HashMapSet(seen, h, 1);
+    VecPush(*out, s);
+  }
+}
+
+static void SaveStrings(void)
+{
+  HashMap seen = EmptyHashMap;
+  char **strs = 0;  // interned pointers, not owned
+  Feature **g = GrantedFeatures();
+  for (u32 i = 0; i < VecCount(g); i++) {
+    ScanStateStrings(g[i]->state, g[i]->def->numSlots, &seen, &strs);
+  }
+  for (u32 i = 0; i < NumActiveEffects(); i++) {
+    Effect *e = ActiveEffectAt(i);
+    ScanStateStrings(e->state, e->def->numSlots, &seen, &strs);
+  }
+  for (u32 i = 0; i < NumItems(); i++) {
+    Item *it = ItemAt(i);
+    ScanStateStrings(it->state, it->def->numSlots, &seen, &strs);
+  }
+  PutU16((u16)VecCount(strs));
+  for (u32 i = 0; i < VecCount(strs); i++) {
+    for (char *s = strs[i]; *s; s++) PutByte((u8)*s);
+    PutByte(0);
+  }
+  FreeVec(strs);
+  DestroyHashMap(&seen);
+}
+
+static void LoadStrings(void)
+{
+  u16 n = GetU16();
+  for (u16 i = 0; i < n; i++) {
+    char buf[128];
+    u16 k = 0;
+    for (u8 b; (b = GetByte()); ) {
+      if (k < sizeof(buf) - 1) buf[k++] = (char)b;
+    }
+    InternString(buf, k);
+  }
+}
+
 // read a state array into `out` (capped); returns the count actually present
 static u16 GetState(i32 *out)
 {
@@ -196,9 +254,18 @@ static void SaveItems(void)
   for (u32 i = 0; i < n; i++) {
     Item *it = ItemAt(i);
     u32 flags = ((u32)it->quantity << 16)
-              | (it->equipped ? 1u : 0u) | (it->attuned ? 2u : 0u);
+              | (it->equipped ? 1u : 0u) | (it->attuned ? 2u : 0u)
+              | (it->open ? 4u : 0u);
+    // the container link as an index into this list (0xFFFF = top level)
+    u16 cidx = 0xFFFF;
+    if (it->container) {
+      for (u32 j = 0; j < n; j++) {
+        if (ItemAt(j) == it->container) { cidx = (u16)j; break; }
+      }
+    }
     PutU32(it->def->id);
     PutU32(flags);
+    PutU16(cidx);
     PutState(it->state, it->def->numSlots);
   }
 }
@@ -206,13 +273,31 @@ static void SaveItems(void)
 static void LoadItems(void)
 {
   u16 n = GetU16();
+  if (n == 0) return;
+  u16 *conts = Alloc(n * sizeof(u16));   // saved container index per entry
+  i32 *loaded = Alloc(n * sizeof(i32));  // saved index -> live index, -1 skipped
   for (u16 i = 0; i < n; i++) {
     u32 name = GetU32(), flags = GetU32();
+    conts[i] = GetU16();
     i32 state[MAX_STATE];
     u16 len = GetState(state);
     Card *def = FindCard('I', name);
-    if (def) RestoreItem(def, flags, state, len);
+    if (def) {
+      loaded[i] = (i32)NumItems();
+      RestoreItem(def, flags, state, len);
+    } else {
+      loaded[i] = -1;  // no def: skipped, its slot in the list is gone
+    }
   }
+  // second pass: link containers now that every entry exists, mapping
+  // saved indices through `loaded` (a skipped entry breaks its link)
+  for (u16 i = 0; i < n; i++) {
+    if (conts[i] == 0xFFFF || loaded[i] < 0) continue;
+    if (conts[i] >= n || loaded[conts[i]] < 0) continue;
+    ItemAt((u32)loaded[i])->container = ItemAt((u32)loaded[conts[i]]);
+  }
+  Free(conts);
+  Free(loaded);
 }
 
 static bool InUserPrepared(u32 id)
@@ -375,6 +460,7 @@ static u32 SerializeCharacter(u8 **buf)
 {
   wout = Alloc(SAVE_SIZE);
   pos = 0;
+  SaveStrings();  // first: loaded and interned before any instance restores
   SaveStatAdjustments();
   SaveFeatures();
   SaveEffects();
@@ -453,6 +539,7 @@ bool LoadSaveAt(u32 n)
   Assert(n < VecCount(dir));
   if (dir[n].version != SAVE_VERSION) return false;  // no migration
   pos = dir[n].offset + RECORD_HEAD;
+  LoadStrings();  // first: state hashes resolve before any view builds
   LoadStatAdjustments();
   // features before spells: feature claims (Magic Initiate) feed the
   // prepared union, though it recomputes lazily either way

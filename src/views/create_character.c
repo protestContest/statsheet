@@ -42,13 +42,15 @@ enum {
   ROW_STATS,
   ROW_SPECIES,
   ROW_BG,
+  ROW_SKILLS,
   ROW_CLASS,
   ROW_DONE,
   NUM_ROWS,
 };
 
 static char *rowLabels[NUM_ROWS] = {
-  "Name", "Base Stats", "Species", "Background", "Spellcasting", "Done",
+  "Name", "Base Stats", "Species", "Background", "Skills", "Spellcasting",
+  "Done",
 };
 
 typedef struct {
@@ -59,6 +61,7 @@ typedef struct {
   Card *background;
   u32 sel;
   bool created;
+  bool started;  // the Name step auto-opens on the first frame
 } CreateView;
 
 // fitted to the longest label plus the gutter, padding, and border
@@ -185,9 +188,23 @@ static bool RunRow(CreateView *cv, u32 row)
 {
   switch (row) {
   case ROW_NAME:
-    return RunKeyboard("Name your wizard", cv->name, 15) && cv->name[0];
+    return RunKeyboard("Character Name", cv->name, 15) && cv->name[0];
   case ROW_STATS:
     return RunAbilityPicker();
+  case ROW_SKILLS: {
+    // the Wizard class's Choose-2 skill proficiencies, opened directly as
+    // the "Skills" dialog (the same multi-select the card's setup uses)
+    Card *wiz = FindCard('F', HashStr("Wizard"));
+    if (!wiz) return false;
+    static char *labels[] = {"Arcana", "History", "Insight",
+        "Investigation", "Medicine", "Nature", "Religion"};
+    static char *flags[] = {"ArcanaProf", "HistoryProf", "InsightProf",
+        "InvestigationProf", "MedicineProf", "NatureProf", "ReligionProf"};
+    static char *slots[] = {"skill1", "skill2"};
+    RunChooseProfs(GrantFeatureQuiet(wiz, 0), "Skills",
+        "skill proficiencies", labels, flags, 7, slots, 2);
+    return true;
+  }
   case ROW_CLASS: {
     Card *def = FindCard('F', HashStr("Spellcasting"));
     if (!def) return false;
@@ -228,9 +245,40 @@ static bool AnyProgress(CreateView *cv)
   return cv->name[0] || cv->species || cv->background;
 }
 
+// Run steps from `row`, each completion auto-launching the next; the base
+// repaints between steps — fresh check, advanced cursor — so each chained
+// dialog opens over a current rail. Stops at a step the player backed out
+// of, or AT Done (finishing is the player's own press). Returns whether
+// the character was created.
+static bool RunStepsFrom(CreateView *cv, View *view, u32 row)
+{
+  for (;;) {
+    bool completed = RunRow(cv, row);
+    if (cv->created) return true;
+    if (row == ROW_NAME) cv->done[ROW_NAME] = cv->name[0] != 0;
+    else if (row != ROW_DONE && completed) cv->done[row] = true;
+    if (completed) row++;
+    cv->sel = row;
+    DrawCreate(view);
+    ShowListCursor();
+    PlaceRailCursor(cv);
+    if (!completed) break;
+    if (row == ROW_DONE) break;
+  }
+  return false;
+}
+
 static bool CreateInput(View *view, u16 input)
 {
   CreateView *cv = (CreateView*)view;
+
+  // the Name step opens itself the first time the view is polled, so New
+  // Game lands the player straight on the keyboard
+  if (!cv->started) {
+    cv->started = true;
+    if (RunStepsFrom(cv, view, ROW_NAME)) return true;
+    return false;
+  }
 
   if (KeyFired(BTN_UP)) {
     cv->sel = (cv->sel + NUM_ROWS - 1) % NUM_ROWS;
@@ -242,25 +290,8 @@ static bool CreateInput(View *view, u16 input)
   }
   if (KeyPressed(BTN_A) || KeyPressed(BTN_START)) {
     // Run the selected step; each completion auto-launches the next, a
-    // [B] anywhere drops back to the rail. The base repaints between
-    // steps — fresh check, advanced cursor — so each chained dialog
-    // opens over a current rail.
-    u32 row = cv->sel;
-    for (;;) {
-      bool completed = RunRow(cv, row);
-      if (cv->created) return true;
-      if (row == ROW_NAME) cv->done[ROW_NAME] = cv->name[0] != 0;
-      else if (row != ROW_DONE && completed) cv->done[row] = true;
-      if (completed) row++;
-      cv->sel = row;
-      DrawCreate(view);
-      ShowListCursor();
-      PlaceRailCursor(cv);
-      if (!completed) break;
-      // the chain stops AT Done: finishing the character is the
-      // player's own press, never an auto-launch
-      if (row == ROW_DONE) break;
-    }
+    // [B] anywhere drops back to the rail.
+    if (RunStepsFrom(cv, view, cv->sel)) return true;
   }
   if (KeyPressed(BTN_B)) {
     if (!AnyProgress(cv)) return true;
@@ -287,16 +318,13 @@ bool RunCreateCharacter(void)
 {
   CreateView cv = {0};
 
-  // the class kit, up front: Level 1 and the level-1 features, granted
-  // quietly — their choices are the Spellcasting rail step
+  // the class kit, up front: Level 1 and the Wizard class card, granted
+  // quietly — its onadd runs ^GrantClassFeatures, pulling in the level-1
+  // features; their choices are the Spellcasting rail step
   UpdateStat(GetStat("Level"), 1);
-  for (u32 i = 0; i < NumCardsOfType('F'); i++) {
-    Card *def = CardOfTypeAt('F', i);
-    if (CardInt(def, HashStr("level"), 0) != 1) continue;
-    if (CardStringHash(def, HashStr("subclass"))) continue;
-    if (FeatureGranted(def)) continue;
-    GrantFeatureQuiet(def, 0);
-  }
+  Card *wizard = FindCard('F', HashStr("Wizard"));
+  Assert(wizard);
+  if (!FeatureGranted(wizard)) GrantFeatureQuiet(wizard, 0);
   // Heroic Inspiration isn't a class feature (no level marker); every
   // fresh character starts with it
   Card *inspiration = FindCard('F', HashStr("Heroic Inspiration"));

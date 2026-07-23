@@ -2,6 +2,7 @@
 #include "save.h"
 #include "hooks.h"
 #include "kit.h"
+#include "ui.h"
 #include "views.h"
 
 /*
@@ -134,6 +135,8 @@ static Item *NewItem(Card *def, i32 quantity)
   item->quantity = quantity;
   item->equipped = false;
   item->attuned = false;
+  item->open = false;
+  item->container = nil;
   item->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
     VecPush(item->state, CardSlots(def)[i].value);
@@ -148,16 +151,92 @@ static Item *NewItem(Card *def, i32 quantity)
   return item;
 }
 
+// <quantity> <name> ^AddItem: a card granting equipment (a class or
+// background's starting gear, a pack's contents). An unknown name alerts
+// rather than crashing — like ^GrantFeature, so an unauthored content
+// item is reported, not fatal.
+void TrapAddItem(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 name = (u32)state->stack[--state->top];
+  i32 quantity = state->stack[--state->top];
+  if (!FindCard('I', name)) {
+    Alert("That item isn't in the app yet - add it at the table");
+    return;
+  }
+  AddItem(name, quantity);
+}
+
+// a container (category Containers) holds other entries and carries an
+// open/closed state, so it never stacks — each is its own entry
+bool ItemIsContainer(Card *def)
+{
+  static u32 hCat = 0, hContainers = 0;
+  if (!hCat) { hCat = HashStr("category"); hContainers = HashStr("Containers"); }
+  return CardStringHash(def, hCat) == hContainers;
+}
+
+void SetItemOpen(u32 n, bool open)
+{
+  Assert(n < VecCount(items));
+  items[n]->open = open;
+  NotifyItems();
+}
+
+void PutItemInContainer(u32 itemN, u32 containerN)
+{
+  Assert(itemN < VecCount(items) && containerN < VecCount(items));
+  items[itemN]->container = items[containerN];
+  NotifyItems();
+}
+
+void TakeItemOut(u32 n)
+{
+  Assert(n < VecCount(items));
+  items[n]->container = nil;
+  NotifyItems();
+}
+
+bool ContainerIsEmpty(Item *container)
+{
+  for (u32 i = 0; i < VecCount(items); i++) {
+    if (items[i]->container == container) return false;
+  }
+  return true;
+}
+
+// a bundle's contents run with no current entity — ^AddItem is global
+static void RunContents(char *code)
+{
+  void *prev = SetCurrentEntity(nil);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = (u8*)code;
+  Eval(&st);
+  Assert(st.top == 0);
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+}
+
 /*
 Stateless items stack: adding more of one raises its entry's quantity.
 Stateful items get one entry per instance so each keeps its own state.
+A PACK is a bundle: a `contents` code attribute expands into its items
+(each a `^AddItem`) and the pack itself is not kept — the Backpack it
+lists is one of those items.
 */
 void AddItem(u32 nameHash, i32 quantity)
 {
   Card *def = FindCard('I', nameHash);
   Assert(def && quantity > 0);
 
-  if (def->numSlots == 0) {
+  char *contents = CardCode(def, HashStr("contents"));
+  if (contents) {
+    for (i32 n = 0; n < quantity; n++) RunContents(contents);
+    return;  // the inner ^AddItem calls already notified
+  }
+
+  if (def->numSlots == 0 && !ItemIsContainer(def)) {
     for (u32 i = 0; i < VecCount(items); i++) {
       if (items[i]->def == def) {
         items[i]->quantity += quantity;
@@ -167,6 +246,7 @@ void AddItem(u32 nameHash, i32 quantity)
     }
     NewItem(def, quantity);
   } else {
+    // stateful items and containers each get their own entry
     for (i32 n = 0; n < quantity; n++) NewItem(def, 1);
   }
   NotifyItems();
@@ -185,6 +265,8 @@ void RestoreItem(Card *def, u32 flags, i32 *state, u32 stateLen)
   item->quantity = (i32)(flags >> 16);
   item->equipped = (flags & 1) != 0;
   item->attuned = (flags & 2) != 0;
+  item->open = (flags & 4) != 0;
+  item->container = nil;  // linked in a second pass once all entries exist
   item->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
     VecPush(item->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
@@ -198,9 +280,9 @@ void RestoreItem(Card *def, u32 flags, i32 *state, u32 stateLen)
   NotifyItems();
 }
 
-static void RemoveEntry(u32 n)
+// unwind and free a single entry (its contents handled by the caller)
+static void RemoveOne(Item *item)
 {
-  Item *item = items[n];
   Card *def = item->def;
 
   // leaving possession unwinds the deeper states first
@@ -216,8 +298,29 @@ static void RemoveEntry(u32 n)
   UnregisterAllOwned(item);
   if (item->view) DestroyView(item->view);
   FreeVec(item->state);
+  for (u32 i = 0; i < VecCount(items); i++) {
+    if (items[i] == item) { VecDelete(items, i); break; }
+  }
   Free(item);
-  VecDelete(items, n);
+}
+
+// remove an entry and everything inside it — a dropped container takes
+// its contents (and their contents) with it. Pointer-keyed so the vec
+// shifts from nested removals don't matter.
+static void RemoveEntry(u32 n)
+{
+  Item *item = items[n];
+  for (bool more = true; more; ) {
+    more = false;
+    for (u32 i = 0; i < VecCount(items); i++) {
+      if (items[i]->container == item) {
+        RemoveEntry((u32)i);  // recurse: this content may be a container too
+        more = true;
+        break;               // the vec shifted; rescan
+      }
+    }
+  }
+  RemoveOne(item);
 }
 
 void DropItemAt(u32 n)

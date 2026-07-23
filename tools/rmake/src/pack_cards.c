@@ -43,6 +43,7 @@ block at descOffset. Every u32 lands 4-aligned by construction.
 static const char *CODE_KEYS[] = {
   "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
   "onprepare", "onunprepare", "onunconcentrate", "onuse", "onedit", "viewdef",
+  "contents",
 };
 
 static const char *HOOK_KEYS[] = {
@@ -189,6 +190,13 @@ static CardSrc *ParseCardFile(char *path)
   char *data = malloc(size + 1);
   fread(data, size, 1, f);
   fclose(f);
+  data[size] = 0;
+  // the ROM font is MacRoman: transcode the whole UTF-8 source before any
+  // parsing, so names, code text (stored verbatim and evaluated at
+  // runtime), field values, and descriptions all hash and store the same
+  // bytes. One site — downstream stages must never transcode again
+  // (MacRoman bytes aren't valid UTF-8).
+  size = MacRomanize(data, data, size);
   data[size] = 0;
 
   CardSrc *cards = 0;

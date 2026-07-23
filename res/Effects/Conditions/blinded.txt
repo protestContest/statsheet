@@ -1,9 +1,5 @@
 =E Blinded
 category: Conditions
-# Auto-applies Disadvantage on your attack rolls (mask 4). Attacks against
-# you gaining Advantage is the attacker's business, off this sheet. The
-# second preroll is the sight-check reminder (the auto-fail is a table
-# call - the app can't know which checks need sight).
 preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
 preroll: _ _ 1 ^RollIs
   ["Blinded: auto-fail checks that require sight" ^Alert 0] ? 0

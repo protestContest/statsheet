@@ -75,6 +75,50 @@ static Rect ItemsArea(Checklist *cl)
   return area;
 }
 
+// the live info line ("Choose N"), under the title, above the rows —
+// repainted alone on a toggle (the count changes with every mark)
+static void DrawInfoLine(Checklist *cl)
+{
+  if (!cl->info) return;
+  FontInfo info;
+  GetFontInfo(&info);
+  i16 lh = LineHeight();
+  Rect *b = &cl->asView.bounds;
+  i16 top = ItemsTop(cl);
+  Rect area = ItemsArea(cl);
+
+  Rect ir;
+  SetRect(&ir, b->left + 3, top - lh - 2, area.right, top - 2);
+  if (!RectVisible(&ir)) return;
+  SetBackground(WIN_BG);
+  EraseRect(&ir);
+  SetColor(DK_GRAY);
+  MoveTo(b->left + windowPad, top - lh - 2 + info.ascent);
+  Print(cl->info);
+}
+
+// one row, erased and redrawn in place — a toggle's mark flip touches
+// only its own row (no-op when scrolled out of view)
+static void DrawRow(Checklist *cl, u32 i)
+{
+  if (i < cl->offset || i >= cl->offset + cl->maxVisible) return;
+  if (i >= cl->numItems) return;
+  FontInfo info;
+  GetFontInfo(&info);
+  i16 lh = LineHeight();
+  Rect area = ItemsArea(cl);
+  i16 rowTop = ItemsTop(cl) + (i16)(i - cl->offset)*lh;
+
+  Rect rowRect = { area.left, rowTop, area.right, (i16)(rowTop + lh) };
+  if (!RectVisible(&rowRect)) return;
+  SetBackground(WIN_BG);
+  EraseRect(&rowRect);
+  DrawListRow(cl->asView.bounds.left + windowPad + gutterWidth,
+      area.right - 4, rowTop + info.ascent,
+      cl->items[i].label, cl->items[i].detail,
+      cl->done[i] || cl->items[i].disabled, cl->done[i]);
+}
+
 static void DrawItems(Checklist *cl)
 {
   FontInfo info;
@@ -87,18 +131,7 @@ static void DrawItems(Checklist *cl)
   SetBackground(WIN_BG);
   EraseRect(&area);
 
-  // the live info line ("Choose N"), under the title, above the rows
-  if (cl->info) {
-    Rect ir;
-    SetRect(&ir, b->left + 3, top - lh - 2, area.right, top - 2);
-    if (RectVisible(&ir)) {
-      SetBackground(WIN_BG);
-      EraseRect(&ir);
-      SetColor(DK_GRAY);
-      MoveTo(b->left + windowPad, top - lh - 2 + info.ascent);
-      Print(cl->info);
-    }
-  }
+  DrawInfoLine(cl);
 
   u32 last = Min(cl->offset + cl->maxVisible, cl->numItems);
   for (u32 i = cl->offset; i < last; i++) {
@@ -188,12 +221,17 @@ static bool ChecklistInput(View *view, u16 input)
       if (cl->items[cl->selected].disabled) return false;
       // multi-select: flip the mark, then notify (run may veto by
       // flipping back — a full pick list refusing one more)
-      cl->done[cl->selected] = !cl->done[cl->selected];
-      if (cl->run) cl->run(cl->selected);
+      u32 toggled = cl->selected;
+      u32 old = cl->offset;
+      cl->done[toggled] = !cl->done[toggled];
+      if (cl->run) cl->run(toggled);
       if (cl->close) return true;
       EnsureVisible(cl);  // run may move the selection (jump to Done)
-      ChecklistDraw(view);
-      ShowListCursor();
+      // only the toggled row and the live count change; a selection jump
+      // blit-scrolls like any cursor move — never the whole window
+      ScrollItems(cl, old);
+      DrawRow(cl, toggled);
+      DrawInfoLine(cl);
       PlaceCursor(cl);
       return false;
     }
@@ -249,7 +287,10 @@ static void LayoutChecklist(Checklist *cl, char *title, MenuItem *items,
 
   i16 body = windowPad + gutterWidth + rowWidth + 4 + 3
       + (scrolls ? SCROLL_BAR_WIDTH + 2 : 0);
-  i16 width = Min(maxWidth, Max(Max(body, titleWidth + 2*windowPad), 120));
+  // the info line (a toggle's "Choose N …") can be wider than any row
+  i16 infoWidth = cl->info ? (i16)TextWidth(cl->info) + 2*windowPad : 0;
+  i16 width = Min(maxWidth,
+      Max(Max(Max(body, titleWidth + 2*windowPad), infoWidth), 120));
   i16 height = DialogTitleHeight() + visible*lh + 2*windowPad
       + (cl->info ? lh + 2 : 0);
 
@@ -333,4 +374,60 @@ void RunChecklist(Checklist *cl)
   running = cl;
   Run((View*)cl);
   running = prev;
+}
+
+/*
+A generic multi-select: a toggle checklist over `num` labels with a cap.
+`checked` (num+1 entries; the last is the Done row) carries the selection
+in and out — the caller preseeds it and reads it back. The info line is a
+static "Choose <cap> <noun>"; the check marks show progress, so it needn't
+update. Toggling past the cap is vetoed.
+*/
+static bool *mcChecked;
+static u32 mcNum, mcCap;
+
+static void McToggled(u32 i)
+{
+  if (i == mcNum) { CloseRunningChecklist(); return; }  // the Done row
+  u32 picked = 0;
+  for (u32 j = 0; j < mcNum; j++) if (mcChecked[j]) picked++;
+  if (mcChecked[i] && picked > mcCap) {
+    mcChecked[i] = false;  // at the cap: veto the check
+  }
+}
+
+void RunMultiChoose(char *title, char *noun, char **labels, u32 num,
+    u32 cap, bool *checked)
+{
+  MenuItem *items = Alloc((num + 1) * sizeof(MenuItem));
+  for (u32 i = 0; i < num; i++) {
+    items[i].label = labels[i];
+    items[i].handler = nil;
+    items[i].detail = nil;
+    items[i].disabled = false;
+  }
+  items[num].label = "Done";
+  items[num].handler = nil;
+  items[num].detail = nil;
+  items[num].disabled = false;
+  checked[num] = false;
+
+  mcChecked = checked;
+  mcNum = num;
+  mcCap = cap;
+
+  // the static info line: "Choose <cap> <noun>", built once
+  static char info[40];
+  info[0] = 0;
+  char *c = StrCat(info, "Choose ");
+  c = NumToString((i32)cap, c);
+  *c++ = ' ';
+  u32 nlen = StrLen(noun);
+  Copy(noun, c, nlen);
+  c[nlen] = 0;
+
+  Checklist cl;
+  InitChecklistToggle(&cl, title, info, items, checked, num + 1, McToggled);
+  RunChecklist(&cl);
+  Free(items);
 }

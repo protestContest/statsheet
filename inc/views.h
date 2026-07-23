@@ -131,6 +131,14 @@ void InitChecklist(Checklist *cl, char *title, MenuItem *items, bool *done,
 void InitChecklistToggle(Checklist *cl, char *title, char *info,
     MenuItem *items, bool *done, u32 numItems, void (*run)(u32 index));
 void RunChecklist(Checklist *cl);
+// a generic multi-select toggle checklist: `checked` (num+1 entries, the
+// last is Done) carries the selection in and out; cap limits the checks
+void RunMultiChoose(char *title, char *noun, char **labels, u32 num,
+    u32 cap, bool *checked);
+// the claimed-flag multi-select (a class's skill proficiencies) — chosen
+// labels set their flag stats and record claims in the entity's slots
+void RunChooseProfs(void *entity, char *title, char *noun, char **labels,
+    char **flags, u32 num, char **slots, u32 numSlots);
 // swap in a grown item set mid-run (an item's value widened its row)
 void ChecklistGrow(Checklist *cl, MenuItem *items, bool *done, u32 numItems);
 /*
@@ -243,7 +251,9 @@ void TrapLearnSpell(CalcState *state);  // <spellId> ^LearnSpell (spells.c)
 void TrapLearnSpells(CalcState *state); // multi-select learn (spell_picker.c)
 void TrapChooseSpells(CalcState *state); // slot-remembered claims (spell_picker.c)
 void TrapLearnPicks(CalcState *state);   // slot-remembered learns (spell_picker.c)
+void TrapGrantClassFeatures(CalcState *state); // <category> catch-up (feature.c)
 void TrapGrantFeature(CalcState *state); // <name> ^GrantFeature (feature.c)
+void TrapChooseProfs(CalcState *state);  // skill-proficiency multi-select (feature.c)
 void TrapGrantFeatureVersion(CalcState *state); // <version> <name> (feature.c)
 void TrapRevokeFeatureVersion(CalcState *state); // <version> <name> (feature.c)
 void TrapRevokeGrants(CalcState *state); // cascade the entity's grants (feature.c)
@@ -287,10 +297,12 @@ typedef struct {
   struct StatPage *page;
 } StatGrid;
 
+struct StatCell;
+
 typedef struct StatPage {
   View asView;
   char *title;
-  struct EditStatView **stats;
+  struct StatCell *cells;  // vec, final after init (observer ctx stability)
   u32 selected;
   u32 cursorSprite;
   StatGrid grid;
@@ -298,6 +310,10 @@ typedef struct StatPage {
 } StatPage;
 
 void InitStatPage(StatPage *page);
+
+// the death save screen (death_save.c): takes over when Take Damage
+// drops HP to 0; resolves with an alert at three passes or failures
+void RunDeathSave(void);
 
 typedef i32 (*GetNumFn)(View *view);
 typedef void (*SetNumFn)(View *view, i32 value);
@@ -486,7 +502,8 @@ void InitFeaturePage(FeaturePage *page);
 // Feature rows live in the scroll view's content coordinates; observers
 // invalidate their on-screen rect through this translation.
 void InvalFeatureRow(View *row);
-void RelayoutFeatures(void);  // rebuilt row (^SetState): relay + repaint
+void RelayoutFeatures(void);  // full relay + repaint (grant/revoke changes rows)
+void RefreshFeatureRow(void *feat);  // one rebuilt row (^SetState): repaint it alone
 
 typedef struct {
   View asView;
@@ -533,7 +550,6 @@ typedef struct {
   u32 cursorSprite;
   View list;
   ScrollView scroll;
-  bool filterPrepared;  // the Filter Prepared page action's toggle
   u32 knownSeen;        // KnownVersion at the last rebuild
   u32 preparedSeen;     // PreparedVersion at the last rebuild
   u32 *visible;         // vec of spell indices currently listed

@@ -65,6 +65,16 @@ void Error(char *msg)
   IntrWait(true, 0);
 }
 
+// The game registers a resolver that names the card code currently
+// running ("Card.attr" or nil), shown on the assert screen and logged.
+// A callback so the low-level kit needn't reference the card layer.
+static char *(*g_crashCtxFn)(void) = 0;
+
+void SetCrashContextFn(char *(*fn)(void))
+{
+  g_crashCtxFn = fn;
+}
+
 void AssertFail(char *file, u32 line, char *expr)
 {
   char msg[256] = {0};
@@ -72,5 +82,21 @@ void AssertFail(char *file, u32 line, char *expr)
   FormatStr(msg, file, 256);
   FormatInt(msg, line, 256);
   FormatStr(msg, expr, 256);
+  // the resolver calls GetString etc., which could itself assert — guard
+  // against recursing into AssertFail forever
+  static bool resolving = false;
+  char *ctx = 0;
+  if (g_crashCtxFn && !resolving) {
+    resolving = true;
+    ctx = g_crashCtxFn();
+    resolving = false;
+  }
+  if (ctx) {  // the card code that was running, if any
+    char *end = msg + StrLen(msg);
+    end = StrCat(end, "\nin ");
+    StrCat(end, ctx);
+    Log("in card code:");
+    Log(ctx);
+  }
   Error(msg);
 }

@@ -7,7 +7,7 @@ duration: Inst
 attrs: VS
 # melee attack cantrip; dice scale by CantripBonus. The no-healing rider
 # lands on the target - table business.
-listattacks, prepared: ["Chill Touch" ^Cast _] "Chill Touch" CantripBonus "%dd10 Necrotic" ^Format
+listattacks, prepared: {"spell" "Chill Touch"} "Chill Touch" CantripBonus "%dd10 Necrotic" ^Format
 onuse: _ "Chill Touch" CantripBonus 10 0 "Necrotic" ^SpellAttack
 
 Channeling the chill of the grave, make a melee spell attack against a target within reach. On a hit, the target takes 1d10 Necrotic damage, and it can't regain Hit Points until the end of your next turn.

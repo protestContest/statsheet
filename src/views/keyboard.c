@@ -156,13 +156,8 @@ static void DrawKeyboard(View *view)
 {
   Keyboard *k = (Keyboard*)view;
   Rect *b = &view->bounds;
-  FontInfo info;
-  GetFontInfo(&info);
   DrawWindow(b);
-
-  SetColor(BLACK);
-  MoveTo(b->left + windowPad, b->top + windowPad + info.ascent);
-  Print(k->title);
+  DrawDialogTitle(b, k->title);  // a title bar, not an inner prompt line
 
   DrawText(k);
   for (i16 r = 0; r < NUM_ROWS; r++) {

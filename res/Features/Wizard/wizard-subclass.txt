@@ -3,10 +3,14 @@ category: Wizard
 level: 3
 # Sets the Subclass stat, which the level-up auto-grant filters subclass
 # features against (design.md "Leveling Up"). The pick index lives in
-# state (the Options row reads it); granted at level 3 with no pick, the
-# player chooses via Edit (onadd applies silently only if a pick exists -
-# a save-restored or corrected state). A subclass chosen the same
-# level-up as this grant lands via Edit on the new row.
+# state (the Options row reads it). The pick is a setup offer so the
+# level-3 grant actually prompts (lands on the level-up checklist) rather
+# than sitting silent until the player finds Edit on their own; onadd
+# applies silently only if a pick already exists (a save-restored or
+# corrected state). The pick fires ^GrantClassFeatures itself — "each of
+# your subclass's features that are of your Wizard level or lower"
+# arrive the moment it's made, however late; the level-up flow surfaces
+# their pending setups (design.md "Leveling Up").
 state: { pick: 0 }
 viewdef: "Subclass" ^Label ^Spacing
   {"-" "Abjurer" "Diviner" "Evoker" "Illusionist"} ["pick" ^State] ^Options
@@ -14,9 +18,15 @@ onadd: "pick" ^State 0 >
   [{"Abjurer" "Diviner" "Evoker" "Illusionist"} "pick" ^State 1 - @
   "Subclass" ^Set] ?
 onremove: 0 "Subclass" ^Set
-onedit: {"Abjurer" "Diviner" "Evoker" "Illusionist"} ^Menu
+setup: ["Wizard Subclass" 0
+  {"Abjurer" "Diviner" "Evoker" "Illusionist"}
+  ["pick" ^State : 0 = [_ 0] ?
+  1 - {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @] .
+  ^Choose
   : 0 < [_] ?
   : 1 + "pick" ^SetState
   {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @ "Subclass" ^Set
+  "Wizard" ^GrantClassFeatures] "Subclass"
+  "pick" ^State 0 = [0] ? 1
 
 You gain a Wizard subclass of your choice. A subclass is a specialization that grants you features at certain Wizard levels. For the rest of your career, you gain each of your subclass's features that are of your Wizard level or lower.

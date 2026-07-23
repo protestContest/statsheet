@@ -8,7 +8,7 @@ attrs: VSCE
 # damage mod = spellcasting ability mod (SpellSaveDC 8 - PB -). The =E
 # offers the free Bonus Action repeat (no cast, nothing expended) under a
 # distinct label so it can't collapse with the recast offer.
-listattacks, prepared: "Sword" ^Castable 0 = [0] ? ["Sword" ^Cast _] "Sword" SpellSaveDC 8 - PB - "4d12+%d Force" ^Format
+listattacks, prepared: "Sword" ^Castable 0 = [0] ? {"spell" "Sword"} "Sword" SpellSaveDC 8 - PB - "4d12+%d Force" ^Format
 onuse: _ "Sword" 4 12 SpellSaveDC 8 - PB - "Force" ^SpellAttack
 
 You create a spectral sword that hovers within range. It lasts for the duration.
@@ -16,8 +16,8 @@ When the sword appears, you make a melee spell attack against a target within 5 
 On your later turns, you can take a Bonus Action to move the sword up to 30 feet to a spot you can see and repeat the attack against the same target or a different one.
 
 =E Sword
-onremove: "Concentration" ^RemoveEffect
-listattacks: [{"Sword" {4 {1 20 SpellAttackMod}} {8 {4 12 SpellSaveDC 8 - PB -}} "Force"} ^Attack]
+viewdef: ^Spacing ^SpellDuration
+listattacks: {"other" [{"Sword" {4 {1 20 SpellAttackMod}} {8 {4 12 SpellSaveDC 8 - PB -}} "Force"} ^Attack]}
   "Sword (repeat)" SpellSaveDC 8 - PB - "4d12+%d Force" ^Format
 
 Bonus Action: move the sword 30 ft and repeat the attack.

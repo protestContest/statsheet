@@ -1,4 +1,5 @@
 #include "card.h"
+#include "calc.h"
 
 /*
 The resident card index over the in-place card format. See "support/card
@@ -31,9 +32,65 @@ static u32 KindSlot(u8 type)
 
 static void LoadRomCardSet(char *name);
 
+/*
+Crash diagnostics: name the card code that was running when an assert
+fired. Eval records its entry code pointer (calc.c); this reverse-maps it
+to "Card.attr" by finding the card whose attribute/hook code starts there
+— an exact match, since Eval records a code START. A full scan, but it
+runs only on the crash path (AssertFail), so it costs nothing in play.
+*/
+static char *CodeKeyName(u32 hash)
+{
+  static const char *keys[] = {
+    "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
+    "onprepare", "onunprepare", "onunconcentrate", "onuse", "onedit",
+    "viewdef", "preroll", "postroll", "listattacks", "castoffers",
+    "spellcast", "shortrest", "longrest", "damage", "predamage", "preadd",
+    "levelup", "preparedspells", "setup", "editoffers", "contents",
+  };
+  for (u32 i = 0; i < ArrayCount(keys); i++) {
+    if (HashStr((char*)keys[i]) == hash) return (char*)keys[i];
+  }
+  return "?";
+}
+
+static char *ResolveCardCode(void)
+{
+  u8 *pc = CurrentEvalCode();
+  if (!pc) return 0;
+  static char buf[64];
+  static u8 kinds[4] = {'F', 'E', 'S', 'I'};
+  for (u32 ki = 0; ki < 4; ki++) {
+    u32 count = NumCardsOfType(kinds[ki]);
+    for (u32 i = 0; i < count; i++) {
+      Card *c = CardOfTypeAt(kinds[ki], i);
+      CardAttr *attrs = CardAttrs(c);
+      for (u32 a = 0; a < c->numAttrs; a++) {
+        if (attrs[a].vtype == 2 && (u8*)c + attrs[a].offset == pc) {
+          char *end = StrCat(buf, GetString(c->id));
+          end = StrCat(end, ".");
+          StrCat(end, CodeKeyName(attrs[a].name));
+          return buf;
+        }
+      }
+      CardHook *hooks = CardHooks(c);
+      for (u32 h = 0; h < c->numHooks; h++) {
+        if ((u8*)c + hooks[h].codeOffset == pc) {
+          char *end = StrCat(buf, GetString(c->id));
+          end = StrCat(end, ".");
+          StrCat(end, CodeKeyName(hooks[h].name));
+          return buf;
+        }
+      }
+    }
+  }
+  return 0;
+}
+
 void InitCards(void)
 {
   for (u32 k = 0; k < 4; k++) InitHashMap(&cardIndex[k]);
+  SetCrashContextFn(ResolveCardCode);  // name card code on an assert
 
   // the ROM card databases, one packed resource per kind folder
   static char *romSets[] = {"Spells", "Features", "Effects", "Items"};

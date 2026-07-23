@@ -7,6 +7,10 @@ popped, quote value popped, execution continues) is exactly what a stack
 simulation models. Quote and list literals push one value; their bodies run
 in other contexts and are not checked here.
 
+Checks (every code attribute):
+  - recurse: a `$` (recurse) outside any `[ ]` quote — it resets the PC to
+    the enclosing quote, so with none it has no target (design.md "Statlang")
+
 Checks, per (card kind, key) with a known contract:
   - underflow: the expression pops below its declared inputs
   - net effect: the fall-through leaves an allowed number of values
@@ -26,6 +30,7 @@ TRAPS = {
     'Let': (2, 0), 'Var': (2, 1), 'Confirm': (3, 1), 'Menu': (1, 1),
     'Choose': (4, 1), 'Granted': (2, 1), 'Learned': (2, 1),
     'RevokeGrants': (0, 0), 'GrantFeature': (1, 0),
+    'GrantClassFeatures': (1, 0), 'AddItem': (2, 0), 'ChooseProfs': (5, 0),
     'GrantFeatureVersion': (2, 0), 'RevokeFeatureVersion': (2, 0),
     'RevertBumps': (2, 0), 'AbilityBumps': (4, 1),
     'ChooseSpells': (8, 1), 'LearnPicks': (7, 1), 'LearnSpells': (7, 0),
@@ -37,6 +42,8 @@ TRAPS = {
     'Castable': (1, 1), 'SpellAttrs': (1, 1), 'SpellSchool': (1, 1),
     'SpellKnown': (1, 1), 'SpellDuration': (0, 1), 'PickSlots': (3, 2),
     'Roll': (5, 1), 'Reroll': (0, 0), 'Reopen': (0, 0), 'PickDie': (1, 1),
+    'Attack': (1, 0), 'SpellAttack': (5, 0), 'PickAttack': (1, 1),
+    'Equipped': (0, 1), 'Attuned': (0, 1),
     'SetAdv': (0, 0), 'SetDisadv': (0, 0), 'SetCrit': (0, 0),
     'AddGroup': (3, 0), 'RollTotal': (0, 1), 'DamageRoll': (4, 1),
     'RollIs': (1, 1), 'Damage': (1, 0), 'Heal': (1, 0),
@@ -60,7 +67,7 @@ NET_UNKNOWN_OPS = {'.'}  # a called quote: net unknown
 # kind '*' = any
 CONTRACTS = {
     ('*', 'onadd'): (0, {0}), ('*', 'onremove'): (0, {0}),
-    ('*', 'onedit'): (0, {0}),
+    ('*', 'onedit'): (0, {0}), ('*', 'contents'): (0, {0}),
     ('F', 'onuse'): (0, {0}), ('E', 'onuse'): (0, {0}),
     ('S', 'onuse'): (1, {-1}),
     ('*', 'setup'): (0, {0, 1, 2, 3}),
@@ -69,6 +76,8 @@ CONTRACTS = {
     ('*', 'shortrest'): (0, {0, 1, 2, 3}),
     ('*', 'longrest'): (0, {0, 1, 2, 3}),
     ('*', 'preroll'): (2, {-1}), ('*', 'postroll'): (2, {-1}),
+    # (record, label, description), or the bare 0 no-offer answer
+    ('*', 'listattacks'): (0, {1, 3}),
     ('*', 'castoffers'): (1, {0}),
     ('*', 'preparedspells'): (0, {1}),
     ('*', 'spellcast'): (2, {-2}),
@@ -97,6 +106,22 @@ def tokenize(code):
             toks.append(('word', code[i:j]))
             i = j
     return toks
+
+def recurse_outside_quote(toks):
+    """True if a `$` (recurse) appears outside every `[ ]` quote.
+
+    `$` resets the PC to the enclosing quote's opening `[`, so it must sit
+    inside one. Only `[` depth counts — a `{ }` list is not a jump target.
+    String contents are already their own token, so a `$` in text is safe.
+    """
+    qdepth = 0
+    for kind, tok in toks:
+        if kind == 'brk':
+            if tok == '[': qdepth += 1
+            elif tok == ']': qdepth -= 1
+        elif kind == 'word' and '$' in tok and qdepth <= 0:
+            return True
+    return False
 
 class Skip(Exception):
     pass
@@ -169,7 +194,7 @@ def simulate(toks, seed):
 KEYLINE = re.compile(
     r'^(setup|editoffers|levelup|onadd|onremove|onuse|onedit|onequip|onunequip'
     r'|onattune|onunattune|onprepare|onunprepare|onunconcentrate'
-    r'|preroll|postroll|listattacks|castoffers|spellcast|shortrest'
+    r'|preroll|postroll|listattacks|castoffers|spellcast|shortrest|contents'
     r'|longrest|damage|predamage|preadd|preparedspells|viewdef|state)'
     r'(,\s*\w+)?:')
 
@@ -195,6 +220,24 @@ def lint_file(path):
                         f"{os.path.relpath(path, REPO)}: {cardname}: "
                         f"key line in the DESCRIPTION (stray blank in "
                         f"metadata?): {line[:50]}")
+        # every packable character needs a MacRoman byte (the ROM font's
+        # encoding; the packer transcodes UTF-8 at build time and errors on
+        # the rest) — comments are stripped by the packer and exempt
+        packable = [l for l in meta.split('\n') if not l.lstrip().startswith('#')]
+        if len(split) > 1:
+            packable += split[1].split('\n')
+        seen = set()
+        for line in packable:
+            for ch in line:
+                if ord(ch) > 127 and ch not in seen:
+                    seen.add(ch)
+                    try:
+                        ch.encode('mac_roman')
+                    except UnicodeEncodeError:
+                        problems.append(
+                            f"{os.path.relpath(path, REPO)}: {cardname}: "
+                            f"U+{ord(ch):04X} '{ch}' has no MacRoman form")
+
         lines = meta.split('\n')[1:]
         # join continuations; strip comments
         entries, cur = [], None
@@ -213,19 +256,22 @@ def lint_file(path):
         if cur: entries.append(cur)
 
         for key, code in entries:
+            try:
+                toks = tokenize(code)
+            except ValueError:
+                continue
+            where = f"{os.path.relpath(path, REPO)}: {cardname}.{key}"
+            if recurse_outside_quote(toks):
+                problems.append(f"{where}: '$' (recurse) outside any [ ] quote")
+                continue
             contract = CONTRACTS.get((cardkind, key)) or CONTRACTS.get(('*', key))
             if not contract:
                 continue
             seed, allowed = contract
             try:
-                toks = tokenize(code)
-            except ValueError:
-                continue
-            try:
                 mind, net = simulate(toks, seed)
             except Skip:
                 continue
-            where = f"{os.path.relpath(path, REPO)}: {cardname}.{key}"
             if mind < 0:
                 problems.append(f"{where}: stack UNDERFLOW "
                                 f"(dips {mind - seed} below its {seed} input(s))")
