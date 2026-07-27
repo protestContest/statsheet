@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 60 ft
 duration: 1 hr
-attrs: VS
+flags: VS
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

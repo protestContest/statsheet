@@ -4,7 +4,7 @@ school: Conjuration
 time: 1 min
 range: 1 mi
 duration: 6 rounds
-attrs: VSC
+flags: VSC
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

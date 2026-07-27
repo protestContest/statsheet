@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: Self
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # cast rolls the first beam; later beams (Magic action) are rolled by
 # hand — the effect row is the reminder. No upcast.
 onuse: _ SpellSaveDC "CON save DC %d; 6d8 Radiant, half on save; fail: Blinded" ^Alert

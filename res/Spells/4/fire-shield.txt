@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: Self
 duration: 10 min
-attrs: VS
+flags: VS
 # cast-time choice: one =E per variant carries its resistance; the 2d8
 # retaliation is rolled at the table — prose. No E attribute: the chosen
 # variant is the ongoing row, so there's no generic auto-row to collide.
@@ -17,11 +17,11 @@ The flames provide you with a warm shield or a chill shield, as you choose. The 
 In addition, whenever a creature within 5 feet of you hits you with a melee attack roll, the shield erupts with flame. The attacker takes 2d8 Fire damage from a warm shield or 2d8 Cold damage from a chill shield.
 
 =E Fire Shield: Warm
-predamage: "Cold" ^Resist
+predamage: "Cold" ^Resist 0
 
 Warm shield: Resistance to Cold; melee attackers take 2d8 Fire.
 
 =E Fire Shield: Chill
-predamage: "Fire" ^Resist
+predamage: "Fire" ^Resist 0
 
 Chill shield: Resistance to Fire; melee attackers take 2d8 Cold.

@@ -4,7 +4,7 @@ school: Necromancy
 time: 1 min
 range: Self
 duration: Inf
-attrs: VSE
+flags: VSE
 # possession swaps whole stat blocks: no automation - the stats page is
 # the documented escape hatch. Save alert only; the reminder row is automatic.
 onuse: _ SpellSaveDC "Possession: CHA save DC %d resists" ^Alert

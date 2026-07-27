@@ -2,15 +2,15 @@
 category: Origin Feats
 viewpriority: -100
 # +PB to Initiative as a tracked delta: the granted PB is stashed so
-# revoke reverses exactly, and levelup re-adjusts when PB grows (silent
+# revoke reverses exactly, and onlevelup re-adjusts when PB grows (silent
 # work). The swap reminder fires after the Initiative roll (a check
 # carrying CurSkill "Initiative").
 state: { pb: 0 }
-onadd: PB "pb" ^SetState  Initiative PB + "Initiative" ^Set
-onremove: Initiative "pb" ^State - "Initiative" ^Set  0 "pb" ^SetState
-levelup: PB "pb" ^State - : 1 < [_] ?
-  Initiative + "Initiative" ^Set  PB "pb" ^SetState
-postroll: _ _ 1 ^RollIs 0 "CurSkill" ^Var "Initiative" = &
+onadd: PB "pb" ^SetState  Initiative PB + "Initiative" ^SetStat
+onremove: Initiative "pb" ^State - "Initiative" ^SetStat  0 "pb" ^SetState
+onlevelup: PB "pb" ^State - : 1 < [_] ?
+  Initiative + "Initiative" ^SetStat  PB "pb" ^SetState
+postroll: 1 & 0 > ^CurSkill "Initiative" = &
   ["Alert: you may swap Initiative with a willing ally (neither of you Incapacitated)" ^Alert 0] ? 0
 
 You gain the following benefits.

@@ -4,7 +4,7 @@ school: Illusion
 time: 12 hr
 range: Touch
 duration: Inf
-attrs: VSE
+flags: VSE
 # the simulacrum is another creature — out of scope; the automatic row is
 # the "until dispelled" reminder
 

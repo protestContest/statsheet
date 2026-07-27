@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 150 ft
 duration: Inst
-attrs: VS
+flags: VS
 # no upcast; the lasting befuddlement lands on the target - table business.
 onuse: _ SpellSaveDC "INT save DC %d; 10d12 Psychic, half on save" ^Alert
   10 12 0 "Psychic" ^DamageRoll _

@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: Touch
 duration: Inf
-attrs: VSE
+flags: VSE
 # automatic reminder row for the caster's bookkeeping; the target's condition
 # and the end trigger stay at the table
 

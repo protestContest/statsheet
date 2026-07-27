@@ -8,6 +8,7 @@
 #include "feature.h"
 #include "effect.h"
 #include "item.h"
+#include "instance.h"
 #include "save.h"
 #include "card.h"
 
@@ -191,6 +192,7 @@ int main(void)
   InitTraps();
   InitStats();
   InitCards();
+  InitInstances();
   InitSpells();
   InitEffects();
   InitFeatures();

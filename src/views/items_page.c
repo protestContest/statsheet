@@ -45,12 +45,12 @@ static void RebuildVisible(void)
   u32 n = NumItems();
   for (u32 i = 0; i < n; i++) {
     Item *it = ItemAt(i);
-    if (it->container) continue;  // shown under its open container instead
+    if (it->containedIn) continue;  // shown under its open container instead
     VisRow r = { (u16)i, 0 };
     VecPush(visRows, r);
     if (ItemIsContainer(it->def) && it->open) {
       for (u32 j = 0; j < n; j++) {
-        if (ItemAt(j)->container == it) {
+        if (ItemAt(j)->containedIn == it->id) {
           VisRow c = { (u16)j, 1 };
           VecPush(visRows, c);
         }
@@ -92,13 +92,33 @@ static void ItemMarks(Item *item, char *buf)
   *cur = 0;
 }
 
-// width the right-aligned trailers claim from the row, gaps included
+// a container's right trailer: its direct content count, or "Empty"
+static void ContainerTrailer(Item *item, char *buf)
+{
+  u32 count = 0;
+  for (u32 j = 0; j < NumItems(); j++) {
+    if (ItemAt(j)->containedIn == item->id) count++;
+  }
+  if (count == 0) {
+    CopyStr("Empty", buf);
+    return;
+  }
+  char *cur = NumToString((i32)count, buf);
+  CopyStr(count == 1 ? " item" : " items", cur);
+}
+
+// width the right-aligned trailers claim from the row, gaps included;
+// a container's count/Empty trailer stands in for the quantity
 static i16 TrailerWidth(Item *item)
 {
   i16 width = 0;
-  if (item->quantity > 1) {
+  if (ItemIsContainer(item->def)) {
+    char buf[12];
+    ContainerTrailer(item, buf);
+    width += (i16)TextWidth(buf);
+  } else if (ItemCount(item) > 1) {
     char buf[8] = {'x'};
-    NumToString(item->quantity, buf + 1);
+    NumToString((i32)ItemCount(item), buf + 1);
     width += (i16)TextWidth(buf);
   }
   char marks[3];
@@ -133,15 +153,18 @@ static void ItemsListDraw(View *view)
     SetColor(BLACK);
     MoveTo(nameX, row.top + info.ascent);
     Print(GetString(item->def->id));
-    // an empty container flags itself so it's clear it holds nothing
-    if (ItemIsContainer(item->def) && ContainerIsEmpty(item)) {
-      Print(" (Empty)");
-    }
 
     i16 right = row.right;
-    if (item->quantity > 1) {
+    if (ItemIsContainer(item->def)) {
+      char buf[12];
+      ContainerTrailer(item, buf);
+      right -= (i16)TextWidth(buf);
+      MoveTo(right, row.top + info.ascent);
+      Print(buf);
+      right -= colGap;
+    } else if (ItemCount(item) > 1) {
       char buf[8] = {'x'};
-      NumToString(item->quantity, buf + 1);
+      NumToString((i32)ItemCount(item), buf + 1);
       right -= (i16)TextWidth(buf);
       MoveTo(right, row.top + info.ascent);
       Print(buf);
@@ -276,7 +299,7 @@ static void RefreshItemsPage(ItemsPage *page)
 // for Put-item-in)
 static bool IsAncestor(Item *maybe, Item *of)
 {
-  for (Item *c = of->container; c; c = c->container) {
+  for (Item *c = ItemById(of->containedIn); c; c = ItemById(c->containedIn)) {
     if (c == maybe) return true;
   }
   return false;
@@ -285,7 +308,7 @@ static bool IsAncestor(Item *maybe, Item *of)
 // a top-level entry, not the container and not one of its ancestors
 static bool CanPutIn(Item *cand, Item *container)
 {
-  return !cand->container && cand != container && !IsAncestor(cand, container);
+  return !cand->containedIn && cand != container && !IsAncestor(cand, container);
 }
 
 static u32 PutCandidateCount(Item *container)
@@ -317,7 +340,7 @@ static void RunPutItemIn(u32 containerN)
     Menu menu;
     InitMenuTitled(&menu, "Put in", mi, count);
     i32 choice = RunMenu(&menu);
-    if (choice >= 0) PutItemInContainer(cand[choice], containerN);
+    if (choice >= 0) PutItemIn(ItemAt(cand[choice])->id, container->id);
   }
   Free(cand);
   Free(mi);
@@ -365,7 +388,7 @@ static void RunItemMenu(ItemsPage *page)
     items[count].label = "Put item in";
     acts[count++] = actPutIn;
   }
-  if (item->container) {  // a contained entry can be taken back out
+  if (item->containedIn) {  // a contained entry can be taken back out
     items[count].label = "Take out";
     acts[count++] = actTakeOut;
   }

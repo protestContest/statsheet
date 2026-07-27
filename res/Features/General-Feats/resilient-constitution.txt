@@ -1,16 +1,17 @@
 =F Resilient: Constitution
 category: General Feats
+featoffers: Level 3 >
 viewpriority: -100
 # +1 CON as a delta - ModCON, CON saves, and MaxHP recompute - guarded at
 # the 20 cap with an applied marker so revoke reverses only what was
 # applied. Save proficiency is the SaveCONProf flag, folded into the save
 # formula like a skill's (design.md "Stats").
 state: { applied: 0 }
-onadd: CON 20 < [CON 1 + "CON" ^Set  1 "applied" ^SetState] ?
-  1 "SaveCONProf" ^Set
-onremove: 0 "SaveCONProf" ^Set
+onadd: CON 20 < [CON 1 + "CON" ^SetStat  1 "applied" ^SetState] ?
+  1 "SaveCONProf" ^SetStat
+onremove: 0 "SaveCONProf" ^SetStat
   "applied" ^State 1 < [] ?
-  CON 1 - "CON" ^Set  0 "applied" ^SetState
+  CON 1 - "CON" ^SetStat  0 "applied" ^SetState
 
 Prerequisite: Level 4+
 You gain the following benefits.

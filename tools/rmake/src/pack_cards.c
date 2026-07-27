@@ -30,9 +30,9 @@ The packer types each entry from two closed vocabularies plus the literal
 shape of the value: lifecycle/viewdef keys emit code attrs (vtype 2), hook
 keys emit hook records (scope defaulting to assigned), `state` emits the
 slot table, and everything else is a generic attribute — an integer if it
-looks like one, else a string stored as hash + pool text. Two source
-sugars fold to integers: `attrs` letters (V1 S2 C4 R8 E16) and `flags`
-words (wearable 1, attunable 2).
+looks like one, else a string stored as hash + pool text. One source sugar
+folds to an integer: `flags`, its vocabulary per card kind — spell letters
+(V1 S2 C4 R8 E16), item words (wearable 1, attunable 2, container 4).
 
 The emitted card is the fixed-offset in-place record: a 16-byte header,
 then the attr (12B), hook (8B), and slot (8B) tables, then the pool
@@ -40,16 +40,18 @@ then the attr (12B), hook (8B), and slot (8B) tables, then the pool
 block at descOffset. Every u32 lands 4-aligned by construction.
 */
 
+// `contains` is a manifest, not statlang, but stores the same way: the
+// text verbatim in the pool, not interned into the ROM strings blob
 static const char *CODE_KEYS[] = {
   "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
-  "onprepare", "onunprepare", "onunconcentrate", "onuse", "onedit", "viewdef",
-  "contents",
+  "onunconcentrate", "onuse", "onedit", "viewdef",
+  "onlevelup", "onshortrest", "onlongrest", "contains", "featoffers",
 };
 
 static const char *HOOK_KEYS[] = {
   "preroll", "postroll", "listattacks", "castoffers", "spellcast",
-  "shortrest", "longrest", "damage", "predamage", "preadd", "levelup",
-  "preparedspells", "setup", "editoffers",
+  "damage", "predamage", "preadd", "preparedspells", "setup",
+  "levelupactions", "editactions", "shortrestactions", "longrestactions",
 };
 
 // index is the SCOPE_* value (matches inc/feature.h); "assigned" the default
@@ -140,6 +142,8 @@ static u32 ParseFlags(char *s, char *file, char *card)
   while (tok) {
     if (strcmp(tok, "wearable") == 0) flags |= 1;
     else if (strcmp(tok, "attunable") == 0) flags |= 2;
+    else if (strcmp(tok, "container") == 0) flags |= 4;
+    else if (strcmp(tok, "countable") == 0) flags |= 8;
     else {
       fprintf(stderr, "%s: unknown flag \"%s\" in \"%s\"\n", file, tok, card);
       exit(99);
@@ -449,6 +453,25 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     exit(99);
   }
 
+  // countable items: the count is the sole state slot (design.md
+  // "Inventory"). A countable def must declare no other state; the packer
+  // gives it the one implicit count slot it needs (read as state[0]).
+  if (card->kind == 'I') {
+    char *fv = FieldValue(card, "flags");
+    bool countable = fv &&
+        (IsInteger(fv) ? (atoi(fv) & 8) : strstr(fv, "countable") != NULL);
+    if (countable) {
+      if (numSlots > 0) {
+        fprintf(stderr, "%s: countable \"%s\" must declare no state\n",
+                file, card->name);
+        exit(99);
+      }
+      SlotPair count = { Hash("count", 5), 0 };
+      VecPush(slots, count);
+      numSlots = 1;
+    }
+  }
+
   // the 16-byte header; length and descOffset backpatched
   W32(out, 0);
   W32(out, Hash(card->name, strlen(card->name)));
@@ -468,12 +491,14 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     u32 value = 0, vtype;
     if (IsCodeKey(f->key)) {
       vtype = 2;
-    } else if (strcmp(f->key, "attrs") == 0) {
-      vtype = 0;
-      value = ParseAttrs(f->value, file, card->name);
     } else if (strcmp(f->key, "flags") == 0) {
       vtype = 0;
-      value = ParseFlags(f->value, file, card->name);
+      value = card->kind == 'S' ? ParseAttrs(f->value, file, card->name)
+                                : ParseFlags(f->value, file, card->name);
+    } else if (strcmp(f->key, "attrs") == 0) {
+      fprintf(stderr, "%s: \"attrs\" is now \"flags\" in \"%s\"\n",
+              file, card->name);
+      exit(99);
     } else if (IsInteger(f->value)) {
       vtype = 0;
       value = (u32)atoi(f->value);

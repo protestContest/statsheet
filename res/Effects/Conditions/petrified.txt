@@ -1,20 +1,18 @@
 =E Petrified
 category: Conditions
-# Resistance to all damage works the predamage variables directly (no type
-# match), honoring the one-resistance-per-event flag. Poisoned immunity
-# rides the preadd hook: adding Poisoned confirms, the safe-out declines
-# (design.md "Effects").
-onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^Set
-onremove: CantWalk 1 - "CantWalk" ^Set
+# Resistance to all damage marks unconditionally (matchType 0). Poisoned
+# immunity rides the preadd hook: adding Poisoned confirms, the safe-out
+# declines (design.md "Effects").
+onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
+onremove: CantWalk 1 - "CantWalk" ^SetStat
 preadd: "Poisoned" =
   ["Petrified: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
   1 < [^Prevent] ?] ?
-preroll: _ _ 2 ^RollIs
-  0 "CurSave" ^Var "STR" =
-  0 "CurSave" ^Var "DEX" = | &
+preroll: 2 & 0 >
+  ^CurSave "STR" =
+  ^CurSave "DEX" = | &
   ["Petrified: STR and DEX saves auto-fail" ^Alert 0] ? 0
-predamage: _ _ 0 "Resisted" ^Var 1 <
-  [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?
+predamage: 0 ^Resist 0
 
 While you have the Petrified condition, you experience the following effects.
 Turned to Inanimate Substance. You are transformed, along with any nonmagical objects you are wearing and carrying, into a solid inanimate substance (usually stone). Your weight increases by a factor of ten, and you cease aging.

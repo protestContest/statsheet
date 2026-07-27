@@ -3,7 +3,10 @@ resource blocks. Used by pack-card (compile) and write-card (write to tag).
 
 Formats: bisquik/support/card authoring.md (text, "Card files"),
 bisquik/support/card format.md (binary), bisquik/support/res archive.md
-(resource blocks). Hashing matches the app's DJB2 HashStr bit-for-bit.
+(resource blocks). The compiler is a port of the ROM packer
+(tools/rmake/src/pack_cards.c) and must match its output byte-for-byte for
+a single-file payload; the ROM font is MacRoman, so all hashing and stored
+text transcodes UTF-8 -> MacRoman first, exactly as rmake does.
 """
 
 import re
@@ -12,13 +15,25 @@ import time
 CARD_FORMAT_VERSION = 0
 KINDS = {"S": "spell", "F": "feature", "I": "item", "E": "effect"}
 
-# Attribute typing (card format.md). Keys are canonical lowercase; every
-# key not listed here is statlang code (lifecycle edges, hook names,
-# viewdef, state).
-INT_KEYS = {"level", "flags", "attrs"}
-STRING_KEYS = {"school", "time", "range", "duration", "subclass"}
+# Key vocabularies (pack_cards.c): lifecycle/viewdef keys emit code attrs
+# (vtype 2), hook keys emit hook records (repeatable, scoped), `state` emits
+# the slot table, and everything else is a generic attribute — an integer if
+# it looks like one, else a string stored as hash + pool text.
+CODE_KEYS = {
+    "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
+    "onunconcentrate", "onuse", "onedit", "viewdef",
+    "onlevelup", "onshortrest", "onlongrest", "contains",
+}
+HOOK_KEYS = {
+    "preroll", "postroll", "listattacks", "castoffers", "spellcast",
+    "damage", "predamage", "preadd", "preparedspells", "setup",
+    "levelupactions", "editactions", "shortrestactions", "longrestactions",
+}
+# index is the packed scope byte (inc/feature.h); "assigned" the default
+SCOPE_WORDS = ["assigned", "equipped", "attuned", "prepared"]
+
 ATTR_LETTERS = {"V": 1, "S": 2, "C": 4, "R": 8, "E": 16}
-FLAG_WORDS = {"wearable": 1, "attunable": 2}
+FLAG_WORDS = {"wearable": 1, "attunable": 2, "container": 4}
 
 TYPE_INT, TYPE_STRING, TYPE_CODE = 0, 1, 2
 
@@ -26,10 +41,16 @@ NTAG216_BUDGET = 870
 CLASSIC4K_BUDGET = 3440
 
 
+def macroman(s: str) -> bytes:
+    """UTF-8 text -> MacRoman bytes, rmake's MacRomanize (strings.c)."""
+    return s.encode("mac_roman", "replace")
+
+
 def hash_str(s: str) -> int:
-    """DJB2, identical to the app's HashStr (kit: h = h*33 + byte)."""
+    """DJB2 over the MacRoman bytes, identical to the app's HashStr
+    (kit: h = h*33 + byte) after rmake's source-wide transcode."""
     h = 5381
-    for b in s.encode("utf-8"):
+    for b in macroman(s):
         h = ((h << 5) + h + b) & 0xFFFFFFFF
     return h
 
@@ -167,32 +188,19 @@ class Card:
     def __init__(self, kind: str, title: str):
         self.kind = kind            # one of KINDS keys
         self.title = title
-        self.attrs: list = []       # [(key, type, value)] in source order
+        # source form (parse_cards): [key, scope-or-None, value] in order
+        self.fields: list = []
+        # decoded form (decode_cards)
+        self.attrs: list = []       # (name hash, vtype, int or text)
+        self.hooks: list = []       # (name hash, scope byte, code text)
+        self.slots: list = []       # (name hash, u32 value)
+        self.companion = False
         self.description = ""
 
 
-def _parse_int_value(key: str, value: str, where: str) -> int:
-    value = value.strip()
-    if key == "attrs":
-        bits = 0
-        for ch in value:
-            if ch not in ATTR_LETTERS:
-                raise CardError(f"{where}: unknown attr letter '{ch}'")
-            bits |= ATTR_LETTERS[ch]
-        return bits
-    if key == "flags":
-        if value.isdigit():
-            return int(value)
-        bits = 0
-        for word in value.split():
-            if word not in FLAG_WORDS:
-                raise CardError(f"{where}: unknown flag '{word}'")
-            bits |= FLAG_WORDS[word]
-        return bits
-    try:
-        return int(value)
-    except ValueError:
-        raise CardError(f"{where}: '{key}' expects an integer, got '{value}'")
+def _is_integer(s: str) -> bool:
+    t = s[1:] if s.startswith("-") else s
+    return t.isdigit()
 
 
 def parse_cards(text: str, where: str = "card file") -> "list[Card]":
@@ -201,21 +209,17 @@ def parse_cards(text: str, where: str = "card file") -> "list[Card]":
     cur = None
     in_desc = False
     desc_lines: list = []
-    last_key = None
-    pending: dict = {}
+    # [key, scope, value] in source order; hook keys may repeat (each entry
+    # its own callback — a versatile weapon's two listattacks), other keys
+    # appear once per card, and only hooks take a scope (pack_cards.c)
+    pending: list = []
 
     def finish():
         nonlocal cur
         if cur is None:
             return
-        for key, value in pending.items():
-            if key in INT_KEYS:
-                cur.attrs.append((key, TYPE_INT, _parse_int_value(key, value, where)))
-            elif key in STRING_KEYS:
-                cur.attrs.append((key, TYPE_STRING, value))
-            else:
-                cur.attrs.append((key, TYPE_CODE, value))
-        cur.description = "\n".join(desc_lines).strip()
+        cur.fields = pending
+        cur.description = "\n".join(desc_lines).strip("\n")
         cards.append(cur)
 
     for raw in text.split("\n"):
@@ -231,8 +235,7 @@ def parse_cards(text: str, where: str = "card file") -> "list[Card]":
             cur = Card(line[1], title)
             in_desc = False
             desc_lines = []
-            last_key = None
-            pending = {}
+            pending = []
         elif cur is None:
             if line.strip():
                 raise CardError(f"{where}: content before first card title")
@@ -241,10 +244,10 @@ def parse_cards(text: str, where: str = "card file") -> "list[Card]":
         elif not line.strip():
             in_desc = True
         elif line[0] in " \t":
-            if last_key is None:
+            if not pending:
                 raise CardError(f"{where}: continuation line with no field "
                                 f"in '{cur.title}'")
-            pending[last_key] += "\n" + line.strip()
+            pending[-1][2] += "\n" + line.strip()
         elif line.startswith("#"):
             continue
         else:
@@ -253,11 +256,22 @@ def parse_cards(text: str, where: str = "card file") -> "list[Card]":
                 raise CardError(f"{where}: bad field line in '{cur.title}': "
                                 f"'{line[:40]}'")
             key = m.group(1).strip()
-            if key in pending:
+            scope = None
+            if "," in key:
+                key, scope = (part.strip() for part in key.split(",", 1))
+                if scope not in SCOPE_WORDS:
+                    raise CardError(f"{where}: unknown scope '{scope}' on "
+                                    f"'{key}' in '{cur.title}'")
+            if key in HOOK_KEYS:
+                if scope is None:
+                    scope = SCOPE_WORDS[0]
+            elif scope is not None:
+                raise CardError(f"{where}: scope on non-hook key '{key}' "
+                                f"in '{cur.title}'")
+            elif any(k == key for k, _, _ in pending):
                 raise CardError(f"{where}: duplicate field '{key}' in "
                                 f"'{cur.title}'")
-            pending[key] = m.group(2).strip()
-            last_key = key
+            pending.append([key, scope, m.group(2).strip()])
 
     finish()
     if not cards:
@@ -267,42 +281,167 @@ def parse_cards(text: str, where: str = "card file") -> "list[Card]":
 
 # ----------------------------------------------------- binary format
 
-def compile_cards(cards: "list[Card]") -> bytes:
+def _parse_attr_letters(value: str, where: str, card: str) -> int:
+    bits = 0
+    for ch in value:
+        if ch not in ATTR_LETTERS:
+            raise CardError(f"{where}: unknown attr '{ch}' in '{card}'")
+        bits |= ATTR_LETTERS[ch]
+    return bits
+
+
+def _parse_flags(value: str, where: str, card: str) -> int:
+    if _is_integer(value):
+        return int(value)
+    bits = 0
+    for word in value.split():
+        if word not in FLAG_WORDS:
+            raise CardError(f"{where}: unknown flag '{word}' in '{card}'")
+        bits |= FLAG_WORDS[word]
+    return bits
+
+
+def _parse_state(value: str, where: str, card: str) -> list:
+    """`{ slot: value, … }` -> [(name hash, u32 value)] (pack_cards.c
+    ParseState): each value an integer or a quoted string stored as hash."""
+    s = value.lstrip(" \t\n")
+    if not s.startswith("{"):
+        raise CardError(f"{where}: state must be {{ slot: value, ... }} "
+                        f"in '{card}'")
+    close = s.rfind("}")
+    if close < 0:
+        raise CardError(f"{where}: unterminated state list in '{card}'")
+    pairs = []
+    for item in s[1:close].split(","):
+        if not item.strip():
+            continue  # trailing comma
+        if ":" not in item:
+            raise CardError(f"{where}: bad state slot in '{card}'")
+        name, val = (part.strip() for part in item.split(":", 1))
+        if not name:
+            raise CardError(f"{where}: bad state slot in '{card}'")
+        if _is_integer(val):
+            num = int(val)
+        elif len(val) >= 2 and val[0] == '"' and val[-1] == '"':
+            num = hash_str(val[1:-1])
+        else:
+            raise CardError(f"{where}: state value for '{name}' must be an "
+                            f"integer or quoted string in '{card}'")
+        pairs.append((hash_str(name), num & 0xFFFFFFFF))
+    if len(pairs) > 255:
+        raise CardError(f"{where}: too many state slots in '{card}'")
+    return pairs
+
+
+def _emit_card(out: bytearray, card: Card, companion: bool, where: str):
+    """One card record (card format.md): 16-byte header, attr (12B), hook
+    (8B), and slot (8B) tables, pool (title first), then the description
+    block. A port of pack_cards.c EmitCard."""
+    card_at = len(out)
+
+    attr_fields, hook_fields, slots = [], [], []
+    for f in card.fields:
+        if f[0] == "state":
+            slots = _parse_state(f[2], where, card.title)
+        elif f[0] in HOOK_KEYS:
+            hook_fields.append(f)
+        else:
+            attr_fields.append(f)
+    if len(attr_fields) > 255 or len(hook_fields) > 255:
+        raise CardError(f"{where}: too many attributes in '{card.title}'")
+
+    def w8(v): out.append(v & 0xFF)
+    def w16(v): out.extend((v & 0xFFFF).to_bytes(2, "little"))
+    def w32(v): out.extend((v & 0xFFFFFFFF).to_bytes(4, "little"))
+    def wstr(s): out.extend(macroman(s) + b"\0")
+    def p16(at, v): out[at:at + 2] = (v & 0xFFFF).to_bytes(2, "little")
+
+    def pool_offset():
+        off = len(out) - card_at
+        if off > 0xFFFF:
+            raise CardError(f"{where}: card '{card.title}' too large "
+                            f"(64KB offsets)")
+        return off
+
+    # the 16-byte header; length and descOffset backpatched
+    w32(0)
+    w32(hash_str(card.title))
+    w8(ord(card.kind))
+    w8(1 if companion else 0)  # flags: CARD_COMPANION
+    w8(len(attr_fields))
+    w8(len(hook_fields))
+    w8(len(slots))
+    w8(0)
+    desc_off_at = len(out)
+    w16(0)
+
+    # the tables; pool offsets backpatched as the pool is written
+    attrs_at = len(out)
+    vtypes = []
+    for key, _, value in attr_fields:
+        num = 0
+        if key in CODE_KEYS:
+            vtype = TYPE_CODE
+        elif key == "flags":
+            vtype = TYPE_INT
+            num = (_parse_attr_letters(value, where, card.title)
+                   if card.kind == "S"
+                   else _parse_flags(value, where, card.title))
+        elif key == "attrs":
+            raise CardError(f"{where}: 'attrs' is now 'flags' in "
+                            f"'{card.title}'")
+        elif _is_integer(value):
+            vtype, num = TYPE_INT, int(value)
+        else:
+            vtype, num = TYPE_STRING, hash_str(value)
+        vtypes.append(vtype)
+        w32(hash_str(key))
+        w32(num)
+        w16(0)  # pool offset, backpatched for vtypes 1/2
+        w8(vtype)
+        w8(0)
+    hooks_at = len(out)
+    for key, scope, _ in hook_fields:
+        w32(hash_str(key))
+        w16(0)  # code offset, backpatched
+        w8(SCOPE_WORDS.index(scope))
+        w8(0)
+    for name, val in slots:
+        w32(name)
+        w32(val)
+
+    # the pool: the title first (by convention — the loader's CardTitle),
+    # then each attr's string/code, then each hook's code
+    wstr(card.title)
+    for i, (_, _, value) in enumerate(attr_fields):
+        if vtypes[i] == TYPE_INT:
+            continue
+        p16(attrs_at + i * 12 + 8, pool_offset())
+        wstr(value)
+    for i, (_, _, value) in enumerate(hook_fields):
+        p16(hooks_at + i * 8 + 4, pool_offset())
+        wstr(value)
+
+    # pad so the description's header is 4-aligned (the card start is)
+    while (len(out) - card_at) % 4:
+        w8(0)
+    if card.description:
+        p16(desc_off_at, pool_offset())
+        block, _ = pack_resource(macroman(card.description) + b"\0")
+        out.extend(block)
+    while (len(out) - card_at) % 4:
+        w8(0)
+
+    out[card_at:card_at + 4] = (len(out) - card_at).to_bytes(4, "little")
+
+
+def compile_cards(cards: "list[Card]", where: str = "card file") -> bytes:
     """Emit the card binary (card format.md, version 0)."""
     if not 1 <= len(cards) <= 255:
         raise CardError(f"payload must hold 1-255 cards, got {len(cards)}")
-    out = bytearray([CARD_FORMAT_VERSION, len(cards)])
-    for card in cards:
-        body = bytearray()
-        body.append(ord(card.kind))
-        body += card.title.encode("utf-8") + b"\0"
-        if len(card.attrs) > 255:
-            raise CardError(f"'{card.title}': too many attributes")
-        body.append(len(card.attrs))
-        seen = set()
-        for key, vtype, value in card.attrs:
-            h = hash_str(key)
-            if h in seen:
-                raise CardError(f"'{card.title}': duplicate attribute '{key}'")
-            seen.add(h)
-            body.append(vtype)
-            body += h.to_bytes(4, "little")
-            if vtype == TYPE_INT:
-                body += (value & 0xFFFFFFFF).to_bytes(4, "little")
-            else:
-                body += value.encode("utf-8") + b"\0"
-        # pad so the description's u32 header is 4-aligned (payload-relative):
-        # this card's contents start at len(out) + 3 (after the length field)
-        pos = len(out) + 3 + len(body)
-        pad = (-pos) % 4
-        body += b"\0" * pad
-        desc_block, _ = pack_resource(card.description.encode("utf-8"))
-        body += desc_block
-        total = 3 + len(body)
-        if total >= 1 << 24:
-            raise CardError(f"'{card.title}': card record exceeds 24-bit length")
-        out += total.to_bytes(3, "little")
-        out += body
+    out = bytearray([CARD_FORMAT_VERSION, len(cards), 0, 0])
+    for i, card in enumerate(cards):
+        _emit_card(out, card, i > 0, where)
     return bytes(out)
 
 
@@ -310,57 +449,83 @@ def decode_cards(blob: bytes) -> "list[Card]":
     """Parse a card binary back into Card objects (verification/tooling)."""
     if blob[0] != CARD_FORMAT_VERSION:
         raise CardError(f"unsupported card format version {blob[0]}")
-    count = blob[1]
+
+    def u16(at): return int.from_bytes(blob[at:at + 2], "little")
+    def u32(at): return int.from_bytes(blob[at:at + 4], "little")
+
+    def cstr(at):
+        nul = blob.index(0, at)
+        return blob[at:nul].decode("mac_roman")
+
     cards = []
-    pos = 2
-    for _ in range(count):
-        length = int.from_bytes(blob[pos:pos + 3], "little")
-        start, p = pos, pos + 3
-        kind = chr(blob[p]); p += 1
+    pos = 4
+    for _ in range(blob[1]):
+        length = u32(pos)
+        cid = u32(pos + 4)
+        kind = chr(blob[pos + 8])
         if kind not in KINDS:
             raise CardError(f"bad card type byte {kind!r}")
-        nul = blob.index(0, p)
-        title = blob[p:nul].decode("utf-8"); p = nul + 1
-        card = Card(kind, title)
-        nattrs = blob[p]; p += 1
+        nattrs, nhooks, nslots = blob[pos + 10], blob[pos + 11], blob[pos + 12]
+        desc_off = u16(pos + 14)
+
+        p = pos + 16
+        attrs, hooks, slots = [], [], []
         for _ in range(nattrs):
-            vtype = blob[p]; p += 1
-            h = int.from_bytes(blob[p:p + 4], "little"); p += 4
-            if vtype == TYPE_INT:
-                value = int.from_bytes(blob[p:p + 4], "little"); p += 4
-            else:
-                nul = blob.index(0, p)
-                value = blob[p:nul].decode("utf-8"); p = nul + 1
-            card.attrs.append((h, vtype, value))  # hash, not key: one-way
-        p += (-p) % 4
-        assert p % 4 == 0
-        desc, consumed = unpack_resource(blob, p)
-        card.description = desc.decode("utf-8")
-        p += consumed
-        if p - start != length:
-            raise CardError(f"'{title}': length field {length} != actual "
-                            f"{p - start}")
+            h, vtype = u32(p), blob[p + 10]
+            value = u32(p + 4) if vtype == TYPE_INT else cstr(pos + u16(p + 8))
+            attrs.append((h, vtype, value))
+            p += 12
+        for _ in range(nhooks):
+            hooks.append((u32(p), blob[p + 6], cstr(pos + u16(p + 4))))
+            p += 8
+        for _ in range(nslots):
+            slots.append((u32(p), u32(p + 4)))
+            p += 8
+
+        title = cstr(p)  # the pool opens with the title
+        if hash_str(title) != cid:
+            raise CardError(f"'{title}': id {cid:#x} != Hash(title)")
+        card = Card(kind, title)
+        card.attrs, card.hooks, card.slots = attrs, hooks, slots
+        card.companion = bool(blob[pos + 9] & 1)
+        if desc_off:
+            data, _ = unpack_resource(blob, pos + desc_off)
+            card.description = data.rstrip(b"\0").decode("mac_roman")
         cards.append(card)
+        if length % 4 or length == 0:
+            raise CardError(f"'{title}': bad length {length}")
         pos += length
     return cards
 
 
 def compile_file(path: str) -> bytes:
     with open(path, "r", encoding="utf-8") as f:
-        return compile_cards(parse_cards(f.read(), where=path))
+        return compile_cards(parse_cards(f.read(), where=path), where=path)
 
 
 def size_report(cards: "list[Card]", binary: bytes) -> str:
-    """Human-readable sizing: per-card and payload-level, vs tag budgets."""
+    """Human-readable sizing: per-card and payload-level, vs tag budgets.
+    Takes parse_cards output (source-form Cards). Each card's record is
+    split exactly: the description block vs everything else (header,
+    attr/hook/slot tables, and the title/string/code pool)."""
     lines = []
+    total_desc = 0
     for card in cards:
-        desc = card.description.encode("utf-8")
-        packed, scheme = pack_resource(desc)
-        code = sum(len(str(v)) for k, t, v in card.attrs if t != TYPE_INT)
-        lines.append(f"  ={card.kind} {card.title}: desc {len(desc)}B -> "
-                     f"{len(packed)}B ({scheme}), attrs/code ~{code}B")
+        rec = bytearray()
+        _emit_card(rec, card, False, "size report")
+        if card.description:
+            raw = macroman(card.description) + b"\0"
+            block, scheme = pack_resource(raw)
+            desc_note = f"desc {len(raw)}B -> {len(block)}B {scheme}"
+        else:
+            block, desc_note = b"", "no desc"
+        total_desc += len(block)
+        pct = 100 * len(block) // len(rec)
+        lines.append(f"  ={card.kind} {card.title}: {len(rec)}B: "
+                     f"{desc_note} ({pct}%), code+meta {len(rec) - len(block)}B")
     outer, scheme = pack_resource(binary)
-    lines.append(f"  payload: {len(binary)}B -> {len(outer)}B on tag "
+    lines.append(f"  payload: {len(binary)}B (desc {total_desc}B, code+meta "
+                 f"{len(binary) - total_desc}B) -> {len(outer)}B on tag "
                  f"(outer {scheme})")
     for tag, budget in (("NTAG216", NTAG216_BUDGET),
                         ("Classic 4K", CLASSIC4K_BUDGET)):

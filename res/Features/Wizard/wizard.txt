@@ -1,36 +1,46 @@
 =F Wizard
-category: Wizard
-class: 1
+type: class
 level: 1
 viewpriority: -1000
-# The class card: the class table's facts and the grant engine. onadd
-# catch-up grants via ^GrantClassFeatures (a class card added to a
-# leveled character pulls in everything owed) and each level-up re-fires
-# it; the subclass card fires it again after a pick. Save proficiencies
-# and the hit die are claimed here (Stats.txt seeds them 0). The two
-# skill picks follow Human Skillful's remembered-claim shape; the rules
-# want two DIFFERENT skills — the table enforces that, not the app.
-# Simple-weapon proficiency and starting equipment stay prose (the
-# attack mods already assume proficiency).
+gold: 5
+contains: {"Dagger" 2 "Quarterstaff" "Robe" "Spellbook" "Scholar's Pack"}
+# The class card, a pickable origin (type: class): the creation picker
+# sets the Class stat from its name, and the SYSTEM grant sweep pulls in
+# the level-1 class features and each later level's — no card fires grants
+# (design.md "Leveling Up"). Save proficiencies and the hit die are the
+# card's own imperative onadd work (Stats.txt seeds them 0). The two skill
+# picks are a "setup" row over the pure ^ChooseProfs: the slots remember
+# the picked skill labels, so a re-edit clears the dropped flags and sets
+# the new; the rules want two DIFFERENT skills — the table enforces that.
+# Option-A starting equipment is the contains: manifest plus the gold:
+# attribute, expanded at creation's Done. Simple-weapon proficiency stays
+# prose (the attack mods already assume proficiency).
 state: { skill1: 0, skill2: 0 }
-# equipment is the table's option A, granted once at first add — items
-# don't unwind on remove, so a revoke-and-regrant duplicates (the table
-# corrects inventory)
-onadd: 1 "SaveINTProf" ^Set  1 "SaveWISProf" ^Set  6 "HitDieType" ^Set
-  2 "Dagger" ^AddItem  1 "Quarterstaff" ^AddItem  1 "Robe" ^AddItem
-  1 "Spellbook" ^AddItem  1 "Scholar's Pack" ^AddItem
-  Gold 5 + "Gold" ^Set
-  "Wizard" ^GrantClassFeatures
-onremove: 0 "SaveINTProf" ^Set  0 "SaveWISProf" ^Set  0 "HitDieType" ^Set
-  ["skill1" ^State : 0 = [_] ? 0 \ ^Set] .
-  ["skill2" ^State : 0 = [_] ? 0 \ ^Set] .
-levelup: "Wizard" ^GrantClassFeatures
-setup: [{"Arcana" "History" "Insight" "Investigation"
-  "Medicine" "Nature" "Religion"}
-  {"ArcanaProf" "HistoryProf" "InsightProf" "InvestigationProf"
-  "MedicineProf" "NatureProf" "ReligionProf"}
-  {"skill1" "skill2"}
-  "Skills" "skill proficiencies" ^ChooseProfs] "Skills"
+onadd: 1 "SaveINTProf" ^SetStat  1 "SaveWISProf" ^SetStat  6 "HitDieType" ^SetStat
+onremove: 0 "SaveINTProf" ^SetStat  0 "SaveWISProf" ^SetStat  0 "HitDieType" ^SetStat
+  [ : "Arcana" = [_ 0 "ArcanaProf" ^SetStat] ?
+    : "History" = [_ 0 "HistoryProf" ^SetStat] ?
+    : "Insight" = [_ 0 "InsightProf" ^SetStat] ?
+    : "Investigation" = [_ 0 "InvestigationProf" ^SetStat] ?
+    : "Medicine" = [_ 0 "MedicineProf" ^SetStat] ?
+    : "Nature" = [_ 0 "NatureProf" ^SetStat] ?
+    "Religion" = [0 "ReligionProf" ^SetStat] ? ]
+  : "skill1" ^State \ .
+  "skill2" ^State \ .
+setup: { {"Skills" {"skill1" "skill2"}
+  [ ( "Skills" "skill proficiencies"
+    {"Arcana" "History" "Insight" "Investigation"
+    "Medicine" "Nature" "Religion"}
+    {"ArcanaProf" "HistoryProf" "InsightProf" "InvestigationProf"
+    "MedicineProf" "NatureProf" "ReligionProf"}
+    ) : ( 2 ^ChooseProfs
+    : 0 = [_ ) _ 0] ?
+    ) [ : 0 = [_] ?
+      : 0 @ 0 [ \ : "Arcana" = [_ "ArcanaProf" ^SetStat] ? : "History" = [_ "HistoryProf" ^SetStat] ? : "Insight" = [_ "InsightProf" ^SetStat] ? : "Investigation" = [_ "InvestigationProf" ^SetStat] ? : "Medicine" = [_ "MedicineProf" ^SetStat] ? : "Nature" = [_ "NatureProf" ^SetStat] ? "Religion" = [ "ReligionProf" ^SetStat ] ? _ ] .
+      1 @ 0 [ \ : "Arcana" = [_ "ArcanaProf" ^SetStat] ? : "History" = [_ "HistoryProf" ^SetStat] ? : "Insight" = [_ "InsightProf" ^SetStat] ? : "Investigation" = [_ "InvestigationProf" ^SetStat] ? : "Medicine" = [_ "MedicineProf" ^SetStat] ? : "Nature" = [_ "NatureProf" ^SetStat] ? "Religion" = [ "ReligionProf" ^SetStat ] ? _ ] . ] .
+    : ( [ : # 0 = [_] ? 0 @ 1 [ \ : "Arcana" = [_ "ArcanaProf" ^SetStat] ? : "History" = [_ "HistoryProf" ^SetStat] ? : "Insight" = [_ "InsightProf" ^SetStat] ? : "Investigation" = [_ "InvestigationProf" ^SetStat] ? : "Medicine" = [_ "MedicineProf" ^SetStat] ? : "Nature" = [_ "NatureProf" ^SetStat] ? "Religion" = [ "ReligionProf" ^SetStat ] ? _ ] . ] .
+    ) : ( [ : # 2 < [_] ? 1 @ 1 [ \ : "Arcana" = [_ "ArcanaProf" ^SetStat] ? : "History" = [_ "HistoryProf" ^SetStat] ? : "Insight" = [_ "InsightProf" ^SetStat] ? : "Investigation" = [_ "InvestigationProf" ^SetStat] ? : "Medicine" = [_ "MedicineProf" ^SetStat] ? : "Nature" = [_ "NatureProf" ^SetStat] ? "Religion" = [ "ReligionProf" ^SetStat ] ? _ ] . ] .
+    "Skills" ) ] } }
 
 Primary Ability: Intelligence
 Hit Point Die: D6 per Wizard level

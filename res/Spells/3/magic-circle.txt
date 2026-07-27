@@ -4,7 +4,7 @@ school: Abjuration
 time: 1 min
 range: 10 ft
 duration: 1 hr
-attrs: VSE
+flags: VSE
 # upcast extends the duration only; the row persists until removed anyway.
 onuse: _ SpellSaveDC "Chosen type: CHA save DC %d to cross by teleport" ^Alert
 

@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 60 ft
 duration: Inst
-attrs: V
+flags: V
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

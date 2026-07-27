@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 60 ft
 duration: Inst
-attrs: VS
+flags: VS
 # save-or-damage cantrip: alert the DC, roll damage so riders compose.
 # Dice scale by the CantripBonus stat.
 onuse: _ SpellSaveDC "DEX save DC %d; Acid damage, none on save" ^Alert

@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 90 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "CON save DC %d or Poisoned: no action or Bonus Action" ^Alert
 
 You create a 20-foot-radius Sphere of yellow, nauseating gas centered on a point within range. The cloud is Heavily Obscured. The cloud lingers in the air for the duration or until a strong wind (such as the one created by Gust of Wind) disperses it.

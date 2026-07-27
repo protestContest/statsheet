@@ -1,4 +1,5 @@
 #include "item.h"
+#include "instance.h"
 #include "save.h"
 #include "hooks.h"
 #include "kit.h"
@@ -17,6 +18,7 @@ static void (*changedFn)(void) = nil;
 
 static u32 hFlags, hViewdef, hOnAdd, hOnRemove;
 static u32 hOnEquip, hOnUnequip, hOnAttune, hOnUnattune, hOnUse, hOnEdit;
+static u32 hContains;
 
 u32 ItemFlags(Card *def)
 {
@@ -55,6 +57,17 @@ Item *ItemAt(u32 n)
   return items[n];
 }
 
+// the entry with this id, or nil (0 is the top-level sentinel — never an id,
+// so a stale id held in card state dangles harmlessly instead of aliasing)
+Item *ItemById(u32 id)
+{
+  if (id == 0) return nil;
+  for (u32 i = 0; i < VecCount(items); i++) {
+    if (items[i]->id == id) return items[i];
+  }
+  return nil;
+}
+
 u32 ItemsVersion(void)
 {
   return itemsVersion;
@@ -86,6 +99,7 @@ static void RunItemCode(Item *item, char *code)
   st.pc = (u8*)code;
   Eval(&st);
   Assert(st.top == 0);
+  Assert(st.auxTop == 0);
   FreeContext(&st);
   SetCurrentEntity(prev);
 }
@@ -99,6 +113,7 @@ static i32 RunItemUse(Item *item)
   st.pc = (u8*)ItemOnUse(item->def);
   Eval(&st);
   Assert(st.top == 1);
+  Assert(st.auxTop == 0);
   i32 consumed = st.stack[0];
   st.top = 0;
   FreeContext(&st);
@@ -128,19 +143,34 @@ void RebuildItemView(Item *item)
   BuildItemView(item);
 }
 
-static Item *NewItem(Card *def, i32 quantity)
+// the def carries the `countable` flag: acquisitions stack as one entry
+// whose count is its first state slot (the packer guarantees a countable
+// def has exactly that one slot)
+bool ItemCountable(Card *def)
+{
+  return (ItemFlags(def) & ITEM_COUNTABLE) != 0;
+}
+
+// a countable entry's count (its state-0 slot); every other entry is one
+u32 ItemCount(Item *item)
+{
+  return ItemCountable(item->def) ? (u32)item->state[0] : 1;
+}
+
+static Item *NewItem(Card *def, i32 count, Item *parent)
 {
   Item *item = Alloc(sizeof(Item));
   item->def = def;
-  item->quantity = quantity;
+  item->id = NewInstanceId();
+  item->containedIn = parent ? parent->id : 0;
   item->equipped = false;
   item->attuned = false;
   item->open = false;
-  item->container = nil;
   item->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
     VecPush(item->state, CardSlots(def)[i].value);
   }
+  if (ItemCountable(def)) item->state[0] = count;  // the count is state slot 0
   item->view = nil;
   // in the table first: CurrentItem verifies entities against it, and the
   // view build and onadd both run as this instance
@@ -151,29 +181,41 @@ static Item *NewItem(Card *def, i32 quantity)
   return item;
 }
 
-// <quantity> <name> ^AddItem: a card granting equipment (a class or
-// background's starting gear, a pack's contents). An unknown name alerts
-// rather than crashing — like ^GrantFeature, so an unauthored content
-// item is reported, not fatal.
+// <quantity> <name> ^AddItem -- entryId: a card granting equipment (a class
+// or background's starting gear), leaving the new or quantity-bumped entry's
+// id. An unknown name alerts rather than crashing — like ^GrantFeature, so an
+// unauthored item is reported, not fatal — and leaves 0 (no entry).
 void TrapAddItem(CalcState *state)
 {
   Assert(state->top >= 2);
   u32 name = (u32)state->stack[--state->top];
   i32 quantity = state->stack[--state->top];
+  u32 id = 0;
   if (!FindCard('I', name)) {
     Alert("That item isn't in the app yet - add it at the table");
-    return;
+  } else {
+    id = AddItem(name, quantity);
   }
-  AddItem(name, quantity);
+  state->stack[state->top++] = (i32)id;
 }
 
-// a container (category Containers) holds other entries and carries an
-// open/closed state, so it never stacks — each is its own entry
+// <entryId> <containerId> ^PutItemIn: set the entry's container (0 lifts it to
+// top level), the manifest and the item menu's move actions composed. A target
+// not flagged `container` alerts — an authoring bug the player should see, like
+// ^AddItem's unknown name — and the move is refused.
+void TrapPutItemIn(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 containerId = (u32)state->stack[--state->top];
+  u32 entryId = (u32)state->stack[--state->top];
+  PutItemIn(entryId, containerId);
+}
+
+// a container holds other entries and carries an open/closed state, so it
+// never stacks — each is its own entry
 bool ItemIsContainer(Card *def)
 {
-  static u32 hCat = 0, hContainers = 0;
-  if (!hCat) { hCat = HashStr("category"); hContainers = HashStr("Containers"); }
-  return CardStringHash(def, hCat) == hContainers;
+  return (ItemFlags(def) & ITEM_CONTAINER) != 0;
 }
 
 void SetItemOpen(u32 n, bool open)
@@ -183,90 +225,272 @@ void SetItemOpen(u32 n, bool open)
   NotifyItems();
 }
 
-void PutItemInContainer(u32 itemN, u32 containerN)
+void PutItemIn(u32 entryId, u32 containerId)
 {
-  Assert(itemN < VecCount(items) && containerN < VecCount(items));
-  items[itemN]->container = items[containerN];
+  Item *entry = ItemById(entryId);
+  if (!entry) return;  // a stale id dangles harmlessly
+  if (containerId != 0) {
+    Item *container = ItemById(containerId);
+    if (!container || !ItemIsContainer(container->def)) {
+      Alert("That item isn't a container");
+      return;
+    }
+    // this is the one containedIn write after creation, so refusing a
+    // cycle here keeps the forest acyclic — every containedIn walk
+    // (child recursion, counts, this one) relies on that to terminate
+    for (Item *c = container; c; c = ItemById(c->containedIn)) {
+      if (c == entry) {
+        Alert("Can't put a container inside itself");
+        return;
+      }
+    }
+  }
+  entry->containedIn = containerId;
   NotifyItems();
 }
 
 void TakeItemOut(u32 n)
 {
   Assert(n < VecCount(items));
-  items[n]->container = nil;
+  items[n]->containedIn = 0;
   NotifyItems();
 }
 
 bool ContainerIsEmpty(Item *container)
 {
   for (u32 i = 0; i < VecCount(items); i++) {
-    if (items[i]->container == container) return false;
+    if (items[i]->containedIn == container->id) return false;
   }
   return true;
 }
 
-// a bundle's contents run with no current entity — ^AddItem is global
-static void RunContents(char *code)
+/*
+The `contains:` manifest (design.md "Inventory"): a braced run of quoted
+names, each with an optional quantity and an optional braced sub-manifest
+that fills the just-added container. Syntax errors assert (an authoring
+bug, named by the crash diagnostics); unknown names alert (until custom
+def-less entries exist, when the design has them seed one instead).
+*/
+
+static Item *AddItemIn(Card *def, i32 quantity, Item *parent);
+
+static void SkipWs(char **p)
 {
-  void *prev = SetCurrentEntity(nil);
-  CalcState st;
-  InitCalcState(&st);
-  st.pc = (u8*)code;
-  Eval(&st);
-  Assert(st.top == 0);
-  FreeContext(&st);
-  SetCurrentEntity(prev);
+  while (**p == ' ' || **p == '\t' || **p == '\n' || **p == '\r') (*p)++;
+}
+
+// step past a balanced {...}, honoring quoted names
+static void SkipManifest(char **p)
+{
+  i32 depth = 0;
+  do {
+    char c = *(*p)++;
+    Assert(c);
+    if (c == '"') {
+      while (**p && **p != '"') (*p)++;
+      Assert(**p);
+      (*p)++;
+    }
+    else if (c == '{') depth++;
+    else if (c == '}') depth--;
+  } while (depth > 0);
+}
+
+// expand a {...} manifest into `parent` (nil = top level), advancing
+// *p past it; a sub-manifest fills each unit of its container
+static void ExpandManifest(char **p, Item *parent)
+{
+  SkipWs(p);
+  Assert(**p == '{');
+  (*p)++;
+  for (;;) {
+    SkipWs(p);
+    if (**p == '}') { (*p)++; return; }
+    Assert(**p == '"');
+    (*p)++;
+    char *name = *p;
+    while (**p && **p != '"') (*p)++;
+    Assert(**p == '"');
+    u32 nameHash = Hash(name, (u32)(*p - name));
+    (*p)++;
+    SkipWs(p);
+    i32 quantity = 0;
+    while (**p >= '0' && **p <= '9') quantity = quantity * 10 + (*(*p)++ - '0');
+    if (quantity == 0) quantity = 1;
+    SkipWs(p);
+
+    Card *def = FindCard('I', nameHash);
+    if (!def) {
+      Alert("That item isn't in the app yet - add it at the table");
+      if (**p == '{') SkipManifest(p);
+    } else if (**p != '{') {
+      AddItemIn(def, quantity, parent);
+    } else if (!ItemIsContainer(def)) {
+      Alert("That item isn't a container - its contents were skipped");
+      AddItemIn(def, quantity, parent);
+      SkipManifest(p);
+    } else {
+      // every unit gets its own entry and its own copy of the contents
+      char *end = *p;
+      for (i32 n = 0; n < quantity; n++) {
+        end = *p;
+        ExpandManifest(&end, NewItem(def, 1, parent));
+      }
+      *p = end;
+    }
+  }
 }
 
 /*
-Stateless items stack: adding more of one raises its entry's quantity.
-Stateful items get one entry per instance so each keeps its own state.
-A PACK is a bundle: a `contents` code attribute expands into its items
-(each a `^AddItem`) and the pack itself is not kept — the Backpack it
-lists is one of those items.
+Countable items stack: adding more of one raises its entry's count (state
+slot 0) — but only within the same container; a stack in the chest and one
+loose are two entries. Every other def (stateful, container, plain single
+gear) gets its own entry per acquisition, so a stateful item never stacks.
+A def with a `contains:` manifest seeds it on arrival: a container fills
+each of its units; on anything else the manifest makes a BUNDLE (an
+equipment pack) — it expands where the item would have landed and no entry
+is kept.
 */
-void AddItem(u32 nameHash, i32 quantity)
+static Item *AddItemIn(Card *def, i32 quantity, Item *parent)
+{
+  Assert(quantity > 0);
+  char *manifest = CardCode(def, hContains);
+
+  if (manifest && !ItemIsContainer(def)) {
+    for (i32 n = 0; n < quantity; n++) {
+      char *p = manifest;
+      ExpandManifest(&p, parent);
+    }
+    return nil;
+  }
+
+  if (ItemCountable(def)) {
+    u32 parentId = parent ? parent->id : 0;
+    for (u32 i = 0; i < VecCount(items); i++) {
+      if (items[i]->def == def && items[i]->containedIn == parentId) {
+        items[i]->state[0] += quantity;  // the count is state slot 0
+        NotifyItemState();
+        return items[i];
+      }
+    }
+    return NewItem(def, quantity, parent);
+  }
+
+  Item *item = nil;
+  for (i32 n = 0; n < quantity; n++) {
+    item = NewItem(def, 1, parent);
+    if (manifest) {
+      char *p = manifest;
+      ExpandManifest(&p, item);
+    }
+  }
+  return item;
+}
+
+u32 AddItem(u32 nameHash, i32 quantity)
 {
   Card *def = FindCard('I', nameHash);
   Assert(def && quantity > 0);
+  Item *item = AddItemIn(def, quantity, nil);
+  NotifyItems();
+  return item ? item->id : 0;  // a bundle keeps no entry: 0
+}
 
-  char *contents = CardCode(def, HashStr("contents"));
-  if (contents) {
-    for (i32 n = 0; n < quantity; n++) RunContents(contents);
-    return;  // the inner ^AddItem calls already notified
+/*
+Character creation's starting equipment (design.md "Character Creation"):
+the picked class and background cards each carry their option-A gear as a
+`contains:` manifest; expand both with TOP-LEVEL names deduplicated at the
+MAX quantity offered — a Quarterstaff in both yields one, so a re-picked
+background leaves no orphaned gear. Nested container contents belong to
+their own entry and aren't deduped across the two sources. Either manifest
+may be nil (no card, or no gear).
+*/
+typedef struct { u32 name; i32 quantity; char *sub; } StartEntry;
+
+static void CollectStartEntries(char *manifest, StartEntry **out)
+{
+  if (!manifest) return;
+  char *p = manifest;
+  SkipWs(&p);
+  Assert(*p == '{');
+  p++;
+  for (;;) {
+    SkipWs(&p);
+    if (*p == '}') return;
+    Assert(*p == '"');
+    p++;
+    char *name = p;
+    while (*p && *p != '"') p++;
+    Assert(*p == '"');
+    u32 nameHash = Hash(name, (u32)(p - name));
+    p++;
+    SkipWs(&p);
+    i32 quantity = 0;
+    while (*p >= '0' && *p <= '9') quantity = quantity * 10 + (*p++ - '0');
+    if (quantity == 0) quantity = 1;
+    SkipWs(&p);
+    char *sub = nil;
+    if (*p == '{') { sub = p; SkipManifest(&p); }
+    // dedup at the max quantity; keep the first sub-manifest a name carries
+    StartEntry *hit = nil;
+    for (u32 i = 0; i < VecCount(*out); i++) {
+      if ((*out)[i].name == nameHash) { hit = &(*out)[i]; break; }
+    }
+    if (hit) {
+      if (quantity > hit->quantity) hit->quantity = quantity;
+      if (!hit->sub) hit->sub = sub;
+    } else {
+      StartEntry e = { nameHash, quantity, sub };
+      VecPush(*out, e);
+    }
   }
+}
 
-  if (def->numSlots == 0 && !ItemIsContainer(def)) {
-    for (u32 i = 0; i < VecCount(items); i++) {
-      if (items[i]->def == def) {
-        items[i]->quantity += quantity;
-        NotifyItems();
-        return;
+void ExpandStartingEquipment(char *classManifest, char *bgManifest)
+{
+  StartEntry *entries = 0;
+  CollectStartEntries(classManifest, &entries);
+  CollectStartEntries(bgManifest, &entries);
+  for (u32 i = 0; i < VecCount(entries); i++) {
+    u32 name = entries[i].name;
+    i32 qty = entries[i].quantity;
+    char *sub = entries[i].sub;
+    Card *def = FindCard('I', name);
+    if (!def) {
+      Alert("That item isn't in the app yet - add it at the table");
+    } else if (!sub) {
+      AddItemIn(def, qty, nil);
+    } else if (!ItemIsContainer(def)) {
+      Alert("That item isn't a container - its contents were skipped");
+      AddItemIn(def, qty, nil);
+    } else {
+      for (i32 n = 0; n < qty; n++) {
+        char *end = sub;
+        ExpandManifest(&end, NewItem(def, 1, nil));
       }
     }
-    NewItem(def, quantity);
-  } else {
-    // stateful items and containers each get their own entry
-    for (i32 n = 0; n < quantity; n++) NewItem(def, 1);
   }
+  FreeVec(entries);
   NotifyItems();
 }
 
 /*
-Rebuild an inventory entry from a save (see save.c). flags packs quantity in
-the high half and the equipped/attuned bits in the low half. State and the
-worn/attuned status are restored directly, with hooks registered by scope —
-no onadd/onequip/onattune re-run (their deltas are in the saved adjustments).
+Rebuild an inventory entry from a save (see save.c). flags carries only the
+equipped/attuned/open bits now — a countable entry's count rides in its
+state array (slot 0). State and the worn/attuned status are restored
+directly, with hooks registered by scope — no onadd/onequip/onattune re-run
+(their deltas are in the saved adjustments).
 */
-void RestoreItem(Card *def, u32 flags, i32 *state, u32 stateLen)
+void RestoreItem(Card *def, u32 flags, u32 id, u32 containedIn,
+                 i32 *state, u32 stateLen)
 {
   Item *item = Alloc(sizeof(Item));
   item->def = def;
-  item->quantity = (i32)(flags >> 16);
+  item->id = id;
+  item->containedIn = containedIn;  // an id: valid by construction, no remap
   item->equipped = (flags & 1) != 0;
   item->attuned = (flags & 2) != 0;
   item->open = (flags & 4) != 0;
-  item->container = nil;  // linked in a second pass once all entries exist
   item->state = 0;
   for (u32 i = 0; i < def->numSlots; i++) {
     VecPush(item->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
@@ -304,31 +528,44 @@ static void RemoveOne(Item *item)
   Free(item);
 }
 
-// remove an entry and everything inside it — a dropped container takes
-// its contents (and their contents) with it. Pointer-keyed so the vec
-// shifts from nested removals don't matter.
-static void RemoveEntry(u32 n)
+// remove an entry and everything sourced by it — the unified cascade takes
+// its contents (entries whose containedIn is its id) and their contents, for
+// nesting (design.md "The instance model"). The id is captured before the
+// entry frees, since the cascade runs after.
+static void RemoveEntry(Item *item)
 {
-  Item *item = items[n];
+  u32 id = item->id;
+  RemoveOne(item);
+  CascadeBySource(id);
+}
+
+// the cascade's item leg: drop every entry contained in `sourceId`. Called
+// only through CascadeBySource, and re-entered by RemoveEntry for nesting.
+void DropItemsBySource(u32 sourceId)
+{
   for (bool more = true; more; ) {
     more = false;
     for (u32 i = 0; i < VecCount(items); i++) {
-      if (items[i]->container == item) {
-        RemoveEntry((u32)i);  // recurse: this content may be a container too
+      if (items[i]->containedIn == sourceId) {
+        RemoveEntry(items[i]);  // recurse: this content may be a container too
         more = true;
-        break;               // the vec shifted; rescan
+        break;                  // the vec shifted; rescan
       }
     }
   }
-  RemoveOne(item);
 }
 
 void DropItemAt(u32 n)
 {
   Assert(n < VecCount(items));
   Item *item = items[n];
-  item->quantity--;
-  if (item->quantity <= 0) RemoveEntry(n);
+  // a countable stack decrements its count; at one (or a non-countable
+  // entry) the entry leaves, taking any contents with it
+  if (ItemCountable(item->def) && item->state[0] > 1) {
+    item->state[0]--;
+  } else {
+    RemoveEntry(item);
+  }
   NotifyItems();
 }
 
@@ -450,5 +687,5 @@ void InitItems(void)
   hOnUnattune = HashStr("onunattune");
   hOnUse = HashStr("onuse");
   hOnEdit = HashStr("onedit");
-
+  hContains = HashStr("contains");
 }

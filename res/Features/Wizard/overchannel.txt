@@ -1,5 +1,5 @@
 =F Overchannel
-category: Wizard
+class: Wizard
 level: 14
 subclass: Evoker
 # Damage maximization and the escalating Necrotic backlash have no app

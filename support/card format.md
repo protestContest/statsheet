@@ -23,10 +23,14 @@ aligned by allocation.
 
 A physical card carries one payload. On an NFC tag, the payload travels as
 a single resource data block (res archive v0, written by the write-station
-tool); the format below is the *content* of that block. Because
-descriptions are individually compressed inside it, the outer block is
-typically stored uncompressed — the write tool picks whichever is smaller
-automatically.
+tool); the format below is the *content* of that block. In a tag payload
+the descriptions inside are stored raw and the outer block carries all the
+compression — one pass over prose and code together beats per-description
+compression under an outer pass, whose already-compressed blocks are noise
+to it (≈8% of the payload on the measured card). The write tool still
+emits the outer block stored if that is smaller. The scan commit
+recompresses each description into its normal embedded form as it makes
+the def's heap copy, so resident and ROM cards keep the same layout below.
 
 All multibyte integers are little-endian. All offsets within a card are
 measured from the start of that card's record.
@@ -133,7 +137,8 @@ path. `^State` matches a slot by its name hash.
 
 The description is an embedded resource data block per "res archive.md":
 a u32 header — uncompressed size in the high 24 bits, compression type in
-bits 4–7 — followed by the data, normally LZSS-compressed. No description
+bits 4–7 — followed by the data, normally LZSS-compressed (raw inside a
+tag payload's outer block — see above — until the commit recompresses it). No description
 is a desc offset of 0. Descriptions stay compressed in place;
 CardDescription decompresses one into the heap on demand and the viewer
 frees it (fetch-show-free).
@@ -148,8 +153,7 @@ type, because the type byte carries it.
 
 **Code keys** — emitted as code (type 2). A fixed vocabulary: every
 lifecycle edge (`onadd`, `onremove`, `onequip`, `onunequip`, `onattune`,
-`onunattune`, `onprepare`, `onunprepare`, `onunconcentrate`, `onuse`,
-`onedit`) plus `viewdef`. `viewdef` sits here rather than among the
+`onunattune`, `onunconcentrate`, `onuse`, `onedit`) plus `viewdef`. `viewdef` sits here rather than among the
 generic attributes so that its statlang value is never mistaken for a
 bare-word string.
 
@@ -167,8 +171,10 @@ shape: a bare integer → integer (0); anything else → string (1), stored as
 hash + pool text. No quoting is needed — `level: 2` is an integer,
 `school: Divination` and `duration: 1 min` are strings. This is where a
 kind's metadata lives, open-endedly: a feature's `subclass`, a spell's
-`school`/`time`/`range`/`duration`, an item's `flags`, the shared `attrs`
-bitmask (Verbal 1, Somatic 2, Concentration 4, Ritual 8, Effect 16).
+`school`/`time`/`range`/`duration`, and the shared `flags` bitmask,
+whose source vocabulary is per-kind — a spell's letters (Verbal 1,
+Somatic 2, Concentration 4, Ritual 8, Effect 16), an item's words
+(wearable 1, attunable 2).
 Adding a new metadata field needs no vocabulary change — it is just
 another attribute the loader reads if its kind cares and skips if not.
 

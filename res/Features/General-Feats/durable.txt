@@ -1,6 +1,26 @@
 =F Durable
 category: General Feats
+featoffers: Level 3 >
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+# +1 CON (fixed); asi stashes it. Defy Death: offer Advantage on Death
+# Saving Throws (mask 64). Speedy Recovery (onuse): roll one Hit Die through
+# the roll flow and heal by it - the Hit Die COUNT can't be decremented (no
+# hit-die-spend trap / used-die stat), so the alert asks the player to mark
+# one spent; depends on HitDieType being class-set nonzero at runtime.
+state: { asi: 0 }
+onadd: "CON"
+  : ^GetStat 19 > [_] ?
+  : "asi" ^SetState
+  : ^GetStat 1 + \ ^SetStat
+onremove: "asi" ^State : 0 = [_] ?
+  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
+preroll: 64 & 0 > "Durable" ^Applied 0 = &
+  [[^SetAdv "Durable" ^SetApplied ^DismissModal ^Reopen] "Durable"] ? 0
+onuse: NumHitDie 1 < ["No Hit Dice remaining" ^Alert] ?
+  { 32 { 1 HitDieType 0 } } { 0 } 0 "Speedy Recovery" 0 ^Roll
+  : 0 < [_] ?
+  ^Heal
+  "Speedy Recovery: mark one Hit Die spent" ^Alert
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Constitution score by 1, to a maximum of 20.

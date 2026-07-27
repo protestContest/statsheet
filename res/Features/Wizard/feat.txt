@@ -1,0 +1,23 @@
+=F Feat
+class: Wizard
+repeatlevels: 4 8 12 16
+# The level-4/8/12/16 class Feat slot (design.md "The Feat slot"). The
+# repeatlevels: axis grants a new instance per listed level <= Level,
+# versioned by that level ("Feat (Level 4)"). The one setup row picks a
+# feat over the pure ^ChooseFeat (category 0 = every feat category, the
+# standing pick preselected); the action revokes the old pick and grants
+# the new one versioned by this slot's own ^Version, source-tagged to the
+# slot — so a re-pick swaps cleanly and revoking the slot cascades its
+# feat. No onremove: the source cascade already unwinds the granted pick.
+state: { pick: 0 }
+setup: {
+  {"Feat" {"pick"}
+    [ _ "Feat" 0 "pick" ^State ^ChooseFeat
+      : 0 = [ _ 0 ] ?
+      ^RevokeGrants
+      : ^Version \ ^GrantFeatureVersion
+      : "pick" ^SetState
+      { "pick" ^State } ] }
+  }
+
+You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify (see chapter 1).

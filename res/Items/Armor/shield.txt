@@ -1,7 +1,7 @@
 =I Shield
 category: Armor
 flags: wearable
-onequip: AC 2 + "AC" ^Set  WieldingShield 1 + "WieldingShield" ^Set
-onunequip: AC 2 - "AC" ^Set  WieldingShield 1 - "WieldingShield" ^Set
+onequip: AC 2 + "AC" ^SetStat  WieldingShield 1 + "WieldingShield" ^SetStat
+onunequip: AC 2 - "AC" ^SetStat  WieldingShield 1 - "WieldingShield" ^SetStat
 
 A shield is made from wood or metal and carried in one hand. Wielding it increases your Armor Class by 2. You can benefit from only one shield at a time.

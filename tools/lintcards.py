@@ -1,24 +1,55 @@
 #!/usr/bin/env python3
 """Stack-effect linter for card statlang (design.md "Statlang").
 
-Simulates the FALL-THROUGH path of every code attribute: `cond [quote] ?`
-abandons the expression when the quote runs, so the linear path (condition
-popped, quote value popped, execution continues) is exactly what a stack
-simulation models. Quote and list literals push one value; their bodies run
-in other contexts and are not checked here.
+Simulates every EXIT of a code attribute against its contract. An exit is
+either the fall-through (control reaching the end) or a guard abandon:
+`cond [quote] ?` runs the quote and, because the guard JUMPS into the body
+without a call frame (src/calc.c opGuard), the body's `]` returns to the
+caller of the current call — i.e. it abandons the enclosing call. So the
+checker follows the linear FALSE path and, at each guard, also simulates
+the true path (the quote body inline) whose end/abandons are exits of the
+current call. Every exit must land at an allowed net stack effect AND with
+the auxiliary stack returned to entry (the runtime asserts aux balance at
+each Eval site; an abandon with nonzero aux delta is a bug).
 
-Checks (every code attribute):
-  - recurse: a `$` (recurse) outside any `[ ]` quote — it resets the PC to
-    the enclosing quote, so with none it has no target (design.md "Statlang")
+Control-flow the simulation models:
+  - `?` guard: false path continues; the quote body runs inline and its
+    exits abandon the current call (nested guards abandon the same call —
+    a guard body is not a call frame).
+  - `.` call: when the callee is a statically-known quote literal (tracked
+    through dup/swap/rot/aux), it is INLINED as a new call frame; its
+    fall-through and internal abandons all resume just after the `.`
+    (calc.c opCall pushes the return frame), so they merge into the outer
+    flow and must agree. A `.` on a non-literal quote can't be modeled —
+    the whole expression is skipped and counted (dynamic-call fallback).
+  - `$` recurse: an unconditional back-jump to the enclosing quote's `[`;
+    the path has no fall-through, and the depth there must equal the loop
+    head (a growing loop is a bug).
+  - `( )` auxiliary stack: `(` is (1 main -> 1 aux), `)` is (1 aux -> 1
+    main); aux depth is tracked and required to be 0 at every exit.
+  - `[...]`/`{...}` push one value; a `[` body is descended only when it is
+    reached as a guard/`.`/action quote, a `{` list body never (it is a
+    value collector).
 
-Checks, per (card kind, key) with a known contract:
-  - underflow: the expression pops below its declared inputs
-  - net effect: the fall-through leaves an allowed number of values
+Contracts, per (card kind, key):
+  - underflow: an exit path pops below the stack floor
+  - net effect + aux balance: every exit's net is allowed and aux is 0
 
-Expressions are skipped (silently) when they contain an unknown trap, an
-unknown operator, or a variadic trap (^Alert/^Format) whose format string
-isn't a literal — no false positives by construction. Run standalone for a
-report, or from make (non-fatal warnings).
+Option records under the actions keys (`setup:`, `levelupactions:`,
+`editactions:`, `shortrestactions:`, `longrestactions:`) are recognized in
+the built list and their `[action]`/`[value]` quotes linted as their own
+contracts (action `choices -- label choices' | 0`: seed 1, exits net {0,1};
+value `-- v`: seed 0, net 1). `castoffers` quad actions (`spellId -- level`:
+seed 1, net 0) and preroll/postroll offer actions (`--`: seed 0, net 0) are
+linted likewise.
+
+Independently of any contract, `$` outside every `[ ]` quote is rejected —
+it would have no enclosing `[` to jump back to. Expressions with an unknown
+trap, an undocumented operator, a variadic (`^Alert`/`^Format`) without a
+literal format string, or a dynamic `.` are skipped rather than guessed —
+no false positives by construction. Run standalone for a report, or from
+make (non-fatal warnings). The trap arity table lives in the script; keep
+it current when adding traps.
 """
 import re, sys, glob, os
 
@@ -26,64 +57,88 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # trap name -> (inputs, outputs); variadics handled specially
 TRAPS = {
-    'State': (1, 1), 'SetState': (2, 0), 'Set': (2, 0), 'Get': (1, 1),
-    'Let': (2, 0), 'Var': (2, 1), 'Confirm': (3, 1), 'Menu': (1, 1),
-    'Choose': (4, 1), 'Granted': (2, 1), 'Learned': (2, 1),
+    'State': (1, 1), 'SetState': (2, 0), 'SetStat': (2, 0), 'GetStat': (1, 1),
+    'Confirm': (3, 1), 'Menu': (1, 1),
+    'Applied': (1, 1), 'SetApplied': (1, 0),
+    'CurSkill': (0, 1), 'CurSave': (0, 1), 'CurAttack': (0, 1),
+    'CurDamageType': (0, 1), 'RollSource': (0, 1),
+    'Choose': (5, 1), 'Granted': (2, 1), 'SetVersion': (1, 0),
     'RevokeGrants': (0, 0), 'GrantFeature': (1, 0),
-    'GrantClassFeatures': (1, 0), 'AddItem': (2, 0), 'ChooseProfs': (5, 0),
+    'AddItem': (2, 1), 'PutItemIn': (2, 0), 'ChooseProfs': (6, 1),
     'GrantFeatureVersion': (2, 0), 'RevokeFeatureVersion': (2, 0),
-    'RevertBumps': (2, 0), 'AbilityBumps': (4, 1),
-    'ChooseSpells': (8, 1), 'LearnPicks': (7, 1), 'LearnSpells': (7, 0),
+    'ChooseFeat': (3, 1),
+    'RevertBumps': (2, 0), 'AbilityBumps': (4, 1), 'ApplyBumps': (2, 0),
+    'ChooseSpells': (9, 1), 'LearnSpells': (1, 0), 'ForgetSpells': (1, 0),
     'SpellLevel': (1, 1), 'SpellPrepared': (1, 1),
     'LearnSpell': (1, 0), 'PrepareSpell': (0, 0), 'SwapSpell': (0, 0),
     'PreparedList': (0, 1),
-    'ExpendCast': (2, 0), 'Cast': (1, 1), 'CastCancelled': (0, 1),
+    'ExpendCast': (2, 1), 'FreeCast': (2, 1), 'SlotOffers': (1, 1),
+    'Cast': (1, 1),
     'PickSpell': (2, 1), 'PickLevel': (2, 1),
-    'Castable': (1, 1), 'SpellAttrs': (1, 1), 'SpellSchool': (1, 1),
-    'SpellKnown': (1, 1), 'SpellDuration': (0, 1), 'PickSlots': (3, 2),
-    'Roll': (5, 1), 'Reroll': (0, 0), 'Reopen': (0, 0), 'PickDie': (1, 1),
+    'Castable': (1, 1), 'SpellFlags': (1, 1), 'SpellSchool': (1, 1),
+    'SpellKnown': (1, 1), 'SpellDuration': (1, 1), 'PickSlots': (3, 2),
+    'Roll': (5, 1), 'Reroll': (0, 0), 'Reopen': (0, 0), 'PickDie': (0, 1),
     'Attack': (1, 0), 'SpellAttack': (5, 0), 'PickAttack': (1, 1),
     'Equipped': (0, 1), 'Attuned': (0, 1),
     'SetAdv': (0, 0), 'SetDisadv': (0, 0), 'SetCrit': (0, 0),
     'AddGroup': (3, 0), 'RollTotal': (0, 1), 'DamageRoll': (4, 1),
-    'RollIs': (1, 1), 'Damage': (1, 0), 'Heal': (1, 0),
+    'RollSpec': (0, 1), 'RollResults': (0, 1),
+    'SaveRoll': (3, 1), 'SkillRoll': (3, 1),
+    'Damage': (2, 0), 'Heal': (1, 0),
     'Resist': (3, 0), 'Vulnerable': (3, 0), 'Immune': (3, 0),
     'AddDependent': (1, 0), 'RemoveDependent': (1, 0),
     'RemoveEffect': (1, 0), 'AddSpellEffect': (1, 0), 'Prevent': (0, 0),
+    'AddEffect': (2, 0), 'Concentrate': (1, 0), 'NoConcentration': (0, 0),
     'Version': (0, 1), 'Rand': (1, 1), 'DismissModal': (0, 0),
     'ToggleFlags': (1, 0),
+    # widget traps (view expressions): each pops binding args, pushes a view
+    'Label': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),
+    'Spent': (1, 1), 'Charges': (1, 1), 'Fraction': (1, 1), 'Options': (2, 1),
 }
 VARIADIC = {'Alert': 0, 'Format': 1}  # extra outputs beyond consuming fmt+args
 
+# single-char ops with a fixed (inputs, outputs); stack ops that also reorder
+# or move descriptors (`: _ \ ; ( )`) and the control ops (`? . $`) are
+# handled explicitly in walk(), not through this table
 OPS = {
-    ':': (1, 2), '_': (1, 0), '\\': (2, 2), '@': (2, 1), '!': (3, 0),
-    '?': (2, 0), '=': (2, 1), '<': (2, 1), '>': (2, 1), '&': (2, 1),
-    '|': (2, 1), '+': (2, 1), '-': (2, 1), '*': (2, 1), '/': (2, 1),
-    ';': (3, 3),  # rot: (a b c -- b c a)
+    ':': (1, 2), '_': (1, 0), '\\': (2, 2), ';': (3, 3),
+    '@': (2, 1), '!': (3, 0), '#': (1, 1),
+    '=': (2, 1), '<': (2, 1), '>': (2, 1), '&': (2, 1), '|': (2, 1),
+    '+': (2, 1), '-': (2, 1), '*': (2, 1), '/': (2, 1), '%': (2, 1),
+    '~': (1, 1),
+    '(': (1, 0), ')': (0, 1),  # park onto / retrieve from the auxiliary stack
 }
-NET_UNKNOWN_OPS = {'.'}  # a called quote: net unknown
 
 # (kind, key) -> (inputs, allowed NET effects: outputs - inputs);
 # kind '*' = any
 CONTRACTS = {
     ('*', 'onadd'): (0, {0}), ('*', 'onremove'): (0, {0}),
-    ('*', 'onedit'): (0, {0}), ('*', 'contents'): (0, {0}),
+    ('*', 'onedit'): (0, {0}),
+    ('*', 'onlevelup'): (0, {0}), ('*', 'onshortrest'): (0, {0}),
+    ('*', 'onlongrest'): (0, {0}),
     ('F', 'onuse'): (0, {0}), ('E', 'onuse'): (0, {0}),
     ('S', 'onuse'): (1, {-1}),
-    ('*', 'setup'): (0, {0, 1, 2, 3}),
-    ('*', 'editoffers'): (0, {0, 1, 2, 3}),
-    ('*', 'levelup'): (0, {0, 1, 2, 3}),
-    ('*', 'shortrest'): (0, {0, 1, 2, 3}),
-    ('*', 'longrest'): (0, {0, 1, 2, 3}),
-    ('*', 'preroll'): (2, {-1}), ('*', 'postroll'): (2, {-1}),
+    # every actions callback answers exactly one list of option records
+    # ({} for none)
+    ('*', 'setup'): (0, {1}),
+    ('*', 'editactions'): (0, {1}),
+    ('*', 'levelupactions'): (0, {1}),
+    ('*', 'shortrestactions'): (0, {1}),
+    ('*', 'longrestactions'): (0, {1}),
+    # `type -- action label | 0`: an exit leaves 0 (a declined offer, net 0)
+    # or `action label` (net +1) — the latter now reached as a guard abandon
+    ('*', 'preroll'): (1, {0, 1}), ('*', 'postroll'): (1, {0, 1}),
     # (record, label, description), or the bare 0 no-offer answer
     ('*', 'listattacks'): (0, {1, 3}),
     ('*', 'castoffers'): (1, {0}),
     ('*', 'preparedspells'): (0, {1}),
     ('*', 'spellcast'): (2, {-2}),
     ('*', 'damage'): (1, {-1}),
-    ('*', 'predamage'): (2, {-2}),
+    ('*', 'predamage'): (2, {-1}),
     ('*', 'preadd'): (1, {-1}),
+    # a feat's def-level qualification predicate, evaluated over the inert
+    # definition at ^ChooseFeat collection: pushes 0/1
+    ('*', 'featoffers'): (0, {1}),
 }
 
 def tokenize(code):
@@ -107,6 +162,25 @@ def tokenize(code):
             i = j
     return toks
 
+def match_brackets(toks):
+    """index of each `[`/`{` -> index of its matching `]`/`}`; or None if
+    the brackets don't balance (the pack sweep flags that separately)."""
+    m, stack = {}, []
+    for i, (kind, tok) in enumerate(toks):
+        if kind != 'brk':
+            continue
+        if tok in '[{':
+            stack.append(i)
+        else:
+            if not stack:
+                return None
+            open_i = stack.pop()
+            pair = {'[': ']', '{': '}'}[toks[open_i][1]]
+            if tok != pair:
+                return None
+            m[open_i] = i
+    return None if stack else m
+
 def recurse_outside_quote(toks):
     """True if a `$` (recurse) appears outside every `[ ]` quote.
 
@@ -123,79 +197,306 @@ def recurse_outside_quote(toks):
             return True
     return False
 
-class Skip(Exception):
-    pass
+# a quote literal descriptor on the simulated stack; None = unknown value
+def is_quote(d):
+    return isinstance(d, tuple) and d and d[0] == 'q'
 
-def simulate(toks, seed):
-    """Returns (min_depth, net) relative to seed inputs, or raises Skip."""
-    depth = seed
-    mind = seed
-    net_known = True
-    i = 0
-    while i < len(toks):
-        kind, tok = toks[i]
-        if kind == 'brk' and tok in '[{':
-            # a quote or list literal: one value; skip its body
-            level, j = 1, i + 1
-            while j < len(toks) and level:
-                if toks[j][0] == 'brk' and toks[j][1] in '[{': level += 1
-                if toks[j][0] == 'brk' and toks[j][1] in ']}': level -= 1
-                j += 1
-            depth += 1
-            i = j
+class Skip(Exception):
+    """the expression can't be modeled — skip it, no verdict."""
+
+class Fault:
+    """a structural bug found mid-walk (loop/merge/aux), reported as-is."""
+    def __init__(self, msg):
+        self.msg = msg
+
+class Ctx:
+    def __init__(self, toks, match):
+        self.toks = toks
+        self.match = match
+        self.dynamic_calls = 0  # `.` on a non-literal quote (skipped)
+        self.fault = None       # first Fault raised in a walk
+
+def walk(C, lo, hi, m, a, vs, av, lm, la, calls):
+    """Simulate token range [lo, hi) as one lexical quote body / expression.
+
+    m, a: main / aux depth at entry (absolute; the contract floor is 0).
+    vs, av: descriptor stacks parallel to main / aux (len == depth).
+    lm, la: this lexical body's entry depth, the `$` loop invariant.
+    calls: (lo, hi) ranges active as `.` frames, for cycle detection.
+
+    Returns (fall, exits, mind, low): fall is (m, a) at end or None (path
+    loops / underflows / dead), exits is a list of (m, a) that abandon the
+    enclosing call, mind is the min main depth seen, low is the lowest main
+    index written (so a `.` caller can keep the descriptors beneath what the
+    callee touched — a quote passed by value but left on the stack). Raises
+    Skip when unmodelable; records a Fault on C for a structural bug.
+    """
+    mind = m
+    low = m          # nothing below entry written yet
+    exits = []
+    i = lo
+    while i < hi:
+        if C.fault:
+            return (None, exits, mind, low)
+        kind, tok = C.toks[i]
+
+        if kind == 'brk' and tok == '[':
+            # a quote literal: push its address; the body runs elsewhere
+            # (as a guard/`.`/action quote), never descended here
+            j = C.match[i]
+            low = min(low, m)
+            vs.append(('q', i + 1, j)); m += 1
+            i = j + 1
+            continue
+        if kind == 'brk' and tok == '{':
+            # a list literal: its items ARE evaluated (a `)` inside really
+            # pops the aux stack), so descend for aux/underflow, then
+            # collapse mark..top to the one collected list id. `$` in a
+            # list body still loops the enclosing quote, so lm/la pass thru.
+            j = C.match[i]
+            mark = m
+            bf, be, bm, bl = walk(C, i + 1, j, m, a, list(vs), list(av),
+                                  lm, la, calls)
+            mind = min(mind, bm)
+            low = min(low, bl)
+            exits.extend(be)
+            if bf is None:
+                return (None, exits, mind, low)  # body loops/underflows
+            a = bf[1]
+            m = mark + 1
+            vs = vs[:mark] + [None]
+            av = [None] * a
+            i = j + 1
             continue
         if kind == 'brk':
-            raise Skip()  # unbalanced (the pack sweep flags it)
+            raise Skip()  # a stray ]/} — brackets don't balance
         if kind == 'str':
-            depth += 1
-            i += 1
-            continue
+            low = min(low, m); vs.append(None); m += 1; i += 1; continue
+
         if tok.startswith('^'):
             name = tok[1:]
             if name in VARIADIC:
                 # fmt must be the preceding string literal to count args
-                if i == 0 or toks[i-1][0] != 'str':
+                if i == lo or C.toks[i-1][0] != 'str':
                     raise Skip()
-                args = 1 + toks[i-1][1].count('%')
-                if depth - args < 0:
-                    return (depth - args, 0)
-                depth -= args
-                depth += VARIADIC[name]
+                inn = 1 + C.toks[i-1][1].count('%')
+                out = VARIADIC[name]
             elif name in TRAPS:
-                tin, tout = TRAPS[name]
-                depth -= tin
-                mind = min(mind, depth)
-                if depth < 0:
-                    return (mind, 0)
-                depth += tout
+                inn, out = TRAPS[name]
             else:
                 raise Skip()
-        elif tok in NET_UNKNOWN_OPS:
-            if tok == '.':
-                depth -= 1
-                mind = min(mind, depth)
-            net_known = False
-        elif tok in OPS:
+            m -= inn
+            for _ in range(inn):
+                if vs: vs.pop()
+            mind = min(mind, m)
+            if m < 0:
+                return (None, exits, mind, low)
+            if out:
+                low = min(low, m)
+            for _ in range(out):
+                vs.append(None)
+            m += out
+            i += 1
+            continue
+
+        if '$' in tok:  # recurse: back-jump to the lexical head; no fall-through
+            if m != lm or a != la:
+                C.fault = Fault("recurse ($) at depth %d main/%d aux but the "
+                                "loop head is %d/%d (unbalanced loop)"
+                                % (m, a, lm, la))
+            return (None, exits, mind, low)
+
+        if tok == '?':  # guard: pop quote, pop cond; fork
+            q = vs.pop() if vs else None
+            if vs: vs.pop()
+            m -= 2
+            mind = min(mind, m)
+            if m < 0:
+                return (None, exits, mind, low)
+            if not is_quote(q):
+                raise Skip()  # guard on a computed quote — unmodelable
+            gf, ge, gm, gl = walk(C, q[1], q[2], m, a, list(vs), list(av),
+                                  m, a, calls)
+            mind = min(mind, gm)
+            low = min(low, gl)  # the true path's writes may reach below
+            exits.extend(ge)
+            if gf is not None:
+                exits.append(gf)   # the body's `]` abandons this call
+            i += 1
+            continue
+
+        if tok == '.':  # call: inline a statically-known quote as a new frame
+            q = vs.pop() if vs else None
+            m -= 1
+            mind = min(mind, m)
+            if m < 0:
+                return (None, exits, mind, low)
+            if not is_quote(q):
+                C.dynamic_calls += 1
+                raise Skip()
+            key = (q[1], q[2])
+            if key in calls:
+                raise Skip()  # self-recursive `.` — can't statically unroll
+            cf, ce, cm, cl = walk(C, q[1], q[2], m, a, list(vs), list(av),
+                                  m, a, calls | {key})
+            mind = min(mind, cm)
+            low = min(low, cl)
+            conts = list(ce) + ([cf] if cf is not None else [])
+            if not conts:
+                return (None, exits, mind, low)  # callee never returns
+            first = conts[0]
+            for c in conts[1:]:
+                if c != first:
+                    C.fault = Fault("`.`-called quote returns at inconsistent "
+                                    "depths %s and %s" % (first, c))
+                    return (None, exits, mind, low)
+            m, a = first
+            # keep the descriptors below what the callee wrote; the callee's
+            # return values (indices >= cl) are unknown
+            keep = max(0, min(cl, m))
+            vs = vs[:keep] + [None] * (m - keep)
+            av = [None] * a
+            i += 1
+            continue
+
+        if tok in OPS:
             oin, oout = OPS[tok]
-            depth -= oin
-            mind = min(mind, depth)
-            if depth < 0:
-                return (mind, 0)
-            depth += oout
-        else:
-            # a number or a bare symbol (stat/variable read): one value
-            depth += 1
-        mind = min(mind, depth)
-        i += 1
-    if not net_known:
-        raise Skip()
-    return (mind, depth - seed)
+            if tok == ':':                      # dup
+                mind = min(mind, m - 1)
+                if m - 1 < 0:
+                    return (None, exits, m - 1, low)
+                low = min(low, m)
+                vs.append(vs[-1] if vs else None); m += 1
+            elif tok == '_':                    # drop
+                mind = min(mind, m - 1)
+                if m - 1 < 0:
+                    return (None, exits, m - 1, low)
+                if vs: vs.pop()
+                m -= 1
+            elif tok == '\\':                   # swap
+                mind = min(mind, m - 2)
+                if m - 2 < 0:
+                    return (None, exits, m - 2, low)
+                low = min(low, m - 2)
+                if len(vs) >= 2:
+                    vs[-1], vs[-2] = vs[-2], vs[-1]
+            elif tok == ';':                    # rot: a b c -- b c a
+                mind = min(mind, m - 3)
+                if m - 3 < 0:
+                    return (None, exits, m - 3, low)
+                low = min(low, m - 3)
+                if len(vs) >= 3:
+                    vs[-3], vs[-2], vs[-1] = vs[-2], vs[-1], vs[-3]
+            elif tok == '(':                    # main -> aux
+                mind = min(mind, m - 1)
+                if m - 1 < 0:
+                    return (None, exits, m - 1, low)
+                av.append(vs.pop() if vs else None); m -= 1; a += 1
+            elif tok == ')':                    # aux -> main
+                if a - 1 < 0:
+                    C.fault = Fault("`)` retrieves from an empty auxiliary "
+                                    "stack")
+                    return (None, exits, mind, low)
+                low = min(low, m)
+                vs.append(av.pop() if av else None); m += 1; a -= 1
+            else:                               # arithmetic / list ops
+                m -= oin
+                for _ in range(oin):
+                    if vs: vs.pop()
+                mind = min(mind, m)
+                if m < 0:
+                    return (None, exits, mind, low)
+                if oout:
+                    low = min(low, m)
+                for _ in range(oout):
+                    vs.append(None)
+                m += oout
+            i += 1
+            continue
+
+        # a number or a bare symbol (stat/variable read): one value
+        low = min(low, m); vs.append(None); m += 1; i += 1
+
+    return ((m, a), exits, mind, low)
+
+def run_contract(C, lo, hi, seed, allowed, where, problems):
+    """Simulate [lo, hi) at `seed` inputs and check each exit against the
+    net-effect `allowed` set and aux balance. Appends to `problems`."""
+    C.fault = None
+    try:
+        fall, exits, mind, _low = walk(C, lo, hi, seed, 0, [None] * seed, [],
+                                       seed, 0, frozenset())
+    except Skip:
+        return
+    if C.fault:
+        problems.append("%s: %s" % (where, C.fault.msg))
+        return
+    all_exits = list(exits) + ([fall] if fall is not None else [])
+    if mind < 0:
+        problems.append("%s: stack UNDERFLOW (dips %d below its %d input(s))"
+                        % (where, mind - seed, seed))
+        return
+    for (mm, aa) in all_exits:
+        if aa != 0:
+            problems.append("%s: an exit leaves the auxiliary stack at %d "
+                            "(must return to 0 — the runtime asserts it)"
+                            % (where, aa))
+            break
+    nets = sorted(set(mm - seed for (mm, aa) in all_exits))
+    bad = [n for n in nets if n not in allowed]
+    if bad:
+        problems.append("%s: an exit path leaves net %s, expected one of %s"
+                        % (where, bad if len(bad) > 1 else bad[0],
+                           sorted(allowed)))
+
+# actions keys whose built list holds `{label {slots} [action] [value]}`
+ACTIONS_KEYS = {'setup', 'levelupactions', 'editactions',
+                'shortrestactions', 'longrestactions'}
+
+def sub_quotes(C, key):
+    """Yield (lo, hi, seed, allowed, tag) for each action/value quote to
+    lint under an actions/castoffers/preroll key, found structurally in the
+    token stream (the outer contract skips `{ }` bodies, so these run here).
+    """
+    toks, match = C.toks, C.match
+    if key in ACTIONS_KEYS:
+        # a record's action quote is a `[` at bracket depth 0 (inside `{ }`
+        # only, never another `[ ]`) whose preceding token closes the
+        # `{slots}` list; a `[value]` may follow the action's `]`
+        depth = 0
+        for j, (kind, tok) in enumerate(toks):
+            if kind == 'brk' and tok == '[':
+                if depth == 0 and j > 0 and toks[j-1] == ('brk', '}'):
+                    yield (j + 1, match[j], 1, {0, 1}, 'action')
+                    k = match[j] + 1
+                    if k < len(toks) and toks[k] == ('brk', '['):
+                        yield (k + 1, match[k], 0, {1}, 'value')
+                depth += 1
+            elif kind == 'brk' and tok == ']':
+                depth -= 1
+    elif key == 'castoffers':
+        # a quad `{[action] label used total}`: the action quote opens the
+        # quad, so its `[` follows a `{`
+        for j, (kind, tok) in enumerate(toks):
+            if kind == 'brk' and tok == '[' and j > 0 \
+               and toks[j-1] == ('brk', '{'):
+                yield (j + 1, match[j], 1, {0}, 'castoffer action')
+    elif key in ('preroll', 'postroll'):
+        # an emitted offer is `[action] "Label"` inside the guard body, so
+        # the action quote's `]` is followed by a string then the guard `]`
+        for j, (kind, tok) in enumerate(toks):
+            if kind == 'brk' and tok == '[':
+                c = match[j]
+                if c + 2 < len(toks) and toks[c+1][0] == 'str' \
+                   and toks[c+2] == ('brk', ']'):
+                    yield (j + 1, c, 0, {0}, 'offer action')
 
 KEYLINE = re.compile(
-    r'^(setup|editoffers|levelup|onadd|onremove|onuse|onedit|onequip|onunequip'
-    r'|onattune|onunattune|onprepare|onunprepare|onunconcentrate'
-    r'|preroll|postroll|listattacks|castoffers|spellcast|shortrest|contents'
-    r'|longrest|damage|predamage|preadd|preparedspells|viewdef|state)'
+    r'^(setup|editactions|levelupactions|shortrestactions|longrestactions'
+    r'|onlevelup|onshortrest|onlongrest|onadd|onremove|onuse|onedit|onequip'
+    r'|onunequip|onattune|onunattune|onunconcentrate'
+    r'|preroll|postroll|listattacks|castoffers|spellcast'
+    r'|damage|predamage|preadd|preparedspells|viewdef|featoffers|state)'
     r'(,\s*\w+)?:')
 
 def lint_file(path):
@@ -264,24 +565,23 @@ def lint_file(path):
             if recurse_outside_quote(toks):
                 problems.append(f"{where}: '$' (recurse) outside any [ ] quote")
                 continue
-            contract = CONTRACTS.get((cardkind, key)) or CONTRACTS.get(('*', key))
-            if not contract:
-                continue
-            seed, allowed = contract
-            try:
-                mind, net = simulate(toks, seed)
-            except Skip:
-                continue
-            if mind < 0:
-                problems.append(f"{where}: stack UNDERFLOW "
-                                f"(dips {mind - seed} below its {seed} input(s))")
-            elif net not in allowed:
-                problems.append(f"{where}: fall-through leaves {net} value(s), "
-                                f"expected one of {sorted(allowed)}")
+            match = match_brackets(toks)
+            if match is None:
+                continue  # unbalanced brackets — the pack sweep flags it
+            C = Ctx(toks, match)
+            contract = (CONTRACTS.get((cardkind, key))
+                        or CONTRACTS.get(('*', key)))
+            if contract:
+                seed, allowed = contract
+                run_contract(C, 0, len(toks), seed, allowed, where, problems)
+            for lo, hi, seed, allowed, tag in sub_quotes(C, key):
+                run_contract(C, lo, hi, seed, allowed,
+                             f"{where} [{tag}]", problems)
     return problems
 
 def main():
     problems = []
+    dynamic = 0
     for path in sorted(glob.glob(os.path.join(REPO, 'res/**/*.txt'), recursive=True)):
         if os.path.basename(path) in ('Manifest.txt', 'Stats.txt'):
             continue

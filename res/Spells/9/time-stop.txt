@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: Self
 duration: Inst
-attrs: V
+flags: V
 # generic 1d4+1 roll; the total feeds the alert. A dismissed roll (-1)
 # alerts nothing.
 onuse: _ {0 {1 4 1}} {0} 0 "Time Stop" 0 ^Roll : 0 < [_] ?

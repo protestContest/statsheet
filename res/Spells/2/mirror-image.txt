@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: Self
 duration: 1 min
-attrs: VSE
+flags: VSE
 # the automatic reminder row suffices: there is no incoming-attack-hit
 # hook, so the d6 per duplicate is rolled at the table.
 

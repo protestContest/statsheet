@@ -97,12 +97,12 @@ void DrawListRow(i16 labelX, i16 rightX, i16 baseline, char *label,
   i16 labelEnd = rightX;
   if (detail) {
     i16 dw = (i16)TextWidth(detail);
-    SetColor(DK_GRAY);
+    SetColor(GRAY);
     MoveTo(rightX - dw, baseline);
     Print(detail);
     labelEnd -= dw + 10;
   }
-  SetColor(dim ? DK_GRAY : BLACK);
+  SetColor(dim ? GRAY : BLACK);
   MoveTo(labelX, baseline);
   PrintTruncated(label, (i16)(labelEnd - labelX));
 }

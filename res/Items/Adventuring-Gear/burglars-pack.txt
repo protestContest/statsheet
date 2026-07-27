@@ -1,17 +1,17 @@
 =I Burglar's Pack
 category: Adventuring Gear
-# a bundle: adding the pack expands to these; the pack itself
-# isn't kept (design.md "Inventory")
-contents: 1 "Backpack" ^AddItem
-  1 "Ball Bearings" ^AddItem
-  1 "Bell" ^AddItem
-  10 "Candle" ^AddItem
-  1 "Crowbar" ^AddItem
-  1 "Hooded Lantern" ^AddItem
-  7 "Oil" ^AddItem
-  5 "Rations" ^AddItem
-  1 "Rope" ^AddItem
-  1 "Tinderbox" ^AddItem
-  1 "Waterskin" ^AddItem
+# a bundle: adding the pack expands to the manifest — the gear inside
+# the Backpack, no pack entry kept (design.md "Inventory")
+contains: {"Backpack" {
+  "Ball Bearings"
+  "Bell"
+  "Candle" 10
+  "Crowbar"
+  "Hooded Lantern"
+  "Oil" 7
+  "Rations" 5
+  "Rope"
+  "Tinderbox"
+  "Waterskin" }}
 
 Contains: Backpack, Ball Bearings, Bell, 10 Candles, Crowbar, Hooded Lantern, 7 flasks of Oil, 5 days of Rations, Rope, Tinderbox, and Waterskin.

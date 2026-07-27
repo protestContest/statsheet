@@ -4,11 +4,11 @@ category: Conditions
 # ^AddDependent this, and instances from independent sources coexist —
 # each add breaks concentration (a no-op when none) and bumps the
 # CantSpeak counter its removal reverses (the V-component cast reminder).
-onadd: "Concentration" ^RemoveEffect  CantSpeak 1 + "CantSpeak" ^Set
-onremove: CantSpeak 1 - "CantSpeak" ^Set
+onadd: "Concentration" ^RemoveEffect  CantSpeak 1 + "CantSpeak" ^SetStat
+onremove: CantSpeak 1 - "CantSpeak" ^SetStat
 # Surprised: auto-apply Disadvantage on an Initiative check (mask 1).
-preroll: 1 ^RollIs 0 "CurSkill" ^Var "Initiative" = &
-  [^SetDisadv _ _ 0] ? _ _ 0
+preroll: 1 & 0 > ^CurSkill "Initiative" = &
+  [^SetDisadv 0] ? 0
 
 While you have the Incapacitated condition, you experience the following effects.
 Inactive. You can't take any action, Bonus Action, or Reaction.

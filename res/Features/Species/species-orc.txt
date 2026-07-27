@@ -1,8 +1,8 @@
 =F Orc
 category: Species
 viewpriority: -1000
-species: 1
-# Species card (species: 1 marks it for the creation picker).
+type: species
+# Species card (type: species marks it for the creation picker).
 # Darkvision (120 ft) rides as the shared effect, source-scoped.
 # Relentless Endurance reminds at the moment HP hits 0, once per long
 # rest (the used toggle). Adrenaline Rush tracks its PB uses and applies
@@ -14,12 +14,12 @@ onremove: "Darkvision" ^RemoveDependent
 onuse: "adren" ^State PB 1 - > ["No uses left - rest to recharge" ^Alert] ?
   "adren" ^State 1 + "adren" ^SetState
   PB "Adrenaline Rush: Dash as a Bonus Action; %d Temp HP" ^Alert
-  TmpHP PB < [PB "TmpHP" ^Set] ?
-shortrest: 0 "adren" ^SetState
+  TmpHP PB < [PB "TmpHP" ^SetStat] ?
+onshortrest: 0 "adren" ^SetState
 damage: _ HP 1 < "used" ^State 1 < &
   ["Relentless Endurance: drop to 1 HP instead? (once per Long Rest; set HP to 1)" ^Alert
   1 "used" ^SetState] ?
-longrest: 0 "used" ^SetState  0 "adren" ^SetState
+onlongrest: 0 "used" ^SetState  0 "adren" ^SetState
 
 Adrenaline Rush. You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency Bonus.
 You can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest.

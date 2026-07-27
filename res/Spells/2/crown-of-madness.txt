@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 120 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "WIS save DC %d or Charmed (non-Humanoids auto-succeed)" ^Alert
 
 One creature that you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The creature succeeds automatically if it isn't Humanoid.

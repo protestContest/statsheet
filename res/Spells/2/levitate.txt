@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 60 ft
 duration: 10 min
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "Unwilling target: CON save DC %d negates" ^Alert
 
 One creature or loose object of your choice that you can see within range rises vertically up to 20 feet and remains suspended there for the duration. The spell can levitate an object that weighs up to 500 pounds. An unwilling creature that succeeds on a Constitution saving throw is unaffected.

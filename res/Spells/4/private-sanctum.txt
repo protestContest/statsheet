@@ -4,7 +4,7 @@ school: Abjuration
 time: 10 min
 range: 120 ft
 duration: 24 hr
-attrs: VSE
+flags: VSE
 # the automatic 24-hour reminder row; the security choices are table business.
 
 You make an area within range magically secure. The area is a Cube that can be as small as 5 feet to as large as 100 feet on each side. The spell lasts for the duration.

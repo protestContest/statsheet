@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: Self
 duration: 10 min
-attrs: VSC
+flags: VSC
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

@@ -4,11 +4,11 @@ school: Evocation
 time: Action
 range: 60 ft
 duration: Inst
-attrs: VS
+flags: VS
 # upcast folds into the count; ^DamageRoll clamps a free cast's negative fold.
-onuse: 2 - "ShUp" ^Let
+onuse: 2 - (
   SpellSaveDC "CON save DC %d; 3d8 Thunder, half on save" ^Alert
-  3 ShUp + 8 0 "Thunder" ^DamageRoll _
+  3 ) + 8 0 "Thunder" ^DamageRoll _
 
 A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save.
 A nonmagical object that isn't being worn or carried also takes the damage if it's in the spell's area.

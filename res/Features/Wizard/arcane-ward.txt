@@ -1,10 +1,10 @@
 =F Arcane Ward
-category: Wizard
+class: Wizard
 level: 3
 subclass: Abjurer
 # A ward HP pool in state. An Abjuration cast of level 1+ adds 2x its slot
-# level, capped at 2*Level + INT mod. predamage spends the ward first,
-# min(ward, Damage), before HP take the rest. min(a,b) = b*(a>b)+a*(a<=b).
+# level, capped at 2*Level + INT mod. predamage returns -min(ward, amount)
+# and decrements the pool by what it absorbed. min(a,b) = b*(a>b)+a*(a<=b).
 # The ward lasts until a Long Rest and can't be re-created until one either
 # - longrest silently empties it (the cap math already stops it building
 # past a fresh ward's max, so there's no separate created/used flag).
@@ -15,30 +15,26 @@ viewdef: "Arcane Ward" ^Label ^Spacing ["ward" ^State] ^Value
 onuse: {"Expend L1" "Expend L2" "Expend L3" "Expend L4" "Expend L5"
   "Expend L6" "Expend L7" "Expend L8" "Expend L9"} ^Menu
   : 0 < [_] ?
-  1 + "lv" ^Let
-  {0 L1Slots L2Slots L3Slots L4Slots L5Slots L6Slots L7Slots L8Slots L9Slots} lv @
+  1 + (
+  {0 L1Slots L2Slots L3Slots L4Slots L5Slots L6Slots L7Slots L8Slots L9Slots} ) : ( @
   {0 L1SlotsUsed L2SlotsUsed L3SlotsUsed L4SlotsUsed L5SlotsUsed
-  L6SlotsUsed L7SlotsUsed L8SlotsUsed L9SlotsUsed} lv @ -
-  1 < ["No slot of that level available" ^Alert] ?
+  L6SlotsUsed L7SlotsUsed L8SlotsUsed L9SlotsUsed} ) : ( @ -
+  1 < [) _ "No slot of that level available" ^Alert] ?
   {"x" "L1SlotsUsed" "L2SlotsUsed" "L3SlotsUsed" "L4SlotsUsed" "L5SlotsUsed"
-  "L6SlotsUsed" "L7SlotsUsed" "L8SlotsUsed" "L9SlotsUsed"} lv @
-  : ^Get 1 + \ ^Set
-  "ward" ^State lv 2 * + "nw" ^Let
-  Level 2 * ModINT + "mx" ^Let
-  nw mx - 0 > "og" ^Let
-  mx og * nw 1 og - * + "ward" ^SetState
-spellcast: "sl" ^Let ^SpellSchool "Abjuration" = sl 0 > &
-  [ "ward" ^State sl 2 * + "nw" ^Let
-    Level 2 * ModINT + "mx" ^Let
-    nw mx - 0 > "og" ^Let
-    mx og * nw 1 og - * + "ward" ^SetState ] ?
-predamage: _ _ "ward" ^State 0 >
-  [ "ward" ^State "w" ^Let  Damage "d" ^Let
-    d w - 0 > "g" ^Let
-    w g * d 1 g - * + "ab" ^Let
-    Damage ab - "Damage" ^Let
-    w ab - "ward" ^SetState ] ?
-longrest: 0 "ward" ^SetState
+  "L6SlotsUsed" "L7SlotsUsed" "L8SlotsUsed" "L9SlotsUsed"} ) : ( @
+  : ^GetStat 1 + \ ^SetStat
+  "ward" ^State ) 2 * +
+  : Level 2 * ModINT + - 0 > : Level 2 * ModINT + * \ 1 \ - ; * + "ward" ^SetState
+spellcast: ( ^SpellSchool "Abjuration" = ) : ( 0 > &
+  [ "ward" ^State ) 2 * +
+    : Level 2 * ModINT + - 0 > : Level 2 * ModINT + * \ 1 \ - ; * + "ward" ^SetState ] ? ) _
+predamage: _ "ward" ^State 0 >
+  [ : "ward" ^State - 0 >
+    : "ward" ^State * \ 1 \ - ; * +
+    : "ward" ^State \ - "ward" ^SetState
+    0 \ - ] ?
+  _ 0
+onlongrest: 0 "ward" ^SetState
 
 You can weave magic around yourself for protection. When you cast an Abjuration spell with a spell slot, you can simultaneously use a strand of the spell's magic to create a magical ward on yourself that lasts until you finish a Long Rest. The ward has a Hit Point maximum equal to twice your Wizard level plus your Intelligence modifier. Whenever you take damage, the ward takes the damage instead, and if you have any Resistances or Vulnerabilities, apply them before reducing the ward's Hit Points. If the damage reduces the ward to 0 Hit Points, you take any remaining damage. While the ward has 0 Hit Points, it can't absorb damage, but its magic remains.
 Whenever you cast an Abjuration spell with a spell slot, the ward regains a number of Hit Points equal to twice the level of the spell slot. Alternatively, as a Bonus Action, you can expend a spell slot, and the ward regains a number of Hit Points equal to twice the level of the spell slot expended.

@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 5 ft
 duration: 10 min
-attrs: VSE
+flags: VSE
 # minting potion items is out of scope; potions stay at the table.
 
 You conjure a claw-footed cauldron filled with bubbling liquid. The cauldron appears in an unoccupied space on the ground within 5 feet of you and lasts for the duration. The cauldron can't be moved and disappears when the spell ends, along with the bubbling liquid inside it.

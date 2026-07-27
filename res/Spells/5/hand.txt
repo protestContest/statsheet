@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 120 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # Clenched Fist is a real attack roll, so the effect offers it; Forceful/
 # Grasping are the target's saves (prose); upcast dice not represented
 
@@ -18,8 +18,8 @@ Interposing Hand. The hand grants you Half Cover against attacks and other effec
 Using a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d8 and the damage of the Grasping Hand increases by 2d6 for each spell slot level above 5.
 
 =E Hand
-viewdef: ^Spacing ^SpellDuration
-listattacks: {"other" [{"Clenched Fist" {4 {1 20 SpellAttackMod}} {8 {5 8 0}} "Force"} ^Attack]}
+viewdef: ^Spacing "Hand" ^SpellDuration ^Label
+listattacks: {"other" ["Clenched Fist" 5 8 0 "Force" ^SpellAttack]}
   "Clenched Fist" "5d8 Force" ^Format
 
 Bonus Action: move 60 ft, then Fist/Forceful/Grasping/Interposing.

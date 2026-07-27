@@ -1,0 +1,46 @@
+=I Gulthias Staff
+category: Weapons
+flags: attunable
+state: { charges: 10 }
+viewdef: ^Spacing [10 10 "charges" ^State -] ^Charges
+# a magic quarterstaff: an entry per grip, as quarterstaff.txt
+listattacks: {"weapon" "melee" {1 6 ModSTR} "Bludgeoning"}
+  "Gulthias Staff" ModSTR "1d6%+d Bludgeoning" ^Format
+listattacks: {"weapon" "melee" {1 8 ModSTR} "Bludgeoning"}
+  "Gulthias Staff (2H)" ModSTR "1d8%+d Bludgeoning" ^Format
+# Vampiric Strike: offered on this staff's damage rolls while a charge
+# remains; the spend heals the damage dealt, then forces the DC 12 WIS
+# save (judged through the roll dialog, as concentration.txt), with the
+# madness reminder on a Fail. Attuned-scope: dormant magic otherwise.
+postroll, attuned: _ _ 8 ^RollIs
+  0 "CurAttack" ^Var "Gulthias Staff" =
+  0 "CurAttack" ^Var "Gulthias Staff (2H)" = | &
+  "charges" ^State 0 > &
+  0 "GSApplied" ^Var 1 < &
+  [[_ _ 1 "GSApplied" ^Let
+    "charges" ^State 1 - "charges" ^SetState
+    ^RollTotal ^Heal
+    "WIS" "CurSave" ^Let
+    {2 {1 20 SaveWIS}} {0} 12
+    "WIS Save"
+    "Gulthias Staff: DC 12 WIS save or short-term madness" ^Format
+    ^Roll
+    : 0 < [_] ?
+    0 = ["Short-term madness afflicts you (DMG ch. 8)" ^Alert] ?
+  ] "Vampiric Strike"] ? 0
+onedit: {"Add charge" "Remove charge"} ^Menu
+  : 0 < [_] ?
+  0 = ["charges" ^State 10 < ["charges" ^State 1 + "charges" ^SetState] ?] ?
+  "charges" ^State 0 > ["charges" ^State 1 - "charges" ^SetState] ?
+# 1d6+4 daily at dusk -> the long-rest recharge home, capped at 10
+onlongrest: "charges" ^State 4 + 6 ^Rand +
+  : 10 > [_ 10 "charges" ^SetState] ?
+  "charges" ^SetState
+# beasts' unease, the death scream, and Blight Bane are other-creature
+# behavior — no app event to fire at, so they stay prose (design.md
+# "Design Boundaries")
+
+Made from the branch of a Gulthias tree, a Gulthias staff is a spongy, black length of wood. Its evil makes beasts visibly uncomfortable while within 30 feet of it. The staff has 10 charges and regains 1d6 + 4 of its expended charges daily at dusk.
+If the staff is broken or burned to ashes, its wood releases a terrible, inhuman scream that can be heard out to a range of 300 feet. All blights that can hear the scream immediately wither and die.
+Vampiric Strike. The staff can be wielded as a magic quarterstaff. On a hit, it deals damage as a normal quarterstaff, and you can expend 1 charge to regain a number of hit points equal to the damage dealt by the weapon. Each time a charge is spent, red blood oozes from the staff's pores, and you must succeed on a DC 12 Wisdom saving throw or be afflicted with short-term madness.
+Blight Bane. While you are attuned to the staff, blights and other evil plant creatures don't regard you as hostile unless you harm them.

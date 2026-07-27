@@ -44,7 +44,7 @@ static i16 LayoutSlotGroups(void (*put)(i16 level, i16 x, i16 y, i32 total))
   i16 rowH = LineHeight();
   i16 right = SCREEN_W - SCROLL_BAR_WIDTH - sideMargin;
   i16 x = sideMargin;
-  i16 y = ContentTop();
+  i16 y = ContentTop()+1;
   bool any = false;
   for (i16 level = 1; level <= MaxSlotLevel(); level++) {
     i32 total = SlotsTotal(level);
@@ -191,9 +191,15 @@ static void SpellListDraw(View *view)
     i16 timeX = rangeX - colGap - timeW;
     i16 levelX = timeX - colGap - levelW;
 
-    // ready (prepared, claimed, or a known cantrip — the prepared union
-    // carries all three) draws black; unprepared book spells gray
-    SetColor(SpellPrepared(spell->id) ? BLACK : DK_GRAY);
+    // every row draws black; READY (prepared, claimed, or a known cantrip
+    // — the prepared union carries all three) marks with a small dot in
+    // the left gutter (sharing the cursor's lane is fine)
+    SetColor(BLACK);
+    if (SpellPrepared(spell->id)) {
+      Rect dot = { (i16)(row.left - 6), (i16)(baseline - 4),
+                   (i16)(row.left - 3), (i16)(baseline - 1) };
+      FillRect(&dot, BLACK);
+    }
 
     i16 nameX = row.left;
 
@@ -249,7 +255,7 @@ static void PlaceCursor(SpellbookPage *page)
 // unprepared ritual spell offers just "Ritual".
 static void CastFromDetail(Card *spell)
 {
-  if (RunCastOffers(spell) < 0) Alert("Not castable");
+  if (RunCastOffers(spell) == -2) Alert("Not castable");
 }
 
 /*

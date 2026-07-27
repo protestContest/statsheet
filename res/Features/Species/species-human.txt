@@ -1,8 +1,8 @@
 =F Human
 category: Species
 viewpriority: -1000
-species: 1
-# Species card (species: 1 marks it for the creation picker).
+type: species
+# Species card (type: species marks it for the creation picker).
 # Resourceful reminds at every long rest. Skillful and Versatile are the
 # card's setup checklist, run from the grant; both picks are REMEMBERED
 # (pre-selected on re-run) and CHANGEABLE: Skillful clears the old
@@ -11,45 +11,57 @@ species: 1
 # Human cascades it automatically — re-choosing the SAME feat re-opens
 # its setup instead (the grant trap's re-open path).
 state: { skill: 0, skillName: 0, vlabel: 0 }
-onremove: ["skill" ^State : 0 = [_] ? 0 \ ^Set] .
-longrest: 1 "HeroicInspiration" ^Set
-setup: [
-  "Skillful" "Choose a skill to become proficient in"
-  {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
-  "History" "Insight" "Intimidation" "Investigation" "Medicine"
-  "Nature" "Perception" "Performance" "Persuasion" "Religion"
-  "Sleight of Hand" "Stealth" "Survival"} "skillName" ^State ^Choose
-  : 0 < [_] ?
-  ["skill" ^State : 0 = [_] ? 0 \ ^Set] .
-  : {"AcrobaticsProf" "AnimalHandlingProf" "ArcanaProf" "AthleticsProf"
-  "DeceptionProf" "HistoryProf" "InsightProf" "IntimidationProf"
-  "InvestigationProf" "MedicineProf" "NatureProf" "PerceptionProf"
-  "PerformanceProf" "PersuasionProf" "ReligionProf" "SleightOfHandProf"
-  "StealthProf" "SurvivalProf"} \ @
-  : "skill" ^SetState  1 \ ^Set
-  {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
-  "History" "Insight" "Intimidation" "Investigation" "Medicine"
-  "Nature" "Perception" "Performance" "Persuasion" "Religion"
-  "Sleight of Hand" "Stealth" "Survival"} \ @
-  : "skillName" ^SetState] "Skillful" "skillName" ^State
-setup: [
-  "Versatile" "Choose an Origin feat"
-  {"Alert" "Crafter" "Healer" "Lucky" "Magic Initiate (Cleric)"
-  "Magic Initiate (Druid)" "Magic Initiate (Wizard)" "Musician"
-  "Savage Attacker" "Skilled" "Tavern Brawler" "Tough"} "vlabel" ^State ^Choose
-  : 0 < [_] ?
-  : {"Alert" "Crafter" "Healer" "Lucky" "Magic Initiate (Cleric)"
-  "Magic Initiate (Druid)" "Magic Initiate (Wizard)" "Musician"
-  "Savage Attacker" "Skilled" "Tavern Brawler" "Tough"} \ @ "nl" ^Let
-  ["vlabel" ^State : 0 = [_] ? nl = [] ? ^RevokeGrants 0 "vlabel" ^SetState] .
-  : 0 = [_ "Alert" ^GrantFeature nl "vlabel" ^SetState nl] ?
-  : 3 = [_ "Lucky" ^GrantFeature nl "vlabel" ^SetState nl] ?
-  : 4 = [_ "Cleric" "Magic Initiate" ^GrantFeatureVersion nl "vlabel" ^SetState nl] ?
-  : 5 = [_ "Druid" "Magic Initiate" ^GrantFeatureVersion nl "vlabel" ^SetState nl] ?
-  : 6 = [_ "Wizard" "Magic Initiate" ^GrantFeatureVersion nl "vlabel" ^SetState nl] ?
-  : 11 = [_ "Tough" ^GrantFeature nl "vlabel" ^SetState nl] ?
-  _ "That feat isn't in the app yet - track it at the table" ^Alert
-  ] "Versatile" "vlabel" ^State
+onremove: ["skill" ^State : 0 = [_] ? 0 \ ^SetStat] .
+onlongrest: 1 "HeroicInspiration" ^SetStat
+setup: { {"Skillful" {"skillName"}
+  [ ( "Skillful" "skill"
+    {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
+    "History" "Insight" "Intimidation" "Investigation" "Medicine"
+    "Nature" "Perception" "Performance" "Persuasion" "Religion"
+    "Sleight of Hand" "Stealth" "Survival"}
+    {"AcrobaticsProf" "AnimalHandlingProf" "ArcanaProf" "AthleticsProf"
+    "DeceptionProf" "HistoryProf" "InsightProf" "IntimidationProf"
+    "InvestigationProf" "MedicineProf" "NatureProf" "PerceptionProf"
+    "PerformanceProf" "PersuasionProf" "ReligionProf" "SleightOfHandProf"
+    "StealthProf" "SurvivalProf"}
+    ) 1 ^ChooseProfs
+    : 0 = [_ 0] ?
+    ["skill" ^State : 0 = [_] ? 0 \ ^SetStat  0 "skill" ^SetState] .
+    : ( [ : # 0 = [_] ? 0 @ : "skillName" ^SetState
+      [ : "Acrobatics" = [_ 1 "AcrobaticsProf" : "skill" ^SetState ^SetStat] ?
+        : "Animal Handling" = [_ 1 "AnimalHandlingProf" : "skill" ^SetState ^SetStat] ?
+        : "Arcana" = [_ 1 "ArcanaProf" : "skill" ^SetState ^SetStat] ?
+        : "Athletics" = [_ 1 "AthleticsProf" : "skill" ^SetState ^SetStat] ?
+        : "Deception" = [_ 1 "DeceptionProf" : "skill" ^SetState ^SetStat] ?
+        : "History" = [_ 1 "HistoryProf" : "skill" ^SetState ^SetStat] ?
+        : "Insight" = [_ 1 "InsightProf" : "skill" ^SetState ^SetStat] ?
+        : "Intimidation" = [_ 1 "IntimidationProf" : "skill" ^SetState ^SetStat] ?
+        : "Investigation" = [_ 1 "InvestigationProf" : "skill" ^SetState ^SetStat] ?
+        : "Medicine" = [_ 1 "MedicineProf" : "skill" ^SetState ^SetStat] ?
+        : "Nature" = [_ 1 "NatureProf" : "skill" ^SetState ^SetStat] ?
+        : "Perception" = [_ 1 "PerceptionProf" : "skill" ^SetState ^SetStat] ?
+        : "Performance" = [_ 1 "PerformanceProf" : "skill" ^SetState ^SetStat] ?
+        : "Persuasion" = [_ 1 "PersuasionProf" : "skill" ^SetState ^SetStat] ?
+        : "Religion" = [_ 1 "ReligionProf" : "skill" ^SetState ^SetStat] ?
+        : "Sleight of Hand" = [_ 1 "SleightOfHandProf" : "skill" ^SetState ^SetStat] ?
+        : "Stealth" = [_ 1 "StealthProf" : "skill" ^SetState ^SetStat] ?
+        "Survival" = [1 "SurvivalProf" : "skill" ^SetState ^SetStat] ? ] . ] .
+    "Skillful" ) ] } }
+# Versatile is now the pure Origin-feat picker (design.md "The Feat slot"):
+# ^ChooseFeat over the Origin Feats category grants the pick PLAIN
+# (^GrantFeature, version 0) - a feat with its own version row (Magic
+# Initiate's Spell List) versions itself in setup, so no version is
+# enumerated here. The grant is source-tagged to this card, so the granted
+# feat's setup rows append via the OnFeatureChange observer, a re-pick
+# revokes the old (^RevokeGrants) only when it CHANGED - re-choosing the
+# same feat re-opens its setup - and revoking Human cascades it.
+setup: { {"Versatile" {"vlabel"}
+  [ _ "Versatile" "Origin Feats" "vlabel" ^State ^ChooseFeat
+    : 0 = [ _ 0 ] ?
+    [ : "vlabel" ^State = [ ] ? ^RevokeGrants ] .
+    : ^GrantFeature
+    : "vlabel" ^SetState
+    { "vlabel" ^State } ] } }
 
 Resourceful. You gain Heroic Inspiration whenever you finish a Long Rest.
 Skillful. You gain proficiency in one skill of your choice.

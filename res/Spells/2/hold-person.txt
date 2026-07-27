@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 60 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # the doc's worked example: the save alert is the only code — the row
 # pair (Concentration + this) and their mutual removal are automatic.
 onuse: _ SpellSaveDC "WIS save DC %d; fail: Paralyzed" ^Alert

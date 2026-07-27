@@ -217,49 +217,213 @@ static void RunPointPicker(PointPicker *p)
   pp = nil;
 }
 
-// point-buy ---------------------------------------------------------------
-
-#define buyBudget 27
+// the standard array ------------------------------------------------------
 
 static char *abilities[] = {"STR", "DEX", "CON", "INT", "WIS", "CHA"};
 
-// total point cost of a score (2024 point buy: 8 costs 0 ... 15 costs 9)
-static const i16 scoreCost[] = {0, 1, 2, 3, 4, 5, 7, 9};  // [score - 8]
+/*
+Creation's ability step assigns the 2024 STANDARD ARRAY (design.md
+"Character Creation"): each of the six values lands on exactly one
+ability. Six ability rows plus a Done; [A] on a row opens a menu of the
+values still in the pool (assigning to an already-filled row returns its
+old value to the pool — the swap); a header strip shows the pool; Done is
+gated on an empty pool. The background's +2/+1 does NOT run here — it is a
+Details setup row. Nothing commits until Done; [B] cancels.
+*/
 
-static i16 BuyCost(i16 row, i16 value)
+static const i16 stdArray[6] = {15, 14, 13, 12, 10, 8};
+
+typedef struct {
+  View asView;
+  i16 assigned[6];  // the value on each ability row, 0 = unassigned
+  i16 sel;          // 0..5 rows, 6 = Done
+  bool confirmed;
+} ArrayPicker;
+
+// a value is in the pool when no row holds it
+static bool ArrPooled(ArrayPicker *a, i16 value)
 {
-  return scoreCost[value - 8];
+  for (i16 i = 0; i < 6; i++) if (a->assigned[i] == value) return false;
+  return true;
 }
 
-// creation's point-buy; on Done, commits the six scores and returns true
-bool RunAbilityPicker(void)
+static i16 ArrHeaderTop(View *v)
 {
-  PointPicker p = {0};
-  p.title = "Choose Base Stats";
-  p.count = 6;
-  p.budget = buyBudget;
-  p.cost = BuyCost;
-  // resume from the committed scores — creation stepping back into this
-  // dialog (the EFFECTIVE values: stat edits land in the adjustment);
-  // scores that don't fit the budget — the boot seeds — start over at 8s
+  return v->bounds.top + 3 + DialogTitleHeight() + windowPad/2;
+}
+
+static i16 ArrRowsTop(View *v)
+{
+  return ArrHeaderTop(v) + LineHeight() + rowGap + 2;
+}
+
+static Rect ArrRowRect(View *v, i16 i)
+{
+  Rect *b = &v->bounds;
+  i16 y = ArrRowsTop(v) + i*(LineHeight() + rowGap);
+  if (i == 6) y += doneGap;
+  Rect r = { (i16)(b->left + windowPad + gutter), y,
+             (i16)(b->right - windowPad), (i16)(y + LineHeight()) };
+  return r;
+}
+
+static void ArrPlaceCursor(ArrayPicker *a)
+{
+  Rect r = ArrRowRect(&a->asView, a->sel);
+  PlaceListCursor(a->asView.bounds.left + windowPad, (r.top + r.bottom)/2 - 4);
+}
+
+static void ArrDrawHeader(ArrayPicker *a)
+{
+  FontInfo info;
+  GetFontInfo(&info);
+  Rect *b = &a->asView.bounds;
+  Rect r = { (i16)(b->left + windowPad), ArrHeaderTop(&a->asView),
+             (i16)(b->right - windowPad),
+             (i16)(ArrHeaderTop(&a->asView) + LineHeight()) };
+  FillRect(&r, WIN_BG);
+  char line[40] = "Pool:";
+  char *cur = line + 5;
   for (i16 i = 0; i < 6; i++) {
-    p.labels[i] = abilities[i];
-    p.lo[i] = 8;
-    p.hi[i] = 15;
-    p.value[i] = (i16)Min(15, Max(8, StatValue(abilities[i])));
+    if (!ArrPooled(a, stdArray[i])) continue;
+    *cur++ = ' ';
+    cur = NumToString(stdArray[i], cur);
   }
-  if (Spent(&p) > buyBudget) {
-    for (i16 i = 0; i < 6; i++) p.value[i] = 8;
+  *cur = 0;
+  SetColor(BLACK);
+  MoveTo(r.left, r.top + info.ascent);
+  Print(line);
+}
+
+static void ArrDrawRow(ArrayPicker *a, i16 i)
+{
+  FontInfo info;
+  GetFontInfo(&info);
+  Rect r = ArrRowRect(&a->asView, i);
+  SetColor(BLACK);
+  MoveTo(r.left, r.top + info.ascent);
+  if (i == 6) { Print("Done"); return; }
+  Print(abilities[i]);
+  char val[6];
+  if (a->assigned[i]) *NumToString(a->assigned[i], val) = 0;
+  else { val[0] = '-'; val[1] = '-'; val[2] = 0; }
+  MoveTo((i16)(r.right - TextWidth(val)), r.top + info.ascent);
+  Print(val);
+}
+
+static void ArrDraw(View *view)
+{
+  ArrayPicker *a = (ArrayPicker*)view;
+  DrawWindow(&view->bounds);
+  DrawDialogTitle(&view->bounds, "Ability Scores");
+  ArrDrawHeader(a);
+  for (i16 i = 0; i <= 6; i++) ArrDrawRow(a, i);
+}
+
+// [A] on a row: the menu always offers all six values — a placed one is
+// annotated with its ability, and choosing it moves it here (its old row
+// reverts to unassigned); the row's own old value returns to the pool
+static void ArrAssign(ArrayPicker *a, i16 row)
+{
+  MenuItem items[6];
+  static char labels[6][12];
+  for (i16 i = 0; i < 6; i++) {
+    char *cur = NumToString(stdArray[i], labels[i]);
+    for (i16 k = 0; k < 6; k++) {
+      if (a->assigned[k] != stdArray[i]) continue;
+      *cur++ = ' ';
+      *cur++ = '(';
+      for (char *s = abilities[k]; *s; s++) *cur++ = *s;
+      *cur++ = ')';
+    }
+    *cur = 0;
+    items[i].label = labels[i];
+    items[i].handler = nil;
+    items[i].detail = nil;
+    items[i].disabled = false;
   }
+  static char title[16];
+  title[0] = 0;
+  char *cur = StrCat(title, "Assign ");
+  for (char *s = abilities[row]; *s; s++) *cur++ = *s;
+  *cur = 0;
+  Menu menu;
+  InitMenuTitled(&menu, title, items, 6);
+  i32 choice = RunMenu(&menu);
+  if (choice < 0) return;
+  i16 v = stdArray[choice];
+  for (i16 k = 0; k < 6; k++) {
+    if (k != row && a->assigned[k] == v) a->assigned[k] = 0;  // steal it
+  }
+  a->assigned[row] = v;
+}
 
-  RunPointPicker(&p);
+static bool ArrInput(View *view, u16 input)
+{
+  ArrayPicker *a = (ArrayPicker*)view;
+  if (KeyFired(BTN_UP)) {
+    a->sel = (i16)((a->sel + 6) % 7);
+    ArrPlaceCursor(a);
+  }
+  if (KeyFired(BTN_DOWN)) {
+    a->sel = (i16)((a->sel + 1) % 7);
+    ArrPlaceCursor(a);
+  }
+  if (KeyPressed(BTN_A)) {
+    if (a->sel == 6) {
+      i16 pooled = 0;
+      for (i16 i = 0; i < 6; i++) pooled += ArrPooled(a, stdArray[i]);
+      if (pooled > 0) { Alert("Assign every value first"); return false; }
+      a->confirmed = true;
+      return true;
+    }
+    ArrAssign(a, a->sel);
+    ArrDraw(view);
+    ArrPlaceCursor(a);
+    ShowListCursor();
+  }
+  if (KeyPressed(BTN_B)) return true;  // cancel: nothing committed
+  return false;
+}
 
-  if (p.confirmed) {
+static void ArrActivate(View *view, bool active)
+{
+  ArrayPicker *a = (ArrayPicker*)view;
+  if (!active) { HideListCursor(); return; }
+  ArrPlaceCursor(a);
+  ShowListCursor();
+}
+
+// creation's standard-array assignment; on Done commits the six scores.
+// `resume` (the rail's row already completed) reconstructs the committed
+// assignment from the stats; a first visit always starts unassigned —
+// sniffing the dev-seeded stats would present a pre-made spread
+bool RunAbilityPicker(bool resume)
+{
+  ArrayPicker a = {0};
+  bool taken[6] = {0};
+  if (resume) {
     for (i16 i = 0; i < 6; i++) {
-      UpdateStat(GetStat(abilities[i]), p.value[i]);
+      i16 v = (i16)StatEffective(GetStat(abilities[i]));
+      for (i16 j = 0; j < 6; j++) {
+        if (!taken[j] && stdArray[j] == v) { a.assigned[i] = v; taken[j] = true; break; }
+      }
     }
   }
-  return p.confirmed;
+
+  i16 w = 120;
+  i16 h = (i16)(3 + DialogTitleHeight() + windowPad/2 + LineHeight() + rowGap + 2
+      + 7*(LineHeight() + rowGap) + doneGap + windowPad);
+  Rect bounds;
+  SetRect(&bounds, (i16)((SCREEN_W - w)/2), (i16)((SCREEN_H - h)/2),
+      (i16)((SCREEN_W - w)/2 + w), (i16)((SCREEN_H - h)/2 + h));
+  InitView(&a.asView, &bounds, ArrDraw, ArrInput, ArrActivate, nil);
+  Run(&a.asView);
+
+  if (a.confirmed) {
+    for (i16 i = 0; i < 6; i++) UpdateStat(GetStat(abilities[i]), a.assigned[i]);
+  }
+  return a.confirmed;
 }
 
 // ability bumps -----------------------------------------------------------
@@ -270,32 +434,33 @@ static i16 BumpCost(i16 row, i16 value)
 }
 
 /*
-<abilities> <slots> <total> <max> ^AbilityBumps: the same picker
+<abilities> <prechecked> <total> <max> ^AbilityBumps: the PURE picker
 distributing `total` points of ability increases across the listed
 abilities, at most `max` onto any one (a background's improvement is
-`3 2`: exactly the 2024 +2/+1 or +1/+1/+1 shapes). The abilities list
-holds stat names ("CON"); the parallel slots list names state slots
-REMEMBERING each applied bump, so re-running edits the earlier
-distribution (rows run from the un-bumped base) and `^RevertBumps` can
-reverse it. Done commits the difference — confirming first when points
-are unspent — and pushes the row value: 1 with any bump applied, else
-0; [B] changes nothing.
+`3 2`: exactly the 2024 +2/+1 or +1/+1/+1 shapes). abilities holds stat
+names ("CON"); prechecked (a list id, 0 = none) is the currently applied
+distribution — a parallel list of amounts (0 for none) — so rows run from
+the un-bumped base (the effective score minus its current bump) and the
+20 cap is honored. Returns the NEW distribution as a parallel list, or 0
+on cancel. NO stats changed — the action applies (^RevertBumps old,
+^ApplyBumps new). Done confirms first when points are unspent; [B]
+cancels.
 */
 void TrapAbilityBumps(CalcState *state)
 {
   Assert(state->top >= 4);
   i16 maxPer = (i16)state->stack[--state->top];
   i16 total = (i16)state->stack[--state->top];
-  i32 *slots = ClaimList(state, (u32)state->stack[--state->top]);
-  i32 *list = ClaimList(state, (u32)state->stack[--state->top]);
+  u32 preId = (u32)state->stack[--state->top];
+  // borrowed, not claimed: the bump action reuses its choices input (as
+  // prechecked here, then for the revert) — the context frees the lists
+  i32 *list = GetList(state, (u32)state->stack[--state->top]);
+  i32 *prechecked = preId ? GetList(state, preId) : 0;  // 0 = none
   i16 count = (i16)VecCount(list);
   Assert(count >= 1 && count <= MAX_ROWS);
-  Assert((i16)VecCount(slots) == count);
-  void *entity = CurrentEntity();
 
   PointPicker p = {0};
   Stat *stats[MAX_ROWS];
-  i32 *bump[MAX_ROWS];
   p.title = "Ability Scores";
   p.count = count;
   p.budget = total;
@@ -304,52 +469,53 @@ void TrapAbilityBumps(CalcState *state)
   for (i16 i = 0; i < count; i++) {
     u32 hash = (u32)list[i];
     stats[i] = GetStatByID(hash);
-    bump[i] = FeatureStateSlot(entity, (u32)slots[i]);
-    Assert(bump[i]);
-    p.labels[i] = GetString(hash);
     i16 cur = (i16)StatEffective(stats[i]);
-    i16 base = (i16)(cur - *bump[i]);  // the un-bumped score
+    i16 prev = i < (i16)VecCount(prechecked) ? (i16)prechecked[i] : 0;
+    i16 base = (i16)(cur - prev);  // the un-bumped score
+    p.labels[i] = GetString(hash);
     p.lo[i] = base;
     p.hi[i] = (i16)Min(20, base + maxPer);
     p.value[i] = cur;
   }
-  FreeVec(list);
-  FreeVec(slots);
 
   RunPointPicker(&p);
 
-  i32 any = 0;
-  for (i16 i = 0; i < count; i++) {
-    if (*bump[i]) any = 1;
-  }
+  i32 *picks = 0;
   if (p.confirmed) {
-    any = 0;
+    VecMakeRoom(picks, 1);  // the committed distribution, a parallel list
     for (i16 i = 0; i < count; i++) {
-      i16 newBump = (i16)(p.value[i] - p.lo[i]);
-      if (newBump != *bump[i]) UpdateStat(stats[i], p.value[i]);
-      *bump[i] = newBump;
-      if (newBump) any = 1;
+      VecPush(picks, (i32)(p.value[i] - p.lo[i]));
     }
   }
-  state->stack[state->top++] = any;
+  state->stack[state->top++] = picks ? (i32)AddList(state, picks) : 0;
 }
 
-// <abilities> <slots> ^RevertBumps: reverse and clear a remembered
-// distribution — a background's onremove undoing its Ability Scores
+// <abilities> <amounts> ^ApplyBumps: apply a distribution — each ability
+// += its amount, capped at 20. The choice-sheet action's forward half.
+void TrapApplyBumps(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i32 *amounts = GetList(state, (u32)state->stack[--state->top]);
+  i32 *list = GetList(state, (u32)state->stack[--state->top]);
+  for (u32 i = 0; i < VecCount(list); i++) {
+    i32 amount = i < VecCount(amounts) ? amounts[i] : 0;
+    if (!amount) continue;
+    Stat *stat = GetStatByID((u32)list[i]);
+    UpdateStat(stat, Min(20, stat->value + stat->adj + amount));
+  }
+}
+
+// <abilities> <amounts> ^RevertBumps: reverse a distribution — each
+// ability -= its amount (the re-choose unwind and onremove's)
 void TrapRevertBumps(CalcState *state)
 {
   Assert(state->top >= 2);
-  i32 *slots = ClaimList(state, (u32)state->stack[--state->top]);
-  i32 *list = ClaimList(state, (u32)state->stack[--state->top]);
-  void *entity = CurrentEntity();
+  i32 *amounts = GetList(state, (u32)state->stack[--state->top]);
+  i32 *list = GetList(state, (u32)state->stack[--state->top]);
   for (u32 i = 0; i < VecCount(list); i++) {
-    i32 *bump = FeatureStateSlot(entity, (u32)slots[i]);
-    Assert(bump);
-    if (!*bump) continue;
+    i32 amount = i < VecCount(amounts) ? amounts[i] : 0;
+    if (!amount) continue;
     Stat *stat = GetStatByID((u32)list[i]);
-    UpdateStat(stat, stat->value + stat->adj - *bump);
-    *bump = 0;
+    UpdateStat(stat, stat->value + stat->adj - amount);
   }
-  FreeVec(list);
-  FreeVec(slots);
 }

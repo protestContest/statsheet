@@ -3,16 +3,16 @@ category: Armor
 flags: wearable
 # Base AC 13 + DEX (max 2). Not a flat delta - the DEX cap makes the
 # offset non-constant - so save-and-restore like Amulet of Health: stash
-# the current AC, then ^Set it to the formula; unequip restores the
+# the current AC, then ^SetStat it to the formula; unequip restores the
 # stash. AC changes made while worn are clobbered on unequip - acceptable,
 # matches the amulet pattern. F clamps ModDEX to a max of +2 (arcane-vigor's
 # min idiom): F = ModDEX<2, result = ModDEX*F + 2*(1-F).
 state: { oldac: 0 }
 onequip: AC "oldac" ^SetState
-  ModDEX 2 < "F" ^Let
-  13 ModDEX F * 2 1 F - * + + "AC" ^Set
-  WearingArmor 1 + "WearingArmor" ^Set
-onunequip: "oldac" ^State "AC" ^Set  0 "oldac" ^SetState
-  WearingArmor 1 - "WearingArmor" ^Set
+  ModDEX 2 < (
+  13 ModDEX ) : ( * 2 1 ) - * + + "AC" ^SetStat
+  WearingArmor 1 + "WearingArmor" ^SetStat
+onunequip: "oldac" ^State "AC" ^SetStat  0 "oldac" ^SetState
+  WearingArmor 1 - "WearingArmor" ^SetStat
 
 Medium armor. Base Armor Class 13 + your Dexterity modifier (max 2).

@@ -1,6 +1,22 @@
 =F Shield Master
 category: General Feats
+featoffers: Level 3 >
+# Prerequisite also requires Shield proficiency; no armor/shield proficiency-flag
+# stat exists, so only Level 4+ is enforced here.
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+state: { applied: 0 }
+# ASI (+1 STR) is a capped delta (Resilient's shape). Interpose: on a DEX
+# save (for half damage) while holding a Shield, offer to add the Shield's
+# AC bonus - approximated as a flat +2, since no shield-bonus stat exists -
+# to the save. REPORT: +2 assumes a standard Shield. Shield Bash shoves /
+# knocks prone another creature on a hit with no on-hit app event - prose.
+onadd: STR 20 < [STR 1 + "STR" ^SetStat  1 "applied" ^SetState] ?
+onremove: "applied" ^State 1 < [] ?
+  STR 1 - "STR" ^SetStat  0 "applied" ^SetState
+preroll: 2 & 0 > ^CurSave "DEX" = & WieldingShield 0 > &
+  "Shield Master" ^Applied 0 = &
+  [[0 0 2 ^AddGroup "Shield Master" ^SetApplied ^DismissModal ^Reopen]
+   "Shield Master (+Shield)"] ? 0
 
 General feat (Prerequisite: Level 4+, proficiency with Shields).
 Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.

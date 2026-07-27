@@ -1,4 +1,5 @@
 =I Chest
 category: Containers
+flags: container
 
 Holds up to 12 cubic feet of contents.

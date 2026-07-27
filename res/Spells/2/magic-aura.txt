@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: Touch
 duration: 24 hr
-attrs: VSE
+flags: VSE
 # pure data: the automatic row reminds; Mask/False Aura choice and the
 # 30-day rule are prose.
 

@@ -93,6 +93,7 @@ void CalcStat(Stat *stat)
   Eval(&state);
 
   Assert(state.top == 1);
+  Assert(state.auxTop == 0);
   stat->value = state.stack[0];
   FreeContext(&state);
 }
@@ -241,3 +242,26 @@ void UpdateStat(Stat *stat, i32 value)
   StatUpdated(stat);
 }
 
+
+// The skill table (design.md "Roll context"): label is the display name and
+// the ^CurSkill hash; stat is the check-modifier stat. Shared by the action
+// menu's skill picker and ^SkillRoll.
+const SkillDef Skills[NUM_SKILLS] = {
+  {"Acrobatics", "Acrobatics"},   {"Animal Handling", "AnimalHandling"},
+  {"Arcana", "Arcana"},           {"Athletics", "Athletics"},
+  {"Deception", "Deception"},     {"History", "History"},
+  {"Insight", "Insight"},         {"Intimidation", "Intimidation"},
+  {"Investigation", "Investigation"}, {"Medicine", "Medicine"},
+  {"Nature", "Nature"},           {"Perception", "Perception"},
+  {"Performance", "Performance"}, {"Persuasion", "Persuasion"},
+  {"Religion", "Religion"},       {"Sleight of Hand", "SleightOfHand"},
+  {"Stealth", "Stealth"},         {"Survival", "Survival"},
+};
+
+const SkillDef *FindSkill(u32 labelHash)
+{
+  for (u32 i = 0; i < NUM_SKILLS; i++) {
+    if (HashStr(Skills[i].label) == labelHash) return &Skills[i];
+  }
+  return nil;
+}

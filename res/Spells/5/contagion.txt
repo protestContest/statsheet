@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 range: Touch
 duration: 7 days
-attrs: VS
+flags: VS
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

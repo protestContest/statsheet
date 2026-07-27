@@ -4,12 +4,12 @@ school: Evocation
 time: Action
 range: 120 ft
 duration: 10 min
-attrs: VSCE
+flags: VSCE
 # initial 10d6 only hits creatures the wall appears on; dismiss the roll
 # when nobody is. Frigid-air 5d6 stays prose (per-turn, the table's).
-onuse: 6 - "WiUp" ^Let
+onuse: 6 - (
   SpellSaveDC "DEX save DC %d if in the wall's space; 10d6 Cold, half on save" ^Alert
-  10 WiUp 2 * + 6 0 "Cold" ^DamageRoll _
+  10 ) 2 * + 6 0 "Cold" ^DamageRoll _
 
 You create a wall of ice on a solid surface within range. You can form it into a hemispherical dome or a globe with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-square panels. Each panel must be contiguous with another panel. In any form, the wall is 1 foot thick and lasts for the duration.
 If the wall cuts through a creature's space when it appears, the creature is pushed to one side of the wall (you choose which side) and makes a Dexterity saving throw, taking 10d6 Cold damage on a failed save or half as much damage on a successful one.

@@ -1,10 +1,10 @@
 =F Ritual Adept
 viewpriority: -100
-category: Wizard
+class: Wizard
 level: 1
 viewdef: "Ritual Adept" ^Label
-castoffers: : ^SpellKnown \ : ^SpellAttrs 8 & 0 > ; &
-  [_ {[0 ^ExpendCast] "Ritual" 0 0}] ?
+castoffers: : ^SpellKnown \ : ^SpellFlags 8 & 0 > ; &
+  [_ {[0 ^FreeCast] "Ritual" 0 0}] ?
   _ {}
 
 You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn't have the spell prepared, but you must read from the book to cast a spell in this way.

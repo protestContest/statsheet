@@ -8,42 +8,71 @@
 #include "views.h"
 
 /*
-The offer engine (design.md "Leveling Up"): every offer-backed checklist
-— a rest's, a level-up's, a card's setup — is built and run here. A flow
-resets the build, pushes its own built-in steps, collects a hook's
-offers, and runs the result; a card's setup checklist (RunFeatureSetup)
-is the same machinery over the "setup" hook, scoped to one owner.
+The offer engine (design.md "Leveling Up", card authoring.md "Leveling up
+and the choice sheet"): every checklist — a rest's, a level-up's, a card's
+setup — is built and run here. A flow resets the build, pushes its own
+built-in steps, collects a hook's OPTION RECORDS, and runs the result.
 
-An offer callback leaves (action, label), optionally with a third
-REMEMBERED value seeding the row checked — 1 bare, >1 a string shown in
-the dimmed value column — or leaves nothing (imperative recharges) or 0
-(a declined offer). A running action may likewise leave a value, updating
-its row live. Same-label offers collapse to the first, as everywhere.
+An interactive hook (setup / levelupactions / editactions /
+shortrestactions / longrestactions) evaluates, per callback, to a LIST of
+records:
+
+    {label {slotNames} action}     optional 4th element: a value quote
+
+label is a string hash; {slotNames} is the row's MEMORY — the owning
+card's state slots the checklist reads into the action and writes back;
+action is a quote `choices -- label choices'` (a single 0 return =
+CANCEL); the value quote computes the dimmed column (default: the first
+nonzero slot as a string hash). A row is CHECKED iff its slots hold a
+choice, so the picks live in ordinary card state and save for free.
+
+Slot mediation: before a row's action runs, its slots are read into
+`choices` (all-zero / slotless passes 0); on completion the returned
+choices are written back, zero-filling unused slots. Cancel writes
+nothing and neither checks nor advances; completing an unchecked row
+checks it and advances; completing an already-checked row leaves the
+cursor put.
+
+Mid-sitting grants and revokes are the OnFeatureChange observer's: a
+newcomer's setup rows join ahead of Done, a revoked card's rows leave.
+The notifications queue during the running action and apply once it
+returns (no reshaping under a live pointer). Sitting order:
+background → species → class → sitting-appendees.
 
 Reentrancy is the C stack: the module points at the innermost build/run,
-and RunFeatureSetup parks the pointer around its own — so a setup
-checklist nests freely inside another checklist (a feat row granting a
-card whose setup opens on top).
+and RunFeatureSetup parks the pointer around its own.
 */
 
 typedef struct {
-  u8 *action;             // an offer's bytecode (nil for other kinds)
-  void *owner;            // offer/setup row: the backing card entity
+  void *owner;            // the owning card instance (the record's context)
+  u8 *action;             // the row's action quote; nil for a built-in step
   void (*builtin)(void);  // a flow's built-in step (Spend Hit Dice)
-  u32 label;              // offer label hash, for same-label collapse
+  u32 *slots;             // vec of slot-name hashes (owned); nil/empty slotless
+  u32 label;              // label hash, for same-label collapse
   bool isDone;            // the closing row
-  bool isSetup;           // opens the owner's setup checklist
   char text[28];          // the row label (owned)
-  char *value;            // the remembered/returned choice, or nil
-  u8 checked;             // seeded done state
+  char *value;            // the remembered-value column, or nil (Edit menu)
+  char *origin;           // the owning card's name — the sitting's column
+  u8 checked;             // seeded / live done state
 } OfferEntry;
 
+// the owning card's name for the sitting's dimmed right column ("Cantrips
+// — Spellcasting"); today every actions owner is a feature instance
+static char *OwnerName(void *owner)
+{
+  Feature *feat = owner ? FeatureForEntity(owner) : nil;
+  return feat ? GetString(feat->def->id) : nil;
+}
+
 typedef struct OfferRun {
-  OfferEntry *entries;  // vec, alive for one build+run
+  OfferEntry *entries;  // vec (Done last while running)
   MenuItem *items;
   bool *done;
   Checklist cl;
   bool live;
+  i32 activeRow;        // the row whose action is running, or -1
+  Feature **added;      // vec: features granted during the running action
+  Feature **removed;    // vec: features revoked during the running action
 } OfferRun;
 
 static OfferRun outermost;      // the rests'/level-up's build
@@ -58,16 +87,27 @@ static void SetEntryText(OfferEntry *e, char *text)
   e->text[n] = 0;
 }
 
+static void FreeEntries(void)
+{
+  for (u32 i = 0; i < VecCount(run->entries); i++) {
+    FreeVec(run->entries[i].slots);
+  }
+  FreeVec(run->entries);
+  run->entries = 0;
+}
+
 // start building the outermost checklist (a rest, a level-up)
 void OfferReset(void)
 {
   run = &outermost;
-  FreeVec(run->entries);
-  run->entries = 0;
+  FreeEntries();
+  FreeVec(run->added);   run->added = 0;
+  FreeVec(run->removed); run->removed = 0;
   run->live = false;
+  run->activeRow = -1;
 }
 
-// a flow's own built-in step, ahead of the collected offers
+// a flow's own built-in step, ahead of the collected records
 void OfferPushStep(char *label, void (*fn)(void))
 {
   OfferEntry e = {0};
@@ -76,36 +116,82 @@ void OfferPushStep(char *label, void (*fn)(void))
   VecPush(run->entries, e);
 }
 
-static void CollectOffersOwned(char *hook, void *only)
+// evaluate a value quote in the owner's context; its display hash -> a
+// GetString result (nil for 0/1, a bare check with no text)
+static char *EvalValue(void *owner, u8 *quote)
 {
-  // snapshot, like every firing: a callback may register or unregister
+  void *prev = SetCurrentEntity(owner);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = quote;
+  Eval(&st);
+  Assert(st.auxTop == 0);
+  u32 v = st.top >= 1 ? (u32)st.stack[st.top - 1] : 0;
+  st.top = 0;
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+  return v > 1 ? GetString(v) : nil;
+}
+
+/*
+Collect a hook's option records into rows. Each callback (filtered to
+`only` when non-nil) leaves a LIST of records; each record is
+{label {slotNames} action [value]}. `collapse` drops a same-label
+duplicate against the rows already gathered — the recurring-offers rule.
+The row seeds CHECKED (and its value column) from the owner's current
+slot values: a nonzero slot is a remembered choice.
+*/
+static void CollectRecords(char *hook, void *only, bool collapse)
+{
   HookSnap *snap = SnapshotHookVec(HashStr(hook));
   for (u32 n = 0; n < VecCount(snap); n++) {
     if (only && snap[n].owner != only) continue;
-    void *prev = SetCurrentEntity(snap[n].owner);  // a callback may read state
+    void *prev = SetCurrentEntity(snap[n].owner);  // a callback reads state
     CalcState st;
     InitCalcState(&st);
     st.pc = snap[n].code;
     Eval(&st);
-    if (st.top == 2 || st.top == 3) {
-      u32 remembered = 0;
-      if (st.top == 3) remembered = (u32)st.stack[--st.top];
-      u32 label = st.stack[--st.top];
-      u8 *action = (u8*)st.stack[--st.top];
-      bool dup = false;
-      for (u32 i = 0; i < VecCount(run->entries); i++) {
-        if (run->entries[i].action && run->entries[i].label == label) {
-          dup = true;
+    Assert(st.auxTop == 0);
+    // one list on top: the records (id 0 is the empty {} — no rows)
+    if (st.top >= 1 && st.stack[st.top - 1] != 0) {
+      i32 *recs = GetList(&st, (u32)st.stack[st.top - 1]);
+      for (u32 r = 0; r < VecCount(recs); r++) {
+        i32 *rec = GetList(&st, (u32)recs[r]);
+        Assert(VecCount(rec) >= 2);
+        u32 label = (u32)rec[0];
+        if (collapse) {
+          bool dup = false;
+          for (u32 i = 0; i < VecCount(run->entries); i++) {
+            if (run->entries[i].action && run->entries[i].label == label) {
+              dup = true;
+            }
+          }
+          if (dup) continue;
         }
-      }
-      if (!dup) {
+        i32 *slotList = GetList(&st, (u32)rec[1]);
         OfferEntry e = {0};
-        e.action = action;
         e.owner = snap[n].owner;
+        e.action = VecCount(rec) >= 3 ? (u8*)rec[2] : nil;
         e.label = label;
-        e.checked = remembered != 0;
-        e.value = remembered > 1 ? GetString(remembered) : nil;
+        e.origin = OwnerName(snap[n].owner);
         SetEntryText(&e, GetString(label));
+        for (u32 s = 0; s < VecCount(slotList); s++) {
+          VecPush(e.slots, (u32)slotList[s]);
+        }
+        // checked iff a slot holds a choice; the value is the first such
+        // slot (a string hash) unless the record authors a value quote
+        u32 seed = 0;
+        for (u32 s = 0; s < VecCount(e.slots); s++) {
+          i32 *sp = FeatureStateSlot(snap[n].owner, e.slots[s]);
+          i32 v = sp ? *sp : 0;
+          if (v && !seed) seed = (u32)v;
+        }
+        e.checked = seed != 0;
+        if (e.checked) {
+          e.value = (VecCount(rec) >= 4 && rec[3])
+              ? EvalValue(snap[n].owner, (u8*)rec[3])
+              : (seed > 1 ? GetString(seed) : nil);
+        }
         VecPush(run->entries, e);
       }
     } else {
@@ -120,152 +206,228 @@ static void CollectOffersOwned(char *hook, void *only)
 
 void CollectOffers(char *hook)
 {
-  CollectOffersOwned(hook, nil);
-}
-
-// does the feature currently yield any setup offers? (each callback is
-// evaluated; the gates are pure state reads)
-static bool FeatureSetupPending(void *owner)
-{
-  bool any = false;
-  HookSnap *snap = SnapshotHookVec(HashStr("setup"));
-  for (u32 n = 0; n < VecCount(snap); n++) {
-    if (snap[n].owner != owner) continue;
-    void *prev = SetCurrentEntity(snap[n].owner);
-    CalcState st;
-    InitCalcState(&st);
-    st.pc = snap[n].code;
-    Eval(&st);
-    if (st.top == 2 || st.top == 3) any = true;
-    st.top = 0;
-    FreeContext(&st);
-    SetCurrentEntity(prev);
-  }
-  FreeVec(snap);
-  return any;
+  CollectRecords(hook, nil, true);
 }
 
 /*
-Pending-setup rows: one row per feature granted at-or-after index
-`before` in the granted list whose setup is still unfinished — how
-silently granted features' choices surface (a level's new subclass
-features). The row is titled with the card's name and opens its setup
-checklist.
+The level's pending setup rows: for every feature granted at-or-after
+index `before` (the sweep's newcomers this level), flatten its setup
+records onto the checklist. They LEAD the recurring rows already
+collected, ordered background → species → class (stable within an axis
+keeps grant order) per design.md "Leveling Up".
 */
 void PushPendingSetup(u32 before)
 {
   Feature **granted = GrantedFeatures();
-  OfferEntry *rows = 0;  // vec
-  for (u32 i = before; i < VecCount(granted); i++) {
-    if (!FeatureSetupPending(granted[i])) continue;
-    OfferEntry e = {0};
-    e.isSetup = true;
-    e.owner = granted[i];
-    SetEntryText(&e, GetString(granted[i]->def->id));
-    VecPush(rows, e);
-  }
-  // the setup rows LEAD the checklist: first-assignment choices before
-  // the recurring offers (design.md "Leveling Up"), so they insert at
-  // the front of whatever CollectOffers already gathered
-  u32 n = VecCount(rows);
-  if (n) {
-    u32 old = VecCount(run->entries);
-    for (u32 i = 0; i < n; i++) VecPush(run->entries, rows[i]);  // grow
-    for (i32 i = (i32)old - 1; i >= 0; i--) {
-      run->entries[i + n] = run->entries[i];
-    }
-    for (u32 i = 0; i < n; i++) run->entries[i] = rows[i];
-  }
-  FreeVec(rows);
-}
+  u32 total = VecCount(granted);
+  if (before >= total) return;
 
-// A card offer: run its stored action in the offering card's context.
-// The returned value: >1 a string for the dimmed column, 1 a bare
-// checked flag, 0 nothing chosen (an emptied set keeps no text).
-static void RunOfferAction(u32 i)
-{
-  OfferEntry *e = &run->entries[i];
-  void *prev = SetCurrentEntity(e->owner);
-  CalcState st;
-  InitCalcState(&st);
-  st.pc = e->action;
-  Eval(&st);
-  Assert(st.top <= 1);
-  if (st.top == 1) {
-    u32 v = (u32)st.stack[0];
-    e->value = v > 1 ? GetString(v) : nil;
-    run->items[i].detail = e->value;
-    // the value can widen the row: re-layout around it (the input path
-    // draws the new window when this action returns)
-    ChecklistGrow(&run->cl, run->items, run->done, VecCount(run->entries));
+  Feature **pend = 0;  // vec, in background -> species -> class order
+  for (int ax = 0; ax <= 3; ax++) {
+    for (u32 i = before; i < total; i++) {
+      if (FeatureAxisOrder(granted[i]) == ax) VecPush(pend, granted[i]);
+    }
   }
-  st.top = 0;
-  FreeContext(&st);
-  SetCurrentEntity(prev);
+
+  // the setup rows lead: gather them ahead of the recurring rows
+  OfferEntry *recurring = run->entries;
+  run->entries = 0;
+  for (u32 i = 0; i < VecCount(pend); i++) {
+    CollectRecords("setup", pend[i], false);
+  }
+  for (u32 i = 0; i < VecCount(recurring); i++) {
+    VecPush(run->entries, recurring[i]);
+  }
+  FreeVec(recurring);
+  FreeVec(pend);
 }
 
 /*
-An entry's work may grant features — the subclass pick's
-^GrantClassFeatures pulls in every subclass feature owed. Their pending
-setup rows join THIS checklist immediately, appended ahead of the Done
-row (append, not front-insert: the checklist's done[] marks and selection
-are index-parallel and must not shift), and ChecklistGrow relayouts the
-open window around them.
+Run a row's action under its owning instance (slot mediation). The named
+slots are read into the action's `choices` input — all-zero or slotless
+passes 0 (never completed) — and the return applied. Contract:
+`choices -- label choices'`; a single 0 return is CANCEL. On completion
+the returned choices are written back (zero-filling unused slots) and
+*value takes the returned label's string (nil for a bare 0). Returns
+true on completion, false on cancel.
 */
-static void AppendPendingSetup(u32 before)
+static bool RunRecordAction(void *owner, u32 *slots, u8 *action, char **value)
 {
-  Feature **granted = GrantedFeatures();
-  u32 added = 0;
-  for (u32 i = before; i < VecCount(granted); i++) {
-    if (!FeatureSetupPending(granted[i])) continue;
-    OfferEntry e = {0};
-    e.isSetup = true;
-    e.owner = granted[i];
-    SetEntryText(&e, GetString(granted[i]->def->id));
-    VecPush(run->entries, e);
-    added++;
-  }
-  if (added == 0) return;
+  u32 ns = VecCount(slots);
+  void *prev = SetCurrentEntity(owner);
+  CalcState st;
+  InitCalcState(&st);
 
-  // keep Done last: rotate it past the appended rows
+  i32 *vals = 0;  // vec
+  bool any = false;
+  for (u32 s = 0; s < ns; s++) {
+    i32 *sp = FeatureStateSlot(owner, slots[s]);
+    i32 v = sp ? *sp : 0;
+    VecPush(vals, v);
+    if (v) any = true;
+  }
+  if (ns && any) st.stack[st.top++] = AddList(&st, vals);
+  else { FreeVec(vals); st.stack[st.top++] = 0; }
+
+  st.pc = action;
+  Eval(&st);
+  Assert(st.auxTop == 0);
+
+  bool completed;
+  if (st.top == 1 && st.stack[0] == 0) {
+    completed = false;  // cancel: no writeback, no check, no advance
+  } else {
+    Assert(st.top == 2);
+    u32 choicesID = (u32)st.stack[--st.top];  // choices' on top
+    u32 label = (u32)st.stack[--st.top];
+    i32 *choices = choicesID ? ClaimList(&st, choicesID) : 0;
+    for (u32 s = 0; s < ns; s++) {
+      i32 *sp = FeatureStateSlot(owner, slots[s]);
+      if (sp) *sp = s < VecCount(choices) ? choices[s] : 0;  // zero-fill
+    }
+    FreeVec(choices);
+    if (value) *value = label > 1 ? GetString(label) : nil;
+    completed = true;
+  }
+
+  st.top = 0;
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+  return completed;
+}
+
+static bool InstanceGranted(Feature *feat)
+{
+  return FeatureForEntity(feat) != nil;
+}
+
+static bool OwnerHasRows(void *owner)
+{
+  for (u32 i = 0; i < VecCount(run->entries); i++) {
+    if (run->entries[i].owner == owner) return true;
+  }
+  return false;
+}
+
+// keep the Done row last after an append past it (its mark and the
+// selection are index-parallel; a running row sits before Done, so the
+// rotation never shifts it)
+static void MoveDoneToEnd(void)
+{
   u32 n = VecCount(run->entries);
-  u32 doneIdx = n - added - 1;
-  bool doneMark = run->done[doneIdx];
-  OfferEntry doneE = run->entries[doneIdx];
-  for (u32 k = doneIdx; k < n - 1; k++) {
-    run->entries[k] = run->entries[k + 1];
+  for (u32 d = 0; d + 1 < n; d++) {
+    if (!run->entries[d].isDone) continue;
+    OfferEntry done = run->entries[d];
+    for (u32 k = d; k + 1 < n; k++) run->entries[k] = run->entries[k + 1];
+    run->entries[n - 1] = done;
+    if ((i32)d < run->activeRow) run->activeRow--;
+    return;
   }
-  run->entries[n - 1] = doneE;
+}
 
-  MenuItem *items = Alloc(n * sizeof(MenuItem));
-  bool *done = Alloc(n * sizeof(bool));
-  for (u32 i = 0; i < n; i++) {
-    items[i].label = run->entries[i].text;
-    items[i].handler = nil;
-    items[i].detail = run->entries[i].value;
-    items[i].disabled = false;
-    done[i] = i < doneIdx ? run->done[i] : run->entries[i].checked;
+// apply the running action's queued grants/revokes to the open list: a
+// revoked card's rows leave (fixing the running row's index), a
+// newcomer's setup rows join ahead of Done (design.md's OnFeatureChange)
+static void ApplyFeatureChanges(void)
+{
+  for (u32 r = 0; r < VecCount(run->removed); r++) {
+    Feature *feat = run->removed[r];  // may be freed: pointer compare only
+    for (u32 k = 0; k < VecCount(run->entries); ) {
+      if (run->entries[k].owner == feat && !run->entries[k].isDone) {
+        FreeVec(run->entries[k].slots);
+        VecDelete(run->entries, k);
+        if ((i32)k < run->activeRow) run->activeRow--;
+      } else k++;
+    }
   }
-  done[n - 1] = doneMark;
+  for (u32 a = 0; a < VecCount(run->added); a++) {
+    Feature *feat = run->added[a];
+    if (!InstanceGranted(feat)) continue;  // granted then revoked: skip
+    if (OwnerHasRows(feat)) continue;      // already present
+    CollectRecords("setup", feat, false);  // appends past Done
+    MoveDoneToEnd();
+  }
+  FreeVec(run->added);   run->added = 0;
+  FreeVec(run->removed); run->removed = 0;
+}
+
+// rebuild the menu arrays from the entries (values, checks, and any
+// add/remove) and relayout the open window in place
+static void RebuildAndGrow(void)
+{
+  u32 n = VecCount(run->entries);
   Free(run->items);
   Free(run->done);
-  run->items = items;
-  run->done = done;
-  ChecklistGrow(&run->cl, items, done, n);
+  run->items = Alloc(n * sizeof(MenuItem));
+  run->done = Alloc(n * sizeof(bool));
+  for (u32 i = 0; i < n; i++) {
+    run->items[i].label = run->entries[i].text;
+    run->items[i].handler = nil;
+    run->items[i].detail = run->entries[i].origin;
+    run->items[i].disabled = false;
+    run->done[i] = run->entries[i].checked;
+  }
+  ChecklistGrow(&run->cl, run->items, run->done, n);
+}
+
+// the OnFeatureChange observer: queue the change; ApplyFeatureChanges
+// folds it in when the running action returns (no reshaping mid-Eval).
+// A single global observer, gated on the innermost build being live.
+static void ObserveFeatureChange(Feature *feat, bool granted)
+{
+  if (!run->live) return;
+  if (granted) VecPush(run->added, feat);
+  else VecPush(run->removed, feat);
 }
 
 static void RunEntry(u32 i)
 {
-  OfferEntry *e = &run->entries[i];
-  if (e->isDone) {
+  Checklist *cl = &run->cl;
+  if (run->entries[i].isDone) {
     CloseRunningChecklist();
     return;
   }
-  u32 before = VecCount(GrantedFeatures());
-  if (e->isSetup) RunFeatureSetup(e->owner, e->text);
-  else if (e->builtin) e->builtin();
-  else if (e->action) RunOfferAction(i);
-  if (VecCount(GrantedFeatures()) > before) AppendPendingSetup(before);
+
+  bool wasChecked = run->entries[i].checked;
+  bool builtin = run->entries[i].builtin != nil;
+  char *newValue = run->entries[i].value;
+  bool completed = true;
+
+  run->activeRow = (i32)i;
+  if (builtin) {
+    run->entries[i].builtin();
+  } else if (run->entries[i].action) {
+    completed = RunRecordAction(run->entries[i].owner, run->entries[i].slots,
+        run->entries[i].action, &newValue);
+  }
+
+  // fold in this action's mid-sitting grants/revokes; the running row's
+  // index survives the reshape as run->activeRow
+  ApplyFeatureChanges();
+  u32 j = (u32)run->activeRow;
+  run->activeRow = -1;
+  OfferEntry *e = &run->entries[j];
+
+  // check state is the ground truth "the slots hold a choice"; a slotless
+  // or built-in row checks within the sitting on completion
+  bool nowChecked;
+  if (!completed) {
+    nowChecked = wasChecked;  // cancel changes nothing
+  } else if (builtin || VecCount(e->slots) == 0) {
+    nowChecked = true;
+  } else {
+    nowChecked = false;
+    for (u32 s = 0; s < VecCount(e->slots); s++) {
+      i32 *sp = FeatureStateSlot(e->owner, e->slots[s]);
+      if (sp && *sp) nowChecked = true;
+    }
+  }
+  if (completed && !builtin) e->value = newValue;
+  e->checked = nowChecked;
+
+  RebuildAndGrow();
+  cl->selected = j;
+  cl->advance = completed && !wasChecked && nowChecked;
 }
 
 static void EntrySelect(u32 i)
@@ -274,15 +436,23 @@ static void EntrySelect(u32 i)
   if (e->owner) ShowCardDetail(e->owner);
 }
 
-// Runs the built checklist, then frees the build. Reports how it closed:
-// true for Done (or an empty list), false for [B] — a setup checklist's
-// caller may read [B] as cancelling the enclosing pick.
+/*
+Run the built checklist, then free the build. Reports how it closed: true
+for Done (or an empty list), false for [B] — a setup checklist's caller
+may read [B] as cancelling the enclosing pick. The run handler owns the
+check/advance decision (cl->manualAdvance).
+*/
 static bool RunEntries(char *title)
 {
+  static bool registered = false;
+  if (!registered) {
+    SetFeatureChangeObserver(ObserveFeatureChange);
+    registered = true;
+  }
+
   u32 num = VecCount(run->entries);
   if (num == 0) {
-    FreeVec(run->entries);
-    run->entries = 0;
+    FreeEntries();
     return true;
   }
   OfferEntry doneE = {0};
@@ -296,13 +466,17 @@ static bool RunEntries(char *title)
   for (u32 i = 0; i < num; i++) {
     run->items[i].label = run->entries[i].text;
     run->items[i].handler = nil;
-    run->items[i].detail = run->entries[i].value;
+    // the sitting's right column names the row's ORIGIN card, dimmed;
+    // remembered values show in the Edit menu, where the owner is known
+    run->items[i].detail = run->entries[i].origin;
     run->items[i].disabled = false;
   }
   InitChecklist(&run->cl, title, run->items, run->done, num, RunEntry);
   // after init, which zeroes done[]: seed the remembered checks
   for (u32 i = 0; i < num; i++) run->done[i] = run->entries[i].checked;
+  run->cl.manualAdvance = true;
   run->cl.onSelect = EntrySelect;
+  run->activeRow = -1;
   run->live = true;
   RunChecklist(&run->cl);
   run->live = false;
@@ -312,8 +486,9 @@ static bool RunEntries(char *title)
   Free(run->done);
   run->items = 0;
   run->done = 0;
-  FreeVec(run->entries);
-  run->entries = 0;
+  FreeEntries();
+  FreeVec(run->added);   run->added = 0;
+  FreeVec(run->removed); run->removed = 0;
   return completed;
 }
 
@@ -323,11 +498,12 @@ bool RunOfferChecklist(char *title)
 }
 
 /*
-The EDIT presentation (design.md "Cards"): the same offer rows as the
-card's setup, plus its "editoffers" extras, as a PLAIN MENU — random
-access, no check state, no Done row, [B] leaves. Editing is revisiting,
-so nothing advances or completes; each run rebuilds the rows (an action
-may change a remembered value) with the selection kept.
+The EDIT presentation (design.md "Cards"): the card's setup rows plus its
+"editactions" extras as a PLAIN MENU — random access, remembered values
+in the dimmed column, no check state, no Done row, [B] leaves. Editing is
+revisiting, so nothing advances or completes; each run rebuilds the rows
+(an action may change a remembered value) with the selection kept. The
+rows still mediate their slots, so an edit persists like any pick.
 */
 static void *editMenuOwner;
 
@@ -336,29 +512,16 @@ static void EditMenuSelect(Menu *menu, i32 index)
   if (editMenuOwner) ShowCardDetail(editMenuOwner);
 }
 
-// run an edit row's action; the rebuild reads back any changed value
-static void RunEditAction(OfferEntry *e)
-{
-  void *prev = SetCurrentEntity(e->owner);
-  CalcState st;
-  InitCalcState(&st);
-  st.pc = e->action;
-  Eval(&st);
-  Assert(st.top <= 1);
-  st.top = 0;
-  FreeContext(&st);
-  SetCurrentEntity(prev);
-}
-
 void RunFeatureEditMenu(void *owner, char *title)
 {
   u32 sel = 0;
   for (;;) {
     OfferRun build = {0};
+    build.activeRow = -1;
     OfferRun *prev = run;
     run = &build;
-    CollectOffersOwned("setup", owner);
-    CollectOffersOwned("editoffers", owner);
+    CollectRecords("setup", owner, true);
+    CollectRecords("editactions", owner, true);
     run = prev;
     OfferEntry *entries = build.entries;
     u32 num = VecCount(entries);
@@ -367,7 +530,11 @@ void RunFeatureEditMenu(void *owner, char *title)
     // a single row is no menu: run it directly (the subclass card's one
     // setup opens its own titled chooser)
     if (num == 1) {
-      RunEditAction(&entries[0]);
+      if (entries[0].action) {
+        RunRecordAction(entries[0].owner, entries[0].slots,
+            entries[0].action, nil);
+      }
+      FreeVec(entries[0].slots);
       FreeVec(entries);
       return;
     }
@@ -390,41 +557,39 @@ void RunFeatureEditMenu(void *owner, char *title)
     editMenuOwner = nil;
     if (choice >= 0) {
       sel = (u32)choice;
-      RunEditAction(&entries[choice]);
+      if (entries[choice].action) {
+        RunRecordAction(entries[choice].owner, entries[choice].slots,
+            entries[choice].action, nil);
+      }
     }
     Free(items);
+    for (u32 i = 0; i < num; i++) FreeVec(entries[i].slots);
     FreeVec(entries);
     if (choice < 0) return;
   }
 }
 
 /*
-Run a feature's pending choices — its "setup" offers — as the feature's
-own NESTED checklist, titled with the card's name. The module's run
-pointer parks on the C stack around it, so this works from inside
-another checklist (a feat row whose grant opens the new card's setup)
-and from a pending-setup row alike. No pending offers, no dialog.
+Run a feature's setup records as its own checklist, titled with the
+card's name — a STANDALONE grant (the creation rail). The card's onadd
+sub-grants (a background's origin feat) are quiet, so their setup rows
+flatten onto this checklist too. The module's run pointer parks on the C
+stack around it, so a grant from one of these actions still folds into
+the innermost list through the observer.
 */
 bool RunFeatureSetup(void *owner, char *title)
 {
   OfferRun nested = {0};
+  nested.activeRow = -1;
   OfferRun *prev = run;
   run = &nested;
 
-  CollectOffersOwned("setup", owner);
-  // features this card granted from its onadd (a background's origin feat)
-  // are quiet grants; surface their setups as rows on this checklist, so
-  // the player does them here rather than in a sprung dialog
+  CollectRecords("setup", owner, false);
   u32 src = FeatureSourceId((Feature*)owner);
   Feature **granted = GrantedFeatures();
   for (u32 i = 0; i < VecCount(granted); i++) {
     if (granted[i]->source != src) continue;
-    if (!FeatureSetupPending(granted[i])) continue;
-    OfferEntry e = {0};
-    e.isSetup = true;
-    e.owner = granted[i];
-    SetEntryText(&e, GetString(granted[i]->def->id));
-    VecPush(run->entries, e);
+    CollectRecords("setup", granted[i], false);
   }
   bool completed = RunEntries(title);
 

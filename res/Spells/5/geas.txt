@@ -4,7 +4,7 @@ school: Enchantment
 time: 1 min
 range: 60 ft
 duration: 30 days
-attrs: VE
+flags: VE
 # the 5d10 Psychic lands on the target when IT defies you — table's roll
 onuse: _ SpellSaveDC "WIS save DC %d or Charmed for the duration" ^Alert
 

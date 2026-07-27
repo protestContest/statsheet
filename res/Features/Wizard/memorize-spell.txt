@@ -1,7 +1,7 @@
 =F Memorize Spell
-category: Wizard
+class: Wizard
 level: 5
 viewdef: "Memorize Spell" ^Label
-shortrest: [^SwapSpell] "Memorize Spell"
+shortrestactions: { {"Memorize Spell" {} [ _ ^SwapSpell 0 0 ] } }
 
 Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared for your Spellcasting feature with another level 1+ spell from the book.

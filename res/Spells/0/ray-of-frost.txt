@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 60 ft
 duration: Inst
-attrs: VS
+flags: VS
 # dice count is the CantripBonus stat; the Speed reduction lands on the
 # target — the table's business
 listattacks, prepared: {"spell" "Ray of Frost"} "Ray of Frost" CantripBonus "%dd8 Cold" ^Format

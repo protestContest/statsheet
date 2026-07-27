@@ -1,4 +1,5 @@
 =I Waterskin
 category: Containers
+flags: container
 
 Holds up to 4 pints. If you don't drink sufficient water, you risk dehydration.

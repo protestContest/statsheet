@@ -11,8 +11,9 @@ viewdef: ^Spacing "ScrollSpell" ^State ^Label " " ^Label
 # one generic scroll: the spell and its written level live in state (set by
 # Edit; an unset ScrollSpell is a blank scroll), so ~400 spells cost one
 # card. Use free-casts the stored spell at its written level through the
-# normal machinery (^ExpendCast at -level), so Concentration and every
-# cast-consumer compose; an interrupted cast leaves the scroll intact.
+# normal machinery (^FreeCast at the written level), so Concentration and
+# every cast-consumer compose; an interrupted cast (the -1 return) leaves
+# the scroll intact.
 # A scroll above the caster's slots first gates on the rules' check
 # (DC 10 + written level, spellcasting ability): a Fail consumes the
 # scroll with no cast; dismissing the check keeps it, like an
@@ -25,11 +26,11 @@ onuse: "ScrollSpell" ^State 0 = ["A blank scroll — edit it to inscribe a spell
   ^Roll
   : 0 < [_ 0] ?
   0 = ["The magic fizzles - the scroll crumbles to dust" ^Alert 1] ?
-  "ScrollSpell" ^State  0 "ScrollLevel" ^State -  ^ExpendCast
-  ^CastCancelled [0] ?
+  "ScrollSpell" ^State  "ScrollLevel" ^State  ^FreeCast
+  0 < [0] ?
   1] ?
-  "ScrollSpell" ^State  0 "ScrollLevel" ^State -  ^ExpendCast
-  ^CastCancelled [0] ?
+  "ScrollSpell" ^State  "ScrollLevel" ^State  ^FreeCast
+  0 < [0] ?
   1
 onedit: "Choose Spell" "ScrollSpell" ^State ^PickSpell
   : 0 = [_] ?

@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 90 ft
 duration: 1 hr
-attrs: VSCE
+flags: VSCE
 # the spirit is another creature — out of scope; the automatic row and
 # concentration cover the bookkeeping.
 

@@ -4,7 +4,7 @@ school: Abjuration
 time: Action
 range: 30 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "Unwilling target: DEX save DC %d or enclosed" ^Alert
 
 A shimmering sphere encloses a Large or smaller creature or object within range. An unwilling creature must succeed on a Dexterity saving throw or be enclosed for the duration.

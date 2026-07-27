@@ -2,7 +2,7 @@
 category: Conditions
 # Auto-applies Disadvantage on your ability checks and attack rolls
 # (mask 1|4 = 5); uncheck it when the source is out of sight.
-preroll: 5 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
+preroll: 5 & 0 > [^SetDisadv 0] ? 0
 
 While you have the Frightened condition, you experience the following effects.
 Ability Checks and Attacks Affected. You have Disadvantage on ability checks and attack rolls while the source of fear is within line of sight.

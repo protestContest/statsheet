@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: Touch
 duration: 8 hr
-attrs: VS
+flags: VS
 # non-concentration 8 hours. The buff can land on an ally: tracking
 # applies only on a self-cast (the targeting gate), and the row is the
 # SHARED Darkvision effect (res/Effects/darkvision.txt).

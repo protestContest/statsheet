@@ -4,6 +4,6 @@ school: Conjuration
 time: Bonus
 range: Self
 duration: Inst
-attrs: V
+flags: V
 
 Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.

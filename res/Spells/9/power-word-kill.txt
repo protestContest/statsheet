@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 60 ft
 duration: Inst
-attrs: V
+flags: V
 # the 100 HP threshold is DM knowledge: alert it, then roll 12d12
 # unconditionally - the total only matters if the target survives.
 onuse: _ "100 HP or fewer: target dies. Otherwise it takes the 12d12 Psychic" ^Alert

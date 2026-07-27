@@ -1,5 +1,6 @@
 =F Boon of the Night Spirit
 category: Epic Boons
+featoffers: Level 18 >
 
 Epic Boon feat (Prerequisite: Level 19+).
 You gain the following benefits.

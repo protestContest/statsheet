@@ -1,5 +1,5 @@
 =F Sculpt Spells
-category: Wizard
+class: Wizard
 viewpriority: -100
 level: 6
 subclass: Evoker

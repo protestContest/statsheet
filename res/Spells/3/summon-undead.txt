@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 range: 90 ft
 duration: 1 hr
-attrs: VSCE
+flags: VSCE
 # spirit out of scope (other creatures aren't the app's business); the
 # automatic row and concentration handle the bookkeeping, stat block is prose.
 

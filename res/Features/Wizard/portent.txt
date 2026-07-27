@@ -1,5 +1,5 @@
 =F Portent
-category: Wizard
+class: Wizard
 level: 3
 subclass: Diviner
 viewdef: "Portent" ^Label ^Spacing
@@ -19,18 +19,18 @@ onedit: {"Reroll Portent 1" "Reroll Portent 2" "Clear used flags"} ^Menu
   1 = [20 ^Rand "Portent2" ^SetState] ?
   0 "Portent1Used" ^SetState 0 "Portent2Used" ^SetState
 state: { Portent1: 0, Portent2: 0, Portent1Used: 0, Portent2Used: 0 }
-preroll: _ 0 @ 71 & 0 >
-  "Portent1" ^State 1 "Portent1Used" ^State - *
-  "Portent2" ^State 1 "Portent2Used" ^State - * + 0 > &
-  [[{"Portent1" ^State 1 "Portent1Used" ^State - *
-  "Portent2" ^State 1 "Portent2Used" ^State - *} ^PickDie
-  : 0 < [_ _ _] ?
-  : 0 = [_ ^SetAdv ^SetDisadv : 0 "Portent1" ^State !
-  1 "Portent1Used" ^SetState ^DismissModal ^Reroll] ?
-  _ ^SetAdv ^SetDisadv : 0 "Portent2" ^State !
-  1 "Portent2Used" ^SetState ^DismissModal ^Reroll]
-  "Use Portent"] ? 0
-longrest: 20 ^Rand "Portent1" ^SetState 20 ^Rand "Portent2" ^SetState
+# one offer per unused foretold die (mask 71 is "any d20 test"): the action
+# forces an effective-normal roll (^SetAdv ^SetDisadv -> one test slot),
+# writes the foretold value into results slot 0 through the ^RollResults
+# hatch, marks the die used, and ^Reroll rolls the rest — the nonzero slot
+# is protected.
+preroll: 71 & 0 > "Portent1" ^State 1 "Portent1Used" ^State - * 0 > &
+  [[^SetAdv ^SetDisadv ^RollResults 0 "Portent1" ^State !
+  1 "Portent1Used" ^SetState ^DismissModal ^Reroll] "Use Portent 1"] ? 0
+preroll: 71 & 0 > "Portent2" ^State 1 "Portent2Used" ^State - * 0 > &
+  [[^SetAdv ^SetDisadv ^RollResults 0 "Portent2" ^State !
+  1 "Portent2Used" ^SetState ^DismissModal ^Reroll] "Use Portent 2"] ? 0
+onlongrest: 20 ^Rand "Portent1" ^SetState 20 ^Rand "Portent2" ^SetState
   0 "Portent1Used" ^SetState 0 "Portent2Used" ^SetState
 
 Glimpses of the future begin to press on your awareness. Whenever you finish a Long Rest, roll two d20s and record the numbers rolled. You can replace any D20 Test made by you or a creature that you can see with one of these foretelling rolls. You must choose to do so before the roll, and you can replace a roll in this way only once per turn.

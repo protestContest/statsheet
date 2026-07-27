@@ -35,7 +35,7 @@ i32 StatEffective(Stat *stat);  // value + adj
 
 /*
 Observers are notified when a stat's effective value changes, from any path:
-a direct update, a dependent recalculation, or a hook's ^Set. Callbacks run
+a direct update, a dependent recalculation, or a hook's ^SetStat. Callbacks run
 at mutation time, so they should only mark work (e.g. InvalRect), not draw.
 */
 typedef void (*StatObserver)(void *ctx);
@@ -44,3 +44,11 @@ void UnobserveStat(u32 id, void *ctx);
 
 // restore a saved stat adjustment (save.c): set the delta, propagate it
 void RestoreStatAdj(u32 id, i32 adj);
+
+// The skill label -> check-stat table, shared by the action menu's skill
+// picker and ^SkillRoll (which maps "Stealth" to the check stat). label is
+// the display name and the ^CurSkill hash; stat is the modifier stat.
+#define NUM_SKILLS 18
+typedef struct { char *label; char *stat; } SkillDef;
+extern const SkillDef Skills[NUM_SKILLS];
+const SkillDef *FindSkill(u32 labelHash);  // by label hash; nil if unknown

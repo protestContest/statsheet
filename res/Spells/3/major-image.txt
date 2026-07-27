@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: 120 ft
 duration: 10 min
-attrs: VSCE
+flags: VSCE
 # a 4+ slot casts without Concentration: opt out per cast. The guard dups
 # the cast level; when it fires it abandons the rest of onuse, so its body
 # is terminal (drop the level, opt out). The spell's own row stays.

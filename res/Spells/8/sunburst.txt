@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 150 ft
 duration: Inst
-attrs: VS
+flags: VS
 onuse: _ SpellSaveDC "CON save DC %d; 12d6 Radiant, half on save; fail: Blinded 1 min" ^Alert
   12 6 0 "Radiant" ^DamageRoll _
 

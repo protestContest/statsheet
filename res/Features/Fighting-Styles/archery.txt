@@ -1,5 +1,8 @@
 =F Archery
 category: Fighting Styles
+featoffers: 0
+# No wizard path grants a Fighting Style and no FightingStyle flag
+# stat exists, so this feat is never offered (featoffers: 0).
 
 Fighting Style feat (Prerequisite: Fighting Style feature).
 You gain a +2 bonus to attack rolls you make with Ranged weapons.

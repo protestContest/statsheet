@@ -92,7 +92,7 @@ static void DrawInfoLine(Checklist *cl)
   if (!RectVisible(&ir)) return;
   SetBackground(WIN_BG);
   EraseRect(&ir);
-  SetColor(DK_GRAY);
+  SetColor(BLACK);  // info is instruction, not secondary detail
   MoveTo(b->left + windowPad, top - lh - 2 + info.ascent);
   Print(cl->info);
 }
@@ -237,11 +237,21 @@ static bool ChecklistInput(View *view, u16 input)
     }
     if (cl->run) cl->run(cl->selected);
     if (cl->close) return true;  // a Done item dismissed us
-    cl->done[cl->selected] = true;
-    cl->selected = NextUndone(cl, cl->selected);
+    if (cl->manualAdvance) {
+      // the run handler applied the cancel/advance rules: it set done[]
+      // and moved selected onto the run row (which may have shifted as a
+      // mid-sitting grant/revoke reshaped the list), and requested an
+      // advance past a newly-checked row through `advance`
+      if (cl->advance) cl->selected = NextUndone(cl, cl->selected);
+    } else {
+      cl->done[cl->selected] = true;
+      cl->selected = NextUndone(cl, cl->selected);
+    }
     EnsureVisible(cl);
-    // the handler may have shown a modal over us; repaint the whole view
-    ChecklistDraw(view);
+    // one coalesced pass repaints everything the action dirtied — the
+    // closed modal's hole, a grow's old footprint, and our new state
+    InvalRect(&view->bounds);
+    UpdateScreen();
     ShowListCursor();
     PlaceCursor(cl);
   }
@@ -317,6 +327,8 @@ void InitChecklist(Checklist *cl, char *title, MenuItem *items, bool *done,
 {
   cl->close = false;
   cl->toggle = false;
+  cl->manualAdvance = false;
+  cl->advance = false;
   cl->info = nil;
   for (u32 i = 0; i < numItems; i++) done[i] = false;
   LayoutChecklist(cl, title, items, done, numItems, run);
@@ -330,6 +342,8 @@ void InitChecklistToggle(Checklist *cl, char *title, char *info,
 {
   cl->close = false;
   cl->toggle = true;
+  cl->manualAdvance = false;
+  cl->advance = false;
   cl->info = info;
   LayoutChecklist(cl, title, items, done, numItems, run);
 }
@@ -350,8 +364,8 @@ void ChecklistGrow(Checklist *cl, MenuItem *items, bool *done, u32 numItems)
   cl->selected = sel;
   cl->onSelect = onSel;
   EnsureVisible(cl);
+  // the old footprint repaints in the input path's coalesced update
   InvalRect(&old);
-  UpdateScreen();
 }
 
 static Checklist *running = 0;
@@ -393,18 +407,21 @@ static void McToggled(u32 i)
   for (u32 j = 0; j < mcNum; j++) if (mcChecked[j]) picked++;
   if (mcChecked[i] && picked > mcCap) {
     mcChecked[i] = false;  // at the cap: veto the check
+    return;
   }
+  // the cap reached: jump the cursor to Done (the Choose-N idiom)
+  if (picked >= mcCap) RunningChecklist()->selected = mcNum;
 }
 
-void RunMultiChoose(char *title, char *noun, char **labels, u32 num,
-    u32 cap, bool *checked)
+bool RunMultiChoose(char *title, char *noun, char **labels, u32 num,
+    u32 cap, bool *checked, bool *disabled)
 {
   MenuItem *items = Alloc((num + 1) * sizeof(MenuItem));
   for (u32 i = 0; i < num; i++) {
     items[i].label = labels[i];
     items[i].handler = nil;
     items[i].detail = nil;
-    items[i].disabled = false;
+    items[i].disabled = disabled && disabled[i];
   }
   items[num].label = "Done";
   items[num].handler = nil;
@@ -430,4 +447,7 @@ void RunMultiChoose(char *title, char *noun, char **labels, u32 num,
   InitChecklistToggle(&cl, title, info, items, checked, num + 1, McToggled);
   RunChecklist(&cl);
   Free(items);
+  // only the Done row sets close; [B] is a CANCEL — the caller must
+  // discard checked[] (design.md "Leveling Up": cancel never commits)
+  return cl.close;
 }

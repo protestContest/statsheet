@@ -4,7 +4,7 @@ school: Divination
 time: 10 min
 range: Self
 duration: 10 min
-attrs: VSCE
+flags: VSCE
 # the save modifiers are the table's arithmetic; the alert points at them
 onuse: _ SpellSaveDC "Target: WIS save DC %d, modified per tables" ^Alert
 

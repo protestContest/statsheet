@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 120 ft
 duration: 1 min
-attrs: VE
+flags: VE
 # condition lands on the target; the row is the caster's reminder.
 onuse: _ SpellSaveDC "CON save DC %d or Blinded/Deafened (your choice)" ^Alert
 

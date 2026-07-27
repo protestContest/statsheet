@@ -1,21 +1,38 @@
 =F Guide
 category: Backgrounds
 viewpriority: -1000
-background: 1
-# Background card (background: 1 marks it for the creation picker).
-# Skill proficiencies set their formula flags at grant; the ability
-# scores and origin feat are the card's setup checklist, run from the
-# grant. The bumps remember through their slots (onremove reverts them);
-# the feat grant is SOURCE-tagged to this card, so revoking the
-# background cascades the feat — and its claims — automatically.
+type: background
+gold: 3
+contains: {"Shortbow" "Arrows" 20 "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
+# Background card (type: background marks it for the creation picker).
+# Skill proficiencies and the FIXED origin feat (Magic Initiate (Druid)) are set
+# at grant in onadd; the feat is source-tagged to this card, so its setup
+# surfaces as a row on the background's own setup checklist (a fixed
+# grant needs no "pick" step) and revoking the background cascades it —
+# claims and all. The ability scores are the one real choice, a setup
+# item; the bumps remember through their slots (onremove reverts them).
+# Starting equipment is option A: the contains: manifest expands at
+# creation's Done (names deduped at the max quantity), gold: adds its GP.
 state: { b1: 0, b2: 0, b3: 0 }
-onadd: 1 "StealthProf" ^Set  1 "SurvivalProf" ^Set
-onremove: 0 "StealthProf" ^Set  0 "SurvivalProf" ^Set
-  [{"DEX" "CON" "WIS"} {"b1" "b2" "b3"} ^RevertBumps] .
-setup: [{"DEX" "CON" "WIS"} {"b1" "b2" "b3"} 3 2 ^AbilityBumps] "Ability Scores"
-  1 "b1" ^State "b2" ^State + "b3" ^State + 0 = -
-setup: ["Druid" "Magic Initiate" ^GrantFeatureVersion 1]
-  "Magic Initiate (Drd)"  "Druid" "Magic Initiate" ^Granted
+onadd: 1 "StealthProf" ^SetStat  1 "SurvivalProf" ^SetStat
+  "Druid" "Magic Initiate" ^GrantFeatureVersion
+onremove: 0 "StealthProf" ^SetStat  0 "SurvivalProf" ^SetStat
+  {"DEX" "CON" "WIS"} {"b1" ^State "b2" ^State "b3" ^State} ^RevertBumps
+# The +2/+1 row: ^AbilityBumps is pure, so the action reverts the old
+# distribution and applies the new one, then answers the label and the
+# new distribution back into the slots. Cancel is a lone 0.
+setup: {
+  {"Ability Scores" {"b1" "b2" "b3"}
+    [ : ( {"DEX" "CON" "WIS"} \ 3 2 ^AbilityBumps
+      : 0 = [ _ ) _ 0 ] ?
+      )
+      : 0 = [ _ : {"DEX" "CON" "WIS"} \ ^ApplyBumps "Ability Scores" \ ] ?
+      {"DEX" "CON" "WIS"} \ ^RevertBumps
+      : {"DEX" "CON" "WIS"} \ ^ApplyBumps "Ability Scores" \ ]
+    [ "b1" ^State "b2" ^State + "b3" ^State + 0 = [0] ?
+      "b1" ^State 2 = ["DEX +2"] ?  "b2" ^State 2 = ["CON +2"] ?
+      "b3" ^State 2 = ["WIS +2"] ?  "+1 to all" ] }
+  }
 
 Ability Scores: Dexterity, Constitution, Wisdom
 Feat: Magic Initiate (Druid)

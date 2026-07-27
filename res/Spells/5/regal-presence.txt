@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: Self
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # the cast rolls the first burst; later triggers are rolled manually.
 # No upcast at this level.
 onuse: _ SpellSaveDC "WIS save DC %d; 4d6 Psychic + Prone + push, half on save" ^Alert

@@ -1,6 +1,26 @@
 =F Inspiring Leader
 category: General Feats
+featoffers: Level 3 >
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+state: { bw: 0, bc: 0 }
+# ASI: +1 WIS or CHA (half-feat bump idiom). Inspiring Speech grants Temporary
+# HP to OTHER creatures (out of scope for this sheet), but it is an activation,
+# so onuse is a calculator/reminder: it reads which ability the ASI raised and
+# alerts the count (PB creatures) and Temp HP each (character level + that
+# ability's modifier). The per-creature once-per-rest limit stays with the table.
+setup: {
+  {"Ability Score" {"bw" "bc"}
+    [ : ( {"WIS" "CHA"} \ 1 1 ^AbilityBumps
+      : 0 = [_ ) _ 0] ?
+      )
+      : 0 = [_ : {"WIS" "CHA"} \ ^ApplyBumps "Ability Score" \] ?
+      {"WIS" "CHA"} \ ^RevertBumps
+      : {"WIS" "CHA"} \ ^ApplyBumps "Ability Score" \ ]
+    [ "bw" ^State 1 = ["WIS +1"] ? "bc" ^State 1 = ["CHA +1"] ? 0 ] }
+  }
+onremove: {"WIS" "CHA"} {"bw" ^State "bc" ^State} ^RevertBumps
+onuse: Level ["bw" ^State 1 = [ModWIS +] ? "bc" ^State 1 = [ModCHA +] ?] .
+  PB \ "Inspiring Speech: %d creatures each gain %d Temp HP (once per Short/Long Rest per creature)" ^Alert
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Wisdom or Charisma score by 1, to a maximum of 20.

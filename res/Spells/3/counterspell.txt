@@ -4,7 +4,7 @@ school: Abjuration
 time: Reaction
 range: 60 ft
 duration: Inst
-attrs: S
+flags: S
 # reaction timing is the table's; the target's CON save uses your DC.
 onuse: _ SpellSaveDC "Target: CON save DC %d or its spell fails" ^Alert
 

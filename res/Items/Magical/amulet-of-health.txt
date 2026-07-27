@@ -9,10 +9,10 @@ flags: wearable attunable
 # marks not-applied (a real stash is >= 1).
 state: { applied: 0, oldcon: 0 }
 onequip: ^Attuned "applied" ^State 1 < & CON 19 < &
-  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^Set] ?
+  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^SetStat] ?
 onattune: ^Equipped "applied" ^State 1 < & CON 19 < &
-  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^Set] ?
-onunequip: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^Set] ?
-onunattune: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^Set] ?
+  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^SetStat] ?
+onunequip: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^SetStat] ?
+onunattune: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^SetStat] ?
 
 Your Constitution score is 19 while you wear this amulet. It has no effect on you if your Constitution is already 19 or higher without it.

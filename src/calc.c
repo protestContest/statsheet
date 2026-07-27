@@ -44,7 +44,7 @@ static u8 *FindHalt(u8 *pc)
 The flow context: one per flow chain. A flow opens it; nested flows inherit
 it (depth counts the nesting); it frees when the outermost flow closes.
 While one is open, InitCalcState attaches new evaluations to it — lists,
-strings, and variables then live for the flow, which is what lets a roll's
+strings, and marks then live for the flow, which is what lets a roll's
 callbacks share state (see statlang.md).
 */
 static Context *flowCtx = nil;
@@ -55,7 +55,13 @@ static Context *NewContext(void)
   Context *ctx = Alloc(sizeof(Context));
   ctx->lists = 0;
   ctx->strings = 0;
-  ctx->vars = 0;
+  ctx->marks = 0;
+  ctx->curSkill = ctx->curSave = ctx->curAttack = 0;
+  ctx->curDamageType = ctx->rollSource = 0;
+  // index 0 is reserved, never a list: the protocols read a 0 on the
+  // stack as "no list" (a never-completed action's choices, a dialog's
+  // cancel), so a real list must never be allocated id 0
+  VecPush(ctx->lists, (i32*)0);
   return ctx;
 }
 
@@ -69,7 +75,7 @@ static void DestroyContext(Context *ctx)
     Free(ctx->strings[i]);
   }
   FreeVec(ctx->strings);
-  FreeVec(ctx->vars);
+  FreeVec(ctx->marks);
   Free(ctx);
 }
 
@@ -142,48 +148,33 @@ void OwnString(CalcState *state, char *str)
   VecPush(state->ctx->strings, str);
 }
 
-void SetContextVar(CalcState *state, u32 id, i32 value)
+bool IsMarked(CalcState *state, u32 key)
 {
-  ContextVar *vars = state->ctx->vars;
-  for (u32 i = 0; i < VecCount(vars); i++) {
-    if (vars[i].id == id) {
-      vars[i].value = value;
-      return;
-    }
-  }
-  ContextVar var = {id, value};
-  VecPush(state->ctx->vars, var);
-}
-
-// the C-side ^Let: roll-context parking from the flows themselves
-void SetFlowVar(char *name, i32 value)
-{
-  Assert(flowDepth > 0);
-  CalcState st;
-  InitCalcState(&st);  // attaches to the open flow
-  SetContextVar(&st, HashStr(name), value);
-  FreeContext(&st);
-}
-
-bool GetContextVar(CalcState *state, u32 id, i32 *value)
-{
-  ContextVar *vars = state->ctx->vars;
-  for (u32 i = 0; i < VecCount(vars); i++) {
-    if (vars[i].id == id) {
-      *value = vars[i].value;
-      return true;
-    }
+  u32 *marks = state->ctx->marks;
+  for (u32 i = 0; i < VecCount(marks); i++) {
+    if (marks[i] == key) return true;
   }
   return false;
 }
 
-// symbols resolve variables first, then stats (CalcFetch); shadowing a stat
-// is legal and scoped — recalculation runs in bare private contexts
-static i32 FetchSymbol(CalcState *state, u32 id)
+void SetMark(CalcState *state, u32 key)
 {
-  i32 value;
-  if (GetContextVar(state, id, &value)) return value;
-  return CalcFetch(id);
+  if (!IsMarked(state, key)) VecPush(state->ctx->marks, key);
+}
+
+// the typed roll context lives in the open flow: the C flows park it, the
+// typed reads see it (design.md "Roll context")
+void ParkCurSkill(i32 hash)      { Assert(flowDepth > 0); flowCtx->curSkill = hash; }
+void ParkCurSave(i32 hash)       { Assert(flowDepth > 0); flowCtx->curSave = hash; }
+void ParkCurAttack(i32 hash)     { Assert(flowDepth > 0); flowCtx->curAttack = hash; }
+void ParkCurDamageType(i32 hash) { Assert(flowDepth > 0); flowCtx->curDamageType = hash; }
+
+// only the entry stamps: a rider continuation joins a stamped flow and must
+// not restamp it (0 stays a legitimate sheet-owned source)
+void StampRollSource(i32 id)
+{
+  Assert(flowDepth > 0);
+  if (!flowCtx->rollSource) flowCtx->rollSource = id;
 }
 
 void FreeContext(CalcState *state)
@@ -269,7 +260,9 @@ void Eval(CalcState *state)
       u8 *start = state->pc;
       Assert(state->top < ArrayCount(state->stack));
       while (IsAlpha(*state->pc) || IsDigit(*state->pc)) state->pc++;
-      state->stack[state->top++] = FetchSymbol(state, Hash(start, state->pc-start));
+      // a bare symbol is always a stat; an unknown one is a hard error
+      // (there is no variable table to shadow it — see statlang.md)
+      state->stack[state->top++] = CalcFetch(Hash(start, state->pc-start));
       continue;
     }
     if (*state->pc == opTrap) {

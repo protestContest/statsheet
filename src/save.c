@@ -5,6 +5,7 @@
 #include "effect.h"
 #include "item.h"
 #include "spells.h"
+#include "instance.h"
 #include "card.h"
 
 /*
@@ -31,8 +32,10 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '2'
-#define SAVE_VERSION 6   // 6: string pool for state-referenced strings
-                         // (3: multi-record + shared pool)
+#define SAVE_VERSION 8   // 8: unified instance model — every kind carries its
+                         // instance id + Source; the shared counter; countable
+                         // count in state, not flags (design.md "The instance
+                         // model"). 7: item entry-ids. 3: multi-record + pool
 #define NAME_BYTES 16    // 15 chars + NUL
 #define RECORD_HEAD (2 + 1 + NAME_BYTES)  // length, version, name
 
@@ -116,10 +119,13 @@ static void LoadStatAdjustments(void)
 }
 
 /*
-Active cards: each kind's instances as (name hash, flags, state[]). flags
-carries the kind's identity — version (features, effects), quantity + worn/
-attuned bits (items), the prepared bit (spells). Restore looks the def up
-and rebuilds the instance with its scoped hooks, no lifecycle re-run.
+Active cards: each kind's instances carry the shared identity — instance
+id, version, Source — plus their kind's facts and state[]. Features/effects
+store (name, id, version, source, state); items (name, flags, id,
+containedIn, state) with flags now only the worn/attuned/open bits (a
+countable count rides in state); spells (id, instance, prepared, source).
+Restore looks the def up and rebuilds the instance with its scoped hooks,
+no lifecycle re-run; the shared counter is restored so ids never collide.
 */
 #define MAX_STATE 32  // per-instance state slots; a generous cap for restore
 
@@ -205,6 +211,7 @@ static void SaveFeatures(void)
   PutU16((u16)n);
   for (u32 i = 0; i < n; i++) {
     PutU32(g[i]->def->id);
+    PutU32(g[i]->id);       // the instance id (design.md "The instance model")
     PutU32(g[i]->version);
     PutU32(g[i]->source);
     PutState(g[i]->state, g[i]->def->numSlots);
@@ -215,11 +222,11 @@ static void LoadFeatures(void)
 {
   u16 n = GetU16();
   for (u16 i = 0; i < n; i++) {
-    u32 name = GetU32(), version = GetU32(), source = GetU32();
+    u32 name = GetU32(), id = GetU32(), version = GetU32(), source = GetU32();
     i32 state[MAX_STATE];
     u16 len = GetState(state);
     Card *def = FindCard('F', name);
-    if (def) RestoreFeature(def, version, source, state, len);
+    if (def) RestoreFeature(def, id, version, source, state, len);
   }
 }
 
@@ -230,7 +237,9 @@ static void SaveEffects(void)
   for (u32 i = 0; i < n; i++) {
     Effect *e = ActiveEffectAt(i);
     PutU32(e->def->id);
+    PutU32(e->id);       // instance id + Source rebuild the cascade identically
     PutU32(e->version);
+    PutU32(e->source);
     PutState(e->state, e->def->numSlots);
   }
 }
@@ -239,11 +248,11 @@ static void LoadEffects(void)
 {
   u16 n = GetU16();
   for (u16 i = 0; i < n; i++) {
-    u32 name = GetU32(), version = GetU32();
+    u32 name = GetU32(), id = GetU32(), version = GetU32(), source = GetU32();
     i32 state[MAX_STATE];
     u16 len = GetState(state);
     Card *def = FindCard('E', name);
-    if (def) RestoreEffect(def, version, state, len);
+    if (def) RestoreEffect(def, id, version, source, state, len);
   }
 }
 
@@ -253,51 +262,35 @@ static void SaveItems(void)
   PutU16((u16)n);
   for (u32 i = 0; i < n; i++) {
     Item *it = ItemAt(i);
-    u32 flags = ((u32)it->quantity << 16)
-              | (it->equipped ? 1u : 0u) | (it->attuned ? 2u : 0u)
-              | (it->open ? 4u : 0u);
-    // the container link as an index into this list (0xFFFF = top level)
-    u16 cidx = 0xFFFF;
-    if (it->container) {
-      for (u32 j = 0; j < n; j++) {
-        if (ItemAt(j) == it->container) { cidx = (u16)j; break; }
-      }
-    }
+    u32 flags = (it->equipped ? 1u : 0u) | (it->attuned ? 2u : 0u)
+              | (it->open ? 4u : 0u);  // count now rides in state, not flags
     PutU32(it->def->id);
     PutU32(flags);
-    PutU16(cidx);
+    PutU32(it->id);          // instance id (Source is containedIn, below)
+    PutU32(it->containedIn); // the id of its container, or 0 (top level)
     PutState(it->state, it->def->numSlots);
   }
+  PutU32(PeekNextInstanceId());  // the shared counter: ids never reused
 }
 
 static void LoadItems(void)
 {
   u16 n = GetU16();
-  if (n == 0) return;
-  u16 *conts = Alloc(n * sizeof(u16));   // saved container index per entry
-  i32 *loaded = Alloc(n * sizeof(i32));  // saved index -> live index, -1 skipped
   for (u16 i = 0; i < n; i++) {
-    u32 name = GetU32(), flags = GetU32();
-    conts[i] = GetU16();
+    u32 name = GetU32(), flags = GetU32(), id = GetU32(), containedIn = GetU32();
     i32 state[MAX_STATE];
     u16 len = GetState(state);
     Card *def = FindCard('I', name);
-    if (def) {
-      loaded[i] = (i32)NumItems();
-      RestoreItem(def, flags, state, len);
-    } else {
-      loaded[i] = -1;  // no def: skipped, its slot in the list is gone
-    }
+    if (def) RestoreItem(def, flags, id, containedIn, state, len);
   }
-  // second pass: link containers now that every entry exists, mapping
-  // saved indices through `loaded` (a skipped entry breaks its link)
-  for (u16 i = 0; i < n; i++) {
-    if (conts[i] == 0xFFFF || loaded[i] < 0) continue;
-    if (conts[i] >= n || loaded[conts[i]] < 0) continue;
-    ItemAt((u32)loaded[i])->container = ItemAt((u32)loaded[conts[i]]);
+  SetNextInstanceId(GetU32());
+  // a skipped entry (no def) leaves its would-be contents pointing at a gone
+  // id; lift those to top level so they still show (design.md: dangling ids
+  // are harmless, but containment must resolve or the entry hides forever)
+  for (u32 i = 0; i < NumItems(); i++) {
+    Item *it = ItemAt(i);
+    if (it->containedIn && !ItemById(it->containedIn)) it->containedIn = 0;
   }
-  Free(conts);
-  Free(loaded);
 }
 
 static bool InUserPrepared(u32 id)
@@ -316,7 +309,8 @@ static void SaveSpells(void)
   for (u32 i = 0; i < n; i++) {
     u32 id = KnownSpellAt(i);
     PutU32(id);
-    PutU32(InUserPrepared(id) ? 1u : 0u);  // flags: the prepared bit
+    PutU32(KnownInstanceAt(i));             // the instance id
+    PutU32(InUserPrepared(id) ? 1u : 0u);   // flags: the prepared bit
     PutU32(KnownSourceAt(i));
     PutU16(0);  // spells carry no state
   }
@@ -326,9 +320,9 @@ static void LoadSpells(void)
 {
   u16 n = GetU16();
   for (u16 i = 0; i < n; i++) {
-    u32 id = GetU32(), flags = GetU32(), source = GetU32();
+    u32 id = GetU32(), instance = GetU32(), flags = GetU32(), source = GetU32();
     GetU16();  // stateLen (0 for spells)
-    RestoreSpell(id, (flags & 1) != 0, source);
+    RestoreSpell(id, instance, (flags & 1) != 0, source);
   }
 }
 
@@ -540,6 +534,10 @@ bool LoadSaveAt(u32 n)
   if (dir[n].version != SAVE_VERSION) return false;  // no migration
   pos = dir[n].offset + RECORD_HEAD;
   LoadStrings();  // first: state hashes resolve before any view builds
+  // the restore supplies the granted set (LoadFeatures); hold the grant
+  // sweep so restoring the origin stats doesn't grant fresh instances
+  // over the ones about to be restored (design.md "Leveling Up")
+  HoldGrantSweep(true);
   LoadStatAdjustments();
   // features before spells: feature claims (Magic Initiate) feed the
   // prepared union, though it recomputes lazily either way
@@ -547,6 +545,8 @@ bool LoadSaveAt(u32 n)
   LoadEffects();
   LoadItems();
   LoadSpells();
+  HoldGrantSweep(false);
+  RunGrantSweep();  // once on load: the migration catch-up (design.md)
   current = (i32)n;
   return true;
 }

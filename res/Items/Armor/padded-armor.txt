@@ -3,7 +3,7 @@ category: Armor
 flags: wearable
 # Base AC 11 + DEX; the sheet's unarmored base is 10 + DEX, so worn padded
 # is a +1 delta (full DEX still applies), same shape as leather armor.
-onequip: AC 1 + "AC" ^Set  WearingArmor 1 + "WearingArmor" ^Set
-onunequip: AC 1 - "AC" ^Set  WearingArmor 1 - "WearingArmor" ^Set
+onequip: AC 1 + "AC" ^SetStat  WearingArmor 1 + "WearingArmor" ^SetStat
+onunequip: AC 1 - "AC" ^SetStat  WearingArmor 1 - "WearingArmor" ^SetStat
 
 Light armor. Base Armor Class 11 + your Dexterity modifier. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

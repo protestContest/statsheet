@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: 120 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "WIS save DC %d; 10d10 Psychic, half on save; fail: Frightened" ^Alert
   10 10 0 "Psychic" ^DamageRoll _
 

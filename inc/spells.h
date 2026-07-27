@@ -31,8 +31,10 @@ u32 SpellDuration(Card *spell);
 
 u32 NumKnown(void);            // the known list, for the save to iterate
 u32 KnownSpellAt(u32 n);
-// restore a known spell from a save (save.c): assigned hooks, no onAdd
-void RestoreSpell(u32 id, bool isPrepared, u32 source);
+u32 KnownInstanceAt(u32 n);    // the learned record's instance id, for the save
+// restore a known spell from a save (save.c): saved instance id + source,
+// assigned hooks, no onAdd
+void RestoreSpell(u32 id, u32 instanceId, bool isPrepared, u32 source);
 void ForgetSpell(u32 id);   // unlearn one (a setup re-edit swapped it out)
 void ForgetSpellsBySource(u32 source);  // a learner's revoke cascade
 u32 SpellLearnedBy(u32 id);  // the learner's source id (0 = the player)
@@ -80,15 +82,14 @@ i16 MaxSlotLevel(void);
 // whether any slot can cast it (cantrips always can, if prepared)
 bool SpellCastable(Card *spell);
 
-// expends a slot of slotLevel and fires "spellcast". slotLevel 0 expends
-// nothing: a cantrip, or a free cast of a leveled spell (a ritual, a
-// feature's own slot). A cast may be declined at its confirm gate (a
-// Verbal spell while CantSpeak is up) before anything expends — the cast
-// flow clears the flag before an offer's action runs and reads it after.
-void CastSpell(Card *spell, i16 slotLevel);
-i16 LastCastLevel(void);        // the most recent cast's expended slot
-bool LastCastCancelled(void);   // declined at the confirm gate?
-void ClearCastCancelled(void);
+// a slot cast: expends a slot of slotLevel (>= 1, >= the spell's own level)
+// and fires "spellcast". A free cast (FreeCast) expends nothing — a cantrip,
+// a ritual, a feature's own slot, a scroll's written level. Both return the
+// effective level cast, or -1 when declined at a confirm gate (a Verbal
+// spell while CantSpeak is up) before anything expends.
+i16 CastSpell(Card *spell, i16 slotLevel);
+i16 FreeCast(Card *spell, i16 level);  // 0 = the spell's own level
+i16 LastCastLevel(void);        // the most recent cast's effective level
 
 // concentration on the spell ended: runs its onunconcentrate cleanup,
 // called from the Concentration effect's removal (any path)

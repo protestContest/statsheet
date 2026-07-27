@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 range: 60 ft
 duration: Inst
-attrs: VS
+flags: VS
 # flat +30 rides the group mod; no upcast
 onuse: _ SpellSaveDC "CON save DC %d; 7d8+30 Necrotic, half on save" ^Alert
   7 8 30 "Necrotic" ^DamageRoll _

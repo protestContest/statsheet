@@ -1,8 +1,8 @@
 =F Dwarf
 category: Species
 viewpriority: -1000
-species: 1
-# Species card (species: 1 marks it for the creation picker).
+type: species
+# Species card (type: species marks it for the creation picker).
 # Darkvision (120 ft) rides as the shared effect, source-scoped.
 # Dwarven Toughness: +1 Max HP per level, stashed for exact reversal.
 # Dwarven Resilience's Advantage on saves to avoid/end Poisoned stays
@@ -10,14 +10,14 @@ species: 1
 # Elf's Fey Ancestry, which save applies isn't knowable to the app.
 state: { hp: 0, stone: 0 }
 viewdef: "Stonecunning" ^Label ^Spacing [PB "stone" ^State] ^Fraction
-onadd: "Darkvision" ^AddDependent  Level : "hp" ^SetState  MaxHP + "MaxHP" ^Set
-onremove: "Darkvision" ^RemoveDependent  MaxHP "hp" ^State - "MaxHP" ^Set  0 "hp" ^SetState
+onadd: "Darkvision" ^AddDependent  Level : "hp" ^SetState  MaxHP + "MaxHP" ^SetStat
+onremove: "Darkvision" ^RemoveDependent  MaxHP "hp" ^State - "MaxHP" ^SetStat  0 "hp" ^SetState
 onuse: "stone" ^State PB 1 - > ["No uses left - Long Rest to recharge" ^Alert] ?
   "stone" ^State 1 + "stone" ^SetState
   "Stonecunning: Tremorsense 60 ft for 10 min (on or touching stone)" ^Alert
-predamage: "Poison" ^Resist
-levelup: MaxHP 1 + "MaxHP" ^Set  "hp" ^State 1 + "hp" ^SetState
-longrest: 0 "stone" ^SetState
+predamage: "Poison" ^Resist 0
+onlevelup: MaxHP 1 + "MaxHP" ^SetStat  "hp" ^State 1 + "hp" ^SetState
+onlongrest: 0 "stone" ^SetState
 
 Darkvision. You have Darkvision with a range of 120 feet.
 Dwarven Resilience. You have Resistance to Poison damage. You also have Advantage on saving throws you make to avoid or end the Poisoned condition.

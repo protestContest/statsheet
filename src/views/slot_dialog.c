@@ -15,7 +15,7 @@ remaining budget live.
 
 The ^PickSlots trap runs it over rows of (label, total, used, cost) and
 pushes the resulting used counts plus a confirmed flag; the caller applies
-the counts with ^Set. Rows with no slots are accepted but not shown, and
+the counts with ^SetStat. Rows with no slots are accepted but not shown, and
 return their counts unchanged.
 */
 

@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: Self
 duration: 1 hr
-attrs: VSCE
+flags: VSCE
 # wholesale stat replacement: the stats page is the escape hatch; the
 # player sets Temp HP to the form's HP by hand
 

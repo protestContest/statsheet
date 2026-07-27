@@ -4,7 +4,7 @@ school: Transmutation
 time: Bonus
 range: Touch
 duration: 1 min
-attrs: VSC
+flags: VSC
 # on a self-cast the row carries the exhale as a listattacks offer with
 # the chosen type and upcast dice (CastLevel); on an ally-cast the alert
 # hands the DC to the table.
@@ -16,7 +16,7 @@ You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poiso
 Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.
 
 =E Dragon's Breath
-viewdef: ^Spacing ^SpellDuration
+viewdef: ^Spacing "Dragon's Breath" ^SpellDuration ^Label
 # type chosen when the row lands; the exhale is an attack-list offer
 # rolling (CastLevel + 1)d6 of the chosen type after the save alert.
 state: { dtype: 0, CastLevel: 2 }

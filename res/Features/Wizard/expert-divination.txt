@@ -1,5 +1,5 @@
 =F Expert Divination
-category: Wizard
+class: Wizard
 level: 6
 subclass: Diviner
 viewdef: "Expert Divination" ^Label
@@ -9,19 +9,19 @@ viewdef: "Expert Divination" ^Label
 # when no slot qualifies. The cap is a context variable so the row
 # expressions can reference it (quotes don't capture).
 spellcast: \ ^SpellSchool "Divination" = \ : 1 > ; &
-  [1 - "EDCap" ^Let
-  L1SlotsUsed EDCap 0 > * L2SlotsUsed EDCap 1 > * +
-  L3SlotsUsed EDCap 2 > * + L4SlotsUsed EDCap 3 > * +
-  L5SlotsUsed EDCap 4 > * + 0 >
-  [{"L1" L1Slots EDCap 0 > * L1SlotsUsed 0 > * L1SlotsUsed 1
-  "L2" L2Slots EDCap 1 > * L2SlotsUsed 0 > * L2SlotsUsed 1
-  "L3" L3Slots EDCap 2 > * L3SlotsUsed 0 > * L3SlotsUsed 1
-  "L4" L4Slots EDCap 3 > * L4SlotsUsed 0 > * L4SlotsUsed 1
-  "L5" L5Slots EDCap 4 > * L5SlotsUsed 0 > * L5SlotsUsed 1}
+  [1 - (
+  L1SlotsUsed ) : ( 0 > * L2SlotsUsed ) : ( 1 > * +
+  L3SlotsUsed ) : ( 2 > * + L4SlotsUsed ) : ( 3 > * +
+  L5SlotsUsed ) : ( 4 > * + 0 >
+  [{"L1" L1Slots ) : ( 0 > * L1SlotsUsed 0 > * L1SlotsUsed 1
+  "L2" L2Slots ) : ( 1 > * L2SlotsUsed 0 > * L2SlotsUsed 1
+  "L3" L3Slots ) : ( 2 > * L3SlotsUsed 0 > * L3SlotsUsed 1
+  "L4" L4Slots ) : ( 3 > * L4SlotsUsed 0 > * L4SlotsUsed 1
+  "L5" L5Slots ) 4 > * L5SlotsUsed 0 > * L5SlotsUsed 1}
   1 "Expert Divination: regain one slot" ^Format ^PickSlots
-  [: 0 @ "L1SlotsUsed" ^Set : 1 @ "L2SlotsUsed" ^Set
-  : 2 @ "L3SlotsUsed" ^Set : 3 @ "L4SlotsUsed" ^Set
-  4 @ "L5SlotsUsed" ^Set] ?
-  _] ?] ? _
+  [: 0 @ "L1SlotsUsed" ^SetStat : 1 @ "L2SlotsUsed" ^SetStat
+  : 2 @ "L3SlotsUsed" ^SetStat : 3 @ "L4SlotsUsed" ^SetStat
+  4 @ "L5SlotsUsed" ^SetStat] ?
+  _] ? ) _] ? _
 
 Casting Divination spells comes so easily to you that it expends only a fraction of your spellcasting efforts. When you cast a Divination spell using a level 2+ spell slot, you regain one expended spell slot. The slot you regain must be of a level lower than the slot you expended and can't be higher than level 5.

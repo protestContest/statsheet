@@ -1,4 +1,5 @@
 =I Map or Scroll Case
 category: Containers
+flags: container
 
 Holds up to 10 sheets of paper or 5 sheets of parchment.

@@ -51,13 +51,13 @@ Stack effects use `--` between before and after; top of stack is on the right.
 
 `@` and `!` assert that the list ID and index are in range. `!` can only set an existing slot — it can't change a list's shape — so reshaping is only possible through traps, which can keep invariants between related lists (e.g. a roll spec and its results).
 
-Note that `!` does not store stats. Stat writes go through a trap (`0 "Inspiration" ^Set`), keeping the split: ops act on the interpreter's own data (stack, quotes, lists), traps act on the host environment.
+Note that `!` does not store stats. Stat writes go through a trap (`0 "Inspiration" ^SetStat`), keeping the split: ops act on the interpreter's own data (stack, quotes, lists), traps act on the host environment.
 
 ## Quotes
 
 A quote is an address into the code. `[` pushes it; `.` calls it; `]` returns. A `]` with an empty call stack skips to the end of the expression — this is what gives the guard its abandon semantics: `cond [ ... ] ?` executes the quote when cond is nonzero, and the quote's `]` then abandons whatever followed the `?`.
 
-Quotes don't capture their environment. Code that needs context beyond its stack arguments must reach it through the symbol namespace — a variable in the enclosing context (see "Variables"), or a stat.
+Quotes don't capture their environment. Code that needs context beyond its stack arguments must reach it through the stat namespace or the typed context traps (see design.md "Roll context").
 
 Quote addresses are ordinary stack values and stay valid as long as their code is resident (ROM, or a loaded card). They can be handed to the host — a hook callback returns an action as a quote — but should not be persisted.
 
@@ -86,16 +86,16 @@ Code runs in a calc state (value stack, auxiliary stack, call stack, program cou
 
 When consecutive evaluations share data (a hook firing several callbacks), the host claims the lists after each run and re-adds them to the next context: a move, not a copy — only nested IDs are rewritten — so each callback sees its predecessors' mutations.
 
-## Flow contexts and variables
+## Flow contexts
 
-The context is a real object — list table, strings arena, and a variable table — with two scopes:
+The context is a real object — list table, strings arena, and the applied-mark set — with two scopes:
 
 - **Eval-private** (the default, as today): created per evaluation, freed with it. Stat calculations and widget bindings always use this scope.
 - **Flow-shared**: a flow (the roll dialog's entries, C or trap) opens a context; every hook callback and action evaluation inside it attaches to that context. Nested flows *inherit* rather than nest — a continuation, or a roll started inside a larger flow, joins the context in effect — so there is one table per flow chain, freed when the outermost flow closes. List IDs are valid for the enclosing flow (never store one past it), and callbacks see their predecessors' mutations through the shared lists: a hook fire copies the roll in once and claims it back once, not per callback.
 
-**Variables** are named values in the current context: `value "Name" ^Let` creates or updates one, and a bare symbol reference resolves variables first, then stats. An unknown symbol stays a hard error (it catches typos), so a read that must tolerate an unset variable uses the defaulting form `default "Name" ^Var` — how a gate like BlessApplied reads before anything set it. They are working memory — no adjustments, no observers, no dependencies, never saved; they die with their context. A flow parks shared state in them (the attack flow's `CurAttack` holding the attack's name hash, for riders to gate on) and single evaluations park structurally-unreachable values (Expert Divination's cap).
+**Applied marks** are the context's only named state: `key ^Applied -- 0/1` reads (0 when never marked — unset is not an error, unlike a symbol), `key ^SetApplied --` marks. Set-only, per-context, never saved: the once-per-flow latch (design.md "Flow contexts and working memory") — gates read, actions mark.
 
-Shadowing a stat with a variable is legal and lasts for the context's lifetime. It can never corrupt the sheet because **stat recalculation always evaluates formulas in a bare, stats-only context** — formulas are pure functions of stats. Reads layer; writes don't: `^Set` always writes the stat, `^Let` always the variable.
+**There are no variables.** A bare symbol reference is always a stat, and an unknown symbol is a hard error — it catches typos, and it keeps `ScanSymbols` exact: every name an expression mentions is a real dependency. Expression-local working memory is the auxiliary stack (`(` and `)`, above); ambient context is the typed read-only traps (`^CurSkill`, `^CurSave`, `^CurAttack`, `^CurDamageType`, `^RollSource` — design.md "Roll context"). Stat recalculation evaluates formulas in a bare stats-only context; formulas are pure functions of stats.
 
 ## The host environment
 
@@ -103,9 +103,9 @@ The interpreter is independent of what symbols mean. Symbol references resolve t
 
 ## Contexts of use
 
-- **Stat calculations** (`res/Stats.txt`): must leave exactly one value, the stat's calculated value. Symbol references are recorded as dependencies at pack time; circular references are rejected. Stat mutation (`^Set`) is not allowed in calculations.
+- **Stat calculations** (`res/Stats.txt`): must leave exactly one value, the stat's calculated value. Symbol references are recorded as dependencies at pack time; circular references are rejected. Stat mutation (`^SetStat`) is not allowed in calculations.
 - **Feature views**: run once to build a row; widget traps consume arguments and push views, and the views left on the stack become the row (see design.md "Feature Views").
-- **Lifecycle expressions**: run at a card's transitions (onadd, onprepare, onequip, ...) with the card as the current entity; may bracket hook registrations with `^Hook`/`^Unhook` (see design.md "Cards").
+- **Lifecycle expressions**: run at a card's transitions (onadd, onequip, onattune, ...) with the card as the current entity (see design.md "Cards").
 - **Hook callbacks and actions**: run per-fire in a fresh state and context, with signatures per hook (see design.md "Hooks").
 
 ## Packing
@@ -116,15 +116,23 @@ The resource packer compiles expressions nearly verbatim: numbers and names pass
 ## The stack linter
 
 `tools/lintcards.py` (run by every build, non-fatal; `make lint` is
-strict) simulates the FALL-THROUGH path of each code attribute — `cond
-[quote] ?` abandons when the quote runs, so the linear path is exactly
-what a stack simulation models. Against a per-(kind, key) contract of
-inputs and allowed net effects, it flags underflow (popping below the
-hook's inputs) and leaked or missing values. Independently of the
-contract it rejects a `$` outside every quote — it would have no
-enclosing `[` to jump back to. Quote bodies run in other
-contexts and aren't checked; expressions containing an unknown trap, an
-undocumented operator, or a variadic (`^Alert`/`^Format`) without a
-literal format string are skipped rather than guessed — no false
-positives by construction. The trap arity table lives in the script;
-keep it current when adding traps.
+strict) simulates each code attribute along ALL paths: the fall-through,
+plus every guard body inline — each `cond [quote] ?` abandon is an EXIT
+of the enclosing call, checked against the contract's allowed net set
+like the fall-through. A `.` whose callee is a statically-bound quote
+literal is inlined (its internal abandons resume after the `.` and must
+merge to one depth); quote addresses are traced through `: \ ; ( )`.
+Aux depth is tracked alongside main (`(` parks, `)` retrieves — list
+bodies included) and must return to 0 at every exit, matching the
+runtime's per-Eval aux asserts. A `$` is a back-jump: depth there must
+equal the loop head's, and one outside every quote is rejected. Option
+records under the actions keys are found structurally and their action
+(seed 1, net {0,1}) and value (seed 0, net 1) quotes linted as their own
+contracts; castoffers quad actions (seed 1, net 0) and preroll/postroll
+offer actions (seed 0, net 0) likewise. Against a per-(kind, key)
+contract of inputs and allowed net effects, it flags underflow, leaked
+or missing values, inconsistent branch depths, and growing `$` loops.
+Expressions containing an unknown trap, an undocumented operator, or a
+variadic (`^Alert`/`^Format`) without a literal format string are
+skipped rather than guessed — no false positives by construction. The
+trap arity table lives in the script; keep it current when adding traps.

@@ -4,11 +4,11 @@ school: Evocation
 time: Action
 range: 150 ft
 duration: Inst
-attrs: VS
+flags: VS
 # upcast folds into the dice count
-onuse: 3 - "FbUp" ^Let
+onuse: 3 - (
   SpellSaveDC "DEX save DC %d; 8d6 Fire, half on save" ^Alert
-  8 FbUp + 6 0 "Fire" ^DamageRoll _
+  8 ) + 6 0 "Fire" ^DamageRoll _
 
 A bright streak flashes from you to a point you choose within range and then blossoms with a low roar into a fiery explosion. Each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw, taking 8d6 Fire damage on a failed save or half as much damage on a successful one.
 Flammable objects in the area that aren't being worn or carried start burning.

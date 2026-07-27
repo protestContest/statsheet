@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 range: Touch
 duration: Inst
-attrs: VS
+flags: VS
 # melee attack cantrip; dice scale by CantripBonus. The no-healing rider
 # lands on the target - table business.
 listattacks, prepared: {"spell" "Chill Touch"} "Chill Touch" CantripBonus "%dd10 Necrotic" ^Format

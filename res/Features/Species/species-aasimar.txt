@@ -1,8 +1,8 @@
 =F Aasimar
 category: Species
 viewpriority: -1000
-species: 1
-# Species card (species: 1 marks it for the creation picker).
+type: species
+# Species card (type: species marks it for the creation picker).
 # Darkvision (60 ft) rides as the shared effect, source-scoped; Celestial
 # Resistance is the standard predamage protocol, one hook per type.
 # Light Bearer is a constant claim; Healing Hands rolls PB d4s through
@@ -20,9 +20,9 @@ onedit: {"Mark Healing Hands available" "Mark used"} ^Menu
   0 = [0 "hhused" ^SetState] ?
   1 "hhused" ^SetState
 preparedspells: {"Light"}
-predamage: "Necrotic" ^Resist
-predamage: "Radiant" ^Resist
-longrest: 0 "hhused" ^SetState
+predamage: "Necrotic" ^Resist 0
+predamage: "Radiant" ^Resist 0
+onlongrest: 0 "hhused" ^SetState
 
 Celestial Resistance. You have Resistance to Necrotic damage and Radiant damage.
 Darkvision. You have Darkvision with a range of 60 feet.

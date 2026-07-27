@@ -30,7 +30,8 @@ enum {
   SCOPE_ASSIGNED = 0,  // onadd..onremove — all kinds
   SCOPE_EQUIPPED,      // onequip..onunequip — items
   SCOPE_ATTUNED,       // onattune..onunattune — items
-  SCOPE_PREPARED,      // onprepare..onunprepare — spells
+  SCOPE_PREPARED,      // the prepared window — spells (scoped hooks, e.g.
+                       // an attack spell's listattacks; no lifecycle keys)
 };
 
 // the fixed-size table records, cast onto the block in place (every u32

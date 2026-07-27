@@ -16,7 +16,7 @@ Save / Exit — Exit leaves the tallies standing, and the next Take Damage
 at 0 HP resumes where they stood.
 */
 
-#define bgColor RGB(104, 24, 24)
+#define bgColor RGB(168, 40, 40)
 
 // the roll dialog's die tile block, borrowed while this screen is up: the
 // dialog reloads its art on every visit (dieLoaded = -1), so clobbering
@@ -146,8 +146,9 @@ static void DeathSaveDraw(View *view)
 
 static void ApplyResult(DeathSave *ds)
 {
+  i32 amt = (ds->result == 1) ? 2 : 1;
   char *stat = ds->result >= 10 ? "DeathPasses" : "DeathFails";
-  UpdateStat(GetStat(stat), StatValue(stat) + 1);
+  UpdateStat(GetStat(stat), StatValue(stat) + amt);
 }
 
 static void DeathSaveActivate(View *view, bool active)
@@ -180,6 +181,14 @@ static bool DeathSaveInput(View *view, u16 input)
       SetBackground(bgColor);
       if (ds->result >= 10) DrawTally(185, 91, 3, StatValue("DeathPasses"), false);
       else DrawTally(116, 91, 3, StatValue("DeathFails"), true);
+
+      if (ds->result == 20) {
+        UpdateStat(GetStat("HP"), 1);
+        UpdateStat(GetStat("DeathFails"), 0);
+        UpdateStat(GetStat("DeathPasses"), 0);
+        Alert("You live!");
+        return true;
+      }
 
       if (StatValue("DeathFails") >= 3 || StatValue("DeathPasses") >= 3) {
         bool died = StatValue("DeathFails") >= 3;

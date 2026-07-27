@@ -6,9 +6,9 @@ category: Origin Feats
 state: { luck: 0 }
 viewdef: "Lucky" ^Label ^Spacing [PB PB "luck" ^State -] ^Charges
 onadd: PB "luck" ^SetState
-longrest: PB "luck" ^SetState
-postroll: _ _ 71 ^RollIs "luck" ^State 0 > & 0 "LkApplied" ^Var 1 < &
-  [[^SetAdv "luck" ^State 1 - "luck" ^SetState 1 "LkApplied" ^Let ^DismissModal ^Reroll] "Lucky"] ? 0
+onlongrest: PB "luck" ^SetState
+postroll: 71 & 0 > "luck" ^State 0 > & "Lucky" ^Applied 0 = &
+  [[^SetAdv "luck" ^State 1 - "luck" ^SetState "Lucky" ^SetApplied ^DismissModal ^Reroll] "Lucky"] ? 0
 
 You gain the following benefits.
 Luck Points. You have a number of Luck Points equal to your Proficiency Bonus and can spend the points on the benefits below. You regain your expended Luck Points when you finish a Long Rest.

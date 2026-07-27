@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: 60 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # save alert + conc reminder pair; the 2d8 Psychic on your turns is
 # optional and typed by the illusion, so it stays manual.
 onuse: _ SpellSaveDC "INT save DC %d or the phantasm is real to the target" ^Alert

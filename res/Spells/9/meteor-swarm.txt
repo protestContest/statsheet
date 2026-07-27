@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 1 mi
 duration: Inst
-attrs: VS
+flags: VS
 # save-or-damage; two typed groups in one roll, types split in the alert.
 # No upcast at level 9. Objects and burning stay prose.
 onuse: _ SpellSaveDC "DEX save DC %d; 20d6 Fire + 20d6 Bludgeoning, half on save" ^Alert

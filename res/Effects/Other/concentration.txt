@@ -1,19 +1,16 @@
 =E Concentration
 category: Other
 # on damage, the CON save: DC = max(10, half the damage), judged through
-# the roll dialog (Portent and Inspiration offers apply); a Fail verdict
-# drops the effect, a dismissed dialog changes nothing. Sleep ends it.
-# CurSave/ConcSave park in the flow first, so riders can gate on the
-# save's ability or on concentration itself (War Caster).
-damage: "CON" "CurSave" ^Let 1 "ConcSave" ^Let
-  {2 {1 20 SaveCON}} {0} ;
-  2 / : 10 > \ 10 - * 10 +
-  : "CON Save" \
-  "Concentration: CON save DC %d on damage" ^Format
-  ^Roll
+# ^SaveRoll (Portent and Inspiration offers apply); a Fail verdict drops the
+# effect, a dismissed dialog changes nothing. Sleep ends it. ^SaveRoll parks
+# ^CurSave "CON" and stamps the source, so riders can gate on the save's
+# ability or on concentration itself (War Caster: ^RollSource "Concentration").
+damage: "CON" \ 2 / : 10 > \ 10 - * 10 +
+  : "Concentration: CON save DC %d on damage" ^Format
+  ^SaveRoll
   : 0 < [_] ?
   0 = ["Concentration" ^RemoveEffect
   "Concentration broken" ^Alert] ?
-longrest: "Concentration" ^RemoveEffect
+onlongrest: "Concentration" ^RemoveEffect
 
 Maintaining a spell; ends on damage (CON save), incapacitation, or sleep

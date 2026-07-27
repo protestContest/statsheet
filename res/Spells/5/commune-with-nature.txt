@@ -4,7 +4,7 @@ school: Divination
 time: 1 min
 range: Self
 duration: 1 min
-attrs: VSR
+flags: VSR
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

@@ -88,17 +88,19 @@ payload over 2–3 frames, checks CRC, ACKs → Pico clears buffer, resumes.
 
 GBA link connector (looking at the port):
 
-| Pin | Signal | Role (Normal mode) | Pico pin (provisional) |
+| Pin | Signal | Role (Normal mode) | Pico pin (PCB) |
 |---|---|---|---|
 | 1 | VCC 3.3V | **do not use** — can't source our ~100mA | — |
-| 2 | SO | GBA data out (master out) | GP3 (PIO in) |
-| 3 | SI | GBA data in (master in) | GP4 (PIO out) |
-| 4 | SD | mode-select: laptop adapter grounds it (§4.5); floats high = GBA | GP5 |
-| 5 | SC | clock, GBA drives | GP2 (PIO clock in) |
+| 2 | SO | GBA data out (master out) | GP8 (PIO in) |
+| 3 | SI | GBA data in (master in) | GP7 (PIO out) |
+| 4 | SD | mode-select: laptop adapter grounds it (§4.5); floats high = GBA | GP9 |
+| 5 | SC | clock, GBA drives | GP6 (PIO clock in) |
 | 6 | GND | common ground — required | GND |
 
-PN532 on SPI0: GP16 MISO / GP17 CS / GP18 SCK / GP19 MOSI. Status LED GP15
-(or onboard GP25). All provisional until firmware bring-up.
+PN532 on SPI0: GP20 MISO / GP21 CS / GP18 SCK / GP19 MOSI. MISO is off the
+arduino-pico SPI0 default (GP16), so the firmware sets `SPI.setRX(20)` —
+GP20 is a valid SPI0 RX mux. Status LED GP15 (or onboard GP25). Assignments
+match the PCB routing (moved from the pre-PCB provisional pins 2026-07-24).
 
 **Wiring gotchas**
 - Link cables cross SO↔SI internally, and third-party cables are
@@ -155,19 +157,19 @@ downstream is 3.3V with no shifters). Three signal wires plus a mode strap:
 
 | Adapter wire | → link socket pin | → Pico pin / role |
 |---|---|---|
-| USB-serial TX | 2 (SO) | GP3 — UART RX (already an input in SPI mode) |
-| USB-serial RX | 3 (SI) | GP4 — UART TX (already an output in SPI mode) |
+| USB-serial TX | 2 (SO) | GP8 — UART RX (already an input in SPI mode) |
+| USB-serial RX | 3 (SI) | GP7 — UART TX (already an output in SPI mode) |
 | GND | 6 (GND) | GND |
-| tie to GND | 4 (SD) | GP5 — mode-select |
+| tie to GND | 4 (SD) | GP9 — mode-select |
 
-The TX/RX-to-pin mapping is chosen so **GP3 stays an input and GP4 stays an
+The TX/RX-to-pin mapping is chosen so **GP8 stays an input and GP7 stays an
 output in both roles** — only the PIO program swaps (SPI slave ↔ PIO UART),
 the pin directions don't. Build it as a direct plug-into-socket (no link
 *cable* in the path) to avoid the SO↔SI crossover of §4.2. Leave the
 adapter's VCC unconnected — the reader runs on its own battery/USB; feeding
 its 3.3V into VSYS is possible but carries the §4.3 backfeed caveats.
 
-**SD mode-select:** GP5 has a Pico pull-up, so with nothing attached — or a
+**SD mode-select:** GP9 has a Pico pull-up, so with nothing attached — or a
 GBA, which leaves SD unused — it floats high → **GBA / SPI mode**. The laptop
 adapter grounds SD → low → **laptop / UART write mode**: the Pico stops the
 PIO SPI slave, starts a PIO UART (115200) on the same pins, and feeds the
@@ -504,7 +506,7 @@ resource blocks, LZSS single-scheme; sizing validated against the full
 Resolved 2026-07-14: optional laptop write path over the link port (§4.5) — a
 3.3V USB-serial adapter with an SD-strap mode-select between GBA/SPI and
 laptop/UART, running a PIO UART that reuses the §8.2 write-station protocol on
-the same GP3/GP4 pins (directions unchanged across modes).
+the same GP8/GP7 pins (directions unchanged across modes).
 
 Remaining:
 

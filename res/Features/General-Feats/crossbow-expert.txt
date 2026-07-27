@@ -1,6 +1,18 @@
 =F Crossbow Expert
 category: General Feats
+featoffers: Level 3 > DEX 12 > &
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+# +1 DEX (fixed); asi stashes it. Ignore Loading (no loading-property
+# mechanic), Firing in Melee (removes a Disadvantage the app never applies -
+# positioning), and Dual Wielding (Bonus-Action extra attack) all lack an
+# app event - exempt.
+state: { asi: 0 }
+onadd: "DEX"
+  : ^GetStat 19 > [_] ?
+  : "asi" ^SetState
+  : ^GetStat 1 + \ ^SetStat
+onremove: "asi" ^State : 0 = [_] ?
+  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 
 General feat (Prerequisite: Level 4+, Dexterity 13+).
 Ability Score Increase. Increase your Dexterity score by 1, to a maximum of 20.

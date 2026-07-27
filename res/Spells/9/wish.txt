@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: Self
 duration: Inst
-attrs: V
+flags: V
 # onuse can't know which use was chosen — beyond duplication the player
 # adds Wish Stress by hand; its spellcast hook then bites every cast
 # until a Long Rest clears it.
@@ -24,10 +24,12 @@ The stress of casting Wish to produce any effect other than duplicating another 
 
 =E Wish Stress
 # spellcast is (spellId slotLevel --); slot casts only. The rules say this
-# damage can't be reduced — ignore any resistance offer on it.
-spellcast: "WSLvl" ^Let _ WSLvl 1 < [] ?
-  {8 {1 10 0}} {0} WSLvl 1 - 10 0 ^AddGroup 0 "Wish Stress" 0 ^Roll
-  : 0 < [_] ? ^Damage
-longrest: "Wish Stress" ^RemoveEffect
+# damage can't be reduced — dealt untyped (type 0), so no typed resistance
+# can match it in the predamage negotiation.
+spellcast: \ _ (
+  ) : ( 1 < [) _] ?
+  {8 {1 10 0}} {0} ) 1 - 10 0 ^AddGroup 0 "Wish Stress" 0 ^Roll
+  : 0 < [_] ? 0 ^Damage
+onlongrest: "Wish Stress" ^RemoveEffect
 
 Add by hand after a stressed Wish: 1d10 Necrotic per slot level on each cast; STR 3 for 2d4 days.

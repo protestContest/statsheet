@@ -7,6 +7,7 @@
 #include "views.h"
 #include "hooks.h"
 #include "traps.h"
+#include "stats.h"
 
 #define maxDice     40
 #define maxResults  (2*MAX_DICE_GROUPS*maxDice + 1)
@@ -114,6 +115,28 @@ static SpriteDef dieDef = {
 static u32 cursor;
 static u32 dieSprite;
 static bool spritesMade = false;
+
+/*
+The ambient roll: the open dialog's spec and results, published as lists in
+the flow context so the roll traps reach them with no stack threading — the
+roll is "owned by the dialog" (design.md "Rolling Dice"). Callbacks receive
+only the type word; ^AddGroup/^SetAdv/^RollTotal/^PickDie and the raw-slot
+hatches ^RollSpec/^RollResults operate on this. Nested rolls save and
+restore the pair, exactly as the current entity does (hooks.c).
+*/
+typedef struct { u32 spec, results; bool live; } AmbientRoll;
+static AmbientRoll ambient;
+
+static AmbientRoll SetAmbientRoll(u32 spec, u32 results)
+{
+  AmbientRoll prev = ambient;
+  ambient.spec = spec;
+  ambient.results = results;
+  ambient.live = true;
+  return prev;
+}
+
+static void RestoreAmbientRoll(AmbientRoll prev) { ambient = prev; }
 
 static bool IsTest(RollDialog *d) { return (d->type & ROLL_D20TEST) != 0; }
 static i16 NumChecks(RollDialog *d) { return IsTest(d) ? 2 : 1; }
@@ -389,8 +412,11 @@ static void GroupsListDraw(View *view)
 
   for (i16 i = 0; i < d->numGroups; i++) {
     if (!RectVisible(&d->counts[i].asView.bounds)) continue;
-    DrawView((View*)&d->counts[i]);
-    DrawView((View*)&d->dies[i]);
+    // a flat group is just its value — no dice to count or size
+    if (!d->groups[i].flat) {
+      DrawView((View*)&d->counts[i]);
+      DrawView((View*)&d->dies[i]);
+    }
     DrawView((View*)&d->mods[i]);
     if (d->groups[i].label) {
       SetColor(BLACK);
@@ -612,13 +638,14 @@ static i16 DieIndex(i32 size)
 i16 DieIndexForSize(i32 size) { return DieIndex(size); }
 
 /*
-Hook callbacks and actions get (spec, results) as lists, copied in per
-evaluation and claimed back after, per design.md "Lists". The spec is
-{type, {num, die, mod}...} — lists carry die sizes, not die indices — and
-a group with a source carries it as a fourth element (readers indexing
-0-2 are unaffected).
+Builds the roll's spec and results as lists in the flow context, returning
+their ids — the ambient roll the traps reach (design.md "Rolling Dice"). The
+spec is {type, {num, die, mod}...} — lists carry die sizes, not die indices —
+and a group with a source carries it as a fourth element (readers indexing
+0-2 are unaffected). Callbacks receive only the type word; the lists live
+here and are claimed back once per firing.
 */
-static void PushRollArgs(CalcState *st, RollDialog *d, u32 *specID, u32 *resultsID)
+static void BuildRollLists(CalcState *st, RollDialog *d, u32 *specID, u32 *resultsID)
 {
   i32 *spec = 0;
   VecPush(spec, d->type);
@@ -638,9 +665,6 @@ static void PushRollArgs(CalcState *st, RollDialog *d, u32 *specID, u32 *results
     VecPush(res, d->results[i]);
   }
   *resultsID = AddList(st, res);
-
-  st->stack[st->top++] = *specID;
-  st->stack[st->top++] = *resultsID;
 }
 
 static void ClaimRollArgs(CalcState *st, RollDialog *d, u32 specID, u32 resultsID)
@@ -661,6 +685,7 @@ static void ClaimRollArgs(CalcState *st, RollDialog *d, u32 specID, u32 resultsI
     // clamp magnitude, keep sign; zero is legal (a modifier-only group)
     i16 mag = Min(maxDice, Abs(count));
     d->groups[i].count = count < 0 ? -mag : mag;
+    d->groups[i].flat = count == 0;  // authored flat: fields stay hidden
     d->groups[i].dieIndex = DieIndex(g[1]);
     d->groups[i].mod = Max(-99, Min(99, g[2]));
     FreeVec(g);
@@ -695,17 +720,18 @@ static void CollectRollOffers(RollDialog *d, char *hookName, HookOffer *offers, 
   u32 specID, resultsID;
   InitCalcState(&shared);  // the flow context; flows always open one
   Assert(!shared.ownsCtx);
-  PushRollArgs(&shared, d, &specID, &resultsID);
+  BuildRollLists(&shared, d, &specID, &resultsID);
+  AmbientRoll prevAmbient = SetAmbientRoll(specID, resultsID);
 
   for (u32 n = 0; n < count; n++) {
     void *owner = snap[n].owner;
     void *prev = SetCurrentEntity(owner);  // the callback may read state
     CalcState st;
     InitCalcState(&st);
-    st.stack[st.top++] = specID;
-    st.stack[st.top++] = resultsID;
+    st.stack[st.top++] = (i32)d->type;  // the callback's input is the type word
     st.pc = snap[n].code;
     Eval(&st);
+    Assert(st.auxTop == 0);
 
     if (st.top == 2) {
       u32 label = st.stack[--st.top];
@@ -733,6 +759,7 @@ static void CollectRollOffers(RollDialog *d, char *hookName, HookOffer *offers, 
 
   shared.top = 0;
   ClaimRollArgs(&shared, d, specID, resultsID);
+  RestoreAmbientRoll(prevAmbient);
   FreeContext(&shared);
   FreeVec(snap);
 }
@@ -746,10 +773,16 @@ static void RunRollAction(RollDialog *d, u8 *action, void *owner)
   CalcState st;
   u32 specID, resultsID;
   InitCalcState(&st);
-  PushRollArgs(&st, d, &specID, &resultsID);
+  BuildRollLists(&st, d, &specID, &resultsID);
+  AmbientRoll prevAmbient = SetAmbientRoll(specID, resultsID);
   st.pc = action;
   Eval(&st);
   Assert(st.top == 0);
+  Assert(st.auxTop == 0);
+  // a cancelling action left the published lists in the flow context (freed
+  // at flow close); a continuation (^Reroll/^Reopen/^Roll) already claimed
+  // them and started its own flow
+  RestoreAmbientRoll(prevAmbient);
   FreeContext(&st);
   SetCurrentEntity(prev);
 }
@@ -1066,7 +1099,8 @@ static void RegridDialog(RollDialog *d, i16 row)
   PrepareDialog(d);
   d->inGroups = true;
   d->gRow = Min(row, (i16)(GridRows(d) - 1));
-  d->gCol = colCount;
+  d->gCol = d->gRow < d->numGroups && d->groups[d->gRow].flat
+      ? colMod : colCount;
   d->sel = selGroups;
 
   Rect visRow;
@@ -1088,7 +1122,7 @@ static void RegridDialog(RollDialog *d, i16 row)
 static void AddDiceGroup(RollDialog *d)
 {
   Assert(d->numGroups < MAX_DICE_GROUPS);
-  DiceGroup g = {nil, 1, 1, 0, 0};  // 1d6 + 0
+  DiceGroup g = {nil, 1, 1, 0, 0, false};  // 1d6 + 0
   d->groups[d->numGroups++] = g;
   RegridDialog(d, d->gRow);
 }
@@ -1153,6 +1187,8 @@ static bool RollDialogInput(View *view, u16 input)
     if (KeyFired(BTN_DOWN) && d->gRow < GridRows(d) - 1) { d->gRow++; moved = true; }
     if (KeyPressed(BTN_LEFT) && onFields && d->gCol > 0) { d->gCol--; moved = true; }
     if (KeyPressed(BTN_RIGHT) && onFields && d->gCol < colMod) { d->gCol++; moved = true; }
+    // a flat row's only field is its value
+    if (d->gRow < d->numGroups && d->groups[d->gRow].flat) d->gCol = colMod;
     if (moved) {
       Rect row;
       SetRect(&row, 0, d->gRow*fieldPitch,
@@ -1467,6 +1503,9 @@ static void PrepareDialog(RollDialog *d)
     FieldRect(d, i*3 + colCount, &d->counts[i].asView.bounds);
     FieldRect(d, i*3 + colDie, &d->dies[i].asView.bounds);
     FieldRect(d, i*3 + colMod, &d->mods[i].asView.bounds);
+    // a flat group's value reads plain ("0"), not as a "+0" rider
+    d->mods[i].showSign = !d->groups[i].flat;
+    d->mods[i].signedDisplay = !d->groups[i].flat;
   }
 
   d->sel = SelButtons(d) + OfferButtons(d);  // the default button
@@ -1582,6 +1621,7 @@ i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups)
   dialog.numPostOffers = 0;
 
   OpenFlowContext();
+  StampRollSource((i32)EntityCardId(CurrentEntity()));
 
   // preroll sees all-zero results sized by the spec, and may transform it
   RecomputeShape(&dialog);
@@ -1633,6 +1673,7 @@ void TrapRoll(CalcState *state)
   d->numPostOffers = 0;
 
   OpenFlowContext();
+  StampRollSource((i32)EntityCardId(CurrentEntity()));
   RecomputeShape(d);
   CollectRollOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   i32 total = RunFlow(d);
@@ -1681,20 +1722,17 @@ i32 RunAttackRoll(CalcState *state, u32 specID, char *title, bool *crit)
 }
 
 /*
-^Reroll: <spec> <results> ^Reroll starts a new flow at the roll step — no
-preroll, no edit state — rolling the 0 slots and keeping the rest. The lists
-are claimed into the flow's own storage, so an action may pass the roll it
-was given or lists it built itself.
+^Reroll starts a new flow at the roll step — no preroll, no edit state —
+rolling the 0 slots and keeping the rest. The ambient roll (the mutations an
+action made over the open dialog) is claimed into the flow's own storage.
 */
 void TrapReroll(CalcState *state)
 {
   RollDialog *d = &dialog;
   EnsureInited();
-  Assert(state->top >= 2);
-  u32 resultsID = state->stack[--state->top];
-  u32 specID = state->stack[--state->top];
-
-  ClaimRollArgs(state, d, specID, resultsID);
+  Assert(ambient.live);
+  ClaimRollArgs(state, d, ambient.spec, ambient.results);
+  ambient.live = false;  // consumed into the flow's own storage
 
   d->rolled = false;
   d->keptSlot = -1;
@@ -1709,16 +1747,15 @@ void TrapReroll(CalcState *state)
 }
 
 /*
-<spec> <results> ^RollTotal: sums a completed roll the way the dialog does —
-the kept die of an adv/disadv pair, group signs, and modifiers — pushing
-the total above its (peeked) arguments. How a postroll consumer reads "the
-damage dealt".
+^RollTotal: sums the current roll the way the dialog does — the kept die of
+an adv/disadv pair, group signs, and modifiers — pushing the total. How a
+postroll consumer reads "the damage dealt" off the ambient roll.
 */
 void TrapRollTotal(CalcState *state)
 {
-  Assert(state->top >= 2);
-  i32 *res = GetList(state, state->stack[state->top - 1]);
-  i32 *spec = GetList(state, state->stack[state->top - 2]);
+  Assert(ambient.live);
+  i32 *res = GetList(state, ambient.results);
+  i32 *spec = GetList(state, ambient.spec);
   Assert(VecCount(spec) >= 2);
 
   u32 type = spec[0];
@@ -1748,23 +1785,21 @@ void TrapRollTotal(CalcState *state)
 }
 
 /*
-^Reopen: <spec> <results> ^Reopen dismisses into a fresh edit state carrying
-the mutated roll — the common shape for pre-roll offers that modify the
-roll (Bless adding its d4): the action mutates the spec, ^DismissModal,
-^Reopen. The flow's identity (title, info, dc) carries over, and the
-preroll offers re-collect against the new spec so other effects can still
-apply. Offers self-gate with flow variables (Bless sets BlessApplied; the
-inherited context carries it into the re-collection).
+^Reopen dismisses into a fresh edit state carrying the mutated roll — the
+common shape for pre-roll offers that modify the roll (Bless adding its d4):
+the action mutates the ambient roll, ^DismissModal, ^Reopen. The flow's
+identity (title, info, dc) carries over, and the preroll offers re-collect
+against the new spec so other effects can still apply. Offers self-gate with
+applied marks (Bless marks "Bless"; the inherited context carries it into
+the re-collection).
 */
 void TrapReopen(CalcState *state)
 {
   RollDialog *d = &dialog;
   EnsureInited();
-  Assert(state->top >= 2);
-  u32 resultsID = state->stack[--state->top];
-  u32 specID = state->stack[--state->top];
-
-  ClaimRollArgs(state, d, specID, resultsID);
+  Assert(ambient.live);
+  ClaimRollArgs(state, d, ambient.spec, ambient.results);
+  ambient.live = false;  // consumed into the flow's own storage
 
   d->rolled = false;
   d->keptSlot = -1;
@@ -1782,11 +1817,10 @@ void TrapReopen(CalcState *state)
 }
 
 /*
-Mode traps: <spec> <results> ^SetAdv / ^SetDisadv OR an advantage bit into
-the spec's type, keeping the results list consistent — when the effective
-mode changes between one and two test dice, a 0 slot is inserted at index 1
-or slot 1 is removed (never slot 0). The traps peek their arguments rather
-than popping, so they can be called in sequence: Portent's "^SetAdv
+Mode traps: ^SetAdv / ^SetDisadv OR an advantage bit into the ambient roll's
+type, keeping the results list consistent — when the effective mode changes
+between one and two test dice, a 0 slot is inserted at index 1 or slot 1 is
+removed (never slot 0). They take nothing and chain: Portent's "^SetAdv
 ^SetDisadv" forces an effective-normal roll from any starting mode.
 */
 
@@ -1802,22 +1836,20 @@ static bool SpecTwoTest(CalcState *state, i32 *spec)
 
 static void SetModeBit(CalcState *state, u32 bit)
 {
-  Assert(state->top >= 2);
-  u32 resultsID = state->stack[state->top - 1];
-  u32 specID = state->stack[state->top - 2];
-  i32 *spec = GetList(state, specID);
+  Assert(ambient.live);
+  i32 *spec = GetList(state, ambient.spec);
   Assert(VecCount(spec) >= 2);
 
   bool before = SpecTwoTest(state, spec);
   spec[0] |= bit;
   bool after = SpecTwoTest(state, spec);
 
-  i32 *res = GetList(state, resultsID);
+  i32 *res = GetList(state, ambient.results);
   if (after && !before) {
     VecPush(res, 0);
     for (u32 i = VecCount(res) - 1; i > 1; i--) res[i] = res[i - 1];
     res[1] = 0;
-    SetList(state, resultsID, res);  // the push may have moved the vec
+    SetList(state, ambient.results, res);  // the push may have moved the vec
   } else if (before && !after) {
     Assert(VecCount(res) >= 2);
     VecDelete(res, 1);
@@ -1828,16 +1860,15 @@ void TrapSetAdv(CalcState *state) { SetModeBit(state, ROLL_ADV); }
 void TrapSetDisadv(CalcState *state) { SetModeBit(state, ROLL_DISADV); }
 
 /*
-<spec> <results> ^SetCrit: ORs the crit bit in; when crit becomes newly
+^SetCrit: ORs the crit bit into the ambient roll; when crit becomes newly
 effective (never on a d20 test), each pool group gains its own count of
-fresh 0 slots beside its block. Peeks like the other mode traps.
+fresh 0 slots beside its block.
 */
 void TrapSetCrit(CalcState *state)
 {
-  Assert(state->top >= 2);
-  u32 resultsID = state->stack[state->top - 1];
-  u32 specID = state->stack[state->top - 2];
-  i32 *spec = GetList(state, specID);
+  Assert(ambient.live);
+  u32 resultsID = ambient.results;
+  i32 *spec = GetList(state, ambient.spec);
   Assert(VecCount(spec) >= 2);
 
   bool before = (spec[0] & ROLL_CRIT) && !(spec[0] & ROLL_D20TEST);
@@ -1863,14 +1894,23 @@ void TrapSetCrit(CalcState *state)
   SetList(state, resultsID, doubled);
 }
 
-// <mask> ^RollIs: the current roll's category bits against a mask — the
-// common offer gate. Legal while a roll flow is live (hook callbacks and
-// offer actions run over the dialog).
-void TrapRollIs(CalcState *state)
+// ^RollSpec / ^RollResults: the current roll's raw spec / results list —
+// the escape hatch for the rare card that writes slots directly (Exhaustion
+// rewriting a mod, Portent writing the foretold die). Ordinary cards use the
+// verbs. `^RollSpec 0 @` reads the type outside a callback; inside one the
+// type is the input.
+void TrapRollSpec(CalcState *state)
 {
-  Assert(state->top >= 1);
-  u32 mask = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = (dialog.type & mask) ? 1 : 0;
+  Assert(ambient.live);
+  Assert(state->top < ArrayCount(state->stack));
+  state->stack[state->top++] = (i32)ambient.spec;
+}
+
+void TrapRollResults(CalcState *state)
+{
+  Assert(ambient.live);
+  Assert(state->top < ArrayCount(state->stack));
+  state->stack[state->top++] = (i32)ambient.results;
 }
 
 /*
@@ -1926,9 +1966,10 @@ void TrapDamageRoll(CalcState *state)
   d->numPostOffers = 0;
 
   OpenFlowContext();
+  StampRollSource((i32)EntityCardId(CurrentEntity()));
   // the damage type is machine-checkable roll context (design.md "Roll
   // context"): Elemental Adept's rewrite gates on it
-  if (typeHash) SetFlowVar("CurDamageType", (i32)typeHash);
+  if (typeHash) ParkCurDamageType((i32)typeHash);
   RecomputeShape(d);
   CollectRollOffers(d, "preroll", d->preOffers, &d->numPreOffers);
   i32 total = RunFlow(d);
@@ -1938,23 +1979,121 @@ void TrapDamageRoll(CalcState *state)
 }
 
 /*
-<spec> <results> <num> <die> <mod> ^AddGroup: appends a (num, die, mod)
-group to the spec and its zero result slots to the results, together —
-maintaining the invariant. Like the mode traps it peeks spec and results,
-popping only its own arguments, so an action can follow with ^Reroll. A
-negative num is a subtracting group (Bless adds "1 4 0"; Bane would spec a
-negative die count elsewhere in the roll). The group's source is stamped
-with the current card, so the dialog can answer "where did this d4 come
-from?" (design.md "Rolling Dice").
+The save/skill constructors (design.md "Roll context"): build a one-group
+d20 test, park its typed context, stamp the source, judge against the DC
+exactly as ^Roll does (dc 0 = bare total). The title/info strings live in
+the caller's frame across this synchronous run. mod is the group's modifier
+(the resolved save/skill stat); parkHash is the value the typed context
+reads (the ability or skill).
+*/
+static i32 RunConstructedRoll(u32 type, i32 mod, i32 dc, char *title, char *info,
+    void (*park)(i32), i32 parkHash)
+{
+  RollDialog *d = &dialog;
+  EnsureInited();
+  d->title = title;
+  d->info = info;
+  d->dc = dc;
+  d->hitMiss = false;
+  d->outcome = -1;
+  d->type = type;
+  d->numGroups = 1;
+  d->groups[0].label = nil;
+  d->groups[0].count = 1;
+  d->groups[0].dieIndex = DieIndex(20);
+  d->groups[0].mod = (i16)Max(-99, Min(99, mod));
+  d->groups[0].source = EntityCardId(CurrentEntity());
+
+  d->rolled = false;
+  d->keptSlot = -1;
+  d->nat = 0;
+  d->autoRoll = false;
+  d->numPreOffers = 0;
+  d->numPostOffers = 0;
+
+  OpenFlowContext();
+  StampRollSource((i32)EntityCardId(CurrentEntity()));
+  park(parkHash);
+  RecomputeShape(d);
+  CollectRollOffers(d, "preroll", d->preOffers, &d->numPreOffers);
+  i32 total = RunFlow(d);
+  CloseFlowContext();
+  return dc ? d->outcome : total;
+}
+
+// builds "<a><b>" into buf and returns it; both interned/literal ASCII
+static char *Join2(char *buf, char *a, char *b)
+{
+  char *e = buf;
+  u32 la = StrLen(a); Copy(a, e, la); e += la;
+  u32 lb = StrLen(b); Copy(b, e, lb); e += lb;
+  *e = 0;
+  return buf;
+}
+
+/*
+<ability> <dc> <info> ^SaveRoll: builds {save {1 20 Save<Ability>}}, parks
+^CurSave with the ability, titles "<Ability> Save", and judges like ^Roll.
+Concentration's CON save. ability is the bare ability hash ("CON").
+*/
+void TrapSaveRoll(CalcState *state)
+{
+  Assert(state->top >= 3);
+  char *info = (char*)state->stack[--state->top];
+  i32 dc = state->stack[--state->top];
+  u32 ability = (u32)state->stack[--state->top];
+
+  char *ab = GetString(ability);       // "CON"
+  char statName[24], title[24];
+  Join2(statName, "Save", ab);         // "SaveCON"
+  Join2(title, ab, " Save");           // "CON Save"
+  i32 mod = StatValue(statName);
+
+  i32 verdict = RunConstructedRoll(ROLL_SAVE, mod, dc, title, info,
+      ParkCurSave, (i32)ability);
+  Assert(state->top < ArrayCount(state->stack));
+  state->stack[state->top++] = verdict;
+}
+
+/*
+<skill> <dc> <info> ^SkillRoll: builds {check {1 20 <skill>}}, parks
+^CurSkill with the skill, titles the skill name, and judges like ^Roll. The
+skill's check stat comes from the shared skill table (stats.c).
+*/
+void TrapSkillRoll(CalcState *state)
+{
+  Assert(state->top >= 3);
+  char *info = (char*)state->stack[--state->top];
+  i32 dc = state->stack[--state->top];
+  u32 skill = (u32)state->stack[--state->top];
+
+  const SkillDef *def = FindSkill(skill);
+  Assert(def);
+  i32 mod = StatValue(def->stat);
+
+  i32 verdict = RunConstructedRoll(ROLL_CHECK, mod, dc, def->label, info,
+      ParkCurSkill, (i32)skill);
+  Assert(state->top < ArrayCount(state->stack));
+  state->stack[state->top++] = verdict;
+}
+
+/*
+<num> <die> <mod> ^AddGroup: appends a (num, die, mod) group to the ambient
+roll's spec and its zero result slots to the results, together — maintaining
+the invariant. A negative num is a subtracting group (Bless adds "1 4 0";
+Bane would spec a negative die count elsewhere in the roll). The group's
+source is stamped with the current card, so the dialog can answer "where did
+this d4 come from?" (design.md "Rolling Dice").
 */
 void TrapAddGroup(CalcState *state)
 {
-  Assert(state->top >= 5);
+  Assert(ambient.live);
+  Assert(state->top >= 3);
   i32 mod = state->stack[--state->top];
   i32 die = state->stack[--state->top];
   i32 num = state->stack[--state->top];
-  u32 resultsID = state->stack[state->top - 1];
-  u32 specID = state->stack[state->top - 2];
+  u32 resultsID = ambient.results;
+  u32 specID = ambient.spec;
 
   i32 *group = 0;
   VecPush(group, num);
@@ -1975,13 +2114,13 @@ void TrapAddGroup(CalcState *state)
   SetList(state, resultsID, res);
 }
 
-// ^PickDie: <list> ^PickDie runs the grid as a die picker and pushes the
-// chosen slot index, or -1 if dismissed. Zero entries are unavailable and
+// ^PickDie: runs the current roll's results grid as a die picker and pushes
+// the chosen slot index, or -1 if dismissed. Zero entries are unrolled and
 // skipped; a single available die picks itself.
 void TrapPickDie(CalcState *state)
 {
-  Assert(state->top >= 1);
-  i32 *res = GetList(state, state->stack[--state->top]);
+  Assert(ambient.live);
+  i32 *res = GetList(state, ambient.results);
   i16 count = VecCount(res);
 
   i16 avail = 0, lastAvail = -1;
@@ -2003,7 +2142,7 @@ void TrapPickDie(CalcState *state)
 // The generic roller keeps its spec across visits
 void RunDiceDialog(void)
 {
-  static DiceGroup groups[1] = {{nil, 1, 5, 0, 0}};  // 1 d20 + 0
+  static DiceGroup groups[1] = {{nil, 1, 5, 0, 0, false}};  // 1 d20 + 0
 
   RunRoll("Roll Dice", 0, groups, 1);
   groups[0] = dialog.groups[0];
@@ -2016,6 +2155,6 @@ i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups)
 
 void RunD20Test(char *title, u32 type, i32 modifier)
 {
-  DiceGroup group = {nil, 1, 5, (i16)Max(-99, Min(99, modifier)), 0};  // 1d20 + mod
+  DiceGroup group = {nil, 1, 5, (i16)Max(-99, Min(99, modifier)), 0, false};  // 1d20 + mod
   RunRoll(title, type, &group, 1);
 }

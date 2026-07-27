@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: Touch
 duration: 10 min
-attrs: VSC
+flags: VSC
 # fly speed isn't the Speed stat — no stat change; upcast adds targets
 # the buff can land on an ally: tracking applies only on a self-cast
 # (design.md "Effects" - the targeting gate)

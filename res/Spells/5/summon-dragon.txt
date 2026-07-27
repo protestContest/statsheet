@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 60 ft
 duration: 1 hr
-attrs: VSCE
+flags: VSCE
 # the spirit is another creature — out of scope; the automatic row and
 # concentration cover it. Shared Resistances stays a reminder line: the type
 # is chosen at cast, and a predamage hook can't be parameterized

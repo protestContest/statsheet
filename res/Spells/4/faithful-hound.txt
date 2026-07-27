@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 30 ft
 duration: 8 hr
-attrs: VSE
+flags: VSE
 # the bite is the enemy's save, re-rolled per round at the table — no roll
 # automation, just the DC told once and the reminder row
 onuse: _ SpellSaveDC "Hound bite: DEX save DC %d or 4d8 Force" ^Alert

@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 60 ft
 duration: 1 hr
-attrs: VSCE
+flags: VSCE
 # the 2d4 burn is a table event (webs set alight) — prose only.
 onuse: _ SpellSaveDC "DEX save DC %d or Restrained in the webs" ^Alert
 

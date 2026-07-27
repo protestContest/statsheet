@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 60 ft
 duration: Inst
-attrs: V
+flags: V
 # threshold alert only; the condition lands on the target.
 onuse: _ "150 HP or fewer: Stunned (CON save each turn end). Otherwise Speed 0" ^Alert
 

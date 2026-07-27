@@ -1,5 +1,5 @@
 =F Potent Cantrip
-category: Wizard
+class: Wizard
 level: 3
 subclass: Evoker
 # Half damage on a miss/save has no app event to hook (the app doesn't

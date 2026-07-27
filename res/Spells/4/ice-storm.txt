@@ -4,11 +4,11 @@ school: Evocation
 time: Action
 range: 300 ft
 duration: Inst
-attrs: VS
+flags: VS
 # two damage types ride one spec as two groups; the alert names the split.
-onuse: 4 - "ISUp" ^Let
+onuse: 4 - (
   SpellSaveDC "DEX save DC %d; 2d10 Bludgeoning + 4d6 Cold, half on save" ^Alert
-  {8 {2 10 0} {4 6 0}} {0 0 0 0 0 0} ISUp 10 0 ^AddGroup 0 "Ice Storm" 0 ^Roll _
+  {8 {2 10 0} {4 6 0}} {0 0 0 0 0 0} ) 10 0 ^AddGroup 0 "Ice Storm" 0 ^Roll _
 
 Hail falls in a 20-foot-radius, 40-foot-high Cylinder centered on a point within range. Each creature in the Cylinder makes a Dexterity saving throw. A creature takes 2d10 Bludgeoning damage and 4d6 Cold damage on a failed save or half as much damage on a successful one.
 Hailstones turn ground in the Cylinder into Difficult Terrain until the end of your next turn.

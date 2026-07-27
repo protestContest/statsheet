@@ -12,6 +12,18 @@ static HookEntry *hooks = 0;  // vec; scanned linearly per fire
 static void *curOwner = nil;
 static void *curEntity = nil;
 
+// the single-reactor filter (design.md "The instance model"): installed by
+// the effect module, it reports an owner whose callbacks must not fire (an
+// inert duplicate effect). nil = fire everything.
+static bool (*ownerFilter)(void *) = nil;
+
+void SetHookOwnerFilter(bool (*fn)(void *)) { ownerFilter = fn; }
+
+static bool OwnerInert(void *owner)
+{
+  return owner && ownerFilter && ownerFilter(owner);
+}
+
 void *HookOwner(void)
 {
   return curOwner;
@@ -20,8 +32,8 @@ void *HookOwner(void)
 /*
 The current entity: the card whose code is running. Runners set it
 explicitly around lifecycle expressions and widget bindings; hook firing
-supplies the callback's owner. It's what the entity traps (^State, ^Hook)
-resolve against.
+supplies the callback's owner. It's what the entity traps (^State,
+^SetState, ^Version) resolve against.
 */
 void *SetCurrentEntity(void *entity)
 {
@@ -92,7 +104,7 @@ void UnregisterCardHooks(Card *def, u8 scope, void *owner)
 }
 
 // removes every hook the owner registered, across all scopes — the blanket
-// teardown at removal (also catches any manual ^Hook the instance owns)
+// teardown at removal
 void UnregisterAllOwned(void *owner)
 {
   for (u32 i = VecCount(hooks); i > 0; i--) {
@@ -104,7 +116,7 @@ HookSnap *SnapshotHookVec(u32 hookId)
 {
   HookSnap *snap = 0;
   for (u32 i = 0; i < VecCount(hooks); i++) {
-    if (hooks[i].hookId == hookId) {
+    if (hooks[i].hookId == hookId && !OwnerInert(hooks[i].owner)) {
       HookSnap entry = {hooks[i].code, hooks[i].owner};
       VecPush(snap, entry);
     }
@@ -117,6 +129,7 @@ static void FireArgs(char *name, i32 *args, u32 numArgs)
   HookEntry snap[maxFire];
   u32 count = SnapshotHooks(HashStr(name), snap);
   for (u32 n = 0; n < count; n++) {
+    if (OwnerInert(snap[n].owner)) continue;  // single-reactor: skip dupes
     CalcState state;
     InitCalcState(&state);
     for (u32 i = 0; i < numArgs; i++) {
@@ -128,6 +141,7 @@ static void FireArgs(char *name, i32 *args, u32 numArgs)
     Eval(&state);
     curOwner = prevOwner;
     Assert(state.top == 0);
+    Assert(state.auxTop == 0);
     FreeContext(&state);
   }
 }
@@ -147,6 +161,31 @@ void FireHook2(char *name, i32 a, i32 b)
 {
   i32 args[2] = {a, b};
   FireArgs(name, args, 2);
+}
+
+// each predamage callback leaves one delta, unlike the other hooks; sum them
+i32 FireDeltas(char *name, i32 a, i32 b)
+{
+  HookEntry snap[maxFire];
+  u32 count = SnapshotHooks(HashStr(name), snap);
+  i32 sum = 0;
+  for (u32 n = 0; n < count; n++) {
+    if (OwnerInert(snap[n].owner)) continue;  // single-reactor: skip dupes
+    CalcState state;
+    InitCalcState(&state);
+    state.stack[state.top++] = a;
+    state.stack[state.top++] = b;
+    state.pc = snap[n].code;
+    void *prevOwner = curOwner;
+    curOwner = snap[n].owner;
+    Eval(&state);
+    curOwner = prevOwner;
+    Assert(state.top == 1);
+    Assert(state.auxTop == 0);
+    sum += state.stack[--state.top];
+    FreeContext(&state);
+  }
+  return sum;
 }
 
 // precise removal by (hookId, code, owner) — for callers that hold the hash
@@ -174,8 +213,8 @@ void UnregisterOwnedHook(char *name, char *code, void *owner)
   }
 }
 
-// removes every entry of the hook the owner registered — how ^Unhook
-// closes a window without holding a handle
+// removes every entry of the hook the owner registered — closing a
+// window without holding a handle
 void UnregisterOwnedById(u32 hookId, void *owner)
 {
   for (u32 i = VecCount(hooks); i > 0; i--) {
@@ -221,32 +260,4 @@ void *GetHookOwnerAt(u32 hookId, u32 n)
   }
   Assert(false);
   return 0;
-}
-
-/*
-Manual registration, for windows narrower than a card's assignment (see
-design.md "Cards"): lifecycle expressions bracket the window — a spell's
-listattacks offer from onprepare to onunprepare, armor's stealth preroll
-from onequip to onunequip. The current entity owns the registration.
-*/
-
-// <quote> <"name"> ^Hook
-void TrapHook(CalcState *state)
-{
-  Assert(state->top >= 2);
-  u32 hookId = (u32)state->stack[--state->top];
-  u8 *code = (u8*)state->stack[--state->top];
-  void *owner = CurrentEntity();
-  Assert(owner);
-  RegisterOwnedHookId(hookId, code, owner);
-}
-
-// <"name"> ^Unhook: drops every entry of the name the entity owns
-void TrapUnhook(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 hookId = (u32)state->stack[--state->top];
-  void *owner = CurrentEntity();
-  Assert(owner);
-  UnregisterOwnedById(hookId, owner);
 }

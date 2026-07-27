@@ -4,7 +4,7 @@ school: Divination
 time: Bonus
 range: 90 ft
 duration: 1 hr
-attrs: VC
+flags: VC
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

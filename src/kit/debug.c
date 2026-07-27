@@ -43,14 +43,14 @@ void LogHex(u32 hex)
 void Error(char *msg)
 {
   if (msg) Log(msg);  // emulator logs see the failure even when headless
-  SetBackground(GRAY);
+  SetBackground(DK_GRAY);
   ClearScreen();
   HideLayer(DISP_OBJ);
 
   // stop.tga must stay uncompressed in the manifest: Error can run inside the
   // out-of-memory path, so fetching this resource must never allocate
   TGA *stop = GetResource("stop.tga");
-  ShowImage(stop, SCREEN_W/2 - stop->width/2, SCREEN_H/2 - stop->height/2);
+  ShowImage(stop, SCREEN_W/2 - stop->width/2, SCREEN_H/4 - stop->height/2);
 
   if (msg) {
     FontInfo info;

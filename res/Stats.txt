@@ -154,12 +154,26 @@ CantripBonus = 1 Level 4 > + Level 10 > + Level 16 > +
 Gold = 25
 MaxAttuned = 3
 Subclass = 0
+Class = 0
+Species = 0
+Background = 0
 
 CantWalk = 0
 CantSpeak = 0
 WearingArmor = 0
 WieldingShield = 0
 HeroicInspiration = 0
+
+LangCommon = 0
+LangCommonSign = 0
+LangDraconic = 0
+LangDwarvish = 0
+LangElvish = 0
+LangGiant = 0
+LangGnomish = 0
+LangGoblin = 0
+LangHalfling = 0
+LangOrc = 0
 
 DeathFails = 0
 DeathPasses = 0

@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 60 ft
 duration: 1 min
-attrs: VSE
+flags: VSE
 onuse: _ SpellSaveDC "DEX save DC %d or Prone" ^Alert
 
 Nonflammable grease covers the ground in a 10-foot square centered on a point within range and turns it into Difficult Terrain for the duration.

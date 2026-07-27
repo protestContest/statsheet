@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 10 ft
 duration: 1 hr
-attrs: VSE
+flags: VSE
 
 You create a magical effect within range. Choose the effect from the options below. If you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time.
 Sensory Effect. You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor.

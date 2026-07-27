@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: Self
 duration: 1 hr
-attrs: SC
+flags: SC
 # the cast adds the spell row automatically; onuse adds the Invisible
 # condition and onunconcentrate unwinds it. Invisibility ending early
 # (attack/damage/cast) is the player removing the Invisible row.

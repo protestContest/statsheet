@@ -51,8 +51,8 @@ absent-reader paths are all exercised there.
 
 Milestone 1 — NFC alone (Pico + PN532, USB only):
 - [ ] `# PN532 fw x.y ready` appears on the serial console (else check the
-      module's DIP switches are set to SPI, and the SPI wiring: MISO=GP16,
-      SS=GP17, SCK=GP18, MOSI=GP19)
+      module's DIP switches are set to SPI, and the SPI wiring: MISO=GP20,
+      SS=GP21, SCK=GP18, MOSI=GP19)
 - [ ] `./tools/write-card <file>` writes an NTAG216 sticker and verifies
 - [ ] Same against a MIFARE Classic 4K card (ZJMS raw layout)
 

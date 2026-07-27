@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VS
+flags: VS
 # delta pair on the caster's sheet, applied only on a self-cast (the
 # targeting gate). Upcast targets: table.
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
@@ -14,8 +14,8 @@ You touch a creature. The target's Speed increases by 10 feet until the spell en
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.
 
 =E Longstrider
-viewdef: ^Spacing ^SpellDuration
-onadd: Speed 10 + "Speed" ^Set
-onremove: Speed 10 - "Speed" ^Set
+viewdef: ^Spacing "Longstrider" ^SpellDuration ^Label
+onadd: Speed 10 + "Speed" ^SetStat
+onremove: Speed 10 - "Speed" ^SetStat
 
 Speed +10 feet.

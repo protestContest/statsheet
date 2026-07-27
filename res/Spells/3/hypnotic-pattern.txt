@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: 120 ft
 duration: 1 min
-attrs: SCE
+flags: SCE
 onuse: _ SpellSaveDC "WIS save DC %d; fail: Charmed (Incapacitated, Speed 0)" ^Alert
 
 You create a twisting pattern of colors in a 30-foot Cube within range. The pattern appears for a moment and vanishes. Each creature in the area who can see the pattern must succeed on a Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the Incapacitated condition and a Speed of 0.

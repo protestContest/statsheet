@@ -216,6 +216,14 @@ For each: Add Effect → mechanics apply; remove → everything unwinds.
   (Concentration, ongoing effect, upcast damage scale) and consumes one
   scroll; a cancelled cast (Verbal while muted) leaves the scroll. Two
   scrolls of different spells coexist as separate entries.
+- [ ] `contains:` manifest (2026-07-23, replaced the `contents` code
+  attribute) — adding Scholar's Pack seeds ONE top-level Backpack with
+  the gear inside it (no pack entry); Wizard's `^AddItem "Scholar's
+  Pack"` grant does the same; Diplomat's Pack nests in its Chest.
+  Stacking is per-container: 10 loose Oil then a pack's Oil stay two
+  entries (inside vs out); two packs → two Backpacks, each with its own
+  contents. Dropping the Backpack drops the gear with it (non-empty
+  confirm). A manifest name with no card alerts and skips.
 
 ## F. Spells
 

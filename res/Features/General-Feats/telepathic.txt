@@ -1,6 +1,40 @@
 =F Telepathic
 category: General Feats
+featoffers: Level 3 >
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+viewdef: "Telepathic" ^Label ^Spacing ["Used" ^State] ^Check
+state: { asi: 0, Used: 0 }
+# Detect Thoughts is a fixed always-prepared claim with one free cast per
+# Long Rest (castoffers gated on the toggle, cleared on a Long Rest).
+# Telepathy (at-will communication, no app event) is left as prose. REPORT:
+# the feat's spellcasting-ability override can't retarget the DC - the free
+# cast uses the sheet's spell mod.
+# ASI: +1 INT/WIS/CHA as a setup ^Choose row (not a grant-time menu); the
+# chosen ability name is stashed in asi so revoke reverses exactly.
+setup: {
+  {"Ability Score" {"asi"}
+    [ _
+      "Telepathic" "Choose an ability to increase"
+      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      : 0 < [_ 0] ?
+      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      0 "asi" ^SetState
+      {"INT" "WIS" "CHA"} \ @
+      : ^GetStat 19 > [_ "Telepathic" {"asi" ^State}] ?
+      : "asi" ^SetState
+      : ^GetStat 1 + \ ^SetStat
+      "Telepathic" {"asi" ^State} ]
+    [ "asi" ^State ] }
+  }
+onremove: "asi" ^State : 0 = [_] ?
+  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
+preparedspells: {"Detect Thoughts"}
+castoffers: : "Detect Thoughts" = 0 = [_ {}] ?
+  _ "Used" ^State 0 =
+  [{[1 "Used" ^SetState 0 ^FreeCast : 0 < [0 "Used" ^SetState] ?]
+    "Telepathic" 0 1}] ?
+  {0 "Telepathic" 1 1}
+onlongrest: 0 "Used" ^SetState
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.

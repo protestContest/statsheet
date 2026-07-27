@@ -3,9 +3,9 @@ category: Conditions
 # The 2024 text grants no Speed-0 clause (Power Word Stun applies Speed 0
 # as a separate effect only when the target is NOT already Stunned).
 onadd: "Incapacitated" ^AddDependent
-preroll: _ _ 2 ^RollIs
-  0 "CurSave" ^Var "STR" =
-  0 "CurSave" ^Var "DEX" = | &
+preroll: 2 & 0 >
+  ^CurSave "STR" =
+  ^CurSave "DEX" = | &
   ["Stunned: STR and DEX saves auto-fail" ^Alert 0] ? 0
 
 While you have the Stunned condition, you experience the following effects.

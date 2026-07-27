@@ -8,6 +8,8 @@
 #include "save.h"
 #include "feature.h"
 #include "item.h"
+#include "effect.h"
+#include "spells.h"
 
 // action menu stubs; each will grow into its dialog flow
 static const struct { char *label; char *stat; } saves[] = {
@@ -17,39 +19,29 @@ static const struct { char *label; char *stat; } saves[] = {
 static MenuItem saveItems[ArrayCount(saves)];
 static Menu saveMenu;
 
-static const struct { char *label; char *stat; } skills[] = {
-  {"Acrobatics", "Acrobatics"},   {"Animal Handling", "AnimalHandling"},
-  {"Arcana", "Arcana"},           {"Athletics", "Athletics"},
-  {"Deception", "Deception"},     {"History", "History"},
-  {"Insight", "Insight"},         {"Intimidation", "Intimidation"},
-  {"Investigation", "Investigation"}, {"Medicine", "Medicine"},
-  {"Nature", "Nature"},           {"Perception", "Perception"},
-  {"Performance", "Performance"}, {"Persuasion", "Persuasion"},
-  {"Religion", "Religion"},       {"Sleight of Hand", "SleightOfHand"},
-  {"Stealth", "Stealth"},         {"Survival", "Survival"},
-};
-static MenuItem skillItems[ArrayCount(skills)];
-static char skillMods[ArrayCount(skills)][8];
+// the skill label<->stat table lives in stats.c (shared with ^SkillRoll)
+static MenuItem skillItems[NUM_SKILLS];
+static char skillMods[NUM_SKILLS][8];
 static Menu skillMenu;
 
 /*
 Roll context (design.md "Roll context"): the flow that starts a roll parks
-the machine-checkable context in flow variables before the roll's own flow
-opens (nested flows inherit), so riders gate on it through ^Var — Dodging
-on CurSave "DEX", Cloak of Elvenkind on CurSkill "Stealth".
+its typed context before the roll's own flow opens (nested flows inherit),
+so riders read it through the typed traps — Dodging on ^CurSave "DEX",
+Cloak of Elvenkind on ^CurSkill "Stealth".
 */
-static void RunContextTest(char *title, u32 type, i32 mod, char *var, char *value)
+static void RunContextTest(char *title, u32 type, i32 mod, void (*park)(i32), char *value)
 {
   OpenFlowContext();
-  SetFlowVar(var, (i32)HashStr(value));
+  park((i32)HashStr(value));
   RunD20Test(title, type, mod);
   CloseFlowContext();
 }
 
 static void SkillCheckAction(void)
 {
-  for (u32 i = 0; i < ArrayCount(skills); i++) {
-    i32 mod = StatValue(skills[i].stat);
+  for (u32 i = 0; i < NUM_SKILLS; i++) {
+    i32 mod = StatValue(Skills[i].stat);
     char *cur = skillMods[i];
     if (mod >= 0) *cur++ = '+';
     *NumToString(mod, cur) = 0;
@@ -62,8 +54,8 @@ static void SkillCheckAction(void)
   skillMenu.selected = selected;
   i32 choice = RunMenu(&skillMenu);
   if (choice >= 0) {
-    RunContextTest(skills[choice].label, ROLL_CHECK,
-        StatValue(skills[choice].stat), "CurSkill", skills[choice].stat);
+    RunContextTest(Skills[choice].label, ROLL_CHECK,
+        StatValue(Skills[choice].stat), ParkCurSkill, Skills[choice].stat);
   }
 }
 
@@ -75,7 +67,7 @@ static void SavingThrowAction(void)
   i32 choice = RunMenu(&saveMenu);
   if (choice >= 0) {
     RunContextTest(saves[choice].label, ROLL_SAVE,
-        StatValue(saves[choice].stat), "CurSave", saveAbility[choice]);
+        StatValue(saves[choice].stat), ParkCurSave, saveAbility[choice]);
   }
 }
 // the attack list: every "listattacks" offer plus Unarmed Strike
@@ -103,8 +95,8 @@ void ApplyDamage(i32 amount)
     i32 hp = StatValue("HP");
     UpdateStat(GetStat("HP"), Max(0, hp - rest));
   }
-  // the hook fires inside a flow, so a callback's ^Lets reach the roll it
-  // starts — Concentration parks CurSave/ConcSave before its CON save
+  // the hook fires inside a flow, so a callback's roll (Concentration's CON
+  // save through ^SaveRoll) joins this flow's context rather than nesting
   OpenFlowContext();
   FireHook1("damage", amount);
   CloseFlowContext();
@@ -117,13 +109,15 @@ void ApplyHeal(i32 amount)
   UpdateStat(GetStat("HP"), Min(StatValue("HP") + amount, cap));
 }
 
-// <amount> ^Damage / <amount> ^Heal: statlang hit-point changes go through
-// the same implementation as the action — damage fires the "damage" hook
-// (Concentration keeps its contract), healing respects the caps
+// <amount> <type> ^Damage / <amount> ^Heal: statlang hit-point changes go
+// through the same path as the action — damage enters the predamage
+// negotiation (type 0 = untyped) so resistances apply no matter who deals
+// it, then temp HP absorb and the "damage" hook; healing respects the caps
 void TrapDamage(CalcState *state)
 {
-  Assert(state->top >= 1);
-  ApplyDamage(state->stack[--state->top]);
+  Assert(state->top >= 2);
+  u32 type = (u32)state->stack[--state->top];
+  ApplyTypedDamage(state->stack[--state->top], type);
 }
 
 void TrapHeal(CalcState *state)
@@ -133,60 +127,45 @@ void TrapHeal(CalcState *state)
 }
 
 /*
-<amount> <type> <matchType> ^Resist / ^Vulnerable: the whole predamage
-callback in one trap — when the entered type matches and the flag hasn't
-applied this event, set it and halve (or double) the Damage variable. The
-amount argument is consumed unused: the Damage flow variable is the
-working copy. "Multiple instances count as only one": the flag's
-per-event lifetime is the no-stacking rule.
+<amount> <type> <matchType> ^Resist / ^Vulnerable / ^Immune: a set-only
+mark, not arithmetic — consume the hook's inputs and, when the entered type
+matches (matchType 0 marks unconditionally, for a card that tested its own
+condition), mark the flow. The flow computes halve/double/zero once at
+close, in the rules' order. Set-only and idempotent: "multiple instances
+count as only one" needs no per-event guard.
 */
-typedef enum { DMG_HALVE, DMG_DOUBLE, DMG_ZERO } DmgOp;
-
-static void AdjustTypedDamage(CalcState *state, u32 flagId, DmgOp op)
+static void MarkTypedDamage(CalcState *state, u32 markKey)
 {
   Assert(state->top >= 3);
   u32 matchType = (u32)state->stack[--state->top];
   u32 type = (u32)state->stack[--state->top];
   state->top--;  // amount
-  if (type != matchType) return;
-
-  i32 applied;
-  if (GetContextVar(state, flagId, &applied) && applied) return;
-  SetContextVar(state, flagId, 1);
-
-  i32 dmg;
-  if (!GetContextVar(state, HashStr("Damage"), &dmg)) {
-    Assert(false);  // outside the typed damage flow
-    return;
-  }
-  i32 out = op == DMG_HALVE ? dmg/2 : op == DMG_DOUBLE ? dmg*2 : 0;
-  SetContextVar(state, HashStr("Damage"), out);
+  if (matchType != 0 && type != matchType) return;
+  SetMark(state, markKey);
 }
 
 void TrapResist(CalcState *state)
 {
-  AdjustTypedDamage(state, HashStr("Resisted"), DMG_HALVE);
+  MarkTypedDamage(state, HashStr("Resisted"));
 }
 
 void TrapVulnerable(CalcState *state)
 {
-  AdjustTypedDamage(state, HashStr("Vulnerable"), DMG_DOUBLE);
+  MarkTypedDamage(state, HashStr("Vulnerable"));
 }
 
-// immunity zeroes the damage on a type match. Its own per-event flag keeps
-// it independent of resistance — either can fire, and 0 dominates whatever
-// a halve/double does after it (design.md "predamage")
 void TrapImmune(CalcState *state)
 {
-  AdjustTypedDamage(state, HashStr("Immune"), DMG_ZERO);
+  MarkTypedDamage(state, HashStr("Immune"));
 }
 
 /*
 The typed damage flow: prompt the amount, then the type (defaulting to
-None), park the amount in a Damage flow variable, and fire "predamage" so
-resistance and vulnerability effects can adjust it before it applies. The
-adjusted amount then goes through ApplyDamage, which fires the "damage"
-hook with the figure actually taken.
+None), fire "predamage" (each callback returns a signed delta, they sum),
+then compute the result once in the rules' order — max(0, amount + deltas),
+zeroed if immune, else halved if resisted, then doubled if vulnerable. The
+adjusted amount goes through ApplyDamage, which fires the "damage" hook with
+the figure actually taken.
 */
 static char *damageTypes[] = {
   "None", "Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning",
@@ -199,19 +178,22 @@ void ApplyTypedDamage(i32 amount, u32 type)
   if (amount <= 0) return;
 
   OpenFlowContext();
+  i32 delta = FireDeltas("predamage", amount, (i32)type);
+
   CalcState st;
   InitCalcState(&st);
-  SetContextVar(&st, HashStr("Damage"), amount);
+  bool immune = IsMarked(&st, HashStr("Immune"));
+  bool resisted = IsMarked(&st, HashStr("Resisted"));
+  bool vulnerable = IsMarked(&st, HashStr("Vulnerable"));
   FreeContext(&st);
-
-  FireHook2("predamage", amount, (i32)type);
-
-  CalcState rd;
-  InitCalcState(&rd);
-  i32 final = amount;
-  GetContextVar(&rd, HashStr("Damage"), &final);
-  FreeContext(&rd);
   CloseFlowContext();
+
+  i32 final = Max(0, amount + delta);
+  if (immune) final = 0;
+  else {
+    if (resisted) final /= 2;
+    if (vulnerable) final *= 2;
+  }
 
   ApplyDamage(final);
 }
@@ -272,7 +254,7 @@ static void RollDiceAction(void)    { RunDiceDialog(); }
 static void InitiativeAction(void)
 {
   RunContextTest("Initiative", ROLL_CHECK, StatValue("Initiative"),
-      "CurSkill", "Initiative");
+      ParkCurSkill, "Initiative");
 }
 
 static bool HasUnattuned(void)
@@ -290,7 +272,7 @@ static void SpendHitDie(void)
 {
   if (StatValue("NumHitDie") <= 0) return;  // nothing left to spend
   DiceGroup g = { nil, 1, DieIndexForSize(StatValue("HitDieType")),
-                  (i16)StatValue("ModCON"), 0 };
+                  (i16)StatValue("ModCON"), 0, false };
   i32 healed = RunRoll("Hit Dice", ROLL_HITDICE, &g, 1);
   if (healed < 0) return;  // dismissed without rolling; the die stays unspent
   UpdateStat(GetStat("NumHitDie"), StatValue("NumHitDie") - 1);
@@ -330,13 +312,60 @@ static void AttuneOne(void)
 }
 
 /*
-A short rest's checklist is its built-in steps — Spend Hit Dice (Hit Dice
-remain and HP below max) and Attune (an unattuned attunable item and a free
-slot) — then the offers features answer with on "shortrest" (Arcane Recovery,
-Memorize Spell). See design.md "Leveling Up".
+The automatic half of a rest or level event (design.md "The rest and level
+events"): run the named code attribute — onshortrest/onlongrest/onlevelup —
+on every live instance of every kind, each as the current entity. These are
+unscoped code attributes read by name, not registered hooks; a nil attr is
+a no-op. Effects are snapshotted first: an overnight effect's onlongrest
+removes itself, mutating the active list mid-run.
+*/
+static void RunEventOn(void *entity, Card *def, u32 name)
+{
+  char *code = CardCode(def, name);
+  if (!code) return;
+  void *prev = SetCurrentEntity(entity);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = (u8*)code;
+  Eval(&st);
+  Assert(st.top == 0);
+  Assert(st.auxTop == 0);
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+}
+
+static void RunEventCode(char *key)
+{
+  u32 name = HashStr(key);
+
+  Feature **feats = GrantedFeatures();
+  for (u32 i = 0; i < VecCount(feats); i++) RunEventOn(feats[i], feats[i]->def, name);
+
+  Effect **snap = 0;
+  for (u32 i = 0; i < NumActiveEffects(); i++) VecPush(snap, ActiveEffectAt(i));
+  for (u32 i = 0; i < VecCount(snap); i++) RunEventOn(snap[i], snap[i]->def, name);
+  FreeVec(snap);
+
+  for (u32 i = 0; i < NumItems(); i++) RunEventOn(ItemAt(i), ItemAt(i)->def, name);
+
+  for (u32 i = 0; i < NumKnown(); i++) {
+    Card *sp = GetSpell(KnownSpellAt(i));
+    RunEventOn(sp, sp, name);
+  }
+}
+
+/*
+A short rest runs the automatic half first — every live instance's
+onshortrest (The Third Eye ending its benefit) — then builds its checklist:
+its built-in steps (Spend Hit Dice, present with Hit Dice left and HP below
+max; Attune, present with an unattuned attunable item and a free slot) and
+every card's shortrestactions rows (Arcane Recovery, Memorize Spell). See
+design.md "The rest and level events".
 */
 static void ShortRestAction(void)
 {
+  RunEventCode("onshortrest");
+
   OfferReset();
   if (StatValue("NumHitDie") > 0 && StatValue("HP") < StatValue("MaxHP")) {
     OfferPushStep("Spend Hit Dice", SpendHitDie);
@@ -344,19 +373,20 @@ static void ShortRestAction(void)
   if (NumAttuned() < (u32)StatValue("MaxAttuned") && HasUnattuned()) {
     OfferPushStep("Attune", AttuneOne);
   }
-  CollectOffers("shortrest");
+  CollectOffers("shortrestactions");
   RunOfferChecklist("Short Rest");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
 
 /*
 2024 Long Rest: regain all lost HP and spent Hit Dice, temporary HP ends
-(applied here in C). The "longrest" hook then does double duty: imperative
-recharges (Spellcasting's slots, Portent's dice) run as it's collected, and
-any player-choice offer (Spellcasting's Change Prepared Spells) becomes a
-checklist item — the automatic/interactive split of design.md "Leveling Up".
-Ability-score and HP-maximum restoration wait for the effects system, since
-reductions will be modeled as effects.
+(applied here in C). The event splits (design.md "The rest and level
+events"): every live instance's onlongrest runs the automatic recharges
+(Spellcasting clearing its used-slot counters, Portent rerolling its dice,
+overnight effects removing themselves), then the longrestactions rows
+(Change Prepared Spells) collect into the checklist. Ability-score and
+HP-maximum restoration wait for the effects system, since reductions will
+be modeled as effects.
 */
 static void LongRestAction(void)
 {
@@ -371,8 +401,10 @@ static void LongRestAction(void)
   Stat *hitDice = GetStat("NumHitDie");
   if (hitDice->adj < 0) UpdateStat(hitDice, hitDice->value);
 
+  RunEventCode("onlongrest");
+
   OfferReset();
-  CollectOffers("longrest");
+  CollectOffers("longrestactions");
   RunOfferChecklist("Long Rest");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
@@ -436,10 +468,11 @@ static void SystemAction(void)
 
 /*
 Level Up (design.md "Leveling Up"): raise the Level stat (Level-derived stats
-recompute through the DAG), work the per-level offers cards already held make
-on "levelup" as a checklist, then grant any feature that unlocks at the new
-level — after the offers, so a feature gained this level doesn't also offer
-this turn.
+recompute through the DAG), then run the level's event split (design.md "The
+rest and level events") — every assigned card's onlevelup runs the automatic
+per-level work (Tough's +2), then the levelupactions rows cards already held
+make collect into a checklist, joined at the front by the pending setup rows
+of features granted at the new level.
 */
 bool RunLevelUp(void)
 {
@@ -454,23 +487,30 @@ bool RunLevelUp(void)
 
   i32 maxBefore = StatValue("MaxHP");
   UpdateStat(level, newLevel);
-  OfferReset();
 
   /*
-  Class-feature grants ride the class card's "levelup" callback — its
-  ^GrantClassFeatures fires quietly inside this collection (design.md
-  "Leveling Up"). The offers collected are the RECURRING per-level ones;
-  a feature granted during the fire answers the hook from the next level
-  on (the snapshot preceded it), and its first-assignment choices
-  surface below as pending setups, pushed to the checklist's front.
+  The automatic half runs first — every live instance's onlevelup — then
+  the RECURRING per-level offers collect from levelupactions. A feature
+  granted while this runs surfaces its first-assignment choices below as
+  pending setups, pushed to the checklist's front (design.md "Leveling Up").
   */
   u32 before = VecCount(GrantedFeatures());
-  CollectOffers("levelup");
+  RunEventCode("onlevelup");
+
+  // grant this level's newly-owed features (design.md "Leveling Up"):
+  // AFTER onlevelup, so a same-level grant's arrival is its onadd's job,
+  // never an onlevelup for the level it arrived at. Their pending setups
+  // surface below via PushPendingSetup; the mid-checklist subclass pick
+  // sweeps again on its own (the Subclass observer) into the open list.
+  RunGrantSweep();
+
+  OfferReset();
+  CollectOffers("levelupactions");
 
   PushPendingSetup(before);
   // a checklist item that widens the grants mid-run (the level-3
-  // subclass pick) grows the open checklist in place (offers.c
-  // AppendPendingSetup) — no follow-up pass needed
+  // subclass pick) grows the open checklist in place (offers.c's
+  // feature-change observer) — no follow-up pass needed
   bool completed = RunOfferChecklist(title);
 
   // new vitality arrives as current HP too: whatever Max HP the whole
@@ -543,8 +583,8 @@ void InitActionMenu(void)
   }
   InitMenu(&saveMenu, saveItems, ArrayCount(saveItems));
 
-  for (u32 i = 0; i < ArrayCount(skills); i++) {
-    skillItems[i].label = skills[i].label;
+  for (u32 i = 0; i < NUM_SKILLS; i++) {
+    skillItems[i].label = Skills[i].label;
     skillItems[i].handler = nil;
     skillItems[i].detail = nil;
     skillItems[i].disabled = false;
@@ -571,6 +611,12 @@ void RunActionMenu(void)
   InitMenu(&menu, items, count);
   RunMenu(&menu);  // groups run in place; a leaf unwinds the chain
   void (*leaf)(void) = TakePendingMenuLeaf();
-  if (leaf) leaf();  // over the main screen, menus gone
+  if (leaf) {
+    leaf();  // over the main screen, menus gone
+    // a leaf's mutations land AFTER its menus popped (LearnSpell fires
+    // once its RunMenu returns), so the pop-time reactivation saw stale
+    // state — activate again so the page rebuilds before the repaint
+    ActivateView(GetPageList(), true);
+  }
   RedrawPage();  // whatever the menus and flows covered
 }

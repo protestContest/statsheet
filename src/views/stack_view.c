@@ -129,6 +129,7 @@ HStack *BuildWidgetRow(char *viewDef)
   InitPrivateCalcState(&state);  // view building never touches flow state
   state.pc = (u8*)viewDef;
   Eval(&state);
+  Assert(state.auxTop == 0);
 
   HStack *row = NewHStack(0);
   for (u32 i = 0; i < state.top; i++) {

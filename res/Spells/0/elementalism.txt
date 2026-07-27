@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 30 ft
 duration: Inst
-attrs: VS
+flags: VS
 
 You exert control over the elements, creating one of the following effects within range.
 Beckon Air. You create a breeze strong enough to ripple cloth, stir dust, rustle leaves, and close open doors and shutters, all in a 5-foot Cube. Doors and shutters being held open by someone or something aren't affected.

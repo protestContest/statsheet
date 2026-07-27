@@ -3,7 +3,7 @@ category: Magical
 flags: wearable
 # +3 AC while worn (base 2 + enchantment 1). Bumps WieldingShield like the
 # plain shield, so "using no shield" checks (Bracers of Defense) see it.
-onequip: AC 3 + "AC" ^Set  WieldingShield 1 + "WieldingShield" ^Set
-onunequip: AC 3 - "AC" ^Set  WieldingShield 1 - "WieldingShield" ^Set
+onequip: AC 3 + "AC" ^SetStat  WieldingShield 1 + "WieldingShield" ^SetStat
+onunequip: AC 3 - "AC" ^SetStat  WieldingShield 1 - "WieldingShield" ^SetStat
 
 While holding this Shield, you have a +1 bonus to Armor Class, in addition to the Shield's normal bonus to AC.

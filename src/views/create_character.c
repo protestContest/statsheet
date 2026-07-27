@@ -5,6 +5,7 @@
 #include "spells.h"
 #include "feature.h"
 #include "card.h"
+#include "item.h"
 #include "save.h"
 #include "views.h"
 
@@ -12,24 +13,25 @@
 The create-character view (design.md "Character Creation"): the onboarding
 rail. The screen splits into a LEFT COLUMN (window gray, fitted to the
 longest step label, edged like a modal window) holding a vertically
-centered checklist of the creation steps — Name, Base Stats, Species,
-Background, Spellcasting, Done — and a right column of the ordinary
-field where each step's dialogs run.
+centered checklist of the creation steps — Name, Class, Background,
+Species, Languages, Ability Scores, Details, Done — and a right column of
+the ordinary field where each step's dialogs run.
 
 The rail navigates freely: [Up]/[Down] move, [A] runs the selected step,
 and completing a step through its own Done AUTO-LAUNCHES the next one, so
-a straight run walks Name -> ... -> Done without touching the rail. [B]
-inside a step returns to the rail instead (choose any step, revisit a
-finished one — every step is sticky and remembers its choices); [B] on the
-rail leaves creation for the splash, behind a confirm when anything has
-been entered. The final Done requires a name, sets HP whole, and writes
-the record; nothing persists before it.
+a straight run walks Name -> Done without touching the rail. [B] inside a
+step returns to the rail instead (choose any step, revisit a finished one
+— every step is sticky and remembers its choices); [B] on the rail leaves
+creation for the splash, behind a confirm when anything has been entered.
+The final Done requires a name, expands starting equipment, sets HP whole,
+and writes the record; nothing persists before it.
 
-Creation is NOT a level-up: Level is set to 1 directly and the level-1
-kit granted quietly when the view opens; the kit's choices are reached
-through the Spellcasting step (its setup checklist: Cantrips, Spellbook,
-Prepared Spells). Abandoning creation scrubs the half-built character
-(RunCreateCharacter's exit).
+Creation is NOT a level-up: Level is set to 1 directly, each pick sets its
+origin stat (Class/Species/Background), and the grant sweep pulls in the
+matching features the MOMENT a stat lands (no onlevelup runs). The picks'
+non-interactive work lands immediately through onadd; every choice defers
+to the Details sitting. Abandoning creation scrubs the half-built
+character (RunCreateCharacter's exit).
 */
 
 #define rowGap     4
@@ -39,26 +41,37 @@ Prepared Spells). Abandoning creation scrubs the half-built character
 
 enum {
   ROW_NAME,
-  ROW_STATS,
-  ROW_SPECIES,
-  ROW_BG,
-  ROW_SKILLS,
   ROW_CLASS,
+  ROW_BG,
+  ROW_SPECIES,
+  ROW_LANG,
+  ROW_ABILITIES,
+  ROW_DETAILS,
   ROW_DONE,
   NUM_ROWS,
 };
 
 static char *rowLabels[NUM_ROWS] = {
-  "Name", "Base Stats", "Species", "Background", "Skills", "Spellcasting",
-  "Done",
+  "Name", "Class", "Background", "Species", "Languages", "Ability Scores",
+  "Features", "Done",
 };
+
+// the Choose-2 standard languages (Common is automatic, set at view open)
+static char *langLabels[] = {"Common Sign", "Draconic", "Dwarvish",
+    "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"};
+static char *langStats[] = {"LangCommonSign", "LangDraconic", "LangDwarvish",
+    "LangElvish", "LangGiant", "LangGnomish", "LangGoblin", "LangHalfling",
+    "LangOrc"};
+#define NUM_LANGS 9
 
 typedef struct {
   View asView;
   char name[16];
   bool done[NUM_ROWS];
-  Card *species;
+  Card *klass;
   Card *background;
+  Card *species;
+  bool langPicked[NUM_LANGS];  // the player's own Choose-2 (delta memory)
   u32 sel;
   bool created;
   bool started;  // the Name step auto-opens on the first frame
@@ -86,8 +99,6 @@ static void PlaceRailCursor(CreateView *cv)
   PlaceListCursor(2, RowTop(cv->sel) + (LineHeight() - 8)/2 + 1);
 }
 
-
-
 static void DrawCreate(View *view)
 {
   CreateView *cv = (CreateView*)view;
@@ -114,10 +125,10 @@ static void DrawCreate(View *view)
 }
 
 /*
-Pick one feature from the defs carrying a marker attribute (species: 1 /
-background: 1) — the creation menus. [Select] reads the card; `current`
-(the standing pick, or nil) opens preselected. Returns the picked def,
-or nil on [B]; the STEP owns granting and the setup checklist.
+Pick one origin from the `type:`-marked cards of a kind (type: class /
+background / species) — the creation menus. [Select] reads the card;
+`current` (the standing pick, or nil) opens preselected. Returns the
+picked def, or nil on [B].
 */
 static Card **pickFeatureDefs;
 
@@ -126,15 +137,16 @@ static void PickFeatureSelect(Menu *menu, i32 index)
   if (pickFeatureDefs) RunFeatureDefDetail(pickFeatureDefs[index]);
 }
 
-static Card *PickMarkedFeature(char *title, char *marker, Card *current)
+static Card *PickTypeFeature(char *title, char *typeStr, Card *current)
 {
-  u32 hMarker = HashStr(marker);
+  u32 hType = HashStr("type");
+  u32 want = HashStr(typeStr);
   Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
   MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *def = CardOfTypeAt('F', i);
-    if (!CardInt(def, hMarker, 0)) continue;
+    if (CardStringHash(def, hType) != want) continue;
     defs[count] = def;
     items[count].label = GetString(def->id);
     items[count].handler = nil;
@@ -159,28 +171,82 @@ static Card *PickMarkedFeature(char *title, char *marker, Card *current)
   return picked;
 }
 
-/*
-A pick step (Species / Background) is STICKY: the pick stays granted,
-with its setup choices, until a DIFFERENT card is chosen — [B] out of
-its setup checklist returns to the rail with everything intact, and
-re-choosing it reopens the remembered setup. Choosing another card
-revokes the old pick; the engine's SOURCE cascade takes everything its
-choices granted with it (a Versatile feat and its claims, the bumps via
-onremove). Completed = its setup closed via Done.
-*/
-static bool RunPickStep(char *title, char *marker, Card **slot)
+// revoke every sweep-granted member of `value` on the membership `axisHash`
+// — the old origin's cascade when a pick is switched (the sweep is
+// grant-only, so a switch unwinds the stale members here)
+static void RevokeMembersOf(u32 axisHash, u32 value)
 {
-  Card *pick = PickMarkedFeature(title, marker, *slot);
+  if (!value) return;
+  for (;;) {
+    Feature **granted = GrantedFeatures();
+    Card *victim = nil;
+    for (u32 i = 0; i < VecCount(granted); i++) {
+      if (CardStringHash(granted[i]->def, axisHash) == value) {
+        victim = granted[i]->def;
+        break;
+      }
+    }
+    if (!victim) break;
+    RevokeFeature(victim);  // cascades; re-scan the (mutated) granted vec
+  }
+}
+
+/*
+An origin pick step (Class / Background / Species) is STICKY: the pick
+sets its origin stat, whose observer sweeps in the matching member
+features, and the origin card is granted itself (its onadd runs, its setup
+rows surface later in Details — never a nested dialog here). Re-picking a
+DIFFERENT card unwinds the old one: its cascade (RevokeFeature) plus the
+stale sweep members (RevokeMembersOf); the new stat re-sweeps.
+*/
+static bool RunPickStep(char *title, char *typeStr, char *originStat,
+    Card **slot)
+{
+  Card *pick = PickTypeFeature(title, typeStr, *slot);
   if (!pick) return false;
-  if (*slot && pick != *slot) {
+  if (pick == *slot) return true;  // re-picked the same card: nothing changes
+  if (*slot) {
+    u32 old = (*slot)->id;
     RevokeFeature(*slot);
-    *slot = nil;
+    RevokeMembersOf(HashStr(typeStr), old);
   }
-  if (!*slot) {
-    *slot = pick;
-    GrantFeatureQuiet(pick, 0);
+  *slot = pick;
+  UpdateStat(GetStat(originStat), (i32)pick->id);  // observer -> grant sweep
+  GrantFeatureQuiet(pick, 0);  // the origin card itself, immediate onadd
+  return true;
+}
+
+/*
+Languages: the Choose-2 over the standard table (Common is automatic). The
+Lang* stats are COUNTERS — positive = known, stacking with any species /
+background grant — so the step applies DELTAS against its own remembered
+picks (cv->langPicked), never absolute writes. Returns completed once two
+are chosen.
+*/
+static bool RunLanguages(CreateView *cv)
+{
+  bool checked[NUM_LANGS + 1];
+  for (u32 i = 0; i < NUM_LANGS; i++) checked[i] = cv->langPicked[i];
+  if (!RunMultiChoose("Languages", "languages", langLabels, NUM_LANGS, 2,
+      checked, nil)) {
+    // [B] cancels: the standing picks keep their deltas
+    u32 kept = 0;
+    for (u32 i = 0; i < NUM_LANGS; i++) {
+      if (cv->langPicked[i]) kept++;
+    }
+    return kept == 2;
   }
-  return RunFeatureSetup(GrantFeatureQuiet(pick, 0), GetString(pick->id));
+
+  u32 count = 0;
+  for (u32 i = 0; i < NUM_LANGS; i++) {
+    if (checked[i] != cv->langPicked[i]) {
+      Stat *s = GetStat(langStats[i]);
+      UpdateStat(s, StatEffective(s) + (checked[i] ? 1 : -1));
+      cv->langPicked[i] = checked[i];
+    }
+    if (cv->langPicked[i]) count++;
+  }
+  return count == 2;
 }
 
 // runs one rail step; true = it completed through its own Done
@@ -189,50 +255,48 @@ static bool RunRow(CreateView *cv, u32 row)
   switch (row) {
   case ROW_NAME:
     return RunKeyboard("Character Name", cv->name, 15) && cv->name[0];
-  case ROW_STATS:
-    return RunAbilityPicker();
-  case ROW_SKILLS: {
-    // the Wizard class's Choose-2 skill proficiencies, opened directly as
-    // the "Skills" dialog (the same multi-select the card's setup uses)
-    Card *wiz = FindCard('F', HashStr("Wizard"));
-    if (!wiz) return false;
-    static char *labels[] = {"Arcana", "History", "Insight",
-        "Investigation", "Medicine", "Nature", "Religion"};
-    static char *flags[] = {"ArcanaProf", "HistoryProf", "InsightProf",
-        "InvestigationProf", "MedicineProf", "NatureProf", "ReligionProf"};
-    static char *slots[] = {"skill1", "skill2"};
-    RunChooseProfs(GrantFeatureQuiet(wiz, 0), "Skills",
-        "skill proficiencies", labels, flags, 7, slots, 2);
-    return true;
-  }
-  case ROW_CLASS: {
-    Card *def = FindCard('F', HashStr("Spellcasting"));
-    if (!def) return false;
-    return RunFeatureSetup(GrantFeatureQuiet(def, 0), "Spellcasting");
-  }
-  case ROW_SPECIES:
-    if (RunPickStep("Species", "species", &cv->species)) {
-      // a species switch may have taken the background with it
-      if (cv->background && !FeatureGranted(cv->background)) {
-        cv->background = nil;
-        cv->done[ROW_BG] = false;
-      }
-      return true;
-    }
-    return false;
+  case ROW_CLASS:
+    return RunPickStep("Class", "class", "Class", &cv->klass);
   case ROW_BG:
-    return RunPickStep("Background", "background", &cv->background);
-  case ROW_DONE:
+    return RunPickStep("Background", "background", "Background",
+        &cv->background);
+  case ROW_SPECIES:
+    return RunPickStep("Species", "species", "Species", &cv->species);
+  case ROW_LANG:
+    return RunLanguages(cv);
+  case ROW_ABILITIES:
+    // resume shows the committed assignment; a first visit starts blank
+    // (the dev-seeded stats would otherwise read as a pre-made spread)
+    return RunAbilityPicker(cv->done[ROW_ABILITIES]);
+  case ROW_DETAILS:
+    // the consolidated choice sheet: every granted card's pending setup
+    // rows, background -> species -> class order (offers.c orders them)
+    OfferReset();
+    PushPendingSetup(0);
+    return RunOfferChecklist("Features");
+  case ROW_DONE: {
     if (!cv->name[0]) {
-      Alert("Name your wizard first");
+      Alert("Name your character first");
       return false;
     }
+    // starting equipment: the class + background option-A `contains:`
+    // manifests, deduped at max quantity, plus their gold attribute
+    u32 hContains = HashStr("contains");
+    u32 hGold = HashStr("gold");
+    char *cm = cv->klass ? CardCode(cv->klass, hContains) : nil;
+    char *bm = cv->background ? CardCode(cv->background, hContains) : nil;
+    ExpandStartingEquipment(cm, bm);
+    i32 gold = 0;
+    if (cv->klass) gold += CardInt(cv->klass, hGold, 0);
+    if (cv->background) gold += CardInt(cv->background, hGold, 0);
+    UpdateStat(GetStat("Gold"), gold);
     // a fresh character starts whole (HP's calc is TmpHP; the max lands
     // in the adjustment, like healing does)
     UpdateStat(GetStat("HP"), StatValue("MaxHP"));
     CreateSave(cv->name);
     cv->created = true;
     return true;
+  }
   }
   return false;
 }
@@ -242,7 +306,9 @@ static bool AnyProgress(CreateView *cv)
   for (u32 i = 0; i < NUM_ROWS; i++) {
     if (cv->done[i]) return true;
   }
-  return cv->name[0] || cv->species || cv->background;
+  if (cv->name[0] || cv->klass || cv->species || cv->background) return true;
+  for (u32 i = 0; i < NUM_LANGS; i++) if (cv->langPicked[i]) return true;
+  return false;
 }
 
 // Run steps from `row`, each completion auto-launching the next; the base
@@ -318,19 +384,12 @@ bool RunCreateCharacter(void)
 {
   CreateView cv = {0};
 
-  // the class kit, up front: Level 1 and the Wizard class card, granted
-  // quietly — its onadd runs ^GrantClassFeatures, pulling in the level-1
-  // features; their choices are the Spellcasting rail step
+  // creation is not a level-up: Level goes straight to 1, and each origin
+  // pick's stat write sweeps in its features (no card fires a grant)
   UpdateStat(GetStat("Level"), 1);
-  Card *wizard = FindCard('F', HashStr("Wizard"));
-  Assert(wizard);
-  if (!FeatureGranted(wizard)) GrantFeatureQuiet(wizard, 0);
-  // Heroic Inspiration isn't a class feature (no level marker); every
-  // fresh character starts with it
-  Card *inspiration = FindCard('F', HashStr("Heroic Inspiration"));
-  if (inspiration && !FeatureGranted(inspiration)) {
-    GrantFeatureQuiet(inspiration, 0);
-  }
+  // Common is automatic (a counter delta, reverted on abandon)
+  Stat *common = GetStat("LangCommon");
+  UpdateStat(common, StatEffective(common) + 1);
 
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
   InitView(&cv.asView, &bounds, DrawCreate, CreateInput, CreateActivate, nil);
@@ -338,14 +397,25 @@ bool RunCreateCharacter(void)
 
   if (!cv.created) {
     // creation abandoned: scrub the half-built character — revokes
-    // cascade (bumps, feats, learned spells), the spellbook resets,
-    // Level returns to 0
+    // cascade (bumps, feats, learned spells), the spellbook resets, the
+    // origin stats and the languages this rail set return to zero, and
+    // Level returns to 0 (so a re-entry sweeps fresh)
     while (VecCount(GrantedFeatures()) > 0) {
       Feature **granted = GrantedFeatures();
       RevokeFeature(granted[VecCount(granted) - 1]->def);
     }
     ResetSpellbook();
     UpdateStat(GetStat("Level"), 0);
+    UpdateStat(GetStat("Class"), 0);
+    UpdateStat(GetStat("Subclass"), 0);
+    UpdateStat(GetStat("Species"), 0);
+    UpdateStat(GetStat("Background"), 0);
+    UpdateStat(common, StatEffective(common) - 1);
+    for (u32 i = 0; i < NUM_LANGS; i++) {
+      if (!cv.langPicked[i]) continue;
+      Stat *s = GetStat(langStats[i]);
+      UpdateStat(s, StatEffective(s) - 1);
+    }
   }
   return cv.created;
 }

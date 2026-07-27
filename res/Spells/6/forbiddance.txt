@@ -4,7 +4,7 @@ school: Abjuration
 time: 10 min
 range: Touch
 duration: 24 hr
-attrs: VSR
+flags: VSR
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

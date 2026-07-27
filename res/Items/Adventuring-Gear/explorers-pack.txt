@@ -1,14 +1,14 @@
 =I Explorer's Pack
 category: Adventuring Gear
-# a bundle: adding the pack expands to these; the pack itself
-# isn't kept (design.md "Inventory")
-contents: 1 "Backpack" ^AddItem
-  1 "Bedroll" ^AddItem
-  2 "Oil" ^AddItem
-  10 "Rations" ^AddItem
-  1 "Rope" ^AddItem
-  1 "Tinderbox" ^AddItem
-  10 "Torch" ^AddItem
-  1 "Waterskin" ^AddItem
+# a bundle: adding the pack expands to the manifest — the gear inside
+# the Backpack, no pack entry kept (design.md "Inventory")
+contains: {"Backpack" {
+  "Bedroll"
+  "Oil" 2
+  "Rations" 10
+  "Rope"
+  "Tinderbox"
+  "Torch" 10
+  "Waterskin" }}
 
 Contains: Backpack, Bedroll, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, and Waterskin.

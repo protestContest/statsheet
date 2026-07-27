@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 10 ft
 duration: 1 min
-attrs: SCE
+flags: SCE
 onuse: _ SpellSaveDC "WIS save DC %d or Charmed" ^Alert
 
 You magically emanate a sense of friendship toward one creature you can see within range. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target succeeds automatically if it isn't a Humanoid, if you're fighting it, or if you have cast this spell on it within the past 24 hours.

@@ -1,18 +1,21 @@
 =F Heroic Inspiration
 viewpriority: 1
+# universal: every character has this card — the grant sweep matches it
+# unconditionally, so creation, level-up, and load all pull it in
+universal: 1
 # The box reads "used" (checked = spent), matching the repo convention
 # (Arcane Recovery's "...Used" toggle) rather than "available". ^Check is
 # a pure read-only display (checkbox_view.c: EvalQuote(binding) != 0, no
 # write-back), so flipping the bound expression is enough - no state
 # slot needed. HeroicInspiration stays the single source of truth stat:
-# species-human's longrest grant (`1 "HeroicInspiration" ^Set`), this
+# species-human's longrest grant (`1 "HeroicInspiration" ^SetStat`), this
 # card's onuse toggle, and postroll's spend all still read/write it
 # directly and are unchanged.
 viewdef: "Heroic Inspiration" ^Label ^Spacing [HeroicInspiration 0 =] ^Check
-onuse: 1 HeroicInspiration - "HeroicInspiration" ^Set
-postroll: _ _ HeroicInspiration
-  [[: ^PickDie : 0 < [_ _ _] ?
-  \ : ; 0 ! 0 "HeroicInspiration" ^Set ^DismissModal ^Reroll]
+onuse: 1 HeroicInspiration - "HeroicInspiration" ^SetStat
+postroll: _ HeroicInspiration
+  [[^PickDie : 0 < [_] ?
+  ^RollResults \ 0 ! 0 "HeroicInspiration" ^SetStat ^DismissModal ^Reroll]
   "Use Inspiration"] ? 0
 
 Reroll any one die, expending this

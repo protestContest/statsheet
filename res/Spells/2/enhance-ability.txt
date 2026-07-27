@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VSC
+flags: VSC
 # the buff can land on an ally: the row and its mechanics apply
 # only on a self-cast (design.md "Effects" - the targeting gate)
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
@@ -14,11 +14,11 @@ You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Ch
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2. You can choose a different ability for each target.
 
 =E Enhance Ability
-viewdef: ^Spacing ^SpellDuration
+viewdef: ^Spacing "Enhance Ability" ^SpellDuration ^Label
 # Bless-style once-per-roll Advantage offer on ability checks (mask 1);
 # whether the check uses the chosen ability is the player's judgment.
-preroll: _ _ 1 ^RollIs
-  0 "EAApplied" ^Var 1 < &
-  [[^SetAdv 1 "EAApplied" ^Let ^DismissModal ^Reopen] "Enhance Ability"] ? 0
+preroll: 1 & 0 >
+  "Enhance Ability" ^Applied 0 = &
+  [[^SetAdv "Enhance Ability" ^SetApplied ^DismissModal ^Reopen] "Enhance Ability"] ? 0
 
 Advantage on ability checks with the chosen ability.

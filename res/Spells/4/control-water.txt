@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 300 ft
 duration: 10 min
-attrs: VSCE
+flags: VSCE
 # mode is chosen turn-by-turn, so no on-cast damage roll; whirlpool 2d8 is
 # manual. One alert carries the DC for saves and the escape check.
 onuse: _ SpellSaveDC "Effects vs DC %d; Whirlpool: STR save, 2d8, half on save" ^Alert

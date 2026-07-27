@@ -4,7 +4,7 @@ school: Transmutation
 time: 1 min
 range: Touch
 duration: 1 hr
-attrs: VS
+flags: VS
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

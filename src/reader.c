@@ -31,7 +31,9 @@ reader keeps the payload until an explicit ACK (DESIGN.md §9.3).
 
 static bool inited = false;
 static ReaderState state = READER_SLEEPING;
-static u8 buf[READER_MAX_PAYLOAD];
+// 4-aligned: the payload is a resource data block whose u32 header
+// Uncompress reads in place
+static u8 buf[READER_MAX_PAYLOAD] __attribute__((aligned(4)));
 static u16 len = 0;
 
 // one full-duplex 8-bit exchange as master; as the clock source the

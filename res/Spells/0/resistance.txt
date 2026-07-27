@@ -4,7 +4,7 @@ school: Abjuration
 time: Action
 range: Touch
 duration: 1 min
-attrs: VSC
+flags: VSC
 # the buff can land on an ally: tracking applies only on a self-cast
 # (design.md "Effects" - the targeting gate)
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
@@ -28,7 +28,6 @@ onedit: {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic"
   : 0 < [_] ?
   {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic"
   "Piercing" "Poison" "Radiant" "Slashing" "Thunder"} \ @ "dtype" ^SetState
-predamage: "dtype" ^State =
-  [_ Damage 4 ^Rand - : 0 < [_ 0 "Damage" ^Let] ? "Damage" ^Let] ? _
+predamage: "dtype" ^State = [_ 0 4 ^Rand -] ? _ 0
 
 Damage of the chosen type is reduced by 1d4 (once per turn).

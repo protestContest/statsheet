@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 90 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "STR save DC %d; 3d6 Bludgeoning + Restrained on fail" ^Alert
   3 6 0 "Bludgeoning" ^DamageRoll _
 

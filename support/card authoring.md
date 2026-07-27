@@ -228,7 +228,7 @@ Four places, in decreasing lifetime:
 
 1. **Sheet stats** — the persistent, observable, saved namespace (Part V
    lists it). Anything a formula references or the player should see and
-   correct. Write with `value "Name" ^Set`.
+   correct. Write with `value "Name" ^SetStat`.
 2. **Card state** — private state slots, on every kind: named values
    declared in the definition (`state:`), initialized per instance at
    assignment, saved with it. `"charges" ^State` reads, `value "charges"
@@ -238,26 +238,29 @@ Four places, in decreasing lifetime:
    Toggles, counters, charges, claims all live here. State is read and
    written only by the card's own code — cross-card influence flows
    through hooks, offers, and sheet stats, never another card's state.
-3. **Flow variables** — working memory for the duration of a flow:
-   `value "Name" ^Let` writes, bare symbols read (variables-first),
-   `default "Name" ^Var` reads with a fallback. Never saved, never
+3. **Flow working memory** — the once-per-flow applied marks: `key
+   ^Applied` reads (0 when unmarked), `key ^SetApplied` marks, keyed by
+   convention on your card's name or offer label. Never saved, never
    observed; they die with the flow. This is how riders remember "I
-   already applied this roll", and how the roll flows publish their
-   context — `CurSave`, `CurSkill`, `CurDamageType`, `ConcSave` (Part IV).
+   already applied this roll". Expression-local scratch is the auxiliary
+   stack (`(` / `)`), and the roll flows publish their context through
+   the typed reads — `^CurSave`, `^CurSkill`, `^CurAttack`,
+   `^CurDamageType`, `^RollSource` (Part IV). A bare symbol always
+   reads a stat.
 4. **Adjustments** — how a card modifies a stat it doesn't own.
 
 **The delta convention** governs place 4, and it's the most important rule
 in this guide: modify stats by *delta*, symmetrically, never absolutely.
-`^Set` makes a stat's total equal your value by storing the difference in
+`^SetStat` makes a stat's total equal your value by storing the difference in
 its adjustment — the formula underneath is untouched — so:
 
 ```
-apply:    AC 1 + "AC" ^Set
-reverse:  AC 1 - "AC" ^Set
+apply:    AC 1 + "AC" ^SetStat
+reverse:  AC 1 - "AC" ^SetStat
 ```
 
 Deltas from any number of cards compose, remove in any order, and preserve
-the player's own manual adjustments. An absolute write (`18 "AC" ^Set`)
+the player's own manual adjustments. An absolute write (`18 "AC" ^SetStat`)
 composes with nothing and can't be undone without knowing what it
 clobbered. (For rules that genuinely say "becomes N", see set-with-restore
 in Part III — Items.)
@@ -294,7 +297,7 @@ it when that window opens and drops it when the window closes:
 | `assigned` | the card is assigned (onadd…onremove) | all |
 | `equipped` | the item is worn (onequip…onunequip) | items |
 | `attuned` | the item is attuned (onattune…onunattune) | items |
-| `prepared` | the spell is prepared (onprepare…onunprepare) | spells |
+| `prepared` | the spell is in the prepared union (the recompute opens/closes it) | spells |
 
 So a spell's `listattacks` offer is a `prepared`-scope hook and armor's
 stealth preroll is an `equipped`-scope hook — neither writes a line to
@@ -316,14 +319,12 @@ Two rules hold everywhere:
   scope to `attuned` and check `^Equipped` in the expression; the full
   idiom is under Items.)
 
-The low-level `[code] "name" ^Hook` / `"name" ^Unhook` traps still exist
-for the rare hook whose *code* must be built at runtime — but a hook
-registered that way isn't scope-declared, so it won't survive a save.
-Static hooks (essentially all of them) should be scope declarations.
+Every hook is a scope declaration — there is deliberately no
+expression-level registration trap, since a runtime-registered callback
+couldn't be scope-declared and so couldn't survive a save.
 
 While any of a card's code runs, that card is the **current entity** —
-what `^State`/`^SetState`, `^Equipped`/`^Attuned`, and `^Hook`/`^Unhook`
-resolve against.
+what `^State`/`^SetState` and `^Equipped`/`^Attuned` resolve against.
 
 Choosing a kind: **feature** for what the character *is* (class features,
 feats), **item** for what they *carry*, **spell** for the spellbook, and
@@ -382,7 +383,7 @@ then the card's name (leading whitespace skipped):
 
 A **metadata block** follows: one `name: value` entry per line, in any
 order. The names are the kind's metadata fields (the tables below), its
-lifecycle edges (`onequip:`, `onprepare:`, …), hook names (`preroll:`,
+lifecycle edges (`onequip:`, `onattune:`, …), hook names (`preroll:`,
 `listattacks:`, …), `viewdef:`, and `state:`. Anything else is treated as
 metadata — an entry the packer stores as a plain value (an integer if it
 looks like one, otherwise a string) and the loader reads only if the kind
@@ -438,13 +439,13 @@ school: Abjuration
 time: Action
 range: Touch
 duration: 8 hours
-attrs: VSE
+flags: VSE
 
 You touch a willing creature who isn't wearing armor... (rules text)
 
 =E Mage Armor
-onadd: AC 3 + "AC" ^Set
-onremove: AC 3 - "AC" ^Set
+onadd: AC 3 + "AC" ^SetStat
+onremove: AC 3 - "AC" ^SetStat
 
 Protected by Mage Armor: base AC 13 + DEX modifier.
 ```
@@ -467,12 +468,20 @@ list of instances, not a definition that is its own single grant.
 | `onadd:` / `onremove:` | grant/revoke edges |
 | hook keys (`preroll:`, …) | `assigned`-scope: live while granted |
 | `state:` | private state: named instance-scoped slots |
-| `level:` / `subclass:` | the level a feature arrives at and the subclass it belongs to (empty = base class) — read by the class card's `^GrantClassFeatures`, not by any C scan |
-| `species:` / `background:` | `1` marks the card for character creation's species / background picker (design.md "Character Creation"); picked cards grant like any feature |
+| `setup:` / `levelupactions:` / `editactions:` | the card's interactive choice rows — option records (see "Leveling up and the choice sheet") |
+| `onlevelup:` / `onshortrest:` / `onlongrest:` | automatic event halves, run by the system (see the same section) |
+| `type:` | marks a PICKABLE card: `species`, `background`, or `class` — creation's pickers list these; a pick sets the matching stat |
+| `class:` / `subclass:` / `species:` / `background:` | MEMBERSHIP: which pickable grants this card (`class: Wizard`, `subclass:` empty = base class); any axis combines with `level:` |
+| `universal: 1` | MEMBERSHIP: every character — the sweep matches unconditionally (Heroic Inspiration) |
+| `level:` | the level the card arrives at (absent = 0, creation-time) — read by the system's grant sweep |
+| `repeatlevels:` | MEMBERSHIP, replacing `level:` on the card: the sweep grants a NEW instance at each listed level ≤ Level, versioned by that level ("Feat (Level 4)") instead of the grant-once version 0 — the Feat slot (`repeatlevels: 4 8 12 16`) |
+| `featoffers:` | DEF-LEVEL qualification predicate `-- 0/1`: may this feat be taken? Evaluated over the INERT definition at `^ChooseFeat` collection — the one hook that runs unassigned; plain statlang (`Level 3 >` for "Level 4+" — there is no `>=`, only `< > =`; an ability floor is `STR 12 >`); absent = no prerequisite |
+| `repeatable: 1` | the feat may be held more than once (Ability Score Improvement); without it a held feat lists DISABLED in `^ChooseFeat` — the once-only rule is the engine's, never per-card boilerplate |
+| `contains:` | on a `type: class` / `type: background` card: the option-A starting-equipment manifest, expanded at creation's end with name-dedup at the max quantity offered (design.md "Character Creation") |
 | `viewpriority:` | features-page ordering: rows sort DESCENDING by it, ties in grant order; unspecified reads 0 |
 
 Features have only the `assigned` scope (no equip/prepare windows), so a
-feature's hook keys are plain (`preroll:`, `castoffers:`, `longrest:`, …).
+feature's hook keys are plain (`preroll:`, `castoffers:`, …).
 
 [A] on the row dispatches between the two invocations: the sole declared
 one runs directly, a two-entry **Use / Edit** menu appears when both
@@ -481,17 +490,20 @@ exist, and nothing happens when neither does ([Select] reads the card).
 **Grant**: state slots initialize, the row is built, `assigned` hooks
 register, `onadd` runs. **Revoke** unwinds all of it; a regrant starts
 fresh. An instance is (name, version) as for effects — ordinary features
-are singletons (version 0); version is reserved for a repeatable feat
-held as several instances of one definition (how a twice-taken Magic
-Initiate would be modeled), which no card does yet.
+are singletons (version 0); version carries the repeatable case: several
+instances of one definition (how a twice-taken Magic Initiate is
+modeled). The Feat slot is the first user — its `repeatlevels:`
+instances version by granting level, and each instance's picked feat
+versions by the slot's own `^Version`, so two Ability Score
+Improvements coexist (design.md "Leveling Up", "The Feat slot").
 
-**Grants by level — the class card.** The `level:`/`subclass:`
-attributes mark when a feature arrives; **the class card's
-`^GrantClassFeatures` reads them** (design.md "Leveling Up"). The Wizard
-card fires it on `onadd` and on `levelup`, and the "Wizard Subclass"
-card fires it from its pick after setting `Subclass` — a quiet,
-idempotent catch-up (level ≤ Level), so late picks and late-added class
-cards pull in everything owed. No C scan grants features.
+**Grants — the system sweep.** No card fires grants. The membership
+axes say who a card belongs to, and the SYSTEM grants every
+not-yet-granted match of the player's (Level, Class, Subclass, Species,
+Background) — at creation's picks, on every level-up, after the
+subclass pick, and once on load (the migration catch-up). Quiet and
+idempotent: level ≤ Level, subclass empty or matching. A pick just sets
+its stat; the sweep does the rest (design.md "Leveling Up").
 
 **Private state** is the feature's persistent memory — toggles, counters,
 foretold dice, claims (Part II). Slots are instance-scoped: two copies of
@@ -541,15 +553,15 @@ clears it:
 ```
 state: { FreeCastUsed: 0 }
 castoffers: …gate on "FreeCastUsed" ^State 1 <; the offer's action sets it…
-longrest: 0 "FreeCastUsed" ^SetState
+onlongrest: 0 "FreeCastUsed" ^SetState
 ```
 
 **Roll rider** — a hook on the roll flow, gated on the roll's category
 bits, offering a labeled button (Part IV, roll hooks, for the machinery).
 
 **Claim feature** — state slots holding spell ids, answered to the
-prepared-spells collection, edited in `onedit`. The claims make the
-spells always-prepared without touching the player's list.
+prepared-spells collection, edited through its setup rows. The claims
+make the spells always-prepared without touching the player's list.
 
 ## Effects
 
@@ -617,8 +629,8 @@ own hook — Concentration failing its save does — safely.
 **The delta pair** is the classic effect body (Part II). Mage Armor:
 
 ```
-onadd: AC 3 + "AC" ^Set
-onremove: AC 3 - "AC" ^Set
+onadd: AC 3 + "AC" ^SetStat
+onremove: AC 3 - "AC" ^SetStat
 ```
 
 **Roll-participation effects** offer rather than force: Bless's roll hook
@@ -636,11 +648,11 @@ and a save reminder gated on roll context (Part IV):
 
 ```
 =E Paralyzed
-onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^Set
-onremove: CantWalk 1 - "CantWalk" ^Set
-preroll: _ _ 2 ^RollIs
-  0 "CurSave" ^Var "STR" =
-  0 "CurSave" ^Var "DEX" = | &
+onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
+onremove: CantWalk 1 - "CantWalk" ^SetStat
+preroll: 2 & 0 >
+  ^CurSave "STR" =
+  ^CurSave "DEX" = | &
   ["Paralyzed: STR and DEX saves auto-fail" ^Alert 0] ? 0
 
 (rules text)
@@ -651,8 +663,8 @@ maintenance — record-keeping, so Edit is the honest label, and with no
 onuse the row's menu still reaches it in one press. Re-adding an active
 singleton is a no-op, so the rank only moves through the card's own menu
 (and its rest recharge). The preroll *mutates* rather than
-offers, so it test-and-sets its flow-variable gate — fires once per roll,
-even through `^Reopen`:
+offers, so it test-and-sets its applied mark — it runs during collection,
+behind no button, and fires once per roll even through `^Reopen`:
 
 ```
 =E Exhaustion
@@ -662,9 +674,10 @@ onedit: { "Add a level" "Remove a level" } ^Menu
   : 0 < [_] ?
   : 0 = [_ "rank" ^State 1 + "rank" ^SetState] ?
   _ "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ? "rank" ^SetState
-preroll: 71 ^RollIs 0 "ExhApplied" ^Var 1 < &
-  [1 "ExhApplied" ^Let _ : 1 @ : 2 @ "rank" ^State 2 * - 2 \ ! _ 0] ?
-  _ _ 0
+preroll: 71 & 0 > "Exhaustion" ^Applied 0 = &
+  ["Exhaustion" ^SetApplied
+  ^RollSpec 1 @ : 2 @ "rank" ^State 2 * - 2 \ ! 0] ?
+  0
 longrest: "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ? "rank" ^SetState
 
 (rules text)
@@ -695,7 +708,7 @@ What the character carries. The window-rich kind:
 
 | Field | Meaning |
 |---|---|
-| `flags:` | `wearable` (1), `attunable` (2) |
+| `flags:` | `wearable` (1), `attunable` (2), `container` (4 — holds other entries; see `contains:`, Containers), `countable` (8 — acquisitions stack as ONE instance whose count is its first and only state slot; a def with other state must not be countable) |
 | `viewdef:` | optional widget row on the inventory line (a wand's pips) |
 | `onadd:` / `onremove:` | possession edges |
 | `onequip:` / `onunequip:` | worn window (wearables) |
@@ -705,6 +718,7 @@ What the character carries. The window-rich kind:
 | hook keys (`listattacks:`, …) | `assigned`-scope: live while possessed |
 | `<hook>, equipped:` / `<hook>, attuned:` | scoped to the worn / attuned window |
 | `state:` | private state: named instance-scoped slots |
+| `contains:` | the seed manifest, `{"Name" qty …}` — quoted names, an optional quantity, and an optional braced sub-manifest filling the just-added container (each unit its own copy). On a container (a def flagged `container`) it seeds inside the entry; on anything else it makes a **bundle** — the equipment packs — expanding in place with no entry kept. Not statlang: declarative, expanded once by the engine (design.md "Inventory") |
 
 **Private state** is the item's persistent memory: `"charges" ^State`
 reads, `value "charges" ^SetState` writes, per instance. Stateless items
@@ -723,8 +737,8 @@ alongside its AC (shields bump `WieldingShield`), so other cards can ask
 "am I unarmored?" (Part II):
 
 ```
-onequip:   AC 2 + "AC" ^Set  WearingArmor 1 + "WearingArmor" ^Set
-onunequip: AC 2 - "AC" ^Set  WearingArmor 1 - "WearingArmor" ^Set
+onequip:   AC 2 + "AC" ^SetStat  WearingArmor 1 + "WearingArmor" ^SetStat
+onunequip: AC 2 - "AC" ^SetStat  WearingArmor 1 - "WearingArmor" ^SetStat
 preroll, equipped: [ …stealth disadvantage offer… ]
 ```
 
@@ -746,16 +760,22 @@ versatile weapon answers two offers with distinct labels. Flat damage
 rides a zero-dice group — `{0 4 ModSTR 1 +}`. An attack that fits
 neither the weapon nor the spell shape — a to-hit that isn't
 damage + PB — answers `{"other" [action]}`, the opaque escape hatch;
-its quote runs exactly as the old action offers did, typically
-`[{name attackSpec damageSpec typeHash} ^Attack]`.)
+its quote runs exactly as the old action offers did — typically
+`[… ^SpellAttack]`, since even hatch attacks are usually the standard
+spell shape; a hand-built `[{name attackSpec damageSpec typeHash}
+^Attack]` is the last resort.)
 
 **A consumable** puts its behavior in `onuse` and returns 1. A spell
 scroll is one line — a free cast through the normal machinery, so
 concentration and every cast-consumer compose:
 
 ```
-onuse: "Fireball" 0 ^ExpendCast 1
+onuse: "Fireball" 0 ^FreeCast 0 < 0 =
 ```
+
+(The cast's returned level — −1 when declined at a confirm gate — becomes
+the consumption verdict, so an interrupted cast keeps the scroll for
+free.)
 
 **Charges** combine private state, a widget, and a recharge hook:
 
@@ -772,8 +792,8 @@ longrest: "charges" ^State 6 ^Rand 1 + +  : 7 > [_ 7] ?  "charges" ^SetState
 don't compose (in the rules or the app), so stash and restore:
 
 ```
-onequip: STR "oldstr" ^SetState  21 "STR" ^Set
-onunequip: "oldstr" ^State "STR" ^Set
+onequip: STR "oldstr" ^SetState  21 "STR" ^SetStat
+onunequip: "oldstr" ^State "STR" ^SetStat
 ```
 
 **Worn *and* attuned** — some items work only while both (an Amulet of
@@ -787,11 +807,11 @@ a handful of cards:
 ```
 state: { applied: 0, oldcon: 0 }
 onequip: ^Attuned "applied" ^State 1 < & CON 19 < &
-  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^Set] ?
+  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^SetStat] ?
 onattune: ^Equipped "applied" ^State 1 < & CON 19 < &
-  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^Set] ?
-onunequip: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^Set] ?
-onunattune: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^Set] ?
+  [1 "applied" ^SetState CON "oldcon" ^SetState 19 "CON" ^SetStat] ?
+onunequip: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^SetStat] ?
+onunattune: "applied" ^State [0 "applied" ^SetState "oldcon" ^State "CON" ^SetStat] ?
 ```
 
 (The `CON 19 <` guard is the item's own rule — it does nothing for a
@@ -807,9 +827,8 @@ else is prose in the description:
 | `level:` | 0 for cantrips |
 | `school:` | interned string ("Divination") |
 | `time:`, `range:`, `duration:` | interned display strings |
-| `attrs:` | letters V, S, **C (Concentration), R (Ritual), E (leaves an ongoing effect row on cast — UI-invisible)** |
+| `flags:` | letters V, S, **C (Concentration), R (Ritual), E (leaves an ongoing effect row on cast — UI-invisible)** — the same key items use for `wearable`/`attunable`; the value vocabulary is per-kind |
 | `onadd:` / `onremove:` | learn/forget edges |
-| `onprepare:` / `onunprepare:` | prepared-window edges |
 | `onunconcentrate:` | cleanup when this spell's concentration ends |
 | `onuse:` | the cast's behavior, run by every cast path with the effective level on the stack — never below the spell's own level; a free cast arrives at spell level, a cantrip at 0 |
 | `onedit:` | the state-correction flow, should a spell ever keep state — none does today; keep durable spell state on a companion effect (which authors its own onedit) |
@@ -820,8 +839,9 @@ S is informational. **V is lightly mechanical**: casting a V-attr spell
 while the `CantSpeak` counter is positive (mute conditions delta it —
 Part II) presents a Cast / Don't Cast confirm; declining cancels the cast
 before anything expends. (An offer action's *own* pre-expenditure — a
-toggle set before `^ExpendCast` — happens before the gate; spend-then-cast
-authors should know a declined cast doesn't refund it.)
+toggle set before the cast trap — happens before the gate; the −1 return
+is the refund signal: `1 "Used" ^SetState 0 ^FreeCast : 0 <
+[0 "Used" ^SetState] ?` puts the toggle back on a declined cast.)
 **Concentration, Ritual, and Effect are
 mechanical**: the Concentration bit installs concentration tracking
 automatically on cast; the Ritual bit is what ritual-casting features
@@ -843,7 +863,7 @@ path, so casting from the picker, a scroll, or a free cast all reach the
 same attack — and declares a `prepared`-scope `listattacks` offer whose
 record just names the spell: the runner sends `{"spell" <name>}` through
 the cast-offers flow (which pays; a cancelled cast never reaches `onuse`).
-The scope handles register/unregister; there's no `onprepare`/`onunprepare`
+The scope handles register/unregister; there's no registration
 boilerplate:
 
 ```
@@ -865,9 +885,9 @@ save: `^Alert` the DC with live values, then roll the damage with
 into the count; the clamp makes the same line safe for a free cast:
 
 ```
-onuse: 5 + "FbDice" ^Let
+onuse: 5 + (
   SpellSaveDC "DEX save DC %d; 8d6 Fire, half on save" ^Alert
-  FbDice 6 0 "Fire" ^DamageRoll _
+  ) 6 0 "Fire" ^DamageRoll _
 ```
 
 (A cantrip's count is `CantripBonus`; two damage types are two groups in
@@ -879,12 +899,13 @@ attribute** — no code (`^AddSpellEffect` runs under the hood: a def
 matching the spell's name wins; else the generic "Spell (Name)"
 reminder). Embed an `=E` companion **only when the effect carries
 mechanics** (a delta pair, a roll offer, state): the generic row already
-shows the live duration via `^SpellDuration`, so a reminder-text-only
+shows the live duration, so a reminder-text-only
 companion strictly loses information — the reminder belongs to the
 generic row. An authored companion shares the spell's name (how the
 cast's machinery finds it) and opens its viewdef with
-`^Spacing ^SpellDuration` so its row keeps the duration display the
-generic row would have shown. An **upcast-scaling** ongoing effect declares a `CastLevel` state
+`^Spacing "<Name>" ^SpellDuration ^Label` — the duration is a plain
+record read (`spellId ^SpellDuration -- hash`, like `^SpellSchool`), so
+the row rebuilds the display the generic row would have shown. An **upcast-scaling** ongoing effect declares a `CastLevel` state
 slot: the cast seeds it with the effective level, so the row's hooks can
 read `"CastLevel" ^State` (Magic Weapon's +2/+3) — the level the row
 otherwise can't see, since the flow, not the spell's onuse, added it. A spell whose real ongoing row is *differently named* — a cast-time
@@ -928,7 +949,7 @@ school: Enchantment
 time: Action
 range: 60 feet
 duration: Concentration, up to 1 minute
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "WIS save DC %d; fail: Paralyzed" ^Alert
 
 (rules text)
@@ -969,19 +990,22 @@ The flow from Part I, with its hook points:
 ^Roll → "preroll" fires → edit dialog → dice land → "postroll" fires → result state
 ```
 
-**"preroll"** — `spec results -- action label` or `spec results -- 0`
-Before the dialog shows. Mutate the roll in place (write slots, add
-groups, set mode bits) and/or offer an alternative-action button. Results
-are all zero here.
+**"preroll"** — `type -- action label` or `type -- 0`
+Before the dialog shows. The input is the roll's type word, so the
+category gate is one masked test: `6 & 0 >` (attack|save). The roll
+itself is ambient — mutate it through the traps (add groups, set mode
+bits; `^RollSpec`/`^RollResults` reach the raw lists) and/or offer an
+alternative-action button. Results are all zero here.
 
-**"postroll"** — `spec results -- action label` or `spec results -- 0`
-After dice land. Modify results and/or offer follow-up buttons. Read the
-total with `^RollTotal`.
+**"postroll"** — `type -- action label` or `type -- 0`
+After dice land, same type-word input (crit and mode bits included).
+Modify results and/or offer follow-up buttons. Read the total with
+`^RollTotal`.
 
-**Actions** (both hooks) — `spec results --`
-An action runs over the still-open dialog. To cancel, return. To proceed:
-mutate the roll, `^DismissModal`, then continue with one of the three
-continuations —
+**Actions** (both hooks) — `--`
+An action takes nothing — it runs over the still-open dialog, against
+the same ambient roll. To cancel, return. To proceed: mutate the roll,
+`^DismissModal`, then continue with one of the three continuations —
 
 - `^Roll` **starts** a roll: fresh flow, preroll fires, edit state shows.
 - `^Reopen` **reshapes** one: back to the edit state, results rezeroed,
@@ -989,45 +1013,45 @@ continuations —
 - `^Reroll` **finishes** one: every zero slot rolls, nonzero slots keep,
   no preroll, postroll re-fires on the new results.
 
-**Roll context.** The category bits gate the *what* (`^RollIs`); flow
-variables carry the rest of the machine-checkable context, parked by the
-flow that starts the roll: `CurSkill` (skill checks; "Initiative" for
-initiative rolls), `CurSave` (the ability, parked by every saving-throw
-flow, Concentration's included), `CurDamageType` (the attack flow's damage
-step and `^DamageRoll`), and `ConcSave` (1 during Concentration's save).
-Read them with the defaulting `^Var` — `0 "CurSave" ^Var "DEX" =` — so a
-roll that never parked one reads 0. Dodging's DEX-save gate, Cloak of
-Elvenkind's Stealth gate, and War Caster's concentration gate are all this
-one idiom; what the variables can't say ("against undead") stays with the
-table.
+**Roll context.** The category bits gate the *what* — the callback's own
+type input, masked (`2 & 0 >` for saves); the
+typed context traps carry the rest of the machine-checkable context,
+parked by the flow that starts the roll and read as one comparison:
+`^CurSkill` (skill checks; "Initiative" for initiative rolls), `^CurSave`
+(the ability, parked by every saving-throw flow, `^SaveRoll`'s included),
+`^CurDamageType` (the attack flow's damage step and `^DamageRoll`), and
+`^RollSource` (the card that started the roll, 0 for the sheet's own
+flows — War Caster's concentration gate is `^RollSource "Concentration"
+=`). Each reads 0 when the current roll never parked it, so `^CurSave
+"DEX" =` is Dodging's whole gate; what the context can't say ("against
+undead") stays with the table.
 
-Gate once-per-roll behavior with a flow variable — the variable dies with
-the flow, so "per roll" falls out. Bless, in full (an `=E`'s bare
-`preroll:` key; the callback receives spec and results, and so does its
-action):
+Gate once-per-roll behavior with an applied mark — the mark dies with
+the flow, so "per roll" falls out; key it on your card's name. Bless, in
+full (an `=E`'s bare `preroll:` key; the callback receives spec and
+results, and so does its action):
 
 ```
-preroll: _ _ 6 ^RollIs
-  0 "BlessApplied" ^Var 1 < &
-  [[1 4 0 ^AddGroup 1 "BlessApplied" ^Let ^DismissModal ^Reopen] "Bless"] ? 0
+preroll: 6 & 0 >
+  "Bless" ^Applied 0 = &
+  [[1 4 0 ^AddGroup "Bless" ^SetApplied ^DismissModal ^Reopen] "Bless"] ? 0
 ```
 
-(The callback drops its spec/results copies and asks `^RollIs` — mask 6 is
-attack|save. The gate reads the flag with `^Var`, never test-and-sets it:
-offers are re-collected on every `^Reopen`, so a gate that set its own
-flag would hide the offer before the player ever pressed it. The action
-sets the flag; its `^AddGroup` peeks the spec and results it was given,
-leaving them on the stack for `^Reopen` to consume.)
+(The callback masks its type input — 6 is attack|save. The gate reads the
+mark, never test-and-sets it: offers are re-collected on every `^Reopen`,
+so a gate that marked for itself would hide the offer before the player
+ever pressed it. The action marks, appends its d4 to the ambient roll,
+and re-enters the edit state.)
 
 The composition idioms, spelled out once:
 
 - **Bless** (add a die): `^AddGroup`, `^Reopen`.
 - **Portent** (force the test die): `^SetAdv ^SetDisadv` (one test slot
-  from any mode), write the foretold value into slot 0 with `!`,
-  `^DismissModal`, `^Reroll` — other dice still roll; the nonzero slot is
-  protected.
-- **Heroic Inspiration** (reroll a die): `results ^PickDie`, zero the
-  chosen slot, `^DismissModal`, `^Reroll`.
+  from any mode), write the foretold value into results slot 0
+  (`^RollResults 0 ; !`), `^DismissModal`, `^Reroll` — other dice still
+  roll; the nonzero slot is protected.
+- **Heroic Inspiration** (reroll a die): `^PickDie`, zero the chosen
+  slot, `^DismissModal`, `^Reroll`.
 - **Lucky** (post-hoc advantage): `^SetAdv`, `^DismissModal`, `^Reroll` —
   the inserted slot rolls, the sum keeps the higher.
 
@@ -1045,8 +1069,8 @@ own consumption, then `^Attack`; or returns to cancel. Weapons answer via
 an `assigned`-scope hook (live while possessed); attack spells via a
 `prepared`-scope hook (live while prepared).
 
-Inside the flow the record's name hash sits in the `CurAttack` flow
-variable, for riders that only apply to certain attacks.
+Inside the flow the record's name hash reads through `^CurAttack`, for
+riders that only apply to certain attacks.
 
 ## The spellcasting flow
 
@@ -1059,15 +1083,18 @@ maximums.
 **"castoffers"** — `spellId -- offers` or `spellId -- 0`
 The player chose a spell to cast. Answer with a list of (action, label,
 used, total) **quads** — your ways of casting it. The action runs with
-`spellId` on its stack; **an action of 0 offers a DISABLED row** (dim,
-unchoosable — a spent slot level, an expended free cast). **used/total
-declare the offer's pool** for the menu's charges strip; 0 total draws
-none (an at-will ritual). A single enabled offer with no other rows runs
-directly; anything else menus; none dims the spell. **Each action
-performs its own expenditure**, ending in `^ExpendCast` — consumption
-stays with the offerer. Spellcasting enumerates its slot levels as ten
-separate castoffers entries (see design.md); free-cast features add a
-gated offer with a one-cell pool.
+`spellId` on its stack (contract `spellId -- level`); **an action of 0
+offers a DISABLED row** (dim, unchoosable — a spent slot level, an
+expended free cast). **used/total declare the offer's pool** for the
+menu's charges strip; 0 total draws none (an at-will ritual). A single
+enabled offer with no other rows runs directly; anything else menus;
+none dims the spell. **Each action performs its own expenditure**,
+ending in `^ExpendCast` (a slot) or `^FreeCast` (none) — consumption
+stays with the offerer — and leaves the cast trap's return: the
+effective level cast, −1 when a confirm gate declined (nothing
+expended). Spellcasting's whole standard answer is one entry,
+`castoffers: ^SlotOffers`; free-cast features add a gated offer with a
+one-cell pool.
 
 **"spellcast"** — `spellId slotLevel --`
 A cast happened; the slot is already paid (0 = no slot: cantrip, ritual,
@@ -1076,22 +1103,26 @@ rows appear here, cast-watching features react here.
 
 ## The damage flow
 
-**"predamage"** — `amount type --`
-Damage is recorded but not yet applied. The amount is in the `Damage` flow
-variable; adjust it there. `type` is a string hash of the damage type (or
-"None"). The first matching resistance sets the `Resisted` flow variable
-and later ones see it — one resistance per event, per the rules
-(`Vulnerable` likewise). `^Resist` is that whole protocol; fire
-resistance, in full:
+**"predamage"** — `amount type -- delta`
+Damage is recorded but not yet applied; `type` is a string hash (or
+"None"). Every callback returns one signed modification of the amount —
+0 for none — and the deltas sum. The multiplicative rules are set-only
+marks, not arithmetic: `^Resist`/`^Vulnerable`/`^Immune` mark on a type
+match (matchType 0 = unconditionally), each once per event by nature.
+After every callback has run, the flow computes the result once, in the
+rules' order — `max(0, amount + deltas)`, zeroed if immune, else halved
+if resisted, then doubled if vulnerable — so callback order cannot
+matter. Fire resistance, in full:
 
 ```
-predamage: "Fire" ^Resist
+predamage: "Fire" ^Resist 0
 ```
 
-(A callback with its own arithmetic — Gaseous Form's multi-type set —
-works the variables directly: match the type, check-and-set `Resisted`,
-halve `Damage`.) `^Immune` is the third member — same protocol, `Damage`
-set to 0 on a type match (`predamage: "Psychic" ^Immune`).
+(A callback with its own condition — Gaseous Form's multi-type set —
+tests it and marks with matchType 0. A callback with its own arithmetic
+returns its delta: the Resistance cantrip rolls its d4 and returns the
+negative; Arcane Ward returns -min(ward, amount) and decrements its
+pool; an observer returns `_ _ 0`.)
 
 **"damage"** — `amount --`
 Hit points have changed (temp HP absorbed first; amount is the full damage
@@ -1099,56 +1130,85 @@ taken). Concentration's save lives here. Healing fires no hook.
 
 ## The rest flows
 
-**"shortrest"** — `-- action label` or `-- 0`
-Offers collect into a menu the player may run any of.
+Rests use the event split (see "Leveling up and the choice sheet"): the
+automatic half is an attribute the system runs for every live instance
+of any kind — `onshortrest:` / `onlongrest:` — and the interactive half
+is an actions attribute evaluated to option records:
+`shortrestactions:` / `longrestactions:`.
 
-**"longrest"** — `-- action label` or `--`
-Two kinds of work share this hook. Recharge is the silent kind — do it and
-leave nothing: used-toggles clear, foretold dice reroll, overnight effects
-remove themselves (slot restoration belongs to Spellcasting — don't touch
-the slot stats). A player *choice* instead leaves `(action, label)`,
-collected into the same checklist as a short rest's offers — Spellcasting's
-Change Prepared Spells is the canonical one.
+`onlongrest:` is the recharge home — do it silently: used-toggles clear,
+foretold dice reroll, overnight effects remove themselves, Spellcasting
+clears the used-slot counters (slot restoration belongs to it — don't
+touch the slot stats). Player *choices* are rows in
+`longrestactions:` / `shortrestactions:`, collected into the rest's
+checklist alongside its built-in steps — Spellcasting's Change Prepared
+Spells is the canonical one.
 
-## Leveling up
+## Leveling up and the choice sheet
 
-**"levelup"** — `-- action label`, `--`, or `-- 0`
-Fired by Level Up for cards **already assigned** when the level is gained
-— the RECURRING per-level offers (Spellcasting's two-spell growth, Magic
-Initiate's spell swap) — or, as with "longrest" recharges, silent
-per-level work leaving nothing (Tough's `MaxHP 2 + "MaxHP" ^Set`).
-Character creation is not a level-up: no levelup hook fires there.
+Interactive card choices ride one model. Three feature events split
+into an automatic half and an interactive half, and the rest events
+(above) follow the same split:
 
-**"editoffers"** — same shape as "setup"
-EDIT-ONLY rows appended to the edit menu after the setup rows — state
-the first-run setup never asks about (Magic Initiate's Free Cast
-toggle, value column Used/Ready). Never shown at grant.
+| Event | Automatic | Interactive |
+|---|---|---|
+| grant | `onadd:` | `setup:` |
+| level gained | `onlevelup:` | `levelupactions:` |
+| edit | — | `editactions:` |
 
-**"setup"** — `-- action label`, `-- action label remembered`, `--`, or `-- 0`
-A card's FIRST-ASSIGNMENT choices: offers named for the card's benefit
-headings ("Cantrips", "Two Cantrips", "Ability Scores"). The FLOW runs
-them, as the card's own checklist titled with its name, after onadd on
-every grant (never on a save restore); re-granting an existing card
-re-opens the checklist for editing, and nesting composes (Versatile
-grants a feat whose setup checklist opens over Versatile's).
+The automatic halves are code attributes the system runs: `onadd` at
+grant, `onlevelup` once per level gained *while granted* (Tough's
+`MaxHP 2 + "MaxHP" ^SetStat`). Arrival state is `onadd`'s job, so a
+catch-up grant never replays missed levels; character creation is not a
+level-up — no `onlevelup` runs there.
 
-Setup items are EDITORS: each remembers its choice in state, applies it
-immediately, and re-runs as an edit with the old choice pre-checked —
-use the remembered traps (`^ChooseSpells`/`^LearnPicks`/
-`^AbilityBumps`) or unwind by hand before re-choosing (Skillful clears
-its old proficiency flag). The optional third stack value seeds the row:
-a string hash shows checked with that value, 1 shows a bare check, 0 (or
-two values) leaves it unchecked. An action may likewise leave a value
-when it runs.
+The interactive halves each evaluate to a **list of option records**,
+in display order:
 
-SETUP IS THE EDITOR: a card with setup offers needs no onedit — the
-feature row's Edit presents the setup rows as a PLAIN MENU (random
-access, remembered values in the dimmed column, no Done row — the
-checklist presentation belongs to grant-time setup). Unwinding is
-largely the
-ENGINE's: grants and learned spells carry the granting entity's source
-id and cascade away with its revoke; onremove covers only what the
-engine can't see (`^RevertBumps` for stat deltas, proficiency flags).
+```
+{label {slotNames} [action]}      optional 4th element: [value quote]
+```
+
+- **label** — the row's name, from the card's benefit headings
+  ("Cantrips", "Ability Scores").
+- **slots** — the state slots this row owns: the row's MEMORY. The
+  checklist reads them into the action's input and writes the returned
+  choices back (zero-filled), so choices live in ordinary card state
+  and save for free — and other card code reads them with plain
+  `^State` (a claim row's `preparedspells` answer). `{}` marks a
+  slotless flow/recurring row ("Prepared Spells", the per-level learn):
+  nothing remembered, checked only within the sitting.
+- **action** — `choices -- label choices'`: input is the remembered
+  list (0 = never completed), the return is the display label (a hash;
+  0 = bare check) and the new choices — or a single 0 to CANCEL. The
+  action applies its own diffs (`^ForgetSpells` then `^LearnSpells`,
+  clear-then-set proficiency flags) plus any private state beyond its
+  slots.
+- **value** — optional display binding for the dimmed column. Default:
+  the first nonzero slot as a string hash (right for every named pick);
+  a computed row (a bump's "+2 INT +1 WIS") authors the quote.
+
+**Check and advance.** A row shows checked iff its slots hold choices
+(seeded so when the sheet opens). Cancel: unchecked stays unchecked, no
+advance. Completing an unchecked row checks it and advances the cursor;
+completing an already-checked row leaves the cursor put.
+
+**Two presentations, same rows.** The CHECKLIST (grant, level-up,
+rests, creation's Details step) walks the list with a Done row and
+advancing checkmarks; the feature row's Edit shows `setup` ∪
+`editactions` as a PLAIN MENU — random access, remembered values in the
+dimmed column, no Done. A card with setup rows needs no onedit;
+`editactions:` carries the edit-only extras (Magic Initiate's Free Cast
+toggle).
+
+**Grants during a sitting.** The open checklist observes grant and
+revoke (the OnFeatureChange observer): a picked feat's rows join at the
+end, a revoked card's rows leave, checked or not. Setup rows are
+EDITORS — re-running pre-checks the remembered choice. Unwinding is
+largely the ENGINE's: grants and learned spells carry the granting
+entity's source id and cascade away with its revoke; onremove covers
+only what the engine can't see (`^RevertBumps` for stat deltas,
+proficiency flags).
 
 ---
 
@@ -1156,8 +1216,9 @@ engine can't see (`^RevertBumps` for stat deltas, proficiency flags).
 
 ## Roll specs
 
-A roll is `{type {num die mod} …}`: the type, then dice groups. `spec 0 @`
-reads the type; groups start at index 1. A group's num may be 0 — a flat,
+A roll is `{type {num die mod} …}`: the type, then dice groups. The type
+word is every preroll/postroll callback's input (`^RollSpec 0 @` reads it
+elsewhere); groups start at index 1. A group's num may be 0 — a flat,
 modifier-only contribution — and sign lives in num, so a negative flat is
 a negative mod. A group added by a trap carries a fourth element, its
 **source** — the adding card's name hash, stamped automatically by
@@ -1197,16 +1258,14 @@ offer's action).
 |---|---|---|---|
 | `^Alert` | `values… fmt --` | any | format and show a message |
 | `^Confirm` | `values… fmt yes no -- 0/1` | any | a two-button confirm with ^Alert's formatting; yes/no are label hashes, the no button pre-selected as the safe out. ^Alert tells, ^Menu chooses, ^Confirm asks — the gate for "you may, at a cost": a potion at full HP (`"HP is full" "Drink" "Don't Drink" ^Confirm`), Dodging at Speed 0 |
-| `^Format` | `values… fmt -- addr` | any | build a display string; `%d` number, `%s` string-hash. Pushes an address for display-taking params; the context owns the memory |
-| `^Set` | `value name --` | any | write a stat; the difference lands in the adjustment (Part II) |
-| `^Get` | `name -- value` | any | a stat's effective value by its name hash — the dynamic read beside `^Set`, for code whose stat name is data (a feat's chosen-ability claim) |
-| `^Let` | `value name --` | any | create/update a flow variable |
-| `^Var` | `default name -- value` | any | read a variable, defaulting when unset |
-| `^Hook` | `[code] name --` | lifecycle | escape hatch: register a runtime-built callback owned by the current entity. Prefer a scoped hook declaration — a `^Hook` callback isn't scope-declared, so it won't survive a save |
-| `^Unhook` | `name --` | lifecycle | remove every callback of that name the entity owns (pairs with `^Hook`) |
-| `^Rand` | `n -- roll` | any | uniform 1..n |
+| `^Format` | `values… fmt -- addr` | any | build a display string; `%d` number, `%+d` signed number ("+3", "-1" — a dice mod: `"1d6%+d"`), `%s` string-hash. Pushes an address; the context owns the memory. The string rule: display parameters take hashes everywhere — only parameters documented as *info lines* take an address (or 0) |
+| `^SetStat` | `value name --` | any | write a stat; the difference lands in the adjustment (Part II) |
+| `^GetStat` | `name -- value` | any | a stat's effective value by its name hash — the dynamic read beside `^SetStat`, for code whose stat name is data (a feat's chosen-ability claim) |
+| `^Applied` | `key -- 0/1` | any | was the key marked in this flow? 0 when never set. The once-per-flow latch: key on your card's name or offer label (unique by construction); a shared key across cards is deliberate mutual exclusion. **Gates read; only the pressed action marks** |
+| `^SetApplied` | `key --` | any | set the mark — set-only, dying with the flow |
+| `^Rand` | `n -- roll` | any | uniform 1..n — for outcome tables (Wand of Wonder), never a player-facing die: anything the player rolls goes through the roll flow so riders compose |
 | `^Menu` | `labels -- index` | any | chooser over label hashes; -1 on dismiss |
-| `^Choose` | `title info labels current -- index` | any | `^Menu` with a title bar and a short message; `current` (a label hash, 0 = none) pre-selects the remembered pick. -1 on cancel |
+| `^Choose` | `title info labels disabled current -- index` | any | `^Menu` with a title bar and a short message (`info` a label hash, 0 = no message line); `disabled` a parallel 0/1 list (a list id, 0 = none) dimming rows [A] won't take; `current` (a label hash, 0 = none) pre-selects the remembered pick. -1 on cancel. Magic Initiate's Spell List row disables lists `^Granted` says are taken |
 | `^DismissModal` | `--` | action | dismiss the modal this code runs over, before a continuation |
 
 ### Rolls
@@ -1214,23 +1273,31 @@ offer's action).
 | Trap | Signature | Flow | Notes |
 |---|---|---|---|
 | `^Roll` | `spec results dc title info -- verdict/total` | any | start a roll flow. dc 0: returns the total (-1 dismissed). dc >0: judged, returns the player's verdict 1/0/-1. title: string hash (0 = "Roll"); info: display address or 0 — why this dialog appeared |
-| `^Reroll` | `spec results --` | action | finish: roll zero slots, keep the rest, no preroll |
-| `^Reopen` | `spec results --` | action | reshape: edit state, results rezeroed, preroll re-collected |
-| `^AddGroup` | `spec results num die mod -- spec results` | roll | append a group and its zero slots (peeks the lists, leaving them on the stack); stamps the group's source with the current card |
-| `^SetAdv` / `^SetDisadv` | `spec results -- spec results` | roll | OR the mode bit; test slot inserted/removed as needed. Peeks, so the traps chain: `^SetAdv ^SetDisadv` forces effective-normal |
-| `^SetCrit` | `spec results -- spec results` | roll | OR the crit bit; pool groups gain their doubled slots (peeks) |
-| `^DamageRoll` | `num die mod type -- total` | any | build and run a damage-category roll of one group. num clamps at 0 (a free cast's negative upcast fold rolls nothing); title is the current card's name; the info line is "<Type> damage" (type 0 for none); parks `CurDamageType` and stamps the group's source. Riders compose as on any damage roll. Multi-type damage still builds a spec for `^Roll` |
-| `^RollIs` | `mask -- 0/1` | roll | test the current roll's category bits against a mask — the offer-gate for riders (`6 ^RollIs`: attack or save) |
-| `^PickDie` | `results -- slot` | action | the results grid as a picker; -1 on dismiss; zero slots skipped |
-| `^RollTotal` | `spec results -- spec results total` | roll | total the way the dialog computes it (kept die, signs, mods) |
-| `^Attack` | `{name attackSpec damageSpec typeHash} --` | action | run the attack flow: attack roll with Hit/Miss verdict, then damage with crit carried. Parks the name in `CurAttack` |
+| `^Reroll` | `--` | action | finish the current roll: zero slots roll, the rest keep, no preroll |
+| `^Reopen` | `--` | action | reshape the current roll: edit state, results rezeroed, preroll re-collected |
+| `^AddGroup` | `num die mod --` | roll | append a group and its zero slots to the current roll; stamps the group's source with the current card |
+| `^SetAdv` / `^SetDisadv` | `--` | roll | OR the mode bit into the current roll; test slot inserted/removed as needed. Plain verbs, so they chain: `^SetAdv ^SetDisadv` forces effective-normal |
+| `^SetCrit` | `--` | roll | OR the crit bit in; pool groups gain their doubled slots |
+| `^DamageRoll` | `num die mod type -- total` | any | build and run a damage-category roll of one group. num clamps at 0 (a free cast's negative upcast fold rolls nothing); title is the current card's name; the info line is "<Type> damage" (type 0 for none); parks `^CurDamageType` and stamps the group's source. Riders compose as on any damage roll. Multi-type damage still builds a spec for `^Roll` |
+| `^RollSpec` | `-- listId` | roll | the current roll's spec list — the raw-slot escape hatch (Exhaustion's mod rewrite); ordinary cards use the verbs. `^RollSpec 0 @` reads the type outside a callback (inside one, the type is the input) |
+| `^RollResults` | `-- listId` | roll | the current roll's results list (Portent writing the foretold slot) |
+| `^CurSkill` | `-- hash/0` | roll | the skill being rolled ("Stealth"; "Initiative" for initiative), 0 otherwise |
+| `^CurSave` | `-- hash/0` | roll | the save's ability ("DEX"), 0 otherwise |
+| `^CurAttack` | `-- hash/0` | roll | the attack's name, 0 outside the attack flow |
+| `^CurDamageType` | `-- hash/0` | roll | the damage type in flight (a damage roll's), 0 otherwise |
+| `^RollSource` | `-- id/0` | roll | the card that started the roll, 0 for the sheet's own flows — riders on another card's roll: War Caster gates `^RollSource "Concentration" =` |
+| `^SaveRoll` | `ability dc info -- verdict` | any | the save-roll invocation: builds `{save {1 20 Save<Ability>}}`, parks `^CurSave`, stamps `^RollSource`, titles "<Ability> Save", judges like `^Roll` (dc 0 = bare total). Concentration's CON save |
+| `^SkillRoll` | `skill dc info -- verdict` | any | the same for a skill check: `{check {1 20 <skill>}}`, parks `^CurSkill` |
+| `^PickDie` | `-- slot` | action | the current roll's results grid as a picker; -1 on dismiss; zero slots skipped |
+| `^RollTotal` | `-- total` | roll | the current roll's total, the way the dialog computes it (kept die, signs, mods) |
+| `^Attack` | `{name attackSpec damageSpec typeHash} --` | action | run the attack flow: attack roll with Hit/Miss verdict, then damage with crit carried. Parks the name `^CurAttack` reads. The specs are raw roll specs under the category masks (4 attack, 8 damage) — the last resort: any spell-mod-to-hit + one-group shape is `^SpellAttack` instead |
 | `^SpellAttack` | `name num die mod type --` | action | the standard spell attack: builds `{name {4 {1 20 SpellAttackMod}} {8 {num die mod}} type}` (num clamped at 0) and runs `^Attack` |
-| `^PickAttack` | `type -- value/0` | any | the filtered attack chooser: collects the listattacks offers of one type (`"weapon"`/`"spell"`/`"other"`), menus them (one match auto-picks), and returns the chosen record's value unrun — a weapon's `{kind {num die mod} type}` for the caller to reshape (True Strike), a spell's name hash, an other's action address. 0 on cancel or no offers |
-| `^Damage` | `amount --` | any | apply damage through the standard path (temp HP, "damage" hook) |
-| `^Heal` | `amount --` | any | heal respecting max HP and temp-HP ordering |
-| `^Resist` | `amount type resistType --` | predamage | the whole resistance callback: when type matches and no resistance has applied this event, set `Resisted` and halve `Damage`. `predamage: "Fire" ^Resist` |
-| `^Vulnerable` | `amount type vulnType --` | predamage | the same protocol doubling `Damage` via the `Vulnerable` flag |
-| `^Immune` | `amount type immuneType --` | predamage | the same protocol setting `Damage` to 0 on a type match (Mind Blank's Psychic) |
+| `^PickAttack` | `type -- value/0` | any | the filtered attack chooser: collects the listattacks offers of one type, menus them (one match auto-picks), and returns the chosen record's value unrun — a weapon's `{kind {num die mod} type}` for the caller to reshape (True Strike). **Defined for `"weapon"` only**; other types return 0 until a consumer appears. 0 on cancel or no offers |
+| `^Damage` | `amount type --` | any | damage the character through the full path: fires "predamage" (type 0 = untyped) so resistances apply no matter who deals it, then temp HP absorb and the "damage" hook |
+| `^Heal` | `amount --` | any | heal respecting max HP and temp-HP ordering. Deliberately hookless — healing is bookkeeping, damage is a negotiation; no rule in scope reacts to regained hit points |
+| `^Resist` | `amount type matchType --` | predamage | consume the hook's inputs and mark **resisted** when the entered type matches — matchType 0 marks unconditionally, for a card that tested its own condition. Set-only; the flow halves once at close, after the deltas. Fire resistance, whole: `predamage: "Fire" ^Resist 0` |
+| `^Vulnerable` | `amount type matchType --` | predamage | the same protocol marking **vulnerable** (doubled at close, after resistance) |
+| `^Immune` | `amount type matchType --` | predamage | the same protocol marking **immune** (0 at close, dominating everything — Mind Blank's Psychic) |
 
 ### Effects
 
@@ -1244,39 +1311,43 @@ offer's action).
 | `^NoConcentration` | `--` | onuse | per-cast concentration opt-out: quietly drop the automatic Concentration row for the spell being cast — no cleanup cascade, its spell row stays. For spells whose upcast sheds concentration (Bestow Curse 5+, Major Image 4+) |
 | `^AddSpellEffect` | `spellId --` | any | the ongoing-spell row: a matching effect def wins; else a generic labeled row. No-op for instantaneous. The cast flow calls this automatically for every duration spell (Part III) — card code only needs it off the beaten path. Seeds the new instance's `CastLevel` state slot (when declared) with the cast's effective level, never lowering an existing seed (a lower recast keeps the higher — most potent applies) |
 | `^Prevent` | `--` | preadd | veto the effect add being fired — the instance is not created (condition immunity: after `^Confirm`, on decline). No-op outside a "preadd" callback |
-| `^SpellDuration` | `-- view` | view | label of the building effect's spell duration |
 
 ### Spells
 
 | Trap | Signature | Flow | Notes |
 |---|---|---|---|
-| `^Cast` | `spellId -- level` | action | run the cast-offers collection mid-flow; pushes the level cast (0 free), -1 on cancel |
+| `^Cast` | `spellId -- level` | action | run the cast-offers collection mid-flow; forwards the chosen action's return — the effective level cast (0 a cantrip), -1 on cancel or no offers |
 | `^Castable` | `spellId -- 0/1` | any | whether any cast offer can currently pay for the spell — the gate for a leveled attack spell's `listattacks` offer (cantrips need no gate) |
+| `^SlotOffers` | `spellId -- offers` | castoffers | the standard Spellcasting answer, system-built: the ready gate (prepared ∪ known — an unprepared book spell casts behind the confirm gate), the cantrip "Cast" row, and one row per unlocked slot level ≥ the spell's level with that level's used/total pool — enabled while a slot remains, disabled when spent. `castoffers: ^SlotOffers` is the whole entry; nonstandard economies author their own quads |
 | `^PrepareSpell` | `--` | any | the Prepare Spell flow |
 | `^SwapSpell` | `--` | any | single-swap prepare flow |
 | `^PreparedList` | `-- ids` | hook | the user-edited prepared list plus every known cantrip (2024: cantrips are known, not prepared — always ready) |
-| `^ChooseSpells` | `title minLevel maxLevel school attrs class known slots -- value` | any | slot-REMEMBERED claim picks: the entity's named state slots (a list of names; the count is its length) hold the chosen ids, the Choose-N dialog opens pre-checked with them, re-running edits the set (Magic Initiate, Fey Touched's L1 pick). known 1 restricts to the book (Spell Mastery, Signature Spells choose FROM known spells). Spells another source already learned or claimed list DISABLED (no double-picking); the item's own picks stay live. Pushes the row value: the spell for one slot, 1/0 for several. `class` (a class-name hash, 0 = any) filters to that class's hard-coded XPHB spell list (spell_lists.c) — Magic Initiate passes `^Version`, its instance's class |
-| `^LearnPicks` | `title minLevel maxLevel school attrs class count -- value` | any | the LEARNED counterpart: picks go into the book tagged with the current entity as their SOURCE — the memory is the tag, no slots — and re-running pre-checks them, learning added picks and forgetting removed ones (Spellcasting's Cantrips/Spellbook, a savant's free spells). Revoking the entity forgets them all |
+| `^ChooseSpells` | `title minLevel maxLevel school flags class known prechecked count -- picks/0` | action | the PURE Choose-N spell dialog: filters (`class` a class-name hash, 0 = any, the hard-coded XPHB lists; `known` 1 restricts to the book), opens pre-checked from `prechecked` (a list, or 0), caps at `count`. Returns the picked ids, 0 on cancel. No memory, no side effects — the choice-sheet slots remember, the action applies (Magic Initiate, Spell Mastery; a learn row follows with `^ForgetSpells`/`^LearnSpells`). Spells another source already learned or claimed list DISABLED; the prechecked set stays live |
 | `^SpellLevel` | `spellId -- level` | any | the record's spell level (0 = cantrip) |
 | `^SpellPrepared` | `spellId -- 0/1` | any | in the prepared union? (user list, claims, known cantrips) |
-| `^ExpendCast` | `spellId level --` | action | expend the slot (0 expends nothing) and cast — fires "spellcast" |
-| `^SpellAttrs` | `spellId -- attrs` | any | the record's attribute bits |
+| `^ExpendCast` | `spellId slotLevel -- level` | action | expend that slot (≥ 1, ≥ the spell's level) and cast, firing "spellcast"; returns the effective level cast, or −1 when a confirm gate declined — nothing expended. Slot casts only — a slotless cast is `^FreeCast` |
+| `^FreeCast` | `spellId level -- level'` | action | cast without a slot, at the greater of `level` and the spell's own (0 = the spell's level: a cantrip's 0, a free-cast feature's offer; a Spell Scroll pushes its written level). Same gates, fires "spellcast" with slot 0, same return — the effective level, −1 declined |
+| `^SpellFlags` | `spellId -- flags` | any | the record's flag bits (renamed from `^SpellAttrs` with the `attrs:`→`flags:` key unification) |
 | `^SpellSchool` | `spellId -- school` | any | the record's school hash |
+| `^SpellDuration` | `spellId -- hash` | any | the record's duration hash (an interned display string) — a companion row's duration display is `"<Name>" ^SpellDuration ^Label` |
 | `^SpellKnown` | `spellId -- 0/1` | any | in the character's book? |
 | `^LearnSpell` | `spellId --` | any | add the spell to the book (no-op when known) |
-| `^LearnSpells` | `title minLevel maxLevel school attrs class count --` | any | the count-based Choose-N learn dialog — for RECURRING growth (two spells per level, the level 4/10 cantrips) where picks accumulate rather than edit; setup items use `^LearnPicks` instead |
-| `^AddItem` | `quantity name --` | any | grant equipment (a class or background's starting gear). Stateless items stack; grants don't unwind on revoke — a re-grant duplicates, the table corrects. Unknown names assert |
-| `^ChooseProfs` | `labels flags slots title noun --` | any | a Choose-N multi-select over `labels`, capped at `slots`' count; a chosen entry sets its `flags[i]` stat to 1 and records the flag in a claim slot (clears only what it set). The Wizard's Skills. Info line: "Choose N `noun`" |
-| `^GrantClassFeatures` | `category --` | any | the class card's grant engine: quietly grant every defined feature of the category whose `level:` has arrived (≤ Level, `subclass:` empty or matching, not already granted). Catch-up and idempotent — fired from the class card's `onadd` and `levelup`, and from the subclass card's pick. New grants stay silent; the level-up flow surfaces their pending setups |
+| `^LearnSpells` | `spellIds --` | any | learn each id in the list, source-tagged to the CURRENT entity (revoking it forgets them). **Recycled name** — the old count-based learn dialog is retired; a learn row is `^ChooseSpells` + this |
+| `^ForgetSpells` | `spellIds --` | any | forget each id in the list; unknown ids no-op. The diff idiom: `prev ^ForgetSpells picks ^LearnSpells` |
+| `^AddItem` | `quantity name -- entryId` | any | grant equipment (a class or background's starting gear); returns the new or quantity-bumped entry's id. Stateless items stack; grants don't unwind on revoke — a re-grant duplicates, the table corrects. Unknown names alert |
+| `^PutItemIn` | `entryId containerId --` | any | set the entry's container (0 lifts to top level); a target not flagged `container` alerts. Manifest expansion is `^AddItem` + this composed |
+| `^ChooseProfs` | `title noun labels flags prechecked count -- picks/0` | action | the PURE Choose-N multi-select over label hashes; `flags` is the parallel flag-stat-name list — a label whose flag is already set but isn't among `prechecked` lists DISABLED (proficiency from another source can't be double-picked). Pre-checked from `prechecked`, capped at `count`; returns picked labels, 0 on cancel ([B]) or no labels. No flags set — the action maps picks to its flag stats (clear old, set new). Wizard's Skills. Info line: "Choose N `noun`" |
+| `^ChooseFeat` | `title category current -- pick/0` | action | the PURE feat picker: a menu over feat DEFINITIONS whose `featoffers:` predicate passes (absent = qualified); `category` a category hash filter (0 = every feat category — General, Origin, Fighting Style, Epic Boon; a C-side table, precedented by the class spell lists); `current` (a name hash, 0 = none) pre-selects the standing pick. Held feats list DISABLED unless `repeatable: 1` or current. [Select] reads the card. Returns the picked def's name hash, 0 on cancel — the action applies: `^RevokeGrants` the old, grant the new versioned by the slot's `^Version` |
+| `^SetVersion` | `version --` | any | re-version the CURRENT instance. Identity is the instance ID (design.md "The instance model"), so the footprint and source tags survive; refused with an alert when that (name, version) is already assigned — the uniqueness backstop (the choosing row disables taken versions via `^Granted` first). The version-choice row is a card's FIRST setup row, and its action clears state the old version claimed (Magic Initiate's Spell List clearing the claim slots) |
 | `^GrantFeature` | `name --` | any | grant a defined feature by name (version 0). An undefined name alerts. A grant opens the card's setup checklist; re-granting an existing card re-opens it for editing. The instance records the CURRENT entity as its source: revoking the granter cascades here |
 | `^GrantFeatureVersion` | `version name --` | any | grant a versioned instance — `"Cleric" "Magic Initiate" ^GrantFeatureVersion`; the version is a class-name hash |
 | `^RevokeFeatureVersion` | `version name --` | any | revoke a specific instance (version 0 for singletons); revokes CASCADE — the instance's own grants, learned spells, and applied effects go with it (its source id ties them) |
 | `^RevokeGrants` | `--` | any | revoke everything the CURRENT entity granted — a changeable feat pick (Versatile) unwinding its earlier grant before a different one |
 | `^Granted` | `version name -- 0/1` | any | is the instance granted? — a feat offer's remembered-check seed |
-| `^Learned` | `minLevel maxLevel -- count` | any | how many spells in the level range the CURRENT entity learned — a `^LearnPicks` row's remembered-check seed |
-| `^RevertBumps` | `abilities slots --` | onremove | reverse and clear a remembered `^AbilityBumps` distribution |
-| `^AbilityBumps` | `abilities slots total max -- value` | any | the remembered distribution dialog: stat names, parallel state slots holding each applied bump, the points, and the per-ability cap (`3 2` = a background's +2/+1 or +1/+1/+1). Re-running edits from the un-bumped base; Done applies the difference (cap 20, confirm when points remain) and pushes 1/0 |
-| `^PickSlots` | `rows budget info -- counts confirmed` | any | the slot-recovery dialog; rows is a flat list of (label, total, used, cost); counts parallels it; apply with `^Set` |
+| `^AbilityBumps` | `abilities prechecked total max -- picks/0` | action | the PURE distribution dialog: ability stat names, the current distribution (a parallel list, 0 for none), the points, and the per-ability cap (`3 2` = a background's +2/+1 or +1/+1/+1; the 20 cap honored in the dialog). Returns the new distribution, 0 on cancel — the action applies the change (`^RevertBumps` old, `^ApplyBumps` new) |
+| `^ApplyBumps` | `abilities amounts --` | any | apply a distribution: each ability += its amount, capped at 20 |
+| `^RevertBumps` | `abilities amounts --` | any | reverse a distribution — the re-choose unwind and onremove's |
+| `^PickSlots` | `rows budget info -- counts confirmed` | any | the slot-recovery dialog; rows is a flat list of (label, total, used, cost); counts parallels it; apply with `^SetStat` |
 
 ### The current entity
 
@@ -1328,6 +1399,12 @@ deliberately adjust (Part II).
   `<Skill>Exp` flags folded into its formula
 - **Spellcasting**: `KnownCantrips PreparedSpells`, `L1Slots … L9Slots`,
   `L1SlotsUsed … L9SlotsUsed`
+- **Languages** (counters, Part II — positive = known): `LangCommon
+  LangCommonSign LangDraconic LangDwarvish LangElvish LangGiant
+  LangGnomish LangGoblin LangHalfling LangOrc` (the standard table;
+  rare languages join as cards need them). The stats page lists the
+  positives in one Languages row; creation's Choose-2 and any
+  language-granting card set them through `^SetStat` deltas
 
 ## The size budget
 

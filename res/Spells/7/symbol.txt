@@ -4,7 +4,7 @@ school: Abjuration
 time: 1 min
 range: Touch
 duration: Inf
-attrs: VSE
+flags: VSE
 # the trigger and every effect are the table's; the automatic until-
 # dispelled/triggered row is the reminder, the alert carries the DC.
 onuse: _ SpellSaveDC "Glyph inscribed; save DC %d against its effect when triggered" ^Alert

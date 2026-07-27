@@ -4,7 +4,7 @@ school: Transmutation
 time: 10 min
 range: Self
 duration: 8 hr
-attrs: VSCE
+flags: VSCE
 
 You take control of the weather within 5 miles of you for the duration. You must be outdoors to cast this spell, and it ends early if you go indoors.
 When you cast the spell, you change the current weather conditions, which are determined by the DM. You can change precipitation, temperature, and wind. It takes 1d4 x 10 minutes for the new conditions to take effect. Once they do so, you can change the conditions again. When the spell ends, the weather gradually returns to normal.

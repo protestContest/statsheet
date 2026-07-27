@@ -1,5 +1,6 @@
 =I Potion of Greater Healing
 category: Magical
+flags: countable
 onuse: {16 {4 4 4}} {0 0 0 0} 0 "Potion of Greater Healing" 0 ^Roll
   : 0 < [_ 0] ? ^Heal 1
 

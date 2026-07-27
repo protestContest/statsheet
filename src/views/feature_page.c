@@ -1,5 +1,6 @@
 #include "kit.h"
 #include "sprite.h"
+#include "calc.h"
 #include "feature.h"
 #include "hooks.h"
 #include "stats.h"
@@ -96,8 +97,10 @@ void RefreshFeatureRow(void *feat)
   for (u32 i = 0; i < VecCount(page->rows); i++) {
     if (page->rows[i] != feat) continue;
     View *row = ((Feature*)feat)->view;
-    Point proposed = { (i16)(SCREEN_W - SCROLL_BAR_WIDTH - 2*sideMargin),
-                       LineHeight() };
+    // Point is {v, h}: name the fields — a positional init here once put
+    // the row's width in .v and laid the row ~10px wide (spacers to 0)
+    Point proposed = { .v = LineHeight(),
+                       .h = (i16)(SCREEN_W - SCROLL_BAR_WIDTH - 2*sideMargin) };
     PlaceView(row, sideMargin, topPad + (i16)i*rowPitch);
     LayoutView(row, proposed);
     InvalFeatureRow(row);
@@ -348,6 +351,101 @@ static void AddFeatureAction(void)
     if (cat < 0) return;
     if (AddFeatureFromCategory(featureCategories[cat])) return;
   }
+}
+
+/*
+title category current -- pick/0
+
+^ChooseFeat (design.md "The Feat slot"): the PURE feat picker — a menu
+over feat DEFINITIONS whose `featoffers:` predicate passes. `category` is
+a category-name hash filter (0 = every feat category — the four below);
+`current` (a name hash, 0 = none) preselects the standing pick. A held
+feat lists DISABLED unless it is `repeatable:` or the current pick. [Select]
+reads the card. Returns the picked def's name hash, 0 on cancel — the
+caller applies (^RevokeGrants the old, grant the new versioned).
+*/
+static const char *kFeatCategories[] = {
+  "General Feats", "Origin Feats", "Fighting Styles", "Epic Boons",
+};
+
+static bool IsFeatCategory(u32 cat)
+{
+  for (u32 i = 0; i < ArrayCount(kFeatCategories); i++) {
+    if (HashStr((char*)kFeatCategories[i]) == cat) return true;
+  }
+  return false;
+}
+
+// evaluate a feat def's `featoffers:` predicate over the INERT definition:
+// a bare stats-only context, no current entity (the predicate reads Level
+// and ability scores only). Absent predicate = qualified.
+static bool FeatQualifies(Card *def)
+{
+  char *pred = CardCode(def, HashStr("featoffers"));
+  if (!pred) return true;
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = (u8*)pred;
+  Eval(&st);
+  Assert(st.auxTop == 0);
+  bool ok = st.top >= 1 && st.stack[st.top - 1] != 0;
+  st.top = 0;
+  FreeContext(&st);
+  return ok;
+}
+
+static Card **chooseFeatDefs;  // the open picker's rows, for [Select]
+
+static void ChooseFeatSelect(Menu *menu, i32 index)
+{
+  RunFeatureDefDetail(chooseFeatDefs[index]);
+}
+
+void TrapChooseFeat(CalcState *state)
+{
+  Assert(state->top >= 3);
+  u32 current = (u32)state->stack[--state->top];
+  u32 category = (u32)state->stack[--state->top];
+  u32 title = (u32)state->stack[--state->top];
+
+  u32 hCategory = HashStr("category");
+  u32 hRepeatable = HashStr("repeatable");
+  // sized to the whole kind — the menu scrolls, so no cap
+  Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
+  MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
+  chooseFeatDefs = defs;
+  u32 count = 0, selected = 0;
+  for (u32 i = 0; i < NumCardsOfType('F'); i++) {
+    Card *def = CardOfTypeAt('F', i);
+    u32 cat = CardStringHash(def, hCategory);
+    if (category ? cat != category : !IsFeatCategory(cat)) continue;
+    if (!FeatQualifies(def)) continue;
+    bool held = FeatureGranted(def);
+    bool repeatable = CardInt(def, hRepeatable, 0) != 0;
+    bool isCurrent = def->id == current;
+    defs[count] = def;
+    items[count].label = GetString(def->id);
+    items[count].handler = nil;
+    items[count].detail = nil;
+    items[count].disabled = held && !repeatable && !isCurrent;
+    items[count].leaf = false;
+    if (isCurrent) selected = count;
+    count++;
+  }
+
+  u32 pick = 0;
+  if (count > 0) {
+    Menu menu;
+    InitMenuTitled(&menu, GetString(title), items, count);
+    menu.onSelect = ChooseFeatSelect;
+    menu.selected = selected;
+    i32 choice = RunMenu(&menu);
+    if (choice >= 0) pick = defs[choice]->id;
+  }
+  Free(items);
+  Free(defs);
+  chooseFeatDefs = 0;
+  state->stack[state->top++] = pick;
 }
 
 static void FeaturePageActivate(View *view, bool active)

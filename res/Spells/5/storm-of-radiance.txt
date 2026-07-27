@@ -4,13 +4,13 @@ school: Evocation
 time: Action
 range: 120 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # two damage groups, one per type; upcast adds 1d10 to each. The cast
 # rolls the first burst; later triggers are rolled manually.
-onuse: 5 - "SoRUp" ^Let
+onuse: 5 - (
   SpellSaveDC "CON save DC %d; 2d10 Radiant + 2d10 Thunder, half on save" ^Alert
   {8 {2 10 0} {2 10 0}} {0 0 0 0}
-  SoRUp 10 0 ^AddGroup SoRUp 10 0 ^AddGroup
+  ) : ( 10 0 ^AddGroup ) 10 0 ^AddGroup
   0 "Storm of Radiance" 0 ^Roll _
 
 You unleash a storm of flashing light and raging thunder in a 10-foot-radius, 40-foot-high Cylinder centered on a point you can see within range. While in this area, creatures have the Blinded and Deafened conditions, and they can't cast spells with a Verbal component.

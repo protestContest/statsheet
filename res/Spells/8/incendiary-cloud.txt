@@ -4,7 +4,7 @@ school: Conjuration
 time: Action
 range: 150 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # level 8, no upcast: one fixed 10d8 roll; repeats each turn are manual.
 onuse: _ SpellSaveDC "DEX save DC %d; 10d8 Fire, half on save" ^Alert
   10 8 0 "Fire" ^DamageRoll _

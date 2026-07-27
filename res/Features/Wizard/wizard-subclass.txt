@@ -1,32 +1,34 @@
 =F Wizard Subclass
-category: Wizard
+class: Wizard
 level: 3
-# Sets the Subclass stat, which the level-up auto-grant filters subclass
-# features against (design.md "Leveling Up"). The pick index lives in
-# state (the Options row reads it). The pick is a setup offer so the
-# level-3 grant actually prompts (lands on the level-up checklist) rather
-# than sitting silent until the player finds Edit on their own; onadd
-# applies silently only if a pick already exists (a save-restored or
-# corrected state). The pick fires ^GrantClassFeatures itself — "each of
-# your subclass's features that are of your Wizard level or lower"
-# arrive the moment it's made, however late; the level-up flow surfaces
-# their pending setups (design.md "Leveling Up").
+# Sets the Subclass stat, which the system's grant sweep filters subclass
+# features against (design.md "Leveling Up"); writing Subclass through
+# ^SetStat is what the sweep observes, so no card fires grants. The pick
+# index lives in state (the Options row reads it). The pick is a "setup"
+# row so the level-3 grant prompts it (lands on the level-up checklist)
+# rather than sitting silent until the player finds Edit; onadd re-applies
+# Subclass silently only when a pick already exists (a save-restored or
+# corrected state) so the sweep sees it.
 state: { pick: 0 }
 viewdef: "Subclass" ^Label ^Spacing
   {"-" "Abjurer" "Diviner" "Evoker" "Illusionist"} ["pick" ^State] ^Options
 onadd: "pick" ^State 0 >
   [{"Abjurer" "Diviner" "Evoker" "Illusionist"} "pick" ^State 1 - @
-  "Subclass" ^Set] ?
-onremove: 0 "Subclass" ^Set
-setup: ["Wizard Subclass" 0
-  {"Abjurer" "Diviner" "Evoker" "Illusionist"}
-  ["pick" ^State : 0 = [_ 0] ?
-  1 - {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @] .
-  ^Choose
-  : 0 < [_] ?
-  : 1 + "pick" ^SetState
-  {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @ "Subclass" ^Set
-  "Wizard" ^GrantClassFeatures] "Subclass"
-  "pick" ^State 0 = [0] ? 1
+  "Subclass" ^SetStat] ?
+onremove: 0 "Subclass" ^SetStat
+setup: { {"Subclass" {"pick"}
+  [ _
+    "Wizard Subclass" 0
+    {"Abjurer" "Diviner" "Evoker" "Illusionist"}
+    0
+    ["pick" ^State : 0 = [_ 0] ?
+    1 - {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @] .
+    ^Choose
+    : 0 < [_ 0] ?
+    : 1 + "pick" ^SetState
+    {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @ "Subclass" ^SetStat
+    "Subclass" {"pick" ^State} ]
+  [ "pick" ^State : 0 = [_ 0] ?
+    1 - {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @ ] } }
 
 You gain a Wizard subclass of your choice. A subclass is a specialization that grants you features at certain Wizard levels. For the rest of your career, you gain each of your subclass's features that are of your Wizard level or lower.

@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 60 ft
 duration: 1 round
-attrs: VE
+flags: VE
 # save cantrip: alert the DC, roll damage so riders compose; dice scale
 # by CantripBonus. The target's -1d4 on its next save stays prose.
 onuse: _ SpellSaveDC "INT save DC %d or take the damage and -1d4 on its next save" ^Alert

@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 120 ft
 duration: Inst
-attrs: VS
+flags: VS
 # the attack lives in onuse — every cast path runs it; dice scale with
 # the CantripBonus stat. The listattacks offer is sugar: a plain cast
 # whose pushed level it drops.

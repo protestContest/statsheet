@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: Self
 duration: Inst
-attrs: S
+flags: S
 onuse: _ SpellSaveDC "CON save DC %d or full Thunder damage (no half)" ^Alert
   CantripBonus 6 0 "Thunder" ^DamageRoll _
 

@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 range: 60 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # save alert + conc reminder pair; the -1d8 and Disadv land on the
 # target, so they stay text on the row.
 onuse: _ SpellSaveDC "CON save DC %d; fail: Disadv on STR D20s and -1d8 damage rolls" ^Alert

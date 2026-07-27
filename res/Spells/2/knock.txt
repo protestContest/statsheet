@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 60 ft
 duration: Inst
-attrs: V
+flags: V
 # pure data: instantaneous, and every clause is table business.
 
 Choose an object that you can see within range. The object can be a door, a box, a chest, a set of manacles, a padlock, or another object that contains a mundane or magical means that prevents access.

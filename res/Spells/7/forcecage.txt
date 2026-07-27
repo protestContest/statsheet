@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 100 ft
 duration: 1 hr
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "Teleport out requires CHA save DC %d" ^Alert
 
 An immobile, Invisible, Cube-shaped prison composed of magical force springs into existence around an area you choose within range. The prison can be a cage or a solid box, as you choose.

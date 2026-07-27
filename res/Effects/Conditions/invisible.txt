@@ -4,9 +4,9 @@ category: Conditions
 # Initiative check (mask 1 + CurSkill); uncheck it in the dialog when the
 # target can sense you anyway. Attacks against you taking Disadvantage is
 # the attacker's business.
-preroll: 4 ^RollIs
-  1 ^RollIs 0 "CurSkill" ^Var "Initiative" = & |
-  [^SetAdv _ _ 0] ? _ _ 0
+preroll: : 4 & 0 >
+  \ 1 & 0 > ^CurSkill "Initiative" = & |
+  [^SetAdv 0] ? 0
 
 While you have the Invisible condition, you experience the following effects.
 Surprise. If you're Invisible when you roll Initiative, you have Advantage on the roll.

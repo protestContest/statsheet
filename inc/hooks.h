@@ -1,5 +1,4 @@
 #pragma once
-#include "calc.h"
 #include "card.h"
 
 /*
@@ -28,6 +27,13 @@ void UnregisterOwnedHookId(u32 hookId, u8 *code, void *owner);  // precise
 void UnregisterOwnedById(u32 hookId, void *owner);  // all of the owner's
 void *HookOwner(void);  // owner of the callback currently firing, or nil
 
+// The single-reactor filter (design.md "The instance model"): a predicate
+// the effect module installs so firing skips a callback whose owner is an
+// inert duplicate (a non-oldest same-(name, version) effect). nil = no
+// filter (every callback fires). Applies to FireHook*, FireDeltas, and the
+// offer/collect snapshots.
+void SetHookOwnerFilter(bool (*fn)(void *owner));
+
 // The current entity: the card whose code is running (see design.md
 // "Cards"). Set explicitly around lifecycle expressions and widget
 // bindings (returns the previous value, for restore); falls back to the
@@ -41,6 +47,10 @@ void *CurrentEntity(void);
 void FireHook(char *name);
 void FireHook1(char *name, i32 a);
 void FireHook2(char *name, i32 a, i32 b);
+// predamage's contract: fire with (amount, type), each callback returns one
+// signed delta, and the deltas sum (design.md "predamage"). The set-only
+// marks callbacks may also fire live in the flow context, read at close.
+i32 FireDeltas(char *name, i32 a, i32 b);
 void UnregisterHook(char *name, char *code);
 u32 NumHooks(u32 hookId);
 u8 *GetHook(u32 hookId, u32 n);
@@ -54,8 +64,3 @@ typedef struct {
   void *owner;
 } HookSnap;
 HookSnap *SnapshotHookVec(u32 hookId);
-
-// <quote> <"name"> ^Hook / <"name"> ^Unhook — registration windows owned
-// by the current entity
-void TrapHook(CalcState *state);
-void TrapUnhook(CalcState *state);

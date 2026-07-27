@@ -1,5 +1,5 @@
 =F The Third Eye
-category: Wizard
+class: Wizard
 level: 10
 subclass: Diviner
 # used toggle + active choice (0 none, 1 Darkvision, 2 Comprehension,
@@ -33,10 +33,10 @@ onedit: {"Reset" "Mark Used"} ^Menu
 # spellcast consumers). Requires See Invisibility known (a Diviner learns
 # it): Cast from the spellbook collects this offer even unprepared.
 castoffers: : "See Invisibility" = "choice" ^State 3 = &
-  [_ {[_ 0 ^ExpendCast] "Third Eye" 0}] ? _ {}
-shortrest: "Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependent
+  [_ {[0 ^FreeCast] "Third Eye" 0 0}] ? _ {}
+onshortrest: "Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependent
   0 "choice" ^SetState 0 "Used" ^SetState
-longrest: "Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependent
+onlongrest: "Darkvision" ^RemoveDependent "Greater Comprehension" ^RemoveDependent
   0 "choice" ^SetState 0 "Used" ^SetState
 
 You can increase your powers of perception. As a Bonus Action, choose one of the following benefits, which lasts until you start a Short or Long Rest. You can't use this feature again until you finish a Short or Long Rest.

@@ -4,7 +4,7 @@ school: Abjuration
 time: Action
 range: Touch
 duration: 10 min
-attrs: VSC
+flags: VSC
 # conc reminder pair; the =E offers Advantage on saves (player judges
 # the creature type and that it's a new save vs possession/charm/fear).
 # the buff can land on an ally: the row and its mechanics apply
@@ -15,9 +15,8 @@ onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
 Until the spell ends, one willing creature you touch is protected against creatures that are Aberrations, Celestials, Elementals, Fey, Fiends, or Undead. The protection grants several benefits. Creatures of those types have Disadvantage on attack rolls against the target. The target also can't be possessed by or gain the Charmed or Frightened conditions from them. If the target is already possessed, Charmed, or Frightened by such a creature, the target has Advantage on any new saving throw against the relevant effect.
 
 =E Protection from Evil and Good
-viewdef: ^Spacing ^SpellDuration
-preroll: _ _ 2 ^RollIs
-  0 "PEGAdv" ^Var 1 < &
-  [[^SetAdv 1 "PEGAdv" ^Let ^DismissModal ^Reopen] "Protection"] ? 0
+viewdef: ^Spacing "Protection from Evil and Good" ^SpellDuration ^Label
+preroll: 2 & 0 > "PEGAdv" ^Applied 0 = &
+  [[^SetAdv "PEGAdv" ^SetApplied ^DismissModal ^Reopen] "Protection"] ? 0
 
 Aberr/Celest/Elem/Fey/Fiend/Undead attack you at Disadv; can't charm/frighten/possess.

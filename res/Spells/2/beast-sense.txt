@@ -4,7 +4,7 @@ school: Divination
 time: Action
 range: Touch
 duration: 1 hr
-attrs: SCR
+flags: SCR
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

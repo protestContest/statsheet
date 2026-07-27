@@ -1,5 +1,5 @@
 =F Arcane Recovery
-category: Wizard
+class: Wizard
 level: 1
 viewdef: "Arcane Recovery" ^Label ^Spacing
   ["ArcaneRecoveryUsed" ^State] ^Check
@@ -7,16 +7,21 @@ state: { ArcaneRecoveryUsed: 0 }
 # the correction affordance: flip the used toggle (the viewdef's check
 # updates through the state notification)
 onedit: "ArcaneRecoveryUsed" ^State 0 = "ArcaneRecoveryUsed" ^SetState
-shortrest: 1 "ArcaneRecoveryUsed" ^State -
-  [[{"L1" L1Slots L1SlotsUsed 1 "L2" L2Slots L2SlotsUsed 2
-  "L3" L3Slots L3SlotsUsed 3 "L4" L4Slots L4SlotsUsed 4
-  "L5" L5Slots L5SlotsUsed 5}
-  Level 1 + 2 / 0 ^PickSlots
-  [: 0 @ "L1SlotsUsed" ^Set : 1 @ "L2SlotsUsed" ^Set
-  : 2 @ "L3SlotsUsed" ^Set : 3 @ "L4SlotsUsed" ^Set
-  4 @ "L5SlotsUsed" ^Set 1 "ArcaneRecoveryUsed" ^SetState] ?
-  _] "Arcane Recovery"] ? 0
-longrest: 0 "ArcaneRecoveryUsed" ^SetState
+shortrestactions: "ArcaneRecoveryUsed" ^State 0 =
+  [ { {"Arcane Recovery" {}
+    [ _ {"L1" L1Slots L1SlotsUsed 1 "L2" L2Slots L2SlotsUsed 2
+      "L3" L3Slots L3SlotsUsed 3 "L4" L4Slots L4SlotsUsed 4
+      "L5" L5Slots L5SlotsUsed 5}
+      Level 1 + 2 / 0 ^PickSlots
+      : 0 = [_ _ 0] ?
+      _
+      : 0 @ "L1SlotsUsed" ^SetStat : 1 @ "L2SlotsUsed" ^SetStat
+      : 2 @ "L3SlotsUsed" ^SetStat : 3 @ "L4SlotsUsed" ^SetStat
+      4 @ "L5SlotsUsed" ^SetStat
+      1 "ArcaneRecoveryUsed" ^SetState
+      "Arcane Recovery" 0 ] } } ] ?
+  {}
+onlongrest: 0 "ArcaneRecoveryUsed" ^SetState
 
 You can regain some of your magical energy by studying your spellbook. When you finish a Short Rest, you can choose expended spell slots to recover. The spell slots can have a combined level equal to no more than half your Wizard level (round up), and none of the slots can be level 6 or higher. For example, if you're a level 4 Wizard, you can recover up to two levels' worth of spell slots, regaining either one level 2 spell slot or two level 1 spell slots.
 Once you use this feature, you can't do so again until you finish a Long Rest.

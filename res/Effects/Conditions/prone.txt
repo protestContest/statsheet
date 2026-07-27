@@ -2,7 +2,7 @@
 category: Conditions
 # Attack disadvantage auto-applies (uncheck when the rule doesn't bite);
 # attacks against you depend on the attacker's range — their call.
-preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
+preroll: 4 & 0 > [^SetDisadv 0] ? 0
 
 While you have the Prone condition, you experience the following effects.
 Restricted Movement. Your only movement options are to crawl or to spend an amount of movement equal to half your Speed (round down) to right yourself and thereby end the condition. If your Speed is 0, you can't right yourself.

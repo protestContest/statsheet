@@ -3,13 +3,13 @@ category: Armor
 flags: wearable
 # Base AC 16, no DEX. Not a flat delta - heavy armor drops DEX entirely -
 # so save-and-restore like Amulet of Health: stash the current AC, then
-# ^Set it to the flat base; unequip restores the stash. AC changes made
+# ^SetStat it to the flat base; unequip restores the stash. AC changes made
 # while worn are clobbered on unequip - acceptable, matches the amulet
 # pattern. STR requirement and Stealth disadvantage stay prose.
 state: { oldac: 0 }
-onequip: AC "oldac" ^SetState  16 "AC" ^Set
-  WearingArmor 1 + "WearingArmor" ^Set
-onunequip: "oldac" ^State "AC" ^Set  0 "oldac" ^SetState
-  WearingArmor 1 - "WearingArmor" ^Set
+onequip: AC "oldac" ^SetState  16 "AC" ^SetStat
+  WearingArmor 1 + "WearingArmor" ^SetStat
+onunequip: "oldac" ^State "AC" ^SetStat  0 "oldac" ^SetState
+  WearingArmor 1 - "WearingArmor" ^SetStat
 
 Heavy armor. Base Armor Class 16. If your Strength is less than 13, your Speed is reduced by 10 feet. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

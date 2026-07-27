@@ -1,8 +1,8 @@
 =F Goliath
 category: Species
 viewpriority: -1000
-species: 1
-# Species card (species: 1 marks it for the creation picker).
+type: species
+# Species card (type: species marks it for the creation picker).
 # Speed 35: +5 over the base 30 applied on the sheet, but the
 # description below (matching the other species' prose) never states a
 # Speed line — no sibling species card carries one either, so there's
@@ -12,12 +12,12 @@ species: 1
 # boon's rule. Large Form and Powerful Build stay prose.
 state: { giant: 0, uses: 0 }
 viewdef: "Giant Ancestry" ^Label ^Spacing [PB "uses" ^State] ^Fraction
-onadd: Speed 5 + "Speed" ^Set
+onadd: Speed 5 + "Speed" ^SetStat
   [{"Cloud's Jaunt" "Fire's Burn" "Frost's Chill"
   "Hill's Tumble" "Stone's Endurance" "Storm's Thunder"} ^Menu
   : 0 < [_] ?
   "giant" ^SetState] .
-onremove: Speed 5 - "Speed" ^Set
+onremove: Speed 5 - "Speed" ^SetStat
 onedit: [{"Cloud's Jaunt" "Fire's Burn" "Frost's Chill"
   "Hill's Tumble" "Stone's Endurance" "Storm's Thunder"} ^Menu
   : 0 < [_] ?
@@ -31,7 +31,7 @@ onuse: "uses" ^State PB 1 - > ["No uses left - Long Rest to recharge" ^Alert] ?
   "Stone's Endurance: Reaction; reduce the damage by 1d12 + CON mod"
   "Storm's Thunder: Reaction; 1d8 Thunder to the attacker (60 ft)"}
   "giant" ^State @ ^Alert
-longrest: 0 "uses" ^SetState
+onlongrest: 0 "uses" ^SetState
 
 Giant Ancestry. You are descended from Giants. Choose one of the following benefits—a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:
 Cloud's Jaunt (Cloud Giant). As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.

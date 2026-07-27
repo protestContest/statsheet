@@ -1,5 +1,6 @@
 =E Spell
 category: Other
-viewdef: ^Spacing ^SpellDuration
+# no viewdef: the generic "Spell (Name)" row is built in C (effect.c) — the
+# spell's live duration, keyed by the instance's version (the spell id)
 
 An ongoing spell

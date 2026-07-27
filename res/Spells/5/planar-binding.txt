@@ -4,7 +4,7 @@ school: Abjuration
 time: 1 hr
 range: 60 ft
 duration: 24 hr
-attrs: VSE
+flags: VSE
 # save alert; upcast extends the duration only, which the row can't
 # carry - the table tracks the longer clock.
 onuse: _ SpellSaveDC "CHA save DC %d or the creature is bound to serve you" ^Alert

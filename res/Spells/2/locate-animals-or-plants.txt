@@ -4,7 +4,7 @@ school: Divination
 time: Action
 range: Self
 duration: Inst
-attrs: VSR
+flags: VSR
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

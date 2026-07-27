@@ -1,8 +1,8 @@
 =F Elf
 category: Species
 viewpriority: -1000
-species: 1
-# Species card (species: 1 marks it for the creation picker).
+type: species
+# Species card (type: species marks it for the creation picker).
 # Darkvision (60 ft) rides as the shared effect, source-scoped. The
 # lineage picks at grant and claims its cantrip plus the level 3/5
 # spells (always prepared, gated on level, one free cast each per Long
@@ -20,44 +20,46 @@ onadd: "Darkvision" ^AddDependent
   [{"Insight" "Perception" "Survival"} ^Menu
   : 0 < [_] ?
   {"InsightProf" "PerceptionProf" "SurvivalProf"} \ @
-  : "keen" ^SetState  1 \ ^Set] .
+  : "keen" ^SetState  1 \ ^SetStat] .
   [{"Drow" "High Elf" "Wood Elf"} ^Menu
   : 0 < [_] ?
   : "lin" ^SetState
   : 0 = [_ "Dancing Lights" "Cant" ^SetState "Faerie Fire" "S3" ^SetState "Darkness" "S5" ^SetState] ?
   : 1 = [_ "Prestidigitation" "Cant" ^SetState "Detect Magic" "S3" ^SetState "Misty Step" "S5" ^SetState] ?
   _ "Druidcraft" "Cant" ^SetState "Longstrider" "S3" ^SetState "Pass without Trace" "S5" ^SetState
-  Speed 5 + "Speed" ^Set] .
+  Speed 5 + "Speed" ^SetStat] .
 onremove: "Darkvision" ^RemoveDependent
-  ["lin" ^State 2 = [Speed 5 - "Speed" ^Set] ?] .
-  ["keen" ^State : 0 = [_] ? 0 \ ^Set] .
+  ["lin" ^State 2 = [Speed 5 - "Speed" ^SetStat] ?] .
+  ["keen" ^State : 0 = [_] ? 0 \ ^SetStat] .
 onedit: {"Lineage" "Keen Senses"} ^Menu
   : 0 < [_] ?
   : 0 = [_ {"Drow" "High Elf" "Wood Elf"} ^Menu
   : 0 < [_] ?
-  ["lin" ^State 2 = [Speed 5 - "Speed" ^Set] ?] .
+  ["lin" ^State 2 = [Speed 5 - "Speed" ^SetStat] ?] .
   : "lin" ^SetState
   : 0 = [_ "Dancing Lights" "Cant" ^SetState "Faerie Fire" "S3" ^SetState "Darkness" "S5" ^SetState] ?
   : 1 = [_ "Prestidigitation" "Cant" ^SetState "Detect Magic" "S3" ^SetState "Misty Step" "S5" ^SetState] ?
   _ "Druidcraft" "Cant" ^SetState "Longstrider" "S3" ^SetState "Pass without Trace" "S5" ^SetState
-  Speed 5 + "Speed" ^Set] ?
+  Speed 5 + "Speed" ^SetStat] ?
   _ [{"Insight" "Perception" "Survival"} ^Menu
   : 0 < [_] ?
-  ["keen" ^State : 0 = [_] ? 0 \ ^Set] .
+  ["keen" ^State : 0 = [_] ? 0 \ ^SetStat] .
   {"InsightProf" "PerceptionProf" "SurvivalProf"} \ @
-  : "keen" ^SetState  1 \ ^Set] .
+  : "keen" ^SetState  1 \ ^SetStat] .
 preparedspells: {"Cant" ^State
   "S3" ^State Level 2 > *
   "S5" ^State Level 4 > *}
 castoffers: : "S3" ^State = Level 2 > & 0 = [_ {}] ?
   _ "U3" ^State 0 =
-  [{[1 "U3" ^SetState 0 ^ExpendCast] "Elven Lineage" 0 1}] ?
+  [{[1 "U3" ^SetState 0 ^FreeCast : 0 < [0 "U3" ^SetState] ?]
+    "Elven Lineage" 0 1}] ?
   {0 "Elven Lineage" 1 1}
 castoffers: : "S5" ^State = Level 4 > & 0 = [_ {}] ?
   _ "U5" ^State 0 =
-  [{[1 "U5" ^SetState 0 ^ExpendCast] "Elven Lineage" 0 1}] ?
+  [{[1 "U5" ^SetState 0 ^FreeCast : 0 < [0 "U5" ^SetState] ?]
+    "Elven Lineage" 0 1}] ?
   {0 "Elven Lineage" 1 1}
-longrest: 0 "U3" ^SetState  0 "U5" ^SetState
+onlongrest: 0 "U3" ^SetState  0 "U5" ^SetState
 
 Darkvision. You have Darkvision with a range of 60 feet.
 Elven Lineage. You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.

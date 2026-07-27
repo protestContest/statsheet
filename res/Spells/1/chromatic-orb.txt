@@ -4,15 +4,15 @@ school: Evocation
 time: Action
 range: 90 ft
 duration: Inst
-attrs: VS
+flags: VS
 # the ^Menu labels double as the damage-type strings: the chosen hash is
 # fetched straight from the list, so one ^SpellAttack serves all six types.
 # Dice = level+2. The Leap rider (doubles on the d8s) stays manual.
 listattacks, prepared: "Chromatic Orb" ^Castable 0 = [0] ? {"spell" "Chromatic Orb"} "Chromatic Orb" "3d8, choose type" ^Format
-onuse: 2 + "COD" ^Let
+onuse: 2 + (
   {"Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder"} : ^Menu
-  : 0 < [_ _] ? @ "COT" ^Let
-  "Chromatic Orb" COD 8 0 COT ^SpellAttack
+  : 0 < [_ _ ) _] ? @
+  ) \ ( "Chromatic Orb" \ 8 0 ) ^SpellAttack
 
 You hurl an orb of energy at a target within range. Choose Acid, Cold, Fire, Lightning, Poison, or Thunder for the type of orb you create, and then make a ranged spell attack against the target. On a hit, the target takes 3d8 damage of the chosen type.
 If you roll the same number on two or more of the d8s, the orb leaps to a different target of your choice within 30 feet of the target. Make an attack roll against the new target, and make a new damage roll. The orb can't leap again unless you cast the spell with a level 2+ spell slot.

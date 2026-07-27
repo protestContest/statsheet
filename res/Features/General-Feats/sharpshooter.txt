@@ -1,6 +1,15 @@
 =F Sharpshooter
 category: General Feats
+featoffers: Level 3 > DEX 12 > &
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+state: { applied: 0 }
+# ASI (+1 DEX) is a capped delta with an applied marker so revoke reverses
+# only what was applied (Resilient's shape). Bypass Cover and Long-Range
+# Accuracy are cover / long-range positioning rules the app has no event
+# for - left as prose (design.md "Design Boundaries").
+onadd: DEX 20 < [DEX 1 + "DEX" ^SetStat  1 "applied" ^SetState] ?
+onremove: "applied" ^State 1 < [] ?
+  DEX 1 - "DEX" ^SetStat  0 "applied" ^SetState
 
 General feat (Prerequisite: Level 4+, Dexterity 13+).
 Ability Score Increase. Increase your Dexterity score by 1, to a maximum of 20.

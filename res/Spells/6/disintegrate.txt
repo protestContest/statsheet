@@ -4,12 +4,12 @@ school: Transmutation
 time: Action
 range: 60 ft
 duration: Inst
-attrs: VS
+flags: VS
 # flat +40 rides a zero-dice group so riders still add dice; upcast is
 # +3d6 per level above 6. No damage on a successful save.
-onuse: 6 - "DisUp" ^Let
+onuse: 6 - (
   SpellSaveDC "DEX save DC %d or 10d6+40 Force (nothing on save)" ^Alert
-  {8 {10 6 0} {0 0 40}} {0 0 0 0 0 0 0 0 0 0} DisUp 3 * 6 0 ^AddGroup
+  {8 {10 6 0} {0 0 40}} {0 0 0 0 0 0 0 0 0 0} ) 3 * 6 0 ^AddGroup
   0 "Disintegrate" 0 ^Roll _
 
 You launch a green ray at a target you can see within range. The target can be a creature, a nonmagical object, or a creation of magical force, such as the wall created by Wall of Force.

@@ -27,14 +27,16 @@
 #include "write_station.h"
 
 // ---------------------------------------------------------------- pins
-// GBA link port (DESIGN.md §4.2, provisional until bring-up).
-static const uint PIN_SC = 2;  // clock, driven by GBA (input)
-static const uint PIN_SO = 3;  // GBA's data out -> our data in
-static const uint PIN_SI = 4;  // our data out -> GBA's data in
-static const uint PIN_SD = 5;  // mode-select: low = laptop UART (§4.5)
+// GBA link port (DESIGN.md §4.2, as routed on the PCB).
+static const uint PIN_SC = 6;  // clock, driven by GBA (input)
+static const uint PIN_SO = 8;  // GBA's data out -> our data in
+static const uint PIN_SI = 7;  // our data out -> GBA's data in
+static const uint PIN_SD = 9;  // mode-select: low = laptop UART (§4.5)
 
-// PN532 on SPI0 — arduino-pico defaults: MISO=16, SS=17, SCK=18, MOSI=19.
-static const uint8_t PIN_PN532_SS = 17;
+// PN532 on SPI0 — SCK=18/MOSI=19 are the arduino-pico defaults; the PCB
+// routes MISO to GP20 (a valid SPI0 RX — needs SPI.setRX in setup()).
+static const uint8_t PIN_PN532_MISO = 20;
+static const uint8_t PIN_PN532_SS = 21;
 
 // External "tag read OK" status LED (DESIGN.md §4.2): the reader lives in a
 // case, so the onboard GP25 LED is not visible — drive a panel LED on GP15
@@ -76,15 +78,15 @@ static uint8_t lastUid[7];
 static uint8_t lastUidLen = 0;
 
 // ------------------------------------------ link role / station transport
-// SD (GP5) selects the link port's role (DESIGN.md §4.5). GBA mode runs the
+// SD (GP9) selects the link port's role (DESIGN.md §4.5). GBA mode runs the
 // PIO SPI slave and serves the write station over USB; laptop mode tears the
 // SPI slave down, brings up a PIO UART on the same SO/SI pins, and serves the
 // station over that instead. The two hosts are mutually exclusive.
 enum LinkMode { MODE_GBA, MODE_LAPTOP };
 static LinkMode linkMode = MODE_GBA;
 
-// PIO UART for laptop mode: TX on SI (GP4, already our output in SPI mode),
-// RX on SO (GP3, already our input) — pin directions are unchanged across
+// PIO UART for laptop mode: TX on SI (GP7, already our output in SPI mode),
+// RX on SO (GP8, already our input) — pin directions are unchanged across
 // modes, only the PIO program on those pins swaps.
 SerialPIO linkUart(PIN_SI, PIN_SO, 256);
 
@@ -466,6 +468,7 @@ void setup() {
 
   linkSetup();
 
+  SPI.setRX(PIN_PN532_MISO);  // PCB routes MISO off the SPI0 default (GP16)
   nfc.begin();
   uint32_t ver = nfc.getFirmwareVersion();
   if (ver) {

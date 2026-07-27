@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 30 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # save alert + automatic conc reminder row; the memory editing and the
 # upcast time windows are prose.
 onuse: _ SpellSaveDC "WIS save DC %d (Adv if fighting you) or Charmed + Incapacitated" ^Alert

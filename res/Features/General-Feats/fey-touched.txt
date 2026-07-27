@@ -1,36 +1,64 @@
 =F Fey Touched
 category: General Feats
+featoffers: Level 3 >
 # Misty Step is FIXED ("You always have that spell and the Misty Step
 # spell prepared"); the level-1 Divination-or-Enchantment choice is a
 # setup pick, claimed beside it. Each gets one free cast per Long Rest:
-# castoffers gated on its own used toggle, cleared on longrest.
+# castoffers gated on its own used toggle, cleared on a Long Rest.
 viewdef: "Fey Touched" ^Label ^Spacing
   ["FT1Used" ^State] ^Check ["FT2Used" ^State] ^Check
 state: { FTSpell2: 0, FT1Used: 0, FT2Used: 0, asi: 0 }
 preparedspells: {"Misty Step" "FTSpell2" ^State}
-setup: ["Choose a L1 Spell" 1 1 0 0 0 0 {"FTSpell2"} ^ChooseSpells] "Fey Magic"
-  "FTSpell2" ^State
-# the ASI: choose INT/WIS/CHA at grant (+1, capped at 20); the chosen
-# stat's name is stashed so revoke reverses exactly. Cancelling or a
-# capped score skips the increase.
-onadd: {"INT" "WIS" "CHA"} ^Menu : 0 < [_] ?
-  {"INT" "WIS" "CHA"} \ @
-  : ^Get 19 > [_] ?
-  : "asi" ^SetState
-  : ^Get 1 + \ ^Set
+# the ASI is a setup ^Choose row (first on the checklist): +1 INT/WIS/CHA
+# capped at 20; the chosen stat's name is stashed in asi so revoke reverses
+# exactly. Cancel keeps the current pick; a capped score skips the increase.
+setup: {
+  {"Ability Score" {"asi"}
+    [ _
+      "Fey Touched" "Choose an ability to increase"
+      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      : 0 < [_ 0] ?
+      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      0 "asi" ^SetState
+      {"INT" "WIS" "CHA"} \ @
+      : ^GetStat 19 > [_ "Fey Touched" {"asi" ^State}] ?
+      : "asi" ^SetState
+      : ^GetStat 1 + \ ^SetStat
+      "Fey Touched" {"asi" ^State} ]
+    [ "asi" ^State ] }
+  {"Fey Magic" {"FTSpell2"}
+    [ ( "Choose a L1 Spell" 1 1 0 0 0 0 ) 1 ^ChooseSpells
+      : 0 = [ _ 0 ] ?
+      "Fey Magic" \ ] }
+  }
 onremove: "asi" ^State : 0 = [_] ?
-  : ^Get 1 - \ ^Set  0 "asi" ^SetState
+  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 # Divination-or-Enchantment spans two schools, so that half of the
 # choice stays with the player
 castoffers: : "Misty Step" = 0 = [_ {}] ?
   _ "FT1Used" ^State 0 =
-  [{[1 "FT1Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0 1}] ?
+  [{[1 "FT1Used" ^SetState 0 ^FreeCast : 0 < [0 "FT1Used" ^SetState] ?]
+    "Fey Touched" 0 1}] ?
   {0 "Fey Touched" 1 1}
 castoffers: : "FTSpell2" ^State = 0 = [_ {}] ?
   _ "FT2Used" ^State 0 =
-  [{[1 "FT2Used" ^SetState 0 ^ExpendCast] "Fey Touched" 0 1}] ?
+  [{[1 "FT2Used" ^SetState 0 ^FreeCast : 0 < [0 "FT2Used" ^SetState] ?]
+    "Fey Touched" 0 1}] ?
   {0 "Fey Touched" 1 1}
-longrest: 0 "FT1Used" ^SetState  0 "FT2Used" ^SetState
+onlongrest: 0 "FT1Used" ^SetState  0 "FT2Used" ^SetState
+# edit-menu extras (never in first-run setup): correct a mis-tapped free
+# cast at the table; the value column reads Used/Ready. The setup only
+# claims FTSpell2, so the two used toggles need their own correction rows.
+editactions: {
+  {"Misty Step Cast" {"FT1Used"}
+    [ _ "FT1Used" ^State 0 = "FT1Used" ^SetState
+      "Misty Step Cast" {"FT1Used" ^State} ]
+    [ "FT1Used" ^State [ "Used" ] ? "Ready" ] }
+  {"Fey Spell Cast" {"FT2Used"}
+    [ _ "FT2Used" ^State 0 = "FT2Used" ^SetState
+      "Fey Spell Cast" {"FT2Used" ^State} ]
+    [ "FT2Used" ^State [ "Used" ] ? "Ready" ] }
+  }
 
 Prerequisite: Level 4+
 Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.

@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 120 ft
 duration: Inst
-attrs: VS
+flags: VS
 onuse: _ SpellSaveDC "INT save DC %d; 8d6 Psychic, half on save; fail: muddled 1 min" ^Alert
   8 6 0 "Psychic" ^DamageRoll _
 

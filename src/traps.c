@@ -18,10 +18,15 @@
 static void TrapAlert(CalcState *state);
 static void TrapConfirm(CalcState *state);
 static void TrapFormat(CalcState *state);
-static void TrapSet(CalcState *state);
-static void TrapGet(CalcState *state);
-static void TrapLet(CalcState *state);
-static void TrapVar(CalcState *state);
+static void TrapSetStat(CalcState *state);
+static void TrapGetStat(CalcState *state);
+static void TrapApplied(CalcState *state);
+static void TrapSetApplied(CalcState *state);
+static void TrapCurSkill(CalcState *state);
+static void TrapCurSave(CalcState *state);
+static void TrapCurAttack(CalcState *state);
+static void TrapCurDamageType(CalcState *state);
+static void TrapRollSource(CalcState *state);
 static void TrapState(CalcState *state);
 static void TrapSetState(CalcState *state);
 static void TrapVersion(CalcState *state);
@@ -47,10 +52,15 @@ static TrapDef trapDefs[] = {
   {"Alert", TrapAlert},
   {"Confirm", TrapConfirm},
   {"Format", TrapFormat},
-  {"Set", TrapSet},
-  {"Get", TrapGet},
-  {"Let", TrapLet},
-  {"Var", TrapVar},
+  {"SetStat", TrapSetStat},
+  {"GetStat", TrapGetStat},
+  {"Applied", TrapApplied},
+  {"SetApplied", TrapSetApplied},
+  {"CurSkill", TrapCurSkill},
+  {"CurSave", TrapCurSave},
+  {"CurAttack", TrapCurAttack},
+  {"CurDamageType", TrapCurDamageType},
+  {"RollSource", TrapRollSource},
   {"AddEffect", TrapAddEffect},
   {"AddDependent", TrapAddDependent},
   {"RemoveDependent", TrapRemoveDependent},
@@ -65,7 +75,10 @@ static TrapDef trapDefs[] = {
   {"PickDie", TrapPickDie},
   {"AddGroup", TrapAddGroup},
   {"DamageRoll", TrapDamageRoll},
-  {"RollIs", TrapRollIs},
+  {"RollSpec", TrapRollSpec},
+  {"RollResults", TrapRollResults},
+  {"SaveRoll", TrapSaveRoll},
+  {"SkillRoll", TrapSkillRoll},
   {"SpellAttack", TrapSpellAttack},
   {"Resist", TrapResist},
   {"Vulnerable", TrapVulnerable},
@@ -86,25 +99,27 @@ static TrapDef trapDefs[] = {
   {"PreparedList", TrapPreparedList},
   {"PickSlots", TrapPickSlots},
   {"ExpendCast", TrapExpendCast},
-  {"CastCancelled", TrapCastCancelled},
+  {"FreeCast", TrapFreeCast},
+  {"SlotOffers", TrapSlotOffers},
   {"PickSpell", TrapPickSpell},
   {"PickLevel", TrapPickLevel},
-  {"SpellAttrs", TrapSpellAttrs},
+  {"SpellFlags", TrapSpellFlags},
   {"SpellSchool", TrapSpellSchool},
   {"SpellKnown", TrapSpellKnown},
   {"SpellLevel", TrapSpellLevel},
   {"SpellPrepared", TrapSpellPrepared},
   {"LearnSpell", TrapLearnSpell},
   {"LearnSpells", TrapLearnSpells},
+  {"ForgetSpells", TrapForgetSpells},
   {"ChooseSpells", TrapChooseSpells},
-  {"LearnPicks", TrapLearnPicks},
   {"GrantFeature", TrapGrantFeature},
   {"GrantFeatureVersion", TrapGrantFeatureVersion},
   {"RevokeFeatureVersion", TrapRevokeFeatureVersion},
   {"RevokeGrants", TrapRevokeGrants},
   {"Granted", TrapGranted},
-  {"Learned", TrapLearned},
+  {"SetVersion", TrapSetVersion},
   {"RevertBumps", TrapRevertBumps},
+  {"ApplyBumps", TrapApplyBumps},
   {"AbilityBumps", TrapAbilityBumps},
   {"Menu", TrapMenu},
   {"Choose", TrapChoose},
@@ -113,14 +128,13 @@ static TrapDef trapDefs[] = {
   {"SetState", TrapSetState},
   {"Version", TrapVersion},
   {"AddItem", TrapAddItem},
+  {"PutItemIn", TrapPutItemIn},
   {"Equipped", TrapEquipped},
   {"Attuned", TrapAttuned},
   {"Attack", TrapAttack},
   {"PickAttack", TrapPickAttack},
-  {"GrantClassFeatures", TrapGrantClassFeatures},
   {"ChooseProfs", TrapChooseProfs},
-  {"Hook", TrapHook},
-  {"Unhook", TrapUnhook},
+  {"ChooseFeat", TrapChooseFeat},
   {"Cast", TrapCast},
   {"Castable", TrapCastable},
   {"RollTotal", TrapRollTotal},
@@ -195,6 +209,7 @@ static char *FormatArgs(CalcState *state, u32 fmtHash, bool *allocated)
   for (char *cur = fmt; *cur != 0; cur++) {
     if (*cur == '%') {
       cur++;
+      if (*cur == '+') cur++;  // %+d: signed number ("+3", "-1")
       Assert(*cur == 'd' || *cur == 's');  // %d number, %s string hash
       numItems++;
     } else {
@@ -217,6 +232,10 @@ static char *FormatArgs(CalcState *state, u32 fmtHash, bool *allocated)
     if (*cur != '%') continue;
     cur++;
     i32 value = state->stack[item++];
+    if (*cur == '+') {
+      cur++;
+      if (value >= 0) itemsLen++;  // the explicit '+' (negatives carry '-')
+    }
     itemsLen += *cur == 's' ? StrLen(GetString((u32)value))
                             : NumDigits(value, 10);
   }
@@ -228,6 +247,10 @@ static char *FormatArgs(CalcState *state, u32 fmtHash, bool *allocated)
     if (*src == '%') {
       src++;
       i32 value = state->stack[item++];
+      if (*src == '+') {
+        src++;
+        if (value >= 0) *dst++ = '+';
+      }
       if (*src == 's') {
         for (char *text = GetString((u32)value); *text; text++) *dst++ = *text;
       } else {
@@ -389,8 +412,8 @@ static void TrapRand(CalcState *state)
   Push(state, 1 + Random() % n);
 }
 
-// stores a value to a stat: <value> <name> ^Set
-static void TrapSet(CalcState *state)
+// stores a value to a stat: <value> <name> ^SetStat
+static void TrapSetStat(CalcState *state)
 {
   RequireArgs(state, 2);
   u32 id = Pop(state);
@@ -398,39 +421,47 @@ static void TrapSet(CalcState *state)
   UpdateStat(GetStatByID(id), value);
 }
 
-// <name> ^Get: a stat's effective value by name hash — the dynamic read
-// beside ^Set. A bare symbol reads a stat statically; ^Get serves code
+// <name> ^GetStat: a stat's effective value by name hash — the dynamic read
+// beside ^SetStat. A bare symbol reads a stat statically; ^GetStat serves code
 // whose stat name is data (a feat's chosen-ability claim).
-static void TrapGet(CalcState *state)
+static void TrapGetStat(CalcState *state)
 {
   RequireArgs(state, 1);
   Stat *stat = GetStatByID((u32)Pop(state));
   state->stack[state->top++] = stat->value + stat->adj;
 }
 
+
 /*
-Variables: working memory in the current context (see statlang.md).
-<value> <name> ^Let creates or updates one; reads are bare symbol
-references, resolved variables-first — but an unknown symbol is still a
-hard error, so a read that must tolerate an unset variable uses
-<default> <name> ^Var.
+Applied marks: the once-per-flow latch (design.md "Flow contexts and
+working memory"). <key> ^Applied reads whether the key was marked in this
+flow (0 when never set — unset is not an error), <key> ^SetApplied marks
+it. Set-only, dying with the flow. The gate reads; only the pressed action
+marks, so an offer collected without a button press never consumes it.
 */
-static void TrapLet(CalcState *state)
+static void TrapApplied(CalcState *state)
 {
-  RequireArgs(state, 2);
-  u32 id = Pop(state);
-  i32 value = Pop(state);
-  SetContextVar(state, id, value);
+  RequireArgs(state, 1);
+  u32 key = Pop(state);
+  Push(state, IsMarked(state, key) ? 1 : 0);
 }
 
-static void TrapVar(CalcState *state)
+static void TrapSetApplied(CalcState *state)
 {
-  RequireArgs(state, 2);
-  u32 id = Pop(state);
-  i32 fallback = Pop(state);
-  i32 value;
-  Push(state, GetContextVar(state, id, &value) ? value : fallback);
+  RequireArgs(state, 1);
+  SetMark(state, Pop(state));
 }
+
+/*
+Typed roll context: read-only pieces of the current roll's context, each
+parked by the roll's invocation and 0 when the current flow never set it
+(design.md "Roll context"). Riders gate on them with one comparison.
+*/
+static void TrapCurSkill(CalcState *state)      { Push(state, state->ctx->curSkill); }
+static void TrapCurSave(CalcState *state)       { Push(state, state->ctx->curSave); }
+static void TrapCurAttack(CalcState *state)     { Push(state, state->ctx->curAttack); }
+static void TrapCurDamageType(CalcState *state) { Push(state, state->ctx->curDamageType); }
+static void TrapRollSource(CalcState *state)    { Push(state, state->ctx->rollSource); }
 
 /*
 Private card state: named slots on the current entity, resolved through

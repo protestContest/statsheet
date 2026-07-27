@@ -1,4 +1,5 @@
 =I Sack
 category: Containers
+flags: container
 
 Holds up to 30 pounds within 1 cubic foot.

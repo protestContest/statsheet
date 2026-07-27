@@ -4,7 +4,7 @@ school: Divination
 time: Action
 range: Self
 duration: 1 hr
-attrs: VSRE
+flags: VSRE
 # non-concentration 1 hour: the automatic reminder row suffices, removed
 # at the table.
 

@@ -4,7 +4,7 @@ school: Abjuration
 time: 10 min
 range: Self
 duration: 10 days
-attrs: VSE
+flags: VSE
 # trigger and contingent spell are the table's; the pay-both-slots nested
 # cast can't be modeled. The automatic reminder row covers the 10 days.
 

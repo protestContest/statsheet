@@ -2,7 +2,7 @@
 category: Conditions
 # The attack restriction reminds at the attack roll; the charmer's social
 # Advantage is another creature's roll - off this sheet.
-preroll: _ _ 4 ^RollIs
+preroll: 4 & 0 >
   ["Charmed: you can't attack or target the charmer" ^Alert 0] ? 0
 
 While you have the Charmed condition, you experience the following effects.

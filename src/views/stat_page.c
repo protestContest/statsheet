@@ -57,7 +57,7 @@ static StatPage *statPage = 0;  // the single instance, for observer callbacks
 /*
 Each cell observes its stat(s) while the page is shown: when the value
 changes — directly, through a dependent recalculation, or from a hook's
-^Set — the cell invalidates its on-screen rect so the next update repaints
+^SetStat — the cell invalidates its on-screen rect so the next update repaints
 it, even under an open dialog. Observation follows shown/hidden, not
 activation: a page under a modal is still showing, so a modal's
 deactivation leaves observers attached (see StatPageActivate).

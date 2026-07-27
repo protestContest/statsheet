@@ -16,34 +16,48 @@ slots. Defs are read through the card accessors (CardCode, CardInt, ...).
 */
 typedef struct Feature {
   Card *def;
+  u32 id;       // the instance id: the shared per-character counter value,
+                // never derived from name/version (design.md "The instance
+                // model"). Identity lives here; grants/learns/effects made
+                // from this instance's code tag their Source with it
   u32 version;  // (name, version) identity; 0 for a singleton
-  u32 source;   // the granting entity's source id (0 = player/system);
-                // revoking that entity cascades here (design.md "Cards")
+  u32 source;   // the granting instance's id (0 = player/system); revoking
+                // that instance cascades here (design.md "The instance model")
   View *view;   // the built row; nil until built at grant
   i32 *state;   // per-instance values, parallel to def->slots
 } Feature;
 
 void InitFeatures(void);
+// The system grant sweep: grant every not-yet-granted feature whose
+// membership axes (class/subclass/species/background + level) match the
+// character's origin stats — quiet, idempotent, level <= Level. Driven by
+// origin-stat changes (creation picks, subclass pick), and called
+// explicitly at level-up and once on load. The creation rail calls it too.
+void RunGrantSweep(void);
+// hold the sweep across a save restore: features come from the record
+// (RestoreFeature), so the origin-stat restores must not grant fresh
+void HoldGrantSweep(bool held);
 void GrantFeature(Card *def);   // creates an instance, runs onadd (version 0)
 // a repeatable feat's instance; returns it (existing when already granted)
 Feature *GrantFeatureVersion(Card *def, u32 version);
 // the grant without its setup checklist — silent paths present setup
 // rows instead (the creation kit, a level's auto-grants)
 Feature *GrantFeatureQuiet(Card *def, u32 version);
-// an instance's identity as a SOURCE — what its own grants, learns, and
-// effects are tagged with (the effect-source formula)
+// an instance's id AS A SOURCE — what its own grants, learns, and effects
+// tag their Source with (design.md "The instance model")
 u32 FeatureSourceId(Feature *feat);
-// the current entity's source id, 0 when it isn't a granted feature —
-// stamped onto grants and learns made from its code
+// the current entity's instance id across all kinds, 0 when it has none (a
+// manual action, a spell card mid-cast) — stamped onto grants and learns
+// made from its code
 u32 CurrentSourceId(void);
-void RevokeBySource(u32 source);  // cascade: everything a source granted
+void RevokeBySource(u32 source);  // revoke every feature a source granted
 void RevokeFeature(Card *def);  // runs onremove, removes the instance
 void RevokeFeatureVersion(Card *def, u32 version);  // a specific instance
 Feature **GrantedFeatures(void);  // vec of instances
 bool FeatureGranted(Card *def);
-// restore a granted instance from a save (save.c): saved version + state,
-// hooks by scope, no onadd re-run
-void RestoreFeature(Card *def, u32 version, u32 source, i32 *state,
+// restore a granted instance from a save (save.c): saved id + version +
+// source + state, hooks by scope, no onadd re-run
+void RestoreFeature(Card *def, u32 id, u32 version, u32 source, i32 *state,
     u32 stateLen);
 void UseFeature(Feature *feat);
 void EditFeature(Feature *feat);
@@ -54,6 +68,18 @@ bool FeatureHasEdit(Card *def);
 void ObserveFeature(Feature *feat);
 void UnobserveFeature(Feature *feat);
 void RebuildFeatureView(Feature *feat);  // ^SetState: viewdef follows state
+
+// The open checklist observes grant/revoke to add or remove a mid-sitting
+// feature's setup rows (design.md "Leveling Up", the OnFeatureChange
+// observer): a picked feat's rows join, a revoked card's rows leave. One
+// observer — the offer engine sets it once and gates on its own live flag.
+typedef void (*FeatureChangeFn)(Feature *feat, bool granted);
+void SetFeatureChangeObserver(FeatureChangeFn fn);
+
+// the sitting-order axis: 0 background, 1 species, 2 class, 3 other — the
+// checklist sorts a level's pending setup rows background → species →
+// class (design.md "Leveling Up")
+int FeatureAxisOrder(Feature *feat);
 
 // the entity's named state slot when it's a granted feature; nil when the
 // entity is some other card (the ^State resolution chain — see traps.c)

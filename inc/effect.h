@@ -29,7 +29,14 @@ from its own hook.
 
 typedef struct {
   Card *def;
-  u32 version;
+  u32 id;       // instance id: the shared per-character counter (design.md
+                // "The instance model") — anything this instance sources
+                // tags its Source with it, and its removal cascades by it
+  u32 version;  // provenance by convention (the source's identity fold, a
+                // spell id); display and multi-instance-per-source, NOT the
+                // cascade key — that is the id
+  u32 source;   // the applying instance's id (0 = manual/system/spell-cast);
+                // revoking that instance cascade-removes this one
   char *label;  // "Name" or "Name (Version)"; owned when versioned
   View *view;   // built widget row, or nil
   i32 *state;   // per-instance values, parallel to def->slots
@@ -40,18 +47,21 @@ void InitEffects(void);
 u32 NumActiveEffects(void);
 Effect *ActiveEffectAt(u32 n);
 void AddEffect(u32 nameHash, u32 version);
-// restore an active instance from a save (save.c): saved version + state, no onadd
-void RestoreEffect(Card *def, u32 version, i32 *state, u32 stateLen);
+// restore an active instance from a save (save.c): saved id + version +
+// source + state, no onadd
+void RestoreEffect(Card *def, u32 id, u32 version, u32 source, i32 *state,
+    u32 stateLen);
+// among assigned effects sharing (name, version), only the OLDEST live
+// instance reacts (design.md "The instance model"); this is the hook-firing
+// filter — true when `owner` is an effect but not its group's reactor
+bool EffectOwnerInert(void *owner);
 void RebuildEffectView(Effect *effect);  // ^SetState: viewdef follows state
 void RemoveEffectAt(u32 n);
 void RemoveEffectNamed(u32 nameHash);  // every instance of the name
 void RemoveEffectVersioned(u32 nameHash, u32 version);  // the one (name, version)
-void RemoveEffectsBySource(u32 version);  // a source's cascade when it leaves
+void RemoveEffectsBySource(u32 sourceId);  // remove effects a source applied
 u32 EffectsVersion(void);              // bumps on any add/remove
 void ObserveEffects(void (*fn)(void)); // notified on any add/remove
-
-// the instance whose row is being built, for viewDef traps (^SpellDuration)
-Effect *BuildingEffect(void);
 
 // the (name, version) instance if active, or nil — the Add Effect flow's
 // already-active test (version 0: the manual-add singleton)

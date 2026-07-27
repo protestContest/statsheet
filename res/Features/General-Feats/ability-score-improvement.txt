@@ -1,5 +1,33 @@
 =F Ability Score Improvement
 category: General Feats
+repeatable: 1
+featoffers: Level 3 >
+# General feat, Prerequisite Level 4+ (Level 3 >, since statlang has no
+# >=). Repeatable, so ^ChooseFeat keeps it selectable even while held. The
+# +2/+1 distribution is the background bump idiom: ^AbilityBumps is pure,
+# so the action reverts the old distribution and applies the new one, then
+# answers the label and the new distribution back into the slots. The 20
+# cap is honored in the dialog. Cancel is a lone 0.
+state: { b1: 0, b2: 0, b3: 0, b4: 0, b5: 0, b6: 0 }
+# revoking the instance (a Feat-slot re-pick, a level drop) reverts the
+# distribution — the setup applies it directly, so onremove unwinds it
+onremove: {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
+  {"b1" ^State "b2" ^State "b3" ^State "b4" ^State "b5" ^State "b6" ^State} ^RevertBumps
+setup: {
+  {"Ability Scores" {"b1" "b2" "b3" "b4" "b5" "b6"}
+    [ : ( {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ 2 2 ^AbilityBumps
+      : 0 = [ _ ) _ 0 ] ?
+      )
+      : 0 = [ _ : {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^ApplyBumps "Ability Scores" \ ] ?
+      {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^RevertBumps
+      : {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^ApplyBumps "Ability Scores" \ ]
+    [ "b1" ^State "b2" ^State + "b3" ^State + "b4" ^State + "b5" ^State +
+      "b6" ^State + 0 = [0] ?
+      "b1" ^State 2 = ["STR +2"] ?  "b2" ^State 2 = ["DEX +2"] ?
+      "b3" ^State 2 = ["CON +2"] ?  "b4" ^State 2 = ["INT +2"] ?
+      "b5" ^State 2 = ["WIS +2"] ?  "b6" ^State 2 = ["CHA +2"] ?
+      "+1 to two" ] }
+  }
 
 General feat (Prerequisite: Level 4+).
 Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can't increase an ability score above 20.

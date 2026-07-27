@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: Self
 duration: Inst
-attrs: VS
+flags: VS
 # save-only, instantaneous: no damage, no row — Blinded lands on the
 # targets, which is the table's business.
 onuse: _ SpellSaveDC "CON save DC %d or Blinded until the end of your next turn" ^Alert

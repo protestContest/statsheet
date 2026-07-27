@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VSC
+flags: VSC
 # Climb Speed isn't a sheet stat; upcast extra targets are the table's
 # the buff can land on an ally: tracking applies only on a self-cast
 # (design.md "Effects" - the targeting gate)

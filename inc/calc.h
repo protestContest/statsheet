@@ -36,23 +36,21 @@ typedef enum {
 
 /*
 An evaluation context: the list table, the display-string arena (^Format),
-and the variable table (^Let). Contexts come in two scopes: eval-private
-(created and freed with one evaluation — the default when no flow is open,
-and always for widget bindings and stat calculations) and flow-shared (a
-flow such as the roll dialog opens one; every evaluation inside attaches to
-it, nested flows inherit it, and it frees when the outermost flow closes).
-See statlang.md "Flow contexts and variables".
+the applied-mark set (^Applied/^SetApplied), and the typed roll context
+(^CurSkill etc; design.md "Roll context"). Contexts
+come in two scopes: eval-private (created and freed with one evaluation —
+the default when no flow is open, and always for widget bindings and stat
+calculations) and flow-shared (a flow such as the roll dialog opens one;
+every evaluation inside attaches to it, nested flows inherit it, and it
+frees when the outermost flow closes). See statlang.md "Flow contexts".
 */
-
-typedef struct {
-  u32 id;      // name hash
-  i32 value;
-} ContextVar;
 
 typedef struct {
   i32 **lists;        // the list table: vec of vecs, a list's ID is its index
   char **strings;     // arena: display strings owned by the context (^Format)
-  ContextVar *vars;   // vec: ^Let variables, resolved before stats
+  u32 *marks;         // vec: applied-mark keys (^Applied/^SetApplied)
+  // typed roll context: each 0 when the flow never parked it
+  i32 curSkill, curSave, curAttack, curDamageType, rollSource;
 } Context;
 
 typedef struct {
@@ -84,14 +82,20 @@ void EvalQuote2(u8 *quote, i32 *a, i32 *b);
 void OpenFlowContext(void);
 void CloseFlowContext(void);
 
-// ^Let variables in a state's context
-void SetContextVar(CalcState *state, u32 id, i32 value);
-bool GetContextVar(CalcState *state, u32 id, i32 *value);
+// Applied marks in a state's context (^Applied/^SetApplied): the once-per-
+// flow latch. IsMarked reads (false when never set), SetMark marks.
+bool IsMarked(CalcState *state, u32 key);
+void SetMark(CalcState *state, u32 key);
 
-// Park a variable in the open flow context — how the C-side flows publish
-// roll context (CurSkill, CurSave, CurDamageType; design.md "Roll context").
-// A flow must be open.
-void SetFlowVar(char *name, i32 value);
+// Typed roll context: the C flows park it into the open flow before the
+// roll runs, where the typed reads see it (design.md "Roll context").
+// A flow must be open. StampRollSource stamps the initiating card only when
+// unset — entries stamp, continuations inherit (0 = the sheet's own flow).
+void ParkCurSkill(i32 hash);
+void ParkCurSave(i32 hash);
+void ParkCurAttack(i32 hash);
+void ParkCurDamageType(i32 hash);
+void StampRollSource(i32 id);
 
 // Calls fn for each symbol an expression references, including inside quotes
 // (strings and trap names are skipped). Used to find an expression's stat

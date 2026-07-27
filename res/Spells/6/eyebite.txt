@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 range: Self
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # retargeting on later turns is manual: re-read the DC from the cast alert
 onuse: _ SpellSaveDC "WIS save DC %d or Asleep/Panicked/Sickened" ^Alert
 

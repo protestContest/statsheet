@@ -4,7 +4,7 @@ school: Divination
 time: Action
 range: Self
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "Deeper probe: target WIS save DC %d" ^Alert
 
 You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.

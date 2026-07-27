@@ -355,9 +355,8 @@ Notes:
   three hard-coded scrolls, holding the spell and its written level in
   `ScrollSpell`/`ScrollLevel` state slots (design.md "No item versions").
   `onedit` inscribes it (`^PickSpell` + `^PickLevel`), `onuse` free-casts
-  the stored spell at the written level (`^ExpendCast` at a negative
-  level, so `CastSpell` expends nothing but manifests at that level),
-  guarded by `^CastCancelled` so an interrupted cast keeps the scroll.
+  the stored spell at the written level (`^FreeCast` per the cast-path
+  redesign; its −1 return means an interrupted cast keeps the scroll).
   Because stateful items don't stack, any number of distinct scrolls
   coexist. Save DC / attack derive from the written level (the spell's
   own `onuse` still prints the caster's DC — a known table-ruling gap).

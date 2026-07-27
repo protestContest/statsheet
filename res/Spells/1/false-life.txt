@@ -4,12 +4,12 @@ school: Necromancy
 time: Action
 range: Self
 duration: Inst
-attrs: VS
+flags: VS
 # Range Self: roll the temp HP (healing-type, so riders compose) and Set
 # the total; upcast is +5 flat per level above 1, folded into the mod
-onuse: 1 - 5 * 4 + "FLMod" ^Let
-  {16 {2 4 FLMod}} {0 0} 0 "False Life" 0 ^Roll
-  : 0 < [_] ? "TmpHP" ^Set
+onuse: 1 - 5 * 4 + (
+  {16 {2 4 )}} {0 0} 0 "False Life" 0 ^Roll
+  : 0 < [_] ? "TmpHP" ^SetStat
 
 You gain 2d4 + 4 Temporary Hit Points.
 Using a Higher-Level Spell Slot. You gain 5 additional Temporary Hit Points for each spell slot level above 1.

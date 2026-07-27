@@ -1,5 +1,6 @@
 #include "effect.h"
 #include "feature.h"
+#include "instance.h"
 #include "hooks.h"
 #include "kit.h"
 #include "spells.h"
@@ -15,7 +16,6 @@ conditions — and scans alike); this module owns the active instances.
 static Effect **active = 0;      // vec of instance pointers (stable
                                  // addresses: instances own hooks and state)
 static u32 effectsVersion = 0;
-static Effect *building = nil;   // instance under construction, for traps
 static void (*changedFn)(void) = nil;
 
 // the two defs the removal chokepoint dispatches on, resolved at init
@@ -60,11 +60,6 @@ u32 EffectsVersion(void)
   return effectsVersion;
 }
 
-Effect *BuildingEffect(void)
-{
-  return building;
-}
-
 // lifecycle expressions run with the instance as the current entity
 static void RunEffectCode(Effect *effect, char *code)
 {
@@ -75,6 +70,7 @@ static void RunEffectCode(Effect *effect, char *code)
   st.pc = (u8*)code;
   Eval(&st);
   Assert(st.top == 0);
+  Assert(st.auxTop == 0);
   FreeContext(&st);
   SetCurrentEntity(prev);
 }
@@ -166,6 +162,7 @@ void RemoveEffectAt(u32 n)
   Effect *effect = active[n];
   Card *def = effect->def;
   u32 version = effect->version;
+  u32 id = effect->id;
 
   RunEffectCode(effect, CardCode(def, hOnRemove));
   UnregisterAllOwned(effect);
@@ -203,28 +200,15 @@ void RemoveEffectAt(u32 n)
   }
 
   /*
-  The dependent cascade (design.md "Dependent effects"): removing an
-  instance removes every instance versioned by its identity, recursively —
-  Petrified takes its Incapacitated with it, and each removal here runs the
-  full chokepoint again for chains. One-way: removing a dependent never
-  touches its source. Concentration and the spell rows keep their own
-  bidirectional linkage above, so they're excluded.
+  The one cascade rule (design.md "The instance model"): removing an
+  instance removes everything whose Source is this instance's id,
+  recursively — Petrified takes its Incapacitated, a feature's applied
+  effects go with the feature, and each removal re-enters the cascade for
+  chains. One-way: removing a dependent never touches its source.
+  Concentration and the spell rows keep their own bidirectional linkage
+  above; ^NoConcentration skips the whole unwind.
   */
-  if (!quietConc) {
-    u32 depVersion = version ? def->id ^ version : def->id;
-    bool cascaded = true;
-    while (cascaded) {  // removals shift indices; rescan
-      cascaded = false;
-      for (u32 i = 0; i < VecCount(active); i++) {
-        Effect *e = active[i];
-        if (e->version != depVersion) continue;
-        if (e->def == concentrationDef || e->def == genericSpellDef) continue;
-        RemoveEffectAt(i);
-        cascaded = true;
-        break;
-      }
-    }
-  }
+  if (!quietConc) CascadeBySource(id);
 }
 
 void RemoveEffectNamed(u32 nameHash)
@@ -268,17 +252,26 @@ static bool PreAddVetoed(u32 nameHash)
   return vetoed;
 }
 
-// (re)build the row from the def's viewdef as this instance; `building`
-// lets widget traps resolve the instance during the build
+// (re)build the row from the def's viewdef as this instance
 static void BuildEffectView(Effect *effect)
 {
   effect->view = nil;
+  // the generic "Spell (Name)" tracker has no viewdef: its row is the
+  // spell's live duration, keyed by the instance's version (the spell id),
+  // built in C — the labeled companion rows build the same from statlang
+  // ("<Name>" ^SpellDuration ^Label).
+  if (effect->def == genericSpellDef && effect->version) {
+    HStack *row = NewHStack(0);
+    HStackAdd(row, NewSpacer());
+    Card *spell = GetSpell(effect->version);
+    HStackAdd(row, (View*)NewLabelView(GetString(SpellDuration(spell))));
+    effect->view = (View*)row;
+    return;
+  }
   char *viewDef = CardCode(effect->def, hViewdef);
   if (!viewDef) return;
   void *prev = SetCurrentEntity(effect);
-  building = effect;
   effect->view = (View*)BuildWidgetRow(viewDef);
-  building = nil;
   SetCurrentEntity(prev);
 }
 
@@ -299,13 +292,19 @@ void AddEffect(u32 nameHash, u32 version)
     if (active[i]->def == def && active[i]->version == version) return;
   }
 
+  // who applied it — the current instance (0 = manual add / spell-cast /
+  // system); captured before preadd, which fires other cards' callbacks
+  u32 source = CurrentSourceId();
+
   // fires on every add but save-restore (which rebuilds via RestoreEffect);
   // idempotence above means only genuinely new instances reach here
   if (PreAddVetoed(nameHash)) return;
 
   Effect *effect = Alloc(sizeof(Effect));
   effect->def = def;
+  effect->id = NewInstanceId();
   effect->version = version;
+  effect->source = source;
   effect->label = BuildLabel(def, version);
   effect->view = nil;
   effect->state = 0;
@@ -324,11 +323,14 @@ void AddEffect(u32 nameHash, u32 version)
 // rebuild an active instance from a save (see save.c): saved version and
 // state, hooks by scope, no onadd — its stat deltas are already in the
 // restored adjustments.
-void RestoreEffect(Card *def, u32 version, i32 *state, u32 stateLen)
+void RestoreEffect(Card *def, u32 id, u32 version, u32 source, i32 *state,
+    u32 stateLen)
 {
   Effect *effect = Alloc(sizeof(Effect));
   effect->def = def;
+  effect->id = id;
   effect->version = version;
+  effect->source = source;
   effect->label = BuildLabel(def, version);
   effect->view = nil;
   effect->state = 0;
@@ -454,23 +456,45 @@ void RemoveEffectVersioned(u32 nameHash, u32 version)
   }
 }
 
-// remove every instance a source added — its dependent cascade, run when the
-// source itself leaves (a feature revoked mid-effect; see feature.c). A 0
-// version is "no source" and never cascades.
-void RemoveEffectsBySource(u32 version)
+// remove every effect a source applied — part of the unified cascade, run
+// when the source instance leaves (a revoked feature, a removed effect; see
+// instance.c). Keyed on the Source id; 0 is "no source" and never cascades.
+void RemoveEffectsBySource(u32 sourceId)
 {
-  if (!version) return;
+  if (!sourceId) return;
   bool removed = true;
   while (removed) {  // removals shift indices; rescan
     removed = false;
     for (u32 i = 0; i < VecCount(active); i++) {
-      if (active[i]->version == version) {
+      if (active[i]->source == sourceId) {
         RemoveEffectAt(i);
         removed = true;
         break;
       }
     }
   }
+}
+
+/*
+The single-reactor rule (design.md "The instance model"): among assigned
+effects sharing (name, version), only the OLDEST live instance's hooks
+fire — the same instance the display widgets bind to — so two Darkvisions
+never double-offer and a duplicated condition can't fire twice. The rest
+are inert until the reactor is removed and the next in line takes over.
+The hook runtime consults this at firing time (SetHookOwnerFilter);
+lifecycle expressions (onadd/onremove) are NOT filtered — they run per
+instance. Non-effect owners (features, spells, items) are never inert.
+*/
+bool EffectOwnerInert(void *owner)
+{
+  Effect *e = EffectForEntity(owner);
+  if (!e) return false;
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i]->def == e->def && active[i]->version == e->version) {
+      return active[i] != e;  // the first (oldest) of the group reacts
+    }
+  }
+  return false;
 }
 
 // <name> ^RemoveEffect: removes every instance of the name; no-op when none
@@ -599,4 +623,5 @@ void InitEffects(void)
   concentrationDef = FindCard('E', HashStr("Concentration"));
   genericSpellDef = FindCard('E', HashStr("Spell"));
   Assert(concentrationDef && genericSpellDef);
+  SetHookOwnerFilter(EffectOwnerInert);  // the single-reactor firing filter
 }

@@ -4,7 +4,7 @@ school: Transmutation
 time: Bonus
 range: Touch
 duration: 1 hr
-attrs: VS
+flags: VS
 # gated like Guidance: the +bonus rider is caster-side (it rides your own
 # attack rolls), so it's added only on a self-cast; an ally's weapon gets
 # the bonus at the table. ^AddSpellEffect seeds the effect's CastLevel, so
@@ -18,11 +18,11 @@ You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic
 Using a Higher-Level Spell Slot. The bonus increases to +2 with a level 3-5 spell slot. The bonus increases to +3 with a level 6+ spell slot.
 
 =E Magic Weapon
-viewdef: ^Spacing ^SpellDuration
+viewdef: ^Spacing "Magic Weapon" ^SpellDuration ^Label
 state: { CastLevel: 2 }
-preroll: _ _ 12 ^RollIs
-  0 "MWApplied" ^Var 1 < &
+preroll: 12 & 0 >
+  "Magic Weapon" ^Applied 0 = &
   [[0 0 1 "CastLevel" ^State 2 > + "CastLevel" ^State 5 > + ^AddGroup
-  1 "MWApplied" ^Let ^DismissModal ^Reopen] "Magic Weapon"] ? 0
+  "Magic Weapon" ^SetApplied ^DismissModal ^Reopen] "Magic Weapon"] ? 0
 
 +1 to attack and damage with the touched weapon (+2 at slot 3-5, +3 at 6+); press when using it.

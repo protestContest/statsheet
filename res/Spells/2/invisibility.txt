@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VSC
+flags: VSC
 # Self-contained: the embedded effect carries both the Advantage and the
 # early-end triggers, so this spell - unlike Greater Invisibility - stops
 # the moment the target attacks or casts. E adds the row; C syncs
@@ -19,11 +19,11 @@ A creature you touch has the Invisible condition until the spell ends. The spell
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.
 
 =E Invisibility
-viewdef: ^Spacing ^SpellDuration
+viewdef: ^Spacing "Invisibility" ^SpellDuration ^Label
 # Advantage on attacks; an attack roll or a cast ends invisibility, so both
 # drop this row (concentration-synced, so the spell ends with it).
-preroll:  4 ^RollIs [^SetAdv _ _ 0] ? _ _ 0
-postroll: 4 ^RollIs ["Invisibility" ^RemoveEffect _ _ 0] ? _ _ 0
+preroll: 4 & 0 > [^SetAdv 0] ? 0
+postroll: 4 & 0 > ["Invisibility" ^RemoveEffect 0] ? 0
 spellcast: _ _ "Invisibility" ^RemoveEffect
 
 Invisible: Advantage on attack rolls. Ends the moment you attack, deal damage, or cast a spell.

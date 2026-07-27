@@ -4,7 +4,7 @@ school: Divination
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VS
+flags: VS
 # the buff can land on an ally: tracking applies only on a self-cast
 # (design.md "Effects" - the targeting gate)
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?

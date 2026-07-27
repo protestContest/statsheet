@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 range: 30 ft
 duration: Inst
-attrs: VS
+flags: VS
 # attack cantrip; dice scale by CantripBonus. The attack lives in onuse
 # so every cast path runs it.
 listattacks, prepared: {"spell" "Poison Spray"} "Poison Spray" CantripBonus "%dd12 Poison" ^Format

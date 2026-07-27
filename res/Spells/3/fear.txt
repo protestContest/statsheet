@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 range: Self
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 onuse: _ SpellSaveDC "WIS save DC %d or drop items and Frightened" ^Alert
 
 Each creature in a 30-foot Cone must succeed on a Wisdom saving throw or drop whatever it is holding and have the Frightened condition for the duration.

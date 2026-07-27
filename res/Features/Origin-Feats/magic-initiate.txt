@@ -1,5 +1,6 @@
 =F Magic Initiate
 category: Origin Feats
+repeatable: 1
 # One definition, instances versioned by class-name hash ("Wizard",
 # "Cleric") - the §5 consolidation. Slots are instance-scoped, so both
 # instances share slot names with separate values; the viewdef picks its
@@ -9,27 +10,62 @@ category: Origin Feats
 viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
   [^Version "Cleric" = ^Version "Druid" = 2 * +] ^Options
   ^Spacing ["Used" ^State] ^Check
-# The choices are "setup" offers named for the feat's benefits — each
-# picker filtered to the instance's CLASS list (^Version is the class
-# name's hash, exactly what ^ChooseSpells's class argument wants); the
-# grant opens them as the feat's own checklist, and a re-grant (Sage's
-# row re-selected) re-opens it with the remembered picks pre-checked —
-# the claims live in the slots the dialogs edit.
-setup: ["Learn Cantrips" 0 0 0 0 ^Version 0 {"Cantrip1" "Cantrip2"} ^ChooseSpells] "Two Cantrips"
-  1 "Cantrip1" ^State 0 = -
-setup: ["Learn Spells" 1 1 0 0 ^Version 0 {"Spell"} ^ChooseSpells] "Level 1 Spell"
-  "Spell" ^State
-state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, Used: 0 }
+# The choices are "setup" rows named for the feat's benefits — each picker
+# filtered to the instance's CLASS list (^Version is the class name's
+# hash, exactly what ^ChooseSpells's class argument wants). These are
+# CLAIM rows: the action returns the picks and the checklist writes them
+# into the slots (nothing is learned); preparedspells reads those slots.
+# A re-grant (Sage's row re-selected) re-opens the checklist with the
+# remembered picks pre-checked, since choices is passed as prechecked.
+# The FIRST row versions the instance itself: MI arrives unversioned from
+# the picker path (Versatile, the Feat slot) and Spell List picks the class
+# (Cleric/Druid/Wizard) - lists ^Granted by a sibling disabled, the standing
+# pick preselected via ^Version - then clears the claim slots on a change
+# and ^SetVersion re-versions in place (identity is the instance id). The
+# List slot mirrors the version so the checklist row shows checked/its name.
+setup: {
+  {"Spell List" {"List"}
+    [ _
+      "Spell List" 0
+      {"Cleric" "Druid" "Wizard"}
+      { "Cleric" "Magic Initiate" ^Granted 1 "Cleric" ^Version = - *
+        "Druid" "Magic Initiate" ^Granted 1 "Druid" ^Version = - *
+        "Wizard" "Magic Initiate" ^Granted 1 "Wizard" ^Version = - * }
+      ^Version
+      ^Choose
+      : 0 < [ _ 0 ] ?
+      {"Cleric" "Druid" "Wizard"} \ @
+      [ : ^Version = 0 = [ 0 "Cantrip1" ^SetState
+        0 "Cantrip2" ^SetState 0 "Spell" ^SetState ] ? ] .
+      : ^SetVersion
+      "List" ^SetState
+      "Spell List" { "List" ^State } ]
+    [ "List" ^State ] }
+  {"Two Cantrips" {"Cantrip1" "Cantrip2"}
+    [ ( "Learn Cantrips" 0 0 0 0 ^Version 0 ) 2 ^ChooseSpells
+      : 0 = [ _ 0 ] ?
+      "Two Cantrips" \ ] }
+  {"Level 1 Spell" {"Spell"}
+    [ ( "Learn Spells" 1 1 0 0 ^Version 0 ) 1 ^ChooseSpells
+      : 0 = [ _ 0 ] ?
+      "Level 1 Spell" \ ] }
+  }
+state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, Used: 0, List: 0 }
 # the edit menu's extra row (never in first-run setup): correct the
 # free-cast toggle at the table; the value column reads Used/Ready
-editoffers: ["Used" ^State 0 = : "Used" ^SetState ["Used"] ? "Ready"]
-  "Free Cast" "Ready" ["Used" ^State [_ "Used"] ?] .
+editactions: {
+  {"Free Cast" {"Used"}
+    [ _ "Used" ^State 0 = "Used" ^SetState
+      "Free Cast" {"Used" ^State} ]
+    [ "Used" ^State [ "Used" ] ? "Ready" ] }
+  }
 preparedspells: {"Cantrip1" ^State "Cantrip2" ^State "Spell" ^State}
 castoffers: : "Spell" ^State = 0 = [_ {}] ?
   _ "Used" ^State 0 =
-  [{[1 "Used" ^SetState 0 ^ExpendCast] "Magic Initiate" 0 1}] ?
+  [{[1 "Used" ^SetState 0 ^FreeCast : 0 < [0 "Used" ^SetState] ?]
+    "Magic Initiate" 0 1}] ?
   {0 "Magic Initiate" 1 1}
-longrest: 0 "Used" ^SetState
+onlongrest: 0 "Used" ^SetState
 
 You gain the following benefits.
 Two Cantrips. You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).

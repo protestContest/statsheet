@@ -4,7 +4,7 @@ school: Illusion
 time: 1 min
 range: Touch
 duration: 10 days
-attrs: SRE
+flags: SRE
 # pure data: the illusion lives on the writing, not the caster's sheet.
 
 You write on parchment, paper, or another suitable material and imbue it with an illusion that lasts for the duration. To you and any creatures you designate when you cast the spell, the writing appears normal, seems to be written in your hand, and conveys whatever meaning you intended when you wrote the text. To all others, the writing appears as if it were written in an unknown or magical script that is unintelligible. Alternatively, the illusion can alter the meaning, handwriting, and language of the text, though the language must be one you know.

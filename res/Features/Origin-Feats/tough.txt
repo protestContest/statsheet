@@ -2,10 +2,10 @@
 category: Origin Feats
 viewpriority: -100
 # 2 x Level to Max HP at grant, stashed for exact reversal at revoke;
-# +2 more on every level gained after (levelup silent work).
+# +2 more on every level gained after (onlevelup silent work).
 state: { hp: 0 }
-onadd: Level 2 * : "hp" ^SetState  MaxHP + "MaxHP" ^Set
-onremove: MaxHP "hp" ^State - "MaxHP" ^Set  0 "hp" ^SetState
-levelup: MaxHP 2 + "MaxHP" ^Set  "hp" ^State 2 + "hp" ^SetState
+onadd: Level 2 * : "hp" ^SetState  MaxHP + "MaxHP" ^SetStat
+onremove: MaxHP "hp" ^State - "MaxHP" ^SetStat  0 "hp" ^SetState
+onlevelup: MaxHP 2 + "MaxHP" ^SetStat  "hp" ^State 2 + "hp" ^SetState
 
 Your Hit Point maximum increases by an amount equal to twice your character level when you gain this feat. Whenever you gain a character level thereafter, your Hit Point maximum increases by an additional 2 Hit Points.

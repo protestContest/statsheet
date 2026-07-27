@@ -1,4 +1,5 @@
 =I Bucket
 category: Containers
+flags: container
 
 Holds up to half a cubic foot of contents.

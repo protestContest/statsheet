@@ -4,6 +4,6 @@ school: Transmutation
 time: Bonus
 range: Self
 duration: 10 min
-attrs: VSCE
+flags: VSCE
 
 You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.

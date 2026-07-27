@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 90 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # the d10 behavior table is the TARGET's roll — description only.
 onuse: _ SpellSaveDC "WIS save DC %d or confused; resave at each turn end" ^Alert
 

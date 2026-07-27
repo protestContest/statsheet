@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VE
+flags: VE
 # the automatic row is a singleton: recasting replaces it, matching
 # "ends if you cast it again".
 

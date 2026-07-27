@@ -87,7 +87,7 @@ i32 RunMenu(Menu *menu);
 bool RunKeyboard(char *title, char *text, u32 maxLen);
 
 // character creation's point-buy; writes the six base scores on confirm
-bool RunAbilityPicker(void);
+bool RunAbilityPicker(bool resume);
 
 // The Level Up walk (level + 1: the silent auto-grants, then the levelup
 // hook's checklist) without the action-menu confirm. True when the
@@ -118,6 +118,10 @@ typedef struct {
   bool close;                   // set via CloseRunningChecklist (Done)
   bool toggle;                  // multi-select mode: [A] flips done[] and
                                 // run() is the change notification
+  bool manualAdvance;           // the run handler owns the check/advance
+                                // decision (offers.c's cancel/advance rules):
+                                // it sets done[] and selected, and `advance`
+  bool advance;                 // (manualAdvance) advance past the run row
   char *info;                   // optional live line under the title (the
                                 // multi-select "Choose N"); redraws with
                                 // the items
@@ -133,8 +137,11 @@ void InitChecklistToggle(Checklist *cl, char *title, char *info,
 void RunChecklist(Checklist *cl);
 // a generic multi-select toggle checklist: `checked` (num+1 entries, the
 // last is Done) carries the selection in and out; cap limits the checks
-void RunMultiChoose(char *title, char *noun, char **labels, u32 num,
-    u32 cap, bool *checked);
+// disabled (nil = none) dims rows that can't be picked — an already-held
+// proficiency from another source. Returns true when Done committed;
+// false on [B], a CANCEL — the caller discards checked[]
+bool RunMultiChoose(char *title, char *noun, char **labels, u32 num,
+    u32 cap, bool *checked, bool *disabled);
 // the claimed-flag multi-select (a class's skill proficiencies) — chosen
 // labels set their flag stats and record claims in the entity's slots
 void RunChooseProfs(void *entity, char *title, char *noun, char **labels,
@@ -143,11 +150,16 @@ void RunChooseProfs(void *entity, char *title, char *noun, char **labels,
 void ChecklistGrow(Checklist *cl, MenuItem *items, bool *done, u32 numItems);
 /*
 The offer engine (offers.c): a flow resets the build, pushes its own
-steps, collects a hook's offers, and runs the checklist. True results
-mean closed-via-Done. RunFeatureSetup runs a card's "setup" offers as
-its own nested checklist (no offers, no dialog, reported completed);
-PushPendingSetup adds a row per newly granted feature with unfinished
-setup.
+steps, collects a hook's option records, and runs the checklist. A
+`setup:`/`levelupactions:`/`editactions:`/`shortrestactions:`/
+`longrestactions:` callback answers a LIST of records
+`{label {slotNames} action [value]}`; the checklist mediates the slots
+(read into the action, write the return back, zero-fill) — checked = the
+slots hold choices (design.md "Leveling Up"). True results mean
+closed-via-Done. RunFeatureSetup runs a card's setup records as its own
+checklist (a standalone grant); PushPendingSetup flattens the setup rows
+of features granted at-or-after `before` into the build (background →
+species → class order).
 */
 void OfferReset(void);
 void OfferPushStep(char *label, void (*fn)(void));
@@ -155,8 +167,8 @@ void CollectOffers(char *hook);
 void PushPendingSetup(u32 before);
 bool RunOfferChecklist(char *title);
 bool RunFeatureSetup(void *owner, char *title);
-// the EDIT presentation: setup rows + "editoffers" extras as a plain
-// menu — random access, no Done row (design.md "Cards")
+// the EDIT presentation: setup rows ∪ "editactions" extras as a plain
+// menu — random access, remembered values, no Done row (design.md "Cards")
 void RunFeatureEditMenu(void *owner, char *title);
 void CloseRunningChecklist(void);  // finish from an item handler (Done)
 Checklist *RunningChecklist(void); // the open checklist, for its handlers
@@ -197,6 +209,8 @@ typedef struct {
   i16 mod;
   u32 source;    // the contributing card's id, or 0 — stamped by the
                  // group-adding traps; the row label displays it
+  bool flat;     // authored with zero dice (Unarmed Strike's 1 + STR):
+                 // the row shows only the flat value, no count/die fields
 } DiceGroup;
 
 // Runs the roll dialog with the caller's groups (pre-filled but editable).
@@ -230,41 +244,46 @@ void TrapSetCrit(CalcState *state);
 void TrapAddGroup(CalcState *state);
 void TrapRollTotal(CalcState *state);
 void TrapDamageRoll(CalcState *state);
-void TrapRollIs(CalcState *state);
+void TrapRollSpec(CalcState *state);
+void TrapRollResults(CalcState *state);
+void TrapSaveRoll(CalcState *state);
+void TrapSkillRoll(CalcState *state);
 
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
 void TrapPrepareSpell(CalcState *state);
 void TrapSwapSpell(CalcState *state);
 void TrapPreparedList(CalcState *state);
-void TrapExpendCast(CalcState *state);
-void TrapCastCancelled(CalcState *state); // ^CastCancelled -- 0/1 (spell_picker.c)
+void TrapExpendCast(CalcState *state);   // <spellId> <slotLevel> -- level
+void TrapFreeCast(CalcState *state);     // <spellId> <level> -- level' (spell_picker.c)
+void TrapSlotOffers(CalcState *state);   // <spellId> -- offers (spell_picker.c)
 void TrapPickSpell(CalcState *state);   // <title> <current> -- id (spell_picker.c)
 void TrapPickLevel(CalcState *state);   // <spellId> <current> -- level (spell_picker.c)
 void TrapCast(CalcState *state);
 void TrapCastable(CalcState *state);
-void TrapSpellAttrs(CalcState *state);
+void TrapSpellFlags(CalcState *state);
 void TrapSpellSchool(CalcState *state);
 void TrapSpellKnown(CalcState *state);
 void TrapSpellLevel(CalcState *state);
 void TrapSpellPrepared(CalcState *state);
 void TrapLearnSpell(CalcState *state);  // <spellId> ^LearnSpell (spells.c)
-void TrapLearnSpells(CalcState *state); // multi-select learn (spell_picker.c)
-void TrapChooseSpells(CalcState *state); // slot-remembered claims (spell_picker.c)
-void TrapLearnPicks(CalcState *state);   // slot-remembered learns (spell_picker.c)
-void TrapGrantClassFeatures(CalcState *state); // <category> catch-up (feature.c)
+void TrapLearnSpells(CalcState *state); // <spellIds> learn a list (spell_picker.c)
+void TrapForgetSpells(CalcState *state); // <spellIds> forget a list (spell_picker.c)
+void TrapChooseSpells(CalcState *state); // pure Choose-N spell dialog (spell_picker.c)
 void TrapGrantFeature(CalcState *state); // <name> ^GrantFeature (feature.c)
 void TrapChooseProfs(CalcState *state);  // skill-proficiency multi-select (feature.c)
 void TrapGrantFeatureVersion(CalcState *state); // <version> <name> (feature.c)
 void TrapRevokeFeatureVersion(CalcState *state); // <version> <name> (feature.c)
 void TrapRevokeGrants(CalcState *state); // cascade the entity's grants (feature.c)
 void TrapGranted(CalcState *state);      // <version> <name> -- 0/1 (feature.c)
-void TrapLearned(CalcState *state);      // <minL> <maxL> -- count (spells.c)
-void TrapRevertBumps(CalcState *state); // undo a bump distribution (ability_picker.c)
-void TrapAbilityBumps(CalcState *state); // background bumps (ability_picker.c)
+void TrapSetVersion(CalcState *state);   // <version> -- re-version the instance (feature.c)
+void TrapRevertBumps(CalcState *state); // reverse a bump distribution (ability_picker.c)
+void TrapApplyBumps(CalcState *state);  // apply a bump distribution (ability_picker.c)
+void TrapAbilityBumps(CalcState *state); // pure bump distribution dialog (ability_picker.c)
 void TrapSpellDuration(CalcState *state);
 void TrapMenu(CalcState *state);
 void TrapChoose(CalcState *state);  // titled ^Menu with a message (menu.c)
 void TrapToggleFlags(CalcState *state);  // feature_page.c
+void TrapChooseFeat(CalcState *state);   // pure feat picker (feature_page.c)
 
 /*
 A scroll view draws its child translated up by the scroll offset and clipped
@@ -583,8 +602,9 @@ void PrepareWithSwap(struct Card *spell);
 // lists all prepared spells and collects cast offers after the spell; a
 // positive level is a level feature's flow, pinned to that slot.
 
-// Runs the cast-offer flow for a spell, from any entry point.
-// Returns 1 = cast, 0 = cancelled, -1 = no offers (not castable).
+// Runs the cast-offer flow for a spell, from any entry point. Returns the
+// offer action's result: the effective level cast (>= 0), -1 when the player
+// backed out, or -2 when there is no offer at all (not castable).
 i32 RunCastOffers(struct Card *spell);
 
 // Spellcasting's Prepare Spell flow: toggle prepared spells across the book.

@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 60 ft
 duration: 1 hr
-attrs: VSCE
+flags: VSCE
 # save alert + conc reminder pair only: wholesale stat replacement is
 # out of scope - the stats page is the escape hatch; TmpHP is manual.
 onuse: _ SpellSaveDC "WIS save DC %d or shape-shift into a Beast" ^Alert

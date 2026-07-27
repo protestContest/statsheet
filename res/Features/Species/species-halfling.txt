@@ -6,7 +6,7 @@ species: 1
 # Luck reminds after d20 tests (reroll 1s is the table's roll). Brave
 # (Advantage on saves to avoid/end Frightened) stays prose — same as
 # Elf's Fey Ancestry, which save applies isn't knowable to the app.
-postroll: _ _ 71 ^RollIs ["Halfling Luck: you may reroll a 1 on the d20" ^Alert 0] ? 0
+postroll: 71 & 0 > ["Halfling Luck: you may reroll a 1 on the d20" ^Alert 0] ? 0
 
 Brave. You have Advantage on saving throws you make to avoid or end the Frightened condition.
 Halfling Nimbleness. You can move through the space of any creature that is a size larger than you, but you can't stop in the same space.

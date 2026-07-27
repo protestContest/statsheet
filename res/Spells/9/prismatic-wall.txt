@@ -4,7 +4,7 @@ school: Abjuration
 time: Action
 range: 60 ft
 duration: 10 min
-attrs: VSE
+flags: VSE
 # alert both saves + non-conc 10-min reminder row; the layer table and
 # per-layer damage stay prose. Layer table busts NTAG216 - large card.
 onuse: _ SpellSaveDC SpellSaveDC

@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: 150 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # detonation IS the end of concentration: onunconcentrate alerts and rolls
 # the base 12d6 — the player adds accumulated +1d6/turn and upcast dice in
 # the editable dialog (the slot level is unknowable by then); the automatic

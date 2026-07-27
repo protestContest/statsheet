@@ -4,7 +4,7 @@ school: Transmutation
 time: Bonus
 range: Touch
 duration: 1 min
-attrs: VS
+flags: VS
 # the automatic reminder row suffices; the jump itself is movement at the
 # table.
 # the buff can land on an ally: tracking applies only on a self-cast

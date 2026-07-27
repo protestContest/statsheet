@@ -1,4 +1,5 @@
 =I Vial
 category: Containers
+flags: container
 
 Holds up to 4 ounces.

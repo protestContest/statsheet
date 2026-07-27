@@ -4,7 +4,7 @@ school: Abjuration
 time: Action
 range: 120 ft
 duration: Inst
-attrs: VS
+flags: VS
 # the check DC is 10 + target spell's level (table knowledge): roll dc 0,
 # read the total at the table. Spellcasting-ability mod = DC - 8 - PB.
 onuse: _ "Auto-ends spells of the slot's level or lower; else check vs 10 + spell level" ^Alert

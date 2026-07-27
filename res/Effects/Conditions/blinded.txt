@@ -1,7 +1,7 @@
 =E Blinded
 category: Conditions
-preroll: 4 ^RollIs [^SetDisadv _ _ 0] ? _ _ 0
-preroll: _ _ 1 ^RollIs
+preroll: 4 & 0 > [^SetDisadv 0] ? 0
+preroll: 1 & 0 >
   ["Blinded: auto-fail checks that require sight" ^Alert 0] ? 0
 
 While you have the Blinded condition, you experience the following effects.

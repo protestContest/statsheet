@@ -1,16 +1,18 @@
 =F Improved Illusions
-category: Wizard
+class: Wizard
 viewpriority: -100
 level: 3
 subclass: Illusionist
-# The cantrip is a claim seeded to Minor Illusion (the usual case), edited
-# via onedit if it was already known and another cantrip is chosen; the
-# claim answers preparedspells like Magic Initiate's cantrips. The
-# Bonus-Action casting and combined sound+image have no cantrip-cast
-# event to fire at and stay prose.
+# The cantrip is a claim seeded to Minor Illusion (the usual case), a
+# "setup" row so the level-3 grant prompts it (and its Edit re-opens it,
+# pre-checking Minor Illusion) if it was already known and another cantrip
+# is chosen; the claim answers preparedspells like Magic Initiate's
+# cantrips. The Bonus-Action casting and combined sound+image have no
+# cantrip-cast event to fire at and stay prose.
 state: { IICantrip: "Minor Illusion" }
-setup: ["Choose a Cantrip" 0 0 0 0 "Wizard" 0 {"IICantrip"} ^ChooseSpells] "Cantrip"
-  "IICantrip" ^State
+setup: { {"Cantrip" {"IICantrip"}
+  [ ( "Choose a Cantrip" 0 0 0 0 "Wizard" 0 ) 1 ^ChooseSpells
+    : 0 = [_ 0] ? "Cantrip" \ ] } }
 preparedspells: {"IICantrip" ^State}
 
 You can cast Illusion spells without providing Verbal components, and if an Illusion spell you cast has a range of 10+ feet, the range increases by 60 feet.

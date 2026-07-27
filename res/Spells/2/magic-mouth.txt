@@ -4,7 +4,7 @@ school: Illusion
 time: 1 min
 range: 30 ft
 duration: Inf
-attrs: VSRE
+flags: VSRE
 # until-dispelled automatic reminder row; message and trigger are prose.
 # Singleton: only the latest casting shows, the known cost of no versions.
 

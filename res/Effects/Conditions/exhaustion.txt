@@ -8,22 +8,23 @@ category: Conditions
 # back 15). Reaching rank 6 alerts: you die.
 state: { rank: 1 }
 viewdef: ^Spacing ["rank" ^State] ^Value
-onadd: Speed 5 - "Speed" ^Set
-onremove: Speed "rank" ^State 5 * + "Speed" ^Set
+onadd: Speed 5 - "Speed" ^SetStat
+onremove: Speed "rank" ^State 5 * + "Speed" ^SetStat
 onedit: { "Add a level" "Remove a level" } ^Menu
   : 0 < [_] ?
-  : 0 = [_ "rank" ^State 1 + "rank" ^SetState Speed 5 - "Speed" ^Set
+  : 0 = [_ "rank" ^State 1 + "rank" ^SetState Speed 5 - "Speed" ^SetStat
     "rank" ^State 5 > ["Exhaustion 6: you die" ^Alert] ?] ?
   _ "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ?
-  "rank" ^SetState Speed 5 + "Speed" ^Set
+  "rank" ^SetState Speed 5 + "Speed" ^SetStat
 # -2 x rank on any d20 test (mask 71), written into the test group's mod.
 # A mutation, not an offer, so it test-and-sets its flow gate — applied
 # once per roll even through ^Reopen re-collection.
-preroll: 71 ^RollIs 0 "ExhApplied" ^Var 1 < &
-  [1 "ExhApplied" ^Let _ : 1 @ : 2 @ "rank" ^State 2 * - 2 \ ! _ 0] ?
-  _ _ 0
-longrest: "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ?
-  "rank" ^SetState Speed 5 + "Speed" ^Set
+preroll: 71 & 0 > "Exhaustion" ^Applied 0 = &
+  ["Exhaustion" ^SetApplied
+  ^RollSpec 1 @ : 2 @ "rank" ^State 2 * - 2 \ ! 0] ?
+  0
+onlongrest: "rank" ^State 1 - : 1 < [_ "Exhaustion" ^RemoveEffect] ?
+  "rank" ^SetState Speed 5 + "Speed" ^SetStat
 
 While you have the Exhaustion condition, you experience the following effects.
 Exhaustion Levels. This condition is cumulative. Each time you receive it, you gain 1 Exhaustion level. You die if your Exhaustion level is 6.

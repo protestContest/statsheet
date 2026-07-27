@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 30 ft
 duration: 1 min
-attrs: VSC
+flags: VSC
 # two variants with real code, one =E each; ^Menu dispatches (a dismissed
 # menu adds no row). Reduce's -1d4 stays manual — roll specs have no
 # negative dice. No E attribute: the chosen variant is the ongoing row,
@@ -26,11 +26,10 @@ Reduce. The target's size decreases by one category—from Medium to Small, for 
 onremove: "Concentration" ^RemoveEffect
 # one callback, two gated offers: +1d4 on damage rolls (mask 8), Advantage
 # on checks/saves (mask 3 — STR-only is the player's judgment).
-preroll: \ 0 @ "ERT" ^Let _
-  ERT 8 & 0 > 0 "ERDmg" ^Var 1 < &
-  [[1 4 0 ^AddGroup 1 "ERDmg" ^Let ^DismissModal ^Reopen] "Enlarge +1d4"] ?
-  ERT 3 & 0 > 0 "ERAdv" ^Var 1 < &
-  [[^SetAdv 1 "ERAdv" ^Let ^DismissModal ^Reopen] "Enlarge Adv"] ? 0
+preroll: : 8 & 0 > "ERDmg" ^Applied 0 = &
+  [_ [1 4 0 ^AddGroup "ERDmg" ^SetApplied ^DismissModal ^Reopen] "Enlarge +1d4"] ?
+  3 & 0 > "ERAdv" ^Applied 0 = &
+  [[^SetAdv "ERAdv" ^SetApplied ^DismissModal ^Reopen] "Enlarge Adv"] ? 0
 
 Enlarged: Adv on STR checks and saves; +1d4 weapon damage.
 

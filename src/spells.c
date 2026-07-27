@@ -1,5 +1,6 @@
 #include "spells.h"
 #include "feature.h"
+#include "instance.h"
 #include "calc.h"
 #include "effect.h"
 #include "hooks.h"
@@ -10,8 +11,8 @@
 
 // spell records are 'S' cards in the resident card layer (card.c); the
 // attribute-name hashes below are what the accessors read by
-static u32 hLevel, hAttrs, hSchool, hTime, hRange, hDuration;
-static u32 hOnAdd, hOnUnconcentrate, hOnPrepare, hOnUnprepare, hOnUse;
+static u32 hLevel, hFlags, hSchool, hTime, hRange, hDuration;
+static u32 hOnAdd, hOnUnconcentrate, hOnUse;
 
 Card *FindSpell(u32 id)  // as GetSpell, nil for ids not in the DB
 {
@@ -29,7 +30,7 @@ Card *SpellForEntity(void *entity)
 }
 
 i32 SpellLevel(Card *spell)    { return CardInt(spell, hLevel, 0); }
-u32 SpellAttrs(Card *spell)    { return (u32)CardInt(spell, hAttrs, 0); }
+u32 SpellAttrs(Card *spell)    { return (u32)CardInt(spell, hFlags, 0); }
 u32 SpellSchool(Card *spell)   { return CardStringHash(spell, hSchool); }
 u32 SpellTime(Card *spell)     { return CardStringHash(spell, hTime); }
 u32 SpellRange(Card *spell)    { return CardStringHash(spell, hRange); }
@@ -45,6 +46,7 @@ static void RunSpellCode(Card *spell, char *code)
   st.pc = (u8*)code;
   Eval(&st);
   Assert(st.top == 0);
+  Assert(st.auxTop == 0);
   FreeContext(&st);
   SetCurrentEntity(prev);
 }
@@ -60,6 +62,7 @@ static void RunSpellCode1(Card *spell, char *code, i32 arg)
   st.pc = (u8*)code;
   Eval(&st);
   Assert(st.top == 0);
+  Assert(st.auxTop == 0);
   FreeContext(&st);
   SetCurrentEntity(prev);
 }
@@ -67,15 +70,13 @@ static void RunSpellCode1(Card *spell, char *code, i32 arg)
 void InitSpells(void)
 {
   hLevel = HashStr("level");
-  hAttrs = HashStr("attrs");
+  hFlags = HashStr("flags");
   hSchool = HashStr("school");
   hTime = HashStr("time");
   hRange = HashStr("range");
   hDuration = HashStr("duration");
   hOnAdd = HashStr("onadd");
   hOnUnconcentrate = HashStr("onunconcentrate");
-  hOnPrepare = HashStr("onprepare");
-  hOnUnprepare = HashStr("onunprepare");
   hOnUse = HashStr("onuse");
 
 }
@@ -88,8 +89,10 @@ known list tracks which are in the character's book. Scanning a spell card
 learns it (LearnSpell), and the save restores it per character.
 */
 typedef struct {
-  u32 id;
-  u32 source;  // who learned it: a feature's source id, 0 for the player
+  u32 id;        // the spell database id — a learned spell is unique by name
+  u32 instance;  // the instance id (shared counter; design.md "The instance
+                 // model"): a learned spell is an instance, saved and unique
+  u32 source;  // who learned it: the learner's instance id, 0 for the player
                // (a scan, direct entry); the learner's revoke forgets it
 } KnownSpell;
 static KnownSpell *known = 0;  // vec
@@ -132,7 +135,7 @@ void SpellUnconcentrated(u32 spellId)
 void LearnSpell(u32 id)
 {
   if (SpellKnown(id)) return;
-  KnownSpell ks = { id, CurrentSourceId() };
+  KnownSpell ks = { id, NewInstanceId(), CurrentSourceId() };
   VecPush(known, ks);
   knownVersion++;
   Card *spell = FindSpell(id);
@@ -159,6 +162,7 @@ u32 NumSpells(void)
 // the known list, for the save to iterate
 u32 NumKnown(void) { return VecCount(known); }
 u32 KnownSpellAt(u32 n) { Assert(n < VecCount(known)); return known[n].id; }
+u32 KnownInstanceAt(u32 n) { Assert(n < VecCount(known)); return known[n].instance; }
 u32 KnownSourceAt(u32 n) { Assert(n < VecCount(known)); return known[n].source; }
 
 Card *GetSpellAt(u32 n)
@@ -271,6 +275,7 @@ static void CollectPrepared(void)
     st.pc = snap[n].code;
     Eval(&st);
     Assert(st.top == 1);
+    Assert(st.auxTop == 0);
     i32 *ids = ClaimList(&st, st.stack[--st.top]);
     for (u32 i = 0; i < VecCount(ids); i++) {
       if (!InUnion((u32)ids[i])) VecPush(unionIds, (u32)ids[i]);
@@ -291,18 +296,12 @@ static void CollectPrepared(void)
   for (u32 i = 0; i < VecCount(oldUnion); i++) {
     if (InUnion(oldUnion[i])) continue;
     Card *spell = FindSpell(oldUnion[i]);  // empty claims put 0 in the union
-    if (spell) {
-      RunSpellCode(spell, CardCode(spell, hOnUnprepare));
-      UnregisterCardHooks(spell, SCOPE_PREPARED, spell);
-    }
+    if (spell) UnregisterCardHooks(spell, SCOPE_PREPARED, spell);
   }
   for (u32 i = 0; i < VecCount(unionIds); i++) {
     if (InList(oldUnion, unionIds[i])) continue;
     Card *spell = FindSpell(unionIds[i]);
-    if (spell) {
-      RegisterCardHooks(spell, SCOPE_PREPARED, spell);
-      RunSpellCode(spell, CardCode(spell, hOnPrepare));
-    }
+    if (spell) RegisterCardHooks(spell, SCOPE_PREPARED, spell);
   }
   FreeVec(oldUnion);
 }
@@ -364,26 +363,6 @@ void ForgetSpell(u32 id)
   }
 }
 
-// <minLevel> <maxLevel> ^Learned: how many spells in the level range the
-// CURRENT entity learned — a setup row's remembered-check seed
-// (Spellcasting's Cantrips, a savant's picks)
-void TrapLearned(CalcState *state)
-{
-  Assert(state->top >= 2);
-  i32 maxLevel = state->stack[--state->top];
-  i32 minLevel = state->stack[--state->top];
-  u32 source = CurrentSourceId();
-  i32 count = 0;
-  for (u32 i = 0; i < VecCount(known); i++) {
-    if (known[i].source != source) continue;
-    Card *spell = FindSpell(known[i].id);
-    if (!spell) continue;
-    i32 level = SpellLevel(spell);
-    if (level >= minLevel && level <= maxLevel) count++;
-  }
-  state->stack[state->top++] = count;
-}
-
 // forget everything a learner added — its revoke's cascade (feature.c)
 void ForgetSpellsBySource(u32 source)
 {
@@ -419,10 +398,10 @@ void ResetSpellbook(void)
 // restore a known spell from a save (see save.c): register its assigned-scope
 // hooks (no onAdd), and add it to the user prepared list if it was prepared.
 // The prepared union recomputes lazily, registering its prepared-scope hooks.
-void RestoreSpell(u32 id, bool isPrepared, u32 source)
+void RestoreSpell(u32 id, u32 instanceId, bool isPrepared, u32 source)
 {
   if (SpellKnown(id)) return;
-  KnownSpell ks = { id, source };
+  KnownSpell ks = { id, instanceId, source };
   VecPush(known, ks);
   knownVersion++;
   Card *spell = FindSpell(id);
@@ -493,42 +472,26 @@ bool SpellCastable(Card *spell)
 }
 
 static i16 lastCastLevel = 0;
-static bool castCancelled = false;
 
-// the slot the most recent cast expended — how ^Cast reports the level
-// after the offer's action has run
+// the effective level the most recent cast fired at — the seed a manual
+// ^AddSpellEffect reads (an onuse adding its own row). The cast traps return
+// this level to their offer action directly, so the flow reports the outcome
+// with no ambient cancellation flag.
 i16 LastCastLevel(void)
 {
   return lastCastLevel;
 }
 
-// whether the most recent CastSpell was declined at its confirm gate —
-// cleared by the cast flow before an offer's action runs, so a stale
-// flag can't misreport an action that never reached CastSpell
-bool LastCastCancelled(void)
-{
-  return castCancelled;
-}
-
-void ClearCastCancelled(void)
-{
-  castCancelled = false;
-}
-
-void CastSpell(Card *spell, i16 slotLevel)
+// The core cast. slotLevel > 0 expends that slot (>= the spell's own level,
+// a slot remaining) and reports it to "spellcast"; slotLevel 0 is a free
+// cast — expends nothing and reports slot 0, so slot-triggered riders
+// (Expert Divination, Arcane Recovery gates) never fire on it. castLevel is
+// the effective level: the slot for a slot cast, the requested level
+// (floored at the spell's own) for a free cast. Returns the effective level
+// cast, or -1 when a confirm gate declined — nothing expended.
+static i16 DoCast(Card *spell, i16 slotLevel, i16 castLevel)
 {
   i32 level = SpellLevel(spell);
-  castCancelled = false;
-
-  // slotLevel > 0 expends that slot; 0 is a free cast at the spell's own
-  // level; < 0 is a free cast at an explicit level (a Spell Scroll written
-  // above the spell's base level: -N casts at level N). A free cast expends
-  // nothing and reports 0 to "spellcast", so slot-triggered riders (Expert
-  // Divination, Arcane Recovery gates) never fire on it.
-  i32 castLevel = slotLevel > 0 ? slotLevel
-      : slotLevel < 0 ? Max((i32)-slotLevel, level)
-      : level;
-  i16 slotUsed = slotLevel > 0 ? slotLevel : 0;
 
   // a Verbal component against a stopped tongue: confirm before anything
   // expends — the gate sits ahead of the slot, the "spellcast" hook, and
@@ -536,8 +499,7 @@ void CastSpell(Card *spell, i16 slotLevel)
   // Spellbook"). Mute conditions delta the CantSpeak counter.
   if ((SpellAttrs(spell) & SPELL_V) && StatValue("CantSpeak") > 0) {
     if (!RunConfirm("Verbal component - you can't speak!", "Cast", "Don't Cast")) {
-      castCancelled = true;
-      return;
+      return -1;
     }
   }
 
@@ -553,15 +515,12 @@ void CastSpell(Card *spell, i16 slotLevel)
     *cur = 0;  // StrCat appends at the terminator
     cur = StrCat(cur, GetString(concSpell));
     *cur = 0;
-    if (!RunConfirm(msg, "Cast", "Don't Cast")) {
-      castCancelled = true;
-      return;
-    }
+    if (!RunConfirm(msg, "Cast", "Don't Cast")) return -1;
   }
   // An UNPREPARED leveled spell cast from a slot confirms first — the
   // table judgment call (a scroll copied mid-rest, a DM allowance) is
-  // allowed, not silently blocked. Level-0 casts are exempt: rituals
-  // are legitimately unprepared, cantrips and free casts are ready.
+  // allowed, not silently blocked. Free casts are ready: rituals are
+  // legitimately unprepared, cantrips and free casts arrive ready.
   if (level > 0 && slotLevel > 0 && !SpellPrepared(spell->id)) {
     static char msg[48];
     msg[0] = 0;
@@ -569,20 +528,17 @@ void CastSpell(Card *spell, i16 slotLevel)
     *cur = 0;  // StrCat appends at the terminator
     cur = StrCat(cur, " isn't prepared!");
     *cur = 0;
-    if (!RunConfirm(msg, "Cast", "Don't Cast")) {
-      castCancelled = true;
-      return;
-    }
+    if (!RunConfirm(msg, "Cast", "Don't Cast")) return -1;
   }
 
-  // a free cast (slotLevel <= 0) expends nothing
-  if (level > 0 && slotLevel > 0) {
+  // a free cast (slotLevel 0) expends nothing
+  if (slotLevel > 0) {
     Assert(slotLevel >= (i16)level && SlotsAvailable(slotLevel) > 0);
     Stat *usedStat = GetStat(SlotStatName(slotLevel, true));
     UpdateStat(usedStat, usedStat->value + usedStat->adj + 1);
   }
-  lastCastLevel = (i16)castLevel;
-  FireHook2("spellcast", spell->id, slotUsed);
+  lastCastLevel = castLevel;
+  FireHook2("spellcast", spell->id, slotLevel > 0 ? slotLevel : 0);
 
   // the C and E attributes' automatic bookkeeping, before onuse so the
   // spell's code can react to it — ^NoConcentration drops the row just
@@ -599,4 +555,21 @@ void CastSpell(Card *spell, i16 slotLevel)
   if (onUse) {
     RunSpellCode1(spell, onUse, castLevel);
   }
+  return castLevel;
+}
+
+// a slot cast: slotLevel >= 1, >= the spell's own level. Returns the level
+// cast, or -1 when declined at a confirm gate.
+i16 CastSpell(Card *spell, i16 slotLevel)
+{
+  Assert(slotLevel >= 1);
+  return DoCast(spell, slotLevel, slotLevel);
+}
+
+// a free cast, at the greater of `level` and the spell's own (0 = the
+// spell's own — a cantrip's 0, a free-cast offer, a scroll's written level).
+// Expends nothing. Returns the effective level cast, or -1 when declined.
+i16 FreeCast(Card *spell, i16 level)
+{
+  return DoCast(spell, 0, (i16)Max((i32)level, SpellLevel(spell)));
 }

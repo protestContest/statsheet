@@ -1,4 +1,5 @@
 =I Basket
 category: Containers
+flags: container
 
 Holds up to 40 pounds within 2 cubic feet.

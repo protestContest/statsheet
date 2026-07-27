@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: Touch
 duration: Inst
-attrs: VS
+flags: VS
 # dice count is the CantripBonus stat; the Opportunity Attack ban lands
 # on the target — the table's business
 listattacks, prepared: {"spell" "Shocking Grasp"} "Shocking Grasp" CantripBonus "%dd8 Lightning" ^Format

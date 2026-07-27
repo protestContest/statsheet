@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 10 ft
 duration: Inst
-attrs: VSR
+flags: VSR
 # statlang deferred
 onuse: _ "Unimplemented - resolve from the text" ^Alert
 

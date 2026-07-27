@@ -1,13 +1,13 @@
 =I Priest's Pack
 category: Adventuring Gear
-# a bundle: adding the pack expands to these; the pack itself
-# isn't kept (design.md "Inventory")
-contents: 1 "Backpack" ^AddItem
-  1 "Blanket" ^AddItem
-  1 "Holy Water" ^AddItem
-  1 "Lamp" ^AddItem
-  7 "Rations" ^AddItem
-  1 "Robe" ^AddItem
-  1 "Tinderbox" ^AddItem
+# a bundle: adding the pack expands to the manifest — the gear inside
+# the Backpack, no pack entry kept (design.md "Inventory")
+contains: {"Backpack" {
+  "Blanket"
+  "Holy Water"
+  "Lamp"
+  "Rations" 7
+  "Robe"
+  "Tinderbox" }}
 
 Contains: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, and Tinderbox.

@@ -43,10 +43,11 @@ static char *CodeKeyName(u32 hash)
 {
   static const char *keys[] = {
     "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
-    "onprepare", "onunprepare", "onunconcentrate", "onuse", "onedit",
-    "viewdef", "preroll", "postroll", "listattacks", "castoffers",
-    "spellcast", "shortrest", "longrest", "damage", "predamage", "preadd",
-    "levelup", "preparedspells", "setup", "editoffers", "contents",
+    "onunconcentrate", "onuse", "onedit",
+    "viewdef", "onlevelup", "onshortrest", "onlongrest", "preroll", "postroll",
+    "listattacks", "castoffers", "spellcast", "damage", "predamage", "preadd",
+    "preparedspells", "setup", "levelupactions", "editactions",
+    "shortrestactions", "longrestactions", "contains", "featoffers",
   };
   for (u32 i = 0; i < ArrayCount(keys); i++) {
     if (HashStr((char*)keys[i]) == hash) return (char*)keys[i];
@@ -243,22 +244,39 @@ u32 NumCardBlocks(void) { return VecCount(blockPtrs); }
 u8 *CardBlockBytes(u32 n, u32 *len) { *len = blockLens[n]; return blockPtrs[n]; }
 
 /*
-Scan previews (design.md "Data Cards"): a scanned payload is walked for
-display before the player commits anything. The copy is resident from the
-moment it parses — previewing interns the card's strings against it, and
-the intern map has no removal — so a discarded scan strands its ~1-3KB
-block (bounded by taps per session, gone at power-off). Committing
-indexes the cards that aren't already defined (a re-scan of a ROM card
-defines nothing) and, when any were new, adds the block to the save's
-non-ROM list; discarding just frees the card list.
+Scan previews (design.md "Data Cards"): a scanned payload arrives wrapped
+as a v0 resource data block (res archive.md; written by tools/write-card)
+— unwrapped here into a resident copy, then walked for display before the
+player commits anything. The copy is resident from the moment cards
+parse — previewing interns the card's strings against it, and the intern
+map has no removal — so a discarded scan strands its ~1-3KB block
+(bounded by taps per session, gone at power-off); a payload that yields
+no cards interns nothing and is reclaimed at once. Committing indexes
+the cards that aren't already defined (a re-scan of a ROM card defines
+nothing) and, when any were new, adds the block to the save's non-ROM
+list; discarding just frees the card list.
 */
+
+// cap on a wrapped payload's claimed uncompressed size — the field is
+// foreign input; generous over the worst LZSS ratio of a Classic-4K tag
+#define SCAN_BLOCK_MAX (16 * 1024)
+
 CardPreview PreviewCardPayload(u8 *payload, u32 len)
 {
-  CardPreview p;
-  p.block = Alloc(len);
-  Copy(payload, p.block, len);
-  p.len = len;
-  p.cards = WalkPayload(p.block, len);
+  CardPreview p = {0};
+  if (len < sizeof(u32)) return p;
+  u32 size = (*(u32*)payload) >> 8;  // payload is 4-aligned (reader.c buf)
+  if (size < 4 || size > SCAN_BLOCK_MAX) return p;
+  p.block = Alloc(size);
+  Uncompress(payload, p.block);
+  p.len = size;
+  p.cards = WalkPayload(p.block, size);
+  if (VecCount(p.cards) == 0) {
+    Free(p.block);
+    p.block = 0;
+    p.len = 0;
+    return p;
+  }
   for (u32 i = 0; i < VecCount(p.cards); i++) {
     RegisterCardStrings(p.cards[i]);  // the detail view shows by GetString
   }
@@ -332,7 +350,7 @@ void CardSelfTest(void)
   buf[i++] = 'F';
   buf[i++] = 0;   // flags
   buf[i++] = 2;   // attrs: level, school
-  buf[i++] = 1;   // hooks: shortrest
+  buf[i++] = 1;   // hooks: shortrestactions
   buf[i++] = 1;   // slots: charges
   buf[i++] = 0;   // pad
   u32 descOffAt = i;
@@ -361,8 +379,8 @@ void CardSelfTest(void)
   a += stW32(buf + a, HashStr("Divination"));
   a += stW16(buf + a, schoolOff);
   buf[a++] = 1; buf[a++] = 0;
-  // hook shortrest, assigned scope
-  a += stW32(buf + a, HashStr("shortrest"));
+  // hook shortrestactions, assigned scope
+  a += stW32(buf + a, HashStr("shortrestactions"));
   a += stW16(buf + a, codeOff);
   buf[a++] = SCOPE_ASSIGNED; buf[a++] = 0;
   // state { charges: 7 }
@@ -385,7 +403,7 @@ void CardSelfTest(void)
   Assert(CardInt(c, HashStr("level"), -1) == 3);
   Assert(CardStringHash(c, HashStr("school")) == HashStr("Divination"));
   Assert(c->numHooks == 1);
-  Assert(CardHooks(c)[0].name == HashStr("shortrest"));
+  Assert(CardHooks(c)[0].name == HashStr("shortrestactions"));
   Assert(CardHooks(c)[0].scope == SCOPE_ASSIGNED);
   Assert(StrEq(CardHookCode(c, 0), "0"));
   Assert(c->numSlots == 1);

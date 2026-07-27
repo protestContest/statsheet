@@ -1,4 +1,5 @@
 =I Oil
 category: Consumable
+flags: countable
 
 Can be thrown (replace one attack; on a failed DC 8 plus Dex and PB save the target is covered in oil and takes 5 extra Fire damage if it takes Fire damage within 1 minute), poured to cover a 5-foot square, or burned as fuel for Lamps and Lanterns (6 hours per flask).

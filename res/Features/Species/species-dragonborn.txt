@@ -1,8 +1,8 @@
 =F Dragonborn
 category: Species
 viewpriority: -1000
-species: 1
-# Species card (species: 1 marks it for the creation picker).
+type: species
+# Species card (type: species marks it for the creation picker).
 # Darkvision (60 ft) rides as the shared effect, source-scoped. The
 # ancestry picks at grant: it drives Damage Resistance and the Breath
 # Weapon's type. The breath is a listattacks offer — save alert (DC 8 +
@@ -20,14 +20,14 @@ onremove: "Darkvision" ^RemoveDependent
 onedit: {"Acid" "Cold" "Fire" "Lightning" "Poison"} ^Menu
   : 0 < [_] ?
   {"Acid" "Cold" "Fire" "Lightning" "Poison"} \ @ "dtype" ^SetState
-predamage: "dtype" ^State ^Resist
+predamage: "dtype" ^State : 0 = [_ _ _ 0] ? ^Resist 0
 listattacks: {"other" ["used" ^State PB 1 - > ["No breath uses left" ^Alert] ?
   "used" ^State 1 + "used" ^SetState
   8 ModCON + PB + "Breath Weapon: DEX save DC %d, half on save" ^Alert
   1 Level 4 > + Level 10 > + Level 16 > + 10 0 "dtype" ^State ^DamageRoll _]}
   "Breath Weapon"
   1 Level 4 > + Level 10 > + Level 16 > + "%dd10" ^Format
-longrest: 0 "used" ^SetState
+onlongrest: 0 "used" ^SetState
 
 Draconic Ancestry. Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.
 Draconic Ancestors:

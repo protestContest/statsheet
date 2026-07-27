@@ -4,15 +4,15 @@ school: Evocation
 time: Action
 range: Self
 duration: Inst
-attrs: VS
+flags: VS
 # Pilot for routing the save DC into the dice dialog's info line (via
 # ^Format) instead of a separate ^Alert before the roll - the corpus-wide
 # pattern this card is trying first. dc 0: it's a damage roll, not a
 # judged check. {0 0} is a placeholder shaped to the base 2d8; ^Roll
 # rebuilds the results list from the spec's group counts (TwUp folded
 # in) when the dialog opens, so it doesn't need to match the final count.
-onuse: 1 - "TwUp" ^Let
-  {8 {2 TwUp + 8 0}} {0 0} 0 "Thunderwave"
+onuse: 1 - (
+  {8 {2 ) + 8 0}} {0 0} 0 "Thunderwave"
   SpellSaveDC "CON save DC %d; pushed 10 ft, half on save" ^Format
   ^Roll _
 

@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 30 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # upcast (extra targets) is table business.
 onuse: _ SpellSaveDC "WIS save DC %d; fail: Prone + Incapacitated" ^Alert
 

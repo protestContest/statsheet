@@ -87,6 +87,7 @@ static AttackOffer *CollectAttackOffers(void *owner)  // vec; caller frees
     InitCalcState(&st);
     st.pc = snap[n].code;
     Eval(&st);
+    Assert(st.auxTop == 0);
 
     if (st.top == 3) {
       AttackOffer offer = {0};
@@ -167,6 +168,7 @@ static void RunAttackOffer(AttackOffer *offer)
     Eval(&st);
   }
   Assert(st.top == 0);
+  Assert(st.auxTop == 0);
   FreeContext(&st);
   SetCurrentEntity(prev);
 }
@@ -196,6 +198,7 @@ static void RunUnarmedStrike(void)
   st.pc = (u8*)unarmedAttack;
   Eval(&st);
   Assert(st.top == 0);
+  Assert(st.auxTop == 0);
   FreeContext(&st);
 }
 
@@ -314,11 +317,10 @@ void TrapAttack(CalcState *state)
 
   OpenFlowContext();  // inherits when the list step opened one
 
-  // the hook callbacks attach to the flow context; CurAttack goes there
-  CalcState fst;
-  InitCalcState(&fst);
-  SetContextVar(&fst, HashStr("CurAttack"), (i32)name);
-  FreeContext(&fst);
+  // the flow publishes its typed context: CurAttack spans both rolls, and
+  // the attack card is the roll source for its whole chain
+  ParkCurAttack((i32)name);
+  StampRollSource((i32)EntityCardId(CurrentEntity()));
 
   bool crit = false;
   i32 verdict = RunAttackRoll(state, aspecID, GetString(name), &crit);
@@ -330,7 +332,7 @@ void TrapAttack(CalcState *state)
 
     // the damage type is roll context for the damage roll's riders
     // (design.md "Roll context")
-    if (typeHash) SetFlowVar("CurDamageType", (i32)typeHash);
+    if (typeHash) ParkCurDamageType((i32)typeHash);
 
     // the damage roll: title is the attack, info the type ("Cold damage")
     static bool registered = false;
@@ -356,12 +358,12 @@ void TrapAttack(CalcState *state)
 
 /*
 <type> ^PickAttack: the filtered attack chooser (design.md "Make an
-attack"). Collects the listattacks offers of one type ("weapon"/"spell"/
-"other"), menus them — label + description, one match auto-picking as the
-attack list does — and returns the chosen record's VALUE unrun: a
-weapon's {kind {num die mod} type} for the caller to reshape (True
-Strike), a spell's name hash, an other's action address. 0 on cancel or
-when nothing offers.
+attack"). Collects the listattacks offers of one type, menus them — label
++ description, one match auto-picking as the attack list does — and
+returns the chosen record's VALUE unrun: a weapon's {kind {num die mod}
+type} for the caller to reshape (True Strike). Defined for "weapon" only;
+other types return 0 until a consumer appears. 0 on cancel or when nothing
+offers.
 */
 void TrapPickAttack(CalcState *state)
 {
@@ -397,25 +399,21 @@ void TrapPickAttack(CalcState *state)
     FreeVec(items);
   }
 
+  // "weapon" only: a chosen non-weapon returns 0 — a spell value would be a
+  // bare name, an other's action couldn't safely outlive this context
   i32 result = 0;
-  if (choice >= 0) {
+  if (choice >= 0 && offers[choice].type == hWeapon) {
     AttackOffer *o = &offers[choice];
-    if (o->type == hWeapon) {
-      // built in the CALLING state, so the value outlives this flow context
-      i32 *group = 0;
-      VecPush(group, o->num);
-      VecPush(group, o->die);
-      VecPush(group, o->mod);
-      i32 *val = 0;
-      VecPush(val, (i32)o->kind);
-      VecPush(val, (i32)AddList(state, group));
-      VecPush(val, (i32)o->dmgType);
-      result = (i32)AddList(state, val);
-    } else if (o->type == hSpell) {
-      result = (i32)o->spell;
-    } else {
-      result = (i32)o->action;
-    }
+    // built in the CALLING state, so the value outlives this flow context
+    i32 *group = 0;
+    VecPush(group, o->num);
+    VecPush(group, o->die);
+    VecPush(group, o->mod);
+    i32 *val = 0;
+    VecPush(val, (i32)o->kind);
+    VecPush(val, (i32)AddList(state, group));
+    VecPush(val, (i32)o->dmgType);
+    result = (i32)AddList(state, val);
   }
   FreeVec(offers);
   CloseFlowContext();

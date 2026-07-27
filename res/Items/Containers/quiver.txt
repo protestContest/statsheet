@@ -1,4 +1,5 @@
 =I Quiver
 category: Containers
+flags: container
 
 Holds up to 20 Arrows.

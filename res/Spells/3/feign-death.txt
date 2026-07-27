@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 range: Touch
 duration: 1 hr
-attrs: VSR
+flags: VSR
 # the buff can land on an ally: tracking applies only on a self-cast
 # (design.md "Effects" - the targeting gate)
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
@@ -15,16 +15,14 @@ For the duration, the target appears dead to outward inspection and to spells us
 The target also has Resistance to all damage except Psychic damage, and it has Immunity to the Poisoned condition.
 
 =E Feign Death
-viewdef: ^Spacing ^SpellDuration
+viewdef: ^Spacing "Feign Death" ^SpellDuration ^Label
 # the full mechanics: Blinded and Incapacitated ride as dependents, Speed
 # 0 through the counter, resistance to everything but Psychic, and
 # Poisoned immunity through the preadd confirm.
 onadd: "Blinded" ^AddDependent  "Incapacitated" ^AddDependent
-  CantWalk 1 + "CantWalk" ^Set
-onremove: CantWalk 1 - "CantWalk" ^Set
-predamage: : "Psychic" = [_ _] ?
-  _ _ 0 "Resisted" ^Var 1 <
-  [1 "Resisted" ^Let Damage 2 / "Damage" ^Let] ?
+  CantWalk 1 + "CantWalk" ^SetStat
+onremove: CantWalk 1 - "CantWalk" ^SetStat
+predamage: : "Psychic" = [_ _ 0] ? 0 ^Resist 0
 preadd: "Poisoned" =
   ["Feign Death: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
   1 < [^Prevent] ?] ?

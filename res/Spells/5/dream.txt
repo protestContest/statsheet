@@ -4,7 +4,7 @@ school: Illusion
 time: 1 min
 range: Special
 duration: 8 hr
-attrs: VSE
+flags: VSE
 # messenger mechanics are table-side; the terrifying-messenger save gets
 # its cast reminder (the one save-forcing clause).
 onuse: _ SpellSaveDC "Terrifying messenger: WIS save DC %d; fail: no rest benefit, 3d6 Psychic on waking" ^Alert

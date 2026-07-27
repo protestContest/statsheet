@@ -2,13 +2,20 @@
 category: Magical
 viewdef: ^Spacing [7 7 "charges" ^State -] ^Charges
 state: { charges: 7 }
-# 2024: this wand requires no attunement. the 2-or-3-charge upcast stays
-# prose: ^ExpendCast can't cast free at a higher level (a free cast
-# arrives at spell level). The last-charge crumble is rolled here;
-# returning 1 consumes the wand.
+# 2024: this wand requires no attunement. The upcast is a menu — 1 to 3
+# charges free-cast Magic Missile at level 1 to 3 (^FreeCast at the chosen
+# level; one charge per level). Charges are spent only after the cast goes
+# through, so a declined cast refunds them. The last-charge crumble is
+# rolled here; returning 1 consumes the wand.
 onuse: "charges" ^State 1 < ["No charges" ^Alert 0] ?
-  "charges" ^State 1 - "charges" ^SetState
-  "Magic Missile" 0 ^ExpendCast
+  {"Level 1 (1 charge)" "Level 2 (2 charges)" "Level 3 (3 charges)"} ^Menu
+  : 0 < [_ 0] ?
+  1 +
+  : "charges" ^State > [_ "Not enough charges" ^Alert 0] ?
+  : "Magic Missile" \ ^FreeCast
+  0 < [_ 0] ?
+  : "charges" ^State \ - "charges" ^SetState
+  _
   "charges" ^State 0 = 20 ^Rand 1 = &
   ["The wand crumbles to ash!" ^Alert 1] ?
   0
@@ -16,7 +23,7 @@ onedit: {"Add charge" "Remove charge"} ^Menu
   : 0 < [_] ?
   0 = ["charges" ^State 7 < ["charges" ^State 1 + "charges" ^SetState] ?] ?
   "charges" ^State 0 > ["charges" ^State 1 - "charges" ^SetState] ?
-longrest: "charges" ^State 1 + 6 ^Rand +
+onlongrest: "charges" ^State 1 + 6 ^Rand +
   : 7 > [_ 7 "charges" ^SetState] ?
   "charges" ^SetState
 

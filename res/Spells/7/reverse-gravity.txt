@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 100 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # the DEX save to grab a fixed object belongs to affected creatures —
 # the table's business
 

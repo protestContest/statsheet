@@ -2,11 +2,11 @@
 category: Conditions
 # Incapacitated rides as a dependent — no onremove partner; the cascade
 # is the automatic reverse (design.md "Dependent effects").
-onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^Set
-onremove: CantWalk 1 - "CantWalk" ^Set
-preroll: _ _ 2 ^RollIs
-  0 "CurSave" ^Var "STR" =
-  0 "CurSave" ^Var "DEX" = | &
+onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
+onremove: CantWalk 1 - "CantWalk" ^SetStat
+preroll: 2 & 0 >
+  ^CurSave "STR" =
+  ^CurSave "DEX" = | &
   ["Paralyzed: STR and DEX saves auto-fail" ^Alert 0] ? 0
 
 While you have the Paralyzed condition, you experience the following effects.

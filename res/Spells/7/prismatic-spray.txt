@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 range: Self
 duration: Inst
-attrs: VS
+flags: VS
 # alert the DC; one 12d6 damage roll serves rays 1-5 (the per-target d8
 # and its type are read from the table); rays 6-8 stay prose.
 onuse: _ SpellSaveDC "DEX save DC %d; roll d8 per target for its ray (see table)" ^Alert

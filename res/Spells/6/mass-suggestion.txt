@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 range: 60 ft
 duration: 24 hr
-attrs: VE
+flags: VE
 # the automatic 24h row; upcast only lengthens the duration (prose).
 onuse: _ SpellSaveDC "WIS save DC %d; fail: Charmed for the duration" ^Alert
 

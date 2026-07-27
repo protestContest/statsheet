@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 range: 120 ft
 duration: 1 min
-attrs: VSCE
+flags: VSCE
 # the debuffs land on the targets — no stat automation on this sheet
 onuse: _ SpellSaveDC "Up to 6 targets: WIS save DC %d or Slowed" ^Alert
 

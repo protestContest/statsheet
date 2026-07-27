@@ -1,4 +1,5 @@
 =I Torch
 category: Adventuring Gear
+flags: countable
 
 Burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the Attack action, you can attack with it as a Simple Melee weapon, dealing 1 Fire damage on a hit.
