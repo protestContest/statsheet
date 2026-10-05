@@ -1,0 +1,13 @@
+=S Mass Cure Wounds
+level: 5
+school: Abjuration
+time: Action
+range: 60 ft
+duration: Inst
+flags: VS
+# 5d8 + mod at level 5 (= level dice); one roll for every target. The heal dialog
+# asks whether you are among them.
+onuse: 8 SpellMod 0 ^HealRoll _
+
+A wave of healing energy washes out from a point you can see within range. Choose up to six creatures in a 30-foot-radius Sphere centered on that point. Each target regains Hit Points equal to 5d8 plus your spellcasting ability modifier.
+Using a Higher-Level Spell Slot. The healing increases by 1d8 for each spell slot level above 5.

@@ -4,6 +4,9 @@ level: 1
 viewpriority: -1000
 gold: 5
 contains: {"Dagger" 2 "Quarterstaff" "Robe" "Spellbook" "Scholar's Pack"}
+# the PHB's Standard Array by Class row (STR DEX CON INT WIS CHA) —
+# creation's ability step pre-seeds these, still fully editable there
+abilities: {8 12 13 15 14 10}
 # The class card, a pickable origin (type: class): the creation picker
 # sets the Class stat from its name, and the SYSTEM grant sweep pulls in
 # the level-1 class features and each later level's — no card fires grants

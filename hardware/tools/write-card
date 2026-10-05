@@ -30,18 +30,24 @@ WRITE_TIMEOUT = 15.0  # W includes one-time formatting on blank tags
 
 
 class Reader:
-    def __init__(self, port: str):
+    def __init__(self, port: str, verbose: bool = False):
         import serial
         self.ser = serial.Serial(port, 115200, timeout=1.0)
+        self.verbose = verbose
 
     def command(self, cmd: str, timeout: float = 3.0) -> str:
-        """Send one command line, return the OK/ERR reply line (skipping # debug)."""
+        """Send one command line, return the OK/ERR reply line. Debug lines
+        (prefixed #) are skipped, or echoed to stderr with --verbose."""
         self.ser.reset_input_buffer()
         self.ser.write((cmd + "\n").encode("ascii"))
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             line = self.ser.readline().decode("ascii", errors="replace").strip()
-            if not line or line.startswith("#"):
+            if not line:
+                continue
+            if line.startswith("#"):
+                if self.verbose:
+                    print(line, file=sys.stderr)
                 continue
             if line.startswith(("OK", "ERR")):
                 return line
@@ -86,6 +92,8 @@ def main() -> None:
     ap.add_argument("--store", action="store_true", help="pack outer block uncompressed")
     ap.add_argument("--check", action="store_true",
                     help="report sizes vs tag budgets; no hardware needed")
+    ap.add_argument("-v", "--verbose", action="store_true",
+                    help="echo the reader's # debug lines to stderr")
     args = ap.parse_args()
 
     payload, binary, cards, summary = load_payload(args.file, args.store)
@@ -102,7 +110,7 @@ def main() -> None:
                       f"({100 * len(payload) // budget}% full)")
         sys.exit(0 if len(payload) <= cardlib.CLASSIC4K_BUDGET else 1)
 
-    reader = Reader(cardlib.find_port(args.port))
+    reader = Reader(cardlib.find_port(args.port), args.verbose)
 
     reply = reader.command("V")
     if not reply.startswith("OK"):

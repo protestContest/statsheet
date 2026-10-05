@@ -1,0 +1,5 @@
+=F Polearm Master
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Bonus Attack. When you take the Attack action and attack with only a Glaive, a Halberd, a Pike, a Quarterstaff, or a Spear, you can use a Bonus Action to make a melee attack with the opposite end of the weapon. The weapon deals 1d4 Bludgeoning damage on a hit, and it has the same properties as the one-handed version of the weapon.
+Reactive Strike. While you're holding one of the weapons listed above, other creatures provoke an Opportunity Attack from you when they enter the reach you have with that weapon.

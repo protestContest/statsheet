@@ -1,0 +1,20 @@
+=F Actor
+category: General Feats
+prereq: Level 3 > CHA 12 > &
+state: { asi: 0 }
+# Ability Score Increase (fixed ability): a silent +1 delta in onadd, skipped if
+# CHA is already 20; "asi" remembers whether it was applied.
+onadd: [ CHA 20 < [ CHA 1 + "CHA" ^SetStat 1 "asi" ^SetState ] ? ] .
+onremove: [ "asi" ^State [ CHA 1 - "CHA" ^SetStat ] ? ] .
+# Impersonation: mandatory Advantage, but whether you're disguised and trying to pass
+# as that person isn't known, so ask on Deception/Performance checks.
+roll.before: "Kind" ^Context "Check" = "Skill" ^Context : "Deception" = \ "Performance" = | & 0 = [] ?
+  "Impersonation: disguised, and convincing others you're that person?" "Advantage" "No" ^Confirm
+  [ "Advantage" ^SetFlag ] ?
+# Mimicry: the listener's Insight check is the table's; Use shows the DC.
+onuse: ModCHA PB + 8 + "Mimicry: a creature that hears it needs a DC %d Insight check to tell it's faked" ^Alert
+
+General feat (Prerequisite: Level 4+, Charisma 13+).
+Ability Score Increase. Increase your Charisma score by 1, to a maximum of 20.
+Impersonation. While you're disguised as a real or fictional person, you have Advantage on Charisma (Deception or Performance) checks to convince others that you are that person.
+Mimicry. You can mimic the sounds of other creatures, including speech. A creature that hears the mimicry must succeed on an Insight check (DC 8 plus your Charisma modifier and Proficiency Bonus) to discern that the effect is faked.

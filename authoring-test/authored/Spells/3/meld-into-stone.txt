@@ -1,0 +1,31 @@
+=S Meld into Stone
+level: 3
+school: Transmutation
+time: Action
+range: Touch
+duration: 8 hr
+flags: VSRE
+# Self-only: E installs the companion "Meld into Stone" row, which carries the mechanics.
+# "Can cast spells on yourself" and "undetectable by nonmagical senses" are prose.
+You step into a stone object or surface large enough to fully contain your body, merging yourself and your equipment with the stone for the duration. You must touch the stone to do so. Nothing of your presence remains visible or otherwise detectable by nonmagical senses.
+While merged with the stone, you can't see what occurs outside it, and any Wisdom (Perception) checks you make to hear sounds outside it are made with Disadvantage. You remain aware of the passage of time and can cast spells on yourself while merged in the stone. You can use 5 feet of movement to leave the stone where you entered it, which ends the spell. You otherwise can't move.
+Minor physical damage to the stone doesn't harm you, but its partial destruction or a change in its shape (to the extent that you no longer fit within it) expels you and deals 6d6 Force damage to you. The stone's complete destruction (or transmutation into a different substance) expels you and deals 50 Force damage to you. If expelled, you move into an unoccupied space closest to where you first entered and have the Prone condition.
+
+=E Meld into Stone
+# "You otherwise can't move": the CantWalk counter while merged.
+onadd: CantWalk 1 + "CantWalk" ^SetStat
+onremove: CantWalk 1 - "CantWalk" ^SetStat
+# Perception: Disadvantage when it relies on hearing; sight can't reach outside the
+# stone (a reminder only: the app can't tell what the check is about).
+roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Perception" = & 0 = [] ?
+  "ReliesOn" ^Ask : "Sight" = [ _ "Meld into Stone: you can't see outside the stone" ^Alert ] ?
+  : "Hearing" = \ "Both" = | [ "Disadvantage" ^SetFlag ] ?
+# Use: leaving (5 ft of movement) ends the spell; being expelled deals Force damage to
+# you and leaves you Prone (Prone is a plain fact: it outlives the spell).
+onuse: { "Leave the stone" "Expelled: stone damaged (6d6 Force)" "Expelled: stone destroyed (50 Force)" } ^Menu
+  : 0 < [ _ ] ?
+  : 0 = [ _ ^RemoveSelf ] ?
+  1 = [ { { 6 6 0 } } "Meld into Stone: expelled" ^RollPool : 0 < [ _ ] ?
+    "Force" 0 ^Damage 0 "Prone" ^AddEffect ^RemoveSelf ] ?
+  50 "Force" 0 ^Damage 0 "Prone" ^AddEffect ^RemoveSelf
+Merged with stone: you can't move or see out; Disadvantage on Perception to hear. Use to leave, or when expelled (6d6 or 50 Force, Prone).

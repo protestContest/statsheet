@@ -1,0 +1,6 @@
+=F Speedy
+General feat (Prerequisite: Level 4+, Dexterity 13+).
+Ability Score Increase. Increase your Dexterity or Constitution score by 1, to a maximum of 20.
+Dash over Difficult Terrain. When you take the Dash action on your turn, Difficult Terrain doesn't cost you extra movement for the rest of that turn.
+Agile Movement. Opportunity Attacks have Disadvantage against you.
+Increased Speed. Your Speed increases by 10 feet while you aren't wearing Heavy armor.

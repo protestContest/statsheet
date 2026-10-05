@@ -1,0 +1,2 @@
+=I Book
+Contains fiction or nonfiction. Consulting an accurate nonfiction Book about its topic gives a +5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks about that topic.

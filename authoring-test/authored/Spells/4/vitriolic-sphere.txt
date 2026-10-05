@@ -1,0 +1,27 @@
+=S Vitriolic Sphere
+level: 4
+school: Evocation
+time: Action
+range: 150 ft
+duration: Inst
+flags: VSM
+# Initial damage 10d4 at level 4, +2d4 per level above (= 2 * level + 2 dice).
+# The delayed 5d4 only matters if someone failed: then leave a row whose Use rolls it.
+onuse: ( SpellSaveDC "Vitriolic Sphere: DEX save DC %d. Failure: full damage plus 5d4 Acid at the end of its next turn. Success: half the initial damage only" ^Alert )
+  2 * 2 + 4 0 "Acid" ^DamageRoll _
+  "Did any creature fail the save?" "Yes" "No" ^Confirm 0 = [ ] ?
+  0 "Vitriolic Sphere" ^AddDependent
+
+You point at a location within range, and a glowing, 1-foot-diameter ball of acid streaks there and explodes in a 20-foot-radius Sphere. Each creature in that area makes a Dexterity saving throw. On a failed save, a creature takes 10d4 Acid damage and another 5d4 Acid damage at the end of its next turn. On a successful save, a creature takes half the initial damage only.
+Using a Higher-Level Spell Slot. The initial damage increases by 2d4 for each spell slot level above 4.
+
+=E Vitriolic Sphere
+category: Other
+policy: many
+state: { origin: context }
+onadd: ^CaptureContext "origin" ^SetState
+# The damage lands at the end of the target's next turn (not an event the app sees):
+# the row itself is the reminder; Use rolls it as the spell and clears the row.
+onuse: "origin" [ 5 4 0 "Acid" ^DamageRoll _ ] ^WithContext ^RemoveSelf
+
+Creatures that failed the save take 5d4 Acid damage at the end of their next turn. Use: roll it.

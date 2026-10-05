@@ -1,0 +1,2 @@
+=I Greatsword
+A Martial Melee weapon with the Heavy, and Two-Handed properties. Deals 2d6 Slashing damage. Mastery: Graze.

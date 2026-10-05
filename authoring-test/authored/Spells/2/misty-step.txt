@@ -1,0 +1,10 @@
+=S Misty Step
+level: 2
+school: Conjuration
+time: Bonus Action
+range: Self
+duration: Inst
+flags: V
+# Prose: teleportation is positioning. Instantaneous: no code.
+
+Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.

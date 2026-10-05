@@ -1,0 +1,20 @@
+=S Thunderous Smite
+level: 1
+school: Evocation
+time: Bonus Action
+range: Self
+duration: Inst
+flags: V
+# Smite: offered on melee weapon / Unarmed Strike damage rolls, once per roll.
+roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = & 0 = [ {} ] ?
+  "AttackType" ^Context : "weapon" = \ "unarmed" = | 0 = [ {} ] ?
+  "Thunderous Smite" ^Applied [ {} ] ?
+  { { "Thunderous Smite" [ "Thunderous Smite" ^Cast 0 < [] ? "Thunderous Smite" ^SetApplied ] 0 1 } }
+# Remind the target's save, then 2d6 Thunder (+1d6 per level above 1 = level + 1),
+# added to the open damage roll (rolled alone if cast outside one).
+onuse: SpellSaveDC "Thunderous Smite: if the target is a creature, STR save DC %d or pushed 10 ft away and Prone" ^Alert
+  1 + ( "Kind" ^Context "Damage" = [ ) 6 0 "Thunder" ^AddDice ] ?
+  ) 6 0 "Thunder" ^DamageRoll _
+
+Your strike rings with thunder that is audible within 300 feet of you, and the target takes an extra 2d6 Thunder damage from the attack. Additionally, if the target is a creature, it must succeed on a Strength saving throw or be pushed 10 feet away from you and have the Prone condition.
+Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.

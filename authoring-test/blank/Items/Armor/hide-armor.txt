@@ -1,0 +1,2 @@
+=I Hide Armor
+Medium armor. Base Armor Class 12 + your Dexterity modifier (max 2).

@@ -1,0 +1,2 @@
+=I Leather Armor
+Light armor. While wearing it, your base Armor Class is 11 + your Dexterity modifier.

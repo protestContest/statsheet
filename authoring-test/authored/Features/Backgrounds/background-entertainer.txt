@@ -1,0 +1,37 @@
+=F Entertainer
+category: Background
+# Ability Scores: the engine's +2/+1 or +1/+1/+1 picker over the three listed
+# abilities (bump slot).
+# Feat: granted silently; it has Self as Source, so it goes away with the
+# background.
+# Fixed proficiencies: each flag is set only if it isn't set already, and bits
+# in "mine" remember which ones this card set, so removal clears only those.
+# Tool choice: a choice slot over the Musical Instrument kinds. Options are the
+# item names; the "*Prof" stat is assumed to drop spaces/apostrophes as the
+# tool stat names do (see notes). Equipment A adds the chosen item, so the
+# slot must be filled first.
+# Equipment: a one-time setup row (A or B). Items and Gold are ordinary
+# inventory afterwards and are not taken back if the background is removed.
+# Item names follow the PHB equipment names, singular, with a count ("Book" for
+# Book (prayers) etc.: the book's subject isn't tracked).
+state: { asi: choice bump {"STR" "DEX" "CHA"}, tool: choice 1 {"Bagpipes" "Drum" "Dulcimer" "Flute" "Horn" "Lute" "Lyre" "Pan Flute" "Shawm" "Viol"} "*Prof", mine: 0, gear: 0 }
+onadd: 0 "Musician" ^GrantFeature
+  [ AcrobaticsProf [] ? 1 "AcrobaticsProf" ^SetStat "mine" ^State 1 | "mine" ^SetState ] .
+  [ PerformanceProf [] ? 1 "PerformanceProf" ^SetStat "mine" ^State 2 | "mine" ^SetState ] .
+onremove: [ "mine" ^State 1 & [ 0 "AcrobaticsProf" ^SetStat ] ? ] .
+  [ "mine" ^State 2 & [ 0 "PerformanceProf" ^SetStat ] ? ] .
+setup: { { "Starting equipment" [ {"A: gear + 11 GP" "B: 50 GP"} ^Menu
+    : 0 < [ _ 0 ] ?
+    : 1 = [ _ Gold 50 + "Gold" ^SetStat 2 "gear" ^SetState 1 ] ?
+    _
+    "tool" ^State : # 0 = [ _ "Choose your Musical Instrument proficiency first" ^Alert 0 ] ?
+    0 @ 1 ^AddItem
+    "Costume" 2 ^AddItem "Mirror" 1 ^AddItem "Perfume" 1 ^AddItem
+    "Traveler's Clothes" 1 ^AddItem
+    Gold 11 + "Gold" ^SetStat 1 "gear" ^SetState 1 ] 0 1 {"gear"} } }
+
+Ability Scores: Strength, Dexterity, Charisma
+Feat: Musician
+Skill Proficiencies: Acrobatics, Performance
+Tool Proficiency: Choose one kind of Musical Instrument
+Equipment: Choose A or B: (A) Musical Instrument (same as above), 2 Costumes, Mirror, Perfume, Traveler's Clothes, 11 GP; or (B) 50 GP

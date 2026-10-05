@@ -1,0 +1,13 @@
+=F Blind Fighting
+category: Fighting Styles
+# A wizard has no Fighting Style feature; the prerequisite checks for one by name.
+prereq: "Fighting Style" ^Granted
+# Blindsight 10 ft: senses, range and other creatures' conditions aren't modeled; the
+# feature row tracks it. The one moment the app knows about: attacking while Blinded,
+# where Blindsight lets you see targets within 10 feet. There's no verb to clear a
+# Disadvantage flag, so this reminds instead.
+roll.before: "Kind" ^Context "Attack" = "Blinded" ^HasEffect & 0 = [] ?
+  "Blind Fighting: you see targets within 10 feet, so Blinded doesn't give Disadvantage against them" ^Alert
+
+Fighting Style feat (Prerequisite: Fighting Style feature).
+You have Blindsight with a range of 10 feet. Within that range, you can see anything that isn't behind Total Cover even if you have the Blinded condition or are in Darkness. Moreover, in that range you can see a creature that has the Invisible condition.

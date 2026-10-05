@@ -1,0 +1,10 @@
+=I Alchemist's Supplies
+# Assist: the tool: line gives the check ability and the Utilize entries with their
+# DCs (the engine rolls the check). Proficiency comes from the feature that grants
+# it (the <Tool>Prof flag), not from holding the tool, so no code here.
+# Craft list stays prose: crafting (downtime, raw materials, gold) isn't modeled.
+category: Tools
+price: 50
+tool: INT {"Identify a substance" 15} {"Start a fire" 15}
+
+Artisan's Tools. Ability: Intelligence. Utilize: Identify a substance (DC 15), or start a fire (DC 15). Craft: Acid, Alchemist's Fire, Component Pouch, Oil, Paper, Perfume.

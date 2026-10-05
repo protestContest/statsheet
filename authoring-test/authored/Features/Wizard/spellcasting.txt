@@ -1,0 +1,142 @@
+=F Spellcasting
+category: Wizard
+class: Wizard
+level: 1
+# Engine-side (no code): slots and slot recovery, PreparedSpells / KnownCantrips counts,
+# INT as spellcasting ability (SpellMod/SpellSaveDC/SpellAttackMod), the prepare UI and
+# "change prepared spells after a Long Rest", always-prepared spells not counting.
+# Prose: Spellcasting Focus (components are the engine's cast gate), spellbook appearance,
+# copying time (reminded in the Use text).
+# ASSUMPTION: `filter ^PickSpell` takes a predicate `spell -- 0/1` and returns the spell,
+# or 0 / -1 when cancelled. "Wizard spell" can't be checked (no class-list field in
+# ^SpellInfo); the picker is trusted to list Wizard spells.
+# c1..c3 starting cantrips, b1..b6 starting level 1 spells; re-doing a row forgets the old pick.
+state: { c1: 0, c2: 0, c3: 0, b1: 0, b2: 0, b3: 0, b4: 0, b5: 0, b6: 0, lu1: 0, lu2: 0, luc: 0, swapc: 0 }
+setup: {
+  { "Cantrip 1"
+    [ [ : "level" ^SpellInfo 0 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "c1" ^State 0 = [ ] ? { "c1" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "c1" ^SetState 1 ]
+    [ "c1" ^State "%s" ^Format ] 1 {"c1"} }
+  { "Cantrip 2"
+    [ [ : "level" ^SpellInfo 0 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "c2" ^State 0 = [ ] ? { "c2" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "c2" ^SetState 1 ]
+    [ "c2" ^State "%s" ^Format ] 1 {"c2"} }
+  { "Cantrip 3"
+    [ [ : "level" ^SpellInfo 0 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "c3" ^State 0 = [ ] ? { "c3" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "c3" ^SetState 1 ]
+    [ "c3" ^State "%s" ^Format ] 1 {"c3"} }
+  { "Spellbook: level 1 spell 1"
+    [ [ : "level" ^SpellInfo 1 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "b1" ^State 0 = [ ] ? { "b1" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "b1" ^SetState 1 ]
+    [ "b1" ^State "%s" ^Format ] 1 {"b1"} }
+  { "Spellbook: level 1 spell 2"
+    [ [ : "level" ^SpellInfo 1 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "b2" ^State 0 = [ ] ? { "b2" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "b2" ^SetState 1 ]
+    [ "b2" ^State "%s" ^Format ] 1 {"b2"} }
+  { "Spellbook: level 1 spell 3"
+    [ [ : "level" ^SpellInfo 1 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "b3" ^State 0 = [ ] ? { "b3" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "b3" ^SetState 1 ]
+    [ "b3" ^State "%s" ^Format ] 1 {"b3"} }
+  { "Spellbook: level 1 spell 4"
+    [ [ : "level" ^SpellInfo 1 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "b4" ^State 0 = [ ] ? { "b4" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "b4" ^SetState 1 ]
+    [ "b4" ^State "%s" ^Format ] 1 {"b4"} }
+  { "Spellbook: level 1 spell 5"
+    [ [ : "level" ^SpellInfo 1 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "b5" ^State 0 = [ ] ? { "b5" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "b5" ^SetState 1 ]
+    [ "b5" ^State "%s" ^Format ] 1 {"b5"} }
+  { "Spellbook: level 1 spell 6"
+    [ [ : "level" ^SpellInfo 1 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "b6" ^State 0 = [ ] ? { "b6" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "b6" ^SetState 1 ]
+    [ "b6" ^State "%s" ^Format ] 1 {"b6"} } }
+# Each Wizard level after 1: two spells of a level you have slots for; levels 4 and 10 add a cantrip.
+levelup.before: 0 "lu1" ^SetState 0 "lu2" ^SetState 0 "luc" ^SetState
+levelup.rows: Level 4 = Level 10 = | 0 = [ {
+  { "Spellbook: new spell 1 of 2"
+    [ [ : "known" ^SpellInfo 0 = \ "level" ^SpellInfo : 0 > \ MaxSpellLevel > 0 = & & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "lu1" ^State 0 = [ ] ? { "lu1" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "lu1" ^SetState 1 ]
+    [ "lu1" ^State "%s" ^Format ] 1 {"lu1"} }
+  { "Spellbook: new spell 2 of 2"
+    [ [ : "known" ^SpellInfo 0 = \ "level" ^SpellInfo : 0 > \ MaxSpellLevel > 0 = & & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "lu2" ^State 0 = [ ] ? { "lu2" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "lu2" ^SetState 1 ]
+    [ "lu2" ^State "%s" ^Format ] 1 {"lu2"} } } ] ?
+  {
+  { "Spellbook: new spell 1 of 2"
+    [ [ : "known" ^SpellInfo 0 = \ "level" ^SpellInfo : 0 > \ MaxSpellLevel > 0 = & & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "lu1" ^State 0 = [ ] ? { "lu1" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "lu1" ^SetState 1 ]
+    [ "lu1" ^State "%s" ^Format ] 1 {"lu1"} }
+  { "Spellbook: new spell 2 of 2"
+    [ [ : "known" ^SpellInfo 0 = \ "level" ^SpellInfo : 0 > \ MaxSpellLevel > 0 = & & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "lu2" ^State 0 = [ ] ? { "lu2" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "lu2" ^SetState 1 ]
+    [ "lu2" ^State "%s" ^Format ] 1 {"lu2"} }
+  { "New cantrip"
+    [ [ : "level" ^SpellInfo 0 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      [ "luc" ^State 0 = [ ] ? { "luc" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "luc" ^SetState 1 ]
+    [ "luc" ^State "%s" ^Format ] 1 {"luc"} } }
+# Optional cantrip swap after a Long Rest. swapc remembers the forgotten cantrip (row done).
+longrest.start: 0 "swapc" ^SetState
+longrest.rows: { { "Replace a cantrip (optional)"
+    [ [ : "level" ^SpellInfo 0 = \ "known" ^SpellInfo & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 ] ?
+      "swapc" ^SetState
+      [ : "level" ^SpellInfo 0 = \ "known" ^SpellInfo 0 = & ] ^PickSpell
+      : : 0 = \ 0 1 - = | [ _ 0 "swapc" ^SetState 0 ] ?
+      { "swapc" ^State } ^ForgetSpells ^LearnSpell 1 ]
+    0 1 {"swapc"} } }
+# Use: copy a found spell into the spellbook (50 GP per level, learns it), or copy one of
+# your spells into a backup book (10 GP per level). Time is the table's.
+onuse: { "Copy a found spell (2 hr, 50 GP per level)" "Copy into a backup book (1 hr, 10 GP per level)" } ^Menu
+  : 0 < [ _ ] ?
+  0 = [ [ : "known" ^SpellInfo 0 = \ "level" ^SpellInfo : 0 > \ MaxSpellLevel > 0 = & & ] ^PickSpell
+        : : 0 = \ 0 1 - = | [ _ ] ?
+        : "level" ^SpellInfo 50 * ^Pay 0 = [ _ ] ?
+        ^LearnSpell ] ?
+  [ : "level" ^SpellInfo 0 > \ "known" ^SpellInfo & ] ^PickSpell
+  : : 0 = \ 0 1 - = | [ _ ] ?
+  "level" ^SpellInfo 10 * ^Pay _
+
+As a student of arcane magic, you have learned to cast spells. See chapter 7 for the rules on spellcasting. The information below details how you use those rules with Wizard spells, which appear in the Wizard spell list later in the class's description.
+Cantrips. You know three Wizard cantrips of your choice. Light, Mage Hand, and Ray of Frost are recommended. Whenever you finish a Long Rest, you can replace one of your cantrips from this feature with another Wizard cantrip of your choice.
+When you reach Wizard levels 4 and 10, you learn another Wizard cantrip of your choice, as shown in the Cantrips column of the Wizard Features table.
+Spellbook. Your wizardly apprenticeship culminated in the creation of a unique book: your spellbook. It is a Tiny object that weighs 3 pounds, contains 100 pages, and can be read only by you or someone casting Identify. You determine the book's appearance and materials, such as a gilt-edged tome or a collection of vellum bound with twine.
+The book contains the level 1+ spells you know. It starts with six level 1 Wizard spells of your choice. Detect Magic, Feather Fall, Mage Armor, Magic Missile, Sleep, and Thunderwave are recommended.
+Whenever you gain a Wizard level after 1, add two Wizard spells of your choice to your spellbook. Each of these spells must be of a level for which you have spell slots, as shown in the Wizard Features table. The spells are the culmination of arcane research you do regularly.
+Spell Slots. The Wizard Features table shows how many spell slots you have to cast your level 1+ spells. You regain all expended slots when you finish a Long Rest.
+Prepared Spells of Level 1+. You prepare the list of level 1+ spells that are available for you to cast with this feature. To do so, choose four spells from your spellbook. The chosen spells must be of a level for which you have spell slots.
+The number of spells on your list increases as you gain Wizard levels, as shown in the Prepared Spells column of the Wizard Features table. Whenever that number increases, choose additional Wizard spells until the number of spells on your list matches the number in the table. The chosen spells must be of a level for which you have spell slots. For example, if you're a level 3 Wizard, your list of prepared spells can include six spells of levels 1 and 2 in any combination, chosen from your spellbook.
+If another Wizard feature gives you spells that you always have prepared, those spells don't count against the number of spells you can prepare with this feature, but those spells otherwise count as Wizard spells for you.
+Changing Your Prepared Spells. Whenever you finish a Long Rest, you can change your list of prepared spells, replacing any of the spells there with spells from your spellbook.
+Spellcasting Ability. Intelligence is your spellcasting ability for your Wizard spells.
+Spellcasting Focus. You can use an Arcane Focus or your spellbook as a Spellcasting Focus for your Wizard spells.
+Expanding and Replacing a Spellbook. The spells you add to your spellbook as you gain levels reflect your ongoing magical research, but you might find other spells during your adventures that you can add to the book. You could discover a Wizard spell on a Spell Scroll, for example, and then copy it into your spellbook.
+Copying a Spell into the Book. When you find a level 1+ Wizard spell, you can copy it into your spellbook if it's of a level you can prepare and if you have time to copy it. For each level of the spell, the transcription takes 2 hours and costs 50 GP. Afterward you can prepare the spell like the other spells in your spellbook.
+Copying the Book. You can copy a spell from your spellbook into another book. This is like copying a new spell into your spellbook but faster, since you already know how to cast the spell. You need spend only 1 hour and 10 GP for each level of the copied spell.
+If you lose your spellbook, you can use the same procedure to transcribe the Wizard spells that you have prepared into a new spellbook. Filling out the remainder of the new book requires you to find new spells to do so. For this reason, many wizards keep a backup spellbook.

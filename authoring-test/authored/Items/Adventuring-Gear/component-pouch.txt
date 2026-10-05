@@ -1,0 +1,7 @@
+=I Component Pouch
+category: Adventuring Gear
+flags: holdable
+price: 25
+# Free Material components are the engine's component gate: Track only.
+
+Watertight and filled with compartments holding all the free Material components of your spells. Can serve as a Spellcasting Focus for such components.

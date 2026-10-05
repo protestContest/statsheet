@@ -1,0 +1,13 @@
+=E Bless
+category: Other
+# per-source: Bless cast on you by two casters gives two rows, each ending with its
+# own caster's Concentration. The same spell's effects don't combine (PHB
+# "Combining Spell Effects"), so a once-per-roll mark keeps it to one 1d4 even
+# with two rows.
+# Death saving throws are saving throws, so they get the 1d4 too.
+policy: per-source
+roll.before: "Bless" ^Applied [] ?
+  "Kind" ^Context : "Attack" = \ : "Save" = \ "DeathSave" = | |
+  [ "Bless" ^SetApplied 1 4 0 0 ^AddDice ] ?
+
+Add 1d4 to attack rolls and saving throws

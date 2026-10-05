@@ -1,0 +1,18 @@
+=F Healer
+category: Origin Feats
+# Battle Medic (Assist): an action offer. The target spends one of its own Hit
+# Point Dice, whose size the app doesn't know, so the player picks it; healing =
+# that die + PB. Using up a Healer's Kit charge and the once-per-rest-per-creature
+# limit stay prose (no verb consumes an item; other creatures aren't tracked).
+action.list: { { "Battle Medic" [ {"d6" "d8" "d10" "d12"} ^Menu : 0 < [ _ ] ?
+    {6 8 10 12} \ @ 1 \ PB "Other" ^HealRoll _ ] "uses a Healer's Kit" 1 } }
+# Healing Rerolls: "can reroll" but always beneficial, so automatic. Each fresh 1
+# on a healing roll you make (a spell, or this feat's Battle Medic) is rerolled
+# once; the new roll stands.
+roll.after: "Kind" ^Context "Heal" = 0 = [ ] ?
+  "Spell" ^Context "Source" ^Context ^Self = | 0 = [ ] ?
+  0 [ : ^DieCount = [ _ ] ?
+      [ : ^DieFresh 0 = [ ] ? : ^DieValue 1 = 0 = [ ] ? : : ^DieSize ^Rand ^SetDie ] .
+      1 + $ ] .
+
+Origin feat. Lets you spend a use of a Healer's Kit to restore Hit Points to a creature within 5 feet (once per Short or Long Rest per creature), and to reroll any 1 rolled on a healing die.

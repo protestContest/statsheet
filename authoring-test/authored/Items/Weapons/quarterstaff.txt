@@ -1,0 +1,9 @@
+=I Quarterstaff
+category: Weapons
+# Price 2 SP, rounded down to the 1 GP minimum.
+# Mastery (Topple) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d6 Bludgeoning simple versatile(1d8)
+price: 1
+
+A Simple Melee weapon with the Versatile (1d8) property. Deals 1d6 Bludgeoning damage one-handed, or 1d8 when wielded with two hands. Mastery: Topple.

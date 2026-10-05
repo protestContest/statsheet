@@ -31,18 +31,24 @@ READ_TIMEOUT = 15.0   # R may re-authenticate every Classic 4K sector
 
 
 class Reader:
-    def __init__(self, port: str):
+    def __init__(self, port: str, verbose: bool = False):
         import serial
         self.ser = serial.Serial(port, 115200, timeout=1.0)
+        self.verbose = verbose
 
     def command(self, cmd: str, timeout: float = 3.0) -> str:
-        """Send one command line, return the OK/ERR reply line (skipping # debug)."""
+        """Send one command line, return the OK/ERR reply line. Debug lines
+        (prefixed #) are skipped, or echoed to stderr with --verbose."""
         self.ser.reset_input_buffer()
         self.ser.write((cmd + "\n").encode("ascii"))
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             line = self.ser.readline().decode("ascii", errors="replace").strip()
-            if not line or line.startswith("#"):
+            if not line:
+                continue
+            if line.startswith("#"):
+                if self.verbose:
+                    print(line, file=sys.stderr)
                 continue
             if line.startswith(("OK", "ERR")):
                 return line
@@ -61,9 +67,11 @@ def main() -> None:
     ap.add_argument("--port", help="serial port (default: autodetect Pico)")
     ap.add_argument("--raw", action="store_true",
                     help="dump the on-tag block verbatim (skip resource unpack)")
+    ap.add_argument("-v", "--verbose", action="store_true",
+                    help="echo the reader's # debug lines to stderr")
     args = ap.parse_args()
 
-    reader = Reader(cardlib.find_port(args.port))
+    reader = Reader(cardlib.find_port(args.port), args.verbose)
 
     reply = reader.command("V")
     if not reply.startswith("OK"):
@@ -109,6 +117,17 @@ def main() -> None:
     with open(out, "wb") as f:
         f.write(data)
     print(f"wrote {label} to {out}")
+
+    if not args.raw:
+        try:
+            cards = cardlib.decode_cards(data)
+        except Exception as e:
+            print(f"note: payload is not a card binary ({e})")
+            return
+        names = cardlib.known_names(cardlib.default_res_dir())
+        for card in cards:
+            print()
+            print(cardlib.card_to_text(card, names))
 
 
 if __name__ == "__main__":

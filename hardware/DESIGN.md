@@ -278,7 +278,7 @@ transfer N+1 (SPI slave preload). All bytes 8-bit.
 
 | Cmd | Name | Reply (next transfer) |
 |---|---|---|
-| 0x01 | STATUS | 0xA0 sleeping / 0xA1 scanning / 0xA2 data ready |
+| 0x01 | STATUS | 0xA0 sleeping / 0xA1 scanning / 0xA2 data ready / 0xA3 reading (tag selected, payload pull under way) |
 | 0x02 | LEN_HI | payload length high byte |
 | 0x03 | LEN_LO | payload length low byte |
 | 0x04 | NEXT | next payload byte (repeat N times) |
@@ -338,7 +338,9 @@ SCANNING: field on → InListPassiveTarget (short timeout, loop)
           validate envelope (NDEF record type `zjm:stat`, sane length — §6)
           → buffer payload, state=READY, field off, blink LED
 READY:    wait for GBA ACK → remember UID → SLEEP
-          (debounce: same UID doesn't retrigger within one scan window)
+          (debounce: the ACKed UID doesn't retrigger while the tag stays in
+          the field; it releases when a probe finds the field empty. Failed
+          reads remember nothing — they retry on the next probe.)
 ```
 
 **Link service (PIO + IRQ)**
@@ -368,7 +370,7 @@ tooling — protocol and debug console share the one serial port):
 
 | Command | Reply | Purpose |
 |---|---|---|
-| `V` | `OK gba-card-reader proto=1` | identify device / protocol version |
+| `V` | `OK gba-card-reader proto=1 pn532=<maj.min\|absent>` | identify device / protocol version / NFC health (the boot banner scrolls by unseen, so V carries it) |
 | `P` | `OK chip=<type> uid=<hex> cap=<n>` / `ERR no-tag` | probe tag + capacity |
 | `W <hex>` | `OK wrote=<n>` / `ERR <code>` | write payload via §6 envelope |
 | `R` | `OK <hex>` / `ERR <code>` | read payload back |

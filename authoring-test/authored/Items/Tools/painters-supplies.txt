@@ -1,0 +1,10 @@
+=I Painter's Supplies
+# Assist: the tool: line gives the check ability and the Utilize entries with their
+# DCs (the engine rolls the check). Proficiency comes from the feature that grants
+# it (the <Tool>Prof flag), not from holding the tool, so no code here.
+# Craft list stays prose: crafting (downtime, raw materials, gold) isn't modeled.
+category: Tools
+price: 10
+tool: WIS {"Paint a recognizable image" 10}
+
+Artisan's Tools. Ability: Wisdom. Utilize: Paint a recognizable image of something you've seen (DC 10). Craft: Druidic Focus, Holy Symbol.

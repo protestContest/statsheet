@@ -1,0 +1,32 @@
+=F Savage Attacker
+category: Origin Feats
+state: { used: 0, os: 0, ns: 0, rr: 0 }
+# Automate: on a rolled weapon damage roll, an offer rerolls the weapon's dice
+# (group 0) privately and keeps the higher total. Using either roll is always
+# best as the higher, so the app picks it. Extra dice from other sources (other
+# groups) are left alone. Once per turn: state cleared at your turn start and
+# end; outside combat it isn't limited (turns aren't tracked).
+roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & 0 = [ {} ] ?
+  "used" ^State "Combat" ^Context & [ {} ] ?
+  "Savage" ^Applied [ {} ] ?
+  0 ^DieValue 0 = [ {} ] ?
+  { { "Savage Attacker" [ "Savage" ^SetApplied 1 "used" ^SetState
+      0 "os" ^SetState 0 "ns" ^SetState
+      { 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 } "rr" ^SetState
+      0 [ : ^DieCount = [ _ ] ?
+          [ : ^DieGroup 0 = 0 = [ ] ?
+            : ^DieValue "os" ^State + "os" ^SetState
+            : ^DieSize ^Rand : "ns" ^State + "ns" ^SetState
+            ( : ) "rr" ^State ; ; ! ] .
+          1 + $ ] .
+      "ns" ^State "os" ^State > 0 =
+        [ "os" ^State "ns" ^State "Savage Attacker: kept the first roll (%d vs %d)" ^Alert ] ?
+      0 [ : ^DieCount = [ _ ] ?
+          [ : ^DieGroup 0 = 0 = [ ] ? : : "rr" ^State \ @ ^SetDie ] .
+          1 + $ ] .
+      "ns" ^State "os" ^State "Savage Attacker: used the second roll (%d vs %d)" ^Alert ] 0 1 } }
+turn.start: 0 "used" ^SetState
+turn.end: 0 "used" ^SetState
+
+Origin feat.
+You've trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice and use either roll against the target.

@@ -17,30 +17,36 @@ viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
 # into the slots (nothing is learned); preparedspells reads those slots.
 # A re-grant (Sage's row re-selected) re-opens the checklist with the
 # remembered picks pre-checked, since choices is passed as prechecked.
-# The FIRST row versions the instance itself: MI arrives unversioned from
-# the picker path (Versatile, the Feat slot) and Spell List picks the class
-# (Cleric/Druid/Wizard) - lists ^Granted by a sibling disabled, the standing
-# pick preselected via ^Version - then clears the claim slots on a change
-# and ^SetVersion re-versions in place (identity is the instance id). The
-# List slot mirrors the version so the checklist row shows checked/its name.
+# The FIRST row versions the instance — and only a provisional version
+# (0 from a picker grant, "Level N" from a Feat slot) emits it. A version
+# already one of the three classes is SETTLED - fixed by the grantor
+# (Sage's Wizard) or by the one prior pick - and the row is DROPPED (the
+# 0-record rule): "choose when you select this feat" makes the list part
+# of TAKING the feat, so changing a picked list means re-picking the feat
+# (the grantor row's re-pick grants a fresh provisional instance; the
+# cascade takes stale claims). The action's settled shortcut remains for
+# a re-tap after the sitting's own pick versioned the instance. The
+# choice lists a sibling instance's class disabled. The List slot
+# mirrors the version so the row shows checked with its name.
 setup: {
+  ^Version "Cleric" = ^Version "Druid" = | ^Version "Wizard" = | 0 =
   {"Spell List" {"List"}
     [ _
+      ^Version "Cleric" = ^Version "Druid" = | ^Version "Wizard" = |
+      [ ^Version "List" ^SetState "Spell List" { "List" ^State } ] ?
       "Spell List" 0
       {"Cleric" "Druid" "Wizard"}
-      { "Cleric" "Magic Initiate" ^Granted 1 "Cleric" ^Version = - *
-        "Druid" "Magic Initiate" ^Granted 1 "Druid" ^Version = - *
-        "Wizard" "Magic Initiate" ^Granted 1 "Wizard" ^Version = - * }
-      ^Version
+      { "Cleric" "Magic Initiate" ^Granted
+        "Druid" "Magic Initiate" ^Granted
+        "Wizard" "Magic Initiate" ^Granted }
+      0
       ^Choose
       : 0 < [ _ 0 ] ?
       {"Cleric" "Druid" "Wizard"} \ @
-      [ : ^Version = 0 = [ 0 "Cantrip1" ^SetState
-        0 "Cantrip2" ^SetState 0 "Spell" ^SetState ] ? ] .
       : ^SetVersion
       "List" ^SetState
       "Spell List" { "List" ^State } ]
-    [ "List" ^State ] }
+    [ "List" ^State ] } *
   {"Two Cantrips" {"Cantrip1" "Cantrip2"}
     [ ( "Learn Cantrips" 0 0 0 0 ^Version 0 ) 2 ^ChooseSpells
       : 0 = [ _ 0 ] ?

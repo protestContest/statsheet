@@ -8,9 +8,16 @@
 
 /*
 The card detail: the universal [Select] answer — any UI element that comes
-from a card opens its definition. One dialog serves every kind: title, up
-to two compact metadata lines, a rule, and the description as wrapped,
-scrollable text (the spell detail's layout, generalized).
+from a card opens its definition. One dialog serves every kind: title, a
+metadata header — a first line of left text plus a right-aligned segment
+(the spell detail's "Level 3 Evocation" and its compact details; an
+item's category and count), and an optional second left-aligned line (an
+item's flag words) — a rule, and the description as wrapped, scrollable
+text.
+
+The footer variant (RunCardDetailButton) adds a single button under the
+scroll area — the scan preview's "Add" — reported as the run's result:
+true for the button, false for [B].
 
 Descriptions are stored compressed — ROM resources and scanned-card blocks
 alike — so the caller fetches the text for display and this view frees it
@@ -21,10 +28,15 @@ pointer outside the allocator's domain is a no-op.
 typedef struct {
   View asView;
   char *title;
-  char *meta1, *meta2;  // optional compact header lines
+  char *metaLeft;       // optional header line, left-aligned
+  char *metaRight;      // optional right-aligned segment, same line
+  char *meta2;          // optional second header line, left-aligned
   char *desc;           // owned: freed on close
   CardActionFn action;  // optional [Start] hook (the spell actions menu)
   void *actionCtx;
+  char *button;         // optional footer button label; nil = none
+  bool pressed;         // the footer button is held down
+  bool chose;           // the run ended on the footer button, not [B]
   View content;
   TextView text;
   ScrollView scroll;
@@ -34,10 +46,46 @@ static CardDetail detail;
 static bool inited = false;
 
 #define detailPad 6
+#define buttonH   18
 
-static i16 MetaLines(CardDetail *d)
+// the footer button, bottom-right inside the border (the confirm
+// dialog's button, singular — always selected, [A] presses it)
+static void FooterRect(CardDetail *d, Rect *out)
 {
-  return (d->meta1 ? 1 : 0) + (d->meta2 ? 1 : 0);
+  i16 w = Max(44, (i16)TextWidth(d->button) + 14);
+  i16 right = d->asView.bounds.right - detailPad - 2;
+  i16 top = d->asView.bounds.bottom - detailPad - buttonH;
+  SetRect(out, right - w, top, right, top + buttonH);
+}
+
+static void DrawFooter(CardDetail *d)
+{
+  FontInfo info;
+  GetFontInfo(&info);
+  SetBackground(WIN_BG);
+  Rect *b = &d->asView.bounds;
+
+  // the rule separating the footer strip from the scroll area (the
+  // strip's top edge, just past the scroll bounds)
+  i16 top = (i16)(b->bottom - 3 - detailPad - buttonH);
+  SetColor(DK_GRAY);
+  MoveTo(b->left + 3, top);
+  LineTo(b->right - 3, top);
+
+  // the sole button needs no selection ring: [A] always presses it
+  Rect r;
+  FooterRect(d, &r);
+  DrawButtonFrame(&r, d->pressed);
+  MoveTo((r.left + r.right)/2 - (i16)TextWidth(d->button)/2,
+      (r.top + r.bottom)/2 - LineHeight()/2 + info.ascent);
+  if (d->pressed) Move(0, -1);
+  SetColor(WHITE);
+  Print(d->button);
+}
+
+static i16 HeaderLines(CardDetail *d)
+{
+  return ((d->metaLeft || d->metaRight) ? 1 : 0) + (d->meta2 ? 1 : 0);
 }
 
 // the scrolling content: metadata header, a rule, then the description
@@ -51,17 +99,24 @@ static void ContentDraw(View *view)
   i16 y = view->bounds.top + detailPad;
 
   SetColor(BLACK);
-  if (d->meta1) {
-    MoveTo(left, y + info.ascent);
-    Print(d->meta1);
-    y += lh;
-  }
-  if (d->meta2) {
-    MoveTo(left, y + info.ascent);
-    Print(d->meta2);
-    y += lh;
-  }
-  if (MetaLines(d)) {
+  if (HeaderLines(d)) {
+    if (d->metaLeft || d->metaRight) {
+      if (d->metaLeft) {
+        MoveTo(left, y + info.ascent);
+        Print(d->metaLeft);
+      }
+      if (d->metaRight) {
+        MoveTo(view->bounds.right - detailPad - (i16)TextWidth(d->metaRight),
+            y + info.ascent);
+        Print(d->metaRight);
+      }
+      y += lh;
+    }
+    if (d->meta2) {
+      MoveTo(left, y + info.ascent);
+      Print(d->meta2);
+      y += lh;
+    }
     y += 3;
     SetColor(DK_GRAY);
     MoveTo(view->bounds.left, y);
@@ -77,6 +132,7 @@ static void DetailDraw(View *view)
   DrawWindow(&view->bounds);
   DrawDialogTitle(&view->bounds, d->title);
   DrawView((View*)&d->scroll);
+  if (d->button) DrawFooter(d);
 }
 
 static bool DetailInput(View *view, u16 input)
@@ -91,12 +147,26 @@ static bool DetailInput(View *view, u16 input)
 
   if (KeyPressed(BTN_START) && d->action) d->action(d->actionCtx);
 
+  if (d->button) {
+    if (KeyPressed(BTN_A)) {
+      d->pressed = true;
+      DrawFooter(d);
+    }
+    if (KeyReleased(BTN_A) && d->pressed) {
+      d->chose = true;
+      return true;
+    }
+  }
+
   if (KeyPressed(BTN_B)) return true;
   return false;
 }
 
-void RunCardDetail(char *title, char *meta1, char *meta2, char *desc,
-    CardActionFn action, void *actionCtx)
+// the shared run; `button` (nil = none) reserves the footer strip and
+// reports how the dialog closed
+static bool RunDetail(char *title, char *metaLeft, char *metaRight,
+    char *meta2, char *desc, CardActionFn action, void *actionCtx,
+    char *button)
 {
   if (!inited) {
     Rect z = {0, 0, 0, 0};
@@ -109,23 +179,29 @@ void RunCardDetail(char *title, char *meta1, char *meta2, char *desc,
   SetRect(&b, 4, 4, SCREEN_W - 4, SCREEN_H - 4);
   detail.asView.bounds = b;
   detail.title = title;
-  detail.meta1 = meta1 && meta1[0] ? meta1 : nil;
+  detail.metaLeft = metaLeft && metaLeft[0] ? metaLeft : nil;
+  detail.metaRight = metaRight && metaRight[0] ? metaRight : nil;
   detail.meta2 = meta2 && meta2[0] ? meta2 : nil;
   detail.desc = desc;
   detail.action = action;
   detail.actionCtx = actionCtx;
+  detail.button = button && button[0] ? button : nil;
+  detail.pressed = false;
+  detail.chose = false;
 
   /*
   The scroll view runs from under the title bar to the bottom, flush against
   the window's 3px border; the header scrolls with the text. Padding is
   internal: the content view's children are inset in content coordinates.
+  A footer button claims its strip from the bottom.
   */
+  i16 footerH = detail.button ? (i16)(detailPad + buttonH) : 0;
   Rect scrollBounds;
   SetRect(&scrollBounds, b.left + 3, b.top + 3 + DialogTitleHeight(),
-      b.right - 3, b.bottom - 3);
+      b.right - 3, (i16)(b.bottom - 3 - footerH));
 
   i16 contentW = scrollBounds.right - SCROLL_BAR_WIDTH - scrollBounds.left;
-  i16 metaH = MetaLines(&detail)*lh;
+  i16 metaH = HeaderLines(&detail)*lh;
   i16 headerH = detailPad + metaH + (metaH ? 3 + 4 : 0);
   i16 textW = contentW - 2*detailPad;
 
@@ -144,6 +220,21 @@ void RunCardDetail(char *title, char *meta1, char *meta2, char *desc,
   FreeTextView(&detail.text);
   Free(detail.desc);
   detail.desc = nil;
+  return detail.chose;
+}
+
+void RunCardDetail(char *title, char *metaLeft, char *metaRight,
+    char *meta2, char *desc, CardActionFn action, void *actionCtx)
+{
+  RunDetail(title, metaLeft, metaRight, meta2, desc, action, actionCtx, nil);
+}
+
+// the footer-button presentation (the scan preview's "Add"): true when
+// the button closed it, false for [B]
+bool RunCardDetailButton(char *title, char *metaLeft, char *metaRight,
+    char *meta2, char *desc, char *button)
+{
+  return RunDetail(title, metaLeft, metaRight, meta2, desc, nil, nil, button);
 }
 
 // the kind details -----------------------------------------------------
@@ -156,26 +247,104 @@ static char *DefDescription(Card *def)
   return desc ? desc : "";
 }
 
-void RunItemDefDetail(Card *def)
+// the item header: category left and "x20" (an authored `count:` — a
+// scan grants that many) right on the first line; the flag words on a
+// second line when the def has any
+static char *ItemMetaCategory(Card *def)
 {
-  char *meta = nil;
+  u32 category = CardStringHash(def, HashStr("category"));
+  return category ? GetString(category) : nil;
+}
+
+static char *ItemMetaCount(Card *def, char *buf)
+{
+  i32 count = CardInt(def, HashStr("count"), 1);
+  if (count <= 1) return nil;
+  buf[0] = 'x';
+  *NumToString(count, buf + 1) = 0;
+  return buf;
+}
+
+static char *ItemMetaFlags(Card *def)
+{
   u32 flags = ItemFlags(def);
   bool wear = (flags & ITEM_WEARABLE) != 0;
   bool attune = (flags & ITEM_ATTUNABLE) != 0;
-  if (wear && attune) meta = "Wearable, requires attunement";
-  else if (wear) meta = "Wearable";
-  else if (attune) meta = "Requires attunement";
-  RunCardDetail(GetString(def->id), meta, nil, DefDescription(def), nil, nil);
+  if (wear && attune) return "Wearable, requires attunement";
+  if (wear) return "Wearable";
+  if (attune) return "Requires attunement";
+  return nil;
+}
+
+void RunItemDefDetail(Card *def)
+{
+  char count[14];
+  RunCardDetail(GetString(def->id), ItemMetaCategory(def),
+      ItemMetaCount(def, count), ItemMetaFlags(def),
+      DefDescription(def), nil, nil);
+}
+
+// the scan preview's presentation: the item detail with a footer button
+bool RunItemDefDetailButton(Card *def, char *button)
+{
+  char count[14];
+  return RunCardDetailButton(GetString(def->id), ItemMetaCategory(def),
+      ItemMetaCount(def, count), ItemMetaFlags(def),
+      DefDescription(def), button);
+}
+
+// the feature header: category left when the card has one (a picked
+// card — feats, backgrounds, species); a class feature composes its
+// membership instead — "Level 3 Illusionist" (subclass over class),
+// mirroring the spell header. Universal features show nothing.
+static char *FeatureMeta(Card *def, char *buf)
+{
+  u32 category = CardStringHash(def, HashStr("category"));
+  if (category) return GetString(category);
+  u32 who = CardStringHash(def, HashStr("subclass"));
+  if (!who) who = CardStringHash(def, HashStr("class"));
+  if (!who) return nil;
+  char *cur = buf;
+  i32 level = CardInt(def, HashStr("level"), 0);
+  *cur = 0;
+  if (level > 0) {
+    cur = StrCat(cur, "Level ");
+    cur = NumToString(level, cur);
+    *cur++ = ' ';
+    *cur = 0;
+  }
+  StrCat(cur, GetString(who));
+  return buf;
 }
 
 void RunFeatureDefDetail(Card *def)
 {
-  RunCardDetail(GetString(def->id), nil, nil, DefDescription(def), nil, nil);
+  char meta[44];
+  RunCardDetail(GetString(def->id), FeatureMeta(def, meta), nil, nil,
+      DefDescription(def), nil, nil);
 }
 
+// the scan preview's presentation: the feature detail with a footer button
+bool RunFeatureDefDetailButton(Card *def, char *button)
+{
+  char meta[44];
+  return RunCardDetailButton(GetString(def->id), FeatureMeta(def, meta),
+      nil, nil, DefDescription(def), button);
+}
+
+// effects show no metadata header: category is their only display
+// attribute and it says nothing the title and prose don't
 void RunEffectDefDetail(Card *def)
 {
-  RunCardDetail(GetString(def->id), nil, nil, DefDescription(def), nil, nil);
+  RunCardDetail(GetString(def->id), nil, nil, nil,
+      DefDescription(def), nil, nil);
+}
+
+// the scan preview's presentation: the effect detail with a footer button
+bool RunEffectDefDetailButton(Card *def, char *button)
+{
+  return RunCardDetailButton(GetString(def->id), nil, nil, nil,
+      DefDescription(def), button);
 }
 
 // The generic "Spell" tracker routes to its spell's card — the def has no
@@ -190,7 +359,8 @@ void RunEffectDetail(Effect *effect)
       return;
     }
   }
-  RunCardDetail(effect->label, nil, nil, DefDescription(effect->def), nil, nil);
+  RunCardDetail(effect->label, nil, nil, nil,
+      DefDescription(effect->def), nil, nil);
 }
 
 // resolves an entity — a hook owner, an offer's card — through the kind

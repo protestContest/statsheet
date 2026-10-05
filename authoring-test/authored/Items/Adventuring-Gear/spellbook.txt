@@ -1,0 +1,19 @@
+=I Spellbook
+category: Adventuring Gear
+price: 50
+# Copying a spell costs 50 GP and 2 hours per spell level. Use asks the level (you can
+# copy only levels you have slots for, so 1..MaxSpellLevel), charges the Gold with ^Pay,
+# and reminds the time; the player then adds the spell to the spellbook by hand.
+# Not done with ^PickSpell/^LearnSpell: a learned spell would be owned by this item and
+# vanish with it, while spells from the Wizard feature would not, which is inconsistent;
+# and the guide doesn't say what ^PickSpell's filter is or what it returns on cancel.
+# The book itself is not used up (returns 0).
+onuse: "Copy a spell: its level" 1 MaxSpellLevel ^AskNumber
+  : 1 < [ _ 0 ] ?                                            # cancelled
+  : 50 * ^Pay 0 = [ _ 0 ] ?                                  # declined or short of Gold
+  2 * "Spend %d hours copying, then add the spell to your spellbook" ^Alert 0
+# Losing the book only matters for preparing spells, which the app does not gate on this
+# item; a reminder fires when it's removed.
+onremove: "Spellbook removed: you can prepare only spells stored elsewhere until you replace it" ^Alert
+
+A leather-bound tome of 100 pages holding your Wizard spells. It is the source of the spells you prepare, and the only place your written spells persist. If lost, you can prepare only from spells stored elsewhere; you can copy new spells into it (50 gp and 2 hours of work per spell level).

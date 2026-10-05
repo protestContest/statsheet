@@ -1,0 +1,2 @@
+=I Warhammer
+A Martial Melee weapon with the Versatile (1d10) property. Deals 1d8 Bludgeoning damage. Mastery: Push.

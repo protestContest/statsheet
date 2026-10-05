@@ -1,0 +1,25 @@
+=S Sanctuary
+level: 1
+school: Abjuration
+time: Bonus Action
+range: 30 ft
+duration: 1 min
+flags: VSM
+# Ward a creature: only add the effect when cast on yourself (no E flag).
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  0 "Sanctuary" ^AddDependent
+
+You ward a creature within range. Until the spell ends, any creature who targets the warded creature with an attack roll or a damaging spell must succeed on a Wisdom saving throw or either choose a new target or lose the attack or spell. This spell doesn't protect the warded creature from areas of effect.
+The spell ends if the warded creature makes an attack roll, casts a spell, or deals damage.
+
+=E Sanctuary
+# Attackers' WIS saves are other creatures'; the description shows them. Automate the
+# ending: it ends if you make an attack roll, deal damage, or cast a spell. A damage
+# roll stands in for dealing damage (damage is only rolled when it's dealt).
+roll.before: "Kind" ^Context : "Attack" = \ "Damage" = | 0 = [] ?
+  "Sanctuary ends: you made an attack roll or dealt damage" ^Alert ^RemoveSelf
+cast.after: _ _ "Sanctuary ends: you cast a spell" ^Alert ^RemoveSelf
+# Durations aren't modeled; 1 minute is about one combat, so offer to end it then.
+combat.end: "Sanctuary lasts 1 minute. End it now?" "End" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+Anyone who targets you with an attack roll or damaging spell must succeed on a WIS save against the caster's DC or choose a new target or lose it. Ends if you attack, cast a spell, or deal damage.

@@ -1,0 +1,13 @@
+=S Inflict Wounds
+level: 1
+school: Necromancy
+time: Action
+range: Touch
+duration: Inst
+flags: VS
+# 2d10 Necrotic, +1d10 per level above 1 (= level + 1), CON save for half.
+onuse: ( SpellSaveDC "CON save DC %d, half on success" ^Alert
+  ) 1 + 10 0 "Necrotic" ^DamageRoll _
+
+A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one.
+Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 1.

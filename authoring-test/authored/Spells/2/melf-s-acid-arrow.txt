@@ -1,0 +1,19 @@
+=S Melf's Acid Arrow
+level: 2
+school: Evocation
+time: Action
+range: 90 ft
+duration: Inst
+flags: VSM
+# Automate the ranged spell attack: 4d4 Acid (+1d4 per slot level above 2 = level + 2
+# dice). Hit: also roll the delayed damage now (level d4, at the end of the target's next
+# turn), with a reminder of when it lands. Miss: roll the initial dice and remind to halve.
+attack.list, prepared: { { "Melf's Acid Arrow" { "spell" "Melf's Acid Arrow" } 0 1 } }
+onuse: : ( 2 + "Melf's Acid Arrow" \ 4 0 "Acid" ^SpellAttack
+  : 0 = [ _ ) 2 + "Melf's Acid Arrow missed: the target takes half of this damage" ^Alert 4 0 "Acid" ^DamageRoll _ ] ?
+  0 < [ ) _ ] ?
+  "Melf's Acid Arrow: the target takes this Acid damage at the end of its next turn" ^Alert
+  ) 4 0 "Acid" ^DamageRoll _
+
+A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only.
+Using a Higher-Level Spell Slot. The damage (both initial and later) increases by 1d4 for each spell slot level above 2.

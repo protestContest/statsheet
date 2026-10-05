@@ -88,6 +88,9 @@ Effect *EffectForEntity(void *entity);  // the entity as an instance, or nil
 // tracker route to their spell's card
 void RunEffectDetail(Effect *effect);
 void RunEffectDefDetail(Card *def);
+// the scan preview's presentation: the effect detail with a footer
+// button; true when the button closed it
+bool RunEffectDefDetailButton(Card *def, char *button);
 
 // <version> <name> ^AddEffect / <name> ^AddDependent (versioned by the
 // current instance's identity, cascade-removed with it) / <name>

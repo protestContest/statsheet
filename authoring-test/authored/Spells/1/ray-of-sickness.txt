@@ -1,0 +1,15 @@
+=S Ray of Sickness
+level: 1
+school: Necromancy
+time: Action
+range: 60 ft
+duration: Inst
+flags: VS
+attack.list, prepared: { { "Ray of Sickness" { "spell" "Ray of Sickness" } 0 1 } }
+# Spell attack, 2d8 Poison (+1d8 per level above 1 = level + 1). The Poisoned condition
+# is on the target; remind on a hit.
+onuse: 1 + ( "Ray of Sickness" ) 8 0 "Poison" ^SpellAttack
+  0 > [ "Ray of Sickness: the target has the Poisoned condition until the end of your next turn" ^Alert ] ?
+
+You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn.
+Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 1.

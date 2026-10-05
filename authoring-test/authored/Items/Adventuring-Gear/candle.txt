@@ -1,0 +1,9 @@
+=I Candle
+category: Adventuring Gear
+flags: stackable
+# 1 CP, rounded per the guide's minimum of 1 GP.
+price: 1
+# Use = light one: it burns out in an hour, so one is used up. Light isn't modeled.
+onuse: "Candle lit: Bright Light 5 ft, Dim Light 5 ft more, for 1 hour" ^Alert 1
+
+For 1 hour, a lit Candle sheds Bright Light in a 5-foot radius and Dim Light for an additional 5 feet.

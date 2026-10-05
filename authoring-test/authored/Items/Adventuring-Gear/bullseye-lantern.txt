@@ -1,0 +1,8 @@
+=I Bullseye Lantern
+category: Adventuring Gear
+flags: holdable
+price: 10
+# Light, Oil fuel and burn time aren't modeled (no light/vision model; no verb to
+# consume another inventory item such as Oil): Track only.
+
+Burns Oil as fuel to cast Bright Light in a 60-foot Cone and Dim Light for an additional 60 feet.

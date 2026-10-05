@@ -1,0 +1,16 @@
+=S Heal
+level: 6
+school: Abjuration
+time: Action
+range: 60 ft
+duration: Inst
+flags: VS
+# Automate: 70 HP (+10 per slot level above 6). Asked up front so that, on you, the
+# conditions are removed too; on another creature it's a reminder.
+onuse: 6 - 10 * 70 + ( "Heal: cast on yourself?" "You" "Other" ^Confirm
+  0 = [ 0 0 ) "Other" ^HealRoll _ "Heal also ends Blinded, Deafened and Poisoned on the target" ^Alert ] ?
+  0 0 ) "You" ^HealRoll _
+  "Blinded" ^RemoveEffect "Deafened" ^RemoveEffect "Poisoned" ^RemoveEffect
+
+Choose a creature that you can see within range. Positive energy washes through the target, restoring 70 Hit Points. This spell also ends the Blinded, Deafened, and Poisoned conditions on the target.
+Using a Higher-Level Spell Slot. The healing increases by 10 for each spell slot level above 6.

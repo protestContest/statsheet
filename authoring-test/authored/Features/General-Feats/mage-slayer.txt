@@ -1,0 +1,38 @@
+=F Mage Slayer
+category: General Feats
+prereq: Level 3 > STR 12 > DEX 12 > | &
+state: { asi: 0, guard: pool [1] short, broke: 0 }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+setup: { { "Ability Score Increase" [
+    {"STR" "DEX"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 19 > [ _ "That score is already at its maximum (20)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 20" 1 {"asi"} } }
+onremove: [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Guarded Mind: "if you fail ... you can" -> an offer on INT/WIS/CHA saves once the d20
+# is rolled; it spends the use and ends the roll as a success.
+# Concentration Breaker: the target's Concentration is the table's; a once-per-turn
+# offer on damage rolls reminds (the player judges whether the target concentrates).
+# Different roll kinds, so one button per roll.
+turn.start: 0 "broke" ^SetState
+combat.end: 0 "broke" ^SetState
+roll.actions: "Kind" ^Context "Save" =
+    [ "Ability" ^Context : "INT" = \ : "WIS" = \ "CHA" = | | 0 = [ {} ] ?
+      ^TestDice 0 @ ^DieValue 0 = [ {} ] ?
+      "guard" ^Remaining 0 = [ {} ] ?
+      { { "Guarded Mind" [ "guard" ^Spend 0 = [] ? 1 ^EndRoll ] "succeed instead" 1 } } ] ?
+  "Kind" ^Context "Damage" = 0 = [ {} ] ?
+  "broke" ^State [ {} ] ?
+  { { "Mage Slayer" [ 1 "broke" ^SetState
+      "Concentration Breaker: the target has Disadvantage on its save to maintain Concentration" ^Alert ]
+    "target concentrating" 1 } }
+
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Concentration Breaker. When you damage a creature that is concentrating on a spell, it has Disadvantage on the saving throw it makes to maintain Concentration. You can use this benefit only once per turn.
+Guarded Mind. If you fail an Intelligence, Wisdom, or Charisma saving throw, you can cause yourself to succeed instead. Once you use this benefit, you can't do so again until you finish a Short or Long Rest.

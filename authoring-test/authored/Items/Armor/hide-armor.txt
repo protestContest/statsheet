@@ -1,0 +1,8 @@
+=I Hide Armor
+category: Armor
+flags: wearable
+price: 10
+# AC (base + DEX, max 2) comes from the armor attribute; training is the engine's.
+armor: medium 12
+
+Medium armor. Base Armor Class 12 + your Dexterity modifier (max 2).

@@ -1,5 +1,6 @@
 #include "ui.h"
 #include "sprite.h"
+#include "view.h"
 
 void InitUI(void)
 {
@@ -65,7 +66,7 @@ void PrintTruncated(char *s, i16 maxW)
     n++;
   }
   buf[n] = 0;
-  StrCat(buf, "...");
+  *StrCat(buf, "...") = 0;  // StrCat doesn't terminate; it returns the end
   Print(buf);
 }
 
@@ -320,6 +321,12 @@ void Alert(char *text)
   bounds.top = SCREEN_H/2 - height/2;
   bounds.right = bounds.left+width;
   bounds.bottom = bounds.top+height;
+
+  // an alert draws outside the run stack, so a just-closed modal's hole
+  // (repaint coalesces into the next UpdateScreen — view.c Run) would
+  // still be on screen beneath it: a leaf action's menus. Flush first so
+  // the alert appears alone.
+  UpdateScreen();
 
   DrawWindow(&bounds);
   for (u32 i = 0; i < numLines; i++) {

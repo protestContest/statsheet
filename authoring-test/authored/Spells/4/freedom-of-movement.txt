@@ -1,0 +1,25 @@
+=S Freedom of Movement
+level: 4
+school: Abjuration
+time: Action
+range: Touch
+duration: 1 hr
+flags: VSM
+# Ally-targetable buff: confirm and add the effect only on You (no E). Extra targets
+# when upcast are other creatures (prose).
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  0 "Freedom of Movement" ^AddDependent
+You touch a willing creature. For the duration, the target's movement is unaffected by Difficult Terrain, and spells and other magical effects can neither reduce the target's Speed nor cause the target to have the Paralyzed or Restrained conditions. The target also has a Swim Speed equal to its Speed.
+In addition, the target can spend 5 feet of movement to automatically escape from nonmagical restraints, such as manacles or a creature imposing the Grappled condition on it.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 4.
+
+=E Freedom of Movement
+# Magic can't Paralyze or Restrain you: confirm before vetoing, since only the player
+# knows whether the source is magical. "Speed can't be reduced", Swim Speed and
+# Difficult Terrain have no stats/hooks: prose.
+effect.before: _ : "Paralyzed" = \ "Restrained" = | 0 = [] ?
+  "Freedom of Movement: is this from a spell or other magical effect?" "Magical" "Not" ^Confirm
+  [ ^Prevent ] ?
+# Use: spend 5 ft of movement to escape nonmagical restraints or a grapple.
+onuse: "Grappled" ^RemoveEffect "Restrained" ^RemoveEffect
+Magic can't Paralyze, Restrain or slow you; Swim Speed; ignore Difficult Terrain. Use (5 ft of movement) to escape a grapple or restraints.

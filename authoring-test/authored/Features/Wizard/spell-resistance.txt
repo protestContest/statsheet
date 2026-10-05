@@ -1,0 +1,15 @@
+=F Spell Resistance
+category: Wizard
+class: Wizard
+subclass: Abjurer
+level: 14
+# Advantage on saves against spells: the shared SaveSource question.
+roll.before: "Kind" ^Context "Save" = 0 = [ ] ?
+  "SaveSource" ^Ask "Spell" = [ "Advantage" ^SetFlag ] ?
+# Resistance to spell damage: incoming damage carries no source, so ask each time
+# (there is no shared "damage source" question).
+damage.before: \ _ "Spell Resistance: is this damage from a spell?" "Spell" "Other" ^Confirm
+  [ ^Resist 0 ] ?
+  _ 0
+
+You have Advantage on saving throws against spells, and you have Resistance to the damage of spells.

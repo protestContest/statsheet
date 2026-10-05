@@ -1,0 +1,10 @@
+=I Sling
+category: Weapons
+# Price 1 SP, rounded down to the 1 GP minimum.
+# Ammunition isn't tracked (section 1); loading is a per-turn limit the player applies.
+# Mastery (Slow) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d4 Bludgeoning simple ranged(30/120) ammunition
+price: 1
+
+A Simple Ranged weapon with the Ammunition (Range 30/120; Bullet) property. Deals 1d4 Bludgeoning damage. Mastery: Slow.

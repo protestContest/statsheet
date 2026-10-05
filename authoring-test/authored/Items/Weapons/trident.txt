@@ -1,0 +1,8 @@
+=I Trident
+category: Weapons
+# Mastery (Topple) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d8 Piercing martial thrown(20/60) versatile(1d10)
+price: 5
+
+A Martial Melee weapon with the Thrown (Range 20/60), and Versatile (1d10) properties. Deals 1d8 Piercing damage. Mastery: Topple.

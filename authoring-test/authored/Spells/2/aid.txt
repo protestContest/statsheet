@@ -1,0 +1,31 @@
+=S Aid
+level: 2
+school: Abjuration
+time: Action
+range: 30 ft
+duration: 8 hr
+flags: VSM
+# Up to three targets, possibly including you: remind the amount, ask whether you are
+# one of them, and add the companion effect (it reads the cast level) only then. Not E:
+# the targets may all be allies.
+onuse: : 1 - 5 * "Aid: up to three creatures gain %d Hit Point maximum and current Hit Points" ^Alert
+  _ "Is one of the targets you?" "Yes" "No" ^Confirm 0 = [] ? 0 "Aid" ^AddDependent
+
+Choose up to three creatures within range. Each target's Hit Point maximum and current Hit Points increase by 5 for the duration.
+Using a Higher-Level Spell Slot. Each target's Hit Points increase by 5 for each spell slot level above 2.
+
+=E Aid
+state: { amt: 0 }
+# Companion added by this author (the file had none): +5 per slot level above 1 (5 at
+# level 2) to MaxHP and HP, as deltas reversed on removal. Recasting doesn't stack (same
+# spell): onrefresh raises to the larger amount. On removal current HP is lowered only
+# down to the new maximum (a clamp, not a set-with-restore). 8 hours: ends with a Long Rest.
+onadd: "CastLevel" ^Context 1 - 5 * : "amt" ^SetState
+  : MaxHP + "MaxHP" ^SetStat HP + "HP" ^SetStat
+onrefresh: "CastLevel" ^Context 1 - 5 * : "amt" ^State >
+  [ "amt" ^State - : MaxHP + "MaxHP" ^SetStat : HP + "HP" ^SetStat "amt" ^State + "amt" ^SetState ] ? _
+onremove: MaxHP "amt" ^State - "MaxHP" ^SetStat
+  HP MaxHP > [ MaxHP "HP" ^SetStat ] ?
+longrest.end: ^RemoveSelf
+
+Your Hit Point maximum and current Hit Points are increased.

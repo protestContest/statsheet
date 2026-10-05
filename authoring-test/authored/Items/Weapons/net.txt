@@ -1,0 +1,16 @@
+=I Net
+category: Weapons
+# 2024 lists the Net as Adventuring Gear; kept in Weapons to match its file.
+# No attack roll: throwing it replaces one attack, so it's an attack.list offer
+# whose action reminds the target's DEX save (DC 8 + DEX mod + PB) and the
+# escape rules. Restrained lands on another creature (not modeled), Huge+ auto-
+# success and the Net's AC/HP are the table's: Assist (DC shown and alerted).
+# Range 15 ft is positioning: prose. The thrown Net leaving your hands isn't
+# tracked (like ammunition).
+attack.list: { { "Net"
+    [ ModDEX PB + 8 + "Net: DEX save DC %d or Restrained (Huge+ succeed). Escape: DC 10 STR (Athletics); Net AC 10, 5 HP" ^Alert ]
+    ModDEX PB + 8 + "DEX save DC %d" ^Format
+    1 } }
+price: 1
+
+When you take the Attack action, you can replace one attack with throwing a Net at a creature within 15 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) it has the Restrained condition; a Huge or larger creature succeeds automatically. Escape is a DC 10 Strength (Athletics) check; destroying the Net (AC 10; 5 HP) also frees the target.

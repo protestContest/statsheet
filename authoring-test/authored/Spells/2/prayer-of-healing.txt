@@ -1,0 +1,17 @@
+=S Prayer of Healing
+level: 2
+school: Abjuration
+time: 10 min
+range: 30 ft
+duration: Inst
+flags: V
+# 2d8 at level 2, +1d8 per level above: level d8. One roll, read to all targets; the
+# heal roll asks whether you are a target.
+# "Benefits of a Short Rest": there's no verb to grant a rest, so this reminds you to take
+# a Short Rest in the app (spend Hit Dice). The once-per-Long-Rest limit is per target
+# creature and stays a reminder.
+onuse: ( "Prayer of Healing: each target also gains the benefits of a Short Rest (use the Short Rest to spend Hit Dice), and can't be affected by this spell again until it finishes a Long Rest" ^Alert
+  ) 8 0 0 ^HealRoll _
+
+Up to five creatures of your choice who remain within range for the spell's entire casting gain the benefits of a Short Rest and also regain 2d8 Hit Points. A creature can't be affected by this spell again until that creature finishes a Long Rest.
+Using a Higher-Level Spell Slot. The healing increases by 1d8 for each spell slot level above 2.

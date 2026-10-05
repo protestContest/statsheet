@@ -1,0 +1,34 @@
+=F Abjuration Savant
+category: Wizard
+subclass: Abjurer
+level: 3
+state: { s1: 0, s2: 0, seen: 0, pick: 0 }
+# Two free Abjuration spells of level 1-2: setup rows pick, check school and level with
+# ^SpellInfo, and learn them (owned by this feature). "Wizard spell" can't be
+# checked (^SpellInfo has no class-list field), so that's the player's call.
+setup: {
+  { "Abjuration Savant: spell 1" [ 0 ^PickSpell : 0 = [ _ 0 ] ?
+      : "school" ^SpellInfo "Abjuration" = 0 = [ _ "Pick a Abjuration spell" ^Alert 0 ] ?
+      : "level" ^SpellInfo : 1 < \ 2 > | [ _ "Pick a level 1 or 2 spell" ^Alert 0 ] ?
+      [ "s1" ^State 0 = [ ] ? { "s1" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "s1" ^SetState 1 ] 0 1 {"s1"} }
+  { "Abjuration Savant: spell 2" [ 0 ^PickSpell : 0 = [ _ 0 ] ?
+      : "school" ^SpellInfo "Abjuration" = 0 = [ _ "Pick a Abjuration spell" ^Alert 0 ] ?
+      : "level" ^SpellInfo : 1 < \ 2 > | [ _ "Pick a level 1 or 2 spell" ^Alert 0 ] ?
+      [ "s2" ^State 0 = [ ] ? { "s2" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "s2" ^SetState 1 ] 0 1 {"s2"} } }
+# New slot level: "seen" remembers the highest slot level at the last level-up.
+# When MaxSpellLevel has grown, a level-up row offers one free Abjuration spell of a
+# level you have slots for. "pick" keeps the row visible and checked until
+# levelup.after (assumed to run after the rows), which records the new level.
+onadd: MaxSpellLevel "seen" ^SetState
+levelup.rows: MaxSpellLevel "seen" ^State > "pick" ^State | 0 = [ {} ] ?
+  { { "Abjuration Savant: free spell" [ 0 ^PickSpell : 0 = [ _ 0 ] ?
+      : "school" ^SpellInfo "Abjuration" = 0 = [ _ "Pick a Abjuration spell" ^Alert 0 ] ?
+      : "level" ^SpellInfo : 1 < \ MaxSpellLevel > | [ _ "Pick a spell of a level you have slots for" ^Alert 0 ] ?
+      [ "pick" ^State 0 = [ ] ? { "pick" ^State } ^ForgetSpells ] .
+      : ^LearnSpell "pick" ^SetState 1 ] "optional" 1 {"pick"} } }
+levelup.after: MaxSpellLevel "seen" ^SetState 0 "pick" ^SetState
+
+Choose two Wizard spells from the Abjuration school, each of which must be no higher than level 2, and add them to your spellbook for free.
+In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Abjuration school to your spellbook for free. The chosen spell must be of a level for which you have spell slots.

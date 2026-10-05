@@ -1,0 +1,2 @@
+=I Poisoner's Kit
+Ability: Intelligence. Utilize: Detect a poisoned object (DC 10). Craft: Basic Poison.

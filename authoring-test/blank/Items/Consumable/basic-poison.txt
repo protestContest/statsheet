@@ -1,0 +1,2 @@
+=I Basic Poison
+As a Bonus Action, you can coat one weapon or up to three pieces of ammunition with a vial of Basic Poison. A creature that takes Piercing or Slashing damage from the coated weapon or ammunition takes an extra 1d4 Poison damage. The poison lasts 1 minute or until its damage is dealt.

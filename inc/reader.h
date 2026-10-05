@@ -19,6 +19,8 @@ typedef enum {
   READER_ABSENT,    // STATUS reads 0x00/0xFF: nothing live on the cable
   READER_SLEEPING,  // reader idle; ReaderScan opens a window
   READER_SCANNING,  // scan window open, waiting for a tap
+  READER_READING,   // card detected; the next poll streams the payload —
+                    // one frame of headroom for the UI to paint "Reading..."
   READER_READY,     // ReaderPayload holds a verified payload
 } ReaderState;
 

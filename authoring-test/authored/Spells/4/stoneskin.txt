@@ -1,0 +1,23 @@
+=S Stoneskin
+level: 4
+school: Transmutation
+time: Action
+range: Touch
+duration: 1 hr
+flags: VSMC
+# Diamond dust worth 100+ GP, consumed.
+material: 100 consumed
+# Touch buff: only the caster's own copy changes the sheet. No E (added by hand).
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [ ] ?
+  0 "Stoneskin" ^AddDependent
+
+Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.
+
+=E Stoneskin
+category: Other
+damage.before: \ _ : "Bludgeoning" = [ ^Resist 0 ] ?
+  : "Piercing" = [ ^Resist 0 ] ?
+  : "Slashing" = [ ^Resist 0 ] ?
+  _ 0
+
+Resistance to Bludgeoning, Piercing, and Slashing damage.

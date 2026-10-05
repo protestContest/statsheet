@@ -1,0 +1,14 @@
+=I Shield
+category: Armor
+flags: wearable
+price: 10
+# +2 AC while equipped comes from the armor attribute (which presumably also counts
+# WieldingShield).
+armor: shield 2
+# "Only one shield at a time": equipping this one while another shield is already wielded
+# asks first (the player may still override).
+equip.before: \ ^Self = & WieldingShield 0 > &
+  [ "You already wield a Shield and benefit from only one. Equip anyway?" "Equip" "Cancel"
+    ^Confirm 0 = [ ^Prevent ] ? ] ?
+
+A shield is made from wood or metal and carried in one hand. Wielding it increases your Armor Class by 2. You can benefit from only one shield at a time.

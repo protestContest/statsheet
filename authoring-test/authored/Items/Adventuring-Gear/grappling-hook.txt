@@ -1,0 +1,7 @@
+=I Grappling Hook
+category: Adventuring Gear
+price: 2
+# Assist: Use rolls the DC 13 DEX (Acrobatics) check; the verdict is shown by the roll.
+onuse: "Acrobatics" 13 "Grappling Hook: catch a railing, ledge or catch within 50 ft" ^CheckRoll _ 0
+
+As a Utilize action, throw it at a railing, ledge, or catch within 50 feet; it catches on a DC 13 Dexterity (Acrobatics) check. With a Rope tied to it, you can climb it.

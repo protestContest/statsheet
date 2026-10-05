@@ -1,0 +1,11 @@
+=I Bedroll
+category: Adventuring Gear
+# "While in a Bedroll" is modeled as equipped (wearable), so the hook only runs while you're in it.
+flags: wearable
+price: 1
+# Extreme cold is a CON save; the app can't know the save's cause, so confirm.
+roll.before, equipped: "Kind" ^Context "Save" = "Ability" ^Context "CON" = & 0 = [ ] ?
+  "In your Bedroll: is this a save against extreme cold?" "Succeed" "Roll" ^Confirm
+  [ 1 ^EndRoll ] ?
+
+Sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold.

@@ -86,3 +86,6 @@ int FeatureAxisOrder(Feature *feat);
 i32 *FeatureStateSlot(void *entity, u32 nameHash);
 Feature *FeatureForEntity(void *entity);  // the entity as a grant, or nil
 void RunFeatureDefDetail(Card *def);  // the card detail (card_detail.c)
+// the scan preview's presentation: the feature detail with a footer
+// button; true when the button closed it
+bool RunFeatureDefDetailButton(Card *def, char *button);

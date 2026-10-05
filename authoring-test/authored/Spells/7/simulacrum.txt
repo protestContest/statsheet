@@ -1,0 +1,24 @@
+=S Simulacrum
+level: 7
+school: Illusion
+time: 12 hr
+range: Touch
+duration: Until dispelled
+flags: VSME
+material: 1500 consumed
+# The simulacrum is another creature (its stats are the table's). The companion
+# row tracks that one exists, says the old one is destroyed on a recast, and offers
+# the Long Rest repair at 100 GP per HP restored.
+
+You create a simulacrum of one Beast or Humanoid that is within 10 feet of you for the entire casting of the spell. You finish the casting by touching both the creature and a pile of ice or snow that is the same size as that creature, and the pile turns into the simulacrum, which is a creature. It uses the game statistics of the original creature at the time of casting, except it is a Construct, its Hit Point maximum is half as much, and it can't cast this spell.
+The simulacrum is Friendly to you and creatures you designate. It obeys your commands and acts on your turn in combat. The simulacrum can't gain levels, and it can't take Short or Long Rests.
+If the simulacrum takes damage, the only way to restore its Hit Points is to repair it as you take a Long Rest, during which you expend components worth 100 GP per Hit Point restored. The simulacrum must stay within 5 feet of you for the repair.
+The simulacrum lasts until it drops to 0 Hit Points, at which point it reverts to snow and melts away. If you cast this spell again, any simulacrum you created with this spell is instantly destroyed.
+
+=E Simulacrum
+onrefresh: "Your previous simulacrum is destroyed; this row now tracks the new one" ^Alert
+longrest.rows: { { "Repair simulacrum (100 GP per HP)"
+    [ "Simulacrum: Hit Points to restore (100 GP each)" 0 999 ^AskNumber
+      : 1 < [ _ 0 ] ? 100 * ^Pay ] 0 1 {} } }
+
+Your simulacrum: a Construct copy at half Hit Point maximum that obeys you. It regains HP only by repair during your Long Rest (100 GP per HP). It melts at 0 HP; recasting destroys it.

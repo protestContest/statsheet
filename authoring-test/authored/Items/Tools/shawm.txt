@@ -1,0 +1,7 @@
+=I Shawm
+category: Tools
+# Musical Instrument: no tool-kind key, so the kind stays in the description.
+tool: CHA {"Play a known tune" 10} {"Improvise a song" 15}
+price: 2
+
+A Musical Instrument. Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15).

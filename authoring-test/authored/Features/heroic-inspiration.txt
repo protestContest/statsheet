@@ -1,0 +1,21 @@
+=F Heroic Inspiration
+level: 1
+pinned: 1
+# A general rule held by every character (level, no class). No category fits the list
+# (General Feats / Origin Feats / ... / Wizard), so none is given.
+# Spend: an offer on any roll with a rolled die; the player picks the die, it is rerolled
+# (visibly) and HeroicInspiration drops by 1. Gaining it is the Use (the table awards it).
+roll.actions: HeroicInspiration 1 < [ {} ] ?
+  ^DieCount 0 = [ {} ] ?
+  0 ^DieValue 0 = [ {} ] ?
+  { { "Heroic Inspiration"
+      [ ^PickDie : 0 < [ _ ] ?
+        : ^DieValue 0 = [ _ "Pick a die that has been rolled" ^Alert ] ?
+        HeroicInspiration 1 - "HeroicInspiration" ^SetStat
+        ^UnrollDie ^RollDice ]
+      "reroll one die" 1 } }
+onuse: HeroicInspiration 0 > [ "You already have Heroic Inspiration; you can give the new one to another player" ^Alert ] ?
+  HeroicInspiration 1 + "HeroicInspiration" ^SetStat
+viewdef: [ HeroicInspiration 0 > ] ^Check
+
+Reroll any one die, expending this

@@ -1,0 +1,21 @@
+=F Boon of Truesight
+category: Epic Boons
+prereq: Level 18 >
+state: { asi: 0 }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+setup: { { "Ability Score Increase" [
+    {"STR" "DEX" "CON" "INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 29 > [ _ "That score is already at its maximum (30)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 30" 1 {"asi"} } }
+onremove: [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Truesight: senses aren't modeled (no stat, no hook); the feature row tracks it.
+
+Epic Boon feat (Prerequisite: Level 19+).
+Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
+Truesight. You have Truesight with a range of 60 feet.

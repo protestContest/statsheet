@@ -1,0 +1,42 @@
+=F Fey Touched
+category: General Feats
+prereq: Level 3 >
+state: { asi: 0, spell: 0, misty: pool [1] long, fey: pool [1] long }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+# The second row picks the level 1 Divination or Enchantment spell.
+setup: { { "Ability Score Increase" [
+    {"INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 19 > [ _ "That score is already at its maximum (20)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 20" 1 {"asi"} }
+  { "Fey Magic spell" [ [ : "level" ^SpellInfo 1 = \ "school" ^SpellInfo : "Divination" = \ "Enchantment" = | & ] ^PickSpell
+      : 0 = [ _ 0 ] ? "spell" ^SetState 1 ] "level 1 Divination or Enchantment" 1 {"spell"} } }
+onremove: [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Always prepared: Misty Step and the chosen spell.
+spells.prepared: "spell" ^State 0 = [ { "Misty Step" } ] ?
+  { "Misty Step" "spell" ^State }
+# Free cast of each once per Long Rest (one pool per spell); slot casting is the
+# engine's standard method.
+cast.methods: : "Misty Step" =
+    [ _ "misty" ^Remaining 0 = [ {} ] ?
+      { { "Fey Touched (free)" [ "misty" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ] "1/Long Rest" 1 } } ] ?
+  : "spell" ^State = 0 = [ _ {} ] ?
+  _ "fey" ^Remaining 0 = [ {} ] ?
+  { { "Fey Touched (free)" [ "fey" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ] "1/Long Rest" 1 } }
+# The spells use the increased ability. The app's spell attack/DC are INT-based and
+# there's no per-spell ability, so when the chosen spell is cast with WIS or CHA
+# increased, show the numbers for that ability. (Misty Step needs no attack or DC.)
+cast.before: _ "spell" ^State = 0 = [] ?
+  "asi" ^State : 0 = \ "INT" = | [] ?
+  [ "asi" ^State "WIS" = [ ModWIS ] ? ModCHA ] . PB + : 8 +
+  "Fey Touched: this spell uses your increased ability: spell attack +%d, save DC %d" ^Alert
+
+Prerequisite: Level 4+
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Your exposure to the Feywild's magic grants you the following benefits.
+Fey Magic. Choose one level 1 spell from the Divination or Enchantment school of magic. You always have that spell and the Misty Step spell prepared. You can cast each of these spells without expending a spell slot. Once you cast either spell in this way, you can't cast that spell in this way again until you finish a Long Rest. You can also cast these spells using spell slots you have of the appropriate level. The spells' spellcasting ability is the ability increased by this feat.

@@ -1,0 +1,2 @@
+=I Light Crossbow
+A Simple Ranged weapon with the Ammunition (Range 80/320; Bolt), Loading, and Two-Handed properties. Deals 1d8 Piercing damage. Mastery: Slow.

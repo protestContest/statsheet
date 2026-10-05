@@ -1,0 +1,8 @@
+=I Ink Pen
+category: Adventuring Gear
+flags: stackable
+# 2 CP, rounded per the guide's minimum of 1 GP.
+price: 1
+# No mechanic: Track only.
+
+Used with Ink to write or draw.

@@ -1,0 +1,28 @@
+=F Slasher
+category: General Feats
+prereq: Level 3 >
+state: { asi: 0, asid: 0, slow: 0 }
+setup: { { "Ability Score Increase" [ {"STR" "DEX"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat 0 "asid" ^SetState ] ? ] .
+    : "asi" ^SetState
+    : ^GetStat 20 < [ : ^GetStat 1 + \ ^SetStat 1 "asid" ^SetState 1 ] ?
+    _ "Already 20: no increase" ^Alert 1 ] 0 1 {"asi"} } }
+onremove: "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat ] ?
+# Daze (remind): on a Critical Hit damage roll whose damage is Slashing.
+roll.before: "Kind" ^Context "Damage" = "DamageType" ^Context "Slashing" = & "Crit" ^HasFlag & 0 = [ ] ?
+  "Daze: the target has Disadvantage on attack rolls until the start of your next turn" ^Alert
+# Slow (Assist): an offer on Slashing attack damage, once per turn. The target's
+# Speed is the table's. "Once per turn" is tracked in state and cleared at your
+# turn start and end; outside combat, turns aren't tracked, so it isn't limited.
+roll.actions: "Kind" ^Context "Damage" = "DamageType" ^Context "Slashing" = & "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
+  "slow" ^State "Combat" ^Context & [ {} ] ?
+  "Slow" ^Applied [ {} ] ?
+  { { "Slasher: Slow" [ "Slow" ^SetApplied 1 "slow" ^SetState
+      "Slow: the target's Speed drops by 10 ft until the start of your next turn" ^Alert ] 0 1 } }
+turn.start: 0 "slow" ^SetState
+turn.end: 0 "slow" ^SetState
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Slow. Once per turn when you hit a creature with an attack that deals Slashing damage, you can reduce the Speed of the target by 10 feet until the start of your next turn.
+Daze. When you score a Critical Hit that deals Slashing damage to a creature, it has Disadvantage on attack rolls until the start of your next turn.

@@ -1,0 +1,26 @@
+=F Observant
+category: General Feats
+prereq: Level 3 > INT 12 > WIS 12 > | &
+state: { asi: 0, skill: choice 1 {"Insight" "Investigation" "Perception"} "*Prof" }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+setup: { { "Ability Score Increase" [
+    {"INT" "WIS"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 19 > [ _ "That score is already at its maximum (20)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 20" 1 {"asi"} } }
+onremove: [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Skill Proficiency: the "skill" choice slot (engine applies and reverts it).
+# Quick Search: the Search action isn't modeled; a Bonus Action offer makes the WIS
+# check (Search's skills) through a menu.
+bonusaction.list: { { "Search" [ {"Insight" "Medicine" "Perception" "Survival"} : ^Menu
+      : 0 < [ _ _ ] ? @ 0 "Search (Observant)" ^CheckRoll _ ] "Observant" 1 } }
+
+General feat (Prerequisite: Level 4+, Intelligence or Wisdom 13+).
+Ability Score Increase. Increase your Intelligence or Wisdom score by 1, to a maximum of 20.
+Quick Search. You can take the Search action as a Bonus Action.
+Skill Proficiency. You gain proficiency in your choice of the Insight, Investigation, or Perception skill.

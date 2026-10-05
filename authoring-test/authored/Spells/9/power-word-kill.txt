@@ -1,0 +1,14 @@
+=S Power Word Kill
+level: 9
+school: Enchantment
+time: Action
+range: 60 ft
+duration: Inst
+flags: V
+# The target's HP is the DM's: ask which case applies; roll 12d12 Psychic only if
+# it survives.
+onuse: _ "Power Word Kill: does the target have more than 100 HP? (100 or fewer: it dies)"
+    "More" "100 or fewer" ^Confirm 0 = [] ?
+  12 12 0 "Psychic" ^DamageRoll _
+
+You compel one creature you can see within range to die. If the target has 100 Hit Points or fewer, it dies. Otherwise, it takes 12d12 Psychic damage.

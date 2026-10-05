@@ -32,7 +32,11 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '2'
-#define SAVE_VERSION 8   // 8: unified instance model — every kind carries its
+#define SAVE_VERSION 9   // 9: instance VERSIONS join the saved string scan —
+                         // a runtime-interned version ("Level 4") must
+                         // round-trip or GetString dies on a fresh boot's
+                         // load; v8 records lack the string, so they refuse
+                         // 8: unified instance model — every kind carries its
                          // instance id + Source; the shared counter; countable
                          // count in state, not flags (design.md "The instance
                          // model"). 7: item entry-ids. 3: multi-record + pool
@@ -162,10 +166,15 @@ static void SaveStrings(void)
   Feature **g = GrantedFeatures();
   for (u32 i = 0; i < VecCount(g); i++) {
     ScanStateStrings(g[i]->state, g[i]->def->numSlots, &seen, &strs);
+    // the version can be a RUNTIME-interned string ("Level 4" from the
+    // repeatlevels sweep) — without it here, GetString(version) dies on
+    // the first display after a fresh boot's load
+    ScanStateStrings((i32*)&g[i]->version, 1, &seen, &strs);
   }
   for (u32 i = 0; i < NumActiveEffects(); i++) {
     Effect *e = ActiveEffectAt(i);
     ScanStateStrings(e->state, e->def->numSlots, &seen, &strs);
+    ScanStateStrings((i32*)&e->version, 1, &seen, &strs);
   }
   for (u32 i = 0; i < NumItems(); i++) {
     Item *it = ItemAt(i);

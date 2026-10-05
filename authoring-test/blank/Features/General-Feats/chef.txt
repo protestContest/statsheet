@@ -1,0 +1,6 @@
+=F Chef
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Constitution or Wisdom score by 1, to a maximum of 20.
+Cook's Utensils. You gain proficiency with Cook's Utensils if you don't already have it.
+Replenishing Meal. As part of a Short Rest, you can cook special food if you have ingredients and Cook's Utensils. Up to a number of creatures equal to 4 plus your Proficiency Bonus can eat it; a creature that does can expend one Hit Point Die and regain an extra 1d8 Hit Points.
+Bolstering Treats. With one hour of work during a Long Rest, you can make treats equal to your Proficiency Bonus. A creature can eat one as a Bonus Action to gain Temporary Hit Points equal to your Proficiency Bonus. The treats last until you finish your next Long Rest.

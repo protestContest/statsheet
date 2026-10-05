@@ -1,0 +1,13 @@
+=I Dart
+category: Weapons
+flags: stackable
+# A Ranged weapon that is thrown (no ammunition). thrown(20/60) would presumably
+# also build a melee entry, which a Dart doesn't have, so it's written as
+# ranged(20/60). Stackable: darts are bought and carried several at a time.
+# Price 5 CP, rounded down to the 1 GP minimum.
+# Mastery (Vex) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d4 Piercing simple finesse ranged(20/60)
+price: 1
+
+A Simple Ranged weapon with the Finesse, and Thrown (Range 20/60) properties. Deals 1d4 Piercing damage. Mastery: Vex.

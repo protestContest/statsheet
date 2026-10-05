@@ -1,0 +1,17 @@
+=F Alert
+category: Origin Feats
+state: { pb: 0 }
+# Initiative Proficiency: "can add" but always beneficial, so automatic. Added to
+# the Initiative stat (so the sheet shows it), remembered, and re-synced at
+# level-up when PB changes.
+onadd: Initiative PB + "Initiative" ^SetStat PB "pb" ^SetState
+levelup.after: Initiative PB + "pb" ^State - "Initiative" ^SetStat PB "pb" ^SetState
+onremove: Initiative "pb" ^State - "Initiative" ^SetStat
+# Initiative Swap: initiative order and allies aren't modeled, so remind at
+# combat start (skipped while Incapacitated; the ally's state is the table's).
+combat.start: "Incapacitated" ^HasEffect [ ] ?
+  "Alert: after Initiative, you can swap yours with a willing ally's" ^Alert
+
+You gain the following benefits.
+Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll.
+Initiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can't make this swap if you or the ally has the Incapacitated condition.

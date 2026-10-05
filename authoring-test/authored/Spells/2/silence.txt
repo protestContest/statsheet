@@ -1,0 +1,24 @@
+=S Silence
+level: 2
+school: Illusion
+time: Action
+range: 120 ft
+duration: 10 min
+flags: VSCR
+# Positioning isn't modeled: ask once whether you're inside the Sphere; the companion
+# applies its effects to you. The player removes it on leaving (or adds it on entering).
+onuse: _ "Silence: are you inside the Sphere?" "Inside" "Outside" ^Confirm 0 = [] ?
+  0 "Silence" ^AddDependent
+
+For the duration, no sound can be created within or pass through a 20-foot-radius Sphere centered on a point you choose within range. Any creature or object entirely inside the Sphere has Immunity to Thunder damage, and creatures have the Deafened condition while entirely inside it. Casting a spell that includes a Verbal component is impossible there.
+
+=E Silence
+# CantSpeak is what blocks your Verbal spells at the cast gate ("casting a spell that
+# includes a Verbal component is impossible there"). You're also Deafened and immune to
+# Thunder damage while inside.
+onadd: CantSpeak 1 + "CantSpeak" ^SetStat
+  0 "Deafened" ^AddDependent
+onremove: CantSpeak 1 - "CantSpeak" ^SetStat
+damage.before: _ _ "Thunder" ^Immune 0
+
+You're inside a Silence: Deafened, Immunity to Thunder damage, no spells with a Verbal component. Remove this when you leave the Sphere.

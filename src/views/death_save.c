@@ -12,8 +12,8 @@ success, 9 or less a failure. Three failures alert "You died!", three
 successes "You live!", and dismissing either alert closes the screen.
 The tallies live in the DeathFails/DeathPasses stats so a mid-death Save
 records them; both reset when the screen resolves. [Start] offers
-Save / Exit — Exit leaves the tallies standing, and the next Take Damage
-at 0 HP resumes where they stood.
+Save / Exit — Exit also clears the tallies (the table took over), so a
+later visit starts fresh.
 */
 
 #define bgColor RGB(168, 40, 40)
@@ -226,7 +226,14 @@ static bool DeathSaveInput(View *view, u16 input)
     InitMenu(&menu, items, 2);
     i32 choice = RunMenu(&menu);
     if (choice == 0) SaveGame();
-    if (choice == 1) return true;  // tallies stand; re-entry resumes
+    if (choice == 1) {
+      // leaving clears the tallies — an exit is the table taking over
+      // (stabilized, healed, dead by its own ruling), so a later visit
+      // starts fresh
+      UpdateStat(GetStat("DeathFails"), 0);
+      UpdateStat(GetStat("DeathPasses"), 0);
+      return true;
+    }
   }
   return false;
 }
@@ -238,9 +245,16 @@ void RunDeathSave(void)
     spriteMade = true;
   }
 
+  // the Dying stat marks the screen as up for the whole visit, so a
+  // mid-death Save checkpoints it and a load resumes here (main.c); any
+  // close — a resolution or Exit — clears it
+  UpdateStat(GetStat("Dying"), 1);
+
   DeathSave ds = {0};
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
   InitView(&ds.asView, &bounds, DeathSaveDraw, DeathSaveInput,
       DeathSaveActivate, nil);
   Run(&ds.asView);
+
+  UpdateStat(GetStat("Dying"), 0);
 }

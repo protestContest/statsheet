@@ -1,0 +1,42 @@
+=S Chromatic Orb
+level: 1
+school: Evocation
+time: Action
+range: 90 ft
+duration: Inst
+flags: VSM
+material: 50
+# lvl/type/left: this cast's level, chosen type, leaps remaining. leap: set by roll.after
+# when the damage dice show a match. seen: per-roll scratch list. All are rewritten on
+# every cast, so they need no onedit.
+state: { lvl: 0, type: 0, left: 0, leap: 0, seen: 0 }
+attack.list, prepared: { { "Chromatic Orb" { "spell" "Chromatic Orb" } } }
+# 3d8 at level 1, +1d8 per level above (level + 2 dice). After a hit whose d8s matched,
+# offer to leap (up to `level` times); the player picks a new target.
+onuse: : "lvl" ^SetState "left" ^SetState
+  { "Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder" } : ^Menu
+  : 0 < [ _ _ ] ?                                            # cancelled
+  @ "type" ^SetState
+  [ 0 "leap" ^SetState
+    "Chromatic Orb" "lvl" ^State 2 + 8 0 "type" ^State ^SpellAttack
+    0 > "leap" ^State & 0 = [] ?                             # no hit, or no matching dice
+    "left" ^State 0 = [] ?                                   # no leaps left
+    "left" ^State 1 - "left" ^SetState
+    "The orb leaps! Attack a different creature within 30 ft (not one already targeted)?" "Leap" "Stop" ^Confirm
+    0 = [] ?
+    $ ] .
+# Detect two or more d8s showing the same number on this spell's damage roll.
+roll.after: "Kind" ^Context "Damage" = "Spell" ^Context "Chromatic Orb" = & 0 = [] ?
+  "OrbMatch" ^Applied [] ?
+  0 ^DieValue 0 = [] ?                                       # not rolled yet
+  "OrbMatch" ^SetApplied
+  { 0 0 0 0 0 0 0 0 0 } "seen" ^SetState                     # seen[value]
+  ^DieCount ( [ ) : 0 = [ _ ] ? 1 - : (
+    [ : ^DieSize 8 = 0 = [ _ ] ?                             # only the d8s
+      ^DieValue "seen" ^State \ : ( @ [ ) _ 1 "leap" ^SetState ] ?
+      "seen" ^State ) 1 ! ] .
+    $ ] .
+
+You hurl an orb of energy at a target within range. Choose Acid, Cold, Fire, Lightning, Poison, or Thunder for the type of orb you create, and then make a ranged spell attack against the target. On a hit, the target takes 3d8 damage of the chosen type.
+If you roll the same number on two or more of the d8s, the orb leaps to a different target of your choice within 30 feet of the target. Make an attack roll against the new target, and make a new damage roll. The orb can't leap again unless you cast the spell with a level 2+ spell slot.
+Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 1. The orb can leap a maximum number of times equal to the level of the slot expended, and a creature can be targeted only once by each casting of this spell.

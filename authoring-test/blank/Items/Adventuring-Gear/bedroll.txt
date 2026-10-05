@@ -1,0 +1,2 @@
+=I Bedroll
+Sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold.

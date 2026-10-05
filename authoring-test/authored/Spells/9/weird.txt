@@ -1,0 +1,22 @@
+=S Weird
+level: 9
+school: Illusion
+time: Action
+range: 120 ft
+duration: 1 min
+flags: VSCE
+# Initial save and 10d10 at cast; each Frightened target's end-of-turn save and
+# 5d10 use the companion's Use (the targets are the table's).
+onuse: _ SpellSaveDC "Weird: WIS save DC %d. Fail: 10d10 Psychic and Frightened for the duration. Success: half damage only" ^Alert
+  10 10 0 "Psychic" ^DamageRoll _
+
+You try to create illusory terrors in others' minds. Each creature of your choice in a 30-foot-radius Sphere centered on a point within range makes a Wisdom saving throw. On a failed save, a target takes 10d10 Psychic damage and has the Frightened condition for the duration. On a successful save, a target takes half as much damage only.
+A Frightened target makes a Wisdom saving throw at the end of each of its turns. On a failed save, it takes 5d10 Psychic damage. On a successful save, the spell ends on that target.
+
+=E Weird
+state: { origin: context }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: SpellSaveDC "Weird: a Frightened target makes a WIS save DC %d at the end of each of its turns. Fail: 5d10 Psychic. Success: the spell ends on it" ^Alert
+  "origin" [ 5 10 0 "Psychic" ^DamageRoll _ ] ^WithContext
+
+Your illusory terrors. Use when a Frightened target fails its end-of-turn save.

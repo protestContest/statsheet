@@ -1,0 +1,9 @@
+=I Light Crossbow
+category: Weapons
+# Ammunition isn't tracked (section 1); loading is a per-turn limit the player applies.
+# Mastery (Slow) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d8 Piercing simple ranged(80/320) ammunition loading two-handed
+price: 25
+
+A Simple Ranged weapon with the Ammunition (Range 80/320; Bolt), Loading, and Two-Handed properties. Deals 1d8 Piercing damage. Mastery: Slow.

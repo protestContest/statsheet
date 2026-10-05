@@ -1,0 +1,16 @@
+=F Empowered Evocation
+category: Wizard
+subclass: Evoker
+level: 10
+state: { used: 0 }
+# "Can add" but always beneficial, so automatic: the first damage roll of each
+# Evocation cast gets +INT. "used" is cleared on every cast (cast.after) and set
+# by the first damage roll, so later rolls of the same casting (more rays, later
+# turns) don't get it again. "Wizard spell" can't be checked; any Evocation spell
+# you cast counts.
+cast.after: _ _ 0 "used" ^SetState
+roll.before: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & "used" ^State 0 = & 0 = [ ] ?
+  "Spell" ^Context "school" ^SpellInfo "Evocation" = 0 = [ ] ?
+  0 0 ModINT 0 ^AddDice 1 "used" ^SetState
+
+Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that spell.

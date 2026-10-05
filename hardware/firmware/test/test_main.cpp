@@ -280,6 +280,10 @@ static int test_write_station() {
   };
 
   CHECK(send("V") == "OK gba-card-reader proto=1\n");
+  ws.setInfo("pn532=1.6");
+  CHECK(send("V") == "OK gba-card-reader proto=1 pn532=1.6\n");
+  ws.setInfo(nullptr);
+  CHECK(send("V") == "OK gba-card-reader proto=1\n");
   CHECK(send("P") == "OK chip=NTAG216 uid=04a1b2c3d4e5f6 cap=869\n");
   tag.present = false;
   CHECK(send("P") == "ERR no-tag\n");

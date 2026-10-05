@@ -1,0 +1,26 @@
+=S Flame Blade
+level: 2
+school: Evocation
+time: Bonus Action
+range: Self
+duration: 10 min
+flags: VSMCE
+# Self buff: E installs the companion row, which carries the attack. Light is prose.
+
+You evoke a fiery blade in your free hand. The blade is similar in size and shape to a scimitar, and it lasts for the duration. If you let go of the blade, it disappears, but you can evoke it again as a Bonus Action.
+As a Magic action, you can make a melee spell attack with the fiery blade. On a hit, the target takes Fire damage equal to 3d6 plus your spellcasting ability modifier.
+The flaming blade sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.
+
+=E Flame Blade
+state: { origin: context, lvl: 0 }
+# Companion added by this author. Attack-list entry (a Magic action): melee spell attack,
+# Fire damage 3d6 + spellcasting modifier, +1d6 per slot level above 2 (level + 1 dice),
+# in the cast's context. ^SpellAttack has no melee/ranged argument. Re-evoking the
+# blade after letting go is prose.
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+attack.list: { { "Flame Blade"
+    [ "origin" [ "Flame Blade" "lvl" ^State 1 + 6 SpellMod "Fire" ^SpellAttack _ ] ^WithContext ]
+    "melee spell attack (Magic action)" 1 } }
+
+Melee spell attack with the blade (Magic action), 3d6 + spellcasting modifier Fire.

@@ -1,0 +1,23 @@
+=S Goodberry
+level: 1
+school: Conjuration
+time: Action
+range: Self
+duration: 24 hr
+flags: VSME
+# Automate: put ten berries in the inventory (the companion item below). E leaves a
+# "Spell (Goodberry)" row as the 24-hour reminder. There is no verb to remove items,
+# so uneaten berries must be deleted by hand when the spell ends.
+onuse: _ "Goodberry" 10 ^AddItem
+
+Ten berries appear in your hand and are infused with magic for the duration. A creature can take a Bonus Action to eat one berry. Eating a berry restores 1 Hit Point, and the berry provides enough nourishment to sustain a creature for one day.
+Uneaten berries disappear when the spell ends.
+
+=I Goodberry
+category: Consumable
+flags: stackable
+# Eating a berry restores 1 HP (and a day's nourishment, not modeled). Anyone can eat
+# it: heal only on You. One berry is used either way.
+onuse: [ "Who eats the berry?" "You" "Other" ^Confirm [ 1 ^Heal ] ? ] . 1
+
+A magic berry from the Goodberry spell. A creature can take a Bonus Action to eat it: it restores 1 Hit Point and provides a day's nourishment. It disappears when the spell ends.

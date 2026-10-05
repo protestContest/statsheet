@@ -1,0 +1,32 @@
+=S Heroes' Feast
+level: 6
+school: Conjuration
+time: 10 min
+range: Self
+duration: Inst
+flags: VSM
+material: 1000 consumed
+# Automate the benefits on you (if you partake): the companion effect gives Poison
+# Resistance, Frightened/Poisoned immunity and +2d10 HP maximum and HP. The hour-long
+# meal and the 24-hour duration are time: the effect is added at once and removed by
+# hand.
+onuse: _ "Heroes' Feast: do you partake of the feast?" "Yes" "No" ^Confirm
+  [ 0 "Heroes' Feast" ^AddDependent ] ?
+
+You conjure a feast that appears on a surface in an unoccupied 10-foot Cube next to you. The feast takes 1 hour to consume and disappears at the end of that time, and the beneficial effects don't set in until this hour is over. Up to twelve creatures can partake of the feast.
+A creature that partakes gains several benefits, which last for 24 hours. The creature has Resistance to Poison damage, and it has Immunity to the Frightened and Poisoned conditions. Its Hit Point maximum also increases by 2d10, and it gains the same number of Hit Points.
+
+=E Heroes' Feast
+state: { hp: 0 }
+# 2d10 rolled privately: a roll, not a choice, so it's allowed in onadd.
+onadd: 10 ^Rand 10 ^Rand + : "hp" ^SetState
+  : "Heroes' Feast: your Hit Point maximum increases by %d" ^Alert
+  : MaxHP + "MaxHP" ^SetStat ^Heal
+onremove: MaxHP "hp" ^State - "MaxHP" ^SetStat
+damage.before: _ _ "Poison" ^Resist 0
+effect.before: _ : "Frightened" = \ "Poisoned" = |
+  [ "Heroes' Feast: immune to Frightened and Poisoned. Add anyway?" "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
+onedit: "Heroes' Feast: HP maximum bonus" 2 20 ^AskNumber : 0 < [ _ ] ?
+  : "hp" ^State - MaxHP + "MaxHP" ^SetStat "hp" ^SetState
+
+For 24 hours: Resistance to Poison damage, Immunity to the Frightened and Poisoned conditions, and your Hit Point maximum is increased by 2d10.

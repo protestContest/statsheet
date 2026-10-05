@@ -1,0 +1,12 @@
+=I Book
+category: Adventuring Gear
+price: 25
+# Consulting the book is a choice that only applies when its topic fits: an offer on the
+# four listed checks, once per roll. ASSUMPTION: a flat bonus is added as a dice group
+# with 0 dice (`0 0 5 0 ^AddDice`); the guide has no "add a flat modifier" verb.
+roll.actions: "Kind" ^Context "Check" = 0 = [ {} ] ?
+  "Skill" ^Context : "Arcana" = \ : "History" = \ : "Nature" = \ "Religion" = | | | 0 = [ {} ] ?
+  "Book" ^Applied [ {} ] ?
+  { { "Book (+5)" [ "Book" ^SetApplied 0 0 5 0 ^AddDice ] "consulting it" 1 } }
+
+Contains fiction or nonfiction. Consulting an accurate nonfiction Book about its topic gives a +5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks about that topic.

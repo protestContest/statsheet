@@ -1,0 +1,2 @@
+=I Bell
+When rung as a Utilize action, produces a sound that can be heard up to 60 feet away.

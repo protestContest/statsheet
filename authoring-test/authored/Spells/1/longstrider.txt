@@ -1,0 +1,20 @@
+=S Longstrider
+level: 1
+school: Transmutation
+time: Action
+range: Touch
+duration: 1 hr
+flags: VSM
+# Touch buff: only add the effect when cast on yourself (no E flag). Extra targets
+# from upcasting are other creatures.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  0 "Longstrider" ^AddDependent
+
+You touch a creature. The target's Speed increases by 10 feet until the spell ends.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.
+
+=E Longstrider
+onadd: Speed 10 + "Speed" ^SetStat
+onremove: Speed 10 - "Speed" ^SetStat
+
+Speed +10 feet.

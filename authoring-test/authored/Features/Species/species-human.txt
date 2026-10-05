@@ -1,0 +1,18 @@
+=F Human
+category: Species
+state: { skill: choice 1 {"Acrobatics" "AnimalHandling" "Arcana" "Athletics" "Deception"
+    "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature" "Perception"
+    "Performance" "Persuasion" "Religion" "SleightOfHand" "Stealth" "Survival"} "*Prof",
+  feat: 0 }
+# Versatile: no feat-picker verb exists, so the setup row lists the Origin feats
+# and grants the pick (owned by this card; re-picking revokes the earlier one).
+setup: { { "Versatile: Origin feat" [ {"Alert" "Crafter" "Healer" "Lucky" "Magic Initiate"
+      "Musician" "Savage Attacker" "Skilled" "Tavern Brawler" "Tough"} : ^Menu
+    : 0 < [ _ _ 0 ] ? @ ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1 ] 0 1 {"feat"} } }
+# Resourceful: Heroic Inspiration after every Long Rest (a 0/1 resource: raise
+# it only if you don't already have it).
+longrest.end: HeroicInspiration [ ] ? 1 "HeroicInspiration" ^SetStat
+
+Resourceful. You gain Heroic Inspiration whenever you finish a Long Rest.
+Skillful. You gain proficiency in one skill of your choice.
+Versatile. You gain an Origin feat of your choice.

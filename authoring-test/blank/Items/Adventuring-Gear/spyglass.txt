@@ -1,0 +1,2 @@
+=I Spyglass
+Objects viewed through a Spyglass are magnified to twice their size.

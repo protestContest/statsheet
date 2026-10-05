@@ -94,7 +94,7 @@ void AssertFail(char *file, u32 line, char *expr)
   if (ctx) {  // the card code that was running, if any
     char *end = msg + StrLen(msg);
     end = StrCat(end, "\nin ");
-    StrCat(end, ctx);
+    *StrCat(end, ctx) = 0;
     Log("in card code:");
     Log(ctx);
   }

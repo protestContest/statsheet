@@ -1,0 +1,17 @@
+=S Expeditious Retreat
+level: 1
+school: Transmutation
+time: Bonus Action
+range: Self
+duration: 10 min
+flags: VSCE
+# You Dash as part of the cast (reminded); E adds the companion effect, which offers
+# Dash as a Bonus Action while the spell lasts.
+onuse: _ Speed "Expeditious Retreat: you take the Dash action (+%d ft of movement this turn)" ^Alert
+
+You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.
+
+=E Expeditious Retreat
+bonusaction.list: { { "Dash (Expeditious Retreat)" [ Speed "Dash: +%d ft of movement this turn" ^Alert ] 0 1 } }
+
+You can take the Dash action as a Bonus Action.

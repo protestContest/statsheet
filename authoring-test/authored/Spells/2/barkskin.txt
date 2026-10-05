@@ -1,0 +1,23 @@
+=S Barkskin
+level: 2
+school: Transmutation
+time: Bonus Action
+range: Touch
+duration: 1 hr
+flags: VSM
+# Touch buff (willing creature): only add the companion when cast on yourself.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ? 0 "Barkskin" ^AddDependent
+
+You touch a willing creature. Until the spell ends, the target's skin assumes a bark-like appearance, and the target has an Armor Class of 17 if its AC is lower than that.
+
+=E Barkskin
+state: { old: 0 }
+# Companion added by this author. "AC 17 if lower" is a floor: raise ACFloor with
+# set-with-restore (the guide's convention for floors). 1 hour: a Short or Long Rest
+# outlasts it, so either removes the row.
+onadd: ACFloor "old" ^SetState ACFloor 17 < [ 17 "ACFloor" ^SetStat ] ?
+onremove: "old" ^State "ACFloor" ^SetStat
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+Your AC can't be lower than 17.

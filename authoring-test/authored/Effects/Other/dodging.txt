@@ -1,0 +1,14 @@
+=E Dodging
+category: Other
+# Automated: Advantage on DEX saves, unless you're Incapacitated or your Speed is
+# 0 (checked at each roll, so the benefit returns if those end before your turn).
+# Ends at the start of your next turn, or when combat ends.
+# Prose: "attack rolls against you have Disadvantage if you can see the attacker"
+# is other creatures' rolls.
+turn.start: ^RemoveSelf
+combat.end: ^RemoveSelf
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & 0 = [] ?
+  "Incapacitated" ^HasEffect Speed 1 < | [] ?
+  "Advantage" ^SetFlag
+
+Until the start of your next turn, attack rolls against you have Disadvantage if you can see the attacker, and you make Dexterity saving throws with Advantage. You lose this benefit if Incapacitated or if your Speed is 0.

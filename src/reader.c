@@ -23,6 +23,7 @@ reader keeps the payload until an explicit ACK (DESIGN.md §9.3).
 #define ST_SLEEPING 0xA0
 #define ST_SCANNING 0xA1
 #define ST_READY    0xA2
+#define ST_READING  0xA3  // reader has the tag; payload read in progress
 
 // SIOCNT, Normal mode: bit 0 internal clock (master), bit 1 clear = 256kHz,
 // bit 12 clear = 8-bit transfers, bit 7 start/busy
@@ -119,8 +120,12 @@ ReaderState ReaderPoll(void)
   switch (s) {
   case ST_SLEEPING: state = READER_SLEEPING; break;
   case ST_SCANNING: state = READER_SCANNING; break;
+  case ST_READING:  state = READER_READING; break;  // paint while the tag reads
   case ST_READY:
-    // on a CRC/length failure: stay in the current state; retry next poll
+    // first sight of READY just reports READING so the dialog can paint;
+    // the synchronous payload stream starts on the following poll
+    if (state != READER_READING) { state = READER_READING; break; }
+    // on a CRC/length failure: stay in READING; retry next poll
     if (ReadPayload()) state = READER_READY;
     break;
   default:

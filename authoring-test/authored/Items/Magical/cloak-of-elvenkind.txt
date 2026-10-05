@@ -1,0 +1,13 @@
+=I Cloak of Elvenkind
+# Automate: Advantage on your DEX (Stealth) checks while worn and attuned.
+# "Perception checks made to perceive you have Disadvantage" are other creatures'
+# rolls: not modeled, stays prose.
+# Price: Uncommon magic item (2024 DMG rarity price).
+category: Magical
+flags: wearable attunable
+price: 400
+roll.before, attuned: ^Equipped 0 = [] ?
+  "Kind" ^Context "Check" = "Skill" ^Context "Stealth" = & "Ability" ^Context "DEX" = &
+  [ "Advantage" ^SetFlag ] ?
+
+While you wear this cloak, Wisdom (Perception) checks made to perceive you have Disadvantage, and you have Advantage on Dexterity (Stealth) checks.

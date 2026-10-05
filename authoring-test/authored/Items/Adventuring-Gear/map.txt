@@ -1,0 +1,11 @@
+=I Map
+category: Adventuring Gear
+price: 1
+# +5 to Survival checks to find your way, only in the place the (accurate) Map represents:
+# a table call, so it is an offer on Survival checks rather than automatic. Once per roll.
+# The flat +5 is added as a dice group with no dice (0 dice, mod 5).
+roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Survival" = & 0 = [ {} ] ?
+  "Map" ^Applied [ {} ] ?
+  { { "Map +5" [ 0 0 5 0 ^AddDice "Map" ^SetApplied ] "finding your way" 1 } }
+
+Consulting an accurate Map gives a +5 bonus to Wisdom (Survival) checks to find your way in the place it represents.

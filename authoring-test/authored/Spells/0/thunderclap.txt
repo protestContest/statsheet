@@ -1,0 +1,12 @@
+=S Thunderclap
+level: 0
+school: Evocation
+time: Action
+range: Self
+duration: Inst
+flags: S
+onuse: _ SpellSaveDC "Thunderclap: each creature within 5 ft of you makes a CON save DC %d; no damage on a success" ^Alert
+  CantripBonus 6 0 "Thunder" ^DamageRoll _
+
+Each creature in a 5-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Thunder damage. The spell's thunderous sound can be heard up to 100 feet away.
+Cantrip Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).

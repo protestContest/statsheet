@@ -579,18 +579,28 @@ void InitSpellbookPage(SpellbookPage *page);
 
 struct Card;
 void RunSpellDetail(struct Card *spell);
+// the scan preview's presentation: the spell detail with a footer
+// button; true when the button closed it
+bool RunSpellDetailButton(struct Card *spell, char *button);
 
 /*
 The card detail (card_detail.c): the universal [Select] answer — any UI
-element that comes from a card opens its definition. Title, up to two
-compact metadata lines, and the description as wrapped scrollable text.
-The view owns desc and frees it on close: decompressed heap text, or a
-no-op for a def's resident string. The optional action hook runs on
-[Start] (the spell actions menu).
+element that comes from a card opens its definition. Title, a metadata
+header — a first line of left text plus a right-aligned segment, and an
+optional second left-aligned line (an item's flag words) — and the
+description as wrapped scrollable text. The view owns desc and frees it
+on close: decompressed heap text, or a no-op for a def's resident
+string. The optional action hook runs on [Start] (the spell actions
+menu).
 */
 typedef void (*CardActionFn)(void *ctx);
-void RunCardDetail(char *title, char *meta1, char *meta2, char *desc,
-    CardActionFn action, void *actionCtx);
+void RunCardDetail(char *title, char *metaLeft, char *metaRight,
+    char *meta2, char *desc, CardActionFn action, void *actionCtx);
+// the footer-button presentation (the scan preview's "Add"): a single
+// always-selected button under the scroll area; true when the button
+// closed it, false for [B]
+bool RunCardDetailButton(char *title, char *metaLeft, char *metaRight,
+    char *meta2, char *desc, char *button);
 void ShowCardDetail(void *entity);  // resolve the kind, show its card
 
 // Preparing past the maximum offers a swap: choose a prepared spell of the

@@ -1,0 +1,3 @@
+=F Interception
+Fighting Style feat (Prerequisite: Fighting Style feature).
+When a creature you can see hits a target, other than you, within 5 feet of you with an attack, you can take a Reaction to reduce the damage the target takes by 1d10 plus your Proficiency Bonus (to a minimum of 0 damage). You must be wielding a Shield or a Simple or Martial weapon to use this Reaction.

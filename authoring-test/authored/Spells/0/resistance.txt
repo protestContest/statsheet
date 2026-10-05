@@ -1,0 +1,31 @@
+=S Resistance
+level: 0
+school: Abjuration
+time: Action
+range: Touch
+duration: 1 min
+flags: VSC
+# Touch buff: no E flag; on yourself, pick the type and add the effect (variant = type)
+# under Concentration.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  { "Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic" "Piercing" "Poison"
+    "Radiant" "Slashing" "Thunder" } : ^Menu
+  : 0 < [ _ _ ] ?                                            # cancelled
+  @ "Resistance" ^AddDependent
+
+You touch a willing creature and choose a damage type: Acid, Bludgeoning, Cold, Fire, Lightning, Necrotic, Piercing, Poison, Radiant, Slashing, or Thunder. When the creature takes damage of the chosen type before the spell ends, the creature reduces the total damage taken by 1d4. A creature can benefit from this spell only once per turn.
+
+=E Resistance
+variants: { "Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic" "Piercing" "Poison"
+  "Radiant" "Slashing" "Thunder" }
+# "Once per turn" counts every creature's turn, which the app doesn't track, so the
+# reduction is a confirm (Assist) instead of a per-turn state flag. The 1d4 is rolled
+# visibly with ^RollPool, clamped at 0 and at the damage amount.
+damage.before: ^Variant = 0 = [ _ 0 ] ?                      # other type: no change
+  ^Variant "Resistance (%s): reduce this damage by 1d4? (once per turn)" "Reduce" "Not now" ^Confirm
+  0 = [ _ 0 ] ?
+  { { 1 4 0 } } "Resistance" ^RollPool [ : 0 < [ _ 0 ] ? ] .
+  [ ( : ) : ( > [ _ ) ] ? ) _ ] .                            # min(amount, roll)
+  0 \ -
+
+Damage of the chosen type is reduced by 1d4 (once per turn).

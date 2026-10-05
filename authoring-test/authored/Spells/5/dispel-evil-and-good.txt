@@ -1,0 +1,21 @@
+=S Dispel Evil and Good
+level: 5
+school: Abjuration
+time: Action
+range: Self
+duration: 1 min
+flags: VSMCE
+# Range Self: E adds the companion, which offers the two spell-ending actions.
+# Disadvantage on attacks against you: the attackers' rolls, not the app's: prose.
+
+For the duration, Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against you. You can end the spell early by using either of the following special functions.
+Break Enchantment. As a Magic action, you touch a creature that is possessed by or has the Charmed or Frightened condition from one or more creatures of the types above. The target is no longer possessed, Charmed, or Frightened by such creatures.
+Dismissal. As a Magic action, you target one creature you can see within 5 feet of you that has one of the creature types above. The target must succeed on a Charisma saving throw or be sent back to its home plane if it isn't there already. If they aren't on their home plane, Undead are sent to the Shadowfell, and Fey are sent to the Feywild.
+
+=E Dispel Evil and Good
+category: Other
+# Either function ends the spell: end Concentration, which removes this row.
+action.list: { { "Break Enchantment" [ "Break Enchantment: the touched creature is no longer possessed, Charmed or Frightened by Celestials, Elementals, Fey, Fiends or Undead. The spell ends" ^Alert "Concentration" ^RemoveEffect ] 0 1 }
+  { "Dismissal" [ SpellSaveDC "Dismissal: CHA save DC %d or the target is sent to its home plane. The spell ends" ^Alert "Concentration" ^RemoveEffect ] 0 1 } }
+
+Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attack rolls against you. Magic action, ending the spell: Break Enchantment or Dismissal.

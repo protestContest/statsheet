@@ -1,0 +1,33 @@
+=S Magic Weapon
+level: 2
+school: Transmutation
+time: Bonus Action
+range: Touch
+duration: 1 hr
+flags: VS
+# "Ends early if you cast it again": end any existing instance first. Then, if the
+# weapon is yours, add the companion (it reads the cast level for the bonus).
+onuse: _ "Magic Weapon" ^RemoveEffect
+  "Is the weapon yours?" "Yes" "No" ^Confirm 0 = [] ? 0 "Magic Weapon" ^AddDependent
+
+You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls and damage rolls. The spell ends early if you cast it again.
+Using a Higher-Level Spell Slot. The bonus increases to +2 with a level 3-5 spell slot. The bonus increases to +3 with a level 6+ spell slot.
+
+=E Magic Weapon
+state: { bonus: 1, item: 0 }
+# Bonus +1, +2 with a level 3-5 slot, +3 with 6+. The app can't be told which weapon at
+# cast, so the first weapon attack roll asks "is this the weapon?" and remembers the
+# item; from then on its attack and damage rolls get the bonus automatically (a flat
+# zero-dice group). Edit forgets the weapon so it's asked again. 1 hour: rests remove it.
+onadd: "CastLevel" ^Context : 5 > [ _ 3 "bonus" ^SetState ] ? 2 > [ 2 "bonus" ^SetState ] ?
+roll.before: "Kind" ^Context : "Attack" = \ "Damage" = | "AttackType" ^Context "weapon" = & 0 = [] ?
+  [ "item" ^State [] ? "Kind" ^Context "Attack" = 0 = [] ?
+    "Is this the weapon you cast Magic Weapon on?" "Yes" "No" ^Confirm 0 = [] ?
+    "Weapon" ^Context "item" ^SetState ] .
+  "Weapon" ^Context "item" ^State = 0 = [] ?
+  0 0 "bonus" ^State 0 ^AddDice
+onedit: 0 "item" ^SetState "Magic Weapon: you'll be asked on your next weapon attack" ^Alert
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
++1 to attack and damage with the touched weapon (+2 at slot 3-5, +3 at 6+); press when using it.

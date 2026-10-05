@@ -1,0 +1,2 @@
+=I Quarterstaff
+A Simple Melee weapon with the Versatile (1d8) property. Deals 1d6 Bludgeoning damage one-handed, or 1d8 when wielded with two hands. Mastery: Topple.

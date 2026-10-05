@@ -1,0 +1,16 @@
+=E Prone
+category: Conditions
+# Automated: Disadvantage on your attack rolls.
+# Assisted: Use = stand up. It reports the movement cost (half Speed, rounded
+# down) and ends the condition; with Speed 0 it refuses (rules: can't right
+# yourself). A turn.start reminder covers "crawl or stand".
+# Prose: attacks against you (Advantage within 5 ft, else Disadvantage) are other
+# creatures' rolls; crawling is movement.
+onuse: Speed 1 < [ "Prone: your Speed is 0, so you can't stand up" ^Alert ] ?
+  Speed 2 / "Standing up costs %d ft of movement" ^Alert ^RemoveSelf
+turn.start: "Prone: crawl, or Use Prone to stand up (half your Speed)" ^Alert
+roll.before: "Kind" ^Context "Attack" = [ "Disadvantage" ^SetFlag ] ?
+
+While you have the Prone condition, you experience the following effects.
+Restricted Movement. Your only movement options are to crawl or to spend an amount of movement equal to half your Speed (round down) to right yourself and thereby end the condition. If your Speed is 0, you can't right yourself.
+Attacks Affected. You have Disadvantage on attack rolls. An attack roll against you has Advantage if the attacker is within 5 feet of you. Otherwise, that attack roll has Disadvantage.

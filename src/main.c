@@ -222,5 +222,9 @@ int main(void)
   InitStatPage(&statPage);
   AddPage((View*)&statPage);
 
+  // a character saved mid-death (the Dying stat) resumes on the death
+  // save screen, tallies standing, before the pages take over
+  if (StatValue("Dying")) RunDeathSave();
+
   Run(GetPageList());
 }

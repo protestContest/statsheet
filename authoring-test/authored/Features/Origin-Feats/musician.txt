@@ -1,0 +1,9 @@
+=F Musician
+category: Origin Feats
+state: { inst: choice 3 {"Bagpipes" "Drum" "Dulcimer" "Flute" "Horn" "Lute" "Lyre" "PanFlute"
+    "Shawm" "Viol"} "*Prof" }
+# Encouraging Song: allies aren't modeled, so remind after each rest.
+shortrest.end: PB "Musician: play a song to give Heroic Inspiration to up to %d allies" ^Alert
+longrest.end: PB "Musician: play a song to give Heroic Inspiration to up to %d allies" ^Alert
+
+Origin feat. Grants proficiency with three Musical Instruments of your choice, and lets you perform after a rest to hand Heroic Inspiration to a number of allies equal to your Proficiency Bonus.

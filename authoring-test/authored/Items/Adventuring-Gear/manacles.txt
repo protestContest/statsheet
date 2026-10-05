@@ -1,0 +1,19 @@
+=I Manacles
+category: Adventuring Gear
+price: 2
+# Use opens a menu of the four checks the text names; each rolls a check at its DC.
+# Binding and the creature's escape are table calls about another creature (or about you,
+# if you are the one manacled); the app only rolls. The binding check is Dexterity
+# (Sleight of Hand) per the 2024 PHB (the rules text says only "a DC 13 check").
+# Skill hashes follow the stat names ("SleightOfHand"); the Thieves' Tools check passes
+# the tool's name, which the guide lists as a valid check Skill.
+# The manacles are not used up: every path returns 0.
+onuse: { "Bind: Sleight of Hand DC 13" "Escape: Sleight of Hand DC 20"
+         "Burst: Athletics DC 25" "Pick the lock: Thieves' Tools DC 15" } ^Menu
+  : 0 = [ _ "SleightOfHand" 13 "Manacles: bind a creature" ^CheckRoll _ 0 ] ?
+  : 1 = [ _ "SleightOfHand" 20 "Manacles: escape" ^CheckRoll _ 0 ] ?
+  : 2 = [ _ "Athletics" 25 "Manacles: burst them" ^CheckRoll _ 0 ] ?
+  : 3 = [ _ "Thieves' Tools" 15 "Manacles: pick the lock" ^CheckRoll _ 0 ] ?
+  _ 0                                                        # cancelled
+
+As a Utilize action, bind a Grappled, Incapacitated, or Restrained Small or Medium creature within 5 feet on a DC 13 check. Escape is a DC 20 Dexterity (Sleight of Hand) check; bursting them is a DC 25 Strength (Athletics) check. Comes with a key; the lock can be picked with Thieves' Tools at DC 15.

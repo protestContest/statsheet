@@ -1,0 +1,10 @@
+=I Disguise Kit
+# Assist: the tool: line gives the check ability and the Utilize entries with their
+# DCs (the engine rolls the check). Proficiency comes from the feature that grants
+# it (the <Tool>Prof flag), not from holding the tool, so no code here.
+# Craft list stays prose: crafting (downtime, raw materials, gold) isn't modeled.
+category: Tools
+price: 25
+tool: CHA {"Apply makeup" 10}
+
+Ability: Charisma. Utilize: Apply makeup (DC 10). Craft: Costume.

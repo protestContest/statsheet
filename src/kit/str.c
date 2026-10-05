@@ -185,9 +185,22 @@ char *GetString(u32 hash)
   EnsureStrings();
   u32 addr;
   if (!HashMapFetch(&strMap, hash, &addr)) {
-    Log("GetString: unregistered hash follows");  // aids the crash log
+    // an unregistered hash must never crash the table over a display
+    // string (this was an Assert — every GetString site was a potential
+    // crash). Register a hex placeholder UNDER the hash: a stable
+    // pointer callers may hold, idempotent on repeats, visibly wrong on
+    // screen; the log still names it for the authoring loop.
+    Log("GetString: unregistered hash follows");
     LogNum((i32)hash);
-    Assert(false);
+    char *ph = Alloc(10);
+    ph[0] = '#';
+    for (u32 i = 0; i < 8; i++) {
+      u32 nib = (hash >> (28 - 4*i)) & 0xF;
+      ph[1 + i] = nib < 10 ? (char)('0' + nib) : (char)('A' + nib - 10);
+    }
+    ph[9] = 0;
+    HashMapSet(&strMap, hash, (u32)ph);
+    return ph;
   }
   return (char*)addr;
 }

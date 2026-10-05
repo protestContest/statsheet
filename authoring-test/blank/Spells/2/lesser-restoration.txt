@@ -1,0 +1,2 @@
+=S Lesser Restoration
+You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.

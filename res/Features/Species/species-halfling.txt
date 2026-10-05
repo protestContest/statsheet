@@ -1,12 +1,19 @@
 =F Halfling
 category: Species
 viewpriority: -1000
-species: 1
-# Species card (species: 1 marks it for the creation picker).
-# Luck reminds after d20 tests (reroll 1s is the table's roll). Brave
-# (Advantage on saves to avoid/end Frightened) stays prose — same as
-# Elf's Fey Ancestry, which save applies isn't knowable to the app.
-postroll: 71 & 0 > ["Halfling Luck: you may reroll a 1 on the d20" ^Alert 0] ? 0
+type: species
+# Species card (type: species marks it for the creation picker). No
+# onadd: Speed 30 is the base and Small carries no mechanics. Luck is
+# a postroll offer on d20 tests (the Lucky/Inspiration shape): pick the
+# die, the action refuses anything but a 1, the slot zeroes and rerolls
+# (the new roll stands). Brave (Advantage on saves to avoid/end
+# Frightened) stays prose — same as Elf's Fey Ancestry, which save
+# applies isn't knowable to the app.
+postroll: 71 & 0 >
+  [[^PickDie : 0 < [_] ?
+    : ^RollResults \ @ 1 = 0 = [_ "Luck rerolls only a die showing 1" ^Alert] ?
+    ^RollResults \ 0 ! ^DismissModal ^Reroll]
+  "Halfling Luck"] ? 0
 
 Brave. You have Advantage on saving throws you make to avoid or end the Frightened condition.
 Halfling Nimbleness. You can move through the space of any creature that is a size larger than you, but you can't stop in the same space.

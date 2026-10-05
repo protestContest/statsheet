@@ -1,5 +1,5 @@
 #include "pack_cards.h"
-#include "../../inc/kit.h"  // HashMap, Align, the compression-type enum
+#include "../../../inc/kit.h"  // HashMap, Align, the compression-type enum
 #include "lzss.h"
 #include "strings.h"
 #include "util.h"
@@ -46,6 +46,7 @@ static const char *CODE_KEYS[] = {
   "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
   "onunconcentrate", "onuse", "onedit", "viewdef",
   "onlevelup", "onshortrest", "onlongrest", "contains", "featoffers",
+  "abilities",
 };
 
 static const char *HOOK_KEYS[] = {

@@ -51,18 +51,10 @@ typedef struct {
   u32 label;              // label hash, for same-label collapse
   bool isDone;            // the closing row
   char text[28];          // the row label (owned)
-  char *value;            // the remembered-value column, or nil (Edit menu)
-  char *origin;           // the owning card's name — the sitting's column
+  char *value;            // the remembered-value column, or nil (the
+                          // sitting's dimmed right column and the Edit menu)
   u8 checked;             // seeded / live done state
 } OfferEntry;
-
-// the owning card's name for the sitting's dimmed right column ("Cantrips
-// — Spellcasting"); today every actions owner is a feature instance
-static char *OwnerName(void *owner)
-{
-  Feature *feat = owner ? FeatureForEntity(owner) : nil;
-  return feat ? GetString(feat->def->id) : nil;
-}
 
 typedef struct OfferRun {
   OfferEntry *entries;  // vec (Done last while running)
@@ -136,10 +128,13 @@ static char *EvalValue(void *owner, u8 *quote)
 /*
 Collect a hook's option records into rows. Each callback (filtered to
 `only` when non-nil) leaves a LIST of records; each record is
-{label {slotNames} action [value]}. `collapse` drops a same-label
-duplicate against the rows already gathered — the recurring-offers rule.
-The row seeds CHECKED (and its value column) from the owner's current
-slot values: a nonzero slot is a remembered choice.
+{label {slotNames} action [value]}. A 0 in the list is a DROPPED row —
+a card emits a conditional row as `cond {record} *` (Magic Initiate's
+Spell List, present only while its version is provisional). `collapse`
+drops a same-label duplicate against the rows already gathered — the
+recurring-offers rule. The row seeds CHECKED (and its value column)
+from the owner's current slot values: a nonzero slot is a remembered
+choice.
 */
 static void CollectRecords(char *hook, void *only, bool collapse)
 {
@@ -156,6 +151,7 @@ static void CollectRecords(char *hook, void *only, bool collapse)
     if (st.top >= 1 && st.stack[st.top - 1] != 0) {
       i32 *recs = GetList(&st, (u32)st.stack[st.top - 1]);
       for (u32 r = 0; r < VecCount(recs); r++) {
+        if (!recs[r]) continue;  // a 0 entry is a dropped row
         i32 *rec = GetList(&st, (u32)recs[r]);
         Assert(VecCount(rec) >= 2);
         u32 label = (u32)rec[0];
@@ -173,7 +169,6 @@ static void CollectRecords(char *hook, void *only, bool collapse)
         e.owner = snap[n].owner;
         e.action = VecCount(rec) >= 3 ? (u8*)rec[2] : nil;
         e.label = label;
-        e.origin = OwnerName(snap[n].owner);
         SetEntryText(&e, GetString(label));
         for (u32 s = 0; s < VecCount(slotList); s++) {
           VecPush(e.slots, (u32)slotList[s]);
@@ -309,6 +304,19 @@ static bool OwnerHasRows(void *owner)
   return false;
 }
 
+// the dimmed right column: the row's remembered value; a row with no
+// value yet shows its ORIGINATING card's name instead (when it isn't
+// the row's own label) — orientation on the flattened sheet, where many
+// cards' rows interleave
+static char *EntryDetail(OfferEntry *e)
+{
+  if (e->value) return e->value;
+  if (e->owner && EntityCardId(e->owner) != e->label) {
+    return EntityCardName(e->owner);
+  }
+  return nil;
+}
+
 // keep the Done row last after an append past it (its mark and the
 // selection are index-parallel; a running row sits before Done, so the
 // rotation never shifts it)
@@ -363,7 +371,7 @@ static void RebuildAndGrow(void)
   for (u32 i = 0; i < n; i++) {
     run->items[i].label = run->entries[i].text;
     run->items[i].handler = nil;
-    run->items[i].detail = run->entries[i].origin;
+    run->items[i].detail = EntryDetail(&run->entries[i]);
     run->items[i].disabled = false;
     run->done[i] = run->entries[i].checked;
   }
@@ -466,9 +474,10 @@ static bool RunEntries(char *title)
   for (u32 i = 0; i < num; i++) {
     run->items[i].label = run->entries[i].text;
     run->items[i].handler = nil;
-    // the sitting's right column names the row's ORIGIN card, dimmed;
-    // remembered values show in the Edit menu, where the owner is known
-    run->items[i].detail = run->entries[i].origin;
+    // the dimmed right column is the row's remembered VALUE (design.md
+    // "Leveling Up"), updated live by the action; until chosen it shows
+    // the originating card's name (EntryDetail)
+    run->items[i].detail = EntryDetail(&run->entries[i]);
     run->items[i].disabled = false;
   }
   InitChecklist(&run->cl, title, run->items, run->done, num, RunEntry);

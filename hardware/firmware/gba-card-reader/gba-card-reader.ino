@@ -29,8 +29,13 @@
 // ---------------------------------------------------------------- pins
 // GBA link port (DESIGN.md §4.2, as routed on the PCB).
 static const uint PIN_SC = 6;  // clock, driven by GBA (input)
-static const uint PIN_SO = 8;  // GBA's data out -> our data in
-static const uint PIN_SI = 7;  // our data out -> GBA's data in
+// SO/SI assignment is strapped at boot on PIN_LINKMODE (physical pin 2):
+// open (internal pull-up) = a crossed link cable between GBA and socket, so
+// the GBA's data lands on GP7 and we drive GP8; grounded = straight-through
+// wiring (direct plug / uncrossed), the mirror image. Sampled once in setup.
+static const uint PIN_LINKMODE = 1;
+static uint PIN_SO = 7;  // GBA's data out -> our data in
+static uint PIN_SI = 8;  // our data out -> GBA's data in
 static const uint PIN_SD = 9;  // mode-select: low = laptop UART (§4.5)
 
 // PN532 on SPI0 — SCK=18/MOSI=19 are the arduino-pico defaults; the PCB
@@ -74,8 +79,14 @@ static volatile bool linkDirty = false;  // a byte arrived since last resync
 enum ScanState { IDLE, WINDOW };
 static ScanState scanState = IDLE;
 static uint32_t windowStartMs = 0;
-static uint8_t lastUid[7];
-static uint8_t lastUidLen = 0;
+// §8.1 debounce, per DESIGN.md: the UID is remembered at ACK — only a card
+// the GBA actually accepted — and holds until the tag leaves the field, so
+// the just-committed card resting on the pad doesn't re-commit when the
+// scan flow re-arms. Failed reads remember nothing and simply retry.
+static uint8_t pendingUid[7];       // read + delivered, awaiting ACK
+static uint8_t pendingUidLen = 0;
+static uint8_t ackedUid[7];         // committed; debounced while present
+static uint8_t ackedUidLen = 0;
 
 // ------------------------------------------ link role / station transport
 // SD (GP9) selects the link port's role (DESIGN.md §4.5). GBA mode runs the
@@ -85,10 +96,13 @@ static uint8_t lastUidLen = 0;
 enum LinkMode { MODE_GBA, MODE_LAPTOP };
 static LinkMode linkMode = MODE_GBA;
 
-// PIO UART for laptop mode: TX on SI (GP7, already our output in SPI mode),
-// RX on SO (GP8, already our input) — pin directions are unchanged across
-// modes, only the PIO program on those pins swaps.
-SerialPIO linkUart(PIN_SI, PIN_SO, 256);
+// PIO UART for laptop mode: TX on SI (GP8, already our output in SPI mode),
+// RX on SO (GP7, already our input) — pin directions are unchanged across
+// modes, only the PIO program on those pins swaps. The §4.5 adapter must be
+// wired GBA-style (TX on its socket's SO pin) so the same crossed cable
+// serves both hosts.
+// Constructed in setup() once the strap has fixed PIN_SI/PIN_SO.
+static SerialPIO* linkUart = nullptr;
 
 // The active console: write-station replies and "# " debug both go here —
 // USB CDC in GBA mode, the link UART in laptop mode.
@@ -395,9 +409,9 @@ station::WriteStation ws(tagOps, stEmit, nullptr, lineBuf, sizeof lineBuf,
 // mode, so tearing the SPI slave down is safe.
 static void enterLaptopMode() {
   pio_sm_set_enabled(linkPio, linkSm, false);  // stop serving the GBA
-  linkUart.begin(115200);                      // claim SO/SI as a PIO UART
+  linkUart->begin(115200);                     // claim SO/SI as a PIO UART
   linkMode = MODE_LAPTOP;
-  stationOut = &linkUart;
+  stationOut = linkUart;
   scanState = IDLE;
   ws.setBusy(false);
   dbg("mode: laptop write station (SD low, link = UART 115200)");
@@ -405,7 +419,7 @@ static void enterLaptopMode() {
 
 // SD high: release the UART and restart the SPI slave at bit 0.
 static void enterGbaMode() {
-  linkUart.end();  // release SO/SI
+  linkUart->end();  // release SO/SI
   pio_gpio_init(linkPio, PIN_SI);
   pio_gpio_init(linkPio, PIN_SO);
   pio_sm_set_consecutive_pindirs(linkPio, linkSm, PIN_SI, 1, true);
@@ -441,19 +455,24 @@ static void serviceMode(uint32_t now) {
 
 static bool tryScanOnce() {
   tags::TagInfo t;
-  if (!tags::selectTag(t, PROBE_TIMEOUT_MS)) return false;
-  if (t.uidLen == lastUidLen && memcmp(t.uid, lastUid, t.uidLen) == 0)
-    return false;  // §8.1 debounce: same card within this window
+  if (!tags::selectTag(t, PROBE_TIMEOUT_MS)) {
+    ackedUidLen = 0;  // field is empty: the committed card left, debounce releases
+    return false;
+  }
+  if (t.uidLen == ackedUidLen && memcmp(t.uid, ackedUid, t.uidLen) == 0)
+    return false;  // §8.1: the just-committed card still resting on the pad
+  // announce the read the moment the tag is selected — the payload pull
+  // takes seconds, and the GBA shows "Reading..." for its real duration
+  proto.setStatus(linkproto::ST_READING);
   uint16_t n = 0;
   int e = tags::readTagPayload(t, cardBuf, sizeof cardBuf, &n);
   if (e != station::OK) {
     dbg("tag %s rejected (err=%s)", t.name, station::errName(e));
-    memcpy(lastUid, t.uid, t.uidLen);  // don't hammer a bad tag
-    lastUidLen = t.uidLen;
-    return false;
+    proto.setStatus(linkproto::ST_SCANNING);  // back to hunting
+    return false;  // transient failure: retry on the very next probe
   }
-  memcpy(lastUid, t.uid, t.uidLen);
-  lastUidLen = t.uidLen;
+  memcpy(pendingUid, t.uid, t.uidLen);
+  pendingUidLen = t.uidLen;
   cardLen = n;
   dbg("read %u bytes from %s", n, t.name);
   return true;
@@ -461,32 +480,58 @@ static bool tryScanOnce() {
 
 // ------------------------------------------------------------ lifecycle
 
+// The LED is a power light: solid on whenever the firmware runs. A card
+// read acknowledges by winking it OFF for 500ms (loop() restores it).
+static uint32_t ledRestoreAt = 0;
+
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_STATUS_LED, OUTPUT);
-  digitalWrite(PIN_STATUS_LED, LOW);
+  digitalWrite(PIN_STATUS_LED, HIGH);
+
+  // SO/SI strap (physical pin 2): open = crossed cable, ground = straight.
+  pinMode(PIN_LINKMODE, INPUT_PULLUP);
+  delay(1);  // let the pull-up settle before sampling
+  bool crossed = digitalRead(PIN_LINKMODE);
+  PIN_SO = crossed ? 7 : 8;
+  PIN_SI = crossed ? 8 : 7;
+  static SerialPIO uart(PIN_SI, PIN_SO, 256);
+  linkUart = &uart;
 
   linkSetup();
 
   SPI.setRX(PIN_PN532_MISO);  // PCB routes MISO off the SPI0 default (GP16)
   nfc.begin();
   uint32_t ver = nfc.getFirmwareVersion();
+  static char info[40];  // V-reply identity fields; outlives setup()
+  size_t n = 0;
   if (ver) {
     nfc.SAMConfig();
+    n = snprintf(info, sizeof info, "pn532=%lu.%lu",
+                 (ver >> 16) & 0xFF, (ver >> 8) & 0xFF);
     dbg("PN532 fw %lu.%lu ready", (ver >> 16) & 0xFF, (ver >> 8) & 0xFF);
   } else {
+    n = snprintf(info, sizeof info, "pn532=absent");
     dbg("PN532 NOT FOUND - check wiring/DIP switches (SPI mode)");
   }
-  dbg("gba-card-reader up; link on SC=%u SO=%u SI=%u", PIN_SC, PIN_SO, PIN_SI);
+  snprintf(info + n, sizeof info - n, " link=%s",
+           crossed ? "crossed" : "straight");
+  ws.setInfo(info);
+  dbg("gba-card-reader up; link on SC=%u SO=%u SI=%u (%s)",
+      PIN_SC, PIN_SO, PIN_SI, crossed ? "crossed" : "straight");
 }
 
 void loop() {
   uint32_t now = millis();
+  if (ledRestoreAt && (int32_t)(now - ledRestoreAt) >= 0) {
+    digitalWrite(PIN_STATUS_LED, HIGH);
+    ledRestoreAt = 0;
+  }
   serviceMode(now);
 
   if (linkMode == MODE_LAPTOP) {
     // Laptop owns the link port: run only the write station over the UART.
-    while (linkUart.available()) ws.feed((char)linkUart.read());
+    while (linkUart->available()) ws.feed((char)linkUart->read());
     return;
   }
 
@@ -498,11 +543,14 @@ void loop() {
   if (proto.takeScanRequest()) {
     scanState = WINDOW;
     windowStartMs = now;
-    lastUidLen = 0;
     ws.setBusy(true);
     dbg("scan window open");
   }
   if (proto.takeAck()) {
+    // the GBA accepted the payload: this is the moment the §8.1 debounce
+    // remembers the card (DESIGN.md "wait for GBA ACK -> remember UID")
+    memcpy(ackedUid, pendingUid, sizeof ackedUid);
+    ackedUidLen = pendingUidLen;
     dbg("payload ACKed by GBA");
   }
   if (proto.takeSleepRequest()) {
@@ -525,9 +573,8 @@ void loop() {
       proto.setPayload(cardBuf, cardLen);  // status -> READY
       scanState = IDLE;
       ws.setBusy(false);
-      digitalWrite(PIN_STATUS_LED, HIGH);
-      delay(60);
-      digitalWrite(PIN_STATUS_LED, LOW);
+      digitalWrite(PIN_STATUS_LED, LOW);   // wink off to acknowledge the tap
+      ledRestoreAt = now + 500;
     }
   }
 }

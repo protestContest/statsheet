@@ -1,5 +1,5 @@
 #include "huffman.h"
-#include "../../inc/kit.h"
+#include "../../../inc/kit.h"
 
 typedef struct HuffNode {
   u8 data;

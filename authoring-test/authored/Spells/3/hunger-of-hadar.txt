@@ -1,0 +1,32 @@
+=S Hunger of Hadar
+level: 3
+school: Conjuration
+time: Action
+range: 150 ft
+duration: 1 min
+flags: VSMC
+# Upcast: choose whether Cold or Acid gains the extra dice; recorded as the row's
+# variant (0 at level 3). No E flag so the row can carry it.
+onuse: 3 > [ { "Upcast: more Cold damage" "Upcast: more Acid damage" } ^Menu [ : 0 < [ _ 0 ] ? ] .
+      { "Cold" "Acid" } \ @ "Hunger of Hadar" ^AddDependent ] ?
+  0 "Hunger of Hadar" ^AddDependent
+
+You open a gateway to the Far Realm, a region infested with unspeakable horrors. A 20-foot-radius Sphere of Darkness appears, centered on a point within range and lasting for the duration. The Sphere is Difficult Terrain, and it is filled with strange whispers and slurping noises, which can be heard up to 30 feet away. No light, magical or otherwise, can illuminate the area, and creatures fully within it have the Blinded condition.
+Any creature that starts its turn in the area takes 2d6 Cold damage. Any creature that ends its turn there must succeed on a Dexterity saving throw or take 2d6 Acid damage from otherworldly tentacles.
+Using a Higher-Level Spell Slot. The Cold or Acid damage (your choice) increases by 1d6 for each spell slot level above 3.
+
+=E Hunger of Hadar
+variants: {"Cold" "Acid"}
+# The damage lands on other creatures' turns: the row's Use rolls it. 2d6 each, +1d6 per
+# level above 3 for the chosen type. Darkness, Blinded inside, Difficult Terrain: prose
+# (if you're inside, add Blinded by hand).
+state: { origin: context, lvl: 0 }
+onadd: ^CaptureContext "origin" ^SetState
+  "CastLevel" ^Context "lvl" ^SetState
+onuse: { "Starts its turn there: Cold" "Ends its turn there: Acid (DEX save)" } ^Menu
+  : 0 < [ _ ] ?
+  [ 0 = [ "Cold" ] ? "Acid" ] .
+  [ : "Acid" = [ SpellSaveDC "Hunger of Hadar: DEX save DC %d or take the Acid damage" ^Alert ] ? ] .
+  "origin" [ : ^Variant = "lvl" ^State 3 - * 2 + \ ( 6 0 ) ^DamageRoll _ ] ^WithContext
+
+Use: roll 2d6 Cold for a creature starting its turn in the Sphere, or 2d6 Acid (DEX save) for one ending its turn there.

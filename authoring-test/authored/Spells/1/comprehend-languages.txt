@@ -1,0 +1,11 @@
+=S Comprehend Languages
+level: 1
+school: Divination
+time: Action
+range: Self
+duration: 1 hr
+flags: VSMRE
+# Track: the generic row. Understanding text and speech is the table's (no language
+# stats change: the spell grants understanding, not the languages).
+
+For the duration, you understand the literal meaning of any language that you hear or see signed. You also understand any written language that you see, but you must be touching the surface on which the words are written. It takes about 1 minute to read one page of text. This spell doesn't decode symbols or secret messages.

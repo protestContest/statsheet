@@ -1,0 +1,28 @@
+=S Dragon's Breath
+level: 2
+school: Transmutation
+time: Bonus Action
+range: Touch
+duration: 1 min
+flags: VSMC
+# Touch buff: on another creature, remind its DC and dice; on you, pick the damage type
+# and add the companion with it as the variant (not E: may target an ally).
+onuse: "Cast on yourself?" "You" "Other" ^Confirm 0 =
+    [ 1 + SpellSaveDC \ "The target can exhale a 15-ft Cone as a Magic action: DEX save DC %d, %dd6 of the chosen type, half on success" ^Alert ] ?
+  _ { "Acid" "Cold" "Fire" "Lightning" "Poison" } : ^Menu : 0 < [ _ _ ] ? @ "Dragon's Breath" ^AddDependent
+
+You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one.
+Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.
+
+=E Dragon's Breath
+variants: { "Acid" "Cold" "Fire" "Lightning" "Poison" }
+state: { origin: context, lvl: 0 }
+# Exhale: Magic action offer; remind the DEX save and roll (level + 1)d6 of the variant's
+# type in the cast's context.
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+action.list: { { "Exhale (Dragon's Breath)"
+    [ SpellSaveDC "Dragon's Breath: 15-ft Cone, DEX save DC %d, half on success" ^Alert
+      "origin" [ "lvl" ^State 1 + 6 0 ^Variant ^DamageRoll _ ] ^WithContext ]
+    "Magic action" 1 } }
+
+Exhale a 15-ft Cone (Magic action): DEX save, (level+1)d6 of the chosen type.

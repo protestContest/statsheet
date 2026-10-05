@@ -1,0 +1,17 @@
+=F Sculpt Spells
+category: Wizard
+class: Wizard
+subclass: Evoker
+level: 6
+# Assist (reminder). Choosing creatures and their saves is the table's (other creatures
+# aren't modeled). The reminder fires on the damage roll of an Evocation spell that has
+# no attack roll (i.e. save- or area-based), where it matters; non-damaging Evocations with
+# saves get no reminder (rare). Count = 1 + the level the spell is cast at (0 for cantrips).
+roll.before: "Kind" ^Context "Damage" = 0 = [ ] ?
+  "Spell" ^Context : 0 = [ _ ] ?
+  "school" ^SpellInfo "Evocation" = 0 = [ ] ?
+  "Attack" ^Context [ ] ?
+  "CastLevel" ^Context 1 +
+  "Sculpt Spells: up to %d creatures you can see auto-succeed on the save and take no damage instead of half" ^Alert
+
+You can create pockets of relative safety within the effects of your evocations. When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus the spell's level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save.

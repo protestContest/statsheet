@@ -1,0 +1,27 @@
+=F Polearm Master
+category: General Feats
+prereq: Level 3 > STR 12 > DEX 12 > | &
+state: { asi: 0, asid: 0 }
+# Ability Score Increase: there is no "+1 to one of these abilities" choice type
+# (bump is +2/+1 or +1/+1/+1), so a setup row picks the ability, undoes any
+# earlier pick, applies +1 (only below 20) and remembers it; onremove reverses it.
+setup: { { "Ability Score Increase" [ {"STR" "DEX"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat 0 "asid" ^SetState ] ? ] .
+    : "asi" ^SetState
+    : ^GetStat 20 < [ : ^GetStat 1 + \ ^SetStat 1 "asid" ^SetState 1 ] ?
+    _ "Already 20: no increase" ^Alert 1 ] 0 1 {"asi"} } }
+onremove: "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat ] ?
+# Bonus Attack (Assist): a Bonus Action offer that picks a weapon attack and
+# rewrites the record's damage to 1d4 Bludgeoning. The app can't tell which weapon
+# the record holds (no verb reads an item's name), nor whether you took the Attack
+# action this turn, so the Glaive/Halberd/Pike/Quarterstaff/Spear restriction and
+# the Attack-action trigger are the player's call (shown in the detail text).
+bonusaction.list: { { "Polearm Master: butt end" [ "weapon" ^PickAttack : 0 = [ _ ] ?
+    : 4 @ : 0 1 ! : 1 4 ! 2 "Bludgeoning" ! ^Attack _ ] "after Attack w/ polearm" 1 } }
+# Reactive Strike stays prose: reach, movement and Opportunity Attack triggers are
+# positioning, which the app doesn't model.
+
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Bonus Attack. When you take the Attack action and attack with only a Glaive, a Halberd, a Pike, a Quarterstaff, or a Spear, you can use a Bonus Action to make a melee attack with the opposite end of the weapon. The weapon deals 1d4 Bludgeoning damage on a hit, and it has the same properties as the one-handed version of the weapon.
+Reactive Strike. While you're holding one of the weapons listed above, other creatures provoke an Opportunity Attack from you when they enter the reach you have with that weapon.

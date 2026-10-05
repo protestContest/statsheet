@@ -99,3 +99,16 @@
   creation rail and checklist flow (implemented 2026-07-24), and now
   the 2026-07-27 engine redesigns (ambient roll, predamage marks, aux
   scratch, instance model when it lands).
+
+- **Playtesting notes (2026-10-05)**:
+  - **Spellbook filter:** a "Show Prepared" / "Show All" Start-menu extra on the
+    spellbook page, toggling which spells `RebuildVisible` keeps
+    (`src/views/spellbook_page.c`). The design already calls for it; it was never
+    built.
+  - **Idle sleep:** after 2 minutes with no input, force-blank the display, silence
+    sound, and Stop (`SleepUntil` in `src/kit/input.c`, currently unused); any
+    button wakes, and the screen redraws. The timer doesn't run while an info dialog
+    (card detail, alert text) is open, since the player may be reading. Check on a
+    real GBA SP whether the backlight goes dark in Stop.
+  - Model-side notes (Forget a spell, Portent's single button, level-up info rows)
+    are in support/model.md.

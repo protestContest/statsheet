@@ -1,0 +1,25 @@
+=S Wall of Thorns
+level: 6
+school: Conjuration
+time: Action
+range: 120 ft
+duration: 10 min
+flags: VSMCE
+# Assist: DC and 7d8 Piercing when it appears (+1d8 per slot level above 6); the
+# companion effect's Use rolls the 7d8 Slashing for creatures entering or ending a
+# turn in it. Movement cost and line of sight are positioning.
+onuse: ( SpellSaveDC "Wall of Thorns: creatures in its area make a DEX save DC %d, half damage on success" ^Alert
+  ) 1 + 8 0 "Piercing" ^DamageRoll _
+
+You create a wall of tangled brush bristling with needle-sharp thorns. The wall appears within range on a solid surface and lasts for the duration. You choose to make the wall up to 60 feet long, 10 feet high, and 5 feet thick or a circle that has a 20-foot diameter and is up to 20 feet high and 5 feet thick. The wall blocks line of sight.
+When the wall appears, each creature in its area makes a Dexterity saving throw, taking 7d8 Piercing damage on a failed save or half as much damage on a successful one.
+A creature can move through the wall, albeit slowly and painfully. For every 1 foot a creature moves through the wall, it must spend 4 feet of movement. Furthermore, the first time a creature enters a space in the wall on a turn or ends its turn there, the creature makes a Dexterity saving throw, taking 7d8 Slashing damage on a failed save or half as much damage on a successful one. A creature makes this save only once per turn.
+Using a Higher-Level Spell Slot. Both types of damage increase by 1d8 for each spell slot level above 6.
+
+=E Wall of Thorns
+state: { origin: context, lvl: 0 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+onuse: "origin" [ SpellSaveDC "Wall of Thorns: DEX save DC %d, half damage on success (once per turn)" ^Alert
+  "lvl" ^State 1 + 8 0 "Slashing" ^DamageRoll _ ] ^WithContext
+
+A wall of thorns that blocks sight; each foot of movement through it costs 4 feet. Use when a creature enters it for the first time on a turn or ends its turn there.

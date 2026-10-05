@@ -1,0 +1,27 @@
+=S Grasping Vine
+level: 4
+school: Conjuration
+time: Bonus Action
+range: 60 ft
+duration: 1 min
+flags: VSCE
+attack.list, prepared: { { "Grasping Vine" {"spell" "Grasping Vine"} 0 1 } }
+# First attack at cast; E installs the companion with the Bonus Action repeat. The pull
+# and the grapple are the table's: remind the escape DC on a hit. Upcasting raises the
+# number of grappled creatures only (prose).
+onuse: _ "Grasping Vine" 4 8 0 "Bludgeoning" ^SpellAttack
+  0 > [ SpellSaveDC "Grasping Vine: pulled up to 30 ft; Grappled if Huge or smaller (escape DC %d)" ^Alert ] ?
+You conjure a vine that sprouts from a surface in an unoccupied space that you can see within range. The vine lasts for the duration.
+Make a melee spell attack against a creature within 30 feet of the vine. On a hit, the target takes 4d8 Bludgeoning damage and is pulled up to 30 feet toward the vine; if the target is Huge or smaller, it has the Grappled condition (escape DC equal to your spell save DC). The vine can grapple only one creature at a time, and you can cause the vine to release a Grappled creature (no action required).
+As a Bonus Action on your later turns, you can repeat the attack against a creature within 30 feet of the vine.
+Using a Higher-Level Spell Slot. The number of creatures the vine can grapple increases by one for each spell slot level above 4.
+
+=E Grasping Vine
+state: { origin: context }
+onadd: ^CaptureContext "origin" ^SetState
+# Repeat the attack as a Bonus Action (shown on the casting turn too; "later turns" is
+# the player's call), still counting as the spell.
+bonusaction.list: { { "Grasping Vine" [ "origin" [ "Grasping Vine" 4 8 0 "Bludgeoning" ^SpellAttack
+    0 > [ SpellSaveDC "Grasping Vine: pulled up to 30 ft; Grappled if Huge or smaller (escape DC %d)" ^Alert ] ?
+    ] ^WithContext ] 0 1 } }
+Bonus Action: melee spell attack from the vine, 4d8 Bludgeoning, pull and grapple.

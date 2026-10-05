@@ -1,0 +1,14 @@
+=E Stunned
+category: Conditions
+# Automated: Incapacitated as a dependent.
+# Assisted: STR/DEX saves offer the automatic failure.
+# Prose: attack rolls against you are other creatures' rolls.
+onadd: 0 "Incapacitated" ^AddDependent
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context : "STR" = \ "DEX" = | &
+  [ "Stunned: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
+    0 = [ 0 ^EndRoll ] ? ] ?
+
+While you have the Stunned condition, you experience the following effects.
+Incapacitated. You have the Incapacitated condition.
+Saving Throws Affected. You automatically fail Strength and Dexterity saving throws.
+Attacks Affected. Attack rolls against you have Advantage.

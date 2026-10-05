@@ -54,7 +54,9 @@ int main() {
   for (size_t i = 0; i < sizeof payload; i++) payload[i] = (uint8_t)(i * 31 + 5);
   slave.setPayload(payload, sizeof payload);
 
-  // Next poll streams and verifies the whole payload.
+  // First poll reports READING (UI repaint headroom); the next one
+  // streams and verifies the whole payload.
+  CHECK(gba.poll() == S::READING);
   CHECK(gba.poll() == S::CARD_READY);
   CHECK(gba.size() == sizeof payload);
   CHECK(memcmp(gba.data(), payload, sizeof payload) == 0);
@@ -66,6 +68,7 @@ int main() {
   // --- corruption: one flipped byte mid-stream must fail CRC, not ACK,
   // and the retry on the next poll must succeed with intact data. ---
   slave.setPayload(payload, sizeof payload);
+  CHECK(gba.poll() == S::READING);
   corruptCountdown = 900;  // flips a byte somewhere inside the burst
   S s = gba.poll();
   CHECK(s != S::CARD_READY);
@@ -90,6 +93,7 @@ int main() {
   for (uint16_t n : {(uint16_t)1, (uint16_t)869, cardreader::MAX_PAYLOAD}) {
     slave.setPayload(payload, n > sizeof payload ? sizeof payload : n);
     uint16_t expect = n > sizeof payload ? sizeof payload : n;
+    CHECK(gba.poll() == S::READING);
     CHECK(gba.poll() == S::CARD_READY);
     CHECK(gba.size() == expect);
     CHECK(memcmp(gba.data(), payload, expect) == 0);

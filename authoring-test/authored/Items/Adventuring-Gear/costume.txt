@@ -1,0 +1,12 @@
+=I Costume
+category: Adventuring Gear
+flags: wearable
+price: 5
+# Mandatory while worn, but only when impersonating: confirm on the checks used to
+# impersonate (Deception, Performance). Other checks that could count are the player's call.
+roll.before, equipped: "Kind" ^Context "Check" = 0 = [ ] ?
+  "Skill" ^Context : "Deception" = \ "Performance" = | 0 = [ ] ?
+  "Costume: are you impersonating who or what it represents?" "Yes" "No" ^Confirm
+  [ "Advantage" ^SetFlag ] ?
+
+While wearing a Costume, you have Advantage on any ability check you make to impersonate the person or type of person it represents.

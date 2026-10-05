@@ -1,0 +1,7 @@
+=I Chest
+category: Containers
+flags: container
+price: 5
+# Capacity is not modeled.
+
+Holds up to 12 cubic feet of contents.

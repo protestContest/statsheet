@@ -1,0 +1,35 @@
+=S Summon Beast
+level: 2
+school: Conjuration
+time: Action
+range: 90 ft
+duration: 1 hr
+flags: VSMC
+material: 200
+# The spirit is another creature: its turns, movement and commands are the table's.
+# The cast picks the environment (variant) and leaves a row that shows its AC/HP for
+# the cast level and rolls its Rend attacks. Cancelling the pick defaults to Air.
+onuse: _ { "Air" "Land" "Water" } : ^Menu [ : 0 < [ _ 0 ] ? ] . @
+  "Summon Beast" ^AddDependent
+
+You call forth a bestial spirit. It manifests in an unoccupied space that you can see within range and uses the Bestial Spirit stat block. When you cast the spell, choose an environment: Air, Land, or Water. The creature resembles an animal of your choice that is native to the chosen environment, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
+The creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.
+Using a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.
+
+=E Summon Beast
+variants: {"Air" "Land" "Water"}
+# lvl: the spell's level for the stat block (at least 2; correctable with Edit).
+state: { lvl: 2 }
+onadd: "CastLevel" ^Context 2 [ ( : ) : ( < [ _ ) ] ? ) _ ] . "lvl" ^SetState
+onedit: "Bestial Spirit: spell level" 2 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
+viewdef: "AC" ^Label [ "lvl" ^State 11 + ] ^Value
+  "HP" ^Label [ [ ^Variant "Air" = [ 20 ] ? 30 ] . "lvl" ^State 2 - 5 * + ] ^Value
+# Use: Multiattack = half the spell level (rounded down) Rend attacks, each using your
+# spell attack modifier, 1d8 + 4 + spell level Piercing. Pack Tactics (Land, Water) is
+# Advantage the player sets in the roll; Flyby, climbing, swimming, Water Breathing: prose.
+onuse: "lvl" ^State 2 /
+  [ : 1 < [ _ ] ?
+    ( "Rend" 1 8 "lvl" ^State 4 + "Piercing" ^SpellAttack 0 < [ ) _ ] ?
+    ) 1 - $ ] .
+
+Bestial Spirit: AC 11 + spell level; HP 20 (Air) or 30 (Land, Water) + 5 per spell level above 2. Use: its Multiattack (Rend attacks equal to half the spell level).

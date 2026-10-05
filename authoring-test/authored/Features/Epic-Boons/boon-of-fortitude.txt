@@ -1,0 +1,41 @@
+=F Boon of Fortitude
+category: Epic Boons
+prereq: Level 18 >
+state: { asi: 0, fount: pool [1] short }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+setup: { { "Ability Score Increase" [
+    {"STR" "DEX" "CON" "INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 29 > [ _ "That score is already at its maximum (30)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 30" 1 {"asi"} } }
+# Increased Hit Points: +40 MaxHP delta while held.
+onadd: MaxHP 40 + "MaxHP" ^SetStat
+onremove: MaxHP 40 - "MaxHP" ^SetStat
+  [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Fount of Vitality: "you can" -> a confirm at the moment you take damage. One use per
+# Short/Long Rest (pool). When it's used up, it offers to spend Hit Point Dice; the
+# text says "a number of" without saying how many, so the player enters the number.
+# The reduction is 1d12 + CON, clamped to the damage (delta never below -amount).
+# Reaction use itself isn't tracked (the app has no reaction budget).
+damage.before: _ : 1 < [ _ 0 ] ?
+  "fount" ^Remaining 0 =
+    [ NumHitDie 0 = [ _ 0 ] ?
+      "Fount of Vitality is used up. Spend Hit Point Dice to use it again?" "Spend" "No" ^Confirm 0 = [ _ 0 ] ?
+      "Hit Point Dice to spend" 1 NumHitDie ^AskNumber : 1 < [ _ _ 0 ] ?
+      NumHitDie \ - "NumHitDie" ^SetStat
+      { { 1 12 ModCON } } "Fount of Vitality" ^RollPool [ : 0 < [ _ 0 ] ? ] .
+      [ ( : ) : ( > [ _ ) ] ? ) _ ] . ( 0 ) - ] ?
+  "Fount of Vitality: take a Reaction to reduce this damage by 1d12 + CON?" "Use" "No" ^Confirm 0 = [ _ 0 ] ?
+  "fount" ^Spend _
+  { { 1 12 ModCON } } "Fount of Vitality" ^RollPool [ : 0 < [ _ 0 ] ? ] .
+  [ ( : ) : ( > [ _ ) ] ? ) _ ] . ( 0 ) -
+
+Epic Boon feat (Prerequisite: Level 19+).
+Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
+Increased Hit Points. Your Hit Point maximum increases by 40.
+Fount of Vitality. When you take damage, you can take a Reaction to roll a d12. Add your Constitution modifier to the number rolled, and reduce the damage you take by that total. After you take this Reaction, you can't do so again until you finish a Short or Long Rest, unless you spend a number of Hit Point Dice to use it again.

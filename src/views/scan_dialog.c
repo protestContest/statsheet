@@ -15,11 +15,11 @@ opens this dialog, which reflects the reader's state and keeps a scan
 window open — re-commanding SCAN whenever the reader's window times out
 back to sleep — until a tag arrives or the player dismisses with [B]
 (which sends SLEEP so the field powers off at once). A verified payload
-closes the dialog into the preview: the card detail first, then the
-commit menu — the type-appropriate assign verb / Keep Reference / View
-Card — with [B] discarding the scan, defining nothing. Committing runs
-through CommitPreview (dedup against ROM and prior scans) and is a save
-checkpoint. The flow then returns to scanning for the next card.
+closes the dialog into the preview: the card detail with an "Add"
+footer button — Add commits (define + assign + save checkpoint), [B]
+discards the scan, defining nothing; no separate commit menu.
+Committing runs through CommitPreview (dedup against ROM and prior
+scans). The flow then returns to scanning for the next card.
 */
 
 typedef struct {
@@ -34,6 +34,7 @@ static char *StateText(ReaderState s)
   case READER_ABSENT:   return "No reader connected";
   case READER_SLEEPING: return "Reader sleeping";
   case READER_SCANNING: return "Tap a card...";
+  case READER_READING:  return "Reading...";
   case READER_READY:    return "Reading...";
   }
   return "";
@@ -92,21 +93,12 @@ static void AssignPrimary(u8 type, u32 id)
   if (!def) return;
   switch (type) {
   case 'S': LearnSpell(id); break;
-  case 'I': AddItem(id, 1); break;
+  // an item card may author `count:` — a "20 Arrows" card arrives as
+  // twenty (stacking when countable); absent, one
+  case 'I': AddItem(id, Max(1, CardInt(def, HashStr("count"), 1))); break;
   case 'F': if (!FeatureGranted(def)) GrantFeature(def); break;
   case 'E': AddEffect(id, 0); break;
   }
-}
-
-static char *AssignVerb(u8 type)
-{
-  switch (type) {
-  case 'S': return "Learn Spell";
-  case 'I': return "Add Item";
-  case 'F': return "Grant Feature";
-  case 'E': return "Add Effect";
-  }
-  return "Add";
 }
 
 static char *KindName(u8 type)
@@ -128,7 +120,8 @@ static char *PreviewDescription(Card *c)
   return desc ? desc : "";
 }
 
-// the preview: detail view, then the commit menu; [B] discards
+// the preview: the card detail IS the commit surface — its "Add" footer
+// commits, [B] discards the scan, defining nothing
 static void RunScanPreview(void)
 {
   u32 plen;
@@ -144,36 +137,34 @@ static void RunScanPreview(void)
   u8 type = primary->type;
   u32 id = primary->id;
 
-  RunCardDetail(GetString(id), KindName(type), nil,
-      PreviewDescription(primary), nil, nil);
-
-  while (true) {
-    MenuItem items[3] = {0};
-    items[0].label = AssignVerb(type);
-    items[1].label = "Keep Reference";
-    items[2].label = "View Card";
-    Menu menu;
-    InitMenu(&menu, items, 3);
-    i32 choice = RunMenu(&menu);
-
-    if (choice < 0) {  // [B]: discard the scan, defining nothing
-      DiscardPreview(&p);
-      return;
-    }
-    if (choice == 2) {
-      RunCardDetail(GetString(id), KindName(type), nil,
-          PreviewDescription(primary), nil, nil);
-      continue;
-    }
-
-    // commit: define everything the card carries (primary + companions,
-    // deduped), assign only the primary when the assign verb was chosen,
-    // and checkpoint the save (design.md "Data Cards")
-    CommitPreview(&p);
-    if (choice == 0) AssignPrimary(type, id);
-    SaveGame();
+  // the preview presents the kind's own detail dialog, footer added — a
+  // spell shows the spell header, an item its category/count/flags, a
+  // feature its category or class membership, an effect no header; the
+  // generic fallback covers an unexpected kind byte
+  bool add;
+  if (type == 'S') {
+    add = RunSpellDetailButton(primary, "Add");
+  } else if (type == 'I') {
+    add = RunItemDefDetailButton(primary, "Add");
+  } else if (type == 'F') {
+    add = RunFeatureDefDetailButton(primary, "Add");
+  } else if (type == 'E') {
+    add = RunEffectDefDetailButton(primary, "Add");
+  } else {
+    add = RunCardDetailButton(GetString(id), KindName(type), nil, nil,
+        PreviewDescription(primary), "Add");
+  }
+  if (!add) {
+    DiscardPreview(&p);
     return;
   }
+
+  // Add: define everything the card carries (primary + companions,
+  // deduped), assign the primary, and checkpoint the save (design.md
+  // "Data Cards")
+  CommitPreview(&p);
+  AssignPrimary(type, id);
+  SaveGame();
 }
 
 void RunScanDialog(void)

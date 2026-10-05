@@ -1,0 +1,23 @@
+=S Sunbeam
+level: 6
+school: Evocation
+time: Action
+range: Self
+duration: 1 min
+flags: VSMCE
+# Assist: DC and 6d8 Radiant on the cast and, via the companion effect, as a Magic
+# action. Blinded lands on the targets; the sunlight mote is prose.
+onuse: _ SpellSaveDC "Sunbeam: creatures in the 60-ft Line make a CON save DC %d. Fail: full damage and Blinded until the start of your next turn. Success: half damage" ^Alert
+  6 8 0 "Radiant" ^DamageRoll _
+
+You launch a sunbeam in a 5-foot-wide, 60-foot-long Line. Each creature in the Line makes a Constitution saving throw. On a failed save, a creature takes 6d8 Radiant damage and has the Blinded condition until the start of your next turn. On a successful save, it takes half as much damage only.
+Until the spell ends, you can take a Magic action to create a new Line of radiance.
+For the duration, a mote of brilliant radiance shines above you. It sheds Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. This light is sunlight.
+
+=E Sunbeam
+state: { origin: context }
+onadd: ^CaptureContext "origin" ^SetState
+action.list: { { "Sunbeam: new Line" [ "origin" [ SpellSaveDC "Sunbeam: creatures in the 60-ft Line make a CON save DC %d. Fail: full damage and Blinded until the start of your next turn. Success: half damage" ^Alert
+  6 8 0 "Radiant" ^DamageRoll _ ] ^WithContext ] 0 1 } }
+
+A mote of sunlight shines above you (Bright Light 30 ft, Dim Light 30 ft more). As a Magic action, create a new Line of radiance.

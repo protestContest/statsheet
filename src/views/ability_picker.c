@@ -1,6 +1,8 @@
 #include "kit.h"
 #include "sprite.h"
 #include "stats.h"
+#include "calc.h"
+#include "card.h"
 #include "hooks.h"
 #include "feature.h"
 #include "ui.h"
@@ -168,7 +170,7 @@ static bool PickerInput(View *view, u16 input)
       char msg[40];
       char *cur = NumToString(left, msg);
       *cur = 0;
-      StrCat(msg, " points left - apply anyway?");
+      *StrCat(msg, " points left - apply anyway?") = 0;
       // declined: the stack repaints the confirm's hole on pop, and
       // reactivation re-places the cursor — nothing of ours changed
       if (!RunConfirm(msg, "Apply", "Back")) return false;
@@ -224,11 +226,13 @@ static char *abilities[] = {"STR", "DEX", "CON", "INT", "WIS", "CHA"};
 /*
 Creation's ability step assigns the 2024 STANDARD ARRAY (design.md
 "Character Creation"): each of the six values lands on exactly one
-ability. Six ability rows plus a Done; [A] on a row opens a menu of the
-values still in the pool (assigning to an already-filled row returns its
-old value to the pool — the swap); a header strip shows the pool; Done is
-gated on an empty pool. The background's +2/+1 does NOT run here — it is a
-Details setup row. Nothing commits until Done; [B] cancels.
+ability. A first visit PRE-SEEDS the class card's recommended spread
+(the PHB's Standard Array by Class, its `abilities:` attribute) — no
+class picked starts unassigned. Six ability rows plus a Done; [A] on a
+row opens a menu of all six values (one another row holds is annotated
+and stolen — the swap); Done is gated on every value assigned. The
+background's +2/+1 does NOT run here — it is a Details setup row.
+Nothing commits until Done; [B] cancels.
 */
 
 static const i16 stdArray[6] = {15, 14, 13, 12, 10, 8};
@@ -247,14 +251,9 @@ static bool ArrPooled(ArrayPicker *a, i16 value)
   return true;
 }
 
-static i16 ArrHeaderTop(View *v)
-{
-  return v->bounds.top + 3 + DialogTitleHeight() + windowPad/2;
-}
-
 static i16 ArrRowsTop(View *v)
 {
-  return ArrHeaderTop(v) + LineHeight() + rowGap + 2;
+  return v->bounds.top + 3 + DialogTitleHeight() + windowPad/2;
 }
 
 static Rect ArrRowRect(View *v, i16 i)
@@ -271,28 +270,6 @@ static void ArrPlaceCursor(ArrayPicker *a)
 {
   Rect r = ArrRowRect(&a->asView, a->sel);
   PlaceListCursor(a->asView.bounds.left + windowPad, (r.top + r.bottom)/2 - 4);
-}
-
-static void ArrDrawHeader(ArrayPicker *a)
-{
-  FontInfo info;
-  GetFontInfo(&info);
-  Rect *b = &a->asView.bounds;
-  Rect r = { (i16)(b->left + windowPad), ArrHeaderTop(&a->asView),
-             (i16)(b->right - windowPad),
-             (i16)(ArrHeaderTop(&a->asView) + LineHeight()) };
-  FillRect(&r, WIN_BG);
-  char line[40] = "Pool:";
-  char *cur = line + 5;
-  for (i16 i = 0; i < 6; i++) {
-    if (!ArrPooled(a, stdArray[i])) continue;
-    *cur++ = ' ';
-    cur = NumToString(stdArray[i], cur);
-  }
-  *cur = 0;
-  SetColor(BLACK);
-  MoveTo(r.left, r.top + info.ascent);
-  Print(line);
 }
 
 static void ArrDrawRow(ArrayPicker *a, i16 i)
@@ -316,7 +293,6 @@ static void ArrDraw(View *view)
   ArrayPicker *a = (ArrayPicker*)view;
   DrawWindow(&view->bounds);
   DrawDialogTitle(&view->bounds, "Ability Scores");
-  ArrDrawHeader(a);
   for (i16 i = 0; i <= 6; i++) ArrDrawRow(a, i);
 }
 
@@ -396,8 +372,9 @@ static void ArrActivate(View *view, bool active)
 
 // creation's standard-array assignment; on Done commits the six scores.
 // `resume` (the rail's row already completed) reconstructs the committed
-// assignment from the stats; a first visit always starts unassigned —
-// sniffing the dev-seeded stats would present a pre-made spread
+// assignment from the stats (never a first visit's dev-seeded values,
+// which would present a pre-made spread); a first visit seeds the class
+// card's recommended spread instead
 bool RunAbilityPicker(bool resume)
 {
   ArrayPicker a = {0};
@@ -409,10 +386,31 @@ bool RunAbilityPicker(bool resume)
         if (!taken[j] && stdArray[j] == v) { a.assigned[i] = v; taken[j] = true; break; }
       }
     }
+  } else {
+    // pre-seed the class's recommended spread (the PHB's Standard Array
+    // by Class, the class card's abilities: attribute, STR..CHA order);
+    // no class picked — the rail navigates freely — starts unassigned
+    Card *klass = FindCard('F', (u32)StatValue("Class"));
+    char *code = klass ? CardCode(klass, HashStr("abilities")) : nil;
+    if (code) {
+      CalcState st;
+      InitCalcState(&st);
+      st.pc = (u8*)code;
+      Eval(&st);
+      Assert(st.auxTop == 0);
+      if (st.top == 1 && st.stack[0]) {
+        i32 *list = GetList(&st, (u32)st.stack[0]);
+        for (i16 i = 0; i < 6 && i < (i16)VecCount(list); i++) {
+          a.assigned[i] = (i16)list[i];
+        }
+      }
+      st.top = 0;
+      FreeContext(&st);
+    }
   }
 
   i16 w = 120;
-  i16 h = (i16)(3 + DialogTitleHeight() + windowPad/2 + LineHeight() + rowGap + 2
+  i16 h = (i16)(3 + DialogTitleHeight() + windowPad/2
       + 7*(LineHeight() + rowGap) + doneGap + windowPad);
   Rect bounds;
   SetRect(&bounds, (i16)((SCREEN_W - w)/2), (i16)((SCREEN_H - h)/2),

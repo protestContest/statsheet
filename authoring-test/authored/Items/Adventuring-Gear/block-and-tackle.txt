@@ -1,0 +1,6 @@
+=I Block and Tackle
+category: Adventuring Gear
+price: 1
+# Lifting/carrying capacity isn't modeled (guide section 1): Track only.
+
+Allows you to hoist up to four times the weight you can normally lift.

@@ -1,0 +1,23 @@
+=S Enhance Ability
+level: 2
+school: Transmutation
+time: Action
+range: Touch
+duration: 1 hr
+flags: VSMC
+# Touch buff: remind extra targets when upcast; if you are a target, pick the ability
+# and add the companion with it as the variant (not E: may target allies only).
+onuse: [ : 2 > [ 1 - "Enhance Ability: touch up to %d creatures, choosing an ability for each" ^Alert ] ? _ ] .
+  "Is one of the targets you?" "Yes" "No" ^Confirm 0 = [] ?
+  { "STR" "DEX" "INT" "WIS" "CHA" } : ^Menu : 0 < [ _ _ ] ? @ "Enhance Ability" ^AddDependent
+
+You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target has Advantage on ability checks using the chosen ability.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2. You can choose a different ability for each target.
+
+=E Enhance Ability
+variants: { "STR" "DEX" "INT" "WIS" "CHA" }
+# Mandatory Advantage on ability checks (including skill and Initiative checks) using the
+# variant's ability. Variants are the ability codes so they compare with the Ability key.
+roll.before: "Kind" ^Context "Check" = "Ability" ^Context ^Variant = & [ "Advantage" ^SetFlag ] ?
+
+Advantage on ability checks with the chosen ability.

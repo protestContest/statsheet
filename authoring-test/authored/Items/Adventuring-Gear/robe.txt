@@ -1,0 +1,7 @@
+=I Robe
+category: Adventuring Gear
+flags: wearable
+price: 1
+# No mechanic: admission by robe colors/symbols is a table matter.
+
+Has vocational or ceremonial significance. Some events and locations admit only people wearing a Robe bearing certain colors or symbols.

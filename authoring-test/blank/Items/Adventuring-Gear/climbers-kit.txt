@@ -1,0 +1,2 @@
+=I Climber's Kit
+Includes boot tips, gloves, pitons, and a harness. As a Utilize action you can anchor yourself; you then can't fall or move more than 25 feet from the anchor point until you undo it as a Bonus Action.

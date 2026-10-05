@@ -1,0 +1,8 @@
+=I Shortsword
+category: Weapons
+# Mastery (Vex) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d6 Piercing martial finesse light
+price: 10
+
+A Martial Melee weapon with the Finesse, and Light properties. Deals 1d6 Piercing damage. Mastery: Vex.

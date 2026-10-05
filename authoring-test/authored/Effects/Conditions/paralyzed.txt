@@ -1,0 +1,19 @@
+=E Paralyzed
+category: Conditions
+# Automated: Incapacitated as a dependent (removed with Paralyzed); Speed 0 via
+# the CantWalk counter.
+# Assisted: STR and DEX saves offer the automatic failure (player can roll anyway).
+# Prose: attacks against you having Advantage and auto-crits within 5 ft are
+# other creatures' rolls.
+onadd: 0 "Incapacitated" ^AddDependent CantWalk 1 + "CantWalk" ^SetStat
+onremove: CantWalk 1 - "CantWalk" ^SetStat
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context : "STR" = \ "DEX" = | &
+  [ "Paralyzed: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
+    0 = [ 0 ^EndRoll ] ? ] ?
+
+While you have the Paralyzed condition, you experience the following effects.
+Incapacitated. You have the Incapacitated condition.
+Speed 0. Your Speed is 0 and can't increase.
+Saving Throws Affected. You automatically fail Strength and Dexterity saving throws.
+Attacks Affected. Attack rolls against you have Advantage.
+Automatic Critical Hits. Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you.

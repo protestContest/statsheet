@@ -1,0 +1,43 @@
+=S Hand
+level: 5
+school: Evocation
+time: Action
+range: 120 ft
+duration: 1 min
+flags: VSMCE
+# On the cast you move the hand and pick one effect (by slot level L):
+# Fist 5d8 at 5, +2d8 per level above (2L - 5 dice); Crush 4d6 + mod, +2d6 per level
+# above (2L - 6 dice). E adds the companion row for the later Bonus Actions.
+# Interposing Hand's Half Cover only applies to attacks through the hand: a reminder.
+onuse: { "Clenched Fist" "Forceful Hand" "Grasping Hand" "Interposing Hand" "Crush (grappled target)" } ^Menu
+  : 0 = [ _ 2 * 5 - ( "Clenched Fist" ) 8 0 "Force" ^SpellAttack _ ] ?
+  : 1 = [ _ _ SpellSaveDC SpellMod 5 * 5 + "Forceful Hand: STR save DC %d or pushed up to %d feet" ^Alert ] ?
+  : 2 = [ _ _ SpellSaveDC SpellSaveDC "Grasping Hand: DEX save DC %d or Grappled (escape DC %d)" ^Alert ] ?
+  : 3 = [ _ _ "Interposing Hand: you have Half Cover against attacks and effects from or through its space; its space is Difficult Terrain for enemies" ^Alert ] ?
+  : 4 = [ _ 2 * 6 - 6 SpellMod "Bludgeoning" ^DamageRoll _ ] ?
+  _ _
+
+You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at your command, mimicking the movements of your own hand.
+The hand is an object that has AC 20 and Hit Points equal to your Hit Point maximum. If it drops to 0 Hit Points, the spell ends. The hand doesn't occupy its space.
+When you cast the spell and as a Bonus Action on your later turns, you can move the hand up to 60 feet and then cause one of the following effects:
+Clenched Fist. The hand strikes a target within 5 feet of it. Make a melee spell attack. On a hit, the target takes 5d8 Force damage.
+Forceful Hand. The hand attempts to push a Huge or smaller creature within 5 feet of it. The target must succeed on a Strength saving throw, or the hand pushes the target up to 5 feet plus a number of feet equal to five times your spellcasting ability modifier. The hand moves with the target, remaining within 5 feet of it.
+Grasping Hand. The hand attempts to grapple a Huge or smaller creature within 5 feet of it. The target must succeed on a Dexterity saving throw, or the target has the Grappled condition, with an escape DC equal to your spell save DC. While the hand grapples the target, you can take a Bonus Action to cause the hand to crush it, dealing Bludgeoning damage to the target equal to 4d6 plus your spellcasting ability modifier.
+Interposing Hand. The hand grants you Half Cover against attacks and other effects that originate from its space or that pass through it. In addition, its space counts as Difficult Terrain for your enemies.
+Using a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d8 and the damage of the Grasping Hand increases by 2d6 for each spell slot level above 5.
+
+=E Hand
+category: Other
+state: { origin: context, lvl: 0 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+bonusaction.list: { { "Hand" [ "origin" [ "lvl" ^State
+  { "Clenched Fist" "Forceful Hand" "Grasping Hand" "Interposing Hand" "Crush (grappled target)" } ^Menu
+    : 0 = [ _ 2 * 5 - ( "Clenched Fist" ) 8 0 "Force" ^SpellAttack _ ] ?
+    : 1 = [ _ _ SpellSaveDC SpellMod 5 * 5 + "Forceful Hand: STR save DC %d or pushed up to %d feet" ^Alert ] ?
+    : 2 = [ _ _ SpellSaveDC SpellSaveDC "Grasping Hand: DEX save DC %d or Grappled (escape DC %d)" ^Alert ] ?
+    : 3 = [ _ _ "Interposing Hand: you have Half Cover against attacks and effects from or through its space; its space is Difficult Terrain for enemies" ^Alert ] ?
+    : 4 = [ _ 2 * 6 - 6 SpellMod "Bludgeoning" ^DamageRoll _ ] ?
+    _ _
+  ] ^WithContext ] 0 1 } }
+
+Bonus Action: move 60 ft, then Fist/Forceful/Grasping/Interposing.

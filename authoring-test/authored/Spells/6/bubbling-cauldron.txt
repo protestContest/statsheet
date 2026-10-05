@@ -1,0 +1,24 @@
+=S Bubbling Cauldron
+level: 6
+school: Conjuration
+time: Action
+range: 5 ft
+duration: 10 min
+flags: VSME
+material: 500
+# Track + Assist: the companion effect counts the potions (spellcasting modifier,
+# minimum 1) and ends when the last is withdrawn. Which potion, and adding it to your
+# inventory, stay manual: there is no item picker verb, and potions an ally takes
+# aren't yours. Old potions vanishing on a recast is prose.
+
+You conjure a claw-footed cauldron filled with bubbling liquid. The cauldron appears in an unoccupied space on the ground within 5 feet of you and lasts for the duration. The cauldron can't be moved and disappears when the spell ends, along with the bubbling liquid inside it.
+The liquid in the cauldron duplicates the properties of a Common or an Uncommon potion of your choice (such as a Potion of Healing). As a Bonus Action, you or an ally can reach into the cauldron and withdraw one potion of that kind. The potion is contained in a vial that disappears when the potion is consumed. The cauldron can produce a number of these potions equal to your spellcasting ability modifier (minimum 1). When the last of these potions is withdrawn from the cauldron, the cauldron disappears, and the spell ends.
+Potions obtained from the cauldron that aren't consumed disappear when you cast this spell again.
+
+=E Bubbling Cauldron
+state: { potions: pool [ SpellMod 0 > [ SpellMod ] ? 1 ] never }
+# Withdrawing is your Bonus Action (an ally's withdrawal: spend a charge with Edit).
+bonusaction.list: { { "Bubbling Cauldron: withdraw a potion" [ "potions" ^Spend 0 = [] ?
+  "potions" ^Remaining 0 = [ "Bubbling Cauldron: that was the last potion; the cauldron disappears" ^Alert ^RemoveSelf ] ? ] 0 1 } }
+
+A cauldron of potions of one Common or Uncommon kind. As a Bonus Action, you or an ally withdraws one; it ends when the last is withdrawn.

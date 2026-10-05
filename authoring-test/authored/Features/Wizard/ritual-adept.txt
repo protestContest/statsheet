@@ -1,0 +1,19 @@
+=F Ritual Adept
+category: Wizard
+class: Wizard
+level: 1
+# A cast method for spells that are in the spellbook but NOT prepared (prepared Ritual
+# spells already get the engine's standard ritual offer). Pays nothing; returns the
+# spell's own level (rituals can't be upcast).
+# ASSUMPTION: the guide doesn't say what `spell "flags" ^SpellInfo` returns. This assumes
+# a bitmask in the order of the `flags` attribute letters V=1 S=2 M=4 C=8 R=16 E=32.
+# Also assumes the cast picker lets you choose unprepared spells when a method offers them.
+# "Must read from the book" is a reminder (and the extra 10 minutes of ritual time).
+cast.methods: : "known" ^SpellInfo 0 = [ _ {} ] ?
+  : "prepared" ^SpellInfo [ _ {} ] ?
+  : "flags" ^SpellInfo 16 & 0 = [ _ {} ] ?
+  _ { { "Ritual (Ritual Adept)"
+      [ "level" ^SpellInfo "Ritual Adept: +10 minutes, reading from your spellbook" ^Alert ]
+      "from spellbook" 1 } }
+
+You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn't have the spell prepared, but you must read from the book to cast a spell in this way.

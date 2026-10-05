@@ -1,0 +1,23 @@
+=S Feather Fall
+level: 1
+school: Transmutation
+time: Reaction
+range: 60 ft
+duration: 1 min
+flags: VM
+# Reaction spell: listed in reactions from time:. Other falling creatures are the
+# table's. If you're one of them, add the companion effect, which cancels your
+# falling damage and then ends.
+onuse: _ "Are you one of the falling creatures?" "Yes" "No" ^Confirm 0 = [] ?
+  0 "Feather Fall" ^AddDependent
+
+Choose up to five falling creatures within range. A falling creature's rate of descent slows to 60 feet per round until the spell ends. If a creature lands before the spell ends, the creature takes no damage from the fall, and the spell ends for that creature.
+
+=E Feather Fall
+# Falling damage is Bludgeoning; the app can't tell a fall from a club, so ask.
+# On a fall: cancel the damage (delta = -amount) and end the effect for you.
+damage.before: "Bludgeoning" = 0 = [ _ 0 ] ?
+  "Is this falling damage? Feather Fall: you take none" "No damage" "Not a fall" ^Confirm 0 = [ _ 0 ] ?
+  0 \ - ^RemoveSelf
+
+You descend at 60 feet per round and take no falling damage when you land (the spell then ends for you).

@@ -1,0 +1,18 @@
+=S Detect Magic
+level: 1
+school: Divination
+time: Action
+range: Self
+duration: 10 min
+flags: VSCRE
+# Track + remind: C gives the Concentration row; E adds the companion effect, whose
+# action.list offer reminds you of the Magic action to see auras while it lasts.
+# What you sense is table information; prose.
+
+For the duration, you sense the presence of magical effects within 30 feet of yourself. If you sense such effects, you can take the Magic action to see a faint aura around any visible creature or object in the area that bears the magic, and if an effect was created by a spell, you learn the spell's school of magic.
+The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.
+
+=E Detect Magic
+action.list: { { "See magic auras" [ "Detect Magic: you see a faint aura around each visible creature or object within 30 ft that bears magic, and learn the school of any spell effect" ^Alert ] 0 1 } }
+
+Sensing magic within 30 ft. Magic action: see auras and learn spell schools.

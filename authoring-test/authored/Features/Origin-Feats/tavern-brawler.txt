@@ -1,0 +1,31 @@
+=F Tavern Brawler
+category: Origin Feats
+state: { asi: 0, asid: 0, push: 0 }
+setup: { { "Ability Score Increase" [ {"STR" "CON"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat 0 "asid" ^SetState ] ? ] .
+    : "asi" ^SetState
+    : ^GetStat 20 < [ : ^GetStat 1 + \ ^SetStat 1 "asid" ^SetState 1 ] ?
+    _ "Already 20: no increase" ^Alert 1 ] 0 1 {"asi"} } }
+onremove: "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat ] ?
+# Enhanced Unarmed Strike: 1d4 + STR instead of 1 + STR. Assumes the built-in
+# Unarmed Strike deals a flat 1 + STR, so add 1d4 with a -1 modifier.
+roll.before: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [ ] ?
+  1 4 0 1 - "Bludgeoning" ^AddDice
+# Damage Rerolls: "can reroll" a 1 but always beneficial, so automatic (fresh 1s
+# rerolled once; the new roll stands).
+roll.after: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [ ] ?
+  0 [ : ^DieCount = [ _ ] ?
+      [ : ^DieFresh 0 = [ ] ? : ^DieValue 1 = 0 = [ ] ? : : ^DieSize ^Rand ^SetDie ] .
+      1 + $ ] .
+# Push: an offer on Unarmed Strike damage, once per turn (cleared at your turn
+# start and end; unlimited outside combat). The push itself is the table's.
+roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [ {} ] ?
+  "push" ^State "Combat" ^Context & [ {} ] ?
+  "Push" ^Applied [ {} ] ?
+  { { "Tavern Brawler: Push" [ "Push" ^SetApplied 1 "push" ^SetState
+      "Push: the target is pushed 5 ft away from you" ^Alert ] 0 1 } }
+turn.start: 0 "push" ^SetState
+turn.end: 0 "push" ^SetState
+# Improvised weapon proficiency stays prose: improvised weapons aren't items.
+
+Origin feat. Raises Strength or Constitution by 1; improves your Unarmed Strike damage; lets you reroll 1s on Unarmed Strike damage dice; grants improvised-weapon proficiency; and lets you push a target on an Unarmed Strike hit.

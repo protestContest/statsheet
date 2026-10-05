@@ -1,0 +1,2 @@
+=I Club
+A Simple Melee weapon with the Light property. Deals 1d4 Bludgeoning damage. Mastery: Slow.

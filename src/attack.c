@@ -187,7 +187,7 @@ static char *UnarmedDesc(void)
   static char buf[24];
   char *cur = NumToString(StatValue("ModSTR") + 1, buf);
   *cur = 0;
-  StrCat(cur, " Bludgeoning");
+  *StrCat(cur, " Bludgeoning") = 0;
   return buf;
 }
 

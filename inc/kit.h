@@ -576,7 +576,12 @@ Header format:
   Bit 4-7   Type (must be 8 for DiffFiltered)
   Bit 8-31  24bit size after decompression
 */
+// Diff8bitUnFilter (SWI 16h) is byte-exact; the VRAM variant (SWI 17h)
+// writes 16-bit units for display memory and drops an odd trailing byte.
+// Diff16bit operates on halfword data — even sizes by construction —
+// so it has no such split.
 extern void Diff8bitUnFilter(void *src, void *dst);
+extern void Diff8bitUnFilterVRAM(void *src, void *dst);
 extern void Diff16bitUnFilter(void *src, void *dst);
 
 typedef struct {
@@ -614,7 +619,12 @@ typedef struct {
       //   Bit 8-15  Disp LSBs
   } groups[];
 } LZSSData;
+// LZSSUnComp (SWI 11h) is byte-exact — the default. The VRAM variant
+// (SWI 12h) writes 16-bit units for display memory, which takes no byte
+// writes; it never flushes a lone trailing byte, so an ODD-size stream
+// through it comes up one byte short — display destinations only
 extern void LZSSUnComp(LZSSData *src, void *dst);
+extern void LZSSUnCompVRAM(LZSSData *src, void *dst);
 
 typedef struct {
   u32 header;
@@ -628,7 +638,9 @@ typedef struct {
     u8 data[];  // N uncompressed bytes, or 1 byte repeated N times
   } data[];
 } RLData;
+// byte-exact (SWI 14h) / VRAM (SWI 15h): the same split as LZSS above
 extern void RLUnComp(RLData *src, void *dst);
+extern void RLUnCompVRAM(RLData *src, void *dst);
 
 // Text
 

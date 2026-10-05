@@ -1,0 +1,40 @@
+=F Elemental Adept
+category: General Feats
+# Spellcasting feature: a wizard always has it, so only the level is checked.
+prereq: Level 3 >
+# Repeatable with a different type each time: the damage type is the variant, and the
+# default unique policy keeps one instance per (name, variant).
+variants: {"Acid" "Cold" "Fire" "Lightning" "Thunder"}
+state: { asi: 0, type: 0 }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+setup: { { "Ability Score Increase" [
+    {"INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 19 > [ _ "That score is already at its maximum (20)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 20" 1 {"asi"} }
+  { "Energy Mastery" [ {"Acid" "Cold" "Fire" "Lightning" "Thunder"} : ^Menu : 0 < [ _ _ 0 ] ? @
+      : ^SetVariant "type" ^SetState 1 ] "damage type" 1 {"type"} } }
+onremove: [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Ignore Resistance: other creatures' Resistance is the table's; remind on your spell
+# damage rolls of the chosen type.
+roll.before: "type" ^State 0 = [] ?
+  "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & "DamageType" ^Context "type" ^State = & 0 = [] ?
+  "type" ^State "Elemental Adept: this %s damage ignores Resistance" ^Alert
+# Treat 1s as 2s: always beneficial, so automatic on fresh dice. DamageType is the
+# primary group's type, so a mixed-type spell's other dice are also raised.
+roll.after: "type" ^State 0 = [] ?
+  "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & "DamageType" ^Context "type" ^State = & 0 = [] ?
+  0 [ : ^DieCount = [ _ ] ?
+      [ : ^DieFresh 0 = [ ] ? : ^DieValue 1 = 0 = [ ] ? : 2 ^SetDie ] .
+      1 + $ ] .
+
+Prerequisite: Level 4+, Spellcasting or Pact Magic Feature
+You gain the following benefits.
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Energy Mastery. Choose one of the following damage types: Acid, Cold, Fire, Lightning, or Thunder. Spells you cast ignore Resistance to damage of the chosen type. In addition, when you roll damage for a spell you cast that deals damage of that type, you can treat any 1 on a damage die as a 2.
+Repeatable. You can take this feat more than once, but you must choose a different damage type each time for Energy Mastery.

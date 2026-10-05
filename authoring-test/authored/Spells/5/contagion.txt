@@ -1,0 +1,36 @@
+=S Contagion
+level: 5
+school: Necromancy
+time: Action
+range: Touch
+duration: 7 days
+flags: VS
+# Nothing happens on a success. On a failure: damage, then the chosen ability is
+# recorded as the companion row's variant, which counts the repeated saves.
+onuse: _ SpellSaveDC "Contagion: CON save DC %d. On a failure: 11d8 Necrotic and Poisoned" ^Alert
+  "Did the target fail the save?" "Failed" "Saved" ^Confirm 0 = [ ] ?
+  11 8 0 "Necrotic" ^DamageRoll _
+  { "STR" "DEX" "CON" "INT" "WIS" "CHA" } : ^Menu : 0 < [ _ _ ] ?
+  @ "Contagion" ^AddDependent
+
+Your touch inflicts a magical contagion. The target must succeed on a Constitution saving throw or take 11d8 Necrotic damage and have the Poisoned condition. Also, choose one ability when you cast the spell. While Poisoned, the target has Disadvantage on saving throws made with the chosen ability.
+The target must repeat the saving throw at the end of each of its turns until it gets three successes or failures. If the target succeeds on three of these saves, the spell ends on the target. If the target fails three of the saves, the spell lasts for 7 days on it.
+Whenever the Poisoned target receives an effect that would end the Poisoned condition, the target must succeed on a Constitution saving throw, or the Poisoned condition doesn't end on it.
+
+=E Contagion
+category: Other
+policy: many
+variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
+state: { saves: 0, fails: 0 }
+viewdef: "Saves" ^Label [ "saves" ^State ] ^Value "Fails" ^Label [ "fails" ^State ] ^Value
+# The target repeats the save at the end of its turns until 3 successes or 3 failures;
+# remind at the start of your turn (the nearest moment the app owns) until then.
+turn.start: "saves" ^State 3 < "fails" ^State 3 < & [ SpellSaveDC "Contagion: the target repeats the CON save (DC %d) at the end of its turn. Use this row to record it" ^Alert ] ?
+onuse: { "Save succeeded" "Save failed" } ^Menu
+  : 0 = [ _ "saves" ^State 1 + : "saves" ^SetState 2 > [ "Contagion: three successes, the spell ends on the target" ^Alert ^RemoveSelf ] ? ] ?
+  : 1 = [ _ "fails" ^State 1 + : "fails" ^SetState 2 > [ "Contagion: three failures, it lasts 7 days on the target" ^Alert ] ? ] ?
+  _
+onedit: "Contagion: successful repeat saves" 0 3 ^AskNumber : 0 < [ _ ] ? "saves" ^SetState
+  "Contagion: failed repeat saves" 0 3 ^AskNumber : 0 < [ _ ] ? "fails" ^SetState
+
+The target is Poisoned, with Disadvantage on saves of the chosen ability (variant). It repeats the CON save at the end of each of its turns: three successes end the spell; three failures make it last 7 days.

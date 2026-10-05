@@ -1,0 +1,15 @@
+=F Expert Divination
+category: Wizard
+subclass: Diviner
+level: 6
+# Automate: after a Divination cast with a level 2+ slot, regain the highest
+# expended slot below that level (max 5); the player can still fix slots by
+# hand. Slot stats are reached by name from a list (no string building).
+cast.after: : 2 < [ _ _ ] ? \ "school" ^SpellInfo "Divination" = 0 = [ _ ] ?
+  1 - 5 [ ( : ) : ( > [ _ ) ] ? ) _ ] .
+  [ : 1 < [ _ "Expert Divination: no lower expended slot to regain" ^Alert ] ?
+    : 1 - {"L1SlotsUsed" "L2SlotsUsed" "L3SlotsUsed" "L4SlotsUsed" "L5SlotsUsed"} \ @
+    : ^GetStat 0 > [ : ^GetStat 1 - \ ^SetStat "Expert Divination: regained a level %d slot" ^Alert ] ?
+    _ 1 - $ ] .
+
+Casting Divination spells comes so easily to you that it expends only a fraction of your spellcasting efforts. When you cast a Divination spell using a level 2+ spell slot, you regain one expended spell slot. The slot you regain must be of a level lower than the slot you expended and can't be higher than level 5.

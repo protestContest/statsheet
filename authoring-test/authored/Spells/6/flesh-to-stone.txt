@@ -1,0 +1,29 @@
+=S Flesh to Stone
+level: 6
+school: Transmutation
+time: Action
+range: 60 ft
+duration: 1 min
+flags: VSMCE
+# Assist + Track: DC on the cast; the companion effect keeps the "three of a kind"
+# tally the rules ask you to track (the target's saves are rolled by the table).
+# Permanent petrification after full Concentration needs time tracking: prose.
+onuse: _ SpellSaveDC "Flesh to Stone: CON save DC %d (Constructs succeed). Fail: Restrained. Success: Speed 0 until the start of your next turn" ^Alert
+
+You attempt to turn one creature that you can see within range into stone. The target makes a Constitution saving throw. On a failed save, it has the Restrained condition for the duration. On a successful save, its Speed is 0 until the start of your next turn. Constructs automatically succeed on the save.
+A Restrained target makes another Constitution saving throw at the end of each of its turns. If it successfully saves against this spell three times, the spell ends. If it fails its saves three times, it is turned to stone and has the Petrified condition for the duration. The successes and failures needn't be consecutive; keep track of both until the target collects three of a kind.
+If you maintain your Concentration on this spell for the entire possible duration, the target is Petrified until the condition is ended by Greater Restoration or similar magic.
+
+=E Flesh to Stone
+state: { pass: 0, fail: 0 }
+onuse: { "Target saved" "Target failed" } ^Menu
+  : 0 < [ _ ] ?
+  0 = [ "pass" ^State 1 + : "pass" ^SetState 2 >
+    [ "Flesh to Stone: three successes, the spell ends" ^Alert ^RemoveSelf ] ? ] ?
+  "fail" ^State 1 + : "fail" ^SetState 2 >
+  [ "Flesh to Stone: three failures, the target is Petrified" ^Alert ] ?
+onedit: "Flesh to Stone: successes" 0 3 ^AskNumber : 0 < [ _ ] ? "pass" ^SetState
+  "Flesh to Stone: failures" 0 3 ^AskNumber : 0 < [ _ ] ? "fail" ^SetState
+viewdef: "Saved" ^Label [ 3 "pass" ^State ] ^Charges ^Spacing "Failed" ^Label [ 3 "fail" ^State ] ^Charges
+
+The Restrained target repeats the CON save at the end of each of its turns. Use: record each result; three successes end the spell, three failures Petrify it.

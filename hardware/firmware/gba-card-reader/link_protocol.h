@@ -30,6 +30,7 @@ constexpr uint8_t CMD_SLEEP  = 0x09;
 constexpr uint8_t ST_SLEEPING = 0xA0;
 constexpr uint8_t ST_SCANNING = 0xA1;
 constexpr uint8_t ST_READY    = 0xA2;
+constexpr uint8_t ST_READING  = 0xA3;  // tag selected, payload read under way
 constexpr uint8_t ACK_REPLY   = 0xA7;
 constexpr uint8_t RESYNC      = 0xEE;  // reply to unknown/unexpected commands
 

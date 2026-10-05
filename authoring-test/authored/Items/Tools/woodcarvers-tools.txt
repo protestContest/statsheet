@@ -1,0 +1,8 @@
+=I Woodcarver's Tools
+category: Tools
+# Artisan's Tools: no tool-kind key, so the kind stays in the description.
+# Craft list stays prose: the model has no crafting (no verb, key or flow).
+tool: DEX {"Carve a pattern in wood" 10}
+price: 1
+
+Artisan's Tools. Ability: Dexterity. Utilize: Carve a pattern in wood (DC 10). Craft: Club, Greatclub, Quarterstaff, Arcane Focus, Arrows, Bolts, Druidic Focus, Ink Pen, Needles.

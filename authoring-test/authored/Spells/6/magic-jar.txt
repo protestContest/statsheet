@@ -1,0 +1,40 @@
+=S Magic Jar
+level: 6
+school: Necromancy
+time: 1 min
+range: Self
+duration: Until dispelled
+flags: VSME
+material: 500
+# Track + Assist: the companion effect tracks where your soul is. In the container you
+# can't move (CantWalk). Possession DC, the host-death save against your own DC, and
+# the end of the spell are a menu. Swapping HP, Hit Dice, STR/DEX/CON, Speed and
+# senses with the host's stats would need set-with-restore of many stats with values
+# only the table knows: prose. "No Reactions" has no counter: prose.
+
+Your body falls into a catatonic state as your soul leaves it and enters the container you used for the spell's Material component. While your soul inhabits the container, you are aware of your surroundings as if you were in the container's space. You can't move or take Reactions. The only action you can take is to project your soul up to 100 feet out of the container, either returning to your living body (and ending the spell) or attempting to possess a Humanoid's body.
+You can attempt to possess any Humanoid within 100 feet of you that you can see (creatures warded by a Protection from Evil and Good or Magic Circle spell can't be possessed). The target makes a Charisma saving throw. On a failed save, your soul enters the target's body, and the target's soul becomes trapped in the container. On a successful save, the target resists your efforts to possess it, and you can't attempt to possess it again for 24 hours.
+Once you possess a creature's body, you control it. Your Hit Points, Hit Point Dice, Strength, Dexterity, Constitution, Speed, and senses are replaced by the creature's. You otherwise keep your game statistics.
+Meanwhile, the possessed creature's soul can perceive from the container using its own senses, but it can't move and it is Incapacitated.
+While possessing a body, you can take a Magic action to return from the host body to the container if it is within 100 feet of you, returning the host creature's soul to its body. If the host body dies while you're in it, the creature dies, and you make a Charisma saving throw against your own spellcasting DC. On a success, you return to the container if it is within 100 feet of you. Otherwise, you die.
+If the container is destroyed or the spell ends, your soul returns to your body. If your body is more than 100 feet away from you or if your body is dead, you die. If another creature's soul is in the container when it is destroyed, the creature's soul returns to its body if the body is alive and within 100 feet. Otherwise, that creature dies.
+When the spell ends, the container is destroyed.
+
+=E Magic Jar
+state: { injar: 1 }
+onadd: CantWalk 1 + "CantWalk" ^SetStat
+onremove: "Magic Jar ends: your soul returns to your body; you die if your body is dead or more than 100 ft away" ^Alert
+  "injar" ^State [ CantWalk 1 - "CantWalk" ^SetStat ] ?
+onuse: { "Attempt possession" "Return to the container" "Host body died" "Return to your body (end the spell)" } ^Menu
+  : 0 < [ _ ] ?
+  : 0 = [ _ SpellSaveDC "Magic Jar: the Humanoid makes a CHA save DC %d. Did it fail?" "Possessed" "Resisted" ^Confirm
+    [ 0 : "injar" ^State - CantWalk + "CantWalk" ^SetStat "injar" ^SetState ] ? ] ?
+  : 1 = [ _ 1 : "injar" ^State - CantWalk + "CantWalk" ^SetStat "injar" ^SetState ] ?
+  : 2 = [ _ "CHA" SpellSaveDC "Magic Jar: host body died" ^SaveRoll
+    0 = [ "Magic Jar: you die" "Die" "Cancel" ^Confirm [ ^Die ] ? ] ?
+    1 : "injar" ^State - CantWalk + "CantWalk" ^SetStat "injar" ^SetState ] ?
+  _ ^RemoveSelf
+onedit: "Magic Jar: where is your soul?" "Container" "Host body" ^Confirm
+  : "injar" ^State - CantWalk + "CantWalk" ^SetStat "injar" ^SetState
+
+Your soul is in the container (you can't move or take Reactions) or possessing a Humanoid (its HP, Hit Dice, STR, DEX, CON, Speed and senses replace yours).

@@ -62,6 +62,17 @@ u32 ResourceSize(char *name)
   return header >> 8;
 }
 
+// display memory (palette 05, VRAM 06, OAM 07) takes only 16-bit writes,
+// so those destinations must use the BIOS's VRAM decompressors; anywhere
+// else gets the byte-exact defaults — the VRAM calls write halfword
+// pairs and never flush a lone trailing byte, so an ODD-size stream to
+// the heap would land one byte short (a card description's lost NUL)
+static bool DisplayMemory(void *dst)
+{
+  u32 region = (u32)dst >> 24;
+  return region >= 5 && region <= 7;
+}
+
 void *Uncompress(void *src, void *dst)
 {
   if (!src) return 0;
@@ -80,17 +91,24 @@ void *Uncompress(void *src, void *dst)
     Copy(data, dst, size);
     break;
   case Huffman:
+    // Huffman writes 32-bit units and the BIOS has no byte-exact
+    // variant: a size that isn't a multiple of 4 would leave up to
+    // three tail bytes unflushed — pad at pack time instead
+    Assert((size & 3) == 0);
     HuffUnComp((HuffData*)src, dst);
     break;
   case LZSS:
-    LZSSUnComp((LZSSData*)src, dst);
+    if (DisplayMemory(dst)) LZSSUnCompVRAM((LZSSData*)src, dst);
+    else LZSSUnComp((LZSSData*)src, dst);
     break;
   case RunLength:
-    RLUnComp((RLData*)src, dst);
+    if (DisplayMemory(dst)) RLUnCompVRAM((RLData*)src, dst);
+    else RLUnComp((RLData*)src, dst);
     break;
   case SubFilter:
     if ((header & 0x0F) == 1) {
-      Diff8bitUnFilter(src, dst);
+      if (DisplayMemory(dst)) Diff8bitUnFilterVRAM(src, dst);
+      else Diff8bitUnFilter(src, dst);
     } else if ((header & 0x0F) == 2) {
       Diff16bitUnFilter(src, dst);
     } else {

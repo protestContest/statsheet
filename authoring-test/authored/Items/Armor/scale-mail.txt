@@ -1,0 +1,8 @@
+=I Scale Mail
+category: Armor
+flags: wearable
+price: 50
+# AC comes from the armor attribute; "stealth" gives the Stealth Disadvantage while worn.
+armor: medium 14 stealth
+
+Medium armor. Base Armor Class 14 + your Dexterity modifier (max 2). You have Disadvantage on Dexterity (Stealth) checks while wearing it.

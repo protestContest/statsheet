@@ -1,0 +1,7 @@
+=I Holy Symbol
+category: Adventuring Gear
+flags: holdable
+price: 5
+# Cleric/Paladin rule: not this character's class (guide section 1): prose, Track only.
+
+Takes the form of an Amulet (worn or held), an Emblem (borne on fabric or a Shield), or a Reliquary (held). A Cleric or Paladin can use it as a Spellcasting Focus.

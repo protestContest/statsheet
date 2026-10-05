@@ -1,0 +1,9 @@
+=I Plate Armor
+category: Armor
+flags: wearable
+price: 1500
+# AC comes from the armor attribute; "str N" gives the -10 ft Speed below that Strength
+# and "stealth" the Stealth Disadvantage while worn.
+armor: heavy 18 str 15 stealth
+
+Heavy armor. Base Armor Class 18. If your Strength is less than 15, your Speed is reduced by 10 feet. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

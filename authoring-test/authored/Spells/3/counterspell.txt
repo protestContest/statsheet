@@ -1,0 +1,11 @@
+=S Counterspell
+level: 3
+school: Abjuration
+time: Reaction
+range: 60 ft
+duration: Inst
+flags: S
+# The other caster's save and spell are the table's: show the DC.
+onuse: _ SpellSaveDC "Counterspell: the caster makes a CON save DC %d. On a failure its spell dissipates (the action is wasted; a spell slot isn't expended)" ^Alert
+
+You attempt to interrupt a creature in the process of casting a spell. The creature makes a Constitution saving throw. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot isn't expended.

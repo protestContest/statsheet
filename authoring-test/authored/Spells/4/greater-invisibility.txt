@@ -1,0 +1,18 @@
+=S Greater Invisibility
+level: 4
+school: Illusion
+time: Action
+range: Touch
+duration: 1 min
+flags: VSC
+# Ally-targetable buff: confirm and add the effect only on You (no E). It belongs to
+# the Concentration, so it ends with it.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  0 "Greater Invisibility" ^AddDependent
+A creature you touch has the Invisible condition until the spell ends.
+
+=E Greater Invisibility
+# The Invisible condition carries the mechanics; as a dependent it lasts exactly as
+# long as this effect, and attacking or casting doesn't end it.
+onadd: 0 "Invisible" ^AddDependent
+Invisible: Advantage on attack rolls, persisting through your attacks and casts until the spell ends.

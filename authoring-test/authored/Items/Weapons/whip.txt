@@ -1,0 +1,8 @@
+=I Whip
+category: Weapons
+weapon: 1d4 Slashing martial finesse reach
+price: 2
+# Mastery (Slow) stays prose: the model has no weapon-mastery property or verbs, and a
+# Wizard has no Weapon Mastery feature to use it with anyway.
+
+A Martial Melee weapon with the Finesse, and Reach properties. Deals 1d4 Slashing damage. Mastery: Slow.

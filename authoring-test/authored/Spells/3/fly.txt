@@ -1,0 +1,21 @@
+=S Fly
+level: 3
+school: Transmutation
+time: Action
+range: Touch
+duration: 10 min
+flags: VSMC
+# Willing creature: on You, add the row; others are the table's. Extra targets when
+# upcast: prose.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  0 "Fly" ^AddDependent
+
+You touch a willing creature. For the duration, the target gains a Fly Speed of 60 feet and can hover. When the spell ends, the target falls if it is still aloft unless it can stop the fall.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 3.
+
+=E Fly
+# No Fly Speed stat: the row tracks it and warns about falling when it ends (including
+# when Concentration breaks).
+onremove: "Fly ends: you fall if you're still aloft" ^Alert
+
+You have a Fly Speed of 60 feet and can hover.

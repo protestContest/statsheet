@@ -153,7 +153,9 @@ type, because the type byte carries it.
 
 **Code keys** — emitted as code (type 2). A fixed vocabulary: every
 lifecycle edge (`onadd`, `onremove`, `onequip`, `onunequip`, `onattune`,
-`onunattune`, `onunconcentrate`, `onuse`, `onedit`) plus `viewdef`. `viewdef` sits here rather than among the
+`onunattune`, `onunconcentrate`, `onuse`, `onedit`, `onlevelup`,
+`onshortrest`, `onlongrest`) plus `viewdef`, `contains`, `featoffers`,
+and `abilities`. `viewdef` sits here rather than among the
 generic attributes so that its statlang value is never mistaken for a
 bare-word string.
 

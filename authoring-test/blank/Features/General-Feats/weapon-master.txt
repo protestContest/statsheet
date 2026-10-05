@@ -1,0 +1,4 @@
+=F Weapon Master
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Weapon Mastery. Your training with weapons allows you to use the mastery property of two kinds of Simple or Martial weapons of your choice, such as Longswords and Shortbows. Whenever you finish a Long Rest, you can change the kinds of weapons you chose. You must have Weapon Proficiency with the weapons.

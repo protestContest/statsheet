@@ -1,0 +1,8 @@
+=I Lamp
+category: Adventuring Gear
+# 5 SP, rounded per the guide's minimum of 1 GP.
+price: 1
+# Light, Oil fuel and burn time aren't modeled (no light/vision model; no verb to
+# consume another inventory item such as Oil): Track only.
+
+Burns Oil as fuel to cast Bright Light in a 15-foot radius and Dim Light for an additional 30 feet.

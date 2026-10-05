@@ -1,0 +1,16 @@
+=F Unarmed Fighting
+category: Fighting Styles
+# A wizard has no Fighting Style feature; the prerequisite checks for one by name.
+prereq: "Fighting Style" ^Granted
+# The built-in Unarmed Strike deals 1 + STR; this adds two attack entries with the
+# better damage (the d8 one is disabled while you wield a Shield; held weapons aren't
+# known, so the player picks).
+attack.list: { { "Unarmed Strike (d6)" [ { "weapon" 0 "STR" "melee" { 1 6 "Bludgeoning" } } ^Attack _ ] "Unarmed Fighting" 1 }
+  { "Unarmed Strike (d8)" [ { "weapon" 0 "STR" "melee" { 1 8 "Bludgeoning" } } ^Attack _ ] "no weapon or Shield held" WieldingShield 0 = } }
+# Grappling isn't tracked (no state for "a creature Grappled by you"), so at the start of
+# each turn in combat ask, and roll the 1d4 on yes.
+turn.start: "Unarmed Fighting: deal 1d4 Bludgeoning to a creature you're grappling?" "Roll" "No" ^Confirm 0 = [] ?
+  1 4 0 "Bludgeoning" ^DamageRoll _
+
+Fighting Style feat (Prerequisite: Fighting Style feature).
+Your Unarmed Strikes can deal Bludgeoning damage equal to 1d6 plus your Strength modifier on a hit. If you aren't holding any weapons or a Shield when you make the attack roll, the d6 becomes a d8. At the start of each of your turns, you can deal 1d4 Bludgeoning damage to one creature that has the Grappled condition from you.

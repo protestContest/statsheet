@@ -1,0 +1,18 @@
+=S Banishing Smite
+level: 5
+school: Conjuration
+time: Bonus Action
+range: Self
+duration: 1 min
+flags: VC
+# Cast right after hitting with a melee weapon or Unarmed Strike: offered on that
+# damage roll, once per roll. The 50-HP check and banishment are the target's: remind.
+roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
+  "AttackType" ^Context "spell" = 0 = & 0 = [ {} ] ?
+  "Banishing Smite" ^Applied [ {} ] ?
+  { { "Banishing Smite" [ "Banishing Smite" ^Cast 0 < [ ] ? "Banishing Smite" ^SetApplied ] 0 1 } }
+onuse: _ SpellSaveDC "Banishing Smite: if the target has 50 HP or fewer after this attack, CHA save DC %d or banished (Incapacitated) until the spell ends" ^Alert
+  "Kind" ^Context "Damage" = [ 5 10 0 "Force" ^AddDice ] ?
+  5 10 0 "Force" ^DamageRoll _
+
+The target hit by the attack roll takes an extra 5d10 Force damage from the attack. If the attack reduces the target to 50 Hit Points or fewer, the target must succeed on a Charisma saving throw or be transported to a harmless demiplane for the duration. While there, the target has the Incapacitated condition. When the spell ends, the target reappears in the space it left or in the nearest unoccupied space if that space is occupied.

@@ -1,0 +1,33 @@
+=S Searing Smite
+level: 1
+school: Evocation
+time: Bonus Action
+range: Self
+duration: 1 min
+flags: VE
+# Smite: offered on melee weapon / Unarmed Strike damage rolls, once per roll.
+roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = & 0 = [ {} ] ?
+  "AttackType" ^Context : "weapon" = \ "unarmed" = | 0 = [ {} ] ?
+  "Searing Smite" ^Applied [ {} ] ?
+  { { "Searing Smite" [ "Searing Smite" ^Cast 0 < [] ? "Searing Smite" ^SetApplied ] 0 1 } }
+# 1d6 Fire per slot level, added to the open damage roll (rolled alone if cast
+# outside one). E adds the companion effect that handles the later turns.
+onuse: ( "Kind" ^Context "Damage" = [ ) 6 0 "Fire" ^AddDice ] ?
+  ) 6 0 "Fire" ^DamageRoll _
+
+As you hit the target, it takes an extra 1d6 Fire damage from the attack. At the start of each of its turns until the spell ends, the target takes 1d6 Fire damage and then makes a Constitution saving throw. On a failed save, the spell continues. On a successful save, the spell ends.
+Using a Higher-Level Spell Slot. All the damage increases by 1d6 for each spell slot level above 1.
+
+=E Searing Smite
+state: { origin: context, lvl: 0 }
+onadd: ^CaptureContext "origin" ^SetState  "CastLevel" ^Context "lvl" ^SetState
+# The burn happens at the start of the TARGET's turn; the app has no turns for other
+# creatures, so offer it at the end of yours (the target acts before your next turn).
+# Roll the damage in the spell's context, then ask the CON save's result: a success ends it.
+turn.end: "lvl" ^State "Searing Smite: the target takes %dd6 Fire at the start of its turn, then makes a CON save. Roll it?" "Roll" "Skip" ^Confirm
+  [ "origin" [ "lvl" ^State 6 0 "Fire" ^DamageRoll _ ] ^WithContext
+    SpellSaveDC "Did the target fail its CON save (DC %d)? A success ends the spell" "Failed" "Saved" ^Confirm 0 = [ ^RemoveSelf ] ? ] ?
+# Durations aren't modeled; 1 minute is about one combat, so offer to end it then.
+combat.end: "Searing Smite lasts 1 minute. End it now?" "End" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+The target burns: 1d6 Fire (per slot level) at the start of each of its turns, then a CON save; a success ends the spell.

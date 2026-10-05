@@ -1,0 +1,12 @@
+=S Sleet Storm
+level: 3
+school: Conjuration
+time: Action
+range: 150 ft
+duration: 1 min
+flags: VSMC
+# Area effect on others (positioning isn't modeled): remind the DC at cast; the
+# Concentration row tracks the duration. If you yourself stand in it, make the save by hand.
+onuse: _ SpellSaveDC "Sleet Storm: DEX save DC %d on entering or starting a turn there, or Prone and lose Concentration" ^Alert
+Until the spell ends, sleet falls in a 40-foot-tall, 20-foot-radius Cylinder centered on a point you choose within range. The area is Heavily Obscured, and exposed flames in the area are doused.
+Ground in the Cylinder is Difficult Terrain. When a creature enters the Cylinder for the first time on a turn or starts its turn there, it must succeed on a Dexterity saving throw or have the Prone condition and lose Concentration.

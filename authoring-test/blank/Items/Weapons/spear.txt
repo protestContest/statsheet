@@ -1,0 +1,2 @@
+=I Spear
+A Simple Melee weapon with the Thrown (Range 20/60), and Versatile (1d8) properties. Deals 1d6 Piercing damage. Mastery: Sap.

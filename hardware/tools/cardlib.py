@@ -9,6 +9,7 @@ a single-file payload; the ROM font is MacRoman, so all hashing and stored
 text transcodes UTF-8 -> MacRoman first, exactly as rmake does.
 """
 
+import os
 import re
 import time
 
@@ -22,7 +23,8 @@ KINDS = {"S": "spell", "F": "feature", "I": "item", "E": "effect"}
 CODE_KEYS = {
     "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
     "onunconcentrate", "onuse", "onedit", "viewdef",
-    "onlevelup", "onshortrest", "onlongrest", "contains",
+    "onlevelup", "onshortrest", "onlongrest", "contains", "featoffers",
+    "abilities",
 }
 HOOK_KEYS = {
     "preroll", "postroll", "listattacks", "castoffers", "spellcast",
@@ -33,7 +35,7 @@ HOOK_KEYS = {
 SCOPE_WORDS = ["assigned", "equipped", "attuned", "prepared"]
 
 ATTR_LETTERS = {"V": 1, "S": 2, "C": 4, "R": 8, "E": 16}
-FLAG_WORDS = {"wearable": 1, "attunable": 2, "container": 4}
+FLAG_WORDS = {"wearable": 1, "attunable": 2, "container": 4, "countable": 8}
 
 TYPE_INT, TYPE_STRING, TYPE_CODE = 0, 1, 2
 
@@ -350,6 +352,19 @@ def _emit_card(out: bytearray, card: Card, companion: bool, where: str):
     if len(attr_fields) > 255 or len(hook_fields) > 255:
         raise CardError(f"{where}: too many attributes in '{card.title}'")
 
+    # countable items: the count is the sole state slot (design.md
+    # "Inventory"); reject declared state and inject the implicit slot,
+    # exactly as pack_cards.c does
+    if card.kind == "I":
+        fv = next((f[2] for f in attr_fields if f[0] == "flags"), None)
+        countable = bool(fv) and bool(
+            int(fv) & 8 if _is_integer(fv) else "countable" in fv)
+        if countable:
+            if slots:
+                raise CardError(f"{where}: countable '{card.title}' must "
+                                f"declare no state")
+            slots = [(hash_str("count"), 0)]
+
     def w8(v): out.append(v & 0xFF)
     def w16(v): out.extend((v & 0xFFFF).to_bytes(2, "little"))
     def w32(v): out.extend((v & 0xFFFFFFFF).to_bytes(4, "little"))
@@ -496,6 +511,93 @@ def decode_cards(blob: bytes) -> "list[Card]":
             raise CardError(f"'{title}': bad length {length}")
         pos += length
     return cards
+
+
+# --------------------------------------------------- text rendering
+
+# Generic attribute keys that don't live in the code/hook vocabularies but
+# show up across the res/ sources; the res harvest below extends this.
+COMMON_KEYS = [
+    "category", "flags", "level", "school", "time", "range", "duration",
+    "components", "class", "type", "repeatable", "repeatlevels",
+    "viewpriority", "count", "E", "C",
+]
+
+
+def default_res_dir() -> str:
+    """The repo's res/ tree relative to this file (hardware/tools/)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.normpath(os.path.join(here, "..", "..", "res"))
+
+
+def known_names(res_dir: "str | None" = None) -> dict:
+    """hash -> name for identifiers a card binary may carry: the code and
+    hook key vocabularies, common attribute keys, and — when a card-source
+    tree is reachable — every field key and state slot name it uses."""
+    names: dict = {}
+
+    def add(n):
+        names.setdefault(hash_str(n), n)
+
+    for n in [*CODE_KEYS, *HOOK_KEYS, *COMMON_KEYS, "state"]:
+        add(n)
+    if res_dir and os.path.isdir(res_dir):
+        for root, _, files in os.walk(res_dir):
+            for fn in files:
+                if not fn.endswith(".txt"):
+                    continue
+                try:
+                    with open(os.path.join(root, fn), encoding="utf-8") as f:
+                        text = f.read()
+                except OSError:
+                    continue
+                for m in re.finditer(r"(?m)^([A-Za-z]\w*)\s*(?:,[^:\n]*)?:",
+                                     text):
+                    add(m.group(1))
+                for m in re.finditer(r"state:\s*{([^}]*)}", text):
+                    for mm in re.finditer(r"([A-Za-z_]\w*)\s*:", m.group(1)):
+                        add(mm.group(1))
+    return names
+
+
+def _signed(v: int) -> int:
+    return v - (1 << 32) if v > 0x7FFFFFFF else v
+
+
+def card_to_text(card: Card, names: "dict | None" = None) -> str:
+    """Render a decoded Card back to the authoring text format. Attribute,
+    hook, and slot names travel as hashes; `names` maps them back where
+    known, unknowns print as #xxxxxxxx. Multi-line values re-indent as
+    continuation lines, so known-name output re-parses."""
+    names = names or {}
+
+    def nm(h):
+        return names.get(h, f"#{h:08x}")
+
+    def cont(s):
+        return str(s).replace("\n", "\n  ")
+
+    lines = [f"={card.kind} {card.title}"]
+    countable = False
+    for h, vtype, value in card.attrs:
+        if h == hash_str("flags") and vtype == TYPE_INT and card.kind == "I":
+            countable = bool(value & 8)
+        val = _signed(value) if vtype == TYPE_INT else cont(value)
+        lines.append(f"{nm(h)}: {val}")
+    # a countable item's count slot is packer-injected; rendering it would
+    # make the text un-compilable (countable defs declare no state)
+    if countable and card.slots == [(hash_str("count"), 0)]:
+        pass
+    elif card.slots:
+        inner = ", ".join(f"{nm(h)}: {_signed(v)}" for h, v in card.slots)
+        lines.append(f"state: {{ {inner} }}")
+    for h, scope, code in card.hooks:
+        word = SCOPE_WORDS[scope] if scope < len(SCOPE_WORDS) else f"?{scope}"
+        head = nm(h) if word == SCOPE_WORDS[0] else f"{nm(h)}, {word}"
+        lines.append(f"{head}: {cont(code)}")
+    if card.description:
+        lines += ["", card.description]
+    return "\n".join(lines)
 
 
 def compile_file(path: str) -> bytes:

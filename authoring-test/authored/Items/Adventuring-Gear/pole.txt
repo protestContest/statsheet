@@ -1,0 +1,13 @@
+=I Pole
+category: Adventuring Gear
+# 5 CP, rounded to the 1 GP minimum.
+price: 1
+# Vaulting on a High or Long Jump gives Advantage on the Athletics check: an offer on
+# Athletics checks (only the player knows it's a jump with the pole). Reach of 10 feet is
+# positioning (prose).
+roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Athletics" = & 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  ^TestDice 0 @ ^DieValue 0 > [ {} ] ?                       # d20 already rolled
+  { { "Pole vault" [ "Advantage" ^SetFlag ] "High or Long Jump" 1 } }
+
+10 feet long. You can touch something up to 10 feet away; on a High or Long Jump you can vault with it, gaining Advantage on the Strength (Athletics) check.

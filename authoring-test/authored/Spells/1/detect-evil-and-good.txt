@@ -1,0 +1,12 @@
+=S Detect Evil and Good
+level: 1
+school: Divination
+time: Action
+range: Self
+duration: 10 min
+flags: VSC
+# Track: the Concentration row shows the spell is active. What you sense (creature
+# types, Hallow, blocking materials) is information only the table has; prose.
+
+For the duration, you sense the location of any Aberration, Celestial, Elemental, Fey, Fiend, or Undead within 30 feet of yourself. You also sense whether the Hallow spell is active there and, if so, where.
+The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.

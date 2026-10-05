@@ -1,0 +1,15 @@
+=F Heavily Armored
+category: General Feats
+prereq: Level 3 > MediumArmorTraining 0 > &
+state: { asi: 0, prof: 0 }
+# Ability Score Increase (fixed ability): a silent +1 delta in onadd, skipped if
+# STR is already 20; "asi" remembers whether it was applied.
+# Heavy armor training: set the flag only if not already set ("prof" remembers).
+onadd: [ STR 20 < [ STR 1 + "STR" ^SetStat 1 "asi" ^SetState ] ? ] .
+  [ HeavyArmorTraining [ ] ? 1 "HeavyArmorTraining" ^SetStat 1 "prof" ^SetState ] .
+onremove: [ "asi" ^State [ STR 1 - "STR" ^SetStat ] ? ] .
+  [ "prof" ^State 0 = [ ] ? 0 "HeavyArmorTraining" ^SetStat ] .
+
+General feat (Prerequisite: Level 4+, proficiency with Medium armor).
+Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
+Training with Heavy Armor. You gain proficiency with Heavy armor.

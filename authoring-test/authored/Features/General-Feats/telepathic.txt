@@ -1,0 +1,25 @@
+=F Telepathic
+category: General Feats
+prereq: Level 3 >
+state: { asi: 0, asid: 0, free: pool [1] long }
+setup: { { "Ability Score Increase" [ {"INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat 0 "asid" ^SetState ] ? ] .
+    : "asi" ^SetState
+    : ^GetStat 20 < [ : ^GetStat 1 + \ ^SetStat 1 "asid" ^SetState 1 ] ?
+    _ "Already 20: no increase" ^Alert 1 ] 0 1 {"asi"} } }
+onremove: "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat ] ?
+# Telepathy stays prose (other creatures, range, languages they know).
+spells.prepared: { "Detect Thoughts" }
+cast.methods: "Detect Thoughts" = "free" ^Remaining 0 > &
+    [ { { "Telepathic (free)" [ "free" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ] 0 1 } } ] ?
+  {}
+# Spellcasting ability = the increased ability (the app's DC is INT-based).
+cast.before: _ "Detect Thoughts" = 0 = [ ] ?
+  "asi" ^State : 0 = \ "INT" = | [ ] ?
+  [ "asi" ^State "WIS" = [ ModWIS ] ? ModCHA ] . PB 8 + +
+  "Detect Thoughts (Telepathic): WIS save DC %d" ^Alert
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Telepathy. You can speak telepathically to any creature you can see within 60 feet of yourself. Your telepathic utterances are in a language you know, and the creature understands you only if it knows that language. Your communication doesn't give the creature the ability to respond to you telepathically.
+Detect Thoughts. You always have the Detect Thoughts spell prepared. You can cast it without expending a spell slot; once you cast it in this way, you can't do so again until you finish a Long Rest. You can also cast it using spell slots you have. Your spellcasting ability for it is the ability increased by this feat.

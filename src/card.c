@@ -60,6 +60,7 @@ static char *ResolveCardCode(void)
   u8 *pc = CurrentEvalCode();
   if (!pc) return 0;
   static char buf[64];
+  buf[0] = 0;  // static: a prior resolve's text would prepend via StrCat
   static u8 kinds[4] = {'F', 'E', 'S', 'I'};
   for (u32 ki = 0; ki < 4; ki++) {
     u32 count = NumCardsOfType(kinds[ki]);
@@ -70,7 +71,7 @@ static char *ResolveCardCode(void)
         if (attrs[a].vtype == 2 && (u8*)c + attrs[a].offset == pc) {
           char *end = StrCat(buf, GetString(c->id));
           end = StrCat(end, ".");
-          StrCat(end, CodeKeyName(attrs[a].name));
+          *StrCat(end, CodeKeyName(attrs[a].name)) = 0;
           return buf;
         }
       }
@@ -79,7 +80,7 @@ static char *ResolveCardCode(void)
         if ((u8*)c + hooks[h].codeOffset == pc) {
           char *end = StrCat(buf, GetString(c->id));
           end = StrCat(end, ".");
-          StrCat(end, CodeKeyName(hooks[h].name));
+          *StrCat(end, CodeKeyName(hooks[h].name)) = 0;
           return buf;
         }
       }
@@ -126,12 +127,33 @@ static Card **WalkPayload(u8 *block, u32 len)
 // intern the card's pool strings: the title and every string attribute.
 // Map entries pointing into the block — no copies, so the block must
 // outlive the session (it does: ROM, or a resident scan copy).
+// intern every string literal in a code span. Card code is verbatim
+// source, so this registers at LOAD exactly what opStr would intern at
+// execution — closing the gap where a hash reaches GetString before its
+// literal ever ran: a save-restored state slot, a label consumed outside
+// the evaluation that pushed it, a conditionally-executed quote.
+static void RegisterCodeStrings(char *code)
+{
+  for (char *s = code; *s; s++) {
+    if (*s != '"') continue;
+    char *start = ++s;
+    while (*s && *s != '"') s++;
+    if (!*s) return;
+    InternString(start, (u32)(s - start));
+  }
+}
+
 static void RegisterCardStrings(Card *c)
 {
   RegisterString(CardTitle(c));
   CardAttr *attrs = CardAttrs(c);
   for (u32 i = 0; i < c->numAttrs; i++) {
     if (attrs[i].vtype == 1) RegisterString((char*)c + attrs[i].offset);
+    if (attrs[i].vtype == 2) RegisterCodeStrings((char*)c + attrs[i].offset);
+  }
+  CardHook *hooks = CardHooks(c);
+  for (u32 i = 0; i < c->numHooks; i++) {
+    RegisterCodeStrings((char*)c + hooks[i].codeOffset);
   }
 }
 

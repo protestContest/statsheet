@@ -1,0 +1,16 @@
+=I Rope
+category: Adventuring Gear
+price: 1
+# Use opens a menu: the knot and burst checks roll at their DCs; binding a creature is a
+# reminder (the creature, not you, gets Restrained); escaping rope bonds (if you are the
+# one tied up) rolls the DC 15 Dexterity check. Skill hashes follow stat names.
+# The rope is not used up: every path returns 0.
+onuse: { "Tie a knot: Sleight of Hand DC 10" "Burst: Athletics DC 20"
+         "Bind a creature" "Escape the bonds: DEX DC 15" } ^Menu
+  : 0 = [ _ "SleightOfHand" 10 "Rope: tie a knot" ^CheckRoll _ 0 ] ?
+  : 1 = [ _ "Athletics" 20 "Rope: burst it" ^CheckRoll _ 0 ] ?
+  : 2 = [ _ "The bound Grappled, Incapacitated, or Restrained creature has the Restrained condition; it escapes with a DC 15 Dexterity check" ^Alert 0 ] ?
+  : 3 = [ _ "DEX" 15 "Rope: escape the bonds" ^CheckRoll _ 0 ] ?
+  _ 0                                                        # cancelled
+
+As a Utilize action, tie a knot on a DC 10 Dexterity (Sleight of Hand) check; the Rope can be burst with a DC 20 Strength (Athletics) check. It can bind a Grappled, Incapacitated, or Restrained creature (Restrained; escape is a DC 15 Dexterity check).

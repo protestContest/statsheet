@@ -1,0 +1,43 @@
+=I Wand of Magic Missiles
+# Automate: 7 charges, regain 1d6+1 at dawn (long rest). Use (and an action.list
+# offer, since an item's Use isn't in the action list) asks how many charges (1 to
+# min(3, remaining)), casts Magic Missile at that level with ^CastAt, then spends the
+# charges. A cancelled cast spends nothing. If that empties the wand, it rolls the
+# d20; on a 1 the wand is removed.
+# "While holding it": not equipped asks for confirmation instead of refusing.
+# The action.list offer duplicates the onuse code (no verb to run a card's Use); the
+# wrapping [ … ] . _ drops onuse's "consumed" result to meet the offer's -- contract.
+# Not a cast.methods offer: that only appears when you're already casting Magic
+# Missile from your own spells, and the wand works whether or not you know it.
+# Price: Uncommon magic item (2024 DMG rarity price).
+category: Magical
+flags: holdable
+price: 400
+state: { charges: pool [7] long [6 ^Rand 1 +] }
+onuse: [ ^Equipped [ 0 ] ? "You aren't holding the wand. Use it anyway?" "Use" "Cancel"
+    ^Confirm 0 = ] . [ 0 ] ?
+  "charges" ^Remaining 1 < [ "The wand has no charges" ^Alert 0 ] ?
+  "Charges to expend (= spell level)" 1
+    "charges" ^Remaining 3 [ ( : ) : ( > [ _ ) ] ? ) _ ] . ^AskNumber
+  : 1 < [ _ 0 ] ?
+  : "Magic Missile" \ ^CastAt 0 < [ _ 0 ] ?
+  [ : 0 = [ _ ] ? "charges" ^Spend _ 1 - $ ] .
+  0 "charges" ^Remaining 0 = [
+    { { 1 20 0 } } "Wand's last charge: on a 1 it crumbles" ^RollPool
+    1 = [ "The wand crumbles into ashes and is destroyed" ^Alert ^RemoveSelf ] ? ] ?
+action.list, equipped: { { "Wand of Magic Missiles" [ [
+  [ ^Equipped [ 0 ] ? "You aren't holding the wand. Use it anyway?" "Use" "Cancel"
+    ^Confirm 0 = ] . [ 0 ] ?
+  "charges" ^Remaining 1 < [ "The wand has no charges" ^Alert 0 ] ?
+  "Charges to expend (= spell level)" 1
+    "charges" ^Remaining 3 [ ( : ) : ( > [ _ ) ] ? ) _ ] . ^AskNumber
+  : 1 < [ _ 0 ] ?
+  : "Magic Missile" \ ^CastAt 0 < [ _ 0 ] ?
+  [ : 0 = [ _ ] ? "charges" ^Spend _ 1 - $ ] .
+  0 "charges" ^Remaining 0 = [
+    { { 1 20 0 } } "Wand's last charge: on a 1 it crumbles" ^RollPool
+    1 = [ "The wand crumbles into ashes and is destroyed" ^Alert ^RemoveSelf ] ? ] ?
+  ] . _ ] "charges" ^Remaining "%d charges" ^Format "charges" ^Remaining 0 > } }
+
+This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Magic Missile from it. For 1 charge, you cast the level 1 version of the spell. You can increase the spell's level by 1 for each additional charge you expend.
+Regaining Charges. The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.

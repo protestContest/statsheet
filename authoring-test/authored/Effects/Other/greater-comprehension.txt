@@ -1,0 +1,6 @@
+=E Greater Comprehension
+category: Other
+# Track only: reading languages isn't a roll or a stat. The Lang* stats mean you
+# know (speak/read/write) a language, so setting them would overstate this.
+
+You can read any language.

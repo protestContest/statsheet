@@ -1,0 +1,21 @@
+=S Antimagic Field
+level: 8
+school: Abjuration
+time: Action
+range: Self
+duration: 1 hr
+flags: VSMCE
+# Self aura: the companion effect gates your own casting (you are inside the aura).
+# Suppressed magic items, teleportation and other creatures' magic stay prose:
+# the app can't suspend another card's bonuses on demand.
+
+An aura of antimagic surrounds you in a 10-foot Emanation. No one can cast spells, take Magic actions, or create other magical effects inside the aura, and those things can't target or otherwise affect anything inside it. Magical properties of magic items don't work inside the aura or on anything inside it.
+Areas of effect created by spells or other magic can't extend into the aura, and no one can teleport into or out of it or use planar travel there. Portals close temporarily while in the aura.
+Ongoing spells, except those cast by an Artifact or a deity, are suppressed in the area. While an effect is suppressed, it doesn't function, but the time it spends suppressed counts against its duration.
+Dispel Magic has no effect on the aura, and the auras created by different Antimagic Field spells don't nullify each other.
+
+=E Antimagic Field
+cast.before: _ _ "Antimagic Field: no one can cast spells inside the aura, including you. Cast anyway?"
+    "Cast" "Cancel" ^Confirm 0 = [ ^Prevent ] ?
+
+A 10-ft antimagic aura surrounds you: no spells, Magic actions or magical effects work inside it, and magic items' properties are suppressed there.

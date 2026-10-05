@@ -1,0 +1,11 @@
+=I Holy Water
+category: Consumable
+flags: stackable
+price: 25
+# Same shape as Acid: DC 8 + DEX mod + PB, 2d8 Radiant on a failed save. Only a Fiend or
+# an Undead takes the damage; that's the table's call, so it is in the reminder text.
+onuse: 8 ModDEX + PB + "Throw Holy Water (replaces one attack): target makes a DEX save, DC %d; a Fiend or Undead takes 2d8 Radiant on a failure"
+    "Throw" "Cancel" ^Confirm 0 = [ 0 ] ?
+  2 8 0 "Radiant" ^DamageRoll _ 1
+
+When you take the Attack action, you can replace one attack with throwing a flask of Holy Water at a creature you can see within 20 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), a Fiend or an Undead takes 2d8 Radiant damage.

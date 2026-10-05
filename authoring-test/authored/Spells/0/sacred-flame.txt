@@ -1,0 +1,12 @@
+=S Sacred Flame
+level: 0
+school: Evocation
+time: Action
+range: 60 ft
+duration: Inst
+flags: VS
+onuse: _ SpellSaveDC "Sacred Flame: DEX save DC %d, no benefit from Half or Three-Quarters Cover; no damage on a success" ^Alert
+  CantripBonus 8 0 "Radiant" ^DamageRoll _
+
+Flame-like radiance descends on a creature that you can see within range. The target must succeed on a Dexterity saving throw or take 1d8 Radiant damage. The target gains no benefit from Half Cover or Three-Quarters Cover for this save.
+Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).

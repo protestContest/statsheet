@@ -1,0 +1,27 @@
+=S Cloudkill
+level: 5
+school: Conjuration
+time: Action
+range: 120 ft
+duration: 10 min
+flags: VSCE
+# Initial damage 5d8 at level 5 (= level dice). E adds the companion, which rolls the
+# later damage as the spell.
+onuse: ( SpellSaveDC "Cloudkill: CON save DC %d, half damage on a success" ^Alert )
+  8 0 "Poison" ^DamageRoll _
+
+You create a 20-foot-radius Sphere of yellow-green fog centered on a point within range. The fog lasts for the duration or until strong wind (such as the one created by Gust of Wind) disperses it, ending the spell. Its area is Heavily Obscured.
+Each creature in the Sphere makes a Constitution saving throw, taking 5d8 Poison damage on a failed save or half as much damage on a successful one. A creature must also make this save when the Sphere moves into its space and when it enters the Sphere or ends its turn there. A creature makes this save only once per turn.
+The Sphere moves 10 feet away from you at the start of each of your turns.
+Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.
+
+=E Cloudkill
+category: Other
+state: { origin: context, lvl: 0 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+# The cloud moves at the start of your turn: remind then.
+turn.start: SpellSaveDC "Cloudkill: the cloud moves 10 ft away from you. Creatures it reaches, or that enter or end their turn in it, make a CON save, DC %d (once per turn)" ^Alert
+# Later damage happens on other creatures' turns: a Use, not an action of yours.
+onuse: "origin" [ "lvl" ^State 8 0 "Poison" ^DamageRoll _ ] ^WithContext
+
+A cloud of poison (Heavily Obscured) that moves 10 feet away from you at the start of each of your turns. Creatures in it make a CON save (once per turn), half damage on a success. Use: roll the damage.

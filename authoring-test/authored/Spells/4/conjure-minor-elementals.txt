@@ -1,0 +1,25 @@
+=S Conjure Minor Elementals
+level: 4
+school: Conjuration
+time: Action
+range: Self
+duration: 10 min
+flags: VSCE
+# E installs the companion, which adds the extra damage. Difficult Terrain is prose.
+You conjure spirits from the Elemental Planes that flit around you in a 15-foot Emanation for the duration. Until the spell ends, any attack you make deals an extra 2d8 damage when you hit a creature in the Emanation. This damage is Acid, Cold, Fire, or Lightning (your choice when you make the attack).
+In addition, the ground in the Emanation is Difficult Terrain for your enemies.
+Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.
+
+=E Conjure Minor Elementals
+state: { lvl: 0 }
+onadd: "CastLevel" ^Context "lvl" ^SetState
+# Only hits on creatures inside the 15-ft Emanation (position unknown), so this is an
+# offer on attack damage rolls, before the dice are rolled. The type is chosen per
+# attack. 2d8 at level 4, +1d8 per level above: lvl - 2 dice. Once per roll.
+roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
+  "Minor Elementals" ^Applied [ {} ] ?
+  0 ^DieValue 0 = 0 = [ {} ] ?
+  { { "Minor Elementals" [ { "Acid" "Cold" "Fire" "Lightning" } : ^Menu
+      : 0 < [ _ _ ] ?
+      @ ( "Minor Elementals" ^SetApplied "lvl" ^State 2 - 8 0 ) ^AddDice ] 0 1 } }
+Hits on creatures in the 15-ft Emanation deal +2d8 elemental damage.

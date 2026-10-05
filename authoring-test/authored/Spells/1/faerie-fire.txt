@@ -1,0 +1,24 @@
+=S Faerie Fire
+level: 1
+school: Evocation
+time: Action
+range: 60 ft
+duration: 1 min
+flags: VCE
+# Assist: the save DC. E adds the companion effect (bound to Concentration) that offers
+# Advantage on your attacks: the rule is mandatory against an outlined target, but the
+# app doesn't know your target, so the player decides by pressing the offer.
+# Others' attacks, Dim Light and Invisible are the table's; prose.
+onuse: _ SpellSaveDC "Each creature in the 20-ft Cube: DEX save DC %d or outlined (attacks against it have Advantage; it can't be Invisible)" ^Alert
+
+Objects in a 20-foot Cube within range are outlined in blue, green, or violet light (your choice). Each creature in the Cube is also outlined if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed Dim Light in a 10-foot radius and can't benefit from the Invisible condition.
+Attack rolls against an affected creature or object have Advantage if the attacker can see it.
+
+=E Faerie Fire
+# Offer Advantage on your attack rolls (one button, hidden once the roll has Advantage).
+# If the d20 is already rolled, roll the added d20 now.
+roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  { { "Faerie Fire" [ "Advantage" ^SetFlag ^TestDice 0 @ ^DieValue 0 = [] ? ^RollDice ] "target outlined" 1 } }
+
+Outlined creatures and objects: attack rolls against them have Advantage.

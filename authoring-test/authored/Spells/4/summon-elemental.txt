@@ -1,0 +1,35 @@
+=S Summon Elemental
+level: 4
+school: Conjuration
+time: Action
+range: 90 ft
+duration: 1 hr
+flags: VSMC
+# Focus worth 400+ GP, not consumed.
+material: 400
+# The spirit is another creature (not modeled). The cast shows its key numbers and
+# records the chosen kind as the companion row's variant; the row's Use rolls its
+# attack with your spell attack modifier.
+# AC, HP and attacks per Multiattack from the stat block, by slot level L.
+onuse: : 11 + \ : 4 - 10 * 50 + \ 2 / "Elemental Spirit: AC %d, HP %d, %d attack(s) per Multiattack, attack bonus = your spell attack modifier. Acts right after you" ^Alert
+  { "Air" "Earth" "Fire" "Water" } : ^Menu : 0 < [ _ _ ] ?
+  @ "Summon Elemental" ^AddDependent
+
+You call forth an Elemental spirit. It manifests in an unoccupied space that you can see within range and uses the Elemental Spirit stat block. When you cast the spell, choose an element: Air, Earth, Fire, or Water. The creature resembles a bipedal form wreathed in the chosen element, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
+The creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.
+Using a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.
+
+=E Summon Elemental
+category: Other
+variants: { "Air" "Earth" "Fire" "Water" }
+state: { lvl: 0 }
+onadd: "CastLevel" ^Context "lvl" ^SetState
+# The spirit's attack is not yours: generic pools (^RollPool) so your own attack and
+# damage modifiers (Bless, etc.) don't leak into it. Crits: double the dice by hand.
+onuse: { { 1 20 SpellAttackMod } } "Elemental Spirit: Slam attack roll" ^RollPool 0 < [ ] ?
+  "Did the Slam hit?" "Hit" "Miss" ^Confirm 0 = [ ] ?
+  { { 1 10 "lvl" ^State 4 + } }
+  ^Variant "Fire" = [ "Slam damage (Fire)" ^RollPool _ ] ?
+  "Slam damage (Bludgeoning)" ^RollPool _
+
+Elemental Spirit (variant = element): AC 11 + spell level, HP 50 + 10 per level above 4; Slams equal to half the spell level, each 1d10 + 4 + level Bludgeoning (Fire for a Fire spirit). Use: roll one Slam.

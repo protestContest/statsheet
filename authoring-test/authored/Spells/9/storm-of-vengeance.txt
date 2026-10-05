@@ -1,0 +1,38 @@
+=S Storm of Vengeance
+level: 9
+school: Conjuration
+time: Action
+range: 1 mile
+duration: 1 min
+flags: VSCE
+# Cast turn: the CON save and 2d6 Thunder (no half). The companion counts your
+# turns and announces each turn's effect at its start; its Use rolls it.
+onuse: _ SpellSaveDC "Storm of Vengeance: each creature under the cloud makes a CON save DC %d or takes 2d6 Thunder and is Deafened for the duration" ^Alert
+  2 6 0 "Thunder" ^DamageRoll _
+
+A churning storm cloud forms for the duration, centered on a point within range and spreading to a radius of 300 feet. Each creature under the cloud when it appears must succeed on a Constitution saving throw or take 2d6 Thunder damage and have the Deafened condition for the duration.
+At the start of each of your later turns, the storm produces different effects, as detailed below.
+Turn 2. Acidic rain falls. Each creature and object under the cloud takes 4d6 Acid damage.
+Turn 3. You call six bolts of lightning from the cloud to strike six different creatures or objects beneath it. Each target makes a Dexterity saving throw, taking 10d6 Lightning damage on a failed save or half as much damage on a successful one.
+Turn 4. Hailstones rain down. Each creature under the cloud takes 2d6 Bludgeoning damage.
+Turns 5-10. Gusts and freezing rain assail the area under the cloud. Each creature there takes 1d6 Cold damage. Until the spell ends, the area is Difficult Terrain and Heavily Obscured, ranged attacks with weapons are impossible there, and strong wind blows through the area.
+
+=E Storm of Vengeance
+state: { origin: context, round: 1 }
+onadd: ^CaptureContext "origin" ^SetState
+turn.start: "round" ^State 1 + : "round" ^SetState
+  : 2 = [ _ "Storm, turn 2: acid rain. Each creature and object under the cloud takes 4d6 Acid (Use to roll)" ^Alert ] ?
+  : 3 = [ _ SpellSaveDC "Storm, turn 3: six lightning bolts. Each target makes a DEX save DC %d, 10d6 Lightning, half on success (Use to roll)" ^Alert ] ?
+  : 4 = [ _ "Storm, turn 4: hail. Each creature under the cloud takes 2d6 Bludgeoning (Use to roll)" ^Alert ] ?
+  10 > [] ?
+  "Storm: gusts and freezing rain. Each creature under the cloud takes 1d6 Cold (Use to roll). The area is Difficult Terrain and Heavily Obscured; ranged weapon attacks are impossible there" ^Alert
+onuse: "origin" [ "round" ^State
+    : 2 < [ _ 2 6 0 "Thunder" ^DamageRoll _ ] ?
+    : 2 = [ _ 4 6 0 "Acid" ^DamageRoll _ ] ?
+    : 3 = [ _ 10 6 0 "Lightning" ^DamageRoll _ ] ?
+    4 = [ 2 6 0 "Bludgeoning" ^DamageRoll _ ] ?
+    1 6 0 "Cold" ^DamageRoll _ ] ^WithContext
+onedit: "Storm of Vengeance: current turn (1 = the casting turn)" 1 10 ^AskNumber : 1 < [ _ ] ? "round" ^SetState
+viewdef: "Turn" ^Label [ "round" ^State ] ^Value
+
+The storm cloud. Each of your later turns brings a new effect (announced at the start of your turn); Use to roll that turn's damage.

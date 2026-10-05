@@ -1,0 +1,9 @@
+=I Arcane Focus
+category: Adventuring Gear
+flags: holdable
+# Generic focus card; real prices: Crystal 10, Orb 20, Rod 10, Staff 5, Wand 10. Lowest used.
+price: 5
+# Component substitution is part of the engine's component gate; costly/consumed
+# components are gated by the spell's `material:`. Nothing to code: Track.
+
+An arcane focus - a crystal, orb, rod, staff, or wand - is a special item designed to channel the power of arcane spells. A Wizard can use one in place of the material components a spell requires (unless a component is consumed or has a listed cost).

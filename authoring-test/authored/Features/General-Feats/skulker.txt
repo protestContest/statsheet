@@ -1,0 +1,31 @@
+=F Skulker
+category: General Feats
+prereq: Level 3 > DEX 12 > &
+state: { asid: 0 }
+onadd: DEX 20 < [ DEX 1 + "DEX" ^SetStat 1 "asid" ^SetState ] ?
+onremove: "asid" ^State [ DEX 1 - "DEX" ^SetStat ] ?
+# Ambusher, part 1: Advantage on Initiative (automatic).
+roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Initiative" = & [ "Advantage" ^SetFlag ] ?
+# Ambusher, part 2: first-round Advantage depends on whether the target has acted,
+# which is the table's. Combat start adds an "Ambusher" row whose roll.before asks
+# on each attack; it ends at the start of your second turn (or at combat end).
+combat.start: 0 "Ambusher" ^AddDependent
+# Blindsight 10 ft (senses aren't modeled) and Deft Stalking (Hidden and
+# position-revealing are the table's) stay prose.
+
+General feat (Prerequisite: Level 4+, Dexterity 13+).
+Ability Score Increase. Increase your Dexterity score by 1, to a maximum of 20.
+Ambusher. You have Advantage on Initiative rolls. In the first round of a combat, you have Advantage on attack rolls against any creature that hasn't taken a turn.
+Blindsight. You have Blindsight with a range of 10 feet.
+Deft Stalking. If you miss a creature with a ranged weapon attack while Hidden, making the attack doesn't reveal your position.
+
+=E Ambusher
+category: Other
+state: { seen: 0 }
+roll.before: "Kind" ^Context "Attack" = 0 = [ ] ?
+  "Ambusher: has the target not taken a turn yet?" "Advantage" "No" ^Confirm [ "Advantage" ^SetFlag ] ?
+# Remove at the start of your second turn: the first turn.start just marks it.
+turn.start: "seen" ^State [ ^RemoveSelf ] ? 1 "seen" ^SetState
+combat.end: ^RemoveSelf
+
+Skulker: in the first round of combat, you have Advantage on attack rolls against any creature that hasn't taken a turn.

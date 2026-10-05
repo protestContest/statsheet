@@ -32,7 +32,8 @@ namespace cardreader {
 constexpr uint8_t CMD_STATUS = 0x01, CMD_LEN_HI = 0x02, CMD_LEN_LO = 0x03,
                   CMD_NEXT = 0x04, CMD_CRC_HI = 0x05, CMD_CRC_LO = 0x06,
                   CMD_ACK = 0x07, CMD_SCAN = 0x08, CMD_SLEEP = 0x09;
-constexpr uint8_t ST_SLEEPING = 0xA0, ST_SCANNING = 0xA1, ST_READY = 0xA2;
+constexpr uint8_t ST_SLEEPING = 0xA0, ST_SCANNING = 0xA1, ST_READY = 0xA2,
+                  ST_READING = 0xA3;
 
 constexpr uint16_t MAX_PAYLOAD = 3402;  // Classic 4K ZJMS capacity
 
@@ -56,6 +57,9 @@ class CardReader {
     READER_ABSENT,  // STATUS reads 0x00/0xFF: nothing (live) on the cable
     SLEEPING,       // reader idle; call requestScan() to open a window
     SCANNING,       // scan window open, waiting for a tap
+    READING,        // reader has a card; next poll streams the payload —
+                    // one state's worth of headroom for the UI to repaint
+                    // before the synchronous multi-frame transfer
     CARD_READY,     // data()/size() hold a verified payload
   };
 
@@ -90,9 +94,13 @@ class CardReader {
     switch (s) {
       case ST_SLEEPING: state_ = State::SLEEPING; break;
       case ST_SCANNING: state_ = State::SCANNING; break;
+      case ST_READING:  state_ = State::READING; break;  // tag read under way
       case ST_READY:
+        // first sight of READY just reports READING so the caller can
+        // repaint; the stream starts on the following poll
+        if (state_ != State::READING) { state_ = State::READING; break; }
         if (readPayload()) state_ = State::CARD_READY;
-        // on CRC/length failure: stay in current state; retry next poll
+        // on CRC/length failure: stay in READING; retry next poll
         break;
       default:
         break;  // desync/garbage: ignore, next poll self-heals

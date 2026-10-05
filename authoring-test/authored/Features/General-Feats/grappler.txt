@@ -1,0 +1,39 @@
+=F Grappler
+category: General Feats
+prereq: Level 3 > STR 12 > DEX 12 > | &
+state: { asi: 0, grab: 0 }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+setup: { { "Ability Score Increase" [
+    {"STR" "DEX"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 19 > [ _ "That score is already at its maximum (20)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 20" 1 {"asi"} } }
+onremove: [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Attack Advantage: mandatory, but whether the target is Grappled by you isn't tracked
+# (no state for creatures you grapple), so an offer on attack rolls before the d20 is
+# rolled. Punch and Grab: once-per-turn offer on Unarmed Strike damage that shows the
+# Grapple DC (the target's save is the table's). The two offers are on different roll
+# kinds, so there is still one button per roll. Fast Wrestler is movement: prose.
+turn.start: 0 "grab" ^SetState
+combat.end: 0 "grab" ^SetState
+roll.actions: "Kind" ^Context "Attack" =
+    [ ^TestDice 0 @ ^DieValue 0 = 0 = [ {} ] ?
+      "Advantage" ^HasFlag [ {} ] ?
+      { { "Grappler: Advantage" [ "Advantage" ^SetFlag ] "target Grappled by you" 1 } } ] ?
+  "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [ {} ] ?
+  "grab" ^State [ {} ] ?
+  { { "Punch and Grab" [ 1 "grab" ^SetState
+      GrappleDC "Punch and Grab: the target makes a STR or DEX save (its choice), DC %d, or has the Grappled condition" ^Alert ]
+    "Attack action, once per turn" 1 } }
+
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+You gain the following benefits.
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Punch and Grab. When you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Grapple option. You can use this benefit only once per turn.
+Attack Advantage. You have Advantage on attack rolls against a creature Grappled by you.
+Fast Wrestler. You don't have to spend extra movement to move a creature Grappled by you if the creature is your size or smaller.

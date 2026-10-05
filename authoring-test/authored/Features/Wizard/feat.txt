@@ -1,0 +1,27 @@
+=F Feat
+category: Wizard
+class: Wizard
+level: 4 8 12 16
+# Granted again at each listed level: each grant is its own instance.
+policy: many
+state: { feat: 0 }
+# No feat-picker verb exists, so the setup row lists the General and Origin feats
+# and grants the pick (owned by this instance; re-picking revokes the earlier
+# one). Prerequisites can't be checked from here (no verb runs another card's
+# prereq), so "for which you qualify" is the player's call. The names must match
+# the ROM's feat cards; per-ability feats (Resilient) are listed per ability.
+setup: { { "Feat" [ {"Ability Score Improvement" "Actor" "Athlete" "Charger" "Chef"
+      "Crossbow Expert" "Crusher" "Defensive Duelist" "Dual Wielder" "Durable"
+      "Elemental Adept" "Fey-Touched" "Grappler" "Great Weapon Master" "Heavily Armored"
+      "Heavy Armor Master" "Inspiring Leader" "Keen Mind" "Lightly Armored" "Mage Slayer"
+      "Martial Weapon Training" "Medium Armor Master" "Moderately Armored"
+      "Mounted Combatant" "Observant" "Piercer" "Poisoner" "Polearm Master"
+      "Resilient: Strength" "Resilient: Dexterity" "Resilient: Constitution"
+      "Resilient: Intelligence" "Resilient: Wisdom" "Resilient: Charisma" "Ritual Caster"
+      "Sentinel" "Shadow-Touched" "Sharpshooter" "Shield Master" "Skill Expert" "Skulker"
+      "Slasher" "Speedy" "Spell Sniper" "Telekinetic" "Telepathic" "War Caster"
+      "Weapon Master" "Alert" "Crafter" "Healer" "Lucky" "Magic Initiate" "Musician"
+      "Savage Attacker" "Skilled" "Tavern Brawler" "Tough"} : ^Menu
+    : 0 < [ _ _ 0 ] ? @ ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1 ] 0 1 {"feat"} } }
+
+You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify (see chapter 1).

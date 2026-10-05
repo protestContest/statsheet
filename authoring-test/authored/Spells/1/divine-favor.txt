@@ -1,0 +1,18 @@
+=S Divine Favor
+level: 1
+school: Evocation
+time: Bonus Action
+range: Self
+duration: 1 min
+flags: VSE
+# Self-only buff: E adds the companion "Divine Favor" effect, which holds the mechanics.
+
+Until the spell ends, your attacks with weapons deal an extra 1d4 Radiant damage on a hit.
+
+=E Divine Favor
+# Automate: +1d4 Radiant on every weapon damage roll (damage is only rolled on a hit).
+roll.before: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & [ 1 4 0 "Radiant" ^AddDice ] ?
+# Durations aren't modeled; 1 minute is about one combat, so offer to end it then.
+combat.end: "Divine Favor lasts 1 minute. End it now?" "End" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+Your weapon attacks deal an extra 1d4 Radiant damage on a hit.

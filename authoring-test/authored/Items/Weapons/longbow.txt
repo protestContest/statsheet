@@ -1,0 +1,11 @@
+=I Longbow
+category: Weapons
+# Heavy: Disadvantage when DEX is under 13 is assumed to come from the heavy
+# property (the guide doesn't say what the engine does with properties).
+# Ammunition isn't tracked (section 1); loading is a per-turn limit the player applies.
+# Mastery (Slow) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d8 Piercing martial ranged(150/600) ammunition heavy two-handed
+price: 50
+
+A Martial Ranged weapon with the Ammunition (Range 150/600; Arrow), Heavy, and Two-Handed properties. Deals 1d8 Piercing damage. Mastery: Slow.

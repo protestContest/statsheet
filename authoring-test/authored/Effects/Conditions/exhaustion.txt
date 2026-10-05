@@ -1,0 +1,36 @@
+=E Exhaustion
+category: Conditions
+# One instance holds the level (policy unique; adding it again runs onrefresh,
+# which is "each time you receive it, gain 1 level").
+# Speed: the card keeps Speed reduced by 5 x level as a delta, re-applied
+# whenever the level changes, and restored on removal.
+# D20 Tests: a flat -2 x level modifier on checks (incl. Initiative), saves,
+# attacks and death saves.
+# Level 6: confirm, then ^Die (the player can back out if the level was wrong).
+# Long rest: this card removes one level itself so the Speed delta stays in step
+# with the level. NOTE: the guide says the engine's long rest already "reduces
+# Exhaustion"; if it does, this longrest.end must go (see notes).
+# onedit lets the player set the level directly (0 removes the condition).
+state: { level: 0 }
+onadd: 1 "level" ^SetState Speed 5 - "Speed" ^SetStat
+onrefresh: "level" ^State 1 + "level" ^SetState Speed 5 - "Speed" ^SetStat
+  "level" ^State 6 < [] ?
+  "Exhaustion level 6: you die" "Die" "Not yet" ^Confirm 1 = [ ^Die ] ?
+onremove: Speed "level" ^State 5 * + "Speed" ^SetStat
+onedit: "Exhaustion level" 0 6 ^AskNumber : 0 < [ _ ] ?
+  Speed "level" ^State 5 * + "Speed" ^SetStat
+  : "level" ^SetState
+  Speed \ 5 * - "Speed" ^SetStat
+  "level" ^State 1 < [ ^RemoveSelf ] ?
+  "level" ^State 6 < [] ?
+  "Exhaustion level 6: you die" "Die" "Not yet" ^Confirm 1 = [ ^Die ] ?
+roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ : "Attack" = \ "DeathSave" = | | |
+  [ 0 0 0 "level" ^State 2 * - 0 ^AddDice ] ?
+longrest.end: "level" ^State 1 - : "level" ^SetState Speed 5 + "Speed" ^SetStat
+  1 < [ ^RemoveSelf ] ?
+
+While you have the Exhaustion condition, you experience the following effects.
+Exhaustion Levels. This condition is cumulative. Each time you receive it, you gain 1 Exhaustion level. You die if your Exhaustion level is 6.
+D20 Tests Affected. When you make a D20 Test, the roll is reduced by 2 times your Exhaustion level.
+Speed Reduced. Your Speed is reduced by a number of feet equal to 5 times your Exhaustion level.
+Removing Exhaustion Levels. Finishing a Long Rest removes 1 of your Exhaustion levels. When your Exhaustion level reaches 0, the condition ends.

@@ -1,0 +1,19 @@
+=F Potent Cantrip
+category: Wizard
+class: Wizard
+subclass: Evoker
+level: 3
+# Assist (reminders). The app has no hook on an attack's Hit/Miss verdict, and a feature
+# can't read the cantrip's damage dice, so a miss can't be turned into a half-damage
+# roll automatically. Instead:
+# - cantrip spell attack roll: remind that a miss still deals half (the player rolls it);
+# - cantrip damage roll with no attack (a save cantrip): remind that a save halves it.
+# Halving is the table's job (damage you deal is never applied by the app).
+roll.before: "Spell" ^Context : 0 = [ _ ] ?
+  "level" ^SpellInfo 0 = 0 = [ ] ?
+  "Kind" ^Context "Attack" = [ "Potent Cantrip: if this misses, the target still takes half the cantrip's damage (no other effects)" ^Alert ] ?
+  "Kind" ^Context "Damage" = "Attack" ^Context 0 = &
+    [ "Potent Cantrip: a target that succeeds on its save still takes half this damage (no other effects)" ^Alert ] ?
+
+Evoker feature (level 3).
+Your damaging cantrips affect even creatures that avoid the brunt of the effect. When you cast a cantrip at a creature and you miss with the attack roll or the target succeeds on a saving throw against the cantrip, the target takes half the cantrip's damage (if any) but suffers no additional effect from the cantrip.

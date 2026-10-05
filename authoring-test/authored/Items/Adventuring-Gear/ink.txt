@@ -1,0 +1,7 @@
+=I Ink
+category: Adventuring Gear
+flags: stackable
+price: 10
+# No mechanic: Track only.
+
+Comes in a 1-ounce bottle, which provides enough ink to write about 500 pages.

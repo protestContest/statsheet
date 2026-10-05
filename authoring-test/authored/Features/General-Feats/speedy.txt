@@ -1,0 +1,29 @@
+=F Speedy
+category: General Feats
+prereq: Level 3 > DEX 12 > &
+state: { asi: 0, asid: 0, fast: 0 }
+setup: { { "Ability Score Increase" [ {"DEX" "CON"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat 0 "asid" ^SetState ] ? ] .
+    : "asi" ^SetState
+    : ^GetStat 20 < [ : ^GetStat 1 + \ ^SetStat 1 "asid" ^SetState 1 ] ?
+    _ "Already 20: no increase" ^Alert 1 ] 0 1 {"asi"} } }
+# Increased Speed: +10 while not in Heavy armor. There is no "wearing heavy armor"
+# stat, so heavy armor is taken to be WearingArmor > 0 with ArmorDexCap 0 (heavy
+# armor adds no DEX). "fast" remembers whether the +10 is applied; onadd and
+# equip.after re-sync it (same code: an attribute can't call another).
+onadd: [ WearingArmor 0 > ArmorDexCap 0 = & "fast" ^State = 0 = [ ] ?
+    "fast" ^State [ Speed 10 - "Speed" ^SetStat 0 "fast" ^SetState ] ?
+    Speed 10 + "Speed" ^SetStat 1 "fast" ^SetState ] .
+equip.after: _ _ [ WearingArmor 0 > ArmorDexCap 0 = & "fast" ^State = 0 = [ ] ?
+    "fast" ^State [ Speed 10 - "Speed" ^SetStat 0 "fast" ^SetState ] ?
+    Speed 10 + "Speed" ^SetStat 1 "fast" ^SetState ] .
+onremove: [ "asid" ^State 0 = [ ] ? "asi" ^State : ^GetStat 1 - \ ^SetStat ] .
+  "fast" ^State [ Speed 10 - "Speed" ^SetStat ] ?
+# Dash over Difficult Terrain (movement) and Agile Movement (other creatures'
+# Opportunity Attacks) stay prose.
+
+General feat (Prerequisite: Level 4+, Dexterity 13+).
+Ability Score Increase. Increase your Dexterity or Constitution score by 1, to a maximum of 20.
+Dash over Difficult Terrain. When you take the Dash action on your turn, Difficult Terrain doesn't cost you extra movement for the rest of that turn.
+Agile Movement. Opportunity Attacks have Disadvantage against you.
+Increased Speed. Your Speed increases by 10 feet while you aren't wearing Heavy armor.

@@ -1,0 +1,2 @@
+=I Bullseye Lantern
+Burns Oil as fuel to cast Bright Light in a 60-foot Cone and Dim Light for an additional 60 feet.

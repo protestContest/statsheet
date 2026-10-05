@@ -1,0 +1,32 @@
+=S Witch Bolt
+level: 1
+school: Evocation
+time: Action
+range: 60 ft
+duration: 1 min
+flags: VSMCE
+# Automate the initial ranged spell attack: 2d12 Lightning at level 1, +1d12 per slot
+# level above 1 (level + 1 dice). The companion row offers the later Bonus Action damage.
+# "Ends if the target is out of range or has Total Cover" stays prose (positioning): the
+# player ends Concentration.
+attack.list, prepared: { { "Witch Bolt" { "spell" "Witch Bolt" } 0 1 } }
+onuse: 1 + "Witch Bolt" \ 12 0 "Lightning" ^SpellAttack _
+
+A beam of crackling energy lances toward a creature within range, forming a sustained arc of lightning between you and the target. Make a ranged spell attack against it. On a hit, the target takes 2d12 Lightning damage.
+On each of your subsequent turns, you can take a Bonus Action to deal 1d12 Lightning damage to the target automatically, even if the first attack missed.
+The spell ends if the target is ever outside the spell's range or if it has Total Cover from you.
+Using a Higher-Level Spell Slot. The initial damage increases by 1d12 for each spell slot level above 1.
+
+=E Witch Bolt
+state: { origin: context, used: 1 }
+# The row is installed at resolve even if the first attack missed, as the rules say.
+# "used" starts at 1 so the Bonus Action isn't offered on the casting turn ("subsequent
+# turns"); turn.start re-enables it once per turn. The damage replays the cast's context
+# so it still counts as the spell (Elemental Adept etc.).
+onadd: ^CaptureContext "origin" ^SetState
+turn.start: 0 "used" ^SetState
+bonusaction.list: { { "Witch Bolt damage"
+    [ 1 "used" ^SetState "origin" [ 1 12 0 "Lightning" ^DamageRoll _ ] ^WithContext ]
+    "1d12 Lightning" "used" ^State 0 = } }
+
+The arc persists: a Bonus Action deals 1d12 Lightning automatically

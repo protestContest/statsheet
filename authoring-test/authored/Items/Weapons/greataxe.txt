@@ -1,0 +1,10 @@
+=I Greataxe
+category: Weapons
+# Heavy: Disadvantage when STR is under 13 is assumed to come from the heavy
+# property (the guide doesn't say what the engine does with properties).
+# Mastery (Cleave) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d12 Slashing martial heavy two-handed
+price: 30
+
+A Martial Melee weapon with the Heavy, and Two-Handed properties. Deals 1d12 Slashing damage. Mastery: Cleave.

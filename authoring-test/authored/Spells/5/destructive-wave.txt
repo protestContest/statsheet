@@ -1,0 +1,14 @@
+=S Destructive Wave
+level: 5
+school: Evocation
+time: Action
+range: Self
+duration: Inst
+flags: V
+# Two damage groups (one ^DamageRoll each); the second type is your choice at cast.
+onuse: _ SpellSaveDC "Destructive Wave: chosen creatures make a CON save, DC %d. Failure: full damage and Prone. Success: half damage only" ^Alert
+  5 6 0 "Thunder" ^DamageRoll _
+  { "Radiant" "Necrotic" } : ^Menu : 0 < [ _ _ ] ?
+  @ ( 5 6 0 ) ^DamageRoll _
+
+Destructive energy ripples outward from you in a 30-foot Emanation. Each creature you choose in the Emanation makes a Constitution saving throw. On a failed save, a target takes 5d6 Thunder damage and 5d6 Radiant or Necrotic damage (your choice) and has the Prone condition. On a successful save, a target takes half as much damage only.

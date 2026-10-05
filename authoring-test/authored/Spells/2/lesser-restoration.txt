@@ -1,0 +1,17 @@
+=S Lesser Restoration
+level: 2
+school: Abjuration
+time: Bonus Action
+range: Touch
+duration: Inst
+flags: VS
+# Automate on you: choose one of the four conditions you actually have (others dimmed)
+# and remove it. On another creature: the table's.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  { "Blinded" "Deafened" "Paralyzed" "Poisoned" } :
+  ( "Lesser Restoration: end which condition?" 0 )
+  { "Blinded" ^HasEffect 0 = "Deafened" ^HasEffect 0 = "Paralyzed" ^HasEffect 0 = "Poisoned" ^HasEffect 0 = }
+  0 ^Choose
+  : 0 < [ _ _ ] ? @ ^RemoveEffect
+
+You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.

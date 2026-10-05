@@ -1,0 +1,33 @@
+=F Dual Wielder
+category: General Feats
+prereq: Level 3 >
+state: { asi: 0, offhand: 0 }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+setup: { { "Ability Score Increase" [
+    {"STR" "DEX"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 19 > [ _ "That score is already at its maximum (20)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 20" 1 {"asi"} } }
+onremove: [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Enhanced Dual Wielding: a Bonus Action offer that runs an attack with a weapon you
+# pick (the Light/Two-Handed requirements aren't checkable). While it runs, "offhand"
+# is set so roll.before removes a positive ability modifier from its damage.
+bonusaction.list: { { "Dual Wielder attack" [ "weapon" ^PickAttack : 0 = [ _ ] ?
+      1 "offhand" ^SetState ^Attack _ 0 "offhand" ^SetState ]
+    "after a Light weapon attack" 1 } }
+roll.before: "offhand" ^State 0 = [] ?
+  "Kind" ^Context "Damage" = 0 = [] ?
+  [ "Ability" ^Context "DEX" = [ ModDEX ] ? ModSTR ] .
+  : 0 > 0 = [ _ ] ?
+  ( 0 0 0 ) - 0 ^AddDice
+# Quick Draw: drawing and stowing aren't modeled; prose.
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Enhanced Dual Wielding. When you take the Attack action on your turn and attack with a weapon that has the Light property, you can make one extra attack as a Bonus Action later on the same turn with a different weapon, which must be a Melee weapon that lacks the Two-Handed property. You don't add your ability modifier to the extra attack's damage unless that modifier is negative.
+Quick Draw. You can draw or stow two weapons that lack the Two-Handed property when you would normally draw or stow only one.

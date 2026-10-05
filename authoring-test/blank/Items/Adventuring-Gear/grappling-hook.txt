@@ -1,0 +1,2 @@
+=I Grappling Hook
+As a Utilize action, throw it at a railing, ledge, or catch within 50 feet; it catches on a DC 13 Dexterity (Acrobatics) check. With a Rope tied to it, you can climb it.

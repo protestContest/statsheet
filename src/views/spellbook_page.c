@@ -196,8 +196,8 @@ static void SpellListDraw(View *view)
     // the left gutter (sharing the cursor's lane is fine)
     SetColor(BLACK);
     if (SpellPrepared(spell->id)) {
-      Rect dot = { (i16)(row.left - 6), (i16)(baseline - 4),
-                   (i16)(row.left - 3), (i16)(baseline - 1) };
+      Rect dot = { (i16)(row.left - 7), (i16)(baseline - 5),
+                   (i16)(row.left - 4), (i16)(baseline - 2) };
       FillRect(&dot, BLACK);
     }
 
@@ -246,7 +246,7 @@ static void PlaceCursor(SpellbookPage *page)
   Rect r = SelectedRow(page);
   Rect *sb = &page->scroll.asView.bounds;
   OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
-  PlaceSprite(page->cursorSprite, r.left - 10, (r.top + r.bottom)/2 - 4);
+  PlaceSprite(page->cursorSprite, r.left - 10, (r.top + r.bottom)/2 - 3);
 }
 
 // detail ----------------------------------------------------------------
@@ -326,47 +326,77 @@ static char *Append(char *cur, char *s)
   return StrCat(cur, s);
 }
 
+// append with spaces squeezed out ("1 min" -> "1min") — the header's
+// right segment packs its tokens
+static char *AppendPacked(char *cur, char *s)
+{
+  for (; *s; s++) {
+    if (*s != ' ') *cur++ = *s;
+  }
+  *cur = 0;
+  return cur;
+}
+
 static void SpellDetailAction(void *ctx)
 {
   RunSpellActions((Card*)ctx);
 }
 
-// The spell's card through the shared detail view: "L2 Divination" and
-// "Action  60ft  1min  VSC" as the metadata lines, the description below.
-// [Start] opens the same actions menu as [A] on the spellbook row.
-void RunSpellDetail(Card *spell)
+// the detail header: "Level 3 Evocation" (a cantrip reads "Evocation
+// Cantrip") left, and the compact time/range/duration/components
+// ("1min 10ft Inst VS") right-aligned on the same line
+static void SpellMeta(Card *spell, char *left, char *right)
 {
-  char m1[48];
-  char *cur = m1;
+  char *cur = left;
   if (SpellLevel(spell) > 0) {
-    *cur++ = 'L';
+    cur = Append(cur, "Level ");
     cur = NumToString(SpellLevel(spell), cur);
     cur = Append(cur, " ");
+    cur = Append(cur, GetString(SpellSchool(spell)));
   } else {
-    cur = Append(cur, "Cantrip ");
+    cur = Append(cur, GetString(SpellSchool(spell)));
+    cur = Append(cur, " Cantrip");
   }
-  cur = Append(cur, GetString(SpellSchool(spell)));
   *cur = 0;
 
-  char m2[48];
   char buf[16];
-  cur = m2;
-  cur = Append(cur, GetString(SpellTime(spell)));  // normalized (e.g. "Reaction")
-  cur = Append(cur, "  ");
+  cur = right;
+  cur = AppendPacked(cur, AbbrevTime(GetString(SpellTime(spell))));
+  cur = Append(cur, " ");
   cur = Append(cur, AbbrevRange(GetString(SpellRange(spell)), buf));
-  cur = Append(cur, "  ");
-  cur = Append(cur, GetString(SpellDuration(spell)));  // normalized in the data
-  cur = Append(cur, "  ");
+  cur = Append(cur, " ");
+  cur = AppendPacked(cur, GetString(SpellDuration(spell)));  // "Inst", "1 min"
+  cur = Append(cur, " ");
   if (SpellAttrs(spell) & SPELL_V) cur = Append(cur, "V");
   if (SpellAttrs(spell) & SPELL_S) cur = Append(cur, "S");
   if (SpellAttrs(spell) & SPELL_CONC) cur = Append(cur, "C");
   if (SpellAttrs(spell) & SPELL_RITUAL) cur = Append(cur, "R");
   *cur = 0;
+}
 
+// The spell's card through the shared detail view: the one-line header,
+// the description below. [Start] opens the same actions menu as [A] on
+// the spellbook row.
+void RunSpellDetail(Card *spell)
+{
+  char left[48], right[48];
+  SpellMeta(spell, left, right);
   // a card may carry no description; Free of the static "" is a no-op
   char *desc = CardDescription(spell);
-  RunCardDetail(GetString(spell->id), m1, m2, desc ? desc : "",
-      SpellDetailAction, spell);
+  RunCardDetail(GetString(spell->id), left, right, nil,
+      desc ? desc : "", SpellDetailAction, spell);
+}
+
+// the scan preview's presentation: the same spell detail with a footer
+// button; true when the button closed it (no actions menu — a previewed
+// spell isn't castable)
+bool RunSpellDetailButton(Card *spell, char *button)
+{
+  char left[48], right[48];
+  SpellMeta(spell, left, right);
+  char *desc = CardDescription(spell);
+  return RunCardDetailButton(GetString(spell->id), left, right, nil,
+      desc ? desc : "", button);
 }
 
 // page ------------------------------------------------------------------

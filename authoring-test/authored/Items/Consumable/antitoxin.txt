@@ -1,0 +1,23 @@
+=I Antitoxin
+category: Consumable
+flags: stackable
+price: 50
+# Drinking (a Bonus Action) adds the Antitoxin effect (companion below) as a plain fact,
+# so it outlives this stack if that was the last vial. Uses up one vial.
+# No bonusaction.list offer: an offer action can't use up a vial (see notes).
+onuse: 0 "Antitoxin" ^AddEffect 1
+
+As a Bonus Action, you can drink a vial of Antitoxin to gain Advantage on saving throws to avoid or end the Poisoned condition for 1 hour.
+
+=E Antitoxin
+category: Other
+# Advantage on saves to avoid or end Poisoned: on any save, the shared SaveCondition
+# question tells whether the save is about Poisoned.
+# The 1-hour duration is not modeled; a short rest (1 hour) or long rest ends it, and the
+# player can remove the row by hand.
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ?
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+For 1 hour after drinking Antitoxin, you have Advantage on saving throws to avoid or end the Poisoned condition.

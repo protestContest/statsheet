@@ -1,0 +1,14 @@
+=F Memorize Spell
+category: Wizard
+class: Wizard
+level: 5
+state: { done: 0 }
+# No verb changes which spells are prepared, so this is a Short Rest checklist
+# reminder; the player swaps the spell in the spellbook. "done" is cleared at each
+# Short Rest start.
+shortrest.start: 0 "done" ^SetState
+shortrest.rows: { { "Memorize Spell" [
+    "Memorize Spell: you can replace one prepared level 1+ spell with another from your spellbook" ^Alert
+    1 "done" ^SetState 1 ] "optional" 1 {"done"} } }
+
+Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared for your Spellcasting feature with another level 1+ spell from the book.

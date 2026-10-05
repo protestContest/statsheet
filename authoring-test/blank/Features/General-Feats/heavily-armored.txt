@@ -1,0 +1,4 @@
+=F Heavily Armored
+General feat (Prerequisite: Level 4+, proficiency with Medium armor).
+Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
+Training with Heavy Armor. You gain proficiency with Heavy armor.

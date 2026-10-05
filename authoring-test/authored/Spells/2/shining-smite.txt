@@ -1,0 +1,22 @@
+=S Shining Smite
+level: 2
+school: Transmutation
+time: Bonus Action
+range: Self
+duration: 1 min
+flags: VC
+# Smite: offered on your melee weapon or Unarmed Strike damage roll (not melee spell
+# attacks), once per roll; the mark is set only if the cast went through.
+roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
+  "AttackType" ^Context "spell" = 0 = & 0 = [ {} ] ?
+  "Shining Smite" ^Applied [ {} ] ?
+  { { "Shining Smite" [ "Shining Smite" ^Cast 0 < [] ? "Shining Smite" ^SetApplied ] 0 1 } }
+# 2d6 at level 2, +1d6 per level above: level d6, added to the open damage roll (or
+# rolled alone if cast from the Bonus Action list). The lingering light/Advantage/no
+# Invisible are on the target: reminded, tracked by the Concentration row.
+onuse: ( "Shining Smite: until the spell ends the target sheds Bright Light (5 ft), attack rolls against it have Advantage, and it can't benefit from the Invisible condition" ^Alert
+  "Kind" ^Context "Damage" = [ ) 6 0 "Radiant" ^AddDice ] ?
+  ) 6 0 "Radiant" ^DamageRoll _
+
+The target hit by the strike takes an extra 2d6 Radiant damage from the attack. Until the spell ends, the target sheds Bright Light in a 5-foot radius, attack rolls against it have Advantage, and it can't benefit from the Invisible condition.
+Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.

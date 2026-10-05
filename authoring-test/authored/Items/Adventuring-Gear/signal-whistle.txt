@@ -1,0 +1,8 @@
+=I Signal Whistle
+category: Adventuring Gear
+# 5 CP, rounded to the 1 GP minimum.
+price: 1
+# No mechanic: hearing range is positioning. Not an action offer (nothing for the app to
+# do when it's blown).
+
+When blown as a Utilize action, produces a sound that can be heard up to 600 feet away.

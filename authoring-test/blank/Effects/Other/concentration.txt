@@ -1,0 +1,2 @@
+=E Concentration
+Maintaining a spell; ends on damage (CON save), incapacitation, or sleep

@@ -1,0 +1,16 @@
+=I Oil
+category: Consumable
+flags: stackable
+# 1 SP, rounded to the 1 GP minimum.
+price: 1
+# Use opens a menu of the three uses; each uses up one flask.
+# Throw: shows the DC (8 + DEX mod + PB). The oiled target taking 5 extra Fire damage the
+# next time it takes Fire damage within 1 minute is about another creature, so it is a
+# reminder only (the app can't track which target is oiled).
+# Pour / fuel: no mechanic beyond using up the flask.
+onuse: { "Throw (replaces one attack)" "Pour on a 5-foot square" "Fuel a Lamp or Lantern" } ^Menu
+  : 0 < [ _ 0 ] ?                                            # cancelled
+  : 0 = [ _ 8 ModDEX + PB + "Oil: target makes a DEX save, DC %d. On a failure it is covered in oil: +5 Fire damage the next time it takes Fire damage within 1 minute" ^Alert 1 ] ?
+  _ 1
+
+Can be thrown (replace one attack; on a failed DC 8 plus Dex and PB save the target is covered in oil and takes 5 extra Fire damage if it takes Fire damage within 1 minute), poured to cover a 5-foot square, or burned as fuel for Lamps and Lanterns (6 hours per flask).

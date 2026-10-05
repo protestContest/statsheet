@@ -1,0 +1,30 @@
+=I Headband of Intellect
+# Automate: "INT is 19" is applied as a delta (19 - INT, never negative) while the
+# headband is both worn (equipped) and attuned, and reversed when either ends. The
+# delta lives in "delta" so it can be reversed exactly; ModINT, spell DC and attack
+# follow from INT.
+# A raw INT change while it's on (an ASI at level-up, a manual edit) makes the stored
+# delta stale, so levelup.after and onedit re-sync (remove, then reapply). There is no
+# "a stat changed" hook, so other mid-wear INT changes need an Edit.
+# Price: Uncommon magic item (2024 DMG rarity price).
+category: Magical
+flags: wearable attunable
+price: 400
+state: { delta: 0 }
+onequip: ^Attuned 0 = [] ?
+  INT "delta" ^State - "INT" ^SetStat  0 "delta" ^SetState
+  19 INT - [ : 0 < [ _ 0 ] ? ] . : "delta" ^SetState  INT + "INT" ^SetStat
+onattune: ^Equipped 0 = [] ?
+  INT "delta" ^State - "INT" ^SetStat  0 "delta" ^SetState
+  19 INT - [ : 0 < [ _ 0 ] ? ] . : "delta" ^SetState  INT + "INT" ^SetStat
+onunequip: INT "delta" ^State - "INT" ^SetStat  0 "delta" ^SetState
+onunattune: INT "delta" ^State - "INT" ^SetStat  0 "delta" ^SetState
+onremove: INT "delta" ^State - "INT" ^SetStat  0 "delta" ^SetState
+levelup.after, attuned: ^Equipped 0 = [] ?
+  INT "delta" ^State - "INT" ^SetStat  0 "delta" ^SetState
+  19 INT - [ : 0 < [ _ 0 ] ? ] . : "delta" ^SetState  INT + "INT" ^SetStat
+onedit: INT "delta" ^State - "INT" ^SetStat  0 "delta" ^SetState
+  ^Equipped ^Attuned & 0 = [] ?
+  19 INT - [ : 0 < [ _ 0 ] ? ] . : "delta" ^SetState  INT + "INT" ^SetStat
+
+Your Intelligence score is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.

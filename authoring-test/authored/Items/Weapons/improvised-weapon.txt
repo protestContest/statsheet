@@ -1,0 +1,11 @@
+=I Improvised Weapon
+category: Weapons
+# Improvised weapons don't add Proficiency Bonus to the attack roll (PHB rule,
+# not in this text). weapon: has no "not proficient" property, so it's written
+# as martial: a Wizard lacks MartialWeaponProf, so the engine adds no PB. (A
+# character with Martial proficiency would wrongly get PB; a property such as
+# `improvised` would fix this.) The DM may pick another damage type or treat the
+# object as a similar weapon: table calls, stay prose. No price: not bought.
+weapon: 1d4 Bludgeoning martial thrown(20/60)
+
+An object not crafted to be a weapon. Deals 1d4 Bludgeoning damage in melee or thrown (Range 20/60). No Mastery property.

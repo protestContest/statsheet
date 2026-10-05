@@ -1,0 +1,25 @@
+=S Conjure Fey
+level: 6
+school: Conjuration
+time: Action
+range: 60 ft
+duration: 10 min
+flags: VSCE
+# Automate the attack: melee spell attack, 3d12 + spellcasting modifier Psychic, +1d12
+# per slot level above 6, with a Frightened reminder on a hit (the target's condition).
+# The companion effect repeats the attack as a Bonus Action on later turns.
+attack.list, prepared: { { "Conjure Fey" { "spell" "Conjure Fey" } 0 1 } }
+onuse: ( "Conjure Fey" ) 3 - 12 SpellMod "Psychic" ^SpellAttack
+  0 > [ "Conjure Fey: the target is Frightened of you and the spirit until the start of your next turn" ^Alert ] ?
+
+You conjure a Medium spirit from the Feywild in an unoccupied space you can see within range. The spirit lasts for the duration, and it looks like a Fey creature of your choice. When the spirit appears, you can make one melee spell attack against a creature within 5 feet of it. On a hit, the target takes Psychic damage equal to 3d12 plus your spellcasting ability modifier, and the target has the Frightened condition until the start of your next turn, with both you and the spirit as the source of the fear.
+As a Bonus Action on your later turns, you can teleport the spirit to an unoccupied space you can see within 30 feet of the space it left and make the attack against a creature within 5 feet of it.
+Using a Higher-Level Spell Slot. The damage increases by 1d12 for each spell slot level above 6.
+
+=E Conjure Fey
+state: { origin: context, lvl: 0 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+bonusaction.list: { { "Conjure Fey: teleport and attack" [ "origin" [ "Conjure Fey" "lvl" ^State 3 - 12 SpellMod "Psychic" ^SpellAttack
+  0 > [ "Conjure Fey: the target is Frightened of you and the spirit until the start of your next turn" ^Alert ] ? ] ^WithContext ] 0 1 } }
+
+A Fey spirit. As a Bonus Action, teleport it up to 30 feet and make its melee spell attack again.

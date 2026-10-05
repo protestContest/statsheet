@@ -1,0 +1,2 @@
+=F Tavern Brawler
+Origin feat. Raises Strength or Constitution by 1; improves your Unarmed Strike damage; lets you reroll 1s on Unarmed Strike damage dice; grants improvised-weapon proficiency; and lets you push a target on an Unarmed Strike hit.

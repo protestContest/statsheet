@@ -177,6 +177,7 @@ LangOrc = 0
 
 DeathFails = 0
 DeathPasses = 0
+Dying = 0
 
 GrappleDC = 8 ModSTR + PB +
 ShoveDC = 8 ModSTR + PB +

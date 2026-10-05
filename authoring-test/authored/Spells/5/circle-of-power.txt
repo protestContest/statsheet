@@ -1,0 +1,28 @@
+=S Circle of Power
+level: 5
+school: Abjuration
+time: Action
+range: Self
+duration: 1 min
+flags: VCE
+# Range Self: E adds the companion effect, which carries the mechanics for you.
+# Allies in the aura: the table's.
+
+An aura radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have Advantage on saving throws against spells and other magical effects. When an affected creature makes a saving throw against a spell or magical effect that allows a save to take only half damage, it takes no damage if it succeeds on the save.
+
+=E Circle of Power
+category: Other
+state: { pending: 0 }
+# Advantage on saves against spells and magical effects (shared SaveSource question).
+roll.before: "Kind" ^Context "Save" = 0 = [ ] ?
+  "SaveSource" ^Ask : "Spell" = \ "Magic" = | 0 = [ ] ?
+  "Advantage" ^SetFlag 1 "pending" ^SetState
+# "Half on a success becomes none": the app can't link a save to the damage that
+# follows, so after a magical save the next damage asks once.
+damage.before: _ "pending" ^State 0 = [ _ 0 ] ?
+  0 "pending" ^SetState
+  ( "Circle of Power: is this half damage from a save you succeeded on? You take none instead" "None" "Take it" ^Confirm
+  [ ) 0 \ - ] ? ) _ 0
+turn.start: 0 "pending" ^SetState
+
+Aura 30 ft: Adv on saves vs magic; half damage on success becomes none.

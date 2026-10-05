@@ -1,0 +1,11 @@
+=I Shield +1
+# Automate: the armor: line gives the Shield's +2 and bonus: adds the magic +1 to AC
+# while it's equipped (held). No code needed.
+# Price: Uncommon magic item (2024 DMG rarity price).
+category: Magical
+flags: wearable
+armor: shield 2
+bonus: 1
+price: 400
+
+While holding this Shield, you have a +1 bonus to Armor Class, in addition to the Shield's normal bonus to AC.

@@ -1,0 +1,2 @@
+=I Component Pouch
+Watertight and filled with compartments holding all the free Material components of your spells. Can serve as a Spellcasting Focus for such components.

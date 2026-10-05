@@ -1,0 +1,2 @@
+=F Healer
+Origin feat. Lets you spend a use of a Healer's Kit to restore Hit Points to a creature within 5 feet (once per Short or Long Rest per creature), and to reroll any 1 rolled on a healing die.

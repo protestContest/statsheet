@@ -1,0 +1,38 @@
+=S Enlarge/Reduce
+level: 2
+school: Transmutation
+time: Action
+range: 30 ft
+duration: 1 min
+flags: VSMC
+# The companions are named Enlarge and Reduce (not the spell's name), so E can't find
+# them: onuse adds the chosen one itself when you are the target; otherwise it reminds
+# the unwilling creature's CON save. Size and objects aren't modeled.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 =
+    [ SpellSaveDC "Enlarge/Reduce: an unwilling creature makes a CON save DC %d; success = no effect" ^Alert ] ?
+  { "Enlarge" "Reduce" } : ^Menu : 0 < [ _ _ ] ? @ 0 \ ^AddDependent
+
+For the duration, the spell enlarges or reduces a creature or an object you can see within range (see the chosen effect below). A targeted object must be neither worn nor carried. If the target is an unwilling creature, it can make a Constitution saving throw. On a successful save, the spell has no effect.
+Everything that a targeted creature is wearing and carrying changes size with it. Any item it drops returns to normal size at once. A thrown weapon or piece of ammunition returns to normal size immediately after it hits or misses a target.
+Enlarge. The target's size increases by one category—from Medium to Large, for example. The target also has Advantage on Strength checks and Strength saving throws. The target's attacks with its enlarged weapons or Unarmed Strikes deal an extra 1d4 damage on a hit.
+Reduce. The target's size decreases by one category—from Medium to Small, for example. The target also has Disadvantage on Strength checks and Strength saving throws. The target's attacks with its reduced weapons or Unarmed Strikes deal 1d4 less damage on a hit (this can't reduce the damage below 1).
+
+=E Enlarge
+# Advantage on STR checks and STR saves; +1d4 on weapon and Unarmed Strike damage rolls
+# (of the roll's damage type). Size category has no stat: prose.
+roll.before: [ "Kind" ^Context : "Check" = \ "Save" = | "Ability" ^Context "STR" = & 0 = [] ? "Advantage" ^SetFlag ] .
+  "Kind" ^Context "Damage" = "AttackType" ^Context : "weapon" = \ "unarmed" = | &
+  [ 1 4 0 "DamageType" ^Context ^AddDice ] ?
+
+Enlarged: Adv on STR checks and saves; +1d4 weapon damage.
+
+=E Reduce
+# Disadvantage on STR checks and STR saves; weapon and Unarmed Strike damage is reduced
+# by 1d4: rolled when the damage roll opens and added as a zero-dice group with a negative
+# modifier (assumes AddDice accepts num 0 and a negative mod). The "minimum 1" clamp isn't
+# enforced: the player edits the total if it drops below 1.
+roll.before: [ "Kind" ^Context : "Check" = \ "Save" = | "Ability" ^Context "STR" = & 0 = [] ? "Disadvantage" ^SetFlag ] .
+  "Kind" ^Context "Damage" = "AttackType" ^Context : "weapon" = \ "unarmed" = | &
+  [ 0 0 0 4 ^Rand - 0 ^AddDice ] ?
+
+Reduced: Disadv on STR checks and saves; weapon damage -1d4 (manual).

@@ -1,0 +1,6 @@
+=I Dungeoneer's Pack
+category: Adventuring Gear
+price: 12
+contains: { "Backpack" 1 "Caltrops" 1 "Crowbar" 1 "Oil" 2 "Rations" 10 "Rope" 1 "Tinderbox" 1 "Torch" 10 }
+
+Contains: Backpack, Caltrops, Crowbar, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, and 10 Torches.

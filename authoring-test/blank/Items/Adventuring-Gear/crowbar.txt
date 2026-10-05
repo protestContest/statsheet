@@ -1,0 +1,2 @@
+=I Crowbar
+Gives you Advantage on Strength checks where the Crowbar's leverage can be applied.

@@ -1,0 +1,23 @@
+=S Crown Of Madness
+level: 2
+school: Enchantment
+time: Action
+range: 120 ft
+duration: 1 min
+flags: VSCE
+# Assist: remind the WIS save DC. The charm and the target's forced attacks are the
+# table's. The companion row asks each later turn whether you maintain control.
+onuse: _ SpellSaveDC "Crown of Madness: WIS save DC %d or Charmed (non-Humanoids succeed); it repeats the save at the end of each of its turns" ^Alert
+
+One creature that you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The creature succeeds automatically if it isn't Humanoid.
+A spectral crown appears on the Charmed target's head, and it must use its action before moving on each of its turns to make a melee attack against a creature other than itself that you mentally choose. The target can act normally on its turn if you choose no creature or if no creature is within its reach. The target repeats the save at the end of each of its turns, ending the spell on itself on a success.
+On your later turns, you must take the Magic action to maintain control of the target, or the spell ends.
+
+=E Crown Of Madness
+# Companion added by this author: "on your later turns you must take the Magic action to
+# maintain control, or the spell ends" is a reminder at turn start; declining ends the
+# spell by removing Concentration (which removes this row too).
+turn.start: "Crown of Madness: take a Magic action this turn to maintain control?" "Maintain" "End spell" ^Confirm
+  0 = [ "Concentration" ^RemoveEffect ] ?
+
+Take a Magic action each turn to maintain control of the target.

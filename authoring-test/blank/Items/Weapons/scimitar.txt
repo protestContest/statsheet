@@ -1,0 +1,2 @@
+=I Scimitar
+A Martial Melee weapon with the Finesse, and Light properties. Deals 1d6 Slashing damage. Mastery: Nick.

@@ -1,0 +1,34 @@
+=F Boon of Recovery
+category: Epic Boons
+prereq: Level 18 >
+state: { asi: 0, restore: pool [1] long }
+# Ability Score Increase: no state type gives "+1 to one ability of your choice"
+# (bump is the +2/+1 or +1/+1/+1 picker), so a setup row picks the ability, applies
+# a +1 delta and remembers it in a plain slot. Re-running the row reverts the old
+# pick first; the cap is checked when picking; onremove reverts the delta.
+setup: { { "Ability Score Increase" [
+    {"STR" "DEX" "CON" "INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+    0 "asi" ^SetState
+    : ^GetStat 29 > [ _ "That score is already at its maximum (30)" ^Alert 0 ] ?
+    : : ^GetStat 1 + \ ^SetStat "asi" ^SetState 1
+  ] "+1 to one score, max 30" 1 {"asi"} } }
+onremove: [ "asi" ^State : 0 = [ _ ] ? : ^GetStat 1 - \ ^SetStat ] .
+# Restore Health: a Bonus Action, once per Long Rest. Offered in the Bonus Action list
+# and as the card's Use (out of combat).
+onuse: "restore" ^Spend 0 = [] ? MaxHP 2 / ^Heal
+bonusaction.list: { { "Restore Health" [ "restore" ^Spend 0 = [] ? MaxHP 2 / ^Heal ] "half your HP max" "restore" ^Remaining 0 > } }
+# Draw From the Well: there's no hook for "Hit Point Dice spent" (the engine's own Hit
+# Dice spending can't be changed), so this card offers its own short-rest row that
+# spends N Hit Point Dice and heals N x (die maximum + CON). The player uses it instead
+# of the normal Hit Dice roll.
+shortrest.rows: { { "Spend Hit Point Dice (Draw From the Well)" [
+    "Hit Point Dice to spend (each heals its maximum)" 1 NumHitDie ^AskNumber
+    : 1 < [ _ 0 ] ?
+    : NumHitDie \ - "NumHitDie" ^SetStat
+    HitDieType ModCON + * ^Heal 1 ] 0 NumHitDie 0 > {} } }
+
+Epic Boon feat (Prerequisite: Level 19+).
+Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
+Restore Health. As a Bonus Action, you can regain Hit Points equal to half your Hit Point maximum. Once you use this benefit, you can't use it again until you finish a Long Rest.
+Draw From the Well. Whenever you regain Hit Points from spending Hit Point Dice, you regain the maximum number of Hit Points each die can restore.

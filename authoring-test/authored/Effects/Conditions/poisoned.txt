@@ -1,0 +1,8 @@
+=E Poisoned
+category: Conditions
+# Automated: Disadvantage on attack rolls and ability checks (Initiative is an
+# ability check, so it's included).
+roll.before: "Kind" ^Context : "Attack" = \ "Check" = | [ "Disadvantage" ^SetFlag ] ?
+
+While you have the Poisoned condition, you experience the following effect.
+Ability Checks and Attacks Affected. You have Disadvantage on attack rolls and ability checks.

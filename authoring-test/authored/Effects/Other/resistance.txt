@@ -1,0 +1,10 @@
+=E Resistance
+category: Other
+# Generic resistance, one row per damage type: added as
+# "Fire" "Resistance" ^AddEffect / ^AddDependent. The hook drops both inputs and
+# declares resistance to the variant's type (applied only if the incoming type
+# matches); the engine applies Resistance once per instance of damage.
+variants: {"Acid" "Bludgeoning" "Cold" "Fire" "Force" "Lightning" "Necrotic" "Piercing" "Poison" "Psychic" "Radiant" "Slashing" "Thunder"}
+damage.before: _ _ ^Variant ^Resist 0
+
+If you have Resistance to a damage type, damage of that type is halved against you (round down). Resistance is applied only once to an instance of damage.

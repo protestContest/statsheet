@@ -1,0 +1,2 @@
+=I Manacles
+As a Utilize action, bind a Grappled, Incapacitated, or Restrained Small or Medium creature within 5 feet on a DC 13 check. Escape is a DC 20 Dexterity (Sleight of Hand) check; bursting them is a DC 25 Strength (Athletics) check. Comes with a key; the lock can be picked with Thieves' Tools at DC 15.

@@ -1,0 +1,5 @@
+=F Boon of Energy Resistance
+Epic Boon feat (Prerequisite: Level 19+).
+Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
+Energy Resistance. Choose two of the following damage types: Acid, Cold, Fire, Lightning, Necrotic, Poison, Psychic, Radiant, or Thunder. You have Resistance to the chosen damage types. Whenever you finish a Long Rest, you can change your choices.
+Energy Redirection. Immediately after you take damage of one of the chosen types, you can take a Reaction to redirect some of that energy. If you do so, one creature you can see within 30 feet of yourself takes 2d12 damage of that type.

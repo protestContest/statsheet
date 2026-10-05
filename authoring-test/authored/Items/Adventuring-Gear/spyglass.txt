@@ -1,0 +1,6 @@
+=I Spyglass
+category: Adventuring Gear
+price: 1000
+# No mechanic: magnification is a table matter.
+
+Objects viewed through a Spyglass are magnified to twice their size.

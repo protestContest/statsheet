@@ -1,0 +1,8 @@
+=I Battleaxe
+category: Weapons
+# Mastery (Topple) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d8 Slashing martial versatile(1d10)
+price: 10
+
+A Martial Melee weapon with the Versatile (1d10) property. Deals 1d8 Slashing damage. Mastery: Topple.

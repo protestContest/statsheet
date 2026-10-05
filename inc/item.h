@@ -90,6 +90,9 @@ void ObserveItems(void (*fn)(void));  // notified on any inventory change
 Item *CurrentItem(void);
 Item *ItemForEntity(void *entity);  // the entity as an instance, or nil
 void RunItemDefDetail(Card *def);   // the card detail (card_detail.c)
+// the scan preview's presentation: the item detail with a footer button;
+// true when the button closed it
+bool RunItemDefDetailButton(Card *def, char *button);
 
 // the entity's named state slot when it's an inventory instance; nil when
 // the entity is some other card (the ^State resolution chain — see traps.c)

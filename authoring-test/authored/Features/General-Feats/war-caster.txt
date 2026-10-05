@@ -1,0 +1,24 @@
+=F War Caster
+category: General Feats
+prereq: Level 3 >
+state: { asi: 0, asid: 0 }
+setup: { { "Ability Score Increase" [ {"INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 ] ? @
+    [ "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat 0 "asid" ^SetState ] ? ] .
+    : "asi" ^SetState
+    : ^GetStat 20 < [ : ^GetStat 1 + \ ^SetStat 1 "asid" ^SetState 1 ] ?
+    _ "Already 20: no increase" ^Alert 1 ] 0 1 {"asi"} } }
+onremove: "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat ] ?
+# Concentration: a CON save while Concentrating is usually the Concentration save,
+# but the context doesn't say why a save is being made (Source is an instance and
+# no verb reads its name), so the player confirms.
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context "CON" = & "Concentration" ^HasEffect & 0 = [ ] ?
+  "War Caster: is this save to keep Concentration?" "Advantage" "No" ^Confirm [ "Advantage" ^SetFlag ] ?
+# Reactive Spell (Opportunity Attack triggers are positioning) and Somatic
+# Components (hands aren't modeled; the app never blocks S components) stay prose.
+
+Prerequisite: Level 4+, Spellcasting or Pact Magic Feature
+You gain the following benefits.
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Concentration. You have Advantage on Constitution saving throws that you make to maintain Concentration.
+Reactive Spell. When a creature provokes an Opportunity Attack from you by leaving your reach, you can take a Reaction to cast a spell at the creature rather than making an Opportunity Attack. The spell must have a casting time of one action and must target only that creature.
+Somatic Components. You can perform the Somatic components of spells even when you have weapons or a Shield in one or both hands.

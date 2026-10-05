@@ -1,0 +1,9 @@
+=I Rations
+category: Consumable
+flags: stackable
+# 5 SP, rounded to the 1 GP minimum.
+price: 1
+# No rules beyond being food; Use eats one day's Rations so the stack stays counted.
+onuse: "Eat one day of Rations?" "Eat" "Cancel" ^Confirm
+
+Travel-ready food, including jerky, dried fruit, hardtack, and nuts.

@@ -1,0 +1,10 @@
+=I Greatsword
+category: Weapons
+# Heavy: Disadvantage when STR is under 13 is assumed to come from the heavy
+# property (the guide doesn't say what the engine does with properties).
+# Mastery (Graze) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 2d6 Slashing martial heavy two-handed
+price: 50
+
+A Martial Melee weapon with the Heavy, and Two-Handed properties. Deals 2d6 Slashing damage. Mastery: Graze.

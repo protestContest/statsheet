@@ -1,0 +1,2 @@
+=I Sickle
+A Simple Melee weapon with the Light property. Deals 1d4 Slashing damage. Mastery: Nick.

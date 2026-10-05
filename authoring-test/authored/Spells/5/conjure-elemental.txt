@@ -1,0 +1,37 @@
+=S Conjure Elemental
+level: 5
+school: Conjuration
+time: Action
+range: 60 ft
+duration: 10 min
+flags: VSC
+# The element is chosen at cast: recorded as the companion row's variant (it sets
+# the damage type). No E: the row is added with its variant.
+onuse: _ { "Air" "Earth" "Fire" "Water" } : ^Menu : 0 < [ _ _ ] ?
+  @ "Conjure Elemental" ^AddDependent
+
+You conjure a Large, intangible spirit from the Elemental Planes that appears in an unoccupied space within range. Choose the spirit's element, which determines its damage type: air (Lightning), earth (Thunder), fire (Fire), or water (Cold). The spirit lasts for the duration.
+Whenever a creature you can see enters the spirit's space or starts its turn within 5 feet of the spirit, you can force that creature to make a Dexterity saving throw if the spirit has no creature Restrained. On a failed save, the target takes 8d8 damage of the spirit's type, and the target has the Restrained condition until the spell ends. At the start of each of its turns, the Restrained target repeats the save. On a failed save, the target takes 4d8 damage of the spirit's type. On a successful save, the target isn't Restrained by the spirit.
+Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.
+
+=E Conjure Elemental
+category: Other
+variants: {"Air" "Earth" "Fire" "Water"}
+state: { origin: context, lvl: 0, held: 0 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+# Triggers happen on other creatures' turns: a Use. Engulf (8d8 at level 5) only if
+# nobody is Restrained; the repeat save (4d8) frees the target on a success.
+# "The damage increases by 1d8" is applied to both amounts.
+onuse: { "Engulf a creature (DEX save)" "Restrained creature repeats its save" } ^Menu
+  : 0 = [ _ "held" ^State [ "Conjure Elemental: the spirit already has a creature Restrained" ^Alert ] ?
+    SpellSaveDC "Conjure Elemental: DEX save DC %d. On a failure: damage and Restrained" ^Alert
+    "Did the creature fail the save?" "Failed" "Saved" ^Confirm 0 = [ ] ?
+    1 "held" ^SetState
+    "origin" [ "lvl" ^State 3 + 8 0 [ ^Variant : "Air" = [ _ "Lightning" ] ? : "Earth" = [ _ "Thunder" ] ? : "Fire" = [ _ "Fire" ] ? _ "Cold" ] . ^DamageRoll _ ] ^WithContext ] ?
+  : 1 = [ _ SpellSaveDC "Conjure Elemental: the Restrained creature repeats the DEX save, DC %d" ^Alert
+    "Did it fail the save?" "Failed" "Saved" ^Confirm 0 = [ 0 "held" ^SetState ] ?
+    "origin" [ "lvl" ^State 1 - 8 0 [ ^Variant : "Air" = [ _ "Lightning" ] ? : "Earth" = [ _ "Thunder" ] ? : "Fire" = [ _ "Fire" ] ? _ "Cold" ] . ^DamageRoll _ ] ^WithContext ] ?
+  _
+onedit: "Does the spirit have a creature Restrained?" "Yes" "No" ^Confirm "held" ^SetState
+
+Element (variant) sets the damage type: Air Lightning, Earth Thunder, Fire Fire, Water Cold. When a creature enters the spirit's space or starts its turn within 5 feet, and nothing is Restrained, you can force a DEX save: 8d8 and Restrained on a failure. A Restrained creature repeats the save at the start of its turns: 4d8 on a failure, freed on a success. Use: resolve either.

@@ -1,0 +1,17 @@
+=F Defensive Duelist
+category: General Feats
+prereq: Level 3 > DEX 12 > &
+state: { asi: 0 }
+# Ability Score Increase (fixed ability): a silent +1 delta in onadd, skipped if
+# DEX is already 20; "asi" remembers whether it was applied.
+onadd: [ DEX 20 < [ DEX 1 + "DEX" ^SetStat 1 "asi" ^SetState ] ? ] .
+onremove: [ "asi" ^State [ DEX 1 - "DEX" ^SetStat ] ? ] .
+# Parry: there is no "you are attacked/hit" hook (enemy attacks are the table's), so a
+# Reaction-list offer shows your AC against that attack. Holding a proficient Finesse
+# weapon isn't checked (weapon properties aren't readable).
+reaction.list: { { "Parry" [ AC PB + "Parry: your AC against this attack is %d" ^Alert ]
+    "holding a Finesse weapon" 1 } }
+
+General feat (Prerequisite: Level 4+, Dexterity 13+).
+Ability Score Increase. Increase your Dexterity score by 1, to a maximum of 20.
+Parry. When you're holding a Finesse weapon with which you are proficient and another creature hits you with a melee attack, you can take a Reaction to add your Proficiency Bonus to your Armor Class against that attack, potentially causing it to miss.

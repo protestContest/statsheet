@@ -1,0 +1,18 @@
+=S Darkvision
+level: 2
+school: Transmutation
+time: Action
+range: Touch
+duration: 8 hr
+flags: VSM
+# Touch buff: only add the companion row when cast on yourself. There is no senses stat,
+# so the row itself is the record of 150-ft Darkvision.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ? 0 "Darkvision" ^AddDependent
+
+For the duration, a willing creature you touch has Darkvision with a range of 150 feet.
+
+=E Darkvision
+# Companion added by this author. Track only (no senses stat). 8 hours: ends with a Long Rest.
+longrest.end: ^RemoveSelf
+
+You have Darkvision with a range of 150 feet.

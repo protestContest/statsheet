@@ -1,0 +1,29 @@
+=I Amulet of Health
+# Automate: "CON is 19" is applied as a delta (19 - CON, never negative) while the
+# amulet is both worn (equipped) and attuned, and reversed when either ends. The
+# delta lives in "delta" so it can be reversed exactly.
+# A raw CON change while the amulet is on (an ASI at level-up, a manual edit) makes
+# the stored delta stale, so levelup.after and onedit re-sync (remove, then reapply).
+# The model has no "a stat changed" hook, so other mid-wear CON changes need an Edit.
+# Price: Rare magic item (2024 DMG rarity price).
+category: Magical
+flags: wearable attunable
+price: 4000
+state: { delta: 0 }
+onequip: ^Attuned 0 = [] ?
+  CON "delta" ^State - "CON" ^SetStat  0 "delta" ^SetState
+  19 CON - [ : 0 < [ _ 0 ] ? ] . : "delta" ^SetState  CON + "CON" ^SetStat
+onattune: ^Equipped 0 = [] ?
+  CON "delta" ^State - "CON" ^SetStat  0 "delta" ^SetState
+  19 CON - [ : 0 < [ _ 0 ] ? ] . : "delta" ^SetState  CON + "CON" ^SetStat
+onunequip: CON "delta" ^State - "CON" ^SetStat  0 "delta" ^SetState
+onunattune: CON "delta" ^State - "CON" ^SetStat  0 "delta" ^SetState
+onremove: CON "delta" ^State - "CON" ^SetStat  0 "delta" ^SetState
+levelup.after, attuned: ^Equipped 0 = [] ?
+  CON "delta" ^State - "CON" ^SetStat  0 "delta" ^SetState
+  19 CON - [ : 0 < [ _ 0 ] ? ] . : "delta" ^SetState  CON + "CON" ^SetStat
+onedit: CON "delta" ^State - "CON" ^SetStat  0 "delta" ^SetState
+  ^Equipped ^Attuned & 0 = [] ?
+  19 CON - [ : 0 < [ _ 0 ] ? ] . : "delta" ^SetState  CON + "CON" ^SetStat
+
+Your Constitution score is 19 while you wear this amulet. It has no effect on you if your Constitution is already 19 or higher without it.

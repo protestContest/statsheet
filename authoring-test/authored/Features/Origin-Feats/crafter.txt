@@ -1,0 +1,18 @@
+=F Crafter
+category: Origin Feats
+# Tool proficiencies: stat names are the tool names with spaces/apostrophes removed.
+state: { tools: choice 3 {"AlchemistsSupplies" "BrewersSupplies" "CalligraphersSupplies"
+    "CarpentersTools" "CartographersTools" "CobblersTools" "CooksUtensils" "GlassblowersTools"
+    "JewelersTools" "LeatherworkersTools" "MasonsTools" "PaintersSupplies" "PottersTools"
+    "SmithsTools" "TinkersTools" "WeaversTools" "WoodcarversTools"} "*Prof",
+  craft: pool [1] long }
+# Fast Crafting (Assist): Use picks an item from the Fast Crafting table, spends
+# the once-per-Long-Rest use and adds the item. "Having the right tools" can't be
+# checked (no verb tests the inventory), so the player judges.
+onuse: {"Ladder" "Torch" "Pouch" "Block and Tackle" "Jug" "Lamp" "Ball Bearings" "Bucket"
+    "Caltrops" "Grappling Hook" "Iron Pot" "Bell" "Shovel" "Tinderbox" "Basket" "Rope" "Net"
+    "Tent" "Club" "Greatclub" "Quarterstaff"} : ^Menu : 0 < [ _ _ ] ? @
+  "craft" ^Spend 0 = [ _ ] ? 1 ^AddItem
+# The 20% discount stays prose: there's no purchase flow or hook to discount.
+
+Origin feat. Grants proficiency with three Artisan's Tools of your choice, a 20 percent discount on nonmagical purchases, and one quick-crafted item from the Fast Crafting list per Long Rest (when you have the right tools).

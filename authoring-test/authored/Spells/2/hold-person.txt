@@ -1,0 +1,13 @@
+=S Hold Person
+level: 2
+school: Enchantment
+time: Action
+range: 60 ft
+duration: 1 min
+flags: VSMC
+# Assist: remind the targets (1, +1 per slot level above 2) and the WIS save DC. The
+# Paralyzed condition and repeated saves are the targets'.
+onuse: 1 - SpellSaveDC "Hold Person: %d Humanoid(s) make a WIS save DC %d or are Paralyzed; each repeats the save at the end of its turns" ^Alert
+
+Choose a Humanoid that you can see within range. The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.
+Using a Higher-Level Spell Slot. You can target one additional Humanoid for each spell slot level above 2.

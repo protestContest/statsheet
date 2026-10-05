@@ -1,0 +1,11 @@
+=I Blanket
+category: Adventuring Gear
+# "Wrapped in a blanket" is modeled as equipped (wearable).
+flags: wearable
+# 5 SP, rounded per the guide's minimum of 1 GP.
+price: 1
+roll.before, equipped: "Kind" ^Context "Save" = "Ability" ^Context "CON" = & 0 = [ ] ?
+  "Wrapped in a Blanket: is this a save against extreme cold?" "Yes" "No" ^Confirm
+  [ "Advantage" ^SetFlag ] ?
+
+While wrapped in a blanket, you have Advantage on saving throws against extreme cold.

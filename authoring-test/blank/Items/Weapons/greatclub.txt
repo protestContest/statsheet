@@ -1,0 +1,2 @@
+=I Greatclub
+A Simple Melee weapon with the Two-Handed property. Deals 1d8 Bludgeoning damage. Mastery: Push.

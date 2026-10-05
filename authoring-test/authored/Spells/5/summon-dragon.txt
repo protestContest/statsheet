@@ -1,0 +1,37 @@
+=S Summon Dragon
+level: 5
+school: Conjuration
+time: Action
+range: 60 ft
+duration: 1 hr
+flags: VSMC
+material: 500
+# The stat block (2024 PHB, not in the card text) has Shared Resistances: when you
+# summon it, choose one of its Resistances (Acid, Cold, Fire, Lightning, Poison); you
+# have Resistance to it until the spell ends. That choice is made here and becomes the
+# companion effect's variant, which automates the resistance. No E: the effect is added
+# here and belongs to the Concentration.
+onuse: _ { "Acid" "Cold" "Fire" "Lightning" "Poison" } : ( ^Menu
+  : 0 < [ _ ) _ ] ?
+  ) \ @ "Summon Dragon" ^AddDependent
+
+You call forth a Dragon spirit. It manifests in an unoccupied space that you can see within range and uses the Draconic Spirit stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
+The creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.
+Using a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.
+
+=E Summon Dragon
+variants: {"Acid" "Cold" "Fire" "Lightning" "Poison"}
+state: { lvl: 0 }
+onadd: "CastLevel" ^Context "lvl" ^SetState
+damage.before: _ _ ^Variant ^Resist 0
+turn.end: "Summon Dragon: your draconic spirit takes its turn now (Dodge if you give no command)" ^Alert
+# Assist, from the 2024 Draconic Spirit stat block: Rend attacks = half the spell level,
+# 1d6 + 4 + level Piercing, using your spell attack modifier; Breath Weapon is a 30-ft
+# Cone, DEX save against your DC, 2d6 of the shared-resistance type, half on success.
+onuse: { "Rend attacks" "Breath Weapon" } ^Menu
+  : 0 < [ _ ] ?
+  1 = [ SpellSaveDC "Breath Weapon: 30-ft Cone, DEX save DC %d, half damage on success" ^Alert
+    2 6 0 ^Variant ^DamageRoll _ ] ?
+  "lvl" ^State 2 / ( [ ) : 0 = [ _ ] ? 1 - ( "Rend" 1 6 "lvl" ^State 4 + "Piercing" ^SpellAttack _ $ ] .
+
+Your Draconic Spirit fights beside you and takes its turn right after yours. You have Resistance to the chosen damage type while it lasts. Use: roll its Rend attacks or its Breath Weapon.

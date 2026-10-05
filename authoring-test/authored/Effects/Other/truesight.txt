@@ -1,0 +1,18 @@
+=E Truesight
+category: Other
+# Assisted: "automatically succeed on saving throws against illusions". The app
+# can't tell what a save is against (the shared SaveSource question only gives
+# Spell/Magic/Nonmagical, not the school), so every save gets a one-button offer
+# that ends the roll as a success. Mandatory but conditional on unknown info, so
+# an offer rather than a confirm on every save.
+# Track: seeing Invisible creatures, true forms and the Ethereal Plane are
+# perception/positional. The variant records the range.
+variants: {"30 ft" "60 ft" "120 ft"}
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
+  { { "Truesight: illusion" [ 1 ^EndRoll ] "auto-success" 1 } }
+
+If you have Truesight, your vision is enhanced within a specified range. Within that range, your vision can perceive the following:
+Invisibility. You see creatures and objects that have the Invisible condition.
+Illusions. Illusions are visible to you, and you automatically succeed on saving throws against them.
+Transformations. You discern the true form of any creature or object you see that has been transformed by magic.
+Ethereal Plane. You see into the Ethereal Plane.

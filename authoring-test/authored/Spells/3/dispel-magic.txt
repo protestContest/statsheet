@@ -1,0 +1,18 @@
+=S Dispel Magic
+level: 3
+school: Abjuration
+time: Action
+range: 120 ft
+duration: Inst
+flags: VS
+# Loop over the target's ongoing spells: enter each one's level (cancel when done).
+# Level <= the slot level ends automatically; higher needs a spellcasting ability (INT)
+# check, DC 10 + its level. Ending your own effects is done by removing their rows.
+onuse: [ ( "Dispel Magic: level of an ongoing spell on the target (cancel when done)" 1 9 ^AskNumber
+    : 0 < [ _ ) _ ] ?
+    [ : ) : ( > [ 10 + "INT" \ "Dispel Magic" ^CheckRoll _ ] ?
+      "Dispel Magic: a level %d spell ends automatically" ^Alert ] .
+    ) $ ] .
+
+Choose one creature, object, or magical effect within range. Any ongoing spell of level 3 or lower on the target ends. For each ongoing spell of level 4 or higher on the target, make an ability check using your spellcasting ability (DC 10 plus that spell's level). On a successful check, the spell ends.
+Using a Higher-Level Spell Slot. You automatically end a spell on the target if the spell's level is equal to or less than the level of the spell slot you use.

@@ -1,0 +1,36 @@
+=F Shadow-Touched
+category: General Feats
+prereq: Level 3 >
+state: { asi: 0, asid: 0, spell: 0, fi: pool [1] long, fs: pool [1] long }
+# ASI: setup row (see Polearm Master). Second row: the level 1 Illusion or
+# Necromancy spell, checked with ^SpellInfo.
+setup: {
+  { "Ability Score Increase" [ {"INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 ] ? @
+      [ "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat 0 "asid" ^SetState ] ? ] .
+      : "asi" ^SetState
+      : ^GetStat 20 < [ : ^GetStat 1 + \ ^SetStat 1 "asid" ^SetState 1 ] ?
+      _ "Already 20: no increase" ^Alert 1 ] 0 1 {"asi"} }
+  { "Level 1 Illusion/Necromancy spell" [ 0 ^PickSpell : 0 = [ _ 0 ] ?
+      : "level" ^SpellInfo 1 = 0 = [ _ "Pick a level 1 spell" ^Alert 0 ] ?
+      : "school" ^SpellInfo : "Illusion" = \ "Necromancy" = | 0 =
+        [ _ "Pick an Illusion or Necromancy spell" ^Alert 0 ] ?
+      "spell" ^SetState 1 ] 0 1 {"spell"} } }
+onremove: "asid" ^State [ "asi" ^State : ^GetStat 1 - \ ^SetStat ] ?
+spells.prepared: "spell" ^State 0 = [ { "Invisibility" } ] ? { "Invisibility" "spell" ^State }
+# One free cast of each spell per Long Rest (two pools); slot casting is standard.
+cast.methods: : "Invisibility" = "fi" ^Remaining 0 > &
+    [ _ { { "Shadow-Touched (free)" [ "fi" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ] 0 1 } } ] ?
+  : "spell" ^State = "fs" ^Remaining 0 > &
+    [ _ { { "Shadow-Touched (free)" [ "fs" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ] 0 1 } } ] ?
+  _ {}
+# Spellcasting ability = the increased ability. The app's SpellSaveDC and
+# SpellAttackMod are INT-based and can't be overridden per spell, so when the feat
+# raised WIS or CHA, casting these spells shows the correct DC and attack bonus.
+cast.before: _ : "Invisibility" = \ "spell" ^State = | 0 = [ ] ?
+  "asi" ^State : 0 = \ "INT" = | [ ] ?
+  [ "asi" ^State "WIS" = [ ModWIS ] ? ModCHA ] . : PB 8 + + \ PB +
+  "Shadow-Touched spell: save DC %d, spell attack +%d" ^Alert
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Spells. You always have the Invisibility spell prepared, along with one level 1 spell of your choice from the Illusion or Necromancy school. You can cast each of these spells without expending a spell slot, and you must finish a Long Rest before you can cast either spell in this way again. You can also cast them using spell slots you have. Your spellcasting ability for these spells is the ability increased by this feat.

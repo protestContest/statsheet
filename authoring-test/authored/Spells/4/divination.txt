@@ -1,0 +1,21 @@
+=S Divination
+level: 4
+school: Divination
+time: Action
+range: Self
+duration: Inst
+flags: VSMR
+material: 25 consumed
+# Count casts since the last Long Rest and roll the cumulative 25% no-answer chance
+# (d100, shown to the table) from the second cast on.
+state: { casts: 0 }
+onuse: _ "casts" ^State 1 + : "casts" ^SetState
+  1 - 25 * : 0 = [ _ ] ?
+  : "Divination: no answer on %d or lower" ^Format { { 1 100 0 } } \ ^RollPool
+  : 0 < [ _ _ ] ?
+  < [ "Divination: you get an answer." ^Alert ] ?
+  "Divination: no answer this time." ^Alert
+longrest.end: 0 "casts" ^SetState
+onedit: "Divination: casts since your last Long Rest" 0 9 ^AskNumber : 0 < [ _ ] ? "casts" ^SetState
+This spell puts you in contact with a god or a god's servants. You ask one question about a specific goal, event, or activity to occur within 7 days. The DM offers a truthful reply, which might be a short phrase or cryptic rhyme. The spell doesn't account for circumstances that might change the answer, such as the casting of other spells.
+If you cast the spell more than once before finishing a Long Rest, there is a cumulative 25 percent chance for each casting after the first that you get no answer.

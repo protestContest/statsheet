@@ -164,10 +164,17 @@ Atan2:
     swi     #0x0A
     bx      lr
 
-// decompression wrappers use the BIOS's 16/32-bit-write ("Vram") variants, so
-// they're safe to target VRAM, where 8-bit writes are dropped
+// decompression wrappers: the plain names are the BIOS's byte-exact
+// ("Wram") calls; the VRAM variants write 16/32-bit units — required for
+// display memory, where 8-bit writes are dropped, but they never flush a
+// lone trailing byte (Uncompress dispatches on the destination)
     .global Diff8bitUnFilter
 Diff8bitUnFilter:
+    swi     #0x16
+    bx      lr
+
+    .global Diff8bitUnFilterVRAM
+Diff8bitUnFilterVRAM:
     swi     #0x17
     bx      lr
 
@@ -183,11 +190,21 @@ HuffUnComp:
 
     .global LZSSUnComp
 LZSSUnComp:
+    swi     #0x11
+    bx      lr
+
+    .global LZSSUnCompVRAM
+LZSSUnCompVRAM:
     swi     #0x12
     bx      lr
 
     .global RLUnComp
 RLUnComp:
+    swi     #0x14
+    bx      lr
+
+    .global RLUnCompVRAM
+RLUnCompVRAM:
     swi     #0x15
     bx      lr
 

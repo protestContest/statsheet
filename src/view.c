@@ -98,6 +98,13 @@ void Run(View *view)
 {
   u16 input;
 
+  // erase first: a just-closed view's hole (its repaint coalesces into
+  // the next UpdateScreen) must never linger under this view's first
+  // paint — a menu chain closing into a dialog would tear (dialog, then
+  // the erase, then the dialog again). Flushing against the old stack
+  // paints the holes before this view draws at all.
+  UpdateScreen();
+
   if (VecCount(runStack) > 0) {
     ActivateView(runStack[VecCount(runStack)-1], false);
   }

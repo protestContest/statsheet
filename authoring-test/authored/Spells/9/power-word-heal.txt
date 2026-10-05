@@ -1,0 +1,16 @@
+=S Power Word Heal
+level: 9
+school: Enchantment
+time: Action
+range: 60 ft
+duration: Inst
+flags: VS
+# On You: regain all HP and end the listed conditions; standing from Prone uses
+# your Reaction (reminder). On Other: the table's.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  MaxHP HP - ^Heal
+  "Charmed" ^RemoveEffect "Frightened" ^RemoveEffect "Paralyzed" ^RemoveEffect
+  "Poisoned" ^RemoveEffect "Stunned" ^RemoveEffect
+  "Prone" ^HasEffect [ "Power Word Heal: you can use your Reaction to stand up" ^Alert ] ?
+
+A wave of healing energy washes over one creature you can see within range. The target regains all its Hit Points. If the creature has the Charmed, Frightened, Paralyzed, Poisoned, or Stunned condition, the condition ends. If the creature has the Prone condition, it can use its Reaction to stand up.

@@ -1,0 +1,26 @@
+=S Wall of Ice
+level: 6
+school: Evocation
+time: Action
+range: 120 ft
+duration: 10 min
+flags: VSMCE
+# Assist: DC and 10d6 Cold (+2d6 per slot level above 6) when the wall appears; the
+# companion effect's Use rolls the frigid-air damage (5d6, +1d6 per level above 6).
+# Wall AC/HP and vulnerabilities are the table's.
+onuse: ( SpellSaveDC "Wall of Ice: creatures in its space are pushed aside and make a DEX save DC %d, half damage on success" ^Alert
+  ) 6 - 2 * 10 + 6 0 "Cold" ^DamageRoll _
+
+You create a wall of ice on a solid surface within range. You can form it into a hemispherical dome or a globe with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-square panels. Each panel must be contiguous with another panel. In any form, the wall is 1 foot thick and lasts for the duration.
+If the wall cuts through a creature's space when it appears, the creature is pushed to one side of the wall (you choose which side) and makes a Dexterity saving throw, taking 10d6 Cold damage on a failed save or half as much damage on a successful one.
+The wall is an object that can be damaged and thus breached. It has AC 12 and 30 Hit Points per 10-foot section, and it has Immunity to Cold, Poison, and Psychic damage and Vulnerability to Fire damage. Reducing a 10-foot section of wall to 0 Hit Points destroys it and leaves behind a sheet of frigid air in the space the wall occupied.
+A creature moving through the sheet of frigid air for the first time on a turn makes a Constitution saving throw, taking 5d6 Cold damage on a failed save or half as much damage on a successful one.
+Using a Higher-Level Spell Slot. The damage the wall deals when it appears increases by 2d6 and the damage from passing through the sheet of frigid air increases by 1d6 for each spell slot level above 6.
+
+=E Wall of Ice
+state: { origin: context, lvl: 0 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+onuse: "origin" [ SpellSaveDC "Wall of Ice: a creature moving through the frigid air makes a CON save DC %d, half damage on success (first time on a turn)" ^Alert
+  "lvl" ^State 1 - 6 0 "Cold" ^DamageRoll _ ] ^WithContext
+
+A wall of ice (AC 12, 30 HP per 10-foot section). Use when a creature moves through the frigid air left by a destroyed section.

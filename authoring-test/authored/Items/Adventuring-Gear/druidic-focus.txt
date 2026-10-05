@@ -1,0 +1,8 @@
+=I Druidic Focus
+category: Adventuring Gear
+flags: holdable
+# Generic focus card; real prices: Sprig of Mistletoe 1, Wooden Staff 5, Yew Wand 10. Lowest used.
+price: 1
+# Druid/Ranger rule: not this character's class (guide section 1): prose, Track only.
+
+Takes the form of a Sprig of Mistletoe, a Wooden Staff (also a Quarterstaff), or a Yew Wand. A Druid or Ranger can use it as a Spellcasting Focus.

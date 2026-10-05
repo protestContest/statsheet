@@ -1,0 +1,7 @@
+=I Ladder
+category: Adventuring Gear
+# 1 SP, rounded per the guide's minimum of 1 GP.
+price: 1
+# Movement isn't modeled: Track only.
+
+10 feet tall. You must climb to move up or down it.

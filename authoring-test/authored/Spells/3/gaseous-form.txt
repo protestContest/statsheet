@@ -1,0 +1,41 @@
+=S Gaseous Form
+level: 3
+school: Transmutation
+time: Action
+range: Touch
+duration: 1 hr
+flags: VSMC
+# Willing creature: on You, add the effect; others are the table's. Extra targets when
+# upcast: prose.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  0 "Gaseous Form" ^AddDependent
+
+A willing creature you touch shape-shifts, along with everything it's wearing and carrying, into a misty cloud for the duration. The spell ends on the target if it drops to 0 Hit Points or if it takes a Magic action to end the spell on itself.
+While in this form, the target's only method of movement is a Fly Speed of 10 feet, and it can hover. The target can enter and occupy the space of another creature. The target has Resistance to Bludgeoning, Piercing, and Slashing damage; it has Immunity to the Prone condition; and it has Advantage on Strength, Dexterity, and Constitution saving throws. The target can pass through narrow openings, but it treats liquids as though they were solid surfaces.
+The target can't talk or manipulate objects, and any objects it was carrying or holding can't be dropped, used, or otherwise interacted with. Finally, the target can't attack or cast spells.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 3.
+
+=E Gaseous Form
+# Only movement is a 10-ft Fly Speed. There's no Fly Speed stat, so Speed is shifted to
+# 10 by a stored delta, reversed on removal. Entering creatures' spaces, narrow openings,
+# liquids, and not manipulating objects: prose.
+state: { spd: 0 }
+# Can't talk: CantSpeak. Can't cast spells at all: a cast.before gate (Verbal spells
+# also hit the CantSpeak gate). Can't attack: a reminder that can end the attack roll.
+onadd: 10 Speed - : "spd" ^SetState Speed + "Speed" ^SetStat
+  CantSpeak 1 + "CantSpeak" ^SetStat
+onremove: Speed "spd" ^State - "Speed" ^SetStat
+  CantSpeak 1 - "CantSpeak" ^SetStat
+damage.before: _ _ "Bludgeoning" ^Resist "Piercing" ^Resist "Slashing" ^Resist 0
+damage.after: _ HP 1 < [ "Gaseous Form ends: you dropped to 0 HP" ^Alert ^RemoveSelf ] ?
+effect.before: _ "Prone" =
+  [ "Gaseous Form: immune to Prone. Add anyway?" "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
+roll.before: "Kind" ^Context "Attack" =
+  [ "Gaseous Form: you can't attack" "Roll anyway" "Stop" ^Confirm 0 = [ 0 ^EndRoll ] ? ] ?
+  "Kind" ^Context "Save" = 0 = [] ?
+  "Ability" ^Context : "STR" = \ : "DEX" = \ "CON" = | |
+  [ "Advantage" ^SetFlag ] ?
+cast.before: _ _ "Gaseous Form: you can't cast spells" "Cast anyway" "Cancel" ^Confirm 0 = [ ^Prevent ] ?
+action.list: { { "End Gaseous Form" [ ^RemoveSelf ] "Magic action" 1 } }
+
+Misty: Fly 10 ft; resist B/P/S; Adv STR/DEX/CON saves; no attacks/casts.

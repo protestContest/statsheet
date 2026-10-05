@@ -1,0 +1,40 @@
+=S Haste
+level: 3
+school: Transmutation
+time: Action
+range: 30 ft
+duration: 1 min
+flags: VSMC
+# Willing creature: on You, add Haste; others are the table's.
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  0 "Haste" ^AddDependent
+
+Choose a willing creature that you can see within range. Until the spell ends, the target's Speed is doubled, it gains a +2 bonus to Armor Class, it has Advantage on Dexterity saving throws, and it gains an additional action on each of its turns. That action can be used to take only the Attack (one attack only), Dash, Disengage, Hide, or Utilize action.
+When the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn, as a wave of lethargy washes over it.
+
+=E Haste
+# Speed doubled: add the current Speed as a delta, stored and reversed on removal.
+# When the spell ends, Lethargic is added as a plain fact so it survives Haste's removal.
+# "Attack (one attack only)": prose on the extra action row.
+state: { spd: 0 }
+onadd: ACBonus 2 + "ACBonus" ^SetStat
+  Speed : "spd" ^SetState Speed + "Speed" ^SetStat
+onremove: ACBonus 2 - "ACBonus" ^SetStat
+  Speed "spd" ^State - "Speed" ^SetStat
+  0 "Lethargic" ^AddEffect
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & [ "Advantage" ^SetFlag ] ?
+turn.rows: { { "Action (Haste)" { "Attack" "Dash" "Disengage" "Hide" "Utilize" } } }
+
++2 AC, Adv on DEX saves, Speed x2, one extra limited action.
+
+=E Lethargic
+# "Until the end of its next turn": a turn must start before a turn end removes it, so
+# Haste ending mid-turn lasts through your following turn. Out of combat: remove by hand.
+state: { started: 0 }
+onadd: 0 "Incapacitated" ^AddDependent
+  CantWalk 1 + "CantWalk" ^SetStat
+onremove: CantWalk 1 - "CantWalk" ^SetStat
+turn.start: 1 "started" ^SetState
+turn.end: "started" ^State [ ^RemoveSelf ] ?
+
+Incapacitated, Speed 0 until the end of its next turn; remove then.

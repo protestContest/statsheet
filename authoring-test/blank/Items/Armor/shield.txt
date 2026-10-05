@@ -1,0 +1,2 @@
+=I Shield
+A shield is made from wood or metal and carried in one hand. Wielding it increases your Armor Class by 2. You can benefit from only one shield at a time.

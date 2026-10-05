@@ -1,0 +1,19 @@
+=S Death Ward
+level: 4
+school: Abjuration
+time: Action
+range: Touch
+duration: 8 hr
+flags: VS
+# Ally-targetable buff: confirm and add the effect only on You (no E).
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+  0 "Death Ward" ^AddDependent
+You touch a creature and grant it a measure of protection from death. The first time the target would drop to 0 Hit Points before the spell ends, the target instead drops to 1 Hit Point, and the spell ends.
+If the spell is still in effect when the target is subjected to an effect that would kill it instantly without dealing damage, that effect is negated against the target, and the spell ends.
+
+=E Death Ward
+# First drop to 0 HP: you stay at 1 HP instead, and the spell ends.
+damage.zero: _ 1 ^RemoveSelf
+# Instant death without damage has no hook: Use when such an effect is negated.
+onuse: "Death Ward negates the instant-death effect and ends." ^Alert ^RemoveSelf
+The first time you would drop to 0 HP you drop to 1 instead, and the ward ends. Use if it negates an instant-death effect.

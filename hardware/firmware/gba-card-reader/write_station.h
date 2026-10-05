@@ -62,6 +62,11 @@ class WriteStation {
   // Scan-window active: W/R/P answer ERR busy (modes are mutually exclusive).
   void setBusy(bool b) { busy_ = b; }
 
+  // Extra identity fields appended to the V reply (e.g. "pn532=1.6" /
+  // "pn532=absent"), set once at setup; the boot banner scrolls by before
+  // any host attaches, so V is where health must be visible.
+  void setInfo(const char* s) { info_ = s; }
+
   // Feed one received character; dispatches on newline.
   void feed(char c) {
     if (c == '\r') return;
@@ -82,7 +87,13 @@ class WriteStation {
  private:
   void dispatch() {
     switch (line_[0]) {
-      case 'V': emitLine("OK gba-card-reader proto=1"); return;
+      case 'V': {
+        char out[96];
+        snprintf(out, sizeof out, "OK gba-card-reader proto=1%s%s",
+                 info_ ? " " : "", info_ ? info_ : "");
+        emitLine(out);
+        return;
+      }
       case 'P': cmdProbe(); return;
       case 'W': cmdWrite(); return;
       case 'R': cmdRead(); return;
@@ -176,6 +187,7 @@ class WriteStation {
   uint8_t* buf_;
   uint16_t bufCap_;
   bool busy_ = false;
+  const char* info_ = nullptr;
 };
 
 }  // namespace station

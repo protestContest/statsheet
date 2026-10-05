@@ -1,0 +1,29 @@
+=S Storm of Radiance
+level: 5
+school: Evocation
+time: Action
+range: 120 ft
+duration: 1 min
+flags: VSMCE
+# Assist: DC and damage. ^DamageRoll takes a single type, so the Radiant and Thunder
+# halves are two separate rolls (2d10 each, +1d10 each per slot level above 5).
+# The companion effect re-rolls for creatures that enter or end their turn in the storm.
+# Blinded/Deafened/no Verbal spells inside the area depend on position: prose (if you
+# are inside, add Blinded and Deafened by hand; Verbal spells aren't gated).
+onuse: ( SpellSaveDC "Storm of Radiance: CON save DC %d, half damage on success" ^Alert
+  ) 3 - : ( 10 0 "Radiant" ^DamageRoll _ ) 10 0 "Thunder" ^DamageRoll _
+
+You unleash a storm of flashing light and raging thunder in a 10-foot-radius, 40-foot-high Cylinder centered on a point you can see within range. While in this area, creatures have the Blinded and Deafened conditions, and they can't cast spells with a Verbal component.
+When the storm appears, each creature in it makes a Constitution saving throw, taking 2d10 Radiant damage and 2d10 Thunder damage on a failed save or half as much damage on a successful one. A creature also makes this save when it enters the spell's area for the first time on a turn or ends its turn there. A creature makes this save only once per turn.
+Using a Higher-Level Spell Slot. The Radiant and Thunder damage increase by 1d10 for each spell slot level above 5.
+
+=E Storm of Radiance
+state: { origin: context, lvl: 0 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context "lvl" ^SetState
+# A Use rather than an action offer: the save happens on other creatures' turns, not
+# as your action. The captured context keeps the rolls counting as the spell.
+onuse: "origin" [ SpellSaveDC "Storm of Radiance: CON save DC %d, half damage on success (once per turn)" ^Alert
+  "lvl" ^State 3 - 10 0 "Radiant" ^DamageRoll _
+  "lvl" ^State 3 - 10 0 "Thunder" ^DamageRoll _ ] ^WithContext
+
+A storm of light and thunder: creatures inside are Blinded and Deafened and can't cast spells with a Verbal component. Use it when a creature enters the storm for the first time on a turn or ends its turn there (CON save, once per turn).

@@ -1,0 +1,22 @@
+=F Durable
+category: General Feats
+prereq: Level 3 >
+state: { asi: 0 }
+# Ability Score Increase (fixed ability): a silent +1 delta in onadd, skipped if
+# CON is already 20; "asi" remembers whether it was applied.
+onadd: [ CON 20 < [ CON 1 + "CON" ^SetStat 1 "asi" ^SetState ] ? ] .
+onremove: [ "asi" ^State [ CON 1 - "CON" ^SetStat ] ? ] .
+# Defy Death: mandatory Advantage on Death Saving Throws.
+roll.before: "Kind" ^Context "DeathSave" = [ "Advantage" ^SetFlag ] ?
+# Speedy Recovery: a Bonus Action (and the card's Use out of combat): roll one Hit
+# Point Die and heal that much; the die is spent only if the roll isn't dismissed.
+onuse: NumHitDie 1 < [ "No Hit Point Dice left" ^Alert ] ?
+  1 HitDieType 0 "You" ^HealRoll 0 < [] ?
+  NumHitDie 1 - "NumHitDie" ^SetStat
+bonusaction.list: { { "Speedy Recovery" [ 1 HitDieType 0 "You" ^HealRoll 0 < [] ?
+      NumHitDie 1 - "NumHitDie" ^SetStat ] "spend 1 Hit Point Die" NumHitDie 0 > } }
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Constitution score by 1, to a maximum of 20.
+Defy Death. You have Advantage on Death Saving Throws.
+Speedy Recovery. As a Bonus Action, you can expend one of your Hit Point Dice, roll the die, and regain a number of Hit Points equal to the roll.

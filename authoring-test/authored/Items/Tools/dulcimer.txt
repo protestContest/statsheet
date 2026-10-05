@@ -1,0 +1,9 @@
+=I Dulcimer
+# Assist: the tool: line gives the check ability and the Utilize entries with their
+# DCs (the engine rolls the check). Proficiency comes from the feature that grants
+# it (the <Tool>Prof flag), not from holding the tool, so no code here.
+category: Tools
+price: 25
+tool: CHA {"Play a known tune" 10} {"Improvise a song" 15}
+
+A Musical Instrument. Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15).

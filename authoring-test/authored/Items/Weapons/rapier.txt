@@ -1,0 +1,8 @@
+=I Rapier
+category: Weapons
+# Mastery (Vex) stays prose: the model has no mastery key or hook, and a Wizard
+# has no Weapon Mastery feature.
+weapon: 1d8 Piercing martial finesse
+price: 25
+
+A Martial Melee weapon with the Finesse property. Deals 1d8 Piercing damage. Mastery: Vex.
