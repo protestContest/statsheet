@@ -37,30 +37,25 @@ Every doc in the repo agrees with the model before any code changes.
   interface; `card format.md` the binary card format; `Testing.md` the manual checklist.
 - Delete what the model replaced; fix every cross-reference.
 
-## Stage 1. Test harness
+## Stage 1. Test harness *(done)*
 
-- **Host build:** `make test` compiles the engine core with the host compiler:
-  - the files: `calc`, `card`, `hooks`, `stats`, `instance`, `effect`, `feature`,
-    `item`, `spells`, `spell_lists`, `save`, `traps`, `attack`;
-  - the portable kit: `mem`, `str`, `vec`, `hashmap`, `lzss`, `math`, and `res`, which
-    reads `build/Resources` from disk.
-- **UI stubs:** the core calls about 25 UI entry points (`RunConfirm`, `RunMenu`,
-  `RunMultiChoose`, `TrapRoll`, `Alert`, the widget constructors…).
-  - The stubs answer from a scripted queue, and fail the test if the queue runs dry.
-  - Dice come from a scripted queue too.
-- **Scenario tests:** C files with small helpers: new character, grant a card, add an
-  effect, cast, answer prompts, read stats. They run against the real packed cards.
-- **Baseline tests:**
-  - **Load:** every card loads.
-  - **Add/remove round trip:** for every feature, effect and item, add it, then remove
-    it. Every stat must return to its starting value. Cards that need prompts get
-    default answers.
-  - **Save round trip:** save, load, compare.
-- **Known failures:** each BUGS.md crash the harness can reproduce becomes a test
-  marked "known failing". The stage that fixes it flips it to passing.
-- `make test` also runs `tools/lintcards.py` strictly.
-
-**Visible result:** `make test` runs, and the known-failing list matches BUGS.md.
+- **`make test`** builds the engine core (`src/` without `main.c`) and the kit as a
+  32-bit ARM Linux program in a Docker container (`test/Dockerfile`), since statlang
+  keeps pointers in 32-bit values. It runs against the real packed cards, then runs
+  the card linter. See `test/README.md`.
+- **The GBA memory map** is recreated at its addresses, so the real kit (canvas, text,
+  sprites, input) runs unchanged; the BIOS calls are C.
+- **Scripted dialogs:** confirms, menus, multi-choose, number prompts and the keyboard
+  answer from a queue (or safe defaults when a test is lenient); every prompt and
+  alert goes to a transcript.
+- **Baseline tests:** every card loads; adding and removing every feature, effect,
+  item and spell restores every stat; a saved character loads identically in a fresh
+  process.
+- **Known failures:** the BUGS.md items the harness reproduces are `KNOWN_FAIL` tests
+  that report FIXED when a stage fixes them: the duplicate Resistance card, Magic
+  Missile's `^AddGroup` assert, the empty menu, Arcane Ward's wrong entity, and the
+  Enlarge removal crash. The round trip also found a new one: backgrounds clear
+  existing proficiencies when removed (BUGS.md §4).
 
 ## Stage 2. Crash fixes
 

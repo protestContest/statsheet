@@ -53,7 +53,7 @@ OBJS := \
 
 DEPS := $(OBJS:.o=.d)
 
-.PHONY: all clean dump run FORCE
+.PHONY: all clean dump run test FORCE
 .DELETE_ON_ERROR:
 
 all: $(ROM)
@@ -114,6 +114,17 @@ clean:
 	@rm -rf $(BUILD_DIR) $(DIST_DIR)
 	@make -C tools/romfix clean
 	@make -C tools/rmake clean
+
+# the engine test harness: a 32-bit ARM Linux build of the engine core, run in a
+# container (test/Dockerfile); TESTS="name ..." runs a subset
+TEST_IMAGE := statsheet-test
+test: $(BUILD_DIR)/Resources
+	@docker image inspect $(TEST_IMAGE) >/dev/null 2>&1 || \
+		docker build -q --platform linux/arm/v7 -t $(TEST_IMAGE) test >/dev/null
+	@docker run --rm --platform linux/arm/v7 -e VERBOSE=$(VERBOSE) \
+		-v "$(CURDIR)":/src -w /src $(TEST_IMAGE) \
+		make -s -f test/Makefile TESTS="$(TESTS)"
+	@python3 tools/lintcards.py
 
 run: $(ROM)
 	@echo "  RUN     $<"

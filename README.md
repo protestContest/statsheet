@@ -14,6 +14,7 @@ Requires the ARM EABI toolchain (`arm-none-eabi-gcc`) and Python 3.
 
 ```sh
 make        # build the ROM to dist/statsheet.gba
+make test   # run the engine tests (needs Docker); TESTS="name ..." picks some
 make lint   # check every card's stack effects
 make run    # build and open the ROM (macOS)
 make clean  # remove build artifacts
@@ -28,6 +29,7 @@ src/            engine: statlang interpreter, stats, cards, instances, flows, sa
   sys/          startup code and link script
 inc/            headers
 res/            resources: cards, stat formulas (Stats.txt), sprites, fonts
+test/           the engine test harness (see test/README.md)
 tools/
   rmake/        resource packer (cards, stats, images)
   romfix/       writes a valid ROM header

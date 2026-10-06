@@ -4,6 +4,9 @@ From the 2026-10-04 crash review (static review of `src/`, `inc/`, the packer an
 card-reader link). Asserts are live in this build, so "asserts" means the game stops
 on the error screen.
 
+`make test` reproduces the items marked with a test name (test/tests/bugs.c); they
+run as known failures until their stage fixes them.
+
 Tags:
 - **[verified]** I traced it against the code myself; everything else was traced by a
   review agent but not re-checked.
@@ -196,6 +199,10 @@ Tags:
 
 ## 4. Gameplay bugs (no crash)
 
+- [ ] *(stage 10)* **Backgrounds set skill proficiencies absolutely** [verified by
+  `make test`]: Artisan, Noble, Sage and Scribe `^SetStat` their skills to 1 in `onadd`
+  and to 0 in `onremove`, so removing one clears a proficiency the character already
+  had from another source. Picks become `^ApplyStats` deltas in stage 10.
 - [ ] *(stage 10)* **Armor AC by stash-and-overwrite** [verified] (`res/Items/Armor/plate-armor.txt`
   and the medium/heavy armor cards): equip saves the current AC and sets a flat
   value. Shield then Plate gives AC 18, not 20; unequipping restores a stale AC; medium
