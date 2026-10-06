@@ -88,3 +88,9 @@ TEST(cascade)
   RemoveEffectNamed(Need('E', "Petrified")->id);
   CheckNoEffects();
 }
+
+// a menu of nothing answers -1 (dismissed) instead of asserting
+TEST(empty_menu)
+{
+  CHECK_EQ(EvalCode("{} ^Menu"), -1);
+}

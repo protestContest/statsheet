@@ -242,7 +242,12 @@ static void MenuActivate(View *view, bool active)
 // the shared layout; reads menu->info, which the Init wrappers set first
 static void LayoutMenu(Menu *menu, char *title, MenuItem *items, u32 numItems)
 {
-  Assert(numItems > 0);
+  if (numItems == 0) {  // nothing to show: RunMenu answers -1
+    menu->items = items;
+    menu->numItems = 0;
+    menu->chosen = false;
+    return;
+  }
 
   i16 lineHeight = LineHeight();
   i16 titleH = title ? 3 + DialogTitleHeight() : 0;
@@ -329,6 +334,7 @@ void WidenMenu(Menu *menu, i16 extra)
 // last-chosen item.
 i32 RunMenu(Menu *menu)
 {
+  if (menu->numItems == 0) return -1;
   Run((View*)menu);
   return menu->chosen ? (i32)menu->selected : -1;
 }

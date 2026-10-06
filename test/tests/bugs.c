@@ -24,11 +24,3 @@ KNOWN_FAIL(magic_missile_casts,
   Answer(1);  // cast it though it isn't prepared
   EvalCode("\"Magic Missile\" 1 ^ExpendCast");
 }
-
-KNOWN_FAIL(empty_menu,
-    "an empty ^Menu asserts (stage 2)",
-    "numItems > 0")
-{
-  Lenient(true);
-  EvalCode("{} ^Menu");
-}
