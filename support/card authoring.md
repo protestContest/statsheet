@@ -219,7 +219,7 @@ adds 1d4 only on saves.
 | `range` | `Self`, `Touch`, `Sight`, `Unlimited`, `Special`, or a distance: `30 ft`, `1 mile` |
 | `duration` | `Inst`, `1 round`, `6 rounds`, `1 min`, `10 min`, `1 hr`, `2 hr`, `8 hr`, `24 hr`, `7 days`, `10 days`, `30 days`, `Until dispelled`, `Until dispelled or triggered`, `Special` |
 | `flags` | letters: `V` verbal, `S` somatic, `M` material, `C` concentration, `R` ritual, `E` leaves an effect row |
-| `material` | `cost` or `cost consumed`: the costliest component in whole GP (`material: 300 consumed`). Several costly components: sum them |
+| `material` | a costly component, as text: `material: a diamond worth 300+ GP, which the spell consumes`. Casting asks "Requires …" first. Only for components with a cost; the `M` flag covers the rest |
 
 - **`time`** puts the spell in the turn's Action, Bonus Action or React lists
   automatically.

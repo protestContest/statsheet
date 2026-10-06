@@ -662,10 +662,11 @@ level by now, so `cast.before` receives it; `CastLevel` joins the context at Ann
   - replacing Concentration ("Breaks concentration on Witch Bolt");
   - casting an unprepared spell;
   - casting in armor you aren't trained with;
+  - a costly material component: "Requires a diamond worth 300+ GP, which the spell
+    consumes" (the `material` text);
   - spending a second slot this turn (the 2024 one-slot-per-turn rule, from the turn
     state).
-- **`cast.before`:** card gates and reminders, such as Wish being lost, or a costly
-  material component ("Requires a 300 GP diamond, consumed").
+- **`cast.before`:** card gates and reminders, such as Wish being lost.
 - **Card `cast.before` gates run before the built-in ones,** so a card can change what the
   built-ins see (below).
 
@@ -1098,7 +1099,7 @@ file is a separate card that happens to share the file.
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the allowed variants, for pickers) |
 | **Policy** | `policy`: `unique` (default) / `many`, on every kind (replaces `repeatable`). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container, stackable (renamed from `countable`; one row with a count, and no `state` allowed: the packer rejects it) |
 | **Membership** (features) | `class`, `subclass`, `level` (a number or a list: `level: 4 8 12 16`). A feature with a `level` and no membership axis belongs to everyone (Heroic Inspiration) |
-| **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (cost, consumed) |
+| **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (a costly component's text) |
 | **Item data** | `price` (renamed from `gold`), `contains` (a manifest; a `Gold` entry adds starting gold, replacing the origin cards' `gold`), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `bonus` (magic +N), `tool` (ability, Utilize entries with DCs) |
 | **Class data** | `abilities` (the standard-array seed) |
 | **Lifecycle code** | `onadd`, `onremove`, `onequip`, `onunequip`, `onattune`, `onunattune` |

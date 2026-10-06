@@ -109,7 +109,7 @@ checks uniqueness across every folder it packs.
   no nesting.
 - **Pool (4):** see "Slot".
 - **Text (5):** NUL-terminated text the engine parses with its own grammar:
-  `contains`, `weapon`, `armor`, `tool`, `material` (guide §E.6–E.8). The
+  `contains`, `weapon`, `armor`, `tool` (guide §E.6–E.8). The
   loader registers every `"…"` literal in it.
 
 ### Attribute (8 bytes)
@@ -281,7 +281,7 @@ non-hook key is a packer error.
 | 20 | `time` | S | 1 | |
 | 21 | `range` | S | 1 | |
 | 22 | `duration` | S | 1 | |
-| 23 | `material` | S | 5 | `cost [consumed]` |
+| 23 | `material` | S | 1 | the costly component, as the gate shows it |
 | 24 | `flags` | S, I | 0 | bitmask, below |
 | 25 | `price` | I | 0 | whole GP |
 | 26 | `bonus` | I | 0 | magic +N |

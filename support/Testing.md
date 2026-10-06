@@ -141,9 +141,7 @@ as needed.
 - [ ] **Ritual.** Detect Magic as a ritual spends no slot, prepared or not.
 - [ ] **Built-in gates.** Each confirms and, declined, spends nothing: Verbal while
   `CantSpeak`, an unprepared spell, Leather Armor without training, a second slot in
-  one turn.
-- [ ] **Card gate.** Glyph of Warding reminds of its 200 GP consumed component before
-  paying.
+  one turn, and Glyph of Warding's "Requires …" for its costly material component.
 - [ ] **Concentration replacement.** Concentrating on Bless, cast Hold Person: the
   confirm names Bless. Cast: Concentration (Hold Person) replaces it, Bless's row goes.
 - [ ] **`NoConcentration`.** Bestow Curse at 5th: a row, no Concentration, and no

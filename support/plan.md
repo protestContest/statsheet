@@ -213,6 +213,7 @@ rest).
   `cast.before`) → pay → announce (`cast.after`) → resolve. The cast opens a context
   frame; `^CaptureContext` and `^WithContext` replay it.
 - **Entry points:** `^Cast`, `^CastAt`, `^Prepay`, `^Resolve`, `^ExpendSlot`.
+- **Material gate:** a spell with `material` confirms "Requires <material>" first.
 - **Resolve:** Concentration becomes the Source of the spell's effects; the
   `NoConcentration` mark; the E row; the generic Spell row is `many`.
 - **Spellbook:** `^Spells`, `^LearnSpells`, `^ForgetSpells`, `^PrepareSpells`,
