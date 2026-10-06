@@ -26,14 +26,12 @@ INT = 18
 WIS = 14
 CHA = 10
 
-Mod = [ 2 / 5 - ]
-
-ModSTR = STR Mod .
-ModDEX = DEX Mod .
-ModCON = CON Mod .
-ModINT = INT Mod .
-ModWIS = WIS Mod .
-ModCHA = CHA Mod .
+ModSTR = STR 2 / 5 -
+ModDEX = DEX 2 / 5 -
+ModCON = CON 2 / 5 -
+ModINT = INT 2 / 5 -
+ModWIS = WIS 2 / 5 -
+ModCHA = CHA 2 / 5 -
 
 SaveSTR = ModSTR SaveSTRProf PB * + SaveSTRExp PB * +
 SaveDEX = ModDEX SaveDEXProf PB * + SaveDEXExp PB * +

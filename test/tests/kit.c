@@ -39,3 +39,14 @@ TEST(hashmap_delete)
   CHECK_EQ(map.count, 0);
   CHECK(!HashMapContains(&map, 12345));  // terminates on an empty table
 }
+
+TEST(unsigned_divide)
+{
+  u32 r;
+  CHECK_EQ(UDivMod(0xFFFFFFFF, 10, &r), 429496729);
+  CHECK_EQ(r, 5);
+  CHECK_EQ(UDivMod(0x80000000, 3, &r), 715827882);
+  CHECK_EQ(r, 2);
+  CHECK_EQ(UDivMod(7, 0, &r), 0);
+  CHECK_EQ(r, 0);
+}

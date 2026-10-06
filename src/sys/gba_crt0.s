@@ -218,19 +218,19 @@ RLUnCompVRAM:
     bx      lr
 
 
-// set C division and modulo operators to call BIOS
+// signed C division and modulo call the BIOS, which loops forever on a zero
+// divisor: dividing by zero gives 0 instead. (Unsigned division is in
+// src/kit/math.c: the BIOS call is signed.)
     .global __aeabi_idiv
-    .global __aeabi_uidiv
     .global __aeabi_idivmod
-    .global __aeabi_uidivmod
 __aeabi_idiv:
 __aeabi_idivmod:
+    cmp     r1, #0
+    beq     1f
     swi     #0x06
     bx      lr
-__aeabi_uidiv:
-__aeabi_uidivmod:
-    swi     #0x06
-    mov     r0,r3
+1:  mov     r0, #0
+    mov     r1, #0
     bx      lr
 
     .align

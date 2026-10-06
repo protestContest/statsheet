@@ -71,10 +71,10 @@ $(BUILD_DIR)/%.c.o: $(SRC_DIR)/%.c
 $(BUILD_DIR)/Resources: $(RMAKE) $(RES_MANIFEST) $(RES_R)
 	@echo "  RMAKE   $(RES_MANIFEST)"
 	@mkdir -p $(@D)
-	@python3 tools/lintcards.py || true
+	@python3 tools/lintcards.py
 	@$(RMAKE) $(RES_MANIFEST) > $@
 
-# the card stack-effect linter, strict (the build run above only warns)
+# the card stack-effect linter (the build runs it too)
 .PHONY: lint
 lint:
 	python3 tools/lintcards.py

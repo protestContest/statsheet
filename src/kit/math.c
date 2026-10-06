@@ -117,3 +117,38 @@ i32 Sin(i16 angle)
     return -(i32)sinTable[i];
   }
 }
+
+/*
+Unsigned division. The BIOS divide (SWI 6) is signed, so unsigned operands of
+2^31 and up came out wrong; this is shift-and-subtract. Dividing by zero gives
+0, like the signed division in crt0.
+*/
+u32 UDivMod(u32 n, u32 d, u32 *rem)
+{
+  if (d == 0) {
+    if (rem) *rem = 0;
+    return 0;
+  }
+  u32 q = 0, r = 0;
+  for (i32 bit = 31; bit >= 0; bit--) {
+    r = (r << 1) | ((n >> bit) & 1);
+    if (r >= d) {
+      r -= d;
+      q |= 1u << bit;
+    }
+  }
+  if (rem) *rem = r;
+  return q;
+}
+
+#ifdef __GBA__
+u32 __aeabi_uidiv(u32 n, u32 d) { return UDivMod(n, d, 0); }
+
+// the AEABI returns the quotient in r0 and the remainder in r1: a u64's halves
+u64 __aeabi_uidivmod(u32 n, u32 d)
+{
+  u32 r;
+  u32 q = UDivMod(n, d, &r);
+  return (u64)q | ((u64)r << 32);
+}
+#endif

@@ -473,6 +473,7 @@ extern u16 Atan2(u16 x, u16 y);
 #define MIN_INT   0x80000000
 
 u32 Hash(void *data, u32 size);
+u32 UDivMod(u32 n, u32 d, u32 *rem);  // unsigned divide; d = 0 gives 0
 #define HashStr(s) Hash(s, StrLen(s))
 
 void SeedRandom(u32 seed);

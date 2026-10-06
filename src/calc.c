@@ -2,11 +2,16 @@
 #include "kit.h"
 #include "traps.h"
 
+// Bracket matching skips string literals, so a "[" inside a string is text.
 static u8 *MatchBracket(u8 *pc)
 {
   u32 count = 0;
   while (*pc != opHalt) {
-    if (*pc == opReturn) {
+    if (*pc == opStr) {
+      pc++;
+      while (*pc != opHalt && *pc != opStr) pc++;
+      if (*pc == opHalt) break;
+    } else if (*pc == opReturn) {
       if (count == 0) return pc+1;
       count--;
     } else if (*pc == opQuote) {
@@ -14,15 +19,20 @@ static u8 *MatchBracket(u8 *pc)
     }
     pc++;
   }
-  Assert(false);
+  AssertMsg(false, "unmatched [");
   return 0;
 }
 
+// scanning backwards from outside any string, quotes pair up the same way
 static u8 *MatchPrevBracket(u8 *pc)
 {
   u32 count = 0;
   while (*pc != opHalt) {
-    if (*pc == opQuote) {
+    if (*pc == opStr) {
+      pc--;
+      while (*pc != opHalt && *pc != opStr) pc--;
+      if (*pc == opHalt) break;
+    } else if (*pc == opQuote) {
       if (count == 0) return pc+1;
       count--;
     } else if (*pc == opReturn) {
@@ -30,8 +40,24 @@ static u8 *MatchPrevBracket(u8 *pc)
     }
     pc--;
   }
-  Assert(false);
+  AssertMsg(false, "unmatched ]");
   return 0;
+}
+
+// a quote value is the address just past its "[": anything else (a stat
+// value, a list id) isn't code. Code lives in RAM or ROM (in the test build,
+// anywhere above the null page).
+#ifdef __TEST__
+#define CodeAddress(a)  ((u32)(a) >= 0x10000)
+#else
+#define CodeAddress(a)  ((u32)(a) >= 0x02000000 && (u32)(a) < 0x0A000000)
+#endif
+
+static u8 *QuoteAt(i32 value)
+{
+  u8 *quote = (u8*)value;
+  AssertMsg(CodeAddress(quote) && quote[-1] == opQuote, "not a quote");
+  return quote;
 }
 
 static u8 *FindHalt(u8 *pc)
@@ -294,14 +320,17 @@ void Eval(CalcState *state)
       state->stack[state->top-2] = state->stack[state->top-2] * state->stack[state->top-1];
       state->top--;
       break;
+    // dividing by zero gives 0 (the BIOS would hang)
     case opDiv:
       Assert(state->top >= 2);
-      state->stack[state->top-2] = state->stack[state->top-2] / state->stack[state->top-1];
+      state->stack[state->top-2] = state->stack[state->top-1] == 0 ? 0
+          : state->stack[state->top-2] / state->stack[state->top-1];
       state->top--;
       break;
     case opRem:
       Assert(state->top >= 2);
-      state->stack[state->top-2] = state->stack[state->top-2] % state->stack[state->top-1];
+      state->stack[state->top-2] = state->stack[state->top-1] == 0 ? 0
+          : state->stack[state->top-2] % state->stack[state->top-1];
       state->top--;
       break;
     case opAnd:
@@ -320,7 +349,7 @@ void Eval(CalcState *state)
       break;
     case opGuard: {
       Assert(state->top >= 2);
-      u8 *quote = (u8*)state->stack[--state->top];
+      u8 *quote = QuoteAt(state->stack[--state->top]);
       if (state->stack[--state->top]) {
         state->pc = quote;
       }
@@ -359,7 +388,7 @@ void Eval(CalcState *state)
         Assert(state->callTop < ArrayCount(state->callStack));
         state->callStack[state->callTop++] = state->pc;
       }
-      state->pc = (u8*)state->stack[--state->top];
+      state->pc = QuoteAt(state->stack[--state->top]);
       break;
     case opDup:
       Assert(state->top >= 1);
@@ -389,7 +418,8 @@ void Eval(CalcState *state)
     case opStr: {
       Assert(state->top < ArrayCount(state->stack));
       u8 *start = state->pc;
-      while (*state->pc != opStr) state->pc++;
+      while (*state->pc != opHalt && *state->pc != opStr) state->pc++;
+      AssertMsg(*state->pc == opStr, "unterminated string");
       state->stack[state->top++] = InternString((char*)start, state->pc - start);
       state->pc++;
       break;
@@ -447,6 +477,7 @@ void Eval(CalcState *state)
       break;
     case opPop:
       Assert(state->auxTop >= 1);
+      Assert(state->top < ArrayCount(state->stack));
       state->stack[state->top++] = state->aux[--state->auxTop];
       break;
     default:

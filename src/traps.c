@@ -13,7 +13,10 @@
 
 #define RequireArgs(state, n)  Assert((state)->top >= (n))
 #define Pop(state)  ((state)->stack[--(state)->top])
-#define Push(state, val) do {(state)->stack[(state)->top++] = (val);} while (0)
+#define Push(state, val) do { \
+  Assert((state)->top < ArrayCount((state)->stack)); \
+  (state)->stack[(state)->top++] = (val); \
+} while (0)
 
 static void TrapAlert(CalcState *state);
 static void TrapConfirm(CalcState *state);

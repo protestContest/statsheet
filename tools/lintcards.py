@@ -148,7 +148,9 @@ def tokenize(code):
         if c.isspace():
             i += 1
         elif c == '"':
-            j = code.index('"', i + 1)
+            j = code.find('"', i + 1)
+            if j < 0:
+                raise ValueError("unterminated string")
             toks.append(('str', code[i:j+1]))
             i = j + 1
         elif c in '[]{}':
@@ -557,17 +559,23 @@ def lint_file(path):
         if cur: entries.append(cur)
 
         for key, code in entries:
+            where = f"{os.path.relpath(path, REPO)}: {cardname}.{key}"
+            # code keys: those with a stack contract, and the lifecycle keys
+            is_code = key.startswith('on') or any(k == key for (_, k) in CONTRACTS)
             try:
                 toks = tokenize(code)
-            except ValueError:
+            except ValueError as e:
+                if is_code:
+                    problems.append(f"{where}: {e}")
                 continue
-            where = f"{os.path.relpath(path, REPO)}: {cardname}.{key}"
             if recurse_outside_quote(toks):
                 problems.append(f"{where}: '$' (recurse) outside any [ ] quote")
                 continue
             match = match_brackets(toks)
             if match is None:
-                continue  # unbalanced brackets — the pack sweep flags it
+                if is_code:
+                    problems.append(f"{where}: unbalanced [ ] or {{ }}")
+                continue
             C = Ctx(toks, match)
             contract = (CONTRACTS.get((cardkind, key))
                         or CONTRACTS.get(('*', key)))

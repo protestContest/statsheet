@@ -241,17 +241,17 @@ card or an authoring slip.
   - A bad compression nibble asserts in `Uncompress`.
   - Unknown kind bytes get indexed as features (`scan_dialog.c:153`); refuse anything
     other than S/I/F/E.
-- [ ] *(stage 2)* Division by zero hangs forever with no error screen; BIOS `swi 6` loops on a zero
+- [x] *(stage 2)* Division by zero hangs forever with no error screen; BIOS `swi 6` loops on a zero
   divisor (`calc.c:297-306`, `gba_crt0.s:213`). The unsigned divides also use the signed
   BIOS call.
-- [ ] *(stage 2)* An unterminated string reads past `opHalt` (`calc.c:392`). The linter silently
+- [x] *(stage 2)* An unterminated string reads past `opHalt` (`calc.c:392`). The linter silently
   skips such strings (`lintcards.py:560`), there's no pack-time bracket check, and the
   build runs lint with `|| true`.
-- [ ] *(stage 2)* `MatchBracket`/`MatchPrevBracket` count brackets inside string literals
+- [x] *(stage 2)* `MatchBracket`/`MatchPrevBracket` count brackets inside string literals
   (`calc.c:5-35`).
-- [ ] *(stage 2)* `?` and `.` jump to any address left on the stack; no check that it's a quote
+- [x] *(stage 2)* `?` and `.` jump to any address left on the stack; no check that it's a quote
   (`calc.c:323`, `:362`).
-- [ ] *(stage 2)* VM pushes can overflow by one entry into `aux[0]` (`calc.c:450`, `traps.c:16`,
+- [x] *(stage 2)* VM pushes can overflow by one entry into `aux[0]` (`calc.c:450`, `traps.c:16`,
   `:341`, `:460`).
 - [ ] *(stage 2)* Fixed-size buffers that overflow on long names or numbers:
   - `spells.c:512-531` (48/64-byte static buffers)
@@ -273,7 +273,7 @@ card or an authoring slip.
     list doesn't
 - [ ] *(stage 10)* Items: `countable` with no state slot reads and writes address 0; a `contains:`
   manifest that lists itself recurses until the stack overflows (`item.c`).
-- [ ] *(stage 2)* `Mod` stores a quote address as a stat value (`Stats.txt:29`); any adjustment to
+- [x] *(stage 2)* `Mod` stores a quote address as a stat value (`Stats.txt:29`); any adjustment to
   it turns every modifier read into a jump to a garbage address.
 - [ ] *(stage 2)* Stat propagation doesn't de-duplicate (`stats.c:197-224`); a stat with k changed
   parents recalculates k times. Performance only.
