@@ -31,7 +31,7 @@ Tags:
     Arcane Vigor, Storm of Radiance, and Wish Stress (its `spellcast` hook).
   - Fix: put the upcast dice into the spec list before `^Roll` (or use
     `^DamageRoll`), not `^AddGroup`.
-- [ ] *(stage 2)* **Two cards named `=E Resistance`** [verified]: `res/Spells/0/resistance.txt:15`
+- [x] *(stage 2)* **Two cards named `=E Resistance`** [verified]: `res/Spells/0/resistance.txt:15`
   and `res/Effects/Other/resistance.txt`. The later one loaded wins, so the
   Resistance cantrip's `predamage` probably never runs. Rename one of them.
   - Root cause: the packer's duplicate-name check (`tools/rmake/src/pack_cards.c:629`)
@@ -129,13 +129,13 @@ Tags:
 
 ## 2. Save corruption and slow degradation
 
-- [ ] *(stage 2)* **Card scans leak their blocks; heavy scanning runs out of memory and halts**
+- [x] *(stage 2)* **Card scans leak their blocks; heavy scanning runs out of memory and halts**
   `src/card.c:286-331`. Every preview keeps its decoded block (up to 16 KB), even when
   it's discarded or every card in it is a duplicate. About 40–80 taps exhausts the heap,
   and `Error()` hangs. Fix: don't register strings for cards that are already defined,
   and free the block when nothing new was kept.
 
-- [ ] *(stage 2)* **Save writes aren't bounds-checked**
+- [x] *(stage 2)* **Save writes aren't bounds-checked**
   `src/save.c:70` (`PutByte`), `:484-518` (`WriteAll`). The card pool grows with every
   committed scan, and `SaveSpaceFree` is only checked on New Game. Going past 32 KB wraps
   onto offset 0 and destroys every character. Fix: compute the total size first and
@@ -155,7 +155,7 @@ Tags:
   pointer into the middle of a card block and corrupts its hook and attribute records.
   Fix: store an `ownsLabel` flag.
 
-- [ ] *(stage 2)* **Blocks loaded from the save pool aren't deduplicated**
+- [x] *(stage 2)* **Blocks loaded from the save pool aren't deduplicated**
   `src/card.c:170` `RegisterPayload`, reached from `save.c:403`.
   - Scanned copies shadow ROM cards.
   - `kindCards` gets duplicates, so pickers show the card twice.
@@ -164,7 +164,7 @@ Tags:
 
   Fix: apply `CommitPreview`'s `FindCard` dedup on load.
 
-- [ ] *(stage 2)* **No checksum or sanity caps on the pool and records**
+- [x] *(stage 2)* **No checksum or sanity caps on the pool and records**
   `src/save.c:385-443`. A partial write or bit rot leads to `Alloc(compLen)` failing,
   and the boot halts until SRAM is wiped. If the LZSS size and `rawLen` disagree, the
   heap overflows. Fix: CRC plus caps; on failure, treat the pool as empty.
@@ -235,7 +235,7 @@ Tags:
 Not reachable with the current ROM cards, but reachable from a scanned tag, a future
 card or an authoring slip.
 
-- [ ] *(stage 2)* Scanned payloads are barely validated (`card.c:111-125` `WalkPayload`).
+- [x] *(stage 2)* Scanned payloads are barely validated (`card.c:111-125` `WalkPayload`).
   - Check the format version, type byte, `length % 4`, attribute/hook/slot table bounds,
     u16 offsets, NUL termination and `descOffset`.
   - A bad compression nibble asserts in `Uncompress`.
@@ -305,12 +305,12 @@ card or an authoring slip.
 - [x] *(stage 2)* **The assert screen can come up blank** (`src/kit/debug.c:43-66`): `Error` draws
   with whatever origin and clip were active, so an assert fired inside a clipped child
   view shows a plain gray screen. Reset the draw state to the full screen first.
-- [ ] *(stage 2)* **The string table needs ever larger single blocks** (`hashmap.c:22-43`). It
+- [x] *(stage 2)* **The string table needs ever larger single blocks** (`hashmap.c:22-43`). It
   doubles with 12-byte buckets, so it's likely already about 48 KB after boot
   registration. Crossing about 3,072 strings needs one 96 KB block while the old one is
   still live, which fails on a fragmented 256 KB heap. `WriteAll`'s 32 KB plus LZSS
   tables has the same exposure. Fix: pre-size `strMap` once after boot; shrink the buckets.
-- [ ] *(stage 2)* **The new `GetString` placeholder makes every hash ever looked up count as a
+- [x] *(stage 2)* **The new `GetString` placeholder makes every hash ever looked up count as a
   "live string"** (`str.c:187-203`), so `ScanStateStrings` (`save.c:155`) writes
   "#00000000"-style placeholders into saves. Harmless, but noisy, and each distinct
   unknown hash leaks 16 bytes.

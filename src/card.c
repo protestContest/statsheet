@@ -102,22 +102,99 @@ void InitCards(void)
 }
 
 /*
-Walk a payload's card records: u8 version, u8 count, u16 pad, then each
-card at its length-advanced offset. Bounds-checked — a truncated or
-corrupt (scanned) payload yields the cards that fit and no more. The
-block must be 4-aligned and resident. Returns a vec of Card*; caller
-frees the vec (never the cards — they ARE the block).
+Validating foreign payloads (scans, the save's card pool): everything the
+loader and the interpreter will trust must hold, or the payload is refused
+whole. ROM payloads come from the packer and aren't re-checked.
 */
-static Card **WalkPayload(u8 *block, u32 len)
+
+// a NUL-terminated string starting at `off`, inside the card
+static bool ValidText(Card *c, u32 off)
+{
+  if (off < sizeof(Card) || off >= c->length) return false;
+  for (u8 *s = (u8*)c + off; s < (u8*)c + c->length; s++) {
+    if (*s == 0) return true;
+  }
+  return false;
+}
+
+// statlang the interpreter can run without wandering off: every string
+// closed, every bracket matched (brackets inside strings are text)
+static bool ValidCode(Card *c, u32 off)
+{
+  if (!ValidText(c, off)) return false;
+  i32 quotes = 0, lists = 0;
+  for (char *s = (char*)c + off; *s; s++) {
+    if (*s == '"') {
+      s++;
+      while (*s && *s != '"') s++;
+      if (!*s) return false;
+    } else if (*s == '[') {
+      quotes++;
+    } else if (*s == ']') {
+      if (--quotes < 0) return false;
+    } else if (*s == '{') {
+      lists++;
+    } else if (*s == '}') {
+      if (--lists < 0) return false;
+    }
+  }
+  return quotes == 0 && lists == 0;
+}
+
+static bool ValidCard(Card *c, u32 avail)
+{
+  if (c->length < sizeof(Card) || c->length > avail || c->length % 4) return false;
+  if (c->type != 'F' && c->type != 'E' && c->type != 'S' && c->type != 'I') return false;
+  u32 tables = sizeof(Card) + c->numAttrs * sizeof(CardAttr)
+      + c->numHooks * sizeof(CardHook) + c->numSlots * sizeof(CardSlot);
+  if (tables >= c->length) return false;
+  if (!ValidText(c, tables)) return false;  // the title opens the pool
+  CardAttr *attrs = CardAttrs(c);
+  for (u32 i = 0; i < c->numAttrs; i++) {
+    if (attrs[i].vtype > 2) return false;
+    if (attrs[i].vtype == 1 && !ValidText(c, attrs[i].offset)) return false;
+    if (attrs[i].vtype == 2 && !ValidCode(c, attrs[i].offset)) return false;
+  }
+  CardHook *hooks = CardHooks(c);
+  for (u32 i = 0; i < c->numHooks; i++) {
+    if (hooks[i].scope > SCOPE_PREPARED) return false;
+    if (!ValidCode(c, hooks[i].codeOffset)) return false;
+  }
+  if (c->descOffset) {
+    if (c->descOffset % 4 || (u32)c->descOffset + 4 > c->length) return false;
+    u32 header = *(u32*)((u8*)c + c->descOffset);
+    u32 type = (header >> 4) & 0xF;
+    if (type != Uncompressed && type != LZSS) return false;
+    if ((header >> 8) > 16 * 1024) return false;
+    if (type == Uncompressed && (u32)c->descOffset + 4 + (header >> 8) > c->length) return false;
+  }
+  return true;
+}
+
+/*
+Walk a payload's card records: u8 version, u8 count, u16 pad, then each
+card at its length-advanced offset. The block must be 4-aligned and
+resident. Returns a vec of Card*; caller frees the vec (never the cards —
+they ARE the block). With `check`, a payload with any invalid card, or
+the wrong version, yields no cards at all.
+*/
+#define PAYLOAD_VERSION 0
+
+static Card **WalkPayload(u8 *block, u32 len, bool check)
 {
   Card **list = 0;
   if (!block || len < 4) return list;
+  if (check && block[0] != PAYLOAD_VERSION) return list;
   u32 count = block[1];
   u32 off = 4;
   for (u32 i = 0; i < count; i++) {
     if (off + sizeof(Card) > len) break;
     Card *c = (Card*)(block + off);
-    if (c->length < sizeof(Card) || c->length > len - off) break;
+    if (check ? !ValidCard(c, len - off)
+        : (c->length < sizeof(Card) || c->length > len - off)) {
+      if (check) FreeVec(list), list = 0;
+      break;
+    }
     VecPush(list, c);
     off += c->length;
   }
@@ -143,12 +220,19 @@ static void RegisterCodeStrings(char *code)
   }
 }
 
-static void RegisterCardStrings(Card *c)
+// `added`, when given, collects the hashes registered against the block
+// (the code strings are copies, so they don't need tracking)
+static void RegisterBlockString(char *s, u32 **added)
 {
-  RegisterString(CardTitle(c));
+  if (RegisterString(s) && added) VecPush(*added, HashStr(s));
+}
+
+static void RegisterCardStrings(Card *c, u32 **added)
+{
+  RegisterBlockString(CardTitle(c), added);
   CardAttr *attrs = CardAttrs(c);
   for (u32 i = 0; i < c->numAttrs; i++) {
-    if (attrs[i].vtype == 1) RegisterString((char*)c + attrs[i].offset);
+    if (attrs[i].vtype == 1) RegisterBlockString((char*)c + attrs[i].offset, added);
     if (attrs[i].vtype == 2) RegisterCodeStrings((char*)c + attrs[i].offset);
   }
   CardHook *hooks = CardHooks(c);
@@ -165,31 +249,45 @@ static void IndexCard(Card *c)
   VecPush(kindCards[slot], c);
 }
 
-// register a resident payload's cards: strings interned, every card
-// indexed. Returns the primary's id.
-static u32 RegisterPayload(u8 *block, u32 len)
+// register a ROM payload's cards: strings interned, every card indexed
+static void RegisterPayload(u8 *block, u32 len)
 {
-  Card **parsed = WalkPayload(block, len);
-  u32 primary = VecCount(parsed) ? parsed[0]->id : 0;
+  Card **parsed = WalkPayload(block, len, false);
   for (u32 i = 0; i < VecCount(parsed); i++) {
-    RegisterCardStrings(parsed[i]);
+    RegisterCardStrings(parsed[i], 0);
     IndexCard(parsed[i]);
   }
   FreeVec(parsed);
-  return primary;
 }
 
+/*
+A foreign payload (from the save's card pool): validated, then a resident
+copy whose new cards are indexed — code and descriptions serve in place
+from it, and it is exactly what the save writes back out. Cards already
+defined (in ROM, or by an earlier block) are skipped, and a block with no
+new card isn't kept. Returns the primary's id, or 0 when nothing loaded.
+*/
 u32 LoadCardPayload(u8 *payload, u32 len)
 {
-  // a resident copy: code and descriptions serve in place from it, and it
-  // is exactly what the save writes back out (ROM blocks skip this —
-  // they're already resident and never saved). Alloc 4-aligns it, which
-  // the format requires.
-  u8 *block = Alloc(len);
+  u8 *block = Alloc(len);  // Alloc 4-aligns it, which the format requires
   Copy(payload, block, len);
-  VecPush(blockPtrs, block);
-  VecPush(blockLens, len);
-  return RegisterPayload(block, len);
+  Card **parsed = WalkPayload(block, len, true);
+  bool any = false;
+  for (u32 i = 0; i < VecCount(parsed); i++) {
+    if (FindCard(parsed[i]->type, parsed[i]->id)) continue;
+    RegisterCardStrings(parsed[i], 0);
+    IndexCard(parsed[i]);
+    any = true;
+  }
+  u32 primary = any ? parsed[0]->id : 0;
+  FreeVec(parsed);
+  if (any) {
+    VecPush(blockPtrs, block);
+    VecPush(blockLens, len);
+  } else {
+    Free(block);
+  }
+  return primary;
 }
 
 // a ROM card database: u32 payloadCount, then per payload a u32 byte length
@@ -289,10 +387,13 @@ CardPreview PreviewCardPayload(u8 *payload, u32 len)
   if (len < sizeof(u32)) return p;
   u32 size = (*(u32*)payload) >> 8;  // payload is 4-aligned (reader.c buf)
   if (size < 4 || size > SCAN_BLOCK_MAX) return p;
-  p.block = Alloc(size);
+  u32 type = ((*(u32*)payload) >> 4) & 0xF;
+  if (type != Uncompressed && type != LZSS) return p;
+  if (type == Uncompressed && size + 4 > len) return p;
+  p.block = Alloc(size + 16);  // slack for a stream that overruns its size
   Uncompress(payload, p.block);
   p.len = size;
-  p.cards = WalkPayload(p.block, size);
+  p.cards = WalkPayload(p.block, size, true);
   if (VecCount(p.cards) == 0) {
     Free(p.block);
     p.block = 0;
@@ -300,9 +401,20 @@ CardPreview PreviewCardPayload(u8 *payload, u32 len)
     return p;
   }
   for (u32 i = 0; i < VecCount(p.cards); i++) {
-    RegisterCardStrings(p.cards[i]);  // the detail view shows by GetString
+    RegisterCardStrings(p.cards[i], &p.strings);  // the detail shows by GetString
   }
   return p;
+}
+
+void DiscardPreview(CardPreview *p)
+{
+  for (u32 i = 0; i < VecCount(p->strings); i++) UnregisterString(p->strings[i]);
+  FreeVec(p->strings);
+  p->strings = 0;
+  FreeVec(p->cards);
+  p->cards = 0;
+  if (p->block) Free(p->block);
+  p->block = 0;
 }
 
 void CommitPreview(CardPreview *p)
@@ -315,19 +427,16 @@ void CommitPreview(CardPreview *p)
     IndexCard(c);
     any = true;
   }
-  if (any) {
-    VecPush(blockPtrs, p->block);
-    VecPush(blockLens, p->len);
+  if (!any) {  // nothing new: the block has no reason to stay
+    DiscardPreview(p);
+    return;
   }
+  VecPush(blockPtrs, p->block);
+  VecPush(blockLens, p->len);
+  FreeVec(p->strings);
+  p->strings = 0;
   FreeVec(p->cards);
   p->cards = 0;
-}
-
-void DiscardPreview(CardPreview *p)
-{
-  FreeVec(p->cards);
-  p->cards = 0;
-  // p->block stays resident: previewing interned strings against it
 }
 
 /*

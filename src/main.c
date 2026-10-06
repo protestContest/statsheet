@@ -201,6 +201,7 @@ int main(void)
   // the shared card-def pool joins the def index before the splash menu,
   // so the Continue picker and any character load resolve against it
   InitSaves();
+  ReserveStrings(512);  // room for play's strings without regrowing the table
 
   // the boot flow: the splash and the create-character view trade the
   // screen until a character is loaded or created

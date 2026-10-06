@@ -264,6 +264,7 @@ static void Boot(void)
   InitFeatures();
   InitItems();
   InitSaves();
+  ReserveStrings(512);
 
   Menu probe;
   MenuItem item = {"probe", 0, 0, false, false};

@@ -140,9 +140,20 @@ register through RegisterString.
 static HashMap strMap = EmptyHashMap;
 static bool strsLoaded = false;
 
-void RegisterString(char *str)
+// maps a resident string's hash to it (no copy); a string already known
+// keeps its first text. True when it was new.
+bool RegisterString(char *str)
 {
-  HashMapSet(&strMap, Hash(str, StrLen(str)), (u32)str);
+  u32 hash = Hash(str, StrLen(str));
+  if (HashMapContains(&strMap, hash)) return false;
+  HashMapSet(&strMap, hash, (u32)str);
+  return true;
+}
+
+// forgets a registered string whose text is going away
+void UnregisterString(u32 hash)
+{
+  HashMapDelete(&strMap, hash);
 }
 
 static void EnsureStrings(void)
@@ -185,6 +196,10 @@ char *GetString(u32 hash)
     // crash). Register a hex placeholder UNDER the hash: a stable
     // pointer callers may hold, idempotent on repeats, visibly wrong on
     // screen; the log still names it for the authoring loop.
+    // Placeholders live in their own map, so they never count as live
+    // strings (the save's string scan asks LookupString).
+    static HashMap placeholders = EmptyHashMap;
+    if (HashMapFetch(&placeholders, hash, &addr)) return (char*)addr;
     Log("GetString: unregistered hash follows");
     LogNum((i32)hash);
     char *ph = Alloc(10);
@@ -194,10 +209,19 @@ char *GetString(u32 hash)
       ph[1 + i] = nib < 10 ? (char)('0' + nib) : (char)('A' + nib - 10);
     }
     ph[9] = 0;
-    HashMapSet(&strMap, hash, (u32)ph);
+    HashMapSet(&placeholders, hash, (u32)ph);
     return ph;
   }
   return (char*)addr;
+}
+
+// Grows the string table once, to fit `extra` more strings than it holds:
+// called after boot registration, while the heap is unfragmented, so play
+// rarely needs the doubled table as one new block while the old is live.
+void ReserveStrings(u32 extra)
+{
+  EnsureStrings();
+  HashMapReserve(&strMap, strMap.count + extra);
 }
 
 // GetString's non-asserting sibling: the text for a hash, or nil when

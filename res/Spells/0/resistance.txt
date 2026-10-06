@@ -7,12 +7,13 @@ duration: 1 min
 flags: VSC
 # the buff can land on an ally: tracking applies only on a self-cast
 # (design.md "Effects" - the targeting gate)
+# the companion has its own name: "Resistance" is the shared effect card
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
-  "Resistance" ^AddSpellEffect
+  0 "Resistance Spell" ^AddEffect
 
 You touch a willing creature and choose a damage type: Acid, Bludgeoning, Cold, Fire, Lightning, Necrotic, Piercing, Poison, Radiant, Slashing, or Thunder. When the creature takes damage of the chosen type before the spell ends, the creature reduces the total damage taken by 1d4. A creature can benefit from this spell only once per turn.
 
-=E Resistance
+=E Resistance Spell
 viewdef: ^Spacing "1min" ^Label
 # the 2024 mechanic: pick the type when the row lands; damage of that
 # type is reduced by 1d4, floored at 0. Once per turn is the table's

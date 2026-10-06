@@ -7,6 +7,7 @@
 #include "spells.h"
 #include "instance.h"
 #include "card.h"
+#include "ui.h"
 
 /*
 SRAM holds one shared card-def pool and any number of characters (design.md
@@ -14,13 +15,18 @@ SRAM holds one shared card-def pool and any number of characters (design.md
 one byte; we read and write sequentially through a running offset.
 
 Layout:
-  magic "BSQ2"
-  card-def pool         u32 numBlocks, then (u32 rawLen, u32 compLen, LZSS
-                        bytes) - every scanned def, stored once, global
+  magic "BSQ3"
+  card-def pool         u32 numBlocks, then (u32 rawLen, u32 compLen,
+                        u32 checksum, LZSS bytes) - every scanned def,
+                        stored once, global
   character records     u16 length (whole record), u8 version,
-                        char name[16], payload - walked; the records are
-                        their own directory
+                        char name[16], u32 checksum, payload - walked; the
+                        records are their own directory
   terminator            u16 0 (or erased 0xFFFF)
+
+The checksums are Hash() of the compressed pool and of the payload. A pool
+that fails its checksum or its size caps loads as empty; a record that
+fails its checksum refuses to load.
 
 A payload is the character alone: sparse stat adjustments, then the active
 card set per kind. A write rewrites pool + every record (compact-on-write);
@@ -31,8 +37,9 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC0 'B'
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
-#define MAGIC3 '2'
-#define SAVE_VERSION 9   // 9: instance VERSIONS join the saved string scan —
+#define MAGIC3 '3'      // 3: checksums
+#define SAVE_VERSION 10  // 10: record checksums
+                         // 9: 9: instance VERSIONS join the saved string scan —
                          // a runtime-interned version ("Level 4") must
                          // round-trip or GetString dies on a fresh boot's
                          // load; v8 records lack the string, so they refuse
@@ -41,7 +48,7 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
                          // count in state, not flags (design.md "The instance
                          // model"). 7: item entry-ids. 3: multi-record + pool
 #define NAME_BYTES 16    // 15 chars + NUL
-#define RECORD_HEAD (2 + 1 + NAME_BYTES)  // length, version, name
+#define RECORD_HEAD (2 + 1 + NAME_BYTES + 4)  // length, version, name, checksum
 
 /*
 The save-chip marker: flash carts and emulators scan the ROM image for this
@@ -62,15 +69,21 @@ static SaveDir *dir = 0;    // vec: the walked directory
 static i32 current = -1;    // the loaded character's dir index
 static u32 poolEnd = 4;     // SRAM offset just past the def pool
 
-// the byte cursor: SRAM by default, or a heap buffer when serializing a
-// payload to measure it before the SRAM rewrite
+// The byte cursor. Writes always go to a heap image of the whole save
+// (wout), bounded by SAVE_SIZE; the image is copied to SRAM only when it
+// all fits. Reads come from SRAM, past-the-end reading as erased (0xFF).
 static u32 pos;
 static u8 *wout = 0;
+static bool overflow = false;
 
 static void PutByte(u8 b)
 {
-  if (wout) wout[pos++] = b;
-  else SAVE_DATA[pos++] = b;
+  Assert(wout);
+  if (pos >= SAVE_SIZE) {
+    overflow = true;
+    return;
+  }
+  wout[pos++] = b;
 }
 static void PutU16(u16 v) { PutByte(v); PutByte(v >> 8); }
 static void PutU32(u32 v)
@@ -78,7 +91,11 @@ static void PutU32(u32 v)
   PutByte(v); PutByte(v >> 8); PutByte(v >> 16); PutByte(v >> 24);
 }
 
-static u8 GetByte(void) { return SAVE_DATA[pos++]; }
+static u8 GetByte(void)
+{
+  if (pos >= SAVE_SIZE) return 0xFF;
+  return SAVE_DATA[pos++];
+}
 static u16 GetU16(void) { u16 v = GetByte(); return (u16)(v | (GetByte() << 8)); }
 static u32 GetU32(void)
 {
@@ -103,12 +120,9 @@ static void SaveStatAdjustments(void)
     PutU32((u32)stats[i].adj);
     count++;
   }
-  if (wout) {
+  if (countPos + 1 < SAVE_SIZE) {
     wout[countPos] = (u8)count;
     wout[countPos + 1] = (u8)(count >> 8);
-  } else {
-    SAVE_DATA[countPos] = (u8)count;
-    SAVE_DATA[countPos + 1] = (u8)(count >> 8);
   }
 }
 
@@ -377,21 +391,39 @@ static void SavePool(void)
   u32 compLen = LZSSComp(raw, rawLen, comp);
   PutU32(rawLen);
   PutU32(compLen);
+  PutU32(Hash(comp, compLen));
   for (u32 i = 0; i < compLen; i++) PutByte(comp[i]);
   Free(comp);
   Free(raw);
 }
 
+// the most a pool can decompress to: the scanned blocks it holds are capped
+// at 16 KB each, and the heap can't spare more than this at boot anyway
+#define POOL_RAW_MAX (64 * 1024)
+
+// A damaged pool loads as nothing. When only its contents are damaged, the
+// cursor still ends past it, so the records after it walk.
 static void LoadPool(void)
 {
   u32 n = GetU32();
   if (n == 0) return;
   u32 rawLen = GetU32();
   u32 compLen = GetU32();
+  u32 checksum = GetU32();
+  if (compLen < 4 || pos + compLen > SAVE_SIZE || rawLen > POOL_RAW_MAX) {
+    pos = SAVE_SIZE;  // nothing after a damaged header can be trusted
+    return;
+  }
 
   u8 *comp = Alloc(compLen);
   for (u32 i = 0; i < compLen; i++) comp[i] = GetByte();
-  u8 *raw = Uncompress(comp, Alloc(rawLen));
+  // the block's own header must agree with the size we allocate for it
+  if (Hash(comp, compLen) != checksum || (*(u32*)comp >> 8) != rawLen
+      || ((*(u32*)comp >> 4) & 0xF) != LZSS) {
+    Free(comp);
+    return;  // a damaged pool loads as empty; the records still walk
+  }
+  u8 *raw = Uncompress(comp, Alloc(rawLen + 16));  // slack for a stream's overrun
   Free(comp);
 
   u32 off = 0;
@@ -458,63 +490,77 @@ u32 SaveSpaceFree(void)
   return used < SAVE_SIZE ? SAVE_SIZE - used : 0;
 }
 
-// serialize the live character into a heap payload; caller frees
-static u32 SerializeCharacter(u8 **buf)
+// the live character's payload, written at the cursor
+static void SerializeCharacter(void)
 {
-  wout = Alloc(SAVE_SIZE);
-  pos = 0;
   SaveStrings();  // first: loaded and interned before any instance restores
   SaveStatAdjustments();
   SaveFeatures();
   SaveEffects();
   SaveItems();
   SaveSpells();
-  u32 len = pos;
-  *buf = wout;
-  wout = 0;
-  return len;
 }
 
 /*
 The full rewrite: magic, pool (from the live arena), then every record -
-the current character's from a fresh serialization, the others copied out
-of SRAM first (compaction may slide them over their old bytes). Directory
-offsets refresh as the records land.
+the current character's freshly serialized, the others copied from their
+old place in SRAM. Everything is built in a heap image first; SRAM is only
+written when the image fits, so a full chip refuses the save (with an
+alert) instead of wrapping over the records. Returns whether it saved.
 */
-static void WriteAll(void)
+static bool WriteAll(void)
 {
   u32 n = VecCount(dir);
-  u8 **bodies = n ? Alloc(n * sizeof(u8*)) : 0;
-  u32 *lens = n ? Alloc(n * sizeof(u32)) : 0;
-
-  for (u32 i = 0; i < n; i++) {
-    if ((i32)i == current) {
-      lens[i] = SerializeCharacter(&bodies[i]);
-      dir[i].version = SAVE_VERSION;
-    } else {
-      lens[i] = dir[i].length - RECORD_HEAD;
-      bodies[i] = Alloc(lens[i]);
-      u32 src = dir[i].offset + RECORD_HEAD;
-      for (u32 b = 0; b < lens[i]; b++) bodies[i][b] = SAVE_DATA[src + b];
-    }
-  }
-
+  u32 *offsets = n ? Alloc(n * sizeof(u32)) : 0;
+  u32 *lengths = n ? Alloc(n * sizeof(u32)) : 0;
+  wout = Alloc(SAVE_SIZE);
   pos = 0;
+  overflow = false;
+
   PutByte(MAGIC0); PutByte(MAGIC1); PutByte(MAGIC2); PutByte(MAGIC3);
   SavePool();
-  poolEnd = pos;
+  u32 newPoolEnd = pos;
   for (u32 i = 0; i < n; i++) {
-    dir[i].offset = pos;
-    dir[i].length = (u16)(RECORD_HEAD + lens[i]);
-    PutU16(dir[i].length);
-    PutByte(dir[i].version);
+    u32 start = pos;
+    PutU16(0);  // the length, patched below
+    PutByte((i32)i == current ? SAVE_VERSION : dir[i].version);
     for (u32 c = 0; c < NAME_BYTES; c++) PutByte((u8)dir[i].name[c]);
-    for (u32 b = 0; b < lens[i]; b++) PutByte(bodies[i][b]);
-    Free(bodies[i]);
+    u32 sumAt = pos;
+    PutU32(0);  // the checksum, patched below
+    if ((i32)i == current) {
+      SerializeCharacter();
+    } else {
+      u32 src = dir[i].offset + RECORD_HEAD;
+      for (u32 b = 0; b < (u32)dir[i].length - RECORD_HEAD; b++) PutByte(SAVE_DATA[src + b]);
+    }
+    if (overflow) break;
+    u32 len = pos - start;
+    u32 sum = Hash(wout + sumAt + 4, len - RECORD_HEAD);
+    wout[start] = (u8)len;
+    wout[start + 1] = (u8)(len >> 8);
+    for (u32 b = 0; b < 4; b++) wout[sumAt + b] = (u8)(sum >> (8 * b));
+    offsets[i] = start;
+    lengths[i] = len;
   }
   PutU16(0);  // terminator
-  if (bodies) Free(bodies);
-  if (lens) Free(lens);
+
+  bool saved = !overflow;
+  if (saved) {
+    for (u32 b = 0; b < pos; b++) SAVE_DATA[b] = wout[b];
+    poolEnd = newPoolEnd;
+    for (u32 i = 0; i < n; i++) {
+      dir[i].offset = offsets[i];
+      dir[i].length = (u16)lengths[i];
+      if ((i32)i == current) dir[i].version = SAVE_VERSION;
+    }
+  } else {
+    Alert("Save memory is full. The game wasn't saved.");
+  }
+  Free(wout);
+  wout = 0;
+  if (offsets) Free(offsets);
+  if (lengths) Free(lengths);
+  return saved;
 }
 
 void SaveGame(void)
@@ -534,14 +580,20 @@ void CreateSave(char *name)
   d.version = SAVE_VERSION;
   VecPush(dir, d);
   current = (i32)VecCount(dir) - 1;
-  WriteAll();
+  if (!WriteAll()) {  // no room: the character plays on, unsaved
+    VecPop(dir);
+    current = -1;
+  }
 }
 
 bool LoadSaveAt(u32 n)
 {
   Assert(n < VecCount(dir));
   if (dir[n].version != SAVE_VERSION) return false;  // no migration
-  pos = dir[n].offset + RECORD_HEAD;
+  pos = dir[n].offset + RECORD_HEAD - 4;
+  u32 checksum = GetU32();
+  u32 len = dir[n].length - RECORD_HEAD;
+  if (Hash((void*)(SAVE_DATA + pos), len) != checksum) return false;  // damaged
   LoadStrings();  // first: state hashes resolve before any view builds
   // the restore supplies the granted set (LoadFeatures); hold the grant
   // sweep so restoring the origin stats doesn't grant fresh instances

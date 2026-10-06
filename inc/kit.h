@@ -273,9 +273,11 @@ bool StrEq(char *s1, char *s2);
 i32 CompareStr(char *s1, char *s2);
 
 // interned strings: hash → address of the string's bytes, wherever they live
-void RegisterString(char *str);
+bool RegisterString(char *str);  // true when new; known strings keep their text
+void UnregisterString(u32 hash);
 u32 InternString(char *str, u32 len);
 char *LookupString(u32 hash);  // GetString without the assert; nil if unknown
+void ReserveStrings(u32 extra);  // grow the table once, after boot
 char *GetString(u32 hash);
 
 // Hashmap
@@ -295,6 +297,7 @@ bool HashMapContains(HashMap *map, u32 key);
 u32 HashMapGet(HashMap *map, u32 key);
 bool HashMapFetch(HashMap *map, u32 key, u32 *value);
 void HashMapDelete(HashMap *map, u32 key);
+void HashMapReserve(HashMap *map, u32 count);  // size for count entries
 u32 HashMapKey(HashMap *map, u32 n);
 
 // Graphics

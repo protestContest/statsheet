@@ -27,7 +27,7 @@ TEST(cards_load)
   }
 }
 
-KNOWN_FAIL(card_names_unique, "two cards named =E Resistance", "two E cards named Resistance")
+TEST(card_names_unique)
 {
   char kinds[] = "FESI";
   for (u32 k = 0; k < 4; k++) {

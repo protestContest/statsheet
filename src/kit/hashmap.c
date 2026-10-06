@@ -85,6 +85,14 @@ static bool Put(HashMap *map, u32 key, u32 value)
   }
 }
 
+// sizes the table to hold `count` entries without growing
+void HashMapReserve(HashMap *map, u32 count)
+{
+  u32 cap = HashMapMinSize;
+  while (MaxBuckets(cap) < count) cap *= 2;
+  if (cap > map->capacity) ResizeMap(map, cap);
+}
+
 void HashMapSet(HashMap *map, u32 key, u32 value)
 {
   if (TooSmall(map)) ResizeMap(map, 2*map->capacity);

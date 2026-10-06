@@ -118,16 +118,16 @@ u8 *CardBlockBytes(u32 n, u32 *len);
 
 /*
 A scan preview: the payload's cards, unindexed, for the detail view —
-committed or discarded by the player (design.md "Data Cards"). cards[0]
-is the primary; each Card* points into the preview's block. The block is
-resident either way once previewed (its strings are interned against it);
-commit indexes the new cards (dedup via FindCard) and save-lists the
-block, discard frees only the card list.
+committed or discarded by the player. cards[0] is the primary; each Card*
+points into the preview's block. Commit indexes the new cards (dedup via
+FindCard) and save-lists the block; discard (or a commit with nothing new)
+unregisters the strings the preview registered and frees the block.
 */
 typedef struct {
   u8 *block;
   u32 len;
-  Card **cards;  // vec
+  Card **cards;    // vec
+  u32 *strings;    // vec: hashes registered against the block
 } CardPreview;
 
 CardPreview PreviewCardPayload(u8 *payload, u32 len);

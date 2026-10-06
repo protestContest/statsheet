@@ -626,9 +626,10 @@ void PackCards(ResInfo *info)
   // database order: the primary's (level, name) — what listing pages show
   qsort(payloads, VecCount(payloads), sizeof(PayloadSrc), ComparePayloads);
 
-  // names are interned (the title's the display name) and deduped per kind —
-  // a spell and its companion effect share a name by design, two spells don't
-  HashMap seen[4] = {EmptyHashMap, EmptyHashMap, EmptyHashMap, EmptyHashMap};
+  // names are interned (the title's the display name) and unique per kind
+  // across the whole ROM (every PackCards call shares `seen`) — a spell and
+  // its companion effect share a name by design, two effects don't
+  static HashMap seen[4] = {EmptyHashMap, EmptyHashMap, EmptyHashMap, EmptyHashMap};
   for (u32 i = 0; i < VecCount(payloads); i++) {
     for (u32 c = 0; c < VecCount(payloads[i].cards); c++) {
       CardSrc *card = &payloads[i].cards[c];
@@ -636,15 +637,14 @@ void PackCards(ResInfo *info)
                    : card->kind == 'S' ? 2 : 3;
       u32 id = Hash(card->name, strlen(card->name));
       if (HashMapContains(&seen[kindSlot], id)) {
-        fprintf(stderr, "%s: duplicate card \"%s\"\n",
-                payloads[i].path, card->name);
+        fprintf(stderr, "%s: duplicate card \"%s\" (names are unique per "
+                "kind across the ROM)\n", payloads[i].path, card->name);
         exit(99);
       }
       HashMapSet(&seen[kindSlot], id, 1);
       AddString(card->name, strlen(card->name));
     }
   }
-  for (u32 k = 0; k < 4; k++) DestroyHashMap(&seen[k]);
 
   u32 contentSize = sizeof(u32);  // payload count
   for (u32 i = 0; i < VecCount(payloads); i++) {
