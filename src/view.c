@@ -109,6 +109,9 @@ void Run(View *view)
     ActivateView(runStack[VecCount(runStack)-1], false);
   }
   VecPush(runStack, view);
+  // a mark left at this depth by an earlier modal (its handler dismissed
+  // and also returned true) must not close this one
+  dismissMask &= ~(1u << VecCount(runStack));
   ShownView(view, true);   // visibility, then focus
   ActivateView(view, true);
   DrawView(view);
@@ -117,6 +120,7 @@ void Run(View *view)
     VSync();
     input = GetInput();
   } while (!InputView(view, input) && !CheckDismiss());
+  dismissMask &= ~(1u << VecCount(runStack));
   // clear the input edge that dismissed this view so a handler resuming
   // underneath (this Run may be nested inside one) doesn't misread it
   FlushInput();

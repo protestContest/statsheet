@@ -56,6 +56,7 @@ void RevokeBySource(u32 source);  // revoke every feature a source granted
 void RevokeFeature(Card *def);  // runs onremove, removes the instance
 void RevokeFeatureVersion(Card *def, u32 version);  // a specific instance
 Feature **GrantedFeatures(void);  // vec of instances
+u32 FeaturesVersion(void);  // bumps on any grant, revoke or restore
 bool FeatureGranted(Card *def);
 // restore a granted instance from a save (save.c): saved id + version +
 // source + state, hooks by scope, no onadd re-run

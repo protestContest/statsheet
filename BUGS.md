@@ -87,7 +87,7 @@ Tags:
   the spec or reconcile it before `BuildRollLists`. Consider padding or truncating in
   `ComputeRoll`, `SetModeBit` and `TrapRollTotal` instead of asserting.
 
-- [ ] *(stage 2)* **Features page keeps freed `Feature*` rows** [verified]
+- [x] *(stage 2)* **Features page keeps freed `Feature*` rows** [verified]
   `src/views/feature_page.c`. `page->rows` is only rebuilt on activate.
   `RelayoutFeatures` is declared (`inc/views.h:524`) but was never written.
   - Re-pick "Feat (Level 4)" or Human Versatile from the Features page: `^RevokeGrants`
@@ -179,11 +179,11 @@ Tags:
   runs a second roll that overwrites title, groups, offers and outcome. The outer flow
   then returns the nested roll's results, and `CurOffers(d)[choice]` (`:1293`) can read
   past the new `numOffers`.
-- [ ] *(stage 2)* **The card detail is a static singleton** (`card_detail.c:45`, `RunDetail` `:167`).
+- [x] *(stage 2)* **The card detail is a static singleton** (`card_detail.c:45`, `RunDetail` `:167`).
   A nested detail leaves the outer one with `metaLeft`/`metaRight` pointing into a
   dead stack frame, freed `lineStarts`, a leaked description, and a [Start] action that
   belongs to the wrong card.
-- [ ] *(stage 2)* **`dismissMask` keeps stale bits** (`src/view.c:87-95`, `:115`). A handler that
+- [x] *(stage 2)* **`dismissMask` keeps stale bits** (`src/view.c:87-95`, `:115`). A handler that
   dismisses and also returns true leaves its bit set, so the next modal at that depth
   closes immediately. Latent today. Fix: clear the bit on `Run` entry and exit.
 - [ ] *(stage 8)* **`CollectPrepared` can re-enter itself** (`spells.c:256-307`). Hooks get
@@ -193,7 +193,7 @@ Tags:
   stats recalculate; an unobserve mid-loop skips an observer.
 - [ ] *(stage 4)* **`preadd` can recurse forever** (`effect.c:298`). A `preadd` that adds
   the same effect name.
-- [ ] *(stage 2)* **Borrowed pointers held across a flow**: `HookOffer.owner`
+- [x] *(stage 2)* **Borrowed pointers held across a flow**: `HookOffer.owner`
   (`roll_dialog.c:727`, `:749`), `d->title = effect->label` (`:1945`), and
   `EntryDetail` (`offers.c:311`) can all point at removed effects.
 
@@ -220,15 +220,15 @@ Tags:
   junk and shifts the row layout (`items_page.c:96`) [verified]. Simplest fix: make
   `CopyStr` (`inc/kit.h:499`) copy `StrLen + 1` bytes. Its four current callers are
   all fine with that.
-- [ ] *(stage 2)* `FeatureMeta` leaves `meta[44]` unterminated (`card_detail.c:316`). Opening the
+- [x] *(stage 2)* `FeatureMeta` leaves `meta[44]` unterminated (`card_detail.c:316`). Opening the
   detail of any class or subclass feature without a `category` reads stack garbage,
   possibly past the buffer. Fix: `*StrCat(cur, GetString(who)) = 0`, and bound the length.
 - [ ] *(stage 9)* Abandoning character creation leaves Heroic Inspiration granted
   (`create_character.c:403`). Fix: `HoldGrantSweep(true)` around the scrub.
-- [ ] *(stage 2)* Offers row shift: when a row's action revokes its own owner, the next row
+- [x] *(stage 2)* Offers row shift: when a row's action revokes its own owner, the next row
   (possibly Done) inherits its value (`offers.c:339-350`).
 - [x] *(stage 2)* Hooks beyond 16 are dropped silently (`hooks.c:74`, `maxFire`).
-- [ ] *(stage 12)* Feature page `LayoutRows` doesn't clamp `scroll.offset` when rows shrink.
+- [x] *(stage 12)* Feature page `LayoutRows` doesn't clamp `scroll.offset` when rows shrink.
 
 ## 5. Untrusted card data and authoring hardening
 

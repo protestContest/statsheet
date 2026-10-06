@@ -514,6 +514,7 @@ typedef struct {
   ScrollView scroll;
   struct Feature **rows;  // vec: display order — descending viewpriority
                           // (ties keep grant order); rebuilt per layout
+  u32 featuresSeen;       // FeaturesVersion() the rows were built at
 } FeaturePage;
 
 void InitFeaturePage(FeaturePage *page);

@@ -176,7 +176,7 @@ char *EntityCardName(void *entity)
   Feature *feat = FeatureForEntity(entity);
   if (feat) return GetString(feat->def->id);
   Effect *effect = EffectForEntity(entity);
-  if (effect) return effect->label;
+  if (effect) return GetString(effect->def->id);  // the label can be freed mid-flow
   Card *spell = SpellForEntity(entity);
   if (spell) return GetString(spell->id);
   return nil;

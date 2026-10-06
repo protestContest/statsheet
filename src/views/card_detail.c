@@ -42,8 +42,6 @@ typedef struct {
   ScrollView scroll;
 } CardDetail;
 
-static CardDetail detail;
-static bool inited = false;
 
 #define detailPad 6
 #define buttonH   18
@@ -91,7 +89,8 @@ static i16 HeaderLines(CardDetail *d)
 // the scrolling content: metadata header, a rule, then the description
 static void ContentDraw(View *view)
 {
-  CardDetail *d = &detail;
+  // the content view is a member of its detail
+  CardDetail *d = (CardDetail*)((u8*)view - __builtin_offsetof(CardDetail, content));
   FontInfo info;
   GetFontInfo(&info);
   i16 lh = LineHeight();
@@ -168,26 +167,23 @@ static bool RunDetail(char *title, char *metaLeft, char *metaRight,
     char *meta2, char *desc, CardActionFn action, void *actionCtx,
     char *button)
 {
-  if (!inited) {
-    Rect z = {0, 0, 0, 0};
-    InitView((View*)&detail, &z, DetailDraw, DetailInput, nil, nil);
-    inited = true;
-  }
-
+  // one per run, so a detail opened from another's [Start] action can't
+  // clobber the outer one
+  CardDetail *d = Alloc(sizeof(CardDetail));
   i16 lh = LineHeight();
   Rect b;
   SetRect(&b, 4, 4, SCREEN_W - 4, SCREEN_H - 4);
-  detail.asView.bounds = b;
-  detail.title = title;
-  detail.metaLeft = metaLeft && metaLeft[0] ? metaLeft : nil;
-  detail.metaRight = metaRight && metaRight[0] ? metaRight : nil;
-  detail.meta2 = meta2 && meta2[0] ? meta2 : nil;
-  detail.desc = desc;
-  detail.action = action;
-  detail.actionCtx = actionCtx;
-  detail.button = button && button[0] ? button : nil;
-  detail.pressed = false;
-  detail.chose = false;
+  InitView((View*)d, &b, DetailDraw, DetailInput, nil, nil);
+  d->title = title;
+  d->metaLeft = metaLeft && metaLeft[0] ? metaLeft : nil;
+  d->metaRight = metaRight && metaRight[0] ? metaRight : nil;
+  d->meta2 = meta2 && meta2[0] ? meta2 : nil;
+  d->desc = desc;
+  d->action = action;
+  d->actionCtx = actionCtx;
+  d->button = button && button[0] ? button : nil;
+  d->pressed = false;
+  d->chose = false;
 
   /*
   The scroll view runs from under the title bar to the bottom, flush against
@@ -195,32 +191,33 @@ static bool RunDetail(char *title, char *metaLeft, char *metaRight,
   internal: the content view's children are inset in content coordinates.
   A footer button claims its strip from the bottom.
   */
-  i16 footerH = detail.button ? (i16)(detailPad + buttonH) : 0;
+  i16 footerH = d->button ? (i16)(detailPad + buttonH) : 0;
   Rect scrollBounds;
   SetRect(&scrollBounds, b.left + 3, b.top + 3 + DialogTitleHeight(),
       b.right - 3, (i16)(b.bottom - 3 - footerH));
 
   i16 contentW = scrollBounds.right - SCROLL_BAR_WIDTH - scrollBounds.left;
-  i16 metaH = HeaderLines(&detail)*lh;
+  i16 metaH = HeaderLines(d)*lh;
   i16 headerH = detailPad + metaH + (metaH ? 3 + 4 : 0);
   i16 textW = contentW - 2*detailPad;
 
   Rect textBounds;
   SetRect(&textBounds, detailPad, headerH, detailPad + textW, headerH);
-  InitTextView(&detail.text, &textBounds, detail.desc);
+  InitTextView(&d->text, &textBounds, d->desc);
 
-  i16 contentH = headerH + TextViewHeight(&detail.text) + detailPad;
+  i16 contentH = headerH + TextViewHeight(&d->text) + detailPad;
   Rect contentBounds;
   SetRect(&contentBounds, 0, 0, contentW, contentH);
-  InitView(&detail.content, &contentBounds, ContentDraw, nil, nil, nil);
-  InitScrollView(&detail.scroll, &scrollBounds, &detail.content, contentH);
+  InitView(&d->content, &contentBounds, ContentDraw, nil, nil, nil);
+  InitScrollView(&d->scroll, &scrollBounds, &d->content, contentH);
 
-  Run((View*)&detail);
+  Run((View*)d);
 
-  FreeTextView(&detail.text);
-  Free(detail.desc);
-  detail.desc = nil;
-  return detail.chose;
+  FreeTextView(&d->text);
+  Free(d->desc);
+  bool chose = d->chose;
+  Free(d);
+  return chose;
 }
 
 void RunCardDetail(char *title, char *metaLeft, char *metaRight,
@@ -297,7 +294,7 @@ bool RunItemDefDetailButton(Card *def, char *button)
 // card — feats, backgrounds, species); a class feature composes its
 // membership instead — "Level 3 Illusionist" (subclass over class),
 // mirroring the spell header. Universal features show nothing.
-static char *FeatureMeta(Card *def, char *buf)
+static char *FeatureMeta(Card *def, char *buf, u32 size)
 {
   u32 category = CardStringHash(def, HashStr("category"));
   if (category) return GetString(category);
@@ -313,14 +310,17 @@ static char *FeatureMeta(Card *def, char *buf)
     *cur++ = ' ';
     *cur = 0;
   }
-  StrCat(cur, GetString(who));
+  char *name = GetString(who);
+  char *end = buf + size - 1;
+  while (*name && cur < end) *cur++ = *name++;
+  *cur = 0;
   return buf;
 }
 
 void RunFeatureDefDetail(Card *def)
 {
   char meta[44];
-  RunCardDetail(GetString(def->id), FeatureMeta(def, meta), nil, nil,
+  RunCardDetail(GetString(def->id), FeatureMeta(def, meta, sizeof meta), nil, nil,
       DefDescription(def), nil, nil);
 }
 
@@ -328,7 +328,7 @@ void RunFeatureDefDetail(Card *def)
 bool RunFeatureDefDetailButton(Card *def, char *button)
 {
   char meta[44];
-  return RunCardDetailButton(GetString(def->id), FeatureMeta(def, meta),
+  return RunCardDetailButton(GetString(def->id), FeatureMeta(def, meta, sizeof meta),
       nil, nil, DefDescription(def), button);
 }
 

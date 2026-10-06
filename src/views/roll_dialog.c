@@ -55,7 +55,15 @@ typedef struct {
   u8 *action;   // a quote in the callback's code
   u32 label;    // string hash for the button
   void *owner;  // the offering card: current entity when the action runs
+  u32 hookId;   // with code: the registration, to check the owner's still
+  u8 *code;     // there before using it (OfferOwner)
 } HookOffer;
+
+// the offer's owner, or nil when it was removed since the offer was made
+static void *OfferOwner(HookOffer *o)
+{
+  return HookStillLive(o->hookId, o->code, o->owner) ? o->owner : nil;
+}
 
 typedef struct {
   View asView;
@@ -290,7 +298,8 @@ static void ShowSourceCard(Card *def)
 static void OfferMenuSelect(Menu *menu, i32 index)
 {
   RollDialog *d = &dialog;
-  ShowCardDetail(CurOffers(d)[index].owner);
+  void *owner = OfferOwner(&CurOffers(d)[index]);
+  if (owner) ShowCardDetail(owner);
 }
 
 /* Roll shape: a test with exactly one advantage bit set rolls two test dice
@@ -749,6 +758,8 @@ static void CollectRollOffers(RollDialog *d, char *hookName, HookOffer *offers, 
         offers[*numOffers].action = action;
         offers[*numOffers].label = label;
         offers[*numOffers].owner = owner;
+        offers[*numOffers].hookId = hookId;
+        offers[*numOffers].code = snap[n].code;
         (*numOffers)++;
       }
     } else {
@@ -1264,7 +1275,8 @@ static bool RollDialogInput(View *view, u16 input)
   if (KeyPressed(BTN_SELECT) && OnButtons(d)) {
     i16 btn = d->sel - SelButtons(d);
     if (btn < OfferButtons(d) && !OffersCollapsed(d)) {
-      ShowCardDetail(CurOffers(d)[btn].owner);
+      void *owner = OfferOwner(&CurOffers(d)[btn]);
+      if (owner) ShowCardDetail(owner);
     }
   }
 
@@ -1293,11 +1305,12 @@ static bool RollDialogInput(View *view, u16 input)
           i32 choice = RunMenu(&menu);
           if (choice < 0) return false;
           action = CurOffers(d)[choice].action;
-          owner = CurOffers(d)[choice].owner;
+          owner = OfferOwner(&CurOffers(d)[choice]);
         } else {
           action = CurOffers(d)[btn].action;
-          owner = CurOffers(d)[btn].owner;
+          owner = OfferOwner(&CurOffers(d)[btn]);
         }
+        if (!owner) return false;  // its card was removed since: stale
         RunRollAction(d, action, owner);
         return false;  // the action decides dismissal via ^DismissModal
       }

@@ -83,6 +83,11 @@ static void LayoutRows(FeaturePage *page)
   i16 contentHeight = topPad + count*rowPitch + topPad;  // padded both ends
   SetRect(&page->list.bounds, 0, 0, SCREEN_W - SCROLL_BAR_WIDTH, contentHeight);
   page->scroll.contentHeight = contentHeight;
+  // fewer rows: don't leave the view scrolled past the end
+  i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
+  i16 maxOffset = contentHeight > viewH ? contentHeight - viewH : 0;
+  if (page->scroll.offset > maxOffset) page->scroll.offset = maxOffset;
+  page->featuresSeen = FeaturesVersion();
 }
 
 // a feature's state changed and its row was rebuilt (^SetState). A state
@@ -177,8 +182,19 @@ static void PageScroll(FeaturePage *page, i32 dir)
   PlaceCursor(page);
 }
 
+// rows point at granted instances: rebuild them (and clamp the selection)
+// whenever anything was granted or revoked since, before they're used
+static void SyncRows(FeaturePage *page)
+{
+  if (page->featuresSeen == FeaturesVersion()) return;
+  LayoutRows(page);
+  u32 count = VecCount(page->rows);
+  if (page->selected >= count) page->selected = count ? count - 1 : 0;
+}
+
 static void FeatureListDraw(View *view)
 {
+  SyncRows(featurePage);
   Feature **feats = featurePage->rows;
   for (u32 i = 0; i < VecCount(feats); i++) {
     if (!RectVisible(&feats[i]->view->bounds)) continue;
@@ -198,7 +214,8 @@ static void FeaturePageDraw(View *view)
 static bool FeaturePageInput(View *view, u16 input)
 {
   FeaturePage *page = (FeaturePage*)view;
-  u32 count = VecCount(GrantedFeatures());
+  SyncRows(page);
+  u32 count = VecCount(page->rows);
   if (count == 0) return false;
 
   u32 sel = page->selected;
@@ -237,7 +254,8 @@ static bool FeaturePageInput(View *view, u16 input)
       EditFeature(feat);
     }
   }
-  if (KeyPressed(BTN_SELECT)) {
+  SyncRows(page);  // the activation may have granted or revoked
+  if (KeyPressed(BTN_SELECT) && page->selected < VecCount(page->rows)) {
     RunFeatureDefDetail(page->rows[page->selected]->def);
   }
   return false;
@@ -459,7 +477,7 @@ static void FeaturePageActivate(View *view, bool active)
 
   // the granted list is dynamic: lay it out fresh each activation
   LayoutRows(page);
-  u32 count = VecCount(GrantedFeatures());
+  u32 count = VecCount(page->rows);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
   if (count > 0) ScrollSelectionVisible(page);
   PlaceCursor(page);

@@ -346,7 +346,8 @@ static void ApplyFeatureChanges(void)
       if (run->entries[k].owner == feat && !run->entries[k].isDone) {
         FreeVec(run->entries[k].slots);
         VecDelete(run->entries, k);
-        if ((i32)k < run->activeRow) run->activeRow--;
+        if ((i32)k == run->activeRow) run->activeRow = -1;  // the running row left
+        else if ((i32)k < run->activeRow) run->activeRow--;
       } else k++;
     }
   }
@@ -414,6 +415,11 @@ static void RunEntry(u32 i)
   // fold in this action's mid-sitting grants/revokes; the running row's
   // index survives the reshape as run->activeRow
   ApplyFeatureChanges();
+  if (run->activeRow < 0) {  // the action revoked its own row's card
+    RebuildAndGrow();
+    if (cl->selected >= VecCount(run->entries)) cl->selected = VecCount(run->entries) - 1;
+    return;
+  }
   u32 j = (u32)run->activeRow;
   run->activeRow = -1;
   OfferEntry *e = &run->entries[j];

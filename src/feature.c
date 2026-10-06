@@ -19,6 +19,9 @@ the card accessors by the attribute-name hashes below.
 */
 
 static Feature **granted = 0;  // vec of instance pointers, in grant order
+static u32 featuresVersion = 0;  // bumps on any grant, revoke or restore
+
+u32 FeaturesVersion(void) { return featuresVersion; }
 
 static u32 hViewdef, hOnUse, hOnEdit, hOnAdd, hOnRemove;
 static u32 hType, hClass, hSubclass, hSpecies, hBackground, hLevel;
@@ -190,6 +193,7 @@ Feature *GrantFeatureQuiet(Card *def, u32 version)
   // in the granted list first: state resolution and the view build both
   // treat membership as existence
   VecPush(granted, feat);
+  featuresVersion++;
   BuildFeatureView(feat);
   RegisterCardHooks(def, SCOPE_ASSIGNED, feat);
   RunFeatureCode(feat, CardCode(def, hOnAdd));
@@ -550,6 +554,7 @@ static void RevokeAt(u32 i)
   for (i = 0; i < VecCount(granted) && granted[i] != feat; i++) {}
   Assert(i < VecCount(granted));
   VecDelete(granted, i);
+  featuresVersion++;
   if (feat->view) DestroyView(feat->view);
   FreeVec(feat->state);  // state goes with the instance; a regrant starts fresh
   Free(feat);
@@ -605,6 +610,7 @@ void RestoreFeature(Card *def, u32 id, u32 version, u32 source, i32 *state,
     VecPush(feat->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
   }
   VecPush(granted, feat);
+  featuresVersion++;
   BuildFeatureView(feat);
   RegisterCardHooks(def, SCOPE_ASSIGNED, feat);
   InvalidatePrepared();
