@@ -2,7 +2,7 @@
 
 The manual checklist for the emulator (mGBA), written against `model.md` and the card
 reference in `card authoring.md` Part II. Each item proves one mechanism once, with a
-real card from `res/` or `authoring-test/authored/`. Check items off in place as they
+real card from `res/`. Check items off in place as they
 pass; the link-cable reader is hardware-only (§13). Engine logic is also covered
 automatically by `make test` (test/README.md); this checklist is for what only the
 emulator shows.

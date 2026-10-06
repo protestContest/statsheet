@@ -1,3 +1,0 @@
-=F Archery
-Fighting Style feat (Prerequisite: Fighting Style feature).
-You gain a +2 bonus to attack rolls you make with Ranged weapons.

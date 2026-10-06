@@ -1,5 +1,0 @@
-=F Telekinetic
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
-Mage Hand. You always have the Mage Hand spell prepared. You can cast it without Verbal or Somatic components, and you can make the spectral hand invisible. Your spellcasting ability for it is the ability increased by this feat.
-Telekinetic Shove. As a Bonus Action, you can telekinetically shove one creature you can see within 30 feet of yourself. The target must succeed on a Strength saving throw (DC 8 plus your Proficiency Bonus and the modifier of the ability increased by this feat) or be moved 5 feet toward or away from you.

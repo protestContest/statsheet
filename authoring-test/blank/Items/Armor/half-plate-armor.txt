@@ -1,2 +1,0 @@
-=I Half Plate Armor
-Medium armor. Base Armor Class 15 + your Dexterity modifier (max 2). You have Disadvantage on Dexterity (Stealth) checks while wearing it.

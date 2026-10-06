@@ -1,8 +1,0 @@
-=I Handaxe
-category: Weapons
-# Mastery (Vex) stays prose: the model has no mastery key or hook, and a Wizard
-# has no Weapon Mastery feature.
-weapon: 1d6 Slashing simple light thrown(20/60)
-price: 5
-
-A Simple Melee weapon with the Light, and Thrown (Range 20/60) properties. Deals 1d6 Slashing damage. Mastery: Vex.

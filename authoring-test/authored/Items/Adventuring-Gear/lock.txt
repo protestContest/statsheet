@@ -1,7 +1,0 @@
-=I Lock
-category: Adventuring Gear
-price: 10
-# Picking it is another creature's check (or yours with Thieves' Tools, a tool check the
-# app already offers): Track only.
-
-Comes with a key. Without the key, a creature can pick this Lock using Thieves' Tools on a DC 15 Dexterity (Sleight of Hand) check.

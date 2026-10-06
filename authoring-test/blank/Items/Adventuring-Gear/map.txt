@@ -1,2 +1,0 @@
-=I Map
-Consulting an accurate Map gives a +5 bonus to Wisdom (Survival) checks to find your way in the place it represents.

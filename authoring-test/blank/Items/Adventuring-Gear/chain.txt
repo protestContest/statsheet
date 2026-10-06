@@ -1,2 +1,0 @@
-=I Chain
-As a Utilize action, wrap it around a Grappled, Incapacitated, or Restrained creature within 5 feet on a DC 13 Strength (Athletics) check to Restrain it. Escape is a DC 18 Dexterity (Acrobatics) check; bursting it is a DC 20 Strength (Athletics) check.

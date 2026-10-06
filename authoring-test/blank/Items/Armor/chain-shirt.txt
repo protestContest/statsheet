@@ -1,2 +1,0 @@
-=I Chain Shirt
-Medium armor. Base Armor Class 13 + your Dexterity modifier (max 2).

@@ -1,9 +1,0 @@
-=I Shortbow
-category: Weapons
-# Ammunition isn't tracked (section 1); loading is a per-turn limit the player applies.
-# Mastery (Vex) stays prose: the model has no mastery key or hook, and a Wizard
-# has no Weapon Mastery feature.
-weapon: 1d6 Piercing simple ranged(80/320) ammunition two-handed
-price: 25
-
-A Simple Ranged weapon with the Ammunition (Range 80/320; Arrow), and Two-Handed properties. Deals 1d6 Piercing damage. Mastery: Vex.

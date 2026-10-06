@@ -1,5 +1,0 @@
-=F Shield Master
-General feat (Prerequisite: Level 4+, proficiency with Shields).
-Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
-Shield Bash. If you attack a creature within 5 feet of you as part of the Attack action and hit while holding a Shield, you can use a Bonus Action to shove the target 5 feet away or give it the Prone condition (the target's choice of a fall or a push if it fails a Strength save, DC 8 plus your Strength modifier and Proficiency Bonus).
-Interpose. If you're subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you can take a Reaction to add your Shield's bonus to Armor Class to that save.

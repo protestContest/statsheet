@@ -1,9 +1,0 @@
-=I Playing Cards
-category: Tools
-# Price 5 SP, rounded down to the 1 GP minimum.
-# Gaming Set: the model has no tool-kind key (Gaming Set / Musical Instrument /
-# Artisan's Tools), so the kind stays in the description.
-tool: WIS {"Discern whether someone is cheating" 10} {"Win the game" 20}
-price: 1
-
-A Gaming Set. Ability: Wisdom. Utilize: Discern whether someone is cheating (DC 10), or win the game (DC 20).

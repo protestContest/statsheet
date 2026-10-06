@@ -1,5 +1,0 @@
-=I Spell Scroll
-A Spell Scroll bears the words of a single spell, written in a mystical cipher. If the spell is on your spell list, you can read the scroll and cast its spell without providing any Material components. Otherwise, the scroll is unintelligible. Casting the spell by reading the scroll requires its normal casting time. Once the spell is cast, the words vanish, and the scroll crumbles to dust. If the casting is interrupted, the scroll isn't lost.
-If the spell is on your spell list but of a higher level than you can normally cast, you must make an ability check using your spellcasting ability (DC 10 plus the spell's level). On a failed check, the spell disappears from the scroll with no other effect.
-The scroll's spell save DC and attack bonus are set by the spell's level: level 0-1, DC 13 and +5; level 2-3, DC 13/15 and +5/+7; level 4-5, DC 15/17 and +7/+9; level 6-7, DC 17/18 and +9/+10; level 8-9, DC 18/19 and +10/+11.
-Copying a Scroll into a Spellbook. A Wizard spell on a Spell Scroll can be copied into a spellbook by spending the time and gold to transcribe its mystical cipher.

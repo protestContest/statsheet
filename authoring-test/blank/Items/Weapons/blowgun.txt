@@ -1,2 +1,0 @@
-=I Blowgun
-A Martial Ranged weapon with the Ammunition (Range 25/100; Needle), and Loading properties. Deals 1 Piercing damage. Mastery: Vex.

@@ -1,9 +1,0 @@
-=I Chain Mail
-category: Armor
-flags: wearable
-price: 75
-# AC comes from the armor attribute; "str N" gives the -10 ft Speed below that Strength
-# and "stealth" the Stealth Disadvantage while worn.
-armor: heavy 16 str 13 stealth
-
-Heavy armor. Base Armor Class 16. If your Strength is less than 13, your Speed is reduced by 10 feet. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

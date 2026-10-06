@@ -1,8 +1,0 @@
-=I Bucket
-category: Containers
-flags: container
-# 5 CP, rounded to the 1 GP minimum.
-price: 1
-# Capacity is not modeled.
-
-Holds up to half a cubic foot of contents.

@@ -1,9 +1,0 @@
-=I Flask
-# Track: the item row is the whole card. Capacity (volume/weight) stays prose:
-# the app doesn't model weight, volume or carrying capacity.
-# Real price is 2 CP; priced items round down with a minimum of 1 GP.
-category: Containers
-flags: container
-price: 1
-
-Holds up to 1 pint.

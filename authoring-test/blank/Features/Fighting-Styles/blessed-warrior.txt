@@ -1,3 +1,0 @@
-=F Blessed Warrior
-Fighting Style feat (Prerequisite: Fighting Style feature).
-You learn two Cleric cantrips of your choice. Wisdom is your spellcasting ability for them. Whenever you gain a level, you can replace one of these cantrips with another Cleric cantrip.

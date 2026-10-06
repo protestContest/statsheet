@@ -1,8 +1,0 @@
-=I Basket
-category: Containers
-flags: container
-# 4 SP, rounded to the 1 GP minimum.
-price: 1
-# Capacity and weight are not modeled.
-
-Holds up to 40 pounds within 2 cubic feet.

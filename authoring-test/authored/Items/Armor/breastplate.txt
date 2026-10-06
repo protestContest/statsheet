@@ -1,8 +1,0 @@
-=I Breastplate
-category: Armor
-flags: wearable
-price: 400
-# AC (base + DEX, max 2) comes from the armor attribute; training is the engine's.
-armor: medium 14
-
-Medium armor. Base Armor Class 14 + your Dexterity modifier (max 2).

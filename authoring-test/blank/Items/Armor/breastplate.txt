@@ -1,2 +1,0 @@
-=I Breastplate
-Medium armor. Base Armor Class 14 + your Dexterity modifier (max 2).

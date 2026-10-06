@@ -1,7 +1,0 @@
-=E Fire Resistance
-category: Other
-# Automated: Resistance to Fire. The hook drops both inputs (amount, type) and
-# leaves one delta (0); ^Resist applies only when the incoming type matches.
-damage.before: _ _ "Fire" ^Resist 0
-
-Fire damage is halved

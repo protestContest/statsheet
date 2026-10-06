@@ -1,5 +1,0 @@
-=F Boon of Fortitude
-Epic Boon feat (Prerequisite: Level 19+).
-Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
-Increased Hit Points. Your Hit Point maximum increases by 40.
-Fount of Vitality. When you take damage, you can take a Reaction to roll a d12. Add your Constitution modifier to the number rolled, and reduce the damage you take by that total. After you take this Reaction, you can't do so again until you finish a Short or Long Rest, unless you spend a number of Hit Point Dice to use it again.

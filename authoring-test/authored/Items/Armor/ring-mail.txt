@@ -1,8 +1,0 @@
-=I Ring Mail
-category: Armor
-flags: wearable
-price: 30
-# AC comes from the armor attribute; "stealth" gives the Stealth Disadvantage while worn.
-armor: heavy 14 stealth
-
-Heavy armor. Base Armor Class 14. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

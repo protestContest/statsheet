@@ -1,8 +1,0 @@
-=I Warhammer
-category: Weapons
-# Mastery (Push) stays prose: the model has no mastery key or hook, and a Wizard
-# has no Weapon Mastery feature.
-weapon: 1d8 Bludgeoning martial versatile(1d10)
-price: 15
-
-A Martial Melee weapon with the Versatile (1d10) property. Deals 1d8 Bludgeoning damage. Mastery: Push.

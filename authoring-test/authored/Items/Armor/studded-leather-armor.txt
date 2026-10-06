@@ -1,8 +1,0 @@
-=I Studded Leather Armor
-category: Armor
-flags: wearable
-price: 45
-# AC (base + full DEX) comes from the armor attribute; training is the engine's.
-armor: light 12
-
-Light armor. Base Armor Class 12 + your Dexterity modifier.

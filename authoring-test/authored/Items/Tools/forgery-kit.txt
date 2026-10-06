@@ -1,9 +1,0 @@
-=I Forgery Kit
-# Assist: the tool: line gives the check ability and the Utilize entries with their
-# DCs (the engine rolls the check). Proficiency comes from the feature that grants
-# it (the <Tool>Prof flag), not from holding the tool, so no code here.
-category: Tools
-price: 15
-tool: DEX {"Mimic 10 or fewer words of handwriting" 15} {"Duplicate a wax seal" 20}
-
-Ability: Dexterity. Utilize: Mimic 10 or fewer words of someone else's handwriting (DC 15), or duplicate a wax seal (DC 20).

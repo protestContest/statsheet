@@ -1,2 +1,0 @@
-=F Spell Resistance
-You have Advantage on saving throws against spells, and you have Resistance to the damage of spells.

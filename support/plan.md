@@ -9,14 +9,9 @@ How the current engine migrates to the model (`support/model.md`, with exact for
   waits for the stage that needs it, and lands as part of that stage. Groundwork
   (renames, internal refactors, new verbs with no caller) is never a stage of its own.
 - **The ROM builds and runs at the end of every stage.** No stage leaves cards broken.
-- **A stage migrates the cards it breaks.**
-  - Each card's authored version in `authoring-test/authored/` is written to the final
-    spec. A stage takes that version once every verb the card uses exists.
-  - Until then, the stage makes the smallest edit to the `res/` card that keeps it
-    working.
-  - The authored cards predate the last design changes (two policies and no
-    `onrefresh`, picks without the choice type, the spellbook and roll-reader verbs,
-    pools as quotes). A stage brings each card it adopts up to the current guide.
+- **A stage migrates the cards it breaks.** It rewrites each `res/` card it touches to
+  the current guide (`card authoring.md`) once every verb the card needs exists, and
+  until then makes the smallest edit that keeps the card working.
 - **Old and new can coexist briefly.** When a stage replaces a trap, hook or key, it
   migrates every card off the old one and deletes it before the stage ends.
 - **Each stage ends with:**
@@ -126,7 +121,7 @@ One instance store, the two instance policies, and the Effects page that shows t
   definition is missing is skipped with its subtree.
 - **Keys:** `policy` replaces `repeatable`; `effect.before` replaces `preadd`.
 
-**Cards:** the conditions and the shared effects (guide §J), from the authored set.
+**Cards:** the conditions and the shared effects (guide §J), rewritten to the guide.
 
 **Closes:** the "saved spell with no card crashes every load" bug.
 
@@ -147,7 +142,7 @@ One instance store, the two instance policies, and the Effects page that shows t
   per element), and `^State` becomes `^GetState`.
 
 **Cards:** every hand-rolled "used" counter becomes a pool: Arcane Ward, Portent,
-feature uses, item charges. Take the authored versions where they fit.
+feature uses, item charges.
 
 **Visible result:**
 - spending a use dims a pip; an empty pool refuses with an alert;
@@ -180,7 +175,7 @@ the stage ends only when the new rolls are visible.
   `^RollResults`, `^RollTotal`, `^SetAdv`, `^SetDisadv`, `^SetCrit`, `^SkillRoll`,
   `^DismissModal`, `preroll`, `postroll`, and the roll offer hook.
 
-**Cards:** everything with roll hooks, from the authored set.
+**Cards:** everything with roll hooks, rewritten to the guide.
 
 **Closes:** the `^AddGroup` crash (Magic Missile, Healing Word, Ice Knife and the
 rest).
@@ -203,7 +198,7 @@ rest).
 - **Death:** `^Die` opens the death-save screen.
 - **Deleted:** `predamage`, `damage`.
 
-**Cards:** everything with damage hooks, from the authored set.
+**Cards:** everything with damage hooks, rewritten to the guide.
 
 **Visible result:**
 - Resistance halves, Immunity zeroes, both together zero;
@@ -230,7 +225,7 @@ rest).
   readers, `^Castable`, `^PickSpell`, `^PickLevel`, `^ChooseSpells`, `^PrepareSpell`,
   `^SwapSpell`, `^PreparedList`.
 
-**Cards:** all spells and spell-related features, from the authored set.
+**Cards:** all spells and spell-related features, rewritten to the guide.
 
 **Visible result:**
 - upcasting from the slot menu; a ritual cast;
@@ -255,8 +250,8 @@ rest).
 - **Deleted:** `^ChooseProfs`, `^ApplyBumps`, `^RevertBumps`,
   `^GrantFeatureVersion`, `^RevokeFeatureVersion`, `^ToggleFlags`, `levelupactions`.
 
-**Cards:** backgrounds, species, feats, the Wizard and its subclass features, from the
-authored set; check the eval notes for the 4 Savants and Feat (Wizard).
+**Cards:** backgrounds, species, feats, the Wizard and its subclass features, rewritten
+to the guide.
 
 **Visible result:**
 - a level-1 character created from scratch;
@@ -276,7 +271,7 @@ authored set; check the eval notes for the 4 Savants and Feat (Wizard).
 - **Attacks:** attack records, `^Attack`, `^PickAttack`, and `attack.list` (was
   `listattacks`).
 
-**Cards:** all items, from the authored set.
+**Cards:** all items, rewritten to the guide.
 
 **Closes:** the 33 weapons with no attack entry, and the armor stash-and-overwrite bug.
 
@@ -313,10 +308,7 @@ authored set; check the eval notes for the 4 Savants and Feat (Wizard).
 
 ## Stage 13. Card sweep
 
-- **Cards:** every card still on its `res/` version is replaced by its authored
-  version, after review against `authoring-test/eval/`. Fix the C and F grades from the
-  report.
-- **Retire** `authoring-test/`.
+- **Cards:** every `res/` card not yet rewritten is rewritten to the guide.
 
 **Visible result:** the add/remove round trip passes for every card; the lint is clean.
 

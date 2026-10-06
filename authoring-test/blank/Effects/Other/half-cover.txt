@@ -1,2 +1,0 @@
-=E Half Cover
-A target with Half Cover has a +2 bonus to AC and Dexterity saving throws. A target has Half Cover if an obstacle - such as another creature or an object that covers at least half of the target - blocks part of it. If behind more than one degree of cover, a target benefits only from the most protective degree.

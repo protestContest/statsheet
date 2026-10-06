@@ -1,2 +1,0 @@
-=I Quiver
-Holds up to 20 Arrows.

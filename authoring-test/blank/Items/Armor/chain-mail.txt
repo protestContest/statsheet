@@ -1,2 +1,0 @@
-=I Chain Mail
-Heavy armor. Base Armor Class 16. If your Strength is less than 13, your Speed is reduced by 10 feet. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

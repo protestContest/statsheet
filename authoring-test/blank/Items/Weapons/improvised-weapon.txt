@@ -1,2 +1,0 @@
-=I Improvised Weapon
-An object not crafted to be a weapon. Deals 1d4 Bludgeoning damage in melee or thrown (Range 20/60). No Mastery property.

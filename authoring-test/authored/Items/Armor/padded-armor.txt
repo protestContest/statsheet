@@ -1,8 +1,0 @@
-=I Padded Armor
-category: Armor
-flags: wearable
-price: 5
-# AC comes from the armor attribute; "stealth" gives the Stealth Disadvantage while worn.
-armor: light 11 stealth
-
-Light armor. Base Armor Class 11 + your Dexterity modifier. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

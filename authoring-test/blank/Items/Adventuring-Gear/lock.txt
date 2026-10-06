@@ -1,2 +1,0 @@
-=I Lock
-Comes with a key. Without the key, a creature can pick this Lock using Thieves' Tools on a DC 15 Dexterity (Sleight of Hand) check.

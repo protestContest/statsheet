@@ -1,2 +1,0 @@
-=I Longbow
-A Martial Ranged weapon with the Ammunition (Range 150/600; Arrow), Heavy, and Two-Handed properties. Deals 1d8 Piercing damage. Mastery: Slow.

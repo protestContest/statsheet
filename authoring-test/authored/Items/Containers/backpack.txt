@@ -1,7 +1,0 @@
-=I Backpack
-category: Containers
-flags: container
-price: 2
-# Capacity and weight are not modeled.
-
-Holds up to 30 pounds within 1 cubic foot, and can serve as a saddlebag.

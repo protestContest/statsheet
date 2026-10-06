@@ -1297,7 +1297,7 @@ card code unable to crash the game.
 
 ## Open items
 
-Gaps the card authoring test found (`authoring-test/REPORT.md`) that the model doesn't
+Gaps a card authoring test (2026-10-05) found that the model doesn't
 cover yet. Each is decided in the plan stage that builds its area (`plan.md`).
 
 | Gap | Cards | Stage |

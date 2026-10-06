@@ -1,6 +1,0 @@
-=F Skulker
-General feat (Prerequisite: Level 4+, Dexterity 13+).
-Ability Score Increase. Increase your Dexterity score by 1, to a maximum of 20.
-Ambusher. You have Advantage on Initiative rolls. In the first round of a combat, you have Advantage on attack rolls against any creature that hasn't taken a turn.
-Blindsight. You have Blindsight with a range of 10 feet.
-Deft Stalking. If you miss a creature with a ranged weapon attack while Hidden, making the attack doesn't reveal your position.

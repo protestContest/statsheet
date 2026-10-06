@@ -1,2 +1,0 @@
-=I Healer's Kit
-Has ten uses. As a Utilize action, expend one use to stabilize an Unconscious creature that has 0 Hit Points without needing a Wisdom (Medicine) check.

@@ -1,7 +1,0 @@
-=I Priest's Pack
-category: Adventuring Gear
-price: 33
-contains: { "Backpack" 1 "Blanket" 1 "Holy Water" 1 "Lamp" 1 "Rations" 7 "Robe" 1
-  "Tinderbox" 1 }
-
-Contains: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, and Tinderbox.

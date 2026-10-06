@@ -1,7 +1,0 @@
-=I Poisoner's Kit
-category: Tools
-# Craft list stays prose: the model has no crafting (no verb, key or flow).
-tool: INT {"Detect a poisoned object" 10}
-price: 50
-
-Ability: Intelligence. Utilize: Detect a poisoned object (DC 10). Craft: Basic Poison.

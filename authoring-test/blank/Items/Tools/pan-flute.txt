@@ -1,2 +1,0 @@
-=I Pan Flute
-A Musical Instrument. Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15).

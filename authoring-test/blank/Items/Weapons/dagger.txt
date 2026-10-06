@@ -1,2 +1,0 @@
-=I Dagger
-A Simple Melee weapon with the Finesse, Light, and Thrown (Range 20/60) properties. Deals 1d4 Piercing damage. Mastery: Nick.

@@ -1,7 +1,0 @@
-=I String
-category: Adventuring Gear
-# 1 SP, rounded to the 1 GP minimum.
-price: 1
-# No mechanic: tying a knot as a Utilize action needs no check.
-
-10 feet long. You can tie a knot in it as a Utilize action.

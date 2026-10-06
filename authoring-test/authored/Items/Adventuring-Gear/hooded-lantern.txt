@@ -1,9 +1,0 @@
-=I Hooded Lantern
-category: Adventuring Gear
-flags: holdable
-price: 5
-# Light, Oil fuel and burn time aren't modeled (no light/vision model; no verb to
-# consume another inventory item such as Oil): Track only.
-# The hood (Bonus Action) only changes light, so it isn't tracked either.
-
-Burns Oil as fuel to cast Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. As a Bonus Action, lower the hood to reduce it to Dim Light in a 5-foot radius, or raise it again.

@@ -1,7 +1,0 @@
-=I Entertainer's Pack
-category: Adventuring Gear
-price: 40
-contains: { "Backpack" 1 "Bedroll" 1 "Bell" 1 "Bullseye Lantern" 1 "Costume" 3 "Mirror" 1
-  "Oil" 8 "Rations" 9 "Tinderbox" 1 "Waterskin" 1 }
-
-Contains: Backpack, Bedroll, Bell, Bullseye Lantern, 3 Costumes, Mirror, 8 flasks of Oil, 9 days of Rations, Tinderbox, and Waterskin.

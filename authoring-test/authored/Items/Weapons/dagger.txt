@@ -1,8 +1,0 @@
-=I Dagger
-category: Weapons
-# Mastery (Nick) stays prose: the model has no mastery key or hook, and a Wizard
-# has no Weapon Mastery feature.
-weapon: 1d4 Piercing simple finesse light thrown(20/60)
-price: 2
-
-A Simple Melee weapon with the Finesse, Light, and Thrown (Range 20/60) properties. Deals 1d4 Piercing damage. Mastery: Nick.

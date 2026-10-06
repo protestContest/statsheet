@@ -1,2 +1,0 @@
-=I Net
-When you take the Attack action, you can replace one attack with throwing a Net at a creature within 15 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) it has the Restrained condition; a Huge or larger creature succeeds automatically. Escape is a DC 10 Strength (Athletics) check; destroying the Net (AC 10; 5 HP) also frees the target.

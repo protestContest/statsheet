@@ -1,4 +1,0 @@
-=F Heavy Armor Master
-General feat (Prerequisite: Level 4+, proficiency with Heavy armor).
-Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
-Damage Reduction. While you wear Heavy armor, you have Resistance to Bludgeoning, Piercing, and Slashing damage dealt by nonmagical weapons. The damage taken from a hit is reduced by an amount equal to your Proficiency Bonus.

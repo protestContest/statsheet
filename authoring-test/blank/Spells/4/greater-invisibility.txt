@@ -1,5 +1,0 @@
-=S Greater Invisibility
-A creature you touch has the Invisible condition until the spell ends.
-
-=E Greater Invisibility
-Invisible: Advantage on attack rolls, persisting through your attacks and casts until the spell ends.

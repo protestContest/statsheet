@@ -60,8 +60,3 @@ Not missing, but they need rework to match model.md:
 - Species 10/10, Backgrounds 16/16, Conditions 15/15
 - Shared effects: senses, cover, Resistance, Dodging, Hidden, Bless,
   Concentration, the generic Spell row
-
-`authoring-test/authored/` adds 154 companion cards that aren't in `res/` (153
-effects, mostly spell rows plus a few like Stonecunning and Large Form, and a
-Goodberry item). They aren't counted here: a spell without a companion uses the
-generic Spell row.

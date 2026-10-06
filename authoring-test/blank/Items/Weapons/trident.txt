@@ -1,2 +1,0 @@
-=I Trident
-A Martial Melee weapon with the Thrown (Range 20/60), and Versatile (1d10) properties. Deals 1d8 Piercing damage. Mastery: Topple.

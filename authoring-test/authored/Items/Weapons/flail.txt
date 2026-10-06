@@ -1,8 +1,0 @@
-=I Flail
-category: Weapons
-# Mastery (Sap) stays prose: the model has no mastery key or hook, and a Wizard
-# has no Weapon Mastery feature.
-weapon: 1d8 Bludgeoning martial
-price: 10
-
-A Martial Melee weapon with no special properties. Deals 1d8 Bludgeoning damage. Mastery: Sap.

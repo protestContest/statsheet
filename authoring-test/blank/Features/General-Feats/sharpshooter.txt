@@ -1,5 +1,0 @@
-=F Sharpshooter
-General feat (Prerequisite: Level 4+, Dexterity 13+).
-Ability Score Increase. Increase your Dexterity score by 1, to a maximum of 20.
-Bypass Cover. Your ranged weapon attacks ignore Half Cover and Three-Quarters Cover.
-Long-Range Accuracy. You don't have Disadvantage on attack rolls with a ranged weapon when attacking a target at long range.

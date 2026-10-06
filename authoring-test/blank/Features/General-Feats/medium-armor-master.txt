@@ -1,4 +1,0 @@
-=F Medium Armor Master
-General feat (Prerequisite: Level 4+, proficiency with Medium armor).
-Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
-Dexterity Cap Increase. When you wear Medium armor, you can add 3, rather than 2, to your Armor Class if you have a Dexterity of 16 or higher.

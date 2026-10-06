@@ -1,3 +1,0 @@
-=F Thrown Weapon Fighting
-Fighting Style feat (Prerequisite: Fighting Style feature).
-When you hit with a ranged attack using a Thrown weapon, you gain a +2 bonus to the damage roll. In addition, you can draw a weapon that has the Thrown property as part of the attack you make with it.

@@ -1,2 +1,0 @@
-=E Fire Resistance
-Fire damage is halved

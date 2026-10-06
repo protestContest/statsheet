@@ -1,5 +1,0 @@
-=F Spell Sniper
-General feat (Prerequisite: Level 4+, spellcasting or Pact Magic feature).
-Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1 (the ability you use for spellcasting), to a maximum of 20.
-Bypass Cover. Your attack rolls for spells ignore Half Cover and Three-Quarters Cover.
-Cantrip. You learn one cantrip that requires an attack roll, choosing the cantrip from any class's spell list. Your spellcasting ability for it is the ability increased by this feat.

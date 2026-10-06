@@ -1,8 +1,0 @@
-=I Leather Armor
-category: Armor
-flags: wearable
-price: 10
-# AC (base + full DEX) comes from the armor attribute; training is the engine's.
-armor: light 11
-
-Light armor. While wearing it, your base Armor Class is 11 + your Dexterity modifier.

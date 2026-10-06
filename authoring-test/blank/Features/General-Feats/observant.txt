@@ -1,5 +1,0 @@
-=F Observant
-General feat (Prerequisite: Level 4+, Intelligence or Wisdom 13+).
-Ability Score Increase. Increase your Intelligence or Wisdom score by 1, to a maximum of 20.
-Quick Search. You can take the Search action as a Bonus Action.
-Skill Proficiency. You gain proficiency in your choice of the Insight, Investigation, or Perception skill.

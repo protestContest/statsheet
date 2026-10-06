@@ -1,9 +1,0 @@
-=I Dragonchess Set
-# Assist: the tool: line gives the check ability and the Utilize entries with their
-# DCs (the engine rolls the check). Proficiency comes from the feature that grants
-# it (the <Tool>Prof flag), not from holding the tool, so no code here.
-category: Tools
-price: 1
-tool: WIS {"Discern whether someone is cheating" 10} {"Win the game" 20}
-
-A Gaming Set. Ability: Wisdom. Utilize: Discern whether someone is cheating (DC 10), or win the game (DC 20).

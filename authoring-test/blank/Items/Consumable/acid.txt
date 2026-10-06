@@ -1,2 +1,0 @@
-=I Acid
-When you take the Attack action, you can replace one attack with throwing a vial of Acid at a creature or object you can see within 20 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), the target takes 2d6 Acid damage.

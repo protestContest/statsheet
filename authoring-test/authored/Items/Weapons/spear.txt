@@ -1,8 +1,0 @@
-=I Spear
-category: Weapons
-# Mastery (Sap) stays prose: the model has no mastery key or hook, and a Wizard
-# has no Weapon Mastery feature.
-weapon: 1d6 Piercing simple thrown(20/60) versatile(1d8)
-price: 1
-
-A Simple Melee weapon with the Thrown (Range 20/60), and Versatile (1d8) properties. Deals 1d6 Piercing damage. Mastery: Sap.

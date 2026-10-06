@@ -1,2 +1,0 @@
-=I Hunting Trap
-As a Utilize action, set this sawtooth steel ring. A creature that steps on it must succeed on a DC 13 Dexterity saving throw or take 1d4 Piercing damage and have its Speed reduced to 0. Freeing a trapped creature takes a DC 13 Strength (Athletics) check; each failed check deals 1 Piercing damage.

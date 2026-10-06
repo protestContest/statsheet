@@ -1,8 +1,0 @@
-=I Paper
-category: Adventuring Gear
-flags: stackable
-# 2 SP a sheet, rounded down to the 1 GP minimum.
-price: 1
-# No mechanic; sheets are counted by the stack.
-
-One sheet of Paper can hold about 250 handwritten words.

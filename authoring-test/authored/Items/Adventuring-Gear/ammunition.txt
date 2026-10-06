@@ -1,9 +1,0 @@
-=I Ammunition
-category: Adventuring Gear
-flags: stackable
-# Generic bundle card; real prices vary by type (Arrows 1 GP, Bolts 1 GP, Firearm Bullets 3 GP,
-# Sling Bullets 4 CP, Needles 1 GP). 1 GP chosen as the common case.
-price: 1
-# Ammunition is not tracked by the app (guide section 1): Track only.
-
-Required by weapons with the Ammunition property. Bought in bundles: Arrows (20, stored in a Quiver), Bolts (20, Case), Firearm Bullets (10, Pouch), Sling Bullets (20, Pouch), Needles (50, Pouch).

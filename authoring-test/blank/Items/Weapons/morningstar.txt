@@ -1,2 +1,0 @@
-=I Morningstar
-A Martial Melee weapon with no special properties. Deals 1d8 Piercing damage. Mastery: Sap.

@@ -1,2 +1,0 @@
-=I Shortsword
-A Martial Melee weapon with the Finesse, and Light properties. Deals 1d6 Piercing damage. Mastery: Vex.

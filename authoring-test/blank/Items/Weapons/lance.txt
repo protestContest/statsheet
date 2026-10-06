@@ -1,2 +1,0 @@
-=I Lance
-A Martial Melee weapon with the Heavy, Reach, and Two-Handed (unless mounted) properties. Deals 1d10 Piercing damage. Mastery: Topple.

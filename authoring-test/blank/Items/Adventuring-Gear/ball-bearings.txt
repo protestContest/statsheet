@@ -1,2 +1,0 @@
-=I Ball Bearings
-As a Utilize action, spill them to cover a level 10-foot-square area within 10 feet. A creature that enters it for the first time on a turn must succeed on a DC 10 Dexterity saving throw or have the Prone condition. It takes 10 minutes to recover them.

@@ -1,7 +1,0 @@
-=I Caltrops
-category: Adventuring Gear
-price: 1
-# Assist: Use reminds the DC and effect for the table. Recoverable, nothing consumed.
-onuse: "Caltrops: a creature entering the area makes a DC 15 Dex save or takes 1 Piercing damage and its Speed is 0 until the start of its next turn. 10 minutes to recover" ^Alert 0
-
-As a Utilize action, spread them to cover a 5-foot-square area within 5 feet. A creature that enters it for the first time on a turn must succeed on a DC 15 Dexterity saving throw or take 1 Piercing damage and have its Speed reduced to 0 until the start of its next turn. It takes 10 minutes to recover them.

@@ -1,8 +1,0 @@
-=I Burglar's Pack
-category: Adventuring Gear
-price: 16
-# A pack's bundle. Item names assumed to match the gear cards ("Oil" = a flask, "Rations" = 1 day).
-contains: { "Backpack" 1 "Ball Bearings" 1 "Bell" 1 "Candle" 10 "Crowbar" 1 "Hooded Lantern" 1
-  "Oil" 7 "Rations" 5 "Rope" 1 "Tinderbox" 1 "Waterskin" 1 }
-
-Contains: Backpack, Ball Bearings, Bell, 10 Candles, Crowbar, Hooded Lantern, 7 flasks of Oil, 5 days of Rations, Rope, Tinderbox, and Waterskin.

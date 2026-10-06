@@ -1,9 +1,0 @@
-=E Blindsight
-category: Other
-# Track only: senses, range and Total Cover are positional. The variant records
-# the range for display (granting cards: "10 ft" "Blindsight" ^AddDependent).
-# Interplay with Blinded: Blinded's "fail checks that require sight" confirm has
-# "Roll anyway" for targets within Blindsight range.
-variants: {"10 ft" "15 ft" "30 ft" "60 ft" "120 ft"}
-
-If you have Blindsight, you can see within a specific range without relying on physical sight. Within that range, you can see anything that isn't behind Total Cover even if you have the Blinded condition or are in Darkness. Moreover, in that range, you can see something that has the Invisible condition.
