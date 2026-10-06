@@ -1,5 +1,6 @@
 #pragma once
 #include "kit.h"
+#include "cardkeys.h"
 
 /*
 The resident card layer: the index over the card binary format (see
@@ -37,24 +38,25 @@ enum {
 // the fixed-size table records, cast onto the block in place (every u32
 // naturally aligned; see the format doc for the byte layout)
 typedef struct {
-  u32 name;    // attribute name hash (Hash("level"), Hash("school"), ...)
-  i32 value;   // type 0: the integer; type 1: the string's hash
-  u16 offset;  // types 1/2: pool offset from the card start (the string
-               // text / the statlang code); 0 for type 0
-  u8  vtype;   // 0 integer, 1 string, 2 code
-  u8  pad;
+  u8  key;     // the attribute's number (inc/cardkeys.h CARD_ATTRS)
+  u8  vtype;   // VALUE_INT, _STRING, _CODE or _TEXT (inc/cardkeys.h)
+  u16 offset;  // pool offset from the card start: the string's text (0 for
+               // a string the symbol table holds), the code, the text
+  i32 value;   // an integer; a string's hash
 } CardAttr;
 
 typedef struct {
-  u32 name;        // hook-name hash (Hash("listattacks"))
+  u8  hook;        // the hook's number (inc/cardkeys.h CARD_HOOKS)
+  u8  scope;       // SCOPE_*
   u16 codeOffset;  // pool offset from the card start: the callback body
-  u8  scope;       // SCOPE_*, emitted by the packer
-  u8  pad;
 } CardHook;
 
 typedef struct {
   u32 name;    // slot name hash
   i32 value;   // initial value (a string slot holds the string's hash)
+  u16 offset;  // a string's text in the pool, or 0
+  u8  vtype;   // VALUE_INT or VALUE_STRING
+  u8  pad;
 } CardSlot;
 
 #define CARD_COMPANION 1  // flags bit 0: an embedded companion (payload
@@ -104,6 +106,13 @@ Card *CardOfTypeAt(u8 type, u32 n);
 // stored uncompressed) — Free it when done, per the fetch-show-free
 // contract. nil when the card has none.
 char *CardDescription(Card *c);
+
+// The hook's id: the hash of its name, what the hook registry keys by.
+u32 CardHookId(Card *c, u32 n);
+
+// The symbol table ("card format.md", "The symbol table"): entry n's kind
+// (SYMBOL_*) and hash; false past the end.
+bool SymbolAt(u32 n, u8 *kind, u32 *hash);
 
 // Generic attribute lookup by name hash (the kind reads what it cares about).
 i32   CardInt(Card *c, u32 name, i32 fallback);  // a type-0 integer

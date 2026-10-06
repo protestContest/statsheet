@@ -48,6 +48,7 @@ support/        docs
 | `support/design.md` | platform and UI: stats, strings, storage, scanning, views |
 | `support/statlang.md` | the card language and its host interface |
 | `support/card format.md` | the binary card format |
+| `res/symbols.txt`, `inc/cardkeys.h` | the symbol table and the key and hook numbers, for tools that read or write cards |
 | `support/res archive.md` | the resource archive format |
 | `support/plan.md` | the migration plan to the model |
 | `support/Testing.md` | the manual test checklist |

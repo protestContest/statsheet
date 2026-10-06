@@ -111,7 +111,7 @@ void RegisterCardHooks(Card *def, u8 scope, void *owner)
 {
   for (u32 i = 0; i < def->numHooks; i++) {
     if (CardHooks(def)[i].scope == scope) {
-      RegisterOwnedHookId(CardHooks(def)[i].name, (u8*)CardHookCode(def, i), owner);
+      RegisterOwnedHookId(CardHookId(def, i), (u8*)CardHookCode(def, i), owner);
     }
   }
 }
@@ -120,7 +120,7 @@ void UnregisterCardHooks(Card *def, u8 scope, void *owner)
 {
   for (u32 i = 0; i < def->numHooks; i++) {
     if (CardHooks(def)[i].scope == scope) {
-      UnregisterOwnedHookId(CardHooks(def)[i].name, (u8*)CardHookCode(def, i), owner);
+      UnregisterOwnedHookId(CardHookId(def, i), (u8*)CardHookCode(def, i), owner);
     }
   }
 }

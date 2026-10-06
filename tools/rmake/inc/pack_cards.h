@@ -7,3 +7,8 @@
 // u32 count, then per payload u32 byteLen + payload bytes, 4-byte aligned.
 // Descriptions are LZSS-compressed inside each card record.
 void PackCards(ResInfo *info);
+
+// one card file as a single payload (rmake -c); caller frees
+u8 *PackCardFile(char *path, u32 *len);
+// each packed payload's size, largest first, and a total
+void WriteCardSizes(char *path);

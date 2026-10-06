@@ -33,27 +33,69 @@ static u32 KindSlot(u8 type)
 static void LoadRomCardSet(char *name);
 
 /*
+The key vocabularies (inc/cardkeys.h): a record stores a key's number; the
+engine reads attributes and fires hooks by the name's hash, so the loader
+maps one to the other.
+*/
+#define ATTR_NAME(n, name, type) [n] = name,
+#define HOOK_NAME(n, name) [n] = name,
+static const char *attrNames[256] = { CARD_ATTRS(ATTR_NAME) };
+static const char *hookNames[256] = { CARD_HOOKS(HOOK_NAME) };
+static u32 attrHashes[256], hookHashes[256];
+
+static void HashKeyNames(void)
+{
+  for (u32 i = 0; i < 256; i++) {
+    attrHashes[i] = attrNames[i] ? HashStr((char*)attrNames[i]) : 0;
+    hookHashes[i] = hookNames[i] ? HashStr((char*)hookNames[i]) : 0;
+  }
+}
+
+u32 CardHookId(Card *c, u32 n) { return hookHashes[CardHooks(c)[n].hook]; }
+
+/*
+The symbol table: the ROM resource "Symbols" — u32 count, then 8 bytes per
+entry (u8 kind, u8 pad, u16 text offset, u32 hash), then the texts. Its
+strings are registered at boot, so packed code and cards can name them by
+reference without carrying the text.
+*/
+typedef struct {
+  u8 kind;
+  u8 pad;
+  u16 text;
+  u32 hash;
+} SymbolEntry;
+
+static u32 numSymbols = 0;
+static SymbolEntry *symbolEntries = 0;
+
+static void InitSymbols(void)
+{
+  if (!HasResource("Symbols")) return;
+  u8 *data = GetResource("Symbols");
+  numSymbols = *(u32*)data;
+  symbolEntries = (SymbolEntry*)(data + 4);
+  char *texts = (char*)(symbolEntries + numSymbols);
+  for (u32 i = 0; i < numSymbols; i++) {
+    if (symbolEntries[i].kind == SYMBOL_STRING) RegisterString(texts + symbolEntries[i].text);
+  }
+}
+
+bool SymbolAt(u32 n, u8 *kind, u32 *hash)
+{
+  if (n >= numSymbols) return false;
+  *kind = symbolEntries[n].kind;
+  *hash = symbolEntries[n].hash;
+  return true;
+}
+
+/*
 Crash diagnostics: name the card code that was running when an assert
 fired. Eval records its entry code pointer (calc.c); this reverse-maps it
 to "Card.attr" by finding the card whose attribute/hook code starts there
 — an exact match, since Eval records a code START. A full scan, but it
 runs only on the crash path (AssertFail), so it costs nothing in play.
 */
-static char *CodeKeyName(u32 hash)
-{
-  static const char *keys[] = {
-    "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
-    "onunconcentrate", "onuse", "onedit",
-    "viewdef", "onlevelup", "onshortrest", "onlongrest", "preroll", "postroll",
-    "listattacks", "castoffers", "spellcast", "damage", "predamage", "preadd",
-    "preparedspells", "setup", "levelupactions", "editactions",
-    "shortrestactions", "longrestactions", "contains", "featoffers",
-  };
-  for (u32 i = 0; i < ArrayCount(keys); i++) {
-    if (HashStr((char*)keys[i]) == hash) return (char*)keys[i];
-  }
-  return "?";
-}
 
 static char *ResolveCardCode(void)
 {
@@ -68,11 +110,11 @@ static char *ResolveCardCode(void)
       Card *c = CardOfTypeAt(kinds[ki], i);
       CardAttr *attrs = CardAttrs(c);
       for (u32 a = 0; a < c->numAttrs; a++) {
-        if (attrs[a].vtype == 2 && (u8*)c + attrs[a].offset == pc) {
+        if (attrs[a].vtype == VALUE_CODE && (u8*)c + attrs[a].offset == pc) {
           char *end = buf + sizeof buf - 1;
           char *cur = StrAppend(buf, end, GetString(c->id));
           cur = StrAppend(cur, end, ".");
-          StrAppend(cur, end, CodeKeyName(attrs[a].name));
+          StrAppend(cur, end, attrNames[attrs[a].key] ? (char*)attrNames[attrs[a].key] : "?");
           return buf;
         }
       }
@@ -82,7 +124,7 @@ static char *ResolveCardCode(void)
           char *end = buf + sizeof buf - 1;
           char *cur = StrAppend(buf, end, GetString(c->id));
           cur = StrAppend(cur, end, ".");
-          StrAppend(cur, end, CodeKeyName(hooks[h].name));
+          StrAppend(cur, end, hookNames[hooks[h].hook] ? (char*)hookNames[hooks[h].hook] : "?");
           return buf;
         }
       }
@@ -95,6 +137,8 @@ void InitCards(void)
 {
   for (u32 k = 0; k < 4; k++) InitHashMap(&cardIndex[k]);
   SetCrashContextFn(ResolveCardCode);  // name card code on an assert
+  HashKeyNames();
+  InitSymbols();
 
   // the ROM card databases, one packed resource per kind folder
   static char *romSets[] = {"Spells", "Features", "Effects", "Items"};
@@ -112,6 +156,7 @@ whole. ROM payloads come from the packer and aren't re-checked.
 // a NUL-terminated string starting at `off`, inside the card
 static bool ValidText(Card *c, u32 off)
 {
+  // (off is a u16 field everywhere it comes from)
   if (off < sizeof(Card) || off >= c->length) return false;
   for (u8 *s = (u8*)c + off; s < (u8*)c + c->length; s++) {
     if (*s == 0) return true;
@@ -130,6 +175,9 @@ static bool ValidCode(Card *c, u32 off)
       s++;
       while (*s && *s != '"') s++;
       if (!*s) return false;
+    } else if (*s == '\'') {
+      if (!s[1] || !s[2]) return false;  // a reference is "'" plus two
+      s += 2;
     } else if (*s == '[') {
       quotes++;
     } else if (*s == ']') {
@@ -153,14 +201,28 @@ static bool ValidCard(Card *c, u32 avail)
   if (!ValidText(c, tables)) return false;  // the title opens the pool
   CardAttr *attrs = CardAttrs(c);
   for (u32 i = 0; i < c->numAttrs; i++) {
-    if (attrs[i].vtype > 2) return false;
-    if (attrs[i].vtype == 1 && !ValidText(c, attrs[i].offset)) return false;
-    if (attrs[i].vtype == 2 && !ValidCode(c, attrs[i].offset)) return false;
+    if (!attrNames[attrs[i].key]) return false;
+    switch (attrs[i].vtype) {
+    case VALUE_INT: break;
+    case VALUE_STRING:
+      // offset 0: a string the symbol table holds
+      if (attrs[i].offset && !ValidText(c, attrs[i].offset)) return false;
+      break;
+    case VALUE_CODE: if (!ValidCode(c, attrs[i].offset)) return false; break;
+    case VALUE_TEXT: if (!ValidText(c, attrs[i].offset)) return false; break;
+    default: return false;
+    }
   }
   CardHook *hooks = CardHooks(c);
   for (u32 i = 0; i < c->numHooks; i++) {
+    if (!hookNames[hooks[i].hook]) return false;
     if (hooks[i].scope > SCOPE_PREPARED) return false;
     if (!ValidCode(c, hooks[i].codeOffset)) return false;
+  }
+  CardSlot *slots = CardSlots(c);
+  for (u32 i = 0; i < c->numSlots; i++) {
+    if (slots[i].vtype != VALUE_INT && slots[i].vtype != VALUE_STRING) return false;
+    if (slots[i].offset && !ValidText(c, slots[i].offset)) return false;
   }
   if (c->descOffset) {
     if (c->descOffset % 4 || (u32)c->descOffset + 4 > c->length) return false;
@@ -180,7 +242,7 @@ resident. Returns a vec of Card*; caller frees the vec (never the cards —
 they ARE the block). With `check`, a payload with any invalid card, or
 the wrong version, yields no cards at all.
 */
-#define PAYLOAD_VERSION 0
+#define PAYLOAD_VERSION 1
 
 static Card **WalkPayload(u8 *block, u32 len, bool check)
 {
@@ -234,12 +296,20 @@ static void RegisterCardStrings(Card *c, u32 **added)
   RegisterBlockString(CardTitle(c), added);
   CardAttr *attrs = CardAttrs(c);
   for (u32 i = 0; i < c->numAttrs; i++) {
-    if (attrs[i].vtype == 1) RegisterBlockString((char*)c + attrs[i].offset, added);
-    if (attrs[i].vtype == 2) RegisterCodeStrings((char*)c + attrs[i].offset);
+    if (attrs[i].vtype == VALUE_STRING && attrs[i].offset) {
+      RegisterBlockString((char*)c + attrs[i].offset, added);
+    }
+    if (attrs[i].vtype == VALUE_CODE || attrs[i].vtype == VALUE_TEXT) {
+      RegisterCodeStrings((char*)c + attrs[i].offset);
+    }
   }
   CardHook *hooks = CardHooks(c);
   for (u32 i = 0; i < c->numHooks; i++) {
     RegisterCodeStrings((char*)c + hooks[i].codeOffset);
+  }
+  CardSlot *slots = CardSlots(c);
+  for (u32 i = 0; i < c->numSlots; i++) {
+    if (slots[i].offset) RegisterBlockString((char*)c + slots[i].offset, added);
   }
 }
 
@@ -317,26 +387,28 @@ static CardAttr *FindAttr(Card *c, u32 name, u8 vtype)
 {
   CardAttr *attrs = CardAttrs(c);
   for (u32 i = 0; i < c->numAttrs; i++) {
-    if (attrs[i].name == name && attrs[i].vtype == vtype) return &attrs[i];
+    if (attrHashes[attrs[i].key] == name && attrs[i].vtype == vtype) return &attrs[i];
   }
   return nil;
 }
 
 i32 CardInt(Card *c, u32 name, i32 fallback)
 {
-  CardAttr *a = FindAttr(c, name, 0);
+  CardAttr *a = FindAttr(c, name, VALUE_INT);
   return a ? a->value : fallback;
 }
 
 u32 CardStringHash(Card *c, u32 name)
 {
-  CardAttr *a = FindAttr(c, name, 1);
+  CardAttr *a = FindAttr(c, name, VALUE_STRING);
   return a ? (u32)a->value : 0;
 }
 
+// code, or text the engine parses (contains)
 char *CardCode(Card *c, u32 name)
 {
-  CardAttr *a = FindAttr(c, name, 2);
+  CardAttr *a = FindAttr(c, name, VALUE_CODE);
+  if (!a) a = FindAttr(c, name, VALUE_TEXT);
   return a ? (char*)c + a->offset : nil;
 }
 
@@ -472,7 +544,7 @@ void CardSelfTest(void)
   static u8 buf[160] __attribute__((aligned(4)));  // the format's block
                                                    // precondition
   u32 i = 0;
-  buf[i++] = 0;   // version
+  buf[i++] = PAYLOAD_VERSION;
   buf[i++] = 1;   // card count
   buf[i++] = 0; buf[i++] = 0;  // pad
 
@@ -483,42 +555,39 @@ void CardSelfTest(void)
   buf[i++] = 'F';
   buf[i++] = 0;   // flags
   buf[i++] = 2;   // attrs: level, school
-  buf[i++] = 1;   // hooks: shortrestactions
+  buf[i++] = 1;   // hooks: shortrest.end
   buf[i++] = 1;   // slots: charges
   buf[i++] = 0;   // pad
   u32 descOffAt = i;
   i += 2;         // descOffset (0: no description)
 
   u32 attrsAt = i;
-  i += 2*12 + 1*8 + 1*8;  // tables; filled below
+  i += 2*sizeof(CardAttr) + 1*sizeof(CardHook) + 1*sizeof(CardSlot);
   u32 poolAt = i;
-  u32 titleOff = i - cardAt;
   i += stStr(buf + i, "Testcard");
   u32 schoolOff = i - cardAt;
-  i += stStr(buf + i, "Divination");
+  i += stStr(buf + i, "Testschool");
   u32 codeOff = i - cardAt;
   i += stStr(buf + i, "0");
   while ((i - cardAt) % 4) buf[i++] = 0;
-  (void)poolAt; (void)titleOff;
 
   u32 a = attrsAt;
   // int level = 3
-  a += stW32(buf + a, HashStr("level"));
-  a += stW32(buf + a, 3);
+  buf[a++] = 16; buf[a++] = VALUE_INT;
   a += stW16(buf + a, 0);
-  buf[a++] = 0; buf[a++] = 0;
-  // string school = "Divination"
-  a += stW32(buf + a, HashStr("school"));
-  a += stW32(buf + a, HashStr("Divination"));
+  a += stW32(buf + a, 3);
+  // string school = "Testschool", its text in the pool
+  buf[a++] = 19; buf[a++] = VALUE_STRING;
   a += stW16(buf + a, schoolOff);
-  buf[a++] = 1; buf[a++] = 0;
-  // hook shortrestactions, assigned scope
-  a += stW32(buf + a, HashStr("shortrestactions"));
+  a += stW32(buf + a, HashStr("Testschool"));
+  // hook shortrest.end (27), assigned scope
+  buf[a++] = 27; buf[a++] = SCOPE_ASSIGNED;
   a += stW16(buf + a, codeOff);
-  buf[a++] = SCOPE_ASSIGNED; buf[a++] = 0;
   // state { charges: 7 }
   a += stW32(buf + a, HashStr("charges"));
   a += stW32(buf + a, 7);
+  a += stW16(buf + a, 0);
+  buf[a++] = VALUE_INT; buf[a++] = 0;
   Assert(a == poolAt);
 
   stW16(buf + descOffAt, 0);
@@ -534,9 +603,10 @@ void CardSelfTest(void)
   Assert(!CardCompanion(c));
   Assert(StrEq(CardTitle(c), "Testcard"));
   Assert(CardInt(c, HashStr("level"), -1) == 3);
-  Assert(CardStringHash(c, HashStr("school")) == HashStr("Divination"));
+  Assert(CardStringHash(c, HashStr("school")) == HashStr("Testschool"));
+  Assert(StrEq(GetString(HashStr("Testschool")), "Testschool"));
   Assert(c->numHooks == 1);
-  Assert(CardHooks(c)[0].name == HashStr("shortrestactions"));
+  Assert(CardHookId(c, 0) == HashStr("shortrest.end"));
   Assert(CardHooks(c)[0].scope == SCOPE_ASSIGNED);
   Assert(StrEq(CardHookCode(c, 0), "0"));
   Assert(c->numSlots == 1);

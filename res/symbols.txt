@@ -1,0 +1,1620 @@
+# The symbol table (support/card format.md, "The symbol table"): every
+# trap, stat and string known at build time. An entry's number is its
+# position among the entries, from 0. The packer appends new entries;
+# entries are never reordered or removed.
+stat Level
+stat MaxHP
+stat HP
+stat TmpHP
+stat NumHitDie
+stat HitDieType
+stat AC
+stat Speed
+stat PB
+stat PasvPercep
+stat Initiative
+stat MeleeAttackMod
+stat RangeAttackMod
+stat FinesseMod
+stat FinesseAttackMod
+stat SpellAttackMod
+stat SpellSaveDC
+stat SpellMod
+stat STR
+stat DEX
+stat CON
+stat INT
+stat WIS
+stat CHA
+stat ModSTR
+stat ModDEX
+stat ModCON
+stat ModINT
+stat ModWIS
+stat ModCHA
+stat SaveSTR
+stat SaveDEX
+stat SaveCON
+stat SaveINT
+stat SaveWIS
+stat SaveCHA
+stat SaveSTRProf
+stat SaveDEXProf
+stat SaveCONProf
+stat SaveINTProf
+stat SaveWISProf
+stat SaveCHAProf
+stat SaveSTRExp
+stat SaveDEXExp
+stat SaveCONExp
+stat SaveINTExp
+stat SaveWISExp
+stat SaveCHAExp
+stat Acrobatics
+stat AnimalHandling
+stat Arcana
+stat Athletics
+stat Deception
+stat History
+stat Insight
+stat Intimidation
+stat Investigation
+stat Medicine
+stat Nature
+stat Perception
+stat Performance
+stat Persuasion
+stat Religion
+stat SleightOfHand
+stat Stealth
+stat Survival
+stat AcrobaticsProf
+stat AnimalHandlingProf
+stat ArcanaProf
+stat AthleticsProf
+stat DeceptionProf
+stat HistoryProf
+stat InsightProf
+stat IntimidationProf
+stat InvestigationProf
+stat MedicineProf
+stat NatureProf
+stat PerceptionProf
+stat PerformanceProf
+stat PersuasionProf
+stat ReligionProf
+stat SleightOfHandProf
+stat StealthProf
+stat SurvivalProf
+stat AcrobaticsExp
+stat AnimalHandlingExp
+stat ArcanaExp
+stat AthleticsExp
+stat DeceptionExp
+stat HistoryExp
+stat InsightExp
+stat IntimidationExp
+stat InvestigationExp
+stat MedicineExp
+stat NatureExp
+stat PerceptionExp
+stat PerformanceExp
+stat PersuasionExp
+stat ReligionExp
+stat SleightOfHandExp
+stat StealthExp
+stat SurvivalExp
+stat KnownCantrips
+stat PreparedSpells
+stat L1Slots
+stat L2Slots
+stat L3Slots
+stat L4Slots
+stat L5Slots
+stat L6Slots
+stat L7Slots
+stat L8Slots
+stat L9Slots
+stat MaxSpellLevel
+stat L1SlotsUsed
+stat L2SlotsUsed
+stat L3SlotsUsed
+stat L4SlotsUsed
+stat L5SlotsUsed
+stat L6SlotsUsed
+stat L7SlotsUsed
+stat L8SlotsUsed
+stat L9SlotsUsed
+stat CantripBonus
+stat Gold
+stat MaxAttuned
+stat Subclass
+stat Class
+stat Species
+stat Background
+stat CantWalk
+stat CantSpeak
+stat WearingArmor
+stat WieldingShield
+stat HeroicInspiration
+stat LangCommon
+stat LangCommonSign
+stat LangDraconic
+stat LangDwarvish
+stat LangElvish
+stat LangGiant
+stat LangGnomish
+stat LangGoblin
+stat LangHalfling
+stat LangOrc
+stat DeathFails
+stat DeathPasses
+stat Dying
+stat GrappleDC
+stat ShoveDC
+string Acid Splash
+string Evocation
+string Action
+string 60 ft
+string Inst
+string DEX save DC %d; Acid damage, none on save
+trap Alert
+string Acid
+trap DamageRoll
+string Blade Ward
+string Abjuration
+string Self
+string 1 min
+string Chill Touch
+string Necromancy
+string Touch
+string Necrotic
+trap SpellAttack
+string spell
+string %dd10 Necrotic
+trap Format
+string Dancing Lights
+string Illusion
+string 120 ft
+string Druidcraft
+string Transmutation
+string 30 ft
+string Eldritch Blast
+string Unimplemented - resolve from the text
+string Elementalism
+string Fire Bolt
+string Fire
+string %dd10 Fire
+string Friends
+string Enchantment
+string 10 ft
+string WIS save DC %d or Charmed
+string Guidance
+string Divination
+string Cast on yourself?
+string You
+string Ally
+trap Confirm
+trap AddSpellEffect
+trap Spacing
+string 1min
+trap Label
+trap AddGroup
+trap RemoveEffect
+trap DismissModal
+trap Reopen
+string Light
+string 1 hr
+string Mage Hand
+string Conjuration
+string Mending
+string Message
+string 1 round
+string Mind Sliver
+string INT save DC %d or take the damage and -1d4 on its next save
+string Psychic
+string Minor Illusion
+string Poison Spray
+string Poison
+string %dd12 Poison
+string Prestidigitation
+string Produce Flame
+string Bonus
+string 10 min
+string Ray of Frost
+string Cold
+string %dd8 Cold
+string Resistance
+string Resistance (Cantrip)
+trap AddEffect
+string Bludgeoning
+string Lightning
+string Piercing
+string Radiant
+string Slashing
+string Thunder
+trap Menu
+string dtype
+trap SetState
+trap State
+trap Rand
+string Sacred Flame
+string Shillelagh
+string Shocking Grasp
+string %dd8 Lightning
+string Sorcerous Burst
+string Spare the Dying
+string 15 ft
+string Starry Wisp
+string Thaumaturgy
+string Thorn Whip
+string Thunderclap
+string CON save DC %d or full Thunder damage (no half)
+string Toll the Dead
+string WIS save DC %d or full Necrotic damage
+string Undamaged: d8
+string Damaged: d12
+string True Strike
+string weapon
+trap PickAttack
+string No weapon carried — nothing to strike with
+string Damage type?
+trap Attack
+string weapon +%dd6 Radiant
+string Vicious Mockery
+string Word of Radiance
+string 5 ft
+string Alarm
+string 8 hr
+string Animal Friendship
+string 24 hr
+string Armor of Agathys
+string Arms of Hadar
+string Bane
+string Bless
+string Burning Hands
+string DEX save DC %d; 3d6 Fire, half on save
+string Charm Person
+string WIS save DC %d (Adv if fighting it) or Charmed
+string Chromatic Orb
+string 90 ft
+trap Castable
+string 3d8, choose type
+string Color Spray
+string CON save DC %d or Blinded until the end of your next turn
+string Command
+string Compelled Duel
+string Comprehend Languages
+string Create or Destroy Water
+string Cure Wounds
+string Detect Evil and Good
+string Detect Magic
+string Detect Poison and Disease
+string Disguise Self
+string Dissonant Whispers
+string Divine Favor
+string Divine Smite
+string Ensnaring Strike
+string Entangle
+string Expeditious Retreat
+string Faerie Fire
+string DEX save DC %d: 20-ft Cube; affected creatures are outlined and attacks on them have Advantage
+string False Life
+trap Roll
+string TmpHP
+trap SetStat
+string Feather Fall
+string Reaction
+string Are you one of the falling creatures?
+string Others
+string Find Familiar
+string Floating Disk
+string Fog Cloud
+string Goodberry
+string Grease
+string DEX save DC %d or Prone
+string Guiding Bolt
+string Hail of Thorns
+string Healing Word
+trap Heal
+string Hellish Rebuke
+string DEX save DC %d; half on save
+string Heroism
+string Hex
+string Hideous Laughter
+string WIS save DC %d; fail: Prone + Incapacitated
+string Hunter's Mark
+string Ice Knife
+string Burst (hit or miss): DEX save DC %d; Cold, 5 ft around target
+string Ice Knife Burst
+string 1d10 Piercing + 2d6 Cold
+string Identify
+string Illusory Script
+string 10 days
+string Inflict Wounds
+string Jump
+string Longstrider
+trap SpellDuration
+string Speed
+string Mage Armor
+string 8hr
+string AC
+string Magic Missile
+string %d darts, 1d4+1 Force each; split as rolled
+string Protection from Evil and Good
+string PEGAdv
+trap Applied
+trap SetAdv
+trap SetApplied
+string Protection
+string Purify Food and Drink
+string Ray of Sickness
+string 2d8 Poison
+string Sanctuary
+string Searing Smite
+string Shield
+string Shield of Faith
+string Silent Image
+string Sleep
+string WIS save DC %d or Incapacitated, then Unconscious
+string Speak with Animals
+string Thunderous Smite
+string Thunderwave
+string CON save DC %d; pushed 10 ft, half on save
+string Unseen Servant
+string Witch Bolt
+string 2d12 Lightning
+string other
+string Witch Bolt Arc
+string 1d12 Lightning
+string Wrathful Smite
+string Aid
+string Alter Self
+string Natural Weapons
+string 1d6%+d, type by growth
+string Animal Messenger
+string Arcane Lock
+string Inf
+string Arcane Vigor
+string No unexpended Hit Dice
+string NumHitDie
+string 1 die
+string 2 dice
+string 3 dice
+string 4 dice
+string Augury
+string Barkskin
+string Beast Sense
+string Blindness/Deafness
+string CON save DC %d or Blinded/Deafened (your choice)
+string Blur
+string Calm Emotions
+string Cloud Of Daggers
+string Continual Flame
+string Cordon of Arrows
+string Crown Of Madness
+string WIS save DC %d or Charmed (non-Humanoids auto-succeed)
+string Darkness
+string Darkvision
+string Detect Thoughts
+string Deeper probe: target WIS save DC %d
+string Dragon's Breath
+string Ally exhales: DEX save DC %d; 3d6 chosen type (+1d6/slot above 2), half on save
+string Exhale: DEX save DC %d, half on save
+string CastLevel
+string %dd6 %s Cone
+string Enhance Ability
+string Enlarge/Reduce
+string Enlarge
+string Reduce
+string Unwilling target: CON save DC %d negates
+string Other
+string Concentration
+string ERDmg
+string Enlarge +1d4
+string ERAdv
+string Enlarge Adv
+string Enthrall
+string Find Steed
+string Find Traps
+string Flame Blade
+string Flaming Sphere
+string DEX save DC %d; 2d6 Fire, half on save
+string Gentle Repose
+string Gust of Wind
+string STR save DC %d or pushed 15 ft
+string Heat Metal
+string Hold Person
+string WIS save DC %d; fail: Paralyzed
+string Invisibility
+string Knock
+string Lesser Restoration
+string Levitate
+string Locate Animals or Plants
+string Locate Object
+string Magic Aura
+string Magic Mouth
+string Magic Weapon
+string Touch your own weapon?
+string Ally's weapon: +1 to attack & damage (+2 at slot 3-5, +3 at 6+)
+string Melf's Acid Arrow
+string 4d4 Acid
+string Mind Spike
+string WIS save DC %d; 3d8 Psychic, half on save
+string Mirror Image
+string Misty Step
+string Moonbeam
+string Pass without Trace
+string 1hr
+string Stealth
+string Phantasmal Force
+string INT save DC %d or the phantasm is real to the target
+string Prayer of Healing
+string Protection from Poison
+string Ray of Enfeeblement
+string CON save DC %d; fail: Disadv on STR D20s and -1d8 damage rolls
+string Rope Trick
+string Scorching Ray
+string 3 rays, 2d6 Fire each
+string See Invisibility
+string Shatter
+string CON save DC %d; 3d8 Thunder, half on save
+string Shining Smite
+string Silence
+string Spider Climb
+string Spike Growth
+string 150 ft
+string Spiritual Weapon
+string Suggestion
+string WIS save DC %d or Charmed, pursuing the suggestion
+string Summon Beast
+string Warding Bond
+string Web
+string DEX save DC %d or Restrained in the webs
+string Zone of Truth
+string Animate Dead
+string Aura of Vitality
+string Beacon of Hope
+string Bestow Curse
+string WIS save DC %d or cursed (choose one effect)
+trap NoConcentration
+string Bestow Curse +1d8
+string Blinding Smite
+string Blink
+string Call Lightning
+string Clairvoyance
+string 1 mi
+string Conjure Animals
+string Conjure Barrage
+string Counterspell
+string Target: CON save DC %d or its spell fails
+string Create Food and Water
+string Crusader's Mantle
+string Daylight
+string Dispel Magic
+string Auto-ends spells of the slot's level or lower; else check vs 10 + spell level
+string Elemental Weapon
+string Fear
+string WIS save DC %d or drop items and Frightened
+string Feign Death
+string Blinded
+trap AddDependent
+string Incapacitated
+string CantWalk
+trap Resist
+string Poisoned
+string Feign Death: Immune to Poisoned - add anyway?
+string Add
+string Immune
+trap Prevent
+string Fireball
+string DEX save DC %d; 8d6 Fire, half on save
+string Fly
+string Gaseous Form
+string Glyph of Warding
+string Haste
+string Lethargic
+string HstAdv
+string Haste: Adv (DEX save)
+string Hunger of Hadar
+string Hypnotic Pattern
+string WIS save DC %d; fail: Charmed (Incapacitated, Speed 0)
+string Lightning Arrow
+string Lightning Bolt
+string DEX save DC %d; 8d6 Lightning, half on save
+string Magic Circle
+string Chosen type: CHA save DC %d to cross by teleport
+string Major Image
+string Mass Healing Word
+string Meld into Stone
+string Nondetection
+string Phantom Steed
+string Plant Growth
+string Protection from Energy
+string Remove Curse
+string Revivify
+string Sending
+string Unlimited
+string Sleet Storm
+string DEX save DC %d or Prone and lose Concentration
+string Slow
+string Up to 6 targets: WIS save DC %d or Slowed
+string Speak with Dead
+string Speak with Plants
+string Spirit Guardians
+string Stinking Cloud
+string CON save DC %d or Poisoned: no action or Bonus Action
+string Summon Fey
+string Summon Undead
+string Tiny Hut
+string Tongues
+string Vampiric Touch
+string 3d6 Necrotic, heal half
+string Vampiric Touch (repeat)
+string %dd6 Necrotic, heal half
+trap CurAttack
+trap RollTotal
+string Drain (heal half)
+string Water Breathing
+string Water Walk
+string Wind Wall
+string Arcane Eye
+string Aura of Life
+string Aura of Purity
+string Banishment
+string CHA save DC %d or banished (Incapacitated)
+string Black Tentacles
+string STR save DC %d; 3d6 Bludgeoning + Restrained on fail
+string Blight
+string CON save DC %d; 8d8 Necrotic, half on save; Plants auto-fail
+string Charm Monster
+string Compulsion
+string Confusion
+string WIS save DC %d or confused; resave at each turn end
+string Conjure Minor Elementals
+string +2d8 Elemental
+string Conjure Woodland Beings
+string Control Water
+string 300 ft
+string Effects vs DC %d; Whirlpool: STR save, 2d8, half on save
+string Death Ward
+string Dimension Door
+string 500 ft
+string Dominate Beast
+string Fabricate
+string Faithful Hound
+string Hound bite: DEX save DC %d or 4d8 Force
+string Fire Shield
+string Fire Shield: Warm
+string Fire Shield: Chill
+string Warm Shield
+string Chill Shield
+string Fount of Moonlight
+string Freedom of Movement
+string Giant Insect
+string Grasping Vine
+string Greater Invisibility
+string Guardian of Faith
+string Hallucinatory Terrain
+string Ice Storm
+string DEX save DC %d; 2d10 Bludgeoning + 4d6 Cold, half on save
+string Locate Creature
+string Phantasmal Killer
+string WIS save DC %d; 4d10 Psychic, half on save (half ends it)
+string Polymorph
+string WIS save DC %d or shape-shift into a Beast
+string Private Sanctum
+string Resilient Sphere
+string Unwilling target: DEX save DC %d or enclosed
+string Secret Chest
+string Staggering Smite
+string Stone Shape
+string Stoneskin
+string Summon Aberration
+string Summon Construct
+string Summon Elemental
+string Vitriolic Sphere
+string DEX save DC %d; 10d4 Acid now, half on save; fail: 5d4 next turn
+string Wall of Fire
+string DEX save DC %d; 5d8 Fire, half on save
+string Animate Objects
+string Antilife Shell
+string Awaken
+string Banishing Smite
+string Circle of Power
+string Cloudkill
+string CON save DC %d; 5d8 Poison, half on save
+string Commune
+string Commune with Nature
+string Cone Of Cold
+string CON save DC %d; 8d8 Cold, half on save
+string Conjure Elemental
+string DEX save DC %d; 8d8 spirit's type + Restrained, half on save
+string Conjure Volley
+string Contact Other Plane
+string Contact Backlash
+string Incapacitated until a Long Rest; Greater Restoration ends it
+trap Damage
+string Contagion
+string 7 days
+string Creation
+string Special
+string Destructive Wave
+string Dispel Evil and Good
+string Dominate Person
+string WIS save DC %d or Charmed (Adv if fighting you); resave on damage
+string Dream
+string Terrifying messenger: WIS save DC %d; fail: no rest benefit, 3d6 Psychic on waking
+string Flame Strike
+string Geas
+string 30 days
+string WIS save DC %d or Charmed for the duration
+string Greater Restoration
+string Hallow
+string Hand
+string Clenched Fist
+string Force
+string 5d8 Force
+string Hold Monster
+string Insect Plague
+string Legend Lore
+string Mass Cure Wounds
+string Mislead
+string Invisible
+string Modify Memory
+string WIS save DC %d (Adv if fighting you) or Charmed + Incapacitated
+string Passwall
+string Planar Binding
+string CHA save DC %d or the creature is bound to serve you
+string Raise Dead
+string Regal Presence
+string WIS save DC %d; 4d6 Psychic + Prone + push, half on save
+string Reincarnate
+string Scrying
+string Target: WIS save DC %d, modified per tables
+string Seeming
+string Unwilling targets: CHA save DC %d negates
+string Steel Wind Strike
+string 5 attacks, 6d10 Force each
+string Storm of Radiance
+string CON save DC %d; 2d10 Radiant + 2d10 Thunder, half on save
+string Summon Celestial
+string Summon Dragon
+string Swift Quiver
+string Synaptic Static
+string INT save DC %d; 8d6 Psychic, half on save; fail: muddled 1 min
+string Telekinesis
+string STR save DC %d or moved 30 ft; creature also Restrained
+string Telepathic Bond
+string Teleportation Circle
+string Tree Stride
+string Wall of Force
+string Wall of Stone
+string Arcane Gate
+string Blade Barrier
+string Bubbling Cauldron
+string Chain Lightning
+string DEX save DC %d; %d bolts leap on; 10d8 Lightning, half on save
+string Circle Of Death
+string CON save DC %d; 8d8 Necrotic, half on save
+string Conjure Fey
+string Contingency
+string Create Undead
+string Disintegrate
+string DEX save DC %d or 10d6+40 Force (nothing on save)
+string Eyebite
+string WIS save DC %d or Asleep/Panicked/Sickened
+string Find the Path
+string Flesh to Stone
+string CON save DC %d or Restrained
+string Forbiddance
+string Freezing Sphere
+string CON save DC %d; 10d6 Cold, half on save
+string Globe of Invulnerability
+string Guards and Wards
+string Harm
+string Heal
+string Heroes' Feast
+string Instant Summons
+string Irresistible Dance
+string WIS save DC %d; fail: Charmed and dancing
+string Magic Jar
+string Possession: CHA save DC %d resists
+string Mass Suggestion
+string WIS save DC %d; fail: Charmed for the duration
+string Move Earth
+string 2 hr
+string Planar Ally
+string Programmed Illusion
+string Summon Fiend
+string Sunbeam
+string CON save DC %d; 6d8 Radiant, half on save; fail: Blinded
+string Transport via Plants
+string True Seeing
+string Wall of Ice
+string DEX save DC %d if in the wall's space; 10d6 Cold, half on save
+string Wall of Thorns
+string Wind Walk
+string Word of Recall
+string Conjure Celestial
+string Delayed Blast Fireball
+string Bead placed: +1d6 each time your turn ends; DEX save DC %d on blast
+string Blast: DEX save DC %d, half on save; add accumulated dice
+string Divine Word
+string Etherealness
+string Finger of Death
+string CON save DC %d; 7d8+30 Necrotic, half on save
+string Fire Storm
+string Forcecage
+string 100 ft
+string Teleport out requires CHA save DC %d
+string Magnificent Mansion
+string Mirage Arcane
+string Sight
+string Plane Shift
+string Power Word Fortify
+string Prismatic Spray
+string DEX save DC %d; roll d8 per target for its ray (see table)
+string Prismatic Ray
+string Project Image
+string 500 mi
+string 1 day
+string Regenerate
+string Resurrection
+string Reverse Gravity
+string Sequester
+string Simulacrum
+string 12 hr
+string Sword
+string 4d12%+d Force
+string Sword (repeat)
+string Symbol
+string Glyph inscribed; save DC %d against its effect when triggered
+string Teleport
+string Animal Shapes
+string Antimagic Field
+string Antipathy/Sympathy
+string WIS save DC %d within 120 ft of target; Frightened or Charmed
+string Befuddlement
+string INT save DC %d; 10d12 Psychic, half on save
+string Clone
+string Control Weather
+string Demiplane
+string Dominate Monster
+string Earthquake
+string Glibness
+string Holy Aura
+string Incendiary Cloud
+string DEX save DC %d; 10d8 Fire, half on save
+string Maze
+string Mind Blank
+trap Immune
+string Charmed
+string Mind Blank: Immune to Charmed - add anyway?
+string Power Word Stun
+string 150 HP or fewer: Stunned (CON save each turn end). Otherwise Speed 0
+string Sunburst
+string CON save DC %d; 12d6 Radiant, half on save; fail: Blinded 1 min
+string Telepathy
+string Tsunami
+string 6 rounds
+string Astral Projection
+string Foresight
+string Gate
+string Imprisonment
+string WIS save DC %d; fail: imprisoned (choose the mode)
+string Mass Heal
+string Meteor Swarm
+string DEX save DC %d; 20d6 Fire + 20d6 Bludgeoning, half on save
+string Power Word Heal
+string Power Word Kill
+string 100 HP or fewer: target dies. Otherwise it takes the 12d12 Psychic
+string Prismatic Wall
+string Within 20 ft: CON save DC %d or Blinded 1 min; per layer: DEX save DC %d
+string Shapechange
+string Storm of Vengeance
+string Time Stop
+string Time Stop: %d turns in a row
+string True Polymorph
+string True Resurrection
+string Weird
+string WIS save DC %d; 10d10 Psychic, half on save; fail: Frightened
+string Wish
+string Wish Stress
+string Basic use duplicates a level 8- spell (no components). Any other use: add the Wish Stress effect
+string Aasimar
+string Species
+string species
+string Healing Hands
+string hhused
+trap Check
+trap RemoveDependent
+string Healing Hands is used - Long Rest to recharge
+string Mark Healing Hands available
+string Mark used
+string Ability Score Improvement
+string General Feats
+string STR
+string DEX
+string CON
+string INT
+string WIS
+string CHA
+string b1
+string b2
+string b3
+string b4
+string b5
+string b6
+trap RevertBumps
+string Ability Scores
+trap AbilityBumps
+trap ApplyBumps
+string STR +2
+string DEX +2
+string CON +2
+string INT +2
+string WIS +2
+string CHA +2
+string +1 to two
+string Acolyte
+string Backgrounds
+string background
+string InsightProf
+string ReligionProf
+string Cleric
+string Magic Initiate
+trap GrantFeatureVersion
+string +1 to all
+string Actor
+trap GetStat
+string asi
+string Mimicry: creature must succeed on Insight DC %d to detect the fake
+trap CurSkill
+string Deception
+string Performance
+string Alert
+string Origin Feats
+string pb
+string Initiative
+string Alert: you may swap Initiative with a willing ally (neither of you Incapacitated)
+string Archery
+string Fighting Styles
+string Artisan
+string InvestigationProf
+string PersuasionProf
+string Crafter
+trap GrantFeature
+string Athlete
+string bs
+string bd
+string Ability Score
+string STR +1
+string DEX +1
+string Blessed Warrior
+string Blind Fighting
+string Boon of Combat Prowess
+string Epic Boons
+string Boon of Dimensional Travel
+string Boon of Energy Resistance
+string Boon of Fate
+string Boon of Fortitude
+string Boon of Irresistible Offense
+string Boon of Recovery
+string Boon of Skill
+string Boon of Speed
+string Boon of Spell Recall
+string Boon of Truesight
+string Boon of the Night Spirit
+string Charger
+string Charger +1d8
+string Charlatan
+string DeceptionProf
+string SleightOfHandProf
+string Skilled
+string Chef
+string bc
+string bw
+string CON +1
+string WIS +1
+string Replenishing Meal
+string Replenishing Meal: up to 4+PB eaters can each spend one Hit Die for an extra 1d8 HP
+string Bolstering Treats
+string Bolstering Treats: make PB treats; eating one (Bonus Action) grants PB Temp HP until your next Long Rest
+string Criminal
+string StealthProf
+string Crossbow Expert
+string Crusher
+string Defense
+string Defensive Duelist
+string Dragonborn
+string Breath Weapon
+string used
+trap Fraction
+string No breath uses left
+string Breath Weapon: DEX save DC %d, half on save
+string %dd10
+string Druidic Warrior
+string Dual Wielder
+string Dueling
+string Durable
+string No Hit Dice remaining
+string Speedy Recovery
+string Speedy Recovery: mark one Hit Die spent
+string Dwarf
+string Stonecunning
+string stone
+string hp
+string MaxHP
+string No uses left - Long Rest to recharge
+string Stonecunning: Tremorsense 60 ft for 10 min (on or touching stone)
+string Elemental Adept
+string Choose an ability to increase
+trap Choose
+string Energy Mastery
+trap CurDamageType
+string Elemental Adept: treat 1s as 2s; this damage ignores Resistance
+string Elf
+string Elven Lineage
+string U3
+string U5
+string Insight
+string Perception
+string Survival
+string PerceptionProf
+string SurvivalProf
+string keen
+string Drow
+string High Elf
+string Wood Elf
+string lin
+string Cant
+string S3
+string S5
+string Lineage
+string Keen Senses
+trap FreeCast
+string Entertainer
+string AcrobaticsProf
+string PerformanceProf
+string Musician
+string Farmer
+string AnimalHandlingProf
+string NatureProf
+string Tough
+string Feat
+string Wizard
+string 4 8 12 16
+string pick
+trap ChooseFeat
+trap RevokeGrants
+trap Version
+string Fey Touched
+string FT1Used
+string FT2Used
+string FTSpell2
+string Fey Magic
+string Choose a L1 Spell
+trap ChooseSpells
+string Misty Step Cast
+string Used
+string Ready
+string Fey Spell Cast
+string Gnome
+string Gnomish Lineage
+string swa
+string Forest Gnome
+string Rock Gnome
+string Cant1
+string Spell
+string Cant2
+trap CurSave
+string Goliath
+string Giant Ancestry
+string uses
+string Cloud's Jaunt
+string Fire's Burn
+string Frost's Chill
+string Hill's Tumble
+string Stone's Endurance
+string Storm's Thunder
+string giant
+string Cloud's Jaunt: teleport up to 30 ft (Bonus Action)
+string Fire's Burn: +1d10 Fire damage on a hit
+string Frost's Chill: +1d6 Cold on a hit; target -10 ft Speed for a turn
+string Hill's Tumble: the Large-or-smaller target falls Prone
+string Stone's Endurance: Reaction; reduce the damage by 1d12 + CON mod
+string Storm's Thunder: Reaction; 1d8 Thunder to the attacker (60 ft)
+string Grappler
+string Great Weapon Fighting
+string Great Weapon Master
+string Guard
+string AthleticsProf
+string Guide
+string Druid
+string Halfling
+trap PickDie
+trap RollResults
+string Luck rerolls only a die showing 1
+trap Reroll
+string Halfling Luck
+string Healer
+string Heavily Armored
+string Heavy Armor Master
+string applied
+string Heavy Armor Master: reduce this damage by your Proficiency Bonus? (Heavy armor, nonmagical weapon)
+string No
+string Hermit
+string MedicineProf
+string Heroic Inspiration
+string HeroicInspiration
+string Use Inspiration
+string Human
+string skill
+string Skillful
+string skillName
+string Acrobatics
+string Animal Handling
+string Arcana
+string Athletics
+string History
+string Intimidation
+string Investigation
+string Medicine
+string Nature
+string Persuasion
+string Religion
+string Sleight of Hand
+string ArcanaProf
+string HistoryProf
+string IntimidationProf
+trap ChooseProfs
+string Versatile
+string vlabel
+string Inspiring Leader
+string Inspiring Speech: %d creatures each gain %d Temp HP (once per Short/Long Rest per creature)
+string CHA +1
+string Interception
+string Keen Mind
+string memory
+string Memory: INT Advantage
+string Memory (INT)
+string Lightly Armored
+string Lucky
+string luck
+trap Charges
+string Mage Slayer
+string Guarded Mind: you succeed on this save
+string Guarded Mind
+string Magic Initiate (Wiz)
+string Magic Initiate (Clr)
+string Magic Initiate (Drd)
+trap Options
+string Spell List
+string List
+trap Granted
+trap SetVersion
+string Two Cantrips
+string Cantrip1
+string Cantrip2
+string Learn Cantrips
+string Level 1 Spell
+string Learn Spells
+string Free Cast
+string Martial Weapon Training
+string Medium Armor Master
+string Merchant
+string Moderately Armored
+string Mounted Combatant
+string Noble
+string Observant
+string bi
+string ObsSkill
+string INT +1
+string Skill Proficiency
+string Choose a skill proficiency
+string Orc
+string Adrenaline Rush
+string adren
+string No uses left - rest to recharge
+string Adrenaline Rush: Dash as a Bonus Action; %d Temp HP
+string Relentless Endurance: drop to 1 HP instead? (once per Long Rest; set HP to 1)
+string Piercer
+string PiercerCrit
+trap RollSpec
+string Piercer: +1 Crit Die
+string Piercer: Reroll Die
+string Poisoner
+string Poison Doses
+string doses
+string Prepare Poison
+string Potent Poison: +2d8 Poison; target CON save DC %d ends the poison
+string Apply Poison (2d8)
+string Polearm Master
+string melee
+string Polearm Butt
+string 1d4%+d Bludgeoning
+string Resilient: Constitution
+string SaveCONProf
+string Ritual Caster
+string Ritual Book
+string R1
+string R2
+string Two level 1 rituals
+string Ritual
+string Sage
+string Sailor
+string Tavern Brawler
+string Savage Attacker
+string Scribe
+string Sentinel
+string Shadow-Touched
+string S1Used
+string S2Used
+string STSpell
+string Shadow Magic
+string Sharpshooter
+string Shield Master
+string Shield Master (+Shield)
+string Skill Expert
+string ProfFlag
+string ExpFlag
+string profName
+string Choose a skill
+string Expertise
+string expName
+string AcrobaticsExp
+string AnimalHandlingExp
+string ArcanaExp
+string AthleticsExp
+string DeceptionExp
+string HistoryExp
+string InsightExp
+string IntimidationExp
+string InvestigationExp
+string MedicineExp
+string NatureExp
+string PerceptionExp
+string PerformanceExp
+string PersuasionExp
+string ReligionExp
+string SleightOfHandExp
+string StealthExp
+string SurvivalExp
+string Skulker
+string Skulker Ambush
+string Slasher
+string Slasher: 1/turn reduce target Speed 10 ft; on a Crit it also has Disadvantage on attacks
+string Soldier
+string Speedy
+string Spell Sniper
+string Cantrip
+string SSCantrip
+string Learn a Cantrip
+string Telekinetic
+string asimod
+string Telekinetic Shove: STR save DC %d or target moved 5 ft toward/away
+string ModINT
+string ModWIS
+string ModCHA
+string Telepathic
+string Thrown Weapon Fighting
+string Tiefling
+string Fiendish Legacy
+string Abyssal (Poison)
+string Chthonic (Necrotic)
+string Infernal (Fire)
+string Two-Weapon Fighting
+string Unarmed Fighting
+string War Caster
+trap RollSource
+string War Caster (Conc.)
+string Wayfarer
+string Weapon Master
+string Weapon Master: you may change your two mastery weapons
+string Arcane Recovery
+string ArcaneRecoveryUsed
+string L1
+string L2
+string L3
+string L4
+string L5
+trap PickSlots
+string L1SlotsUsed
+string L2SlotsUsed
+string L3SlotsUsed
+string L4SlotsUsed
+string L5SlotsUsed
+string Ritual Adept
+trap SpellKnown
+trap SpellFlags
+string Spellcasting
+string L6SlotsUsed
+string L7SlotsUsed
+string L8SlotsUsed
+string L9SlotsUsed
+trap PreparedList
+trap SlotOffers
+string Change Prepared Spells
+trap PrepareSpell
+string Cantrips
+string cant1
+string cant2
+string cant3
+trap ForgetSpells
+trap LearnSpells
+string Spellbook
+string book1
+string book2
+string book3
+string book4
+string book5
+string book6
+string Prepared Spells
+string class
+string SaveINTProf
+string SaveWISProf
+string HitDieType
+string skill1
+string skill2
+string Skills
+string skill proficiencies
+string Scholar
+string ScholarSkill
+string Choose a skill for Expertise
+string Abjuration Savant
+string Abjurer
+string Savant Spells
+string sav1
+string sav2
+string Savant Spell
+string Arcane Ward
+string ward
+trap Value
+string Expend L1
+string Expend L2
+string Expend L3
+string Expend L4
+string Expend L5
+string Expend L6
+string Expend L7
+string Expend L8
+string Expend L9
+string No slot of that level available
+string x
+trap SpellSchool
+string Divination Savant
+string Diviner
+string Evocation Savant
+string Evoker
+string Illusion Savant
+string Illusionist
+string Improved Illusions
+string IICantrip
+string Choose a Cantrip
+string Portent
+string Portent1
+string Portent1Used
+trap Spent
+string Portent2
+string Portent2Used
+trap ToggleFlags
+string Reroll Portent 1
+string Reroll Portent 2
+string Clear used flags
+trap SetDisadv
+string Use Portent 1
+string Use Portent 2
+string Potent Cantrip
+string Wizard Subclass
+string Subclass
+string -
+string Memorize Spell
+trap SwapSpell
+string Expert Divination
+string Expert Divination: regain one slot
+string Sculpt Spells
+string Sculpt Spells: choose %d creature(s) to auto-succeed and take no damage
+string Empowered Evocation
+string Empowered (+INT)
+string Illusory Self
+string ISUsed
+string Already used - rest to recharge
+string Mark available
+string Recharge (expend a L2+ slot)
+string Illusory Self: use your Reaction to make the attack miss?
+string Use
+string The Third Eye
+string Comprehend
+string See Invis.
+string choice
+string Spent until you finish a rest
+string Greater Comprehension
+string Reset
+string Mark Used
+string Third Eye
+string Overchannel
+string Spell Resistance
+string Spell Resistance: is this spell damage?
+string Resist
+string Not a spell
+string Spell Mastery
+string L1 Spell
+string SM1
+string Mastery: L1 Spell
+string L2 Spell
+string SM2
+string Mastery: L2 Spell
+string Signature Spells
+string SS1Used
+string SS2Used
+string Spell 1
+string SS1
+string Signature Spell 1
+string Spell 2
+string SS2
+string Signature Spell 2
+string Signature Spell
+string Conditions
+string Blinded: auto-fail checks that require sight
+string Blindsight
+string Charmed: you can't attack or target the charmer
+string Concentration: CON save DC %d on damage
+trap SaveRoll
+string Concentration broken
+string Deafened
+string Deafened: auto-fail checks that require hearing
+string Dodging
+string Speed is 0 - you can't Dodge
+string Don't Add
+string Exhaustion
+string rank
+string Add a level
+string Remove a level
+string Exhaustion 6: you die
+string Fire Resistance
+string Frightened
+string Grappled
+string Half Cover
+string Hidden
+string Hidden: a Verbal component cast reveals you
+string CantSpeak
+string Paralyzed
+string Paralyzed: STR and DEX saves auto-fail
+string Petrified
+string Petrified: Immune to Poisoned - add anyway?
+string Petrified: STR and DEX saves auto-fail
+string Prone
+string Restrained
+string Stunned
+string Stunned: STR and DEX saves auto-fail
+string Three-Quarters Cover
+string Tremorsense
+string Truesight
+string Unconscious
+string Unconscious: you drop whatever you're holding
+string Unconscious: STR and DEX saves auto-fail
+string Consumable
+string Alchemist's Fire
+string Alchemist's Supplies
+string Tools
+string Ammunition
+string Adventuring Gear
+string Amulet of Health
+string Magical
+trap Attuned
+string oldcon
+trap Equipped
+string Antitoxin
+string Arcane Focus
+string Backpack
+string Containers
+string Bag of Holding
+string Bagpipes
+string Ball Bearings
+string Barrel
+string Basic Poison
+string Basket
+string Battleaxe
+string Weapons
+string Bedroll
+string Bell
+string Blanket
+string Block and Tackle
+string Blowgun
+string Book
+string Bracers of Defense
+string Breastplate
+string Armor
+string oldac
+string WearingArmor
+string Brewer's Supplies
+string Bucket
+string Bullseye Lantern
+string Burglar's Pack
+string Calligrapher's Supplies
+string Caltrops
+string Candle
+string Carpenter's Tools
+string Cartographer's Tools
+string Chain
+string Chain Mail
+string Chain Shirt
+string Chest
+string Climber's Kit
+string Cloak of Elvenkind
+string Cloak of Protection
+string SaveSTR
+string SaveDEX
+string SaveCON
+string SaveINT
+string SaveWIS
+string SaveCHA
+string Club
+string Cobbler's Tools
+string Component Pouch
+string Cook's Utensils
+string Costume
+string Crossbow Bolt Case
+string Crowbar
+string Dagger
+string 1d4%+d Piercing
+string Dart
+string Dice
+string Diplomat's Pack
+string Disguise Kit
+string Dragonchess Set
+string Druidic Focus
+string Drum
+string Dulcimer
+string Dungeoneer's Pack
+string Entertainer's Pack
+string Explorer's Pack
+string Fine Clothes
+string Flail
+string Flask
+string Flute
+string Forgery Kit
+string Glaive
+string Glass Bottle
+string Glassblower's Tools
+string Grappling Hook
+string Greataxe
+string Greatclub
+string Greatsword
+string Halberd
+string Half Plate Armor
+string Hand Crossbow
+string Handaxe
+string Headband of Intellect
+string oldint
+string Healer's Kit
+string Heavy Crossbow
+string ranged
+string 1d10%+d Piercing
+string Herbalism Kit
+string Hide Armor
+string Holy Symbol
+string Holy Water
+string Hooded Lantern
+string Horn
+string Hunting Trap
+string Improvised Weapon
+string Improvised Weapon (Thrown)
+string Ink
+string Ink Pen
+string Iron Pot
+string Iron Spikes
+string Javelin
+string Jeweler's Tools
+string Jug
+string Ladder
+string Lamp
+string Lance
+string Leather Armor
+string Leatherworker's Tools
+string Light Crossbow
+string 1d8%+d Piercing
+string Light Hammer
+string Lock
+string Longbow
+string Longsword
+string Lute
+string Lyre
+string Mace
+string Magnifying Glass
+string Manacles
+string Map
+string Map or Scroll Case
+string Mason's Tools
+string Maul
+string Mirror
+string Morningstar
+string Navigator's Tools
+string Net
+string Oil
+string Padded Armor
+string Painter's Supplies
+string Pan Flute
+string Paper
+string Parchment
+string Perfume
+string Pike
+string Plate Armor
+string Playing Cards
+string Poisoner's Kit
+string Pole
+string Portable Ram
+string Potion of Greater Healing
+string Potion of Healing
+string Healing
+string Potter's Tools
+string Pouch
+string Priest's Pack
+string Quarterstaff
+string 1d6%+d Bludgeoning
+string Quarterstaff (2H)
+string 1d8%+d Bludgeoning
+string Quiver
+string Rapier
+string Rations
+string Ring Mail
+string Ring of Protection
+string Robe
+string Rope
+string Sack
+string Scale Mail
+string Scholar's Pack
+string Scimitar
+string Shawm
+string WieldingShield
+string Shield +1
+string Shortbow
+string Shortsword
+string Shovel
+string Sickle
+string Signal Whistle
+string Sling
+string Smith's Tools
+string Spear
+string Spell Scroll
+string ScrollSpell
+string  
+string ScrollLevel
+trap Tile
+string A blank scroll — edit it to inscribe a spell
+string Above your slots — spellcasting check DC %d
+string The magic fizzles - the scroll crumbles to dust
+string Choose Spell
+trap PickSpell
+trap PickLevel
+string Splint Armor
+string Spyglass
+string String
+string Studded Leather Armor
+string Tent
+string Thieves' Tools
+string Three-Dragon Ante Set
+string Tinderbox
+string Tinker's Tools
+string Torch
+string Traveler's Clothes
+string Trident
+string Vial
+string Viol
+string Wand of Magic Missiles
+string charges
+string No charges
+string Level 1 (1 charge)
+string Level 2 (2 charges)
+string Level 3 (3 charges)
+string Not enough charges
+string The wand crumbles to ash!
+string Add charge
+string Remove charge
+string War Pick
+string Warhammer
+string Waterskin
+string Weaver's Tools
+string Whip
+string Woodcarver's Tools

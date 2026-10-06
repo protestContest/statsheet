@@ -32,6 +32,7 @@ typedef enum {
   opRecurse = '$',
   opPush = '(',
   opPop = ')',
+  opRef = '\'',  // a symbol-table reference: "'" and two characters
 } OpCode;
 
 /*

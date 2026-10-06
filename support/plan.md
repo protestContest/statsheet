@@ -78,7 +78,7 @@ The crashes in normal play, fixed where the model says they should be.
 - the Resistance cantrip works;
 - a corrupt save or scanned payload is refused, not crashed on.
 
-## Stage 3. Card format
+## Stage 3. Card format *(done)*
 
 The binary format and packed code from `card format.md`.
 
@@ -100,7 +100,8 @@ The binary format and packed code from `card format.md`.
 - `make` reports each card's payload size; the ROM shrinks;
 - every card round-trips: packed, loaded and disassembled, it matches its minified
   source;
-- a card written to a tag at version 1 scans in mGBA.
+- a card packed alone for a tag previews like the ROM's own copy (a harness test; the
+  real reader is a manual check).
 
 ## Stage 4. Instances and effects
 

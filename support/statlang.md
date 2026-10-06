@@ -43,8 +43,8 @@ Lexical rules:
 
 ## References
 
-The ROM's symbol table ("card format.md", "The symbol table") numbers every trap, stat
-and string known at build time. Packed code names them by index: `'` followed by two
+The ROM's symbol table (`res/symbols.txt`; "card format.md", "The symbol table")
+numbers every trap, stat and string known at build time. Packed code names them by index: `'` followed by two
 characters from `A–Z a–z 0–9 + /` (index = 64 × first + second, up to 4,096). The
 interpreter looks the entry up and does what the named token would:
 

@@ -70,7 +70,7 @@ def load_payload(path: str, store: bool):
     if data[:1] == b"=":
         try:
             cards = cardlib.parse_cards(data.decode("utf-8"), where=path)
-            binary = cardlib.compile_cards(cards)
+            binary = cardlib.compile_file(path)
             cardlib.decode_cards(binary)  # verify before writing anywhere
         except cardlib.CardError as e:
             sys.exit(f"error: {e}")

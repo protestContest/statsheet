@@ -214,18 +214,22 @@ always be shown as source.
 
 ## The symbol table
 
-One ROM resource, `Symbols`, numbers every symbol known at build time. The
-packer builds it and the app reads it; a card refers to an entry by its
-index.
+The table numbers every symbol known at build time. Its source of truth is
+**`res/symbols.txt`**, which external tools read: one entry per line, `trap
+Name`, `stat Name` or `string text` (UTF-8; `#` lines are comments), an
+entry's number being its position among the entries, from 0. The packer
+reads the file, appends what a build adds, and writes it back; it packs the
+table into the ROM resource `Symbols`.
 
-| Entry kind | Holds | Built from |
-|---|---|---|
-| trap | the trap name's hash | the trap registry |
-| stat | the stat name's hash | `res/Stats.txt` |
-| string | the string's hash and text | card names (every kind), category, school, time, range and duration values, context keys and values, roll kinds and flags, damage types, abilities, skills and tools, stat names, shared-question keys and answers, and every other string literal in the ROM's cards |
+| Entry kind | Number | Holds | Built from |
+|---|---|---|---|
+| trap | 1 | the trap name's hash | every `^Name` in the ROM's cards |
+| stat | 2 | the stat name's hash | `res/Stats.txt` |
+| string | 3 | the string's hash and text | every card name, string attribute and slot value, and string literal in the ROM's cards |
 
-Layout: a u32 entry count, then 8 bytes per entry (u8 kind, u8 padding, u16
-text offset or 0, u32 hash), then the texts. The interpreter resolves a
+The ROM resource: a u32 entry count, then 8 bytes per entry (u8 kind, u8
+padding, u16 text offset from the start of the texts, u32 hash), then the
+NUL-terminated texts (strings only). The interpreter resolves a
 reference by index: a trap is dispatched by its hash, a stat fetched by its
 hash, a string pushed as its hash. Its text is registered at boot.
 
@@ -237,8 +241,12 @@ unknown strings inline (the write tool packs against the table it was given).
 
 ## Encoding the source keys
 
-Keys and hook names are closed vocabularies with fixed numbers. Both
-enums are append-only, 0 is reserved, and an unknown key is a packer error.
+Keys and hook names are closed vocabularies with fixed numbers. Their source
+of truth is **`inc/cardkeys.h`** (shared by the packer, the loader and external
+tools); the tables below are the target vocabularies. During the migration
+the header also lists today's keys and hooks at numbers 200 and up, and it
+leaves out the target keys no card uses yet (`policy`, `variants`, `weapon`,
+`armor`, `tool`). 0 is reserved, and an unknown key is a packer error.
 
 **Hooks** (model.md "Hook index"):
 
@@ -341,9 +349,16 @@ count, then per payload a u32 byte length and the payload, zero-padded to
 4-byte alignment. Payloads are ordered by the primary's (level, name); a list
 `level` sorts by its first element, and a card with no level sorts as 0.
 
-The packer builds the symbol table first (traps, stats, then a pass over
-every card collecting names and string literals), then packs every card
-against it.
+The packer loads `res/symbols.txt`, adds the stats as it packs `Stats.txt`
+and each card's names, strings and traps as it packs the cards, then packs
+the table and writes the file back.
+
+**One card for a tag:** `rmake -c card.txt res/symbols.txt` packs a single
+card file against the table as it stands, adding nothing: a string or trap
+the table lacks stays inline. `hardware/tools/cardlib.py` packs this way, so
+a tag holds exactly the bytes the ROM does, and decodes and disassembles
+payloads back to text. `tools/cardcheck.py` (run by `make test`) checks
+both directions for every card.
 
 ## Limits
 

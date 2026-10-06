@@ -654,7 +654,7 @@ void UseFeature(Feature *feat)
 static bool CardHasSetup(Card *def)
 {
   for (u32 i = 0; i < def->numHooks; i++) {
-    if (CardHooks(def)[i].name == HashStr("setup")) return true;
+    if (CardHookId(def, i) == HashStr("setup")) return true;
   }
   return false;
 }

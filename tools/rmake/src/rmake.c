@@ -14,6 +14,7 @@
 #include "strings.h"
 #include "descriptions.h"
 #include "pack_cards.h"
+#include "symbols.h"
 #include "util.h"
 
 /*
@@ -129,13 +130,39 @@ static ResInfo MakeNamesItem(Manifest *manifest)
   return info;
 }
 
+/*
+Usage:
+  rmake Manifest [-n] [-s sizes.txt]   pack the manifest's resources to stdout
+  rmake -c card.txt symbols.txt        pack one card file to stdout, against a
+                                       fixed symbol table (for NFC tags)
+
+The symbol table lives beside the manifest (symbols.txt); a build appends
+the symbols it adds. -s writes each card payload's size.
+*/
 int main(int argc, char *argv[])
 {
+  if (argc >= 4 && strcmp(argv[1], "-c") == 0) {
+    LoadSymbols(argv[3]);
+    FreezeSymbols(true);
+    u32 len;
+    u8 *payload = PackCardFile(argv[2], &len);
+    fwrite(payload, len, 1, stdout);
+    return 0;
+  }
   if (argc < 2) {
-    fprintf(stderr, "Usage: rmake Manifest [-n]\n");
+    fprintf(stderr, "Usage: rmake Manifest [-n] [-s sizes.txt] | rmake -c card.txt symbols.txt\n");
     return 1;
   }
-  bool emitNames = argc > 2 && strcmp(argv[2], "-n") == 0;
+  bool emitNames = false;
+  char *sizesPath = NULL;
+  for (int a = 2; a < argc; a++) {
+    if (strcmp(argv[a], "-n") == 0) emitNames = true;
+    else if (strcmp(argv[a], "-s") == 0 && a + 1 < argc) sizesPath = argv[++a];
+  }
+
+  char symbolsPath[1024];
+  snprintf(symbolsPath, sizeof symbolsPath, "%s/symbols.txt", dirname(strdup(argv[1])));
+  LoadSymbols(symbolsPath);
 
   Manifest *manifest = ParseManifest(argv[1]);
 
@@ -153,6 +180,10 @@ int main(int argc, char *argv[])
     descInfo.size = CompressLZSS(text, len, &descInfo.data);
     ManifestAppend(manifest, descInfo);
   }
+
+  ManifestAppend(manifest, SymbolsResource());
+  SaveSymbols();
+  if (sizesPath) WriteCardSizes(sizesPath);
 
   char *strs;
   u32 strLen = GetStrings(&strs);

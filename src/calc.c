@@ -1,6 +1,24 @@
 #include "calc.h"
 #include "kit.h"
 #include "traps.h"
+#include "card.h"
+
+// a reference's two characters ("card format.md", "Code") -> its entry
+static i32 RefDigit(u8 c)
+{
+  if (c >= 'A' && c <= 'Z') return c - 'A';
+  if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+  if (c >= '0' && c <= '9') return c - '0' + 52;
+  if (c == '+') return 62;
+  if (c == '/') return 63;
+  return -1;
+}
+
+static bool RefEntry(u8 *ref, u8 *kind, u32 *hash)
+{
+  i32 hi = RefDigit(ref[0]), lo = hi < 0 ? -1 : RefDigit(ref[1]);
+  return lo >= 0 && SymbolAt((u32)(hi * 64 + lo), kind, hash);
+}
 
 // Bracket matching skips string literals, so a "[" inside a string is text.
 static u8 *MatchBracket(u8 *pc)
@@ -218,6 +236,11 @@ void ScanSymbols(u8 *code, SymbolFn fn, void *ctx)
       pc++;
       while (*pc != opStr && *pc != opHalt) pc++;
       if (*pc) pc++;
+    } else if (*pc == opRef) {
+      u8 kind;
+      u32 hash;
+      if (pc[1] && RefEntry(pc + 1, &kind, &hash) && kind == SYMBOL_STAT) fn(hash, ctx);
+      pc += pc[1] && pc[2] ? 3 : 1;
     } else if (*pc == opTrap) {
       pc++;
       while (IsAlpha(*pc) || IsDigit(*pc)) pc++;
@@ -289,6 +312,20 @@ void Eval(CalcState *state)
       // a bare symbol is always a stat; an unknown one is a hard error
       // (there is no variable table to shadow it — see statlang.md)
       state->stack[state->top++] = CalcFetch(Hash(start, state->pc-start));
+      continue;
+    }
+    if (*state->pc == opRef) {
+      // a trap, stat or string named by its symbol-table entry
+      u8 kind;
+      u32 hash;
+      AssertMsg(RefEntry(state->pc + 1, &kind, &hash), "bad reference");
+      state->pc += 3;
+      if (kind == SYMBOL_TRAP) {
+        DoTrap(hash, state);
+      } else {
+        Assert(state->top < ArrayCount(state->stack));
+        state->stack[state->top++] = kind == SYMBOL_STAT ? CalcFetch(hash) : (i32)hash;
+      }
       continue;
     }
     if (*state->pc == opTrap) {

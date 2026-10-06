@@ -207,3 +207,26 @@ TEST(damaged_card_pool_loads_empty)
   msg = Isolated(PoolEmptyRecordsLoad, 0);
   if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
 }
+
+// a card packed alone for a tag (rmake -c, by make test) previews like the
+// ROM's own copy
+#include <stdio.h>
+TEST(tag_payload_previews)
+{
+  FILE *f = fopen("build/test/tag-lucky.bin", "rb");
+  CHECK(f != 0);
+  static u8 payload[4096];
+  u32 len = (u32)fread(payload, 1, sizeof payload, f);
+  fclose(f);
+  CHECK(len > 16);
+  u8 *wrapped = Alloc(len + 4);
+  *(u32*)wrapped = len << 8;
+  Copy(payload, wrapped + 4, len);
+  CardPreview p = PreviewCardPayload(wrapped, len + 4);
+  CHECK_EQ(VecCount(p.cards), 1);
+  Card *tag = p.cards[0], *rom = FindCard('F', HashStr("Lucky"));
+  CHECK(tag->id == rom->id && tag->length == rom->length);
+  CHECK(memcmp(tag, rom, tag->length) == 0);
+  CHECK_EQ(CardHookId(tag, 0), CardHookId(rom, 0));
+  DiscardPreview(&p);
+}

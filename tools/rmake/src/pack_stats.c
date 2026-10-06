@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "strings.h"
+#include "symbols.h"
+#include "../../../inc/cardkeys.h"
 
 /*
 A stat file has this format:
@@ -270,10 +272,24 @@ void CheckDeps(StatInfo *stat, HashMap *map, HashMap *valid, HashMap *pending, S
   VecPush(*ordered, stat);
 }
 
+static HashMap knownStats = EmptyHashMap;
+
+bool KnownStat(char *name, u32 len)
+{
+  return HashMapContains(&knownStats, Hash(name, len));
+}
+
 void PackStats(ResInfo *info)
 {
   StatInfo *stats = ParseStatFile(info->path, info->size);
   HashMap map = EmptyHashMap;
+
+  // every stat is a symbol (card code reads stats by reference)
+  for (u32 i = 0; i < VecCount(stats); i++) {
+    u32 len = strlen(stats[i].name);
+    SymbolIndex(SYMBOL_STAT, stats[i].name, len, true);
+    HashMapSet(&knownStats, Hash(stats[i].name, len), 1);
+  }
 
   for (u32 i = 0; i < VecCount(stats); i++) {
     if (HashMapContains(&map, stats[i].id)) {

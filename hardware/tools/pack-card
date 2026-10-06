@@ -2,7 +2,8 @@
 # /// script
 # requires-python = ">=3.9"
 # ///
-"""Compile a card text file to the card binary format.
+"""Compile a card text file to the card binary format, with the ROM packer
+(rmake -c) against the ROM's symbol table (res/symbols.txt).
 
 Usage:  pack-card <file.txt> [-o out.card] [--check]
 
@@ -32,7 +33,7 @@ def main() -> None:
         text = f.read()
     try:
         cards = cardlib.parse_cards(text, where=args.file)
-        binary = cardlib.compile_cards(cards)
+        binary = cardlib.compile_file(args.file)
         # always verify the round trip before trusting the output
         decoded = cardlib.decode_cards(binary)
         assert len(decoded) == len(cards)

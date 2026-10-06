@@ -39,6 +39,10 @@ make test VERBOSE=1                # list every result, print transcripts of fai
 | tests/bugs.c | reproductions of BUGS.md items |
 | tests/smoke.c | the engine boots |
 
+`make test` then runs the card linter and `tools/cardcheck.py`, which packs every
+card alone (as for a tag), compares it with the ROM's copy, and checks that the
+disassembled text packs back to the same bytes.
+
 ## Emulator sessions
 
 `make emu SESSION=name` runs the real ROM in mGBA's headless frontend, built from

@@ -72,7 +72,7 @@ $(BUILD_DIR)/Resources: $(RMAKE) $(RES_MANIFEST) $(RES_R)
 	@echo "  RMAKE   $(RES_MANIFEST)"
 	@mkdir -p $(@D)
 	@python3 tools/lintcards.py
-	@$(RMAKE) $(RES_MANIFEST) > $@
+	@$(RMAKE) $(RES_MANIFEST) -s $(BUILD_DIR)/card-sizes.txt > $@
 
 # the card stack-effect linter (the build runs it too)
 .PHONY: lint
@@ -119,12 +119,15 @@ clean:
 # container (test/Dockerfile); TESTS="name ..." runs a subset
 TEST_IMAGE := statsheet-test
 test: $(BUILD_DIR)/Resources
+	@mkdir -p $(BUILD_DIR)/test
+	@$(RMAKE) -c res/Features/Origin-Feats/lucky.txt res/symbols.txt > $(BUILD_DIR)/test/tag-lucky.bin
 	@docker image inspect $(TEST_IMAGE) >/dev/null 2>&1 || \
 		docker build -q --platform linux/arm/v7 -t $(TEST_IMAGE) test >/dev/null
 	@docker run --rm --platform linux/arm/v7 -e VERBOSE=$(VERBOSE) \
 		-v "$(CURDIR)":/src -w /src $(TEST_IMAGE) \
 		make -s -f test/Makefile TESTS="$(TESTS)"
 	@python3 tools/lintcards.py
+	@python3 tools/cardcheck.py
 
 # a scripted emulator session: mGBA's headless frontend (test/emu/Dockerfile)
 # runs the ROM under test/emu/sessions/$(SESSION).lua, with fresh save memory,

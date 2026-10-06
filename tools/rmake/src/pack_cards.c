@@ -1,7 +1,10 @@
 #include "pack_cards.h"
 #include "../../../inc/kit.h"  // HashMap, Align, the compression-type enum
+#include "../../../inc/cardkeys.h"
 #include "lzss.h"
 #include "strings.h"
+#include "symbols.h"
+#include "pack_stats.h"
 #include "util.h"
 #include "vec.h"            // last: its host-allocator FreeVec wins
 #include <dirent.h>
@@ -11,49 +14,44 @@
 #include <sys/stat.h>
 
 /*
-The general card packer: card files in, card-format v0 payloads out.
+The card packer: card files in, card-format v1 payloads out ("support/card
+format.md").
 
-A card file (see "support/card authoring.md", Card files) holds one physical
-card's definitions: a title line `=<kind> <name>` (kind S/F/I/E), a metadata
-block of `key: value` entries (`key, scope: value` for a scoped hook; values
-continue across indented lines; `#` comments), then a blank line and the
+A card file (see "support/card authoring.md" §A) holds one physical card's
+definitions: a title line `=<kind> <name>` (kind S/F/I/E), a metadata block of
+`key: value` entries (`key, scope: value` for a scoped hook; values continue
+across indented lines; full-line `#` comments), then a blank line and the
 description. The first definition is the payload's primary; the rest are its
-embedded companions.
+companions.
 
-Each file becomes one payload (see "support/card format.md" for the byte
-layout). The folder's payloads are sorted by the primary's (level, name) and
-framed into the resource as: u32 payloadCount, then per payload a u32 byte
-length and the payload, zero-padded to 4-byte alignment — which keeps every
-payload, and so every embedded description header, word-aligned in ROM.
-
-The packer types each entry from two closed vocabularies plus the literal
-shape of the value: lifecycle/viewdef keys emit code attrs (vtype 2), hook
-keys emit hook records (scope defaulting to assigned), `state` emits the
-slot table, and everything else is a generic attribute — an integer if it
-looks like one, else a string stored as hash + pool text. One source sugar
-folds to an integer: `flags`, its vocabulary per card kind — spell letters
-(V1 S2 C4 R8 E16), item words (wearable 1, attunable 2, container 4).
-
-The emitted card is the fixed-offset in-place record: a 16-byte header,
-then the attr (12B), hook (8B), and slot (8B) tables, then the pool
-(title first, then strings and code), padded to 4, then the description
-block at descOffset. Every u32 lands 4-aligned by construction.
+Keys and hook names come from the closed lists in inc/cardkeys.h and pack as
+their one-byte numbers; `state` becomes the slot table; an unknown key is an
+error. Code is minified, and every trap, stat and string it names becomes a
+reference into the symbol table (symbols.c). Each file becomes one payload;
+a folder's payloads are sorted by the primary's (level, name) and framed into
+the resource as: u32 payloadCount, then per payload a u32 byte length and the
+payload, zero-padded to 4-byte alignment.
 */
 
-// `contains` is a manifest, not statlang, but stores the same way: the
-// text verbatim in the pool, not interned into the ROM strings blob
-static const char *CODE_KEYS[] = {
-  "onadd", "onremove", "onequip", "onunequip", "onattune", "onunattune",
-  "onunconcentrate", "onuse", "onedit", "viewdef",
-  "onlevelup", "onshortrest", "onlongrest", "contains", "featoffers",
-  "abilities",
-};
+// the key and hook vocabularies (inc/cardkeys.h)
+enum { CODE, STRING, INT, FLAGS, TEXT, SHAPE };
+typedef struct { u32 number; const char *name; u32 type; } KeyDef;
+#define ATTR_DEF(n, name, type) {n, name, type},
+#define HOOK_DEF(n, name) {n, name, 0},
+static const KeyDef ATTR_KEYS[] = { CARD_ATTRS(ATTR_DEF) };
+static const KeyDef HOOK_KEYS[] = { CARD_HOOKS(HOOK_DEF) };
 
-static const char *HOOK_KEYS[] = {
-  "preroll", "postroll", "listattacks", "castoffers", "spellcast",
-  "damage", "predamage", "preadd", "preparedspells", "setup",
-  "levelupactions", "editactions", "shortrestactions", "longrestactions",
-};
+static const KeyDef *FindKey(const KeyDef *defs, u32 count, const char *name)
+{
+  for (u32 i = 0; i < count; i++) {
+    if (strcmp(defs[i].name, name) == 0) return &defs[i];
+  }
+  return NULL;
+}
+
+#define AttrKey(k)  FindKey(ATTR_KEYS, sizeof(ATTR_KEYS)/sizeof(*ATTR_KEYS), k)
+#define HookKey(k)  FindKey(HOOK_KEYS, sizeof(HOOK_KEYS)/sizeof(*HOOK_KEYS), k)
+#define IsHookKey(k) (HookKey(k) != NULL)
 
 // index is the SCOPE_* value (matches inc/feature.h); "assigned" the default
 static const char *SCOPE_WORDS[] = {"assigned", "equipped", "attuned", "prepared"};
@@ -87,8 +85,6 @@ static bool InWords(const char *key, const char **words, u32 count)
   return false;
 }
 
-#define IsCodeKey(k)  InWords(k, CODE_KEYS, sizeof(CODE_KEYS)/sizeof(*CODE_KEYS))
-#define IsHookKey(k)  InWords(k, HOOK_KEYS, sizeof(HOOK_KEYS)/sizeof(*HOOK_KEYS))
 #define IsScopeWord(k) InWords(k, SCOPE_WORDS, sizeof(SCOPE_WORDS)/sizeof(*SCOPE_WORDS))
 
 static char *DupRange(char *start, char *end)
@@ -125,7 +121,8 @@ static u32 ParseAttrs(char *s, char *file, char *card)
     case 'S': attrs |= 2; break;
     case 'C': attrs |= 4; break;
     case 'R': attrs |= 8; break;
-    case 'E': attrs |= 16; break;  // leaves an ongoing effect row on cast
+    case 'E': attrs |= 16; break;  // leaves the generic Spell row on cast
+    case 'M': attrs |= 32; break;
     default:
       fprintf(stderr, "%s: unknown attr '%c' in \"%s\"\n", file, *s, card);
       exit(99);
@@ -171,6 +168,10 @@ static void AddField(CardSrc *card, char *key, char *scope, char *value,
   // listattacks offers). Every other key appears once per card.
   if (IsHookKey(key)) {
     if (!scope) scope = strdup(SCOPE_WORDS[0]);
+  } else if (strcmp(key, "state") != 0 && !AttrKey(key)) {
+    fprintf(stderr, "%s: unknown key \"%s\" in \"%s\" (inc/cardkeys.h)\n",
+            file, key, card->name);
+    exit(99);
   } else if (scope) {
     fprintf(stderr, "%s: scope on non-hook key \"%s\" in \"%s\"\n",
             file, key, card->name);
@@ -319,7 +320,7 @@ or a quoted string stored as its hash (interned into the ROM strings blob so
 the hash stays displayable). Parsed into (name hash, value) pairs for the
 slot table.
 */
-typedef struct { u32 name; u32 value; } SlotPair;
+typedef struct { u32 name; u32 value; u8 type; char *text; } SlotPair;
 
 static SlotPair *ParseState(char *value, char *file, char *card)  // vec
 {
@@ -351,18 +352,24 @@ static SlotPair *ParseState(char *value, char *file, char *card)  // vec
     }
     char *val = TrimDup(colon + 1, itemEnd);
     i32 num;
+    u8 type = VALUE_INT;
+    char *text = NULL;
     if (IsInteger(val)) {
       num = atoi(val);
     } else if (val[0] == '"' && val[strlen(val)-1] == '"' && strlen(val) >= 2) {
       val[strlen(val)-1] = 0;
-      AddString(val + 1, strlen(val + 1));
       num = (i32)Hash(val + 1, strlen(val + 1));
+      type = VALUE_STRING;
+      // a known string needs no text in the card
+      if (SymbolIndex(SYMBOL_STRING, val + 1, strlen(val + 1), true) < 0) {
+        text = strdup(val + 1);
+      }
     } else {
       fprintf(stderr, "%s: state value for \"%s\" must be an integer or "
               "quoted string in \"%s\"\n", file, name, card);
       exit(99);
     }
-    SlotPair pair = { Hash(name, strlen(name)), (u32)num };
+    SlotPair pair = { Hash(name, strlen(name)), (u32)num, type, text };
     VecPush(pairs, pair);
     free(name);
     free(val);
@@ -428,25 +435,190 @@ static u32 PoolOffset(u8 **out, u32 cardAt, char *file, char *card)
   return off;
 }
 
+/*
+Packed code ("card format.md", "Code"): minified, with every trap, stat and
+string in the symbol table written as a reference ('xx). A token that would
+merge with the next one (a name or number before a letter or digit) keeps
+one space.
+*/
+static const char REFS[] = REF_ALPHABET;
+
+static void PutRef(char **out, i32 n)
+{
+  VecPush(*out, '\'');
+  VecPush(*out, REFS[n / 64]);
+  VecPush(*out, REFS[n % 64]);
+}
+
+static bool IsAlnum(char c)
+{
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+}
+
+static bool IsLetter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+
+enum { TOK_NONE, TOK_NUMBER, TOK_NAME, TOK_OTHER };
+
+// a separator between tokens that would otherwise read as one
+static void Separate(char **out, u32 prev, char next)
+{
+  if ((prev == TOK_NUMBER && next >= '0' && next <= '9')
+      || (prev == TOK_NAME && IsAlnum(next))) {
+    VecPush(*out, ' ');
+  }
+}
+
+static bool frozenBuild = false;  // packing one card against a fixed table
+
+static char *PackCode(char *src, char *file, char *card)
+{
+  char *out = 0;
+  u32 prev = TOK_NONE;
+  char *s = src;
+  while (*s) {
+    char c = *s;
+    if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+      s++;
+      continue;
+    }
+    if (c == '\'') {
+      fprintf(stderr, "%s: \"'\" in the code of \"%s\" (references are packed, "
+              "never written)\n", file, card);
+      exit(99);
+    }
+    if (c == '"') {
+      char *start = s + 1;
+      char *end = strchr(start, '"');
+      if (!end) {
+        fprintf(stderr, "%s: unterminated string in \"%s\"\n", file, card);
+        exit(99);
+      }
+      i32 n = SymbolIndex(SYMBOL_STRING, start, end - start, true);
+      if (n >= 0) {
+        PutRef(&out, n);
+      } else {
+        for (char *k = s; k <= end; k++) VecPush(out, *k);
+      }
+      prev = TOK_OTHER;
+      s = end + 1;
+      continue;
+    }
+    if (c == '^') {
+      char *start = s + 1, *end = start;
+      while (IsAlnum(*end)) end++;
+      i32 n = SymbolIndex(SYMBOL_TRAP, start, end - start, true);
+      if (n >= 0) {
+        PutRef(&out, n);
+        prev = TOK_OTHER;
+      } else {
+        for (char *k = s; k < end; k++) VecPush(out, *k);
+        prev = TOK_NAME;
+      }
+      s = end;
+      continue;
+    }
+    if (c >= '0' && c <= '9') {
+      Separate(&out, prev, c);
+      while (*s >= '0' && *s <= '9') VecPush(out, *s++);
+      prev = TOK_NUMBER;
+      continue;
+    }
+    if (IsLetter(c)) {
+      char *start = s, *end = s;
+      while (IsAlnum(*end)) end++;
+      // a bare name is always a stat
+      if (!frozenBuild && !KnownStat(start, end - start)) {
+        fprintf(stderr, "%s: unknown stat \"%.*s\" in \"%s\"\n", file,
+                (int)(end - start), start, card);
+        exit(99);
+      }
+      i32 n = SymbolIndex(SYMBOL_STAT, start, end - start, true);
+      if (n >= 0) {
+        PutRef(&out, n);
+        prev = TOK_OTHER;
+      } else {
+        Separate(&out, prev, c);
+        for (char *k = start; k < end; k++) VecPush(out, *k);
+        prev = TOK_NAME;
+      }
+      s = end;
+      continue;
+    }
+    VecPush(out, c);  // an op
+    prev = TOK_OTHER;
+    s++;
+  }
+  VecPush(out, 0);
+  return out;
+}
+
+// a string attribute or slot's text: none when the symbol table knows it
+static char *StringText(char *s)
+{
+  return SymbolIndex(SYMBOL_STRING, s, strlen(s), true) >= 0 ? NULL : s;
+}
+
+typedef struct {
+  const KeyDef *key;
+  Field *field;
+  u32 type;    // VALUE_*
+  u32 value;
+  char *pool;  // text written to the pool, or NULL
+} AttrOut;
+
 static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
 {
   u32 cardAt = VecCount(*out);  // all offsets measure from here
 
   // classify the fields: hooks and state to their tables, the rest attrs
-  Field **attrFields = 0;  // vecs of Field*
+  AttrOut *attrs = 0;  // vec
   Field **hookFields = 0;
   SlotPair *slots = 0;
   for (u32 i = 0; i < VecCount(card->fields); i++) {
     Field *f = &card->fields[i];
     if (strcmp(f->key, "state") == 0) {
       slots = ParseState(f->value, file, card->name);
-    } else if (IsHookKey(f->key)) {
-      VecPush(hookFields, f);
-    } else {
-      VecPush(attrFields, f);
+      continue;
     }
+    if (IsHookKey(f->key)) {
+      VecPush(hookFields, f);
+      continue;
+    }
+    AttrOut a = {AttrKey(f->key), f, 0, 0, NULL};
+    u32 kt = a.key->type;
+    if (kt == SHAPE) kt = IsInteger(f->value) ? INT : STRING;
+    switch (kt) {
+    case CODE:
+      a.type = VALUE_CODE;
+      a.pool = PackCode(f->value, file, card->name);
+      break;
+    case TEXT:
+      a.type = VALUE_TEXT;
+      a.pool = f->value;
+      break;
+    case STRING:
+      a.type = VALUE_STRING;
+      a.value = Hash(f->value, strlen(f->value));
+      a.pool = StringText(f->value);
+      break;
+    case INT:
+      if (!IsInteger(f->value)) {
+        fprintf(stderr, "%s: \"%s\" must be a number in \"%s\"\n", file,
+                f->key, card->name);
+        exit(99);
+      }
+      a.type = VALUE_INT;
+      a.value = (u32)atoi(f->value);
+      break;
+    case FLAGS:
+      a.type = VALUE_INT;
+      a.value = card->kind == 'S' ? ParseAttrs(f->value, file, card->name)
+                                  : ParseFlags(f->value, file, card->name);
+      break;
+    }
+    VecPush(attrs, a);
   }
-  u32 numAttrs = VecCount(attrFields);
+  u32 numAttrs = VecCount(attrs);
   u32 numHooks = VecCount(hookFields);
   u32 numSlots = VecCount(slots);
   if (numAttrs > 255 || numHooks > 255) {
@@ -454,9 +626,9 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     exit(99);
   }
 
-  // countable items: the count is the sole state slot (design.md
-  // "Inventory"). A countable def must declare no other state; the packer
-  // gives it the one implicit count slot it needs (read as state[0]).
+  // countable items: the count is the sole state slot (state[0]). A
+  // countable def must declare no other state; the packer gives it the one
+  // implicit count slot it needs.
   if (card->kind == 'I') {
     char *fv = FieldValue(card, "flags");
     bool countable = fv &&
@@ -467,7 +639,7 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
                 file, card->name);
         exit(99);
       }
-      SlotPair count = { Hash("count", 5), 0 };
+      SlotPair count = { Hash("count", 5), 0, VALUE_INT, NULL };
       VecPush(slots, count);
       numSlots = 1;
     }
@@ -488,31 +660,10 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
   // the tables; pool offsets backpatched as the pool is written
   u32 attrsAt = VecCount(*out);
   for (u32 i = 0; i < numAttrs; i++) {
-    Field *f = attrFields[i];
-    u32 value = 0, vtype;
-    if (IsCodeKey(f->key)) {
-      vtype = 2;
-    } else if (strcmp(f->key, "flags") == 0) {
-      vtype = 0;
-      value = card->kind == 'S' ? ParseAttrs(f->value, file, card->name)
-                                : ParseFlags(f->value, file, card->name);
-    } else if (strcmp(f->key, "attrs") == 0) {
-      fprintf(stderr, "%s: \"attrs\" is now \"flags\" in \"%s\"\n",
-              file, card->name);
-      exit(99);
-    } else if (IsInteger(f->value)) {
-      vtype = 0;
-      value = (u32)atoi(f->value);
-    } else {
-      vtype = 1;
-      value = Hash(f->value, strlen(f->value));
-      AddString(f->value, strlen(f->value));  // displayable via the ROM blob
-    }
-    W32(out, Hash(f->key, strlen(f->key)));
-    W32(out, value);
-    W16(out, 0);  // pool offset, backpatched for vtypes 1/2
-    W8(out, (u8)vtype);
-    W8(out, 0);
+    W8(out, (u8)attrs[i].key->number);
+    W8(out, (u8)attrs[i].type);
+    W16(out, 0);  // pool offset
+    W32(out, attrs[i].value);
   }
   u32 hooksAt = VecCount(*out);
   for (u32 i = 0; i < numHooks; i++) {
@@ -521,29 +672,37 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     for (u32 s = 0; s < sizeof(SCOPE_WORDS)/sizeof(*SCOPE_WORDS); s++) {
       if (strcmp(f->scope, SCOPE_WORDS[s]) == 0) scope = s;
     }
-    W32(out, Hash(f->key, strlen(f->key)));
-    W16(out, 0);  // code offset, backpatched
+    W8(out, (u8)HookKey(f->key)->number);
     W8(out, (u8)scope);
-    W8(out, 0);
+    W16(out, 0);  // code offset
   }
+  u32 slotsAt = VecCount(*out);
   for (u32 i = 0; i < numSlots; i++) {
     W32(out, slots[i].name);
     W32(out, slots[i].value);
+    W16(out, 0);  // pool offset
+    W8(out, slots[i].type);
+    W8(out, 0);
   }
 
-  // the pool: the title first (by convention — the loader's CardTitle),
-  // then each attr's string/code, then each hook's code
+  // the pool: the title first (the loader's CardTitle), then each attr's
+  // text or code, each hook's code, each slot's text
   WStr(out, card->name);
   for (u32 i = 0; i < numAttrs; i++) {
-    Field *f = attrFields[i];
-    u8 vtype = (*out)[attrsAt + i*12 + 10];
-    if (vtype == 0) continue;
-    P16(*out, attrsAt + i*12 + 8, PoolOffset(out, cardAt, file, card->name));
-    WStr(out, f->value);
+    if (!attrs[i].pool) continue;
+    P16(*out, attrsAt + i*8 + 2, PoolOffset(out, cardAt, file, card->name));
+    WStr(out, attrs[i].pool);
   }
   for (u32 i = 0; i < numHooks; i++) {
-    P16(*out, hooksAt + i*8 + 4, PoolOffset(out, cardAt, file, card->name));
-    WStr(out, hookFields[i]->value);
+    P16(*out, hooksAt + i*4 + 2, PoolOffset(out, cardAt, file, card->name));
+    char *code = PackCode(hookFields[i]->value, file, card->name);
+    WStr(out, code);
+    FreeVec(code);
+  }
+  for (u32 i = 0; i < numSlots; i++) {
+    if (!slots[i].text) continue;
+    P16(*out, slotsAt + i*12 + 8, PoolOffset(out, cardAt, file, card->name));
+    WStr(out, slots[i].text);
   }
 
   // pad so the description's header is 4-aligned (the card start is)
@@ -556,10 +715,15 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
   P16(*out, cardAt, len & 0xFFFF);
   P16(*out, cardAt + 2, len >> 16);
 
-  FreeVec(attrFields);
+  for (u32 i = 0; i < numAttrs; i++) {
+    if (attrs[i].type == VALUE_CODE) FreeVec(attrs[i].pool);
+  }
+  FreeVec(attrs);
   FreeVec(hookFields);
   FreeVec(slots);
 }
+
+#define PAYLOAD_VERSION 1
 
 static u8 *EmitPayload(PayloadSrc *p)
 {
@@ -569,14 +733,57 @@ static u8 *EmitPayload(PayloadSrc *p)
     fprintf(stderr, "%s: too many cards in one payload\n", p->path);
     exit(99);
   }
-  W8(&out, 0);          // format version
+  W8(&out, PAYLOAD_VERSION);
   W8(&out, (u8)count);  // card 0 is the primary
   W8(&out, 0);          // pad: card 0 starts 4-aligned
   W8(&out, 0);
   for (u32 i = 0; i < count; i++) {
+    // every card's name is a known string, so code and other cards can name it
+    SymbolIndex(SYMBOL_STRING, p->cards[i].name, strlen(p->cards[i].name), true);
+  }
+  for (u32 i = 0; i < count; i++) {
     EmitCard(&out, &p->cards[i], i > 0, p->path);
   }
   return out;
+}
+
+typedef struct { char *name; u32 len; } SizeRow;
+static SizeRow *sizes = 0;  // vec: every payload packed this build
+
+u8 *PackCardFile(char *path, u32 *len)
+{
+  frozenBuild = true;
+  PayloadSrc p = {0};
+  p.path = path;
+  p.cards = ParseCardFile(path);
+  u8 *bytes = EmitPayload(&p);
+  *len = VecCount(bytes);
+  u8 *copy = malloc(*len);
+  memcpy(copy, bytes, *len);
+  FreeVec(bytes);
+  return copy;
+}
+
+static int CompareSizes(const void *a, const void *b)
+{
+  return (int)((const SizeRow*)b)->len - (int)((const SizeRow*)a)->len;
+}
+
+void WriteCardSizes(char *path)
+{
+  FILE *f = fopen(path, "w");
+  if (!f) return;
+  qsort(sizes, VecCount(sizes), sizeof(SizeRow), CompareSizes);
+  u32 total = 0;
+  for (u32 i = 0; i < VecCount(sizes); i++) total += sizes[i].len;
+  fprintf(f, "%u payloads, %u bytes, %u on average\n", VecCount(sizes), total,
+          VecCount(sizes) ? total / VecCount(sizes) : 0);
+  for (u32 i = 0; i < VecCount(sizes); i++) {
+    fprintf(f, "%6u  %s\n", sizes[i].len, sizes[i].name);
+  }
+  fclose(f);
+  fprintf(stderr, "  CARDS   %u payloads, %u bytes, largest %u (%s)\n", VecCount(sizes),
+          total, VecCount(sizes) ? sizes[0].len : 0, VecCount(sizes) ? sizes[0].name : "");
 }
 
 static int ComparePayloads(const void *a, const void *b)
@@ -642,7 +849,6 @@ void PackCards(ResInfo *info)
         exit(99);
       }
       HashMapSet(&seen[kindSlot], id, 1);
-      AddString(card->name, strlen(card->name));
     }
   }
 
@@ -650,6 +856,8 @@ void PackCards(ResInfo *info)
   for (u32 i = 0; i < VecCount(payloads); i++) {
     payloads[i].bytes = EmitPayload(&payloads[i]);
     payloads[i].len = VecCount(payloads[i].bytes);
+    SizeRow row = {payloads[i].cards[0].name, payloads[i].len};
+    VecPush(sizes, row);
     contentSize += sizeof(u32) + Align(payloads[i].len, 4);
   }
 
