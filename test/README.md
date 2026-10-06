@@ -38,3 +38,24 @@ make test VERBOSE=1                # list every result, print transcripts of fai
 | tests/saves.c | a character saved by one process loads identically in another |
 | tests/bugs.c | reproductions of BUGS.md items |
 | tests/smoke.c | the engine boots |
+
+## Emulator sessions
+
+`make emu SESSION=name` runs the real ROM in mGBA's headless frontend, built from
+source with Lua scripting (test/emu/Dockerfile; the release builds have no headless
+frontend), under the script `test/emu/sessions/name.lua`. Each session starts with
+fresh save memory and writes its screenshots and log to `build/emu/name/`.
+
+A session is a sequence of steps, run one frame at a time (test/emu/session.lua):
+
+```lua
+run(function()
+  wait(90)          -- frames (60 per second)
+  shot("splash")    -- build/emu/<session>/splash.png
+  press("A")        -- a quick press; press("DOWN", 3) presses three times
+  hold("UP", 30)    -- hold for 30 frames
+end)
+```
+
+The mGBA scripting API (`emu:read16(addr)`, `emu:readRegister("pc")`, …) is available
+too: https://mgba.io/docs/scripting.html.

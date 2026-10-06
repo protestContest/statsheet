@@ -53,7 +53,7 @@ OBJS := \
 
 DEPS := $(OBJS:.o=.d)
 
-.PHONY: all clean dump run test FORCE
+.PHONY: all clean dump run test emu FORCE
 .DELETE_ON_ERROR:
 
 all: $(ROM)
@@ -125,6 +125,22 @@ test: $(BUILD_DIR)/Resources
 		-v "$(CURDIR)":/src -w /src $(TEST_IMAGE) \
 		make -s -f test/Makefile TESTS="$(TESTS)"
 	@python3 tools/lintcards.py
+
+# a scripted emulator session: mGBA's headless frontend (test/emu/Dockerfile)
+# runs the ROM under test/emu/sessions/$(SESSION).lua, with fresh save memory,
+# and writes its screenshots and log to build/emu/$(SESSION)/
+EMU_IMAGE := statsheet-emu
+SESSION ?= boot
+emu: $(ROM)
+	@docker image inspect $(EMU_IMAGE) >/dev/null 2>&1 || \
+		docker build -q -t $(EMU_IMAGE) test/emu >/dev/null
+	@rm -rf $(BUILD_DIR)/emu/$(SESSION) && mkdir -p $(BUILD_DIR)/emu/$(SESSION)
+	@cp $(ROM) $(BUILD_DIR)/emu/$(SESSION)/statsheet.gba
+	@docker run --rm -e EMU_OUT=/src/$(BUILD_DIR)/emu/$(SESSION) -v "$(CURDIR)":/src -w /src \
+		$(EMU_IMAGE) timeout 120 mgba-headless -l 15 \
+		--script test/emu/session.lua --script test/emu/sessions/$(SESSION).lua \
+		$(BUILD_DIR)/emu/$(SESSION)/statsheet.gba 2>&1 | grep -v "GBA BIOS" \
+		| tee $(BUILD_DIR)/emu/$(SESSION)/log.txt
 
 run: $(ROM)
 	@echo "  RUN     $<"
