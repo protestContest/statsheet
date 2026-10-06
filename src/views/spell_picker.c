@@ -39,9 +39,11 @@ static CastOffer *CollectCastOffers(Card *spell)  // vec; caller frees
 {
   CastOffer *offers = 0;
   // snapshot, like every firing: a callback may register or unregister
-  HookSnap *snap = SnapshotHookVec(HashStr("castoffers"));
+  u32 hookId = HashStr("castoffers");
+  HookSnap *snap = SnapshotHookVec(hookId);
   for (u32 n = 0; n < VecCount(snap); n++) {
     void *owner = snap[n].owner;
+    if (!HookStillLive(hookId, snap[n].code, owner)) continue;
     void *prev = SetCurrentEntity(owner);  // the callback may read state
     CalcState st;
     InitCalcState(&st);

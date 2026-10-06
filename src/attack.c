@@ -77,10 +77,12 @@ static AttackOffer *CollectAttackOffers(void *owner)  // vec; caller frees
 {
   AttackOffer *offers = 0;
   // snapshot, like every firing: a callback may register or unregister
-  HookSnap *snap = SnapshotHookVec(HashStr("listattacks"));
+  u32 hookId = HashStr("listattacks");
+  HookSnap *snap = SnapshotHookVec(hookId);
   for (u32 n = 0; n < VecCount(snap); n++) {
     void *entryOwner = snap[n].owner;
     if (owner && entryOwner != owner) continue;
+    if (!HookStillLive(hookId, snap[n].code, entryOwner)) continue;
 
     void *prev = SetCurrentEntity(entryOwner);
     CalcState st;

@@ -25,6 +25,8 @@ typedef struct Feature {
                 // that instance cascades here (design.md "The instance model")
   View *view;   // the built row; nil until built at grant
   i32 *state;   // per-instance values, parallel to def->slots
+  bool removing;  // its onremove is running: lookups and hooks skip it
+                  // (support/model.md "Execution rules")
 } Feature;
 
 void InitFeatures(void);
@@ -85,6 +87,8 @@ int FeatureAxisOrder(Feature *feat);
 // entity is some other card (the ^State resolution chain — see traps.c)
 i32 *FeatureStateSlot(void *entity, u32 nameHash);
 Feature *FeatureForEntity(void *entity);  // the entity as a grant, or nil
+// the live instance with that id, or nil (gone, or being removed)
+Feature *FeatureById(u32 id);
 void RunFeatureDefDetail(Card *def);  // the card detail (card_detail.c)
 // the scan preview's presentation: the feature detail with a footer
 // button; true when the button closed it

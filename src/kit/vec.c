@@ -15,6 +15,7 @@ void *ResizeVec(void *vec, u32 numItems, u32 itemSize)
 
 void DoVecDelete(u8 *vec, u32 index, u32 itemSize)
 {
+  Assert(index < VecCount(vec));
   u32 count = VecCount(vec) - index - 1;
   Copy(vec + (index + 1)*itemSize, vec + index*itemSize, count*itemSize);
 }

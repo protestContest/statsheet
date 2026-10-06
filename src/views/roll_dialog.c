@@ -710,7 +710,8 @@ told apart by stack depth.
 static void CollectRollOffers(RollDialog *d, char *hookName, HookOffer *offers, i16 *numOffers)
 {
   // snapshot, like every firing: a callback may register or unregister
-  HookSnap *snap = SnapshotHookVec(HashStr(hookName));
+  u32 hookId = HashStr(hookName);
+  HookSnap *snap = SnapshotHookVec(hookId);
   u32 count = VecCount(snap);
 
   *numOffers = 0;
@@ -725,6 +726,7 @@ static void CollectRollOffers(RollDialog *d, char *hookName, HookOffer *offers, 
 
   for (u32 n = 0; n < count; n++) {
     void *owner = snap[n].owner;
+    if (!HookStillLive(hookId, snap[n].code, owner)) continue;
     void *prev = SetCurrentEntity(owner);  // the callback may read state
     CalcState st;
     InitCalcState(&st);

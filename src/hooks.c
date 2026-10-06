@@ -9,7 +9,6 @@ typedef struct {
 } HookEntry;
 
 static HookEntry *hooks = 0;  // vec; scanned linearly per fire
-static void *curOwner = nil;
 static void *curEntity = nil;
 
 // the single-reactor filter (design.md "The instance model"): installed by
@@ -24,16 +23,12 @@ static bool OwnerInert(void *owner)
   return owner && ownerFilter && ownerFilter(owner);
 }
 
-void *HookOwner(void)
-{
-  return curOwner;
-}
-
 /*
-The current entity: the card whose code is running. Runners set it
-explicitly around lifecycle expressions and widget bindings; hook firing
-supplies the callback's owner. It's what the entity traps (^State,
-^SetState, ^Version) resolve against.
+The current entity (the model's Self): the instance whose code is running.
+Every runner sets it around the code it runs (lifecycle expressions, widget
+bindings, offer actions, hook callbacks) and restores the previous one
+after, so it nests. It's what the entity traps (^State, ^SetState,
+^Version) resolve against.
 */
 void *SetCurrentEntity(void *entity)
 {
@@ -44,7 +39,7 @@ void *SetCurrentEntity(void *entity)
 
 void *CurrentEntity(void)
 {
-  return curEntity ? curEntity : curOwner;
+  return curEntity;
 }
 
 void RegisterOwnedHookId(u32 hookId, u8 *code, void *owner)
@@ -69,17 +64,28 @@ void RegisterHook(char *name, char *code)
 /*
 Firing snapshots the matching callbacks first, so a callback may register or
 unregister hooks — an effect removing itself mid-fire — without corrupting
-the iteration.
+the iteration. Before each callback runs, the snapshot entry is checked
+against the live registrations: a callback whose owner was removed (or whose
+window closed) by an earlier callback doesn't run.
 */
-#define maxFire 16
-
-static u32 SnapshotHooks(u32 hookId, HookEntry snap[])
+bool HookStillLive(u32 hookId, u8 *code, void *owner)
 {
-  u32 n = 0;
-  for (u32 i = 0; i < VecCount(hooks) && n < maxFire; i++) {
-    if (hooks[i].hookId == hookId) snap[n++] = hooks[i];
+  for (u32 i = 0; i < VecCount(hooks); i++) {
+    if (hooks[i].hookId == hookId && hooks[i].code == code
+        && hooks[i].owner == owner) {
+      return !OwnerInert(owner);
+    }
   }
-  return n;
+  return false;
+}
+
+static HookEntry *SnapshotHooks(u32 hookId)
+{
+  HookEntry *snap = 0;
+  for (u32 i = 0; i < VecCount(hooks); i++) {
+    if (hooks[i].hookId == hookId) VecPush(snap, hooks[i]);
+  }
+  return snap;
 }
 
 // scope-window registration: register/unregister a card def's hooks for one
@@ -126,24 +132,25 @@ HookSnap *SnapshotHookVec(u32 hookId)
 
 static void FireArgs(char *name, i32 *args, u32 numArgs)
 {
-  HookEntry snap[maxFire];
-  u32 count = SnapshotHooks(HashStr(name), snap);
-  for (u32 n = 0; n < count; n++) {
-    if (OwnerInert(snap[n].owner)) continue;  // single-reactor: skip dupes
+  u32 hookId = HashStr(name);
+  HookEntry *snap = SnapshotHooks(hookId);
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    // skips removed owners and inert duplicates (the single reactor)
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
     CalcState state;
     InitCalcState(&state);
     for (u32 i = 0; i < numArgs; i++) {
       state.stack[state.top++] = args[i];
     }
     state.pc = snap[n].code;
-    void *prevOwner = curOwner;
-    curOwner = snap[n].owner;
+    void *prev = SetCurrentEntity(snap[n].owner);
     Eval(&state);
-    curOwner = prevOwner;
+    SetCurrentEntity(prev);
     Assert(state.top == 0);
     Assert(state.auxTop == 0);
     FreeContext(&state);
   }
+  FreeVec(snap);
 }
 
 void FireHook(char *name)
@@ -166,25 +173,25 @@ void FireHook2(char *name, i32 a, i32 b)
 // each predamage callback leaves one delta, unlike the other hooks; sum them
 i32 FireDeltas(char *name, i32 a, i32 b)
 {
-  HookEntry snap[maxFire];
-  u32 count = SnapshotHooks(HashStr(name), snap);
+  u32 hookId = HashStr(name);
+  HookEntry *snap = SnapshotHooks(hookId);
   i32 sum = 0;
-  for (u32 n = 0; n < count; n++) {
-    if (OwnerInert(snap[n].owner)) continue;  // single-reactor: skip dupes
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
     CalcState state;
     InitCalcState(&state);
     state.stack[state.top++] = a;
     state.stack[state.top++] = b;
     state.pc = snap[n].code;
-    void *prevOwner = curOwner;
-    curOwner = snap[n].owner;
+    void *prev = SetCurrentEntity(snap[n].owner);
     Eval(&state);
-    curOwner = prevOwner;
+    SetCurrentEntity(prev);
     Assert(state.top == 1);
     Assert(state.auxTop == 0);
     sum += state.stack[--state.top];
     FreeContext(&state);
   }
+  FreeVec(snap);
   return sum;
 }
 

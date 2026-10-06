@@ -138,9 +138,11 @@ choice.
 */
 static void CollectRecords(char *hook, void *only, bool collapse)
 {
-  HookSnap *snap = SnapshotHookVec(HashStr(hook));
+  u32 hookId = HashStr(hook);
+  HookSnap *snap = SnapshotHookVec(hookId);
   for (u32 n = 0; n < VecCount(snap); n++) {
     if (only && snap[n].owner != only) continue;
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
     void *prev = SetCurrentEntity(snap[n].owner);  // a callback reads state
     CalcState st;
     InitCalcState(&st);

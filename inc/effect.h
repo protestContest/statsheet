@@ -40,6 +40,8 @@ typedef struct {
   char *label;  // "Name" or "Name (Version)"; owned when versioned
   View *view;   // built widget row, or nil
   i32 *state;   // per-instance values, parallel to def->slots
+  bool removing;  // its onremove is running: lookups and hooks skip it
+                  // (support/model.md "Execution rules")
 } Effect;
 
 void InitEffects(void);
@@ -66,6 +68,8 @@ void ObserveEffects(void (*fn)(void)); // notified on any add/remove
 // the (name, version) instance if active, or nil — the Add Effect flow's
 // already-active test (version 0: the manual-add singleton)
 Effect *ActiveEffectNamed(u32 nameHash, u32 version);
+// the live instance with that id, or nil (gone, or being removed)
+Effect *EffectById(u32 id);
 
 // the spell being concentrated on, or 0 — the cast flow's replacement
 // confirm reads it

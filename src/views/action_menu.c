@@ -334,19 +334,34 @@ static void RunEventOn(void *entity, Card *def, u32 name)
   SetCurrentEntity(prev);
 }
 
+// Instances are snapshotted by id first: an instance's code may remove
+// others (or itself), so each one is looked up again before it runs.
 static void RunEventCode(char *key)
 {
   u32 name = HashStr(key);
 
+  u32 *ids = 0;
   Feature **feats = GrantedFeatures();
-  for (u32 i = 0; i < VecCount(feats); i++) RunEventOn(feats[i], feats[i]->def, name);
+  for (u32 i = 0; i < VecCount(feats); i++) VecPush(ids, feats[i]->id);
+  for (u32 i = 0; i < VecCount(ids); i++) {
+    Feature *feat = FeatureById(ids[i]);
+    if (feat) RunEventOn(feat, feat->def, name);
+  }
 
-  Effect **snap = 0;
-  for (u32 i = 0; i < NumActiveEffects(); i++) VecPush(snap, ActiveEffectAt(i));
-  for (u32 i = 0; i < VecCount(snap); i++) RunEventOn(snap[i], snap[i]->def, name);
-  FreeVec(snap);
+  VecTrunc(ids, 0);
+  for (u32 i = 0; i < NumActiveEffects(); i++) VecPush(ids, ActiveEffectAt(i)->id);
+  for (u32 i = 0; i < VecCount(ids); i++) {
+    Effect *effect = EffectById(ids[i]);
+    if (effect) RunEventOn(effect, effect->def, name);
+  }
 
-  for (u32 i = 0; i < NumItems(); i++) RunEventOn(ItemAt(i), ItemAt(i)->def, name);
+  VecTrunc(ids, 0);
+  for (u32 i = 0; i < NumItems(); i++) VecPush(ids, ItemAt(i)->id);
+  for (u32 i = 0; i < VecCount(ids); i++) {
+    Item *item = ItemById(ids[i]);
+    if (item) RunEventOn(item, item->def, name);
+  }
+  FreeVec(ids);
 
   for (u32 i = 0; i < NumKnown(); i++) {
     Card *sp = GetSpell(KnownSpellAt(i));

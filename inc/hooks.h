@@ -17,7 +17,7 @@ void UnregisterCardHooks(Card *def, u8 scope, void *owner);
 void UnregisterAllOwned(void *owner);  // every hook the owner registered
 
 // Owned registration: the owner rides along and becomes the current entity
-// while the callback runs (HookOwner) — how an item instance's hooks reach
+// while the callback runs — how an item instance's hooks reach
 // its private state. Unregister with the same owner; plain UnregisterHook
 // matches only ownerless entries.
 void RegisterOwnedHook(char *name, char *code, void *owner);
@@ -25,7 +25,10 @@ void UnregisterOwnedHook(char *name, char *code, void *owner);
 void RegisterOwnedHookId(u32 hookId, u8 *code, void *owner);
 void UnregisterOwnedHookId(u32 hookId, u8 *code, void *owner);  // precise
 void UnregisterOwnedById(u32 hookId, void *owner);  // all of the owner's
-void *HookOwner(void);  // owner of the callback currently firing, or nil
+// whether a snapshot entry is still registered and its owner able to react:
+// collectors re-check before running each entry, so a callback that removes
+// another instance stops that instance's callbacks from running
+bool HookStillLive(u32 hookId, u8 *code, void *owner);
 
 // The single-reactor filter (design.md "The instance model"): a predicate
 // the effect module installs so firing skips a callback whose owner is an

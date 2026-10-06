@@ -170,7 +170,8 @@ u32 CurrentSourceId(void)
 Feature *GrantFeatureQuiet(Card *def, u32 version)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->def == def && granted[i]->version == version) {
+    if (granted[i]->def == def && granted[i]->version == version
+        && !granted[i]->removing) {
       return granted[i];
     }
   }
@@ -182,6 +183,7 @@ Feature *GrantFeatureQuiet(Card *def, u32 version)
   feat->source = CurrentSourceId();
   feat->view = nil;
   feat->state = 0;
+  feat->removing = false;
   for (u32 i = 0; i < def->numSlots; i++) {
     VecPush(feat->state, CardSlots(def)[i].value);
   }
@@ -463,7 +465,8 @@ void TrapGranted(CalcState *state)
   i32 yes = 0;
   if (def) {
     for (u32 i = 0; i < VecCount(granted); i++) {
-      if (granted[i]->def == def && granted[i]->version == version) yes = 1;
+      if (granted[i]->def == def && granted[i]->version == version
+          && !granted[i]->removing) yes = 1;
     }
   }
   state->stack[state->top++] = yes;
@@ -496,7 +499,7 @@ void TrapSetVersion(CalcState *state)
   if (feat->version == version) return;
   for (u32 i = 0; i < VecCount(granted); i++) {
     if (granted[i] != feat && granted[i]->def == feat->def
-        && granted[i]->version == version) {
+        && granted[i]->version == version && !granted[i]->removing) {
       static char msg[80];
       msg[0] = 0;
       char *cur = StrCat(msg, "You already have ");
@@ -523,7 +526,7 @@ void RevokeFeatureVersion(Card *def, u32 version)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
     Feature *feat = granted[i];
-    if (feat->def != def || feat->version != version) continue;
+    if (feat->def != def || feat->version != version || feat->removing) continue;
     RevokeAt(i);
     return;
   }
@@ -531,9 +534,12 @@ void RevokeFeatureVersion(Card *def, u32 version)
 
 // removes the first instance of the def — with versioned instances the
 // caller picks by version when it matters (nothing does yet)
+// two-phase, like effect removal (see RemoveEffectAt)
 static void RevokeAt(u32 i)
 {
   Feature *feat = granted[i];
+  if (feat->removing) return;
+  feat->removing = true;
   u32 id = feat->id;
   // still fully valid: a sitting checklist drops its rows before the
   // instance and its footprint go (the observer no-ops outside a sitting)
@@ -541,10 +547,12 @@ static void RevokeAt(u32 i)
   RunFeatureCode(feat, CardCode(feat->def, hOnRemove));
   UnregisterAllOwned(feat);
   UnobserveFeature(feat);
+  for (i = 0; i < VecCount(granted) && granted[i] != feat; i++) {}
+  Assert(i < VecCount(granted));
+  VecDelete(granted, i);
   if (feat->view) DestroyView(feat->view);
   FreeVec(feat->state);  // state goes with the instance; a regrant starts fresh
   Free(feat);
-  VecDelete(granted, i);
   InvalidatePrepared();
   // the instance's whole footprint goes with it: effects it applied,
   // spells it learned, and features it granted — the one cascade rule,
@@ -554,16 +562,23 @@ static void RevokeAt(u32 i)
 
 void RevokeBySource(u32 source)
 {
-  for (u32 i = 0; i < VecCount(granted); ) {
-    if (granted[i]->source == source) RevokeAt(i);
-    else i++;
+  bool revoked = true;
+  while (revoked) {  // revokes cascade and shift indices; rescan
+    revoked = false;
+    for (u32 i = 0; i < VecCount(granted); i++) {
+      if (granted[i]->source == source && !granted[i]->removing) {
+        RevokeAt(i);
+        revoked = true;
+        break;
+      }
+    }
   }
 }
 
 void RevokeFeature(Card *def)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->def != def) continue;
+    if (granted[i]->def != def || granted[i]->removing) continue;
     RevokeAt(i);
     return;
   }
@@ -582,6 +597,7 @@ void RestoreFeature(Card *def, u32 id, u32 version, u32 source, i32 *state,
   feat->source = source;
   feat->view = nil;
   feat->state = 0;
+  feat->removing = false;
   // slot-count drift policy: a def revision may add or drop slots since
   // the record was written — saved values fill what still exists, new
   // slots take their defaults, surplus saved values drop
@@ -602,9 +618,17 @@ Feature **GrantedFeatures(void)
 bool FeatureGranted(Card *def)
 {
   for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->def == def) return true;
+    if (granted[i]->def == def && !granted[i]->removing) return true;
   }
   return false;
+}
+
+Feature *FeatureById(u32 id)
+{
+  for (u32 i = 0; i < VecCount(granted); i++) {
+    if (granted[i]->id == id) return granted[i]->removing ? nil : granted[i];
+  }
+  return nil;
 }
 
 // the entity when it's a granted feature — one link of the kind chain

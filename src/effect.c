@@ -122,6 +122,7 @@ static bool quietConc = false;  // ^NoConcentration: skip the sync cascade
 static Effect *ActiveConcentration(void)
 {
   for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i]->removing) continue;
     if (active[i]->def == concentrationDef) return active[i];
   }
   return nil;
@@ -145,6 +146,7 @@ static void RemoveSpellRows(u32 spellId)
     removed = false;
     for (u32 i = 0; i < VecCount(active); i++) {
       Effect *e = active[i];
+      if (e->removing) continue;
       bool authored = e->version == 0 && e->def->id == spellId;
       bool generic = e->def == genericSpellDef && e->version == spellId;
       if (authored || generic) {
@@ -156,22 +158,31 @@ static void RemoveSpellRows(u32 spellId)
   }
 }
 
+/*
+Removal is two-phase (support/model.md "Execution rules"): the instance is
+marked removing, so its onremove — and anything that code triggers — can't
+find it, remove it again or fire its hooks; then it's found again by pointer
+(its index may have moved) and deleted.
+*/
 void RemoveEffectAt(u32 n)
 {
   Assert(n < VecCount(active));
   Effect *effect = active[n];
+  if (effect->removing) return;
+  effect->removing = true;
   Card *def = effect->def;
   u32 version = effect->version;
   u32 id = effect->id;
 
   RunEffectCode(effect, CardCode(def, hOnRemove));
   UnregisterAllOwned(effect);
+  for (n = 0; n < VecCount(active) && active[n] != effect; n++) {}
+  Assert(n < VecCount(active));
+  VecDelete(active, n);
   if (effect->view) DestroyView(effect->view);
   if (effect->label != GetString(def->id)) Free(effect->label);
   FreeVec(effect->state);
   Free(effect);
-
-  VecDelete(active, n);
   NotifyEffects();
 
   /*
@@ -217,7 +228,7 @@ void RemoveEffectNamed(u32 nameHash)
   while (removed) {  // removals cascade; rescan rather than hold indices
     removed = false;
     for (u32 i = 0; i < VecCount(active); i++) {
-      if (active[i]->def->id == nameHash) {
+      if (active[i]->def->id == nameHash && !active[i]->removing) {
         RemoveEffectAt(i);
         removed = true;
         break;
@@ -289,7 +300,8 @@ void AddEffect(u32 nameHash, u32 version)
   Assert(def);
 
   for (u32 i = 0; i < VecCount(active); i++) {
-    if (active[i]->def == def && active[i]->version == version) return;
+    if (active[i]->def == def && active[i]->version == version
+        && !active[i]->removing) return;
   }
 
   // who applied it — the current instance (0 = manual add / spell-cast /
@@ -308,6 +320,7 @@ void AddEffect(u32 nameHash, u32 version)
   effect->label = BuildLabel(def, version);
   effect->view = nil;
   effect->state = 0;
+  effect->removing = false;
   for (u32 i = 0; i < def->numSlots; i++) {
     VecPush(effect->state, CardSlots(def)[i].value);
   }
@@ -334,6 +347,7 @@ void RestoreEffect(Card *def, u32 id, u32 version, u32 source, i32 *state,
   effect->label = BuildLabel(def, version);
   effect->view = nil;
   effect->state = 0;
+  effect->removing = false;
   for (u32 i = 0; i < def->numSlots; i++) {
     VecPush(effect->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
   }
@@ -372,9 +386,18 @@ i32 *EffectStateSlot(void *entity, u32 nameHash)
 Effect *ActiveEffectNamed(u32 nameHash, u32 version)
 {
   for (u32 i = 0; i < VecCount(active); i++) {
-    if (active[i]->def->id == nameHash && active[i]->version == version) {
+    if (active[i]->def->id == nameHash && active[i]->version == version
+        && !active[i]->removing) {
       return active[i];
     }
+  }
+  return nil;
+}
+
+Effect *EffectById(u32 id)
+{
+  for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i]->id == id) return active[i]->removing ? nil : active[i];
   }
   return nil;
 }
@@ -449,7 +472,8 @@ void TrapAddDependent(CalcState *state)
 void RemoveEffectVersioned(u32 nameHash, u32 version)
 {
   for (u32 i = 0; i < VecCount(active); i++) {
-    if (active[i]->def->id == nameHash && active[i]->version == version) {
+    if (active[i]->def->id == nameHash && active[i]->version == version
+        && !active[i]->removing) {
       RemoveEffectAt(i);
       return;
     }
@@ -466,7 +490,7 @@ void RemoveEffectsBySource(u32 sourceId)
   while (removed) {  // removals shift indices; rescan
     removed = false;
     for (u32 i = 0; i < VecCount(active); i++) {
-      if (active[i]->source == sourceId) {
+      if (active[i]->source == sourceId && !active[i]->removing) {
         RemoveEffectAt(i);
         removed = true;
         break;
@@ -489,12 +513,23 @@ bool EffectOwnerInert(void *owner)
 {
   Effect *e = EffectForEntity(owner);
   if (!e) return false;
+  if (e->removing) return true;  // a leaving instance no longer reacts
   for (u32 i = 0; i < VecCount(active); i++) {
+    if (active[i]->removing) continue;
     if (active[i]->def == e->def && active[i]->version == e->version) {
       return active[i] != e;  // the first (oldest) of the group reacts
     }
   }
   return false;
+}
+
+// the hook firing filter: an owner that's leaving doesn't react, and among
+// same-(name, version) effects only the oldest does
+static bool OwnerInert(void *owner)
+{
+  Feature *feat = FeatureForEntity(owner);
+  if (feat) return feat->removing;
+  return EffectOwnerInert(owner);
 }
 
 // <name> ^RemoveEffect: removes every instance of the name; no-op when none
@@ -551,7 +586,8 @@ void TrapNoConcentration(CalcState *state)
   bool prevQuiet = quietConc;
   quietConc = true;
   for (u32 i = 0; i < VecCount(active); i++) {
-    if (active[i]->def == concentrationDef && active[i]->version == spell->id) {
+    if (active[i]->def == concentrationDef && active[i]->version == spell->id
+        && !active[i]->removing) {
       RemoveEffectAt(i);
       break;
     }
@@ -623,5 +659,5 @@ void InitEffects(void)
   concentrationDef = FindCard('E', HashStr("Concentration"));
   genericSpellDef = FindCard('E', HashStr("Spell"));
   Assert(concentrationDef && genericSpellDef);
-  SetHookOwnerFilter(EffectOwnerInert);  // the single-reactor firing filter
+  SetHookOwnerFilter(OwnerInert);
 }

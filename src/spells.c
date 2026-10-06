@@ -266,8 +266,10 @@ static void CollectPrepared(void)
   unionDeps = 0;
 
   // snapshot, like every firing: a callback may register or unregister
-  HookSnap *snap = SnapshotHookVec(HashStr("preparedspells"));
+  u32 hookId = HashStr("preparedspells");
+  HookSnap *snap = SnapshotHookVec(hookId);
   for (u32 n = 0; n < VecCount(snap); n++) {
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
     ScanSymbols(snap[n].code, ObserveUnionDep, nil);
     void *prev = SetCurrentEntity(snap[n].owner);  // claims are state
     CalcState st;
