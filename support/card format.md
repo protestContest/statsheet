@@ -219,8 +219,9 @@ version (`PAYLOAD_VERSION`), so a card packed once stays valid. Its source
 of truth is **`res/symbols.txt`**, which external tools read: one entry per
 line, `trap Name`, `stat Name` or `string text` (UTF-8; `#` lines are
 comments), an entry's number being its position among the entries, from 0.
-`tools/gensymbols.py` generated it for version 1; the packer only reads it,
-and packs it into the ROM resource `Symbols`.
+`tools/gensymbols.py` generates it; the packer only reads it, and packs it
+into the ROM resource `Symbols`. Until the migration ends ("plan.md" stage
+13) the table is regenerated as the cards change; after that it is fixed.
 
 | Entry kind | Number | Holds | Taken from |
 |---|---|---|---|

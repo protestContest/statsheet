@@ -92,8 +92,8 @@ The binary format and packed code from `card format.md`.
 - **Tools:** a disassembler that prints packed code as source; the write station packs
   against the ROM's symbol table.
 - **Migration:** the key and hook enums include today's names until the stages that
-  replace them. Enum numbers are free to change until stage 13; they freeze when the
-  migration ends. The symbol table is already fixed.
+  replace them. Enum numbers and the symbol table (`tools/gensymbols.py`) are free to
+  change until stage 13; they freeze when the migration ends.
 
 **Cards:** none change.
 
@@ -313,6 +313,8 @@ to the guide.
 ## Stage 13. Card sweep
 
 - **Cards:** every `res/` card not yet rewritten is rewritten to the guide.
+- **Freeze:** drop the legacy keys and hooks, regenerate the symbol table from the final
+  cards, and fix both for format version 1.
 
 **Visible result:** the add/remove round trip passes for every card; the lint is clean.
 
