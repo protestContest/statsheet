@@ -18,7 +18,7 @@ Tags:
 
 ## 1. Crashes in normal play
 
-- [ ] *(stage 5)* **Casting Magic Missile, Healing Word, Ice Knife and five other spells asserts** [verified]
+- [ ] *(stage 6)* **Casting Magic Missile, Healing Word, Ice Knife and five other spells asserts** [verified]
   These cards build a roll spec in `onuse`, then call `^AddGroup` for the upcast
   dice before `^Roll`. Since d6661fa, `TrapAddGroup` operates on the ambient roll
   and asserts `ambient.live` (`roll_dialog.c:2090`). The ambient roll is only open
@@ -65,7 +65,7 @@ Tags:
   - Fix: a `removing` flag that removal lookups skip; after `onremove`, find the entry
     again by pointer and delete it at that index; add `Assert(index < count)` in `VecDelete`.
 
-- [ ] *(stage 5)* **Roll dialog results drift out of step with the spec, then assert** [verified] [statlang]
+- [ ] *(stage 6)* **Roll dialog results drift out of step with the spec, then assert** [verified] [statlang]
   `src/views/roll_dialog.c`. `RecomputeShape` only runs on entry, on Roll (`:1303`) and
   in `^Reopen`. These edits change the shape without recomputing it:
   - the Adv/Disadv/Crit toggle (`:1316`);
@@ -97,7 +97,7 @@ Tags:
   - Fix: a features version counter (grant, revoke, restore), rebuild rows and clamp
     `selected` on change, the way the Items and Effects pages do; use `VecCount(page->rows)`.
 
-- [ ] *(stage 5)* **Nested roll continuations can overflow the IWRAM stack** [statlang]
+- [ ] *(stage 6)* **Nested roll continuations can overflow the IWRAM stack** [statlang]
   Each `CalcState` is about 3.2 KB (three 256-entry arrays, `inc/calc.h:56`).
   `CollectRollOffers` holds two at once, and every `^Reopen`/`^Reroll` nests a new
   `RunFlow` inside the caller's Eval.
@@ -138,7 +138,7 @@ Tags:
   onto offset 0 and destroys every character. Fix: compute the total size first and
   refuse with an alert; bounds-check `PutByte`. `SerializeCharacter` is unbounded too.
 
-- [ ] *(stage 3)* **A saved spell with no card crashes on every load**
+- [ ] *(stage 4)* **A saved spell with no card crashes on every load**
   `src/spells.c:401-411`. `RestoreSpell` and `LearnSpell` accept unknown ids;
   `GetSpell` asserts (`spells.c:176`) when called from `EnsurePrepared` at boot
   (`main.c:211`), `BuildEffectView` for "Spell" trackers (`effect.c:266`), the long rest
@@ -146,7 +146,7 @@ Tags:
   card, or a truncated pool. Fix: skip unknown ids via `FindSpell`, and drop orphaned
   trackers.
 
-- [ ] *(stage 3)* **An effect label can be freed when the effect doesn't own it**
+- [ ] *(stage 4)* **An effect label can be freed when the effect doesn't own it**
   `src/effect.c:170` decides ownership by comparing against `GetString(def->id)`.
   Re-scanning a physical card re-points that string, so removing the effect frees a
   pointer into the middle of a card block and corrupts its hook and attribute records.
@@ -166,12 +166,12 @@ Tags:
   and the boot halts until SRAM is wiped. If the LZSS size and `rawLen` disagree, the
   heap overflows. Fix: CRC plus caps; on failure, treat the pool as empty.
 
-- [ ] *(stage 3)* **`LoadSaveAt` doesn't reset the model first** (`src/save.c:540`). Stat
+- [ ] *(stage 4)* **`LoadSaveAt` doesn't reset the model first** (`src/save.c:540`). Stat
   adjustments from an abandoned character creation carry into the loaded character.
 
 ## 3. Re-entrancy [statlang]
 
-- [ ] *(stage 5)* **The roll dialog's static `dialog` gets overwritten by a nested flow**
+- [ ] *(stage 6)* **The roll dialog's static `dialog` gets overwritten by a nested flow**
   (`roll_dialog.c:1203-1226`, `:1262`, `:290`). [Select] → card detail → [Start] → Cast
   runs a second roll that overwrites title, groups, offers and outcome. The outer flow
   then returns the nested roll's results, and `CurOffers(d)[choice]` (`:1293`) can read
@@ -183,12 +183,12 @@ Tags:
 - [ ] *(stage 2)* **`dismissMask` keeps stale bits** (`src/view.c:87-95`, `:115`). A handler that
   dismisses and also returns true leaves its bit set, so the next modal at that depth
   closes immediately. Latent today. Fix: clear the bit on `Run` entry and exit.
-- [ ] *(stage 7)* **`CollectPrepared` can re-enter itself** (`spells.c:256-307`). Hooks get
+- [ ] *(stage 8)* **`CollectPrepared` can re-enter itself** (`spells.c:256-307`). Hooks get
   registered twice, and an invalidation that happens during collection is lost.
-- [ ] *(stage 8)* **A stat observer runs full grants mid-notify** (`feature.c:687`,
+- [ ] *(stage 9)* **A stat observer runs full grants mid-notify** (`feature.c:687`,
   `stats.c:236`). `onadd` code, including Dragonborn's `^Menu`, runs before dependent
   stats recalculate; an unobserve mid-loop skips an observer.
-- [ ] *(stage 3)* **`preadd` can recurse forever** (`effect.c:298`). A `preadd` that adds
+- [ ] *(stage 4)* **`preadd` can recurse forever** (`effect.c:298`). A `preadd` that adds
   the same effect name.
 - [ ] *(stage 2)* **Borrowed pointers held across a flow**: `HookOffer.owner`
   (`roll_dialog.c:727`, `:749`), `d->title = effect->label` (`:1945`), and
@@ -196,32 +196,32 @@ Tags:
 
 ## 4. Gameplay bugs (no crash)
 
-- [ ] *(stage 9)* **Armor AC by stash-and-overwrite** [verified] (`res/Items/Armor/plate-armor.txt`
+- [ ] *(stage 10)* **Armor AC by stash-and-overwrite** [verified] (`res/Items/Armor/plate-armor.txt`
   and the medium/heavy armor cards): equip saves the current AC and sets a flat
   value. Shield then Plate gives AC 18, not 20; unequipping restores a stale AC; medium
   armor freezes the DEX cap at equip time. The model's fix: AC as a formula over armor
   stats (support/model.md "Equipment").
-- [ ] *(stage 9)* **33 of 38 weapons have no attack entry** (no `listattacks`), so Longsword,
+- [ ] *(stage 10)* **33 of 38 weapons have no attack entry** (no `listattacks`), so Longsword,
   Shortbow and the rest can't be used from the attack list. The model's fix: weapons
   as data.
-- [ ] *(stage 5)* Postroll offers that don't dismiss can be pressed repeatedly; Vampiric Touch
+- [ ] *(stage 6)* Postroll offers that don't dismiss can be pressed repeatedly; Vampiric Touch
   Drain heals on every press (`roll_dialog.c:1300`). Re-collect offers after a
   non-dismissing action.
-- [ ] *(stage 5)* Stale `groups[0].flat` after an Unarmed Strike: a later `^SaveRoll`/`^DamageRoll`
+- [ ] *(stage 6)* Stale `groups[0].flat` after an Unarmed Strike: a later `^SaveRoll`/`^DamageRoll`
   shows no die fields (`roll_dialog.c:1955`, `:2001`).
-- [ ] *(stage 9)* `ContainerTrailer` never NUL-terminates, so "Empty"/"N items" runs into stack
+- [ ] *(stage 10)* `ContainerTrailer` never NUL-terminates, so "Empty"/"N items" runs into stack
   junk and shifts the row layout (`items_page.c:96`) [verified]. Simplest fix: make
   `CopyStr` (`inc/kit.h:499`) copy `StrLen + 1` bytes. Its four current callers are
   all fine with that.
 - [ ] *(stage 2)* `FeatureMeta` leaves `meta[44]` unterminated (`card_detail.c:316`). Opening the
   detail of any class or subclass feature without a `category` reads stack garbage,
   possibly past the buffer. Fix: `*StrCat(cur, GetString(who)) = 0`, and bound the length.
-- [ ] *(stage 8)* Abandoning character creation leaves Heroic Inspiration granted
+- [ ] *(stage 9)* Abandoning character creation leaves Heroic Inspiration granted
   (`create_character.c:403`). Fix: `HoldGrantSweep(true)` around the scrub.
 - [ ] *(stage 2)* Offers row shift: when a row's action revokes its own owner, the next row
   (possibly Done) inherits its value (`offers.c:339-350`).
 - [ ] *(stage 2)* Hooks beyond 16 are dropped silently (`hooks.c:74`, `maxFire`).
-- [ ] *(stage 11)* Feature page `LayoutRows` doesn't clamp `scroll.offset` when rows shrink.
+- [ ] *(stage 12)* Feature page `LayoutRows` doesn't clamp `scroll.offset` when rows shrink.
 
 ## 5. Untrusted card data and authoring hardening
 
@@ -259,12 +259,12 @@ card or an authoring slip.
   - `FormatArgs` with `INT_MIN`
 - [ ] *(stage 2)* A spell level above 9 indexes past arrays (`spellbook_page.c:541`,
   `spell_picker.c:666`, `:236`, `:417`).
-- [ ] *(stage 5)* Roll authoring asserts:
+- [ ] *(stage 6)* Roll authoring asserts:
   - `DieIndex` on an unlisted die size (`roll_dialog.c:633`)
   - `^Reroll`/`^Reopen` from a callback, which double-claims the list
   - more than 8 groups or a count above 40, which `ClaimRollArgs` clamps but the results
     list doesn't
-- [ ] *(stage 9)* Items: `countable` with no state slot reads and writes address 0; a `contains:`
+- [ ] *(stage 10)* Items: `countable` with no state slot reads and writes address 0; a `contains:`
   manifest that lists itself recurses until the stack overflows (`item.c`).
 - [ ] *(stage 2)* `Mod` stores a quote address as a stat value (`Stats.txt:29`); any adjustment to
   it turns every modifier read into a jump to a garbage address.

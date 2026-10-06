@@ -52,8 +52,9 @@ stores its values.
 A quoted string compiles to its 32-bit hash, pushed like any other value. A single
 interned-string map (hash → address) finds the text wherever it lives:
 
-- the packer dedupes ROM strings into one blob of NUL-terminated strings, hashed into
-  the map at startup;
+- the ROM's symbol table ("card format.md", "The symbol table") holds every string
+  known at build time, hashed into the map at startup; packed cards refer to these by
+  index;
 - registering a scanned card registers every string literal in its code, so a hash
   can reach display before its literal ever runs (a save-restored state slot, a label
   built in an earlier evaluation);

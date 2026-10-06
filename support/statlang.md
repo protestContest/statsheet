@@ -29,6 +29,7 @@ negative: test "is set" with `0 = 0 =`, not `0 >`.
 | `Name` | a letter followed by letters and digits: the stat's value, through `CalcFetch` (see "The host interface") |
 | `"text"` | the string's hash, interning the text (see "Strings") |
 | `^Name` | nothing itself: calls the host trap named `Name`, which works on the stack |
+| `'xx` | a **reference** to symbol-table entry xx: behaves exactly like the trap, stat or string it names (see "References") |
 | `[ … ]` | the quote's address, without running it (see "Quotes") |
 | `{ … }` | a new list's id (see "Lists") |
 
@@ -38,6 +39,24 @@ Lexical rules:
 - A string runs to the next `"`; there are no escapes.
 - Bracket matching (`[`, `]`, `$`) scans raw bytes and does not skip strings, so a
   string inside a quote must not contain `[` or `]`.
+- A reference is always `'` plus exactly two characters, so it needs no separator.
+
+## References
+
+The ROM's symbol table ("card format.md", "The symbol table") numbers every trap, stat
+and string known at build time. Packed code names them by index: `'` followed by two
+characters from `A–Z a–z 0–9 + /` (index = 64 × first + second, up to 4,096). The
+interpreter looks the entry up and does what the named token would:
+
+| Entry | Same as |
+|---|---|
+| trap | `^Name`: calls the trap |
+| stat | `Name`: pushes the stat's value |
+| string | `"text"`: pushes the hash; the text comes from the table |
+
+References exist to make packed cards small; source files never contain them. Packed
+code stays printable, and a disassembler turns each reference back into its name. The
+long forms always work too, for scanned homebrew, C-authored code and debugging.
 
 ## Ops
 
@@ -262,11 +281,11 @@ past its arena; store values (a list's contents through `^SetState`, a hash, a n
 
 ## Packing
 
-The resource packer (`tools/rmake`) compiles stat formulas nearly verbatim: numbers,
-names and traps pass through, each string literal becomes its decimal hash with the
-text collected into the ROM string pool, and each formula's symbols become its
-dependency list. Card code is stored as source text and interned at load (see
-"Strings"). C-authored expressions run as plain source.
+The resource packer (`tools/rmake`) builds the symbol table first, then packs stat
+formulas and card code against it: code is minified, and every trap, stat and string
+in the table becomes a reference ("card format.md", "Code"). Each formula's stat
+references become its dependency list. Strings outside the table stay quoted and are
+interned at load. C-authored expressions run as plain source.
 
 ## The stack linter
 

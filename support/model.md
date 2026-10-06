@@ -1302,17 +1302,17 @@ cover yet. Each is decided in the plan stage that builds its area (`plan.md`).
 
 | Gap | Cards | Stage |
 |---|---|---|
-| Passing data from a spell to the effect it adds beyond one choice, which the variant carries (a rolled number, which weapon, a form's HP) | dozens of spells | 7 |
-| Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 | 7 |
-| The source of incoming damage (spell, attack, falling) | ~8 | 6 |
-| Several damage types in one roll | 4 | 6 |
-| Reading the attack's weapon properties and the worn armor's category | ~12 | 9 |
-| Ability-score floors ("your Strength becomes 19") | 2 | 9 |
-| Behavior that needs an item both worn and attuned | 6 | 9 |
-| "Is the target your marked creature?" (Hex, Hunter's Mark, Faerie Fire) | ~6 | 9 |
-| "You are attacked / hit" (Shield, Blur, Mirror Image, Armor of Agathys, Fire Shield, Parry) | ~15 | 10 |
-| Items in the action lists (a potion as a Bonus Action) | ~8 | 10 |
-| A label for an effect's Use when it fires on other creatures' turns (Cloudkill) | ~25 | 10 |
+| Passing data from a spell to the effect it adds beyond one choice, which the variant carries (a rolled number, which weapon, a form's HP) | dozens of spells | 8 |
+| Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 | 8 |
+| The source of incoming damage (spell, attack, falling) | ~8 | 7 |
+| Several damage types in one roll | 4 | 7 |
+| Reading the attack's weapon properties and the worn armor's category | ~12 | 10 |
+| Ability-score floors ("your Strength becomes 19") | 2 | 10 |
+| Behavior that needs an item both worn and attuned | 6 | 10 |
+| "Is the target your marked creature?" (Hex, Hunter's Mark, Faerie Fire) | ~6 | 10 |
+| "You are attacked / hit" (Shield, Blur, Mirror Image, Armor of Agathys, Fire Shield, Parry) | ~15 | 11 |
+| Items in the action lists (a potion as a Bonus Action) | ~8 | 11 |
+| A label for an effect's Use when it fires on other creatures' turns (Cloudkill) | ~25 | 11 |
 | Smaller: Fly and Climb speeds and senses as stats; `^SpellInfo` class list; a `CantCast` counter; a list-contains test | — | as needed |
 
 ## Deferred

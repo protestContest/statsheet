@@ -88,7 +88,31 @@ The crashes in normal play, fixed where the model says they should be.
 - the Resistance cantrip works;
 - a corrupt save or scanned payload is refused, not crashed on.
 
-## Stage 3. Instances and effects
+## Stage 3. Card format
+
+The binary format and packed code from `card format.md`.
+
+- **Packer:** 1-byte attribute and hook keys; the 8-, 4- and 12-byte records; minified
+  code; the symbol table (traps, stats, known strings) and references in packed code;
+  known strings as table indices in attribute values; slot records with list and pool
+  types.
+- **Loader:** format version 1; key lookups by byte; hooks registered by number.
+- **Interpreter:** the `'xx` reference token; `ScanSymbols` reports stat references.
+- **Tools:** a disassembler that prints packed code as source; the write station packs
+  against the ROM's symbol table.
+- **Migration:** the key and hook enums include today's names until the stages that
+  replace them. Enum numbers and the symbol table are free to change until stage 13;
+  they freeze when the migration ends.
+
+**Cards:** none change.
+
+**Visible result:**
+- `make` reports each card's payload size; the ROM shrinks;
+- every card round-trips: packed, loaded and disassembled, it matches its minified
+  source;
+- a card written to a tag at version 1 scans in mGBA.
+
+## Stage 4. Instances and effects
 
 One instance store, the two instance policies, and the Effects page that shows them.
 
@@ -117,7 +141,7 @@ One instance store, the two instance policies, and the Effects page that shows t
 - Cover (Half) replaces Cover (Three-Quarters);
 - a save referencing a missing card loads without it.
 
-## Stage 4. Pools and rests
+## Stage 5. Pools and rests
 
 - **Pool state type:** `pool [max] reset [regain]`, with `^Remaining`, `n slot ^Spend`
   and `n slot ^Restore`. Pools get a charges widget and an Edit entry automatically.
@@ -135,7 +159,7 @@ feature uses, item charges. Take the authored versions where they fit.
 - a short rest refills `short` pools only, a long rest both;
 - a wand regains d6+1 at dawn.
 
-## Stage 5. Rolls
+## Stage 6. Rolls
 
 The largest stage. `roll_dialog.c` (2,160 lines) holds both the roll logic and its UI;
 the stage separates them and replaces the roll contract. Internal commits are fine, but
@@ -175,7 +199,7 @@ rest).
 - the player can edit a roll and pick the verdict;
 - Magic Missile casts.
 
-## Stage 6. Damage and healing
+## Stage 7. Damage and healing
 
 - **Damage pipeline:** `damage.before` (deltas and the resistance traps) → absorbers →
   `damage.zero` → `damage.after`. `^Damage` takes flags (unpreventable, ignores
@@ -193,7 +217,7 @@ rest).
 - taking damage while concentrating asks for the Concentration save;
 - the Orc's Relentless Endurance at 0 HP; otherwise the death-save screen.
 
-## Stage 7. Casting and the spellbook
+## Stage 8. Casting and the spellbook
 
 - **Cast pipeline:** methods (`cast.methods`) → gate (built-in checks and
   `cast.before`) → pay → announce (`cast.after`) → resolve. The cast opens a context
@@ -221,7 +245,7 @@ rest).
 - a smite added to a damage roll; Hellish Rebuke after taking damage;
 - forgetting a spell from its menu.
 
-## Stage 8. Picks and character building
+## Stage 9. Picks and character building
 
 - **Dialogs:** the new `^Choose` (`title {{value label} …} max current`) and
   `^AbilityBumps` (`abilities points perAbility cap current`).
@@ -247,7 +271,7 @@ authored set; check the eval notes for the 4 Savants and Feat (Wizard).
 - the level-up checklist shows each level's rows, and an old level's row reopens with
   its picks.
 
-## Stage 9. Equipment and attacks
+## Stage 10. Equipment and attacks
 
 - **Item data:** weapons as data (the `weapon:` grammar and what the engine does with
   each property); `armor:` maintaining `ArmorBase`, `ArmorDexCap`, `WearingArmor` and
@@ -267,7 +291,7 @@ authored set; check the eval notes for the 4 Savants and Feat (Wizard).
 - Mage Armor ends when armor goes on;
 - a magic weapon's offer appears only for attacks with that weapon.
 
-## Stage 10. Combat mode and turns
+## Stage 11. Combat mode and turns
 
 - **Combat mode:** `combat.start` / `combat.end` and turn state.
 - **Turns:** `turn.start` / `turn.end`; `turn` pools refill.
@@ -282,7 +306,7 @@ authored set; check the eval notes for the 4 Savants and Feat (Wizard).
 - once-per-turn pools refill each turn;
 - a Bonus Action spell uses up the Bonus Action.
 
-## Stage 11. Pages
+## Stage 12. Pages
 
 - **Start menu:** Combat Mode and the page extras.
 - **Features page:** grouped by level, newest first, with Pinned; `viewpriority` goes.
@@ -292,7 +316,7 @@ authored set; check the eval notes for the 4 Savants and Feat (Wizard).
 
 **Visible result:** each of the above in mGBA; a full pass of `support/Testing.md`.
 
-## Stage 12. Card sweep
+## Stage 13. Card sweep
 
 - **Cards:** every card still on its `res/` version is replaced by its authored
   version, after review against `authoring-test/eval/`. Fix the C and F grades from the
@@ -304,6 +328,6 @@ authored set; check the eval notes for the 4 Savants and Feat (Wizard).
 ## Open questions
 
 - **Harness scope:** C scenario files are the least work. A small script format would
-  let card tests sit next to the cards. Start with C; revisit after stage 5.
-- **Stage 5's size:** it may need two halves (the roll core, then the new contract). If
+  let card tests sit next to the cards. Start with C; revisit after stage 6.
+- **Stage 6's size:** it may need two halves (the roll core, then the new contract). If
   so, the first half still has to end with something visible.
