@@ -21,9 +21,9 @@ Loading a card costs its index entries and nothing more, and runs no
 statlang. The block itself starts 4-aligned: ROM packing guarantees it, and a
 heap copy is aligned by allocation.
 
-**Known symbols.** Keys, hook names, traps, stats and every string known at
-build time are numbered. Cards refer to them by number, which keeps payloads
-small enough for NFC tags (see "The symbol table").
+**Known symbols.** Keys, hook names, traps, stats and the most common strings
+are numbered. Cards refer to them by number, which keeps payloads small
+enough for NFC tags (see "The symbol table").
 
 A physical card carries one payload. On a tag the payload travels as a single
 resource data block (res archive v0, written by the write-station tool); the
@@ -194,19 +194,19 @@ from the reference alphabet (`A–Z a–z 0–9 + /`, in that order, so index =
 
 | Source token | Packs as | When |
 |---|---|---|
-| `^Name` | `'xx` | the trap is in the table (always, for a ROM trap) |
+| `^Name` | `'xx` | the trap is in the table |
 | `Name` (a symbol) | `'xx` | the stat is in the table |
 | `"text"` | `'xx` | the string is in the table |
 
 Everything else stays: numbers are decimal, ops are single characters,
 unknown strings stay quoted, and the interpreter still accepts `^Name`,
 symbols and `"…"` (scanned homebrew, debugging, and code written in C).
-Slot names are per-card, so `"luck"` stays quoted.
+Strings the table lacks, like the slot name `"luck"`, stay quoted.
 
 Lucky's `roll.actions`, packed:
 
 ```
-'Ta:#0=[_{}]?0@'Vl'Di0=[{}]?"luck"'Rm1<[{}]?'Ad'Hf[{}]?{{'Lk[1"luck"'Sp_'Ad'Sf'Rd]01}}
+'A5:#0=[_{}]?0@"value"'A40=[{}]?"luck"'AS1<[{}]?"Advantage"'A6[{}]?{{'Fk[1"luck"'AT_"Advantage"'Az'A0]0 1}}
 ```
 
 A disassembler maps each reference back to its name, so packed code can
@@ -214,18 +214,19 @@ always be shown as source.
 
 ## The symbol table
 
-The table numbers every symbol known at build time. Its source of truth is
-**`res/symbols.txt`**, which external tools read: one entry per line, `trap
-Name`, `stat Name` or `string text` (UTF-8; `#` lines are comments), an
-entry's number being its position among the entries, from 0. The packer
-reads the file, appends what a build adds, and writes it back; it packs the
-table into the ROM resource `Symbols`.
+The table is fixed for a card format version: it changes only with the
+version (`PAYLOAD_VERSION`), so a card packed once stays valid. Its source
+of truth is **`res/symbols.txt`**, which external tools read: one entry per
+line, `trap Name`, `stat Name` or `string text` (UTF-8; `#` lines are
+comments), an entry's number being its position among the entries, from 0.
+`tools/gensymbols.py` generated it for version 1; the packer only reads it,
+and packs it into the ROM resource `Symbols`.
 
-| Entry kind | Number | Holds | Built from |
+| Entry kind | Number | Holds | Taken from |
 |---|---|---|---|
-| trap | 1 | the trap name's hash | every `^Name` in the ROM's cards |
-| stat | 2 | the stat name's hash | `res/Stats.txt` |
-| string | 3 | the string's hash and text | every card name, string attribute and slot value, and string literal in the ROM's cards |
+| trap | 1 | the trap name's hash | every trap in the model ("card authoring.md" §H) |
+| stat | 2 | the stat name's hash | every stat in the model (§I) |
+| string | 3 | the string's hash and text | every string three or more cards use (card names, string attributes, slot values and string literals, counted once per card) |
 
 The ROM resource: a u32 entry count, then 8 bytes per entry (u8 kind, u8
 padding, u16 text offset from the start of the texts, u32 hash), then the
@@ -349,13 +350,11 @@ count, then per payload a u32 byte length and the payload, zero-padded to
 4-byte alignment. Payloads are ordered by the primary's (level, name); a list
 `level` sorts by its first element, and a card with no level sorts as 0.
 
-The packer loads `res/symbols.txt`, adds the stats as it packs `Stats.txt`
-and each card's names, strings and traps as it packs the cards, then packs
-the table and writes the file back.
+The packer loads `res/symbols.txt` and packs every card against it; a
+string, trap or stat the table lacks stays inline.
 
 **One card for a tag:** `rmake -c card.txt res/symbols.txt` packs a single
-card file against the table as it stands, adding nothing: a string or trap
-the table lacks stays inline. `hardware/tools/cardlib.py` packs this way, so
+card file the same way. `hardware/tools/cardlib.py` packs this way, so
 a tag holds exactly the bytes the ROM does, and decodes and disassembles
 payloads back to text. `tools/cardcheck.py` (run by `make test`) checks
 both directions for every card.

@@ -981,7 +981,7 @@ onuse: 1 "uses" ^Spend 0 = [] ?
 state: { luck: pool [PB] long }
 roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 = [ {} ] ?
-"  "luck" ^Remaining 1 < [ {} ] ?
+  "luck" ^Remaining 1 < [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Lucky" [ 1 "luck" ^Spend _ "Advantage" ^SetFlag ^RollDice ] 0 1 } }
 ```

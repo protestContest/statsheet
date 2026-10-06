@@ -136,14 +136,13 @@ Usage:
   rmake -c card.txt symbols.txt        pack one card file to stdout, against a
                                        fixed symbol table (for NFC tags)
 
-The symbol table lives beside the manifest (symbols.txt); a build appends
-the symbols it adds. -s writes each card payload's size.
+The symbol table lives beside the manifest (symbols.txt); the packer only
+reads it. -s writes each card payload's size.
 */
 int main(int argc, char *argv[])
 {
   if (argc >= 4 && strcmp(argv[1], "-c") == 0) {
     LoadSymbols(argv[3]);
-    FreezeSymbols(true);
     u32 len;
     u8 *payload = PackCardFile(argv[2], &len);
     fwrite(payload, len, 1, stdout);
@@ -182,7 +181,6 @@ int main(int argc, char *argv[])
   }
 
   ManifestAppend(manifest, SymbolsResource());
-  SaveSymbols();
   if (sizesPath) WriteCardSizes(sizesPath);
 
   char *strs;

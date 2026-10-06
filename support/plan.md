@@ -83,7 +83,8 @@ The crashes in normal play, fixed where the model says they should be.
 The binary format and packed code from `card format.md`.
 
 - **Packer:** 1-byte attribute and hook keys; the 8-, 4- and 12-byte records; minified
-  code; the symbol table (traps, stats, known strings) and references in packed code;
+  code; the symbol table (the model's traps and stats, strings shared by three or more
+  cards; fixed for the format version) and references in packed code;
   known strings as table indices in attribute values; slot records with list and pool
   types.
 - **Loader:** format version 1; key lookups by byte; hooks registered by number.
@@ -91,8 +92,8 @@ The binary format and packed code from `card format.md`.
 - **Tools:** a disassembler that prints packed code as source; the write station packs
   against the ROM's symbol table.
 - **Migration:** the key and hook enums include today's names until the stages that
-  replace them. Enum numbers and the symbol table are free to change until stage 13;
-  they freeze when the migration ends.
+  replace them. Enum numbers are free to change until stage 13; they freeze when the
+  migration ends. The symbol table is already fixed.
 
 **Cards:** none change.
 

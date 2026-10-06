@@ -361,7 +361,7 @@ static SlotPair *ParseState(char *value, char *file, char *card)  // vec
       num = (i32)Hash(val + 1, strlen(val + 1));
       type = VALUE_STRING;
       // a known string needs no text in the card
-      if (SymbolIndex(SYMBOL_STRING, val + 1, strlen(val + 1), true) < 0) {
+      if (SymbolIndex(SYMBOL_STRING, val + 1, strlen(val + 1)) < 0) {
         text = strdup(val + 1);
       }
     } else {
@@ -493,7 +493,7 @@ static char *PackCode(char *src, char *file, char *card)
         fprintf(stderr, "%s: unterminated string in \"%s\"\n", file, card);
         exit(99);
       }
-      i32 n = SymbolIndex(SYMBOL_STRING, start, end - start, true);
+      i32 n = SymbolIndex(SYMBOL_STRING, start, end - start);
       if (n >= 0) {
         PutRef(&out, n);
       } else {
@@ -506,7 +506,7 @@ static char *PackCode(char *src, char *file, char *card)
     if (c == '^') {
       char *start = s + 1, *end = start;
       while (IsAlnum(*end)) end++;
-      i32 n = SymbolIndex(SYMBOL_TRAP, start, end - start, true);
+      i32 n = SymbolIndex(SYMBOL_TRAP, start, end - start);
       if (n >= 0) {
         PutRef(&out, n);
         prev = TOK_OTHER;
@@ -532,7 +532,7 @@ static char *PackCode(char *src, char *file, char *card)
                 (int)(end - start), start, card);
         exit(99);
       }
-      i32 n = SymbolIndex(SYMBOL_STAT, start, end - start, true);
+      i32 n = SymbolIndex(SYMBOL_STAT, start, end - start);
       if (n >= 0) {
         PutRef(&out, n);
         prev = TOK_OTHER;
@@ -555,7 +555,7 @@ static char *PackCode(char *src, char *file, char *card)
 // a string attribute or slot's text: none when the symbol table knows it
 static char *StringText(char *s)
 {
-  return SymbolIndex(SYMBOL_STRING, s, strlen(s), true) >= 0 ? NULL : s;
+  return SymbolIndex(SYMBOL_STRING, s, strlen(s)) >= 0 ? NULL : s;
 }
 
 typedef struct {
@@ -737,10 +737,6 @@ static u8 *EmitPayload(PayloadSrc *p)
   W8(&out, (u8)count);  // card 0 is the primary
   W8(&out, 0);          // pad: card 0 starts 4-aligned
   W8(&out, 0);
-  for (u32 i = 0; i < count; i++) {
-    // every card's name is a known string, so code and other cards can name it
-    SymbolIndex(SYMBOL_STRING, p->cards[i].name, strlen(p->cards[i].name), true);
-  }
   for (u32 i = 0; i < count; i++) {
     EmitCard(&out, &p->cards[i], i > 0, p->path);
   }

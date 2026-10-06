@@ -16,14 +16,6 @@ typedef struct {
 
 static Symbol *symbols = 0;     // vec, in number order
 static HashMap symbolIndex = EmptyHashMap;  // (kind, text) hash -> number
-static char *symbolPath = 0;
-static u32 loaded = 0;          // entries the file held
-static bool frozen = false;
-
-static char *KindWord(u8 kind)
-{
-  return kind == SYMBOL_TRAP ? "trap" : kind == SYMBOL_STAT ? "stat" : "string";
-}
 
 static u32 Key(u8 kind, char *text, u32 len)
 {
@@ -54,9 +46,11 @@ static void Add(u8 kind, char *text, u32 len)
 
 void LoadSymbols(char *path)
 {
-  symbolPath = strdup(path);
   FILE *f = fopen(path, "rb");
-  if (!f) return;  // a first build starts the table
+  if (!f) {
+    fprintf(stderr, "symbols: can't read %s\n", path);
+    exit(99);
+  }
   char line[1024];
   u32 lineNum = 0;
   while (fgets(line, sizeof line, f)) {
@@ -82,61 +76,12 @@ void LoadSymbols(char *path)
     Add(kind, text, tlen);
   }
   fclose(f);
-  loaded = VecCount(symbols);
 }
 
-void FreezeSymbols(bool on) { frozen = on; }
-
-i32 SymbolIndex(u8 kind, char *text, u32 len, bool add)
+i32 SymbolIndex(u8 kind, char *text, u32 len)
 {
   u32 n;
-  if (HashMapFetch(&symbolIndex, Key(kind, text, len), &n)) return (i32)n;
-  if (!add || frozen || memchr(text, '\n', len)) return -1;
-  Add(kind, text, len);
-  return (i32)VecCount(symbols) - 1;
-}
-
-// MacRoman back to UTF-8 for the file (the table in strings.c, inverted)
-extern const u16 macHigh[128];
-
-static void WriteUTF8(FILE *f, char *text)
-{
-  for (u8 *c = (u8*)text; *c; c++) {
-    if (*c < 0x80) {
-      fputc(*c, f);
-      continue;
-    }
-    u32 cp = macHigh[*c - 0x80];
-    if (cp < 0x800) {
-      fputc(0xC0 | (cp >> 6), f);
-      fputc(0x80 | (cp & 0x3F), f);
-    } else {
-      fputc(0xE0 | (cp >> 12), f);
-      fputc(0x80 | ((cp >> 6) & 0x3F), f);
-      fputc(0x80 | (cp & 0x3F), f);
-    }
-  }
-}
-
-void SaveSymbols(void)
-{
-  if (!symbolPath || VecCount(symbols) == loaded) return;
-  FILE *f = fopen(symbolPath, "wb");
-  if (!f) {
-    fprintf(stderr, "symbols: can't write %s\n", symbolPath);
-    exit(99);
-  }
-  fprintf(f, "# The symbol table (support/card format.md, \"The symbol table\"): every\n"
-             "# trap, stat and string known at build time. An entry's number is its\n"
-             "# position among the entries, from 0. The packer appends new entries;\n"
-             "# entries are never reordered or removed.\n");
-  for (u32 i = 0; i < VecCount(symbols); i++) {
-    fprintf(f, "%s ", KindWord(symbols[i].kind));
-    WriteUTF8(f, symbols[i].text);
-    fputc('\n', f);
-  }
-  fclose(f);
-  loaded = VecCount(symbols);
+  return HashMapFetch(&symbolIndex, Key(kind, text, len), &n) ? (i32)n : -1;
 }
 
 /*

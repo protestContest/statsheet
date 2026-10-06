@@ -284,11 +284,8 @@ void PackStats(ResInfo *info)
   StatInfo *stats = ParseStatFile(info->path, info->size);
   HashMap map = EmptyHashMap;
 
-  // every stat is a symbol (card code reads stats by reference)
   for (u32 i = 0; i < VecCount(stats); i++) {
-    u32 len = strlen(stats[i].name);
-    SymbolIndex(SYMBOL_STAT, stats[i].name, len, true);
-    HashMapSet(&knownStats, Hash(stats[i].name, len), 1);
+    HashMapSet(&knownStats, Hash(stats[i].name, strlen(stats[i].name)), 1);
   }
 
   for (u32 i = 0; i < VecCount(stats); i++) {
