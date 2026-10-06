@@ -8,8 +8,7 @@ Part I explains how to think about a card. Part II is the complete reference: ev
 key, hook, trap, context field and data structure, with exact formats. Part III is
 worked patterns.
 
-The model is described in support/model.md. Where this guide and older docs
-(design.md) disagree, this guide wins.
+The game model is described in support/model.md.
 
 ---
 
@@ -169,8 +168,8 @@ adds 1d4 only on saves.
 
 ### B.5 Text
 
-- `^Alert`, `^Confirm` and `^Format` take a format string with `%d` (a number) and
-  `%s` (a string hash). **Arguments fill placeholders in push order:** the first value
+- `^Alert`, `^Confirm` and `^Format` take a format string with `%d` (a number), `%+d`
+  (a signed number, "+3") and `%s` (a string hash). **Arguments fill placeholders in push order:** the first value
   pushed fills the first placeholder.
   ```
   PB SpellSaveDC "Up to %d creatures, DC %d" ^Alert
@@ -187,7 +186,7 @@ adds 1d4 only on saves.
 | `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers), `Wizard`, `Origin Feats`, `General Feats`, `Epic Boons`, `Fighting Styles`. Effects: `Conditions`, `Other`. Spells: none |
 | `policy` | `unique` / `many` | what happens when the card is added while an instance exists (§D.2) |
 | `variants` | list of strings | the allowed variants, for pickers: `{"Drow" "High Elf" "Wood Elf"}` |
-| `viewdef` | code `-- views…` | the instance's widget row (§H.15). Most cards need none |
+| `viewdef` | code `-- views…` | the instance's widget row (§H.14). Most cards need none |
 | `state` | `{ name: type, … }` | private slots (§D.1) |
 
 ### C.2 Code attributes (all kinds)
@@ -235,7 +234,7 @@ adds 1d4 only on saves.
 |---|---|
 | `class` | `Wizard` (membership) |
 | `subclass` | `Abjurer`, `Diviner`, `Evoker`, `Illusionist` |
-| `level` | the level it's granted at, or a list for repeated grants (`level: 4 8 12 16`): one instance per listed level, its variant the level. A feature with `level` and no `class`/`subclass` belongs to every character |
+| `level` | the level it's granted at, or a list for repeated grants (`level: 4 8 12 16`): one instance per listed level, its variant the level, so the card is `policy: many`. A feature with `level` and no `class`/`subclass` belongs to every character |
 | `pinned` | `1`: pinned to the top of the Features page by default (features used outright) |
 | `abilities` | class cards: the standard-array seed `{STR DEX CON INT WIS CHA}` |
 | `prereq` | §C.2 |
@@ -316,11 +315,12 @@ onuse: _ {"Enlarge" "Reduce"} ^Menu : 0 < [ _ ] ?
 ### E.1 Lists
 
 `{ a b c }` is a list. Lists can nest. Read with `@`, length with `#`. Lists are
-temporary: never store a list id in state (store its values).
+temporary; `^SetState` stores a copy of a list's values.
 
 ### E.2 Offers
 
-Every list hook (§G) returns a **list of offers**, possibly `{}`:
+Every list hook (§G) returns a **list of offers**, possibly `{}`, except `turn.rows`
+and `spells.prepared`, whose shapes are in their rows:
 
 ```
 { label action detail enabled }
@@ -328,14 +328,14 @@ Every list hook (§G) returns a **list of offers**, possibly `{}`:
 
 | Field | Value |
 |---|---|
-| `label` | button or menu text: a string hash or a `^Format` display string. **Same-label offers collapse** to one, so give companion offers labels distinct from their spell ("Witch Bolt: arc", not "Witch Bolt") |
+| `label` | button or menu text: a string (a literal or a `^Format` result). **Same-label offers collapse** to one, so give companion offers labels distinct from their spell ("Witch Bolt: arc", not "Witch Bolt") |
 | `action` | a quote run when picked; its contract depends on the hook (§G). In `attack.list` it may instead be an attack record (§E.5) |
-| `detail` | dim right-column text (string hash or display string), or 0 |
+| `detail` | dim right-column text (a string), or 0 |
 | `enabled` | optional, default 1; 0 shows the offer dimmed and unselectable |
 
 ### E.3 Checklist rows
 
-`setup`, `levelup.rows`, `shortrest.rows` and `longrest.rows` return rows: an offer with
+`setup`, `shortrest.rows` and `longrest.rows` return rows: an offer with
 a fifth field, the **slots** the row remembers its answer in:
 
 ```
@@ -347,9 +347,7 @@ a fifth field, the **slots** the row remembers its answer in:
 - **A row is checked when all its slots are set** (nonzero, or a non-empty list). A row with `{}` slots is checked
   once its action returns 1.
 - `detail` may be a quote `-- text` producing the row's value column.
-- Slots in `levelup.rows` are stored **per level** (on the Level instance), so each
-  level's row remembers its own answer. Slots in `shortrest.rows` / `longrest.rows` are
-  cleared at each `.start`.
+- Slots in `shortrest.rows` / `longrest.rows` are cleared at each `.start`.
 
 ### E.4 Roll groups
 
@@ -397,7 +395,7 @@ weapon: 1 Piercing martial ranged(25/100) loading
 
 The engine builds the attack-list entries (one per grip for `versatile`, a ranged
 entry for `thrown`) and applies: proficiency (PB only if proficient), the default
-ability (STR melee, DEX ranged, the better for finesse and thrown), `heavy`
+ability (STR melee, thrown melee weapons too; DEX ranged; the better for finesse), `heavy`
 (Disadvantage with STR or DEX under 13), `bonus`, and the attack context fields.
 Mastery, `light`'s bonus attack, `loading`, `reach` and ammunition stay prose.
 
@@ -456,7 +454,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 | `Spell` | casts, and everything inside them | the spell |
 | `CastLevel` | casts | the effective cast level (0 for cantrips) |
 | `Stored` | `^Resolve` | 1 |
-| `Source` | rolls | the instance that started the roll |
+| `Source` | rolls, casts | the instance that started the roll or cast |
 | `Rest` | rests | `"Short"` `"Long"` |
 | `Combat` | always | 1 in combat mode, else 0 |
 | `ReliesOn` `SaveSource` `SaveCondition` | shared questions | the answers (§G.3) |
@@ -465,7 +463,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 
 Cards don't write arbitrary fields. They can:
 - set **marks** (`"key" ^SetApplied`, read with `"key" ^Applied`), which last as long
-  as the innermost open roll or cast;
+  as the innermost open roll or cast frame (including one pushed by `^WithContext`);
 - answer **shared questions** (`"ReliesOn" ^Ask`);
 - **capture and replay a cast:** `^CaptureContext` (in `onadd`) returns the
   **enclosing cast's** fields as a list `{key value …}` (Spell, CastLevel, Source;
@@ -600,15 +598,13 @@ player presses when it happens.
 | `shortrest.end` / `longrest.end` | `--` | "until you finish a long rest" expiry; resets that aren't pools |
 | `shortrest.rows` / `longrest.rows` | `-- rows` (§E.3) | rest choices (Arcane Recovery) |
 | `levelup.before` / `levelup.after` | `--` | per-level automatic work (Tough's +2 HP) |
-| `levelup.rows` | `-- rows` | recurring per-level choices (learn two spells) |
 | `setup` | `-- rows` | a card's first-grant choices (Magic Initiate's list and picks) |
 
 - **Level-up order:** `levelup.before` → Level +1 → the grant sweep → `levelup.after` →
-  the level's checklist (`levelup.rows` of every card, plus `setup` of newly granted
-  cards). Gate a recurring row on the new Level directly, not on state you update in
-  `levelup.after`.
-- **`levelup.rows` actions run with the Level instance as the Source,** so spells
-  learned there belong to that level.
+  the level's checklist (the `setup` rows of newly granted cards).
+- **Recurring choices** ("at each level, learn two spells") are a feature with a level
+  list and `policy: many` (§C.4): each level grants a new instance with its own `setup`
+  rows and state, and the Level is its Source, so lowering the level removes its picks.
 - **`setup`** runs at grant (on the creation or level-up checklist) and again from the
   card's Edit. Picks are `setup` rows (§D.1).
 - Long rests already restore HP, Hit Dice and slots, end Exhaustion levels via the
@@ -633,7 +629,7 @@ player presses when it happens.
 | `key ^Applied` | `-- 0/1` |
 | `key ^Ask` | `-- answer` (a shared question, asked once per roll) |
 | `^CaptureContext` | `-- {key value …}`: the enclosing cast's fields |
-| `context quote ^WithContext` | run quote with the captured frame pushed; shares the stack |
+| `context quote ^WithContext` | run quote with the captured frame (`{key value …}`) pushed; shares the stack. A context of 0 pushes nothing |
 
 ### H.2 Stats
 | Trap | Effect |
@@ -682,7 +678,7 @@ player presses when it happens.
 | Trap | Effect |
 |---|---|
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
-| `list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, or by the Level in `levelup.rows`) / forget; known spells are no-ops to learn |
+| `list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self) / forget; known spells are no-ops to learn |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list |
 | `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"known"`, `"prepared"` (in your prepared list), `"castable"` (0/1) |
 
@@ -762,7 +758,7 @@ A guard inside the quote exits only that iteration.
 | `title {{value label} …} max current ^Choose` | `-- {value …}`: pick up to `max` options, with the values in `current` pre-checked. Cancel returns `current`. Leave out options that don't apply (`^Filter`) |
 | `abilities points perAbility cap current ^AbilityBumps` | `-- {stat n …}`: the ability-increase dialog. Distributes `points` among `abilities` (a list of ability stats), at most `perAbility` on one, no score above `cap`, starting from `current` (stat/count pairs). Cancel returns `current` |
 | `title min max ^AskNumber` | `-- n` (-1 dismissed) |
-| `args… text ^Format` | `-- display string` |
+| `args… text ^Format` | `-- string`: the formatted text, usable anywhere a string is |
 
 ### H.14 Widgets (`viewdef`)
 | Trap | Effect |
@@ -775,6 +771,7 @@ A guard inside the quote exits only that iteration.
 | `[ -- value used ] ^Spent` | a number, dimmed when used |
 | `[ -- total used ] ^Fraction` | "used/total" |
 | `labels [ -- index ] ^Options` | one label from a list |
+| `n ^Tile` | an 8×8 tile from the sprite sheet (0 = its first tile) |
 
 Pools get a charges widget automatically.
 
@@ -818,7 +815,7 @@ These exist ROM-wide. Add them by name; never define a card with the same name.
 | Conditions: `Blinded`, `Charmed`, `Deafened`, `Frightened`, `Grappled`, `Incapacitated`, `Invisible`, `Paralyzed`, `Petrified`, `Poisoned`, `Prone`, `Restrained`, `Stunned`, `Unconscious` | — | `many`; add with `^AddDependent` when your card imposes them |
 | `Exhaustion` | — | `many`: add it once per level; `"Exhaustion" ^HasEffect` is the level |
 | `Concentration` | the spell | installed by the engine |
-| `Spell` | the spell | the generic "Spell (Name)" row |
+| `Spell` | the spell | `many`; the generic "Spell (Name)" row |
 | `Resistance`, `Immunity`, `Vulnerability` | damage type, 0 = all | `many`; `"Fire" "Resistance" ^AddDependent` |
 | `Cover` | `"Half"` / `"Three-Quarters"` | `unique`: one variant replaces the other |
 | `Darkvision`, `Blindsight`, `Tremorsense`, `Truesight` | range (`"60 ft"`) | `many`; `"120 ft" "Darkvision" ^AddDependent` |
@@ -900,7 +897,7 @@ onadd: ACBonus 5 + "ACBonus" ^SetStat
 onremove: ACBonus 5 - "ACBonus" ^SetStat
 turn.start: ^RemoveSelf
 damage.before: "Force" = [ _ "Shield: is this Magic Missile?" "Yes" "No" ^Confirm
-  [ 0 ^Immune ] ? 0 ] ? _ 0
+  [ 0 ^Immune 0 ] ? 0 ] ? _ 0
 
 You have +5 AC until the start of your next turn, and take no damage from Magic Missile.
 ```
@@ -929,7 +926,8 @@ equip.after: _ _ WearingArmor 0 > [ ^RemoveSelf ] ?
 ```
 =E Bless
 policy: many
-roll.before: "Kind" ^Context : "Attack" = \ "Save" = | [ 1 4 0 0 ^AddDice ] ?
+roll.before: "Kind" ^Context : "Attack" = \ : "Save" = \ "DeathSave" = | |
+  [ 1 4 0 0 ^AddDice ] ?
 ```
 
 **Condition with a counter and Disadvantage (Restrained):**
@@ -978,7 +976,8 @@ onuse: 1 "uses" ^Spend 0 = [] ?
 state: { luck: pool [PB] long }
 roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 = [ {} ] ?
-  "luck" ^Remaining 1 < [ {} ] ?
+"  "luck" ^Remaining 1 < [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
   { { "Lucky" [ 1 "luck" ^Spend _ "Advantage" ^SetFlag ^RollDice ] 0 1 } }
 ```
 
@@ -1002,10 +1001,10 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
 (A used die reads 0; picking it alerts. The foretold value stays on the aux stack
 while `^Each` sets every test d20 to it.)
 
-**Automatic fix on fresh dice (Elemental Adept, chosen type in `dtype`):**
+**Automatic fix on fresh dice (Elemental Adept, the damage type as its variant):**
 ```
 roll.after: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
-  "DamageType" ^Context "dtype" ^GetState = & 0 = [] ?
+  "DamageType" ^Context ^Variant = & 0 = [] ?
   ^Dice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter [ 2 ^SetDie ] ^Each
 ```
 

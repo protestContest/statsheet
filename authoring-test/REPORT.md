@@ -1,5 +1,8 @@
 # Card Authoring Test: Report
 
+> A record of the 2026-10-05 test. The guide and the model have since been revised to
+> address the bugs and gaps below; `support/model.md` is current.
+
 2026-10-05. Fifteen agents authored every card in `res/` from only the new authoring guide
 (`support/card authoring.md`) and each card's title and rules text
 (`authoring-test/blank/`). Fifteen more agents graded each authored card

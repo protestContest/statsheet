@@ -1,0 +1,309 @@
+# Implementation Plan
+
+How the current engine migrates to the model (`support/model.md`, with exact formats in
+`support/card authoring.md` Part II). Work happens on `refactor2`.
+
+## Rules for every stage
+
+- **Every stage has a visible, testable result.** A change with no visible effect
+  waits for the stage that needs it, and lands as part of that stage. Groundwork
+  (renames, internal refactors, new verbs with no caller) is never a stage of its own.
+- **The ROM builds and runs at the end of every stage.** No stage leaves cards broken.
+- **A stage migrates the cards it breaks.**
+  - Each card's authored version in `authoring-test/authored/` is written to the final
+    spec. A stage takes that version once every verb the card uses exists.
+  - Until then, the stage makes the smallest edit to the `res/` card that keeps it
+    working.
+  - The authored cards predate the last design changes (two policies and no
+    `onrefresh`, picks without the choice type, the spellbook and roll-reader verbs,
+    pools as quotes). A stage brings each card it adopts up to the current guide.
+- **Old and new can coexist briefly.** When a stage replaces a trap, hook or key, it
+  migrates every card off the old one and deletes it before the stage ends.
+- **Each stage ends with:**
+  - `make test` passing: the host harness and the strict card linter;
+  - the stage's manual checks in mGBA;
+  - a commit.
+- **Save format.** Bump the version whenever the layout changes. Old saves are refused,
+  as now. There's no migration code.
+- **BUGS.md:** each bug is fixed in the stage that rewrites its code. Each stage lists
+  the bugs it closes.
+
+## Stage 0. Docs
+
+Every doc in the repo agrees with the model before any code changes.
+
+- `model.md` owns the game model; `card authoring.md` owns the card reference;
+  `design.md` covers the platform and UI; `statlang.md` the language and its host
+  interface; `card format.md` the binary card format; `Testing.md` the manual checklist.
+- Delete what the model replaced; fix every cross-reference.
+
+## Stage 1. Test harness
+
+- **Host build:** `make test` compiles the engine core with the host compiler:
+  - the files: `calc`, `card`, `hooks`, `stats`, `instance`, `effect`, `feature`,
+    `item`, `spells`, `spell_lists`, `save`, `traps`, `attack`;
+  - the portable kit: `mem`, `str`, `vec`, `hashmap`, `lzss`, `math`, and `res`, which
+    reads `build/Resources` from disk.
+- **UI stubs:** the core calls about 25 UI entry points (`RunConfirm`, `RunMenu`,
+  `RunMultiChoose`, `TrapRoll`, `Alert`, the widget constructors…).
+  - The stubs answer from a scripted queue, and fail the test if the queue runs dry.
+  - Dice come from a scripted queue too.
+- **Scenario tests:** C files with small helpers: new character, grant a card, add an
+  effect, cast, answer prompts, read stats. They run against the real packed cards.
+- **Baseline tests:**
+  - **Load:** every card loads.
+  - **Add/remove round trip:** for every feature, effect and item, add it, then remove
+    it. Every stat must return to its starting value. Cards that need prompts get
+    default answers.
+  - **Save round trip:** save, load, compare.
+- **Known failures:** each BUGS.md crash the harness can reproduce becomes a test
+  marked "known failing". The stage that fixes it flips it to passing.
+- `make test` also runs `tools/lintcards.py` strictly.
+
+**Visible result:** `make test` runs, and the known-failing list matches BUGS.md.
+
+## Stage 2. Crash fixes
+
+The crashes in normal play, fixed where the model says they should be.
+
+- **Self:** replace `curEntity` and `curOwner` with a frame stack. Every
+  engine-initiated Eval pushes Self: hooks, lifecycle code, offer actions, widgets,
+  Use. `^Self` reads it.
+- **Execution rules:**
+  - two-phase removal: mark the instance removing → `onremove` → unregister →
+    cascade by Source → delete;
+  - firing skips instances that are being removed;
+  - callbacks run in instance-id order;
+  - removed instances are swept at flow boundaries.
+- **Hardening:** zero `.bss` at startup, bounds checks in `vec.c`, the save's size
+  bound and checksum, and the untrusted-card-data checks.
+- **Packer:** card identity is (kind, name) across the whole ROM; rename the duplicate
+  `=E Resistance`.
+
+**Closes:** every BUGS.md item tagged *(stage 2)*.
+
+**Visible result:**
+- the BUGS scenarios no longer crash, in the harness and in mGBA: Arcane Ward on an
+  Abjuration cast, Contact Other Plane with a damage reactor, removing Enlarge;
+- the Resistance cantrip works;
+- a corrupt save or scanned payload is refused, not crashed on.
+
+## Stage 3. Instances and effects
+
+One instance store, the two instance policies, and the Effects page that shows them.
+
+- **One store:** a single `Instance` record (id, def, variant, source, flags, slots) in
+  one list. `feature.c`, `effect.c`, `item.c` and the learned-spell list become views
+  over it, filtered by kind. Version becomes Variant (`^Variant`, `^SetVariant`).
+- **Policy:**
+  - `unique` (one per name; adding again ends the old instance and adds the new one)
+    and `many`;
+  - the version-singleton behavior and `onrefresh` go;
+  - the single-reactor rule applies to every kind, by (name, variant);
+  - `name ^HasEffect` returns a count.
+- **Effects page:** a (name, variant) group is one row with a count; Remove removes one
+  instance.
+- **Save:** the unified instance list. Restoring runs no card code; an instance whose
+  definition is missing is skipped with its subtree.
+- **Keys:** `policy` replaces `repeatable`; `effect.before` replaces `preadd`.
+
+**Cards:** the conditions and the shared effects (guide §J), from the authored set.
+
+**Closes:** the "saved spell with no card crashes every load" bug.
+
+**Visible result:**
+- Exhaustion ×3 on one row: Speed −15; removing one leaves ×2;
+- Paralyzed and Stunned each add Incapacitated; removing Paralyzed leaves it;
+- Cover (Half) replaces Cover (Three-Quarters);
+- a save referencing a missing card loads without it.
+
+## Stage 4. Pools and rests
+
+- **Pool state type:** `pool [max] reset [regain]`, with `^Remaining`, `n slot ^Spend`
+  and `n slot ^Restore`. Pools get a charges widget and an Edit entry automatically.
+- **Rests:** the short- and long-rest flows refill pools by reset type. Their hooks take
+  the model's names: `shortrest.end`, `longrest.end`, `shortrest.rows`,
+  `longrest.rows`.
+- **Statlang:** lists in state slots (`^SetState` takes a list; the save stores one word
+  per element), and `^State` becomes `^GetState`.
+
+**Cards:** every hand-rolled "used" counter becomes a pool: Arcane Ward, Portent,
+feature uses, item charges. Take the authored versions where they fit.
+
+**Visible result:**
+- spending a use dims a pip; an empty pool refuses with an alert;
+- a short rest refills `short` pools only, a long rest both;
+- a wand regains d6+1 at dawn.
+
+## Stage 5. Rolls
+
+The largest stage. `roll_dialog.c` (2,160 lines) holds both the roll logic and its UI;
+the stage separates them and replaces the roll contract. Internal commits are fine, but
+the stage ends only when the new rolls are visible.
+
+- **Roll core:** a new `roll.c` owns the roll: kind, groups, dice (value, size, group,
+  source, fresh), flags, the interpret quote and the phases. The dialog becomes a view
+  over it.
+- **Context chain:** context becomes a chain of frames with fixed keys. Rolls open
+  frames; `key ^Context` replaces `^CurSkill`, `^CurSave`, `^CurAttack`,
+  `^CurDamageType` and `^RollSource`; marks become context fields.
+- **Hooks:** `roll.before`, `roll.actions`, `roll.after`.
+- **Verbs:** `^AddDice`, `^SetDie`, `^UnrollDie`, `^SetFlag`, `^RollDice`, `^EndRoll`,
+  `^PickDie`.
+- **Readers:** `^Dice`, `^DieInfo`, `^TestDice`, `^HasFlag`, `^RollValue`.
+- **Builders:** `^CheckRoll`, `^SaveRoll`, `^DamageRoll`, `^HealRoll`, `^RollPool`,
+  `^SpellAttack`.
+- **Rules:** shared questions with `^Ask`; the nested-roll rule.
+- **No fixed caps:** the old dialog drops offers past 10 (`maxOffers`) and `hooks.c`
+  drops callbacks past 16; the new code grows instead.
+- **Statlang:** `^Each`, `^Times`, `^Filter` (Portent and Elemental Adept use them).
+- **Deleted:** `^Roll`, `^Reroll`, `^Reopen`, `^AddGroup`, `^RollSpec`,
+  `^RollResults`, `^RollTotal`, `^SetAdv`, `^SetDisadv`, `^SetCrit`, `^SkillRoll`,
+  `^DismissModal`, `preroll`, `postroll`, and the roll offer hook.
+
+**Cards:** everything with roll hooks, from the authored set.
+
+**Closes:** the `^AddGroup` crash (Magic Missile, Healing Word, Ice Knife and the
+rest).
+
+**Visible result:**
+- Bless adds one d4, even with two casters;
+- Lucky and Portent each show one button; Portent sets the d20, and Heroic Inspiration
+  then rerolls it;
+- Elemental Adept turns fresh 1s into 2s, including after a reroll;
+- crits double rider dice;
+- the player can edit a roll and pick the verdict;
+- Magic Missile casts.
+
+## Stage 6. Damage and healing
+
+- **Damage pipeline:** `damage.before` (deltas and the resistance traps) → absorbers →
+  `damage.zero` → `damage.after`. `^Damage` takes flags (unpreventable, ignores
+  resistance).
+- **Healing:** the healing pipeline with `^Heal`; `^GainTempHP` keeps the larger.
+- **Death:** `^Die` opens the death-save screen.
+- **Deleted:** `predamage`, `damage`.
+
+**Cards:** everything with damage hooks, from the authored set.
+
+**Visible result:**
+- Resistance halves, Immunity zeroes, both together zero;
+- Arcane Ward absorbs before HP;
+- temporary HP doesn't stack;
+- taking damage while concentrating asks for the Concentration save;
+- the Orc's Relentless Endurance at 0 HP; otherwise the death-save screen.
+
+## Stage 7. Casting and the spellbook
+
+- **Cast pipeline:** methods (`cast.methods`) → gate (built-in checks and
+  `cast.before`) → pay → announce (`cast.after`) → resolve. The cast opens a context
+  frame; `^CaptureContext` and `^WithContext` replay it.
+- **Entry points:** `^Cast`, `^CastAt`, `^Prepay`, `^Resolve`, `^ExpendSlot`.
+- **Resolve:** Concentration becomes the Source of the spell's effects; the
+  `NoConcentration` mark; the E row; the generic Spell row is `many`.
+- **Spellbook:** `^Spells`, `^LearnSpells`, `^ForgetSpells`, `^PrepareSpells`,
+  `^UnprepareSpells`, `^SpellInfo`; `spells.prepared`. Stored spells live in plain list
+  slots.
+- **Check:** two Magic Initiate instances offering the same spell both show their free
+  cast (same-label offers collapse today).
+- **Deleted:** `castoffers`, `spellcast`, `preparedspells`, `^ExpendCast`, `^FreeCast`,
+  `^SlotOffers`, `^Concentrate`, `^NoConcentration`, `^AddSpellEffect`, the seven spell
+  readers, `^Castable`, `^PickSpell`, `^PickLevel`, `^ChooseSpells`, `^PrepareSpell`,
+  `^SwapSpell`, `^PreparedList`.
+
+**Cards:** all spells and spell-related features, from the authored set.
+
+**Visible result:**
+- upcasting from the slot menu; a ritual cast;
+- casting a second concentration spell asks first, then replaces the first;
+- Cloudkill's later damage counts as the spell for Elemental Adept;
+- Contingency pays now and resolves later; Glyph resolves without Concentration;
+- a smite added to a damage roll; Hellish Rebuke after taking damage;
+- forgetting a spell from its menu.
+
+## Stage 8. Picks and character building
+
+- **Dialogs:** the new `^Choose` (`title {{value label} …} max current`) and
+  `^AbilityBumps` (`abilities points perAbility cap current`).
+- **Stats from picks:** `^ApplyStats` and `^RevertStats`.
+- **Rows:** `setup` rows with slots. Recurring per-level choices become features with a
+  level list and `policy: many` (Spellcasting's learned spells, the Savants).
+- **Levels as instances** of a hidden `=F Level`; the checklist becomes the checklist
+  tree.
+- **Feats:** `^GrantFeature` takes a variant; `prereq` replaces `featoffers`.
+- **Grant sweep:** runs after a pick commits in a level-up checklist too, so a subclass
+  picked at level 3 grants its level-3 features in the same sitting.
+- **Deleted:** `^ChooseProfs`, `^ApplyBumps`, `^RevertBumps`,
+  `^GrantFeatureVersion`, `^RevokeFeatureVersion`, `^ToggleFlags`, `levelupactions`.
+
+**Cards:** backgrounds, species, feats, the Wizard and its subclass features, from the
+authored set; check the eval notes for the 4 Savants and Feat (Wizard).
+
+**Visible result:**
+- a level-1 character created from scratch;
+- level 4 with Ability Score Improvement;
+- re-picking a background's skills reverts the old ones;
+- removing a feat removes what it granted;
+- the level-up checklist shows each level's rows, and an old level's row reopens with
+  its picks.
+
+## Stage 9. Equipment and attacks
+
+- **Item data:** weapons as data (the `weapon:` grammar and what the engine does with
+  each property); `armor:` maintaining `ArmorBase`, `ArmorDexCap`, `WearingArmor` and
+  `WieldingShield`; the AC formula.
+- **Keys:** `price` (was `gold`), `stackable` (was `countable`).
+- **Hooks:** `equip.before` / `equip.after`; equipped and attuned scopes.
+- **Attacks:** attack records, `^Attack`, `^PickAttack`, and `attack.list` (was
+  `listattacks`).
+
+**Cards:** all items, from the authored set.
+
+**Closes:** the 33 weapons with no attack entry, and the armor stash-and-overwrite bug.
+
+**Visible result:**
+- every weapon offers its attacks (two grips for versatile);
+- swapping armor keeps AC right;
+- Mage Armor ends when armor goes on;
+- a magic weapon's offer appears only for attacks with that weapon.
+
+## Stage 10. Combat mode and turns
+
+- **Combat mode:** `combat.start` / `combat.end` and turn state.
+- **Turns:** `turn.start` / `turn.end`; `turn` pools refill.
+- **Combat menu:** Action, Bonus Action, Reaction, and Grapple/Shove as attack options;
+  `action.list`, `bonusaction.list`, `reaction.list`.
+
+**Cards:** every card using the expiry idioms (guide §K.2).
+
+**Visible result:**
+- Shield ends at the start of your next turn;
+- "until the end of your next turn" effects end on time;
+- once-per-turn pools refill each turn;
+- a Bonus Action spell uses up the Bonus Action.
+
+## Stage 11. Pages
+
+- **Start menu:** Combat Mode and the page extras.
+- **Features page:** grouped by level, newest first, with Pinned; `viewpriority` goes.
+- **Spellbook:** the Show Prepared / Show All filter.
+- **Idle sleep:** after 2 minutes with no input, not while an info dialog is open; any
+  button wakes. Check the GBA SP backlight.
+
+**Visible result:** each of the above in mGBA; a full pass of `support/Testing.md`.
+
+## Stage 12. Card sweep
+
+- **Cards:** every card still on its `res/` version is replaced by its authored
+  version, after review against `authoring-test/eval/`. Fix the C and F grades from the
+  report.
+- **Retire** `authoring-test/`.
+
+**Visible result:** the add/remove round trip passes for every card; the lint is clean.
+
+## Open questions
+
+- **Harness scope:** C scenario files are the least work. A small script format would
+  let card tests sit next to the cards. Start with C; revisit after stage 5.
+- **Stage 5's size:** it may need two halves (the roll core, then the new contract). If
+  so, the first half still has to end with something visible.
