@@ -57,7 +57,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # trap name -> (inputs, outputs); variadics handled specially
 TRAPS = {
-    'State': (1, 1), 'SetState': (2, 0), 'SetStat': (2, 0), 'GetStat': (1, 1),
+    'State': (1, 1), 'Self': (0, 1), 'SetState': (2, 0), 'SetStat': (2, 0), 'GetStat': (1, 1),
     'Confirm': (3, 1), 'Menu': (1, 1),
     'Applied': (1, 1), 'SetApplied': (1, 0),
     'CurSkill': (0, 1), 'CurSave': (0, 1), 'CurAttack': (0, 1),

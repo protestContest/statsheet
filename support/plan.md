@@ -57,7 +57,7 @@ Every doc in the repo agrees with the model before any code changes.
   Enlarge removal crash. The round trip also found a new one: backgrounds clear
   existing proficiencies when removed (BUGS.md §4).
 
-## Stage 2. Crash fixes
+## Stage 2. Crash fixes *(done)*
 
 The crashes in normal play, fixed where the model says they should be.
 

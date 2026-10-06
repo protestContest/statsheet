@@ -128,7 +128,8 @@ test: $(BUILD_DIR)/Resources
 
 # a scripted emulator session: mGBA's headless frontend (test/emu/Dockerfile)
 # runs the ROM under test/emu/sessions/$(SESSION).lua, with fresh save memory,
-# and writes its screenshots and log to build/emu/$(SESSION)/
+# and writes its screenshots, log and a contact sheet of the screenshots
+# (sheet.png) to build/emu/$(SESSION)/
 EMU_IMAGE := statsheet-emu
 SESSION ?= boot
 emu: $(ROM)
@@ -141,6 +142,7 @@ emu: $(ROM)
 		--script test/emu/session.lua --script test/emu/sessions/$(SESSION).lua \
 		$(BUILD_DIR)/emu/$(SESSION)/statsheet.gba 2>&1 | grep -v "GBA BIOS" \
 		| tee $(BUILD_DIR)/emu/$(SESSION)/log.txt
+	@python3 test/emu/sheet.py $(BUILD_DIR)/emu/$(SESSION)
 
 run: $(ROM)
 	@echo "  RUN     $<"

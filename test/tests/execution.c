@@ -4,6 +4,7 @@
 #include "feature.h"
 #include "effect.h"
 #include "spells.h"
+#include "stats.h"
 
 /*
 The execution rules (support/model.md "Execution rules"): code runs as its
@@ -93,4 +94,39 @@ TEST(cascade)
 TEST(empty_menu)
 {
   CHECK_EQ(EvalCode("{} ^Menu"), -1);
+}
+
+#include "hooks.h"
+#include "traps.h"
+
+// ^Self is the running instance's id
+TEST(self_is_the_running_instance)
+{
+  Lenient(true);
+  Card *lucky = FindCard('F', HashStr("Lucky"));
+  CHECK(lucky);
+  GrantFeature(lucky);
+  Feature **g = GrantedFeatures();
+  Feature *feat = g[VecCount(g) - 1];
+  void *prev = SetCurrentEntity(feat);
+  CHECK_EQ(EvalCode("^Self"), feat->id);
+  SetCurrentEntity(prev);
+  CHECK_EQ(EvalCode("^Self"), 0);
+}
+
+// callbacks fire in their owners' instance-id order, not registration order
+TEST(hooks_fire_in_instance_order)
+{
+  Lenient(true);
+  GrantFeature(FindCard('F', HashStr("Lucky")));
+  GrantFeature(FindCard('F', HashStr("Tough")));
+  Feature **g = GrantedFeatures();
+  Feature *first = g[VecCount(g) - 2], *second = g[VecCount(g) - 1];
+  CHECK(first->id < second->id);
+  // each appends its digit to Gold: registered second-first
+  RegisterOwnedHook("test.order", "Gold 10 * 2 + \"Gold\" ^SetStat", second);
+  RegisterOwnedHook("test.order", "Gold 10 * 1 + \"Gold\" ^SetStat", first);
+  UpdateStat(GetStat("Gold"), 0);
+  FireHook("test.order");
+  CHECK_EQ(StatOf("Gold"), 12);
 }

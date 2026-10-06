@@ -31,7 +31,8 @@ u32 SpellDuration(Card *spell);
 
 u32 NumKnown(void);            // the known list, for the save to iterate
 u32 KnownSpellAt(u32 n);
-u32 KnownInstanceAt(u32 n);    // the learned record's instance id, for the save
+u32 KnownInstanceAt(u32 n);
+u32 SpellInstance(u32 spellId);  // the learned instance's id, 0 if unknown    // the learned record's instance id, for the save
 // restore a known spell from a save (save.c): saved instance id + source,
 // assigned hooks, no onAdd
 void RestoreSpell(u32 id, u32 instanceId, bool isPrepared, u32 source);

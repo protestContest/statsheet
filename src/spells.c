@@ -168,6 +168,15 @@ u32 NumSpells(void)
 u32 NumKnown(void) { return VecCount(known); }
 u32 KnownSpellAt(u32 n) { Assert(n < VecCount(known)); return known[n].id; }
 u32 KnownInstanceAt(u32 n) { Assert(n < VecCount(known)); return known[n].instance; }
+
+// the learned spell's instance id, or 0 when it isn't known
+u32 SpellInstance(u32 spellId)
+{
+  for (u32 i = 0; i < VecCount(known); i++) {
+    if (known[i].id == spellId) return known[i].instance;
+  }
+  return 0;
+}
 u32 KnownSourceAt(u32 n) { Assert(n < VecCount(known)); return known[n].source; }
 
 Card *GetSpellAt(u32 n)

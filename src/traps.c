@@ -32,6 +32,7 @@ static void TrapCurDamageType(CalcState *state);
 static void TrapRollSource(CalcState *state);
 static void TrapState(CalcState *state);
 static void TrapSetState(CalcState *state);
+static void TrapSelf(CalcState *state);
 static void TrapVersion(CalcState *state);
 static void TrapLabel(CalcState *state);
 static void TrapTile(CalcState *state);
@@ -128,6 +129,7 @@ static TrapDef trapDefs[] = {
   {"Choose", TrapChoose},
   {"ToggleFlags", TrapToggleFlags},
   {"State", TrapState},
+  {"Self", TrapSelf},
   {"SetState", TrapSetState},
   {"Version", TrapVersion},
   {"AddItem", TrapAddItem},
@@ -157,6 +159,7 @@ void InitTraps(void)
     u32 hash = HashStr(trapDefs[i].name);
     HashMapSet(&trapMap, hash, i);
   }
+  SetHookOwnerIdFn(EntityInstanceId);  // hooks fire in instance-id order
 }
 
 void DoTrap(u32 trapNum, CalcState *state)
@@ -180,6 +183,27 @@ char *EntityCardName(void *entity)
   Card *spell = SpellForEntity(entity);
   if (spell) return GetString(spell->id);
   return nil;
+}
+
+// the entity's instance id (model.md "Instances"), or 0 for none
+u32 EntityInstanceId(void *entity)
+{
+  if (!entity) return 0;
+  Item *item = ItemForEntity(entity);
+  if (item) return item->id;
+  Feature *feat = FeatureForEntity(entity);
+  if (feat) return feat->id;
+  Effect *effect = EffectForEntity(entity);
+  if (effect) return effect->id;
+  Card *spell = SpellForEntity(entity);
+  if (spell) return SpellInstance(spell->id);
+  return 0;
+}
+
+// ^Self -- id: the instance whose code is running (0 for none)
+static void TrapSelf(CalcState *state)
+{
+  Push(state, (i32)EntityInstanceId(CurrentEntity()));
 }
 
 // the entity's defining card id through the same chain, or 0 — what the

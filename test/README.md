@@ -44,7 +44,8 @@ make test VERBOSE=1                # list every result, print transcripts of fai
 `make emu SESSION=name` runs the real ROM in mGBA's headless frontend, built from
 source with Lua scripting (test/emu/Dockerfile; the release builds have no headless
 frontend), under the script `test/emu/sessions/name.lua`. Each session starts with
-fresh save memory and writes its screenshots and log to `build/emu/name/`.
+fresh save memory and writes its screenshots, its log, and `sheet.png` (every
+screenshot tiled in order) to `build/emu/name/`.
 
 A session is a sequence of steps, run one frame at a time (test/emu/session.lua):
 

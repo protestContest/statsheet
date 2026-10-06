@@ -18,6 +18,14 @@ static bool (*ownerFilter)(void *) = nil;
 
 void SetHookOwnerFilter(bool (*fn)(void *)) { ownerFilter = fn; }
 
+// The instance-id resolver (installed by the trap layer, which knows every
+// kind): callbacks fire in their owners' instance-id order, whatever order
+// they registered in (a save restores kinds in a fixed order, a session
+// grants in play order — both fire the same way).
+static u32 (*ownerIdFn)(void *owner) = nil;
+void SetHookOwnerIdFn(u32 (*fn)(void *owner)) { ownerIdFn = fn; }
+static u32 OwnerId(void *owner) { return owner && ownerIdFn ? ownerIdFn(owner) : 0; }
+
 static bool OwnerInert(void *owner)
 {
   return owner && ownerFilter && ownerFilter(owner);
@@ -85,6 +93,14 @@ static HookEntry *SnapshotHooks(u32 hookId)
   for (u32 i = 0; i < VecCount(hooks); i++) {
     if (hooks[i].hookId == hookId) VecPush(snap, hooks[i]);
   }
+  // a stable insertion sort by owner id (snapshots are short)
+  for (u32 i = 1; i < VecCount(snap); i++) {
+    HookEntry e = snap[i];
+    u32 id = OwnerId(e.owner);
+    u32 j = i;
+    while (j > 0 && OwnerId(snap[j-1].owner) > id) { snap[j] = snap[j-1]; j--; }
+    snap[j] = e;
+  }
   return snap;
 }
 
@@ -126,6 +142,13 @@ HookSnap *SnapshotHookVec(u32 hookId)
       HookSnap entry = {hooks[i].code, hooks[i].owner};
       VecPush(snap, entry);
     }
+  }
+  for (u32 i = 1; i < VecCount(snap); i++) {  // owner-id order, as above
+    HookSnap e = snap[i];
+    u32 id = OwnerId(e.owner);
+    u32 j = i;
+    while (j > 0 && OwnerId(snap[j-1].owner) > id) { snap[j] = snap[j-1]; j--; }
+    snap[j] = e;
   }
   return snap;
 }

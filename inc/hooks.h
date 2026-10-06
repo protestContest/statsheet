@@ -36,6 +36,8 @@ bool HookStillLive(u32 hookId, u8 *code, void *owner);
 // filter (every callback fires). Applies to FireHook*, FireDeltas, and the
 // offer/collect snapshots.
 void SetHookOwnerFilter(bool (*fn)(void *owner));
+// how firing orders callbacks: by their owner's instance id
+void SetHookOwnerIdFn(u32 (*fn)(void *owner));
 
 // The current entity: the card whose code is running (see design.md
 // "Cards"). Set explicitly around lifecycle expressions and widget
