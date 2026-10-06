@@ -1,7 +1,6 @@
 =E Prone
 category: Conditions
-# Attack disadvantage auto-applies (uncheck when the rule doesn't bite);
-# attacks against you depend on the attacker's range — their call.
+policy: many
 preroll: 4 & 0 > [^SetDisadv 0] ? 0
 
 While you have the Prone condition, you experience the following effects.

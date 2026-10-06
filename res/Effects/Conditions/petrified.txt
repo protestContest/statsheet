@@ -1,11 +1,9 @@
 =E Petrified
 category: Conditions
-# Resistance to all damage marks unconditionally (matchType 0). Poisoned
-# immunity rides the preadd hook: adding Poisoned confirms, the safe-out
-# declines (design.md "Effects").
-onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
+policy: many
+onadd: 0 "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
 onremove: CantWalk 1 - "CantWalk" ^SetStat
-preadd: "Poisoned" =
+effect.before: _ "Poisoned" =
   ["Petrified: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
   1 < [^Prevent] ?] ?
 preroll: 2 & 0 >

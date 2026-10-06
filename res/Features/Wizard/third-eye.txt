@@ -17,8 +17,8 @@ onuse: "Used" ^State ["Spent until you finish a rest" ^Alert] ?
   : 0 < [_] ?
   1 "Used" ^SetState
   : 1 + "choice" ^SetState
-  : 0 = [_ "Darkvision" ^AddDependent] ?
-  : 1 = [_ "Greater Comprehension" ^AddDependent] ?
+  : 0 = [_ "120 ft" "Darkvision" ^AddDependent] ?
+  : 1 = [_ 0 "Greater Comprehension" ^AddDependent] ?
   _
 # the fix-up the rest-gate would otherwise lock in: full reset (remove our
 # sense, clear the slots), or mark spent for a DM ruling. Changing choice

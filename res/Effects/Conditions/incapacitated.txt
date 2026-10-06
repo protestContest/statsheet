@@ -1,12 +1,8 @@
 =E Incapacitated
 category: Conditions
-# The dependent target: Paralyzed, Petrified, Stunned, and Unconscious all
-# ^AddDependent this, and instances from independent sources coexist —
-# each add breaks concentration (a no-op when none) and bumps the
-# CantSpeak counter its removal reverses (the V-component cast reminder).
+policy: many
 onadd: "Concentration" ^RemoveEffect  CantSpeak 1 + "CantSpeak" ^SetStat
 onremove: CantSpeak 1 - "CantSpeak" ^SetStat
-# Surprised: auto-apply Disadvantage on an Initiative check (mask 1).
 preroll: 1 & 0 > ^CurSkill "Initiative" = &
   [^SetDisadv 0] ? 0
 

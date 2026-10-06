@@ -6,6 +6,7 @@
 #include "item.h"
 #include "spells.h"
 #include "save.h"
+#include "instance.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -85,22 +86,37 @@ static void FeatureRoundTrip(void *arg)
 {
   Card *def = arg;
   Lenient(true);
-  u32 before = VecCount(GrantedFeatures());
+  u32 before = NumFeatures();
   Snapshot s = TakeSnapshot();
   GrantFeature(def);
   RevokeFeature(def);
   CheckSnapshot(&s, "grant + revoke");
-  CHECK_EQ(VecCount(GrantedFeatures()), before);
+  CHECK_EQ(NumFeatures(), before);
 }
 
+// an effect may leave plain facts behind on purpose (Unconscious leaves you
+// Prone; Haste ending leaves you Lethargic): those are removed too, and then
+// everything must be as it was
 static void EffectRoundTrip(void *arg)
 {
   Card *def = arg;
   Lenient(true);
   u32 before = NumActiveEffects();
+  u32 firstNew = PeekNextInstanceId();
   Snapshot s = TakeSnapshot();
-  AddEffect(def->id, 0);
+  AddEffect(def->id, 0, 0);
   RemoveEffectNamed(def->id);
+  for (bool more = true; more; ) {
+    more = false;
+    for (u32 i = 0; i < NumActiveEffects(); i++) {
+      Effect *e = ActiveEffectAt(i);
+      if (e->id >= firstNew && e->source == 0 && !e->removing) {
+        RemoveEffectInstance(e);
+        more = true;
+        break;
+      }
+    }
+  }
   CheckSnapshot(&s, "add + remove");
   CHECK_EQ(NumActiveEffects(), before);
 }

@@ -1,6 +1,5 @@
 =E Spell
 category: Other
-# no viewdef: the generic "Spell (Name)" row is built in C (effect.c) — the
-# spell's live duration, keyed by the instance's version (the spell id)
+policy: many
 
 An ongoing spell

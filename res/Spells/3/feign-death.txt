@@ -18,12 +18,12 @@ The target also has Resistance to all damage except Psychic damage, and it has I
 viewdef: ^Spacing "Feign Death" ^SpellDuration ^Label
 # the full mechanics: Blinded and Incapacitated ride as dependents, Speed
 # 0 through the counter, resistance to everything but Psychic, and
-# Poisoned immunity through the preadd confirm.
-onadd: "Blinded" ^AddDependent  "Incapacitated" ^AddDependent
+# Poisoned immunity through the effect.before confirm.
+onadd: 0 "Blinded" ^AddDependent  0 "Incapacitated" ^AddDependent
   CantWalk 1 + "CantWalk" ^SetStat
 onremove: CantWalk 1 - "CantWalk" ^SetStat
 predamage: : "Psychic" = [_ _ 0] ? 0 ^Resist 0
-preadd: "Poisoned" =
+effect.before: _ "Poisoned" =
   ["Feign Death: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
   1 < [^Prevent] ?] ?
 

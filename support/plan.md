@@ -104,7 +104,7 @@ The binary format and packed code from `card format.md`.
 - a card packed alone for a tag previews like the ROM's own copy (a harness test; the
   real reader is a manual check).
 
-## Stage 4. Instances and effects
+## Stage 4. Instances and effects *(done)*
 
 One instance store, the two instance policies, and the Effects page that shows them.
 
@@ -121,7 +121,9 @@ One instance store, the two instance policies, and the Effects page that shows t
   instance.
 - **Save:** the unified instance list. Restoring runs no card code; an instance whose
   definition is missing is skipped with its subtree.
-- **Keys:** `policy` replaces `repeatable`; `effect.before` replaces `preadd`.
+- **Keys:** `policy` replaces `repeatable`, and on items replaces the `countable` flag
+  (a `many` item stacks with a count); `variants` lists a card's variants for the Add
+  Effect menu; `effect.before` replaces `preadd`.
 
 **Cards:** the conditions and the shared effects (guide §J), rewritten to the guide.
 
@@ -270,7 +272,7 @@ to the guide.
 - **Item data:** weapons as data (the `weapon:` grammar and what the engine does with
   each property); `armor:` maintaining `ArmorBase`, `ArmorDexCap`, `WearingArmor` and
   `WieldingShield`; the AC formula.
-- **Keys:** `price` (was `gold`), `stackable` (was `countable`).
+- **Keys:** `price` (was `gold`).
 - **Hooks:** `equip.before` / `equip.after`; equipped and attuned scopes.
 - **Attacks:** attack records, `^Attack`, `^PickAttack`, and `attack.list` (was
   `listattacks`).

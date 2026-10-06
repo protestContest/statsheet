@@ -210,6 +210,14 @@ static bool ValidCard(Card *c, u32 avail)
       break;
     case VALUE_CODE: if (!ValidCode(c, attrs[i].offset)) return false; break;
     case VALUE_TEXT: if (!ValidText(c, attrs[i].offset)) return false; break;
+    case VALUE_LIST:
+      // n elements, 4-aligned, inside the record (the texts after them are
+      // checked as they're registered)
+      if (attrs[i].value == 0) { if (attrs[i].offset) return false; break; }
+      if (attrs[i].offset < sizeof(Card) || attrs[i].offset % 4) return false;
+      if ((u32)attrs[i].value > 255) return false;
+      if ((u32)attrs[i].offset + 4 * (u32)attrs[i].value > c->length) return false;
+      break;
     default: return false;
     }
   }
@@ -301,6 +309,19 @@ static void RegisterCardStrings(Card *c, u32 **added)
     }
     if (attrs[i].vtype == VALUE_CODE || attrs[i].vtype == VALUE_TEXT) {
       RegisterCodeStrings((char*)c + attrs[i].offset);
+    }
+    if (attrs[i].vtype == VALUE_LIST && attrs[i].value) {
+      // after the elements: the texts of the strings the table lacks, in
+      // element order; a text belongs to the element whose hash it has
+      i32 *elems = (i32*)((u8*)c + attrs[i].offset);
+      u32 n = (u32)attrs[i].value;
+      u32 next = attrs[i].offset + 4 * n;
+      for (u32 e = 0; e < n && next < c->length; e++) {
+        char *text = (char*)c + next;
+        if (!ValidText(c, next) || HashStr(text) != (u32)elems[e]) continue;
+        RegisterBlockString(text, added);
+        next += StrLen(text) + 1;
+      }
     }
   }
   CardHook *hooks = CardHooks(c);
@@ -402,6 +423,13 @@ u32 CardStringHash(Card *c, u32 name)
 {
   CardAttr *a = FindAttr(c, name, VALUE_STRING);
   return a ? (u32)a->value : 0;
+}
+
+i32 *CardList(Card *c, u32 name, u32 *n)
+{
+  CardAttr *a = FindAttr(c, name, VALUE_LIST);
+  *n = a ? (u32)a->value : 0;
+  return a && a->value ? (i32*)((u8*)c + a->offset) : nil;
 }
 
 // code, or text the engine parses (contains)

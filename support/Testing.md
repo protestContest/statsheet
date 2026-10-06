@@ -253,7 +253,7 @@ as needed.
   only while attuned; unattuning restores it.
 - [ ] **Containers.** Scholar's Pack becomes one Backpack holding its gear; Put in /
   Take out work; dropping a non-empty Backpack confirms and drops its contents.
-  Stackable items are one row with a count.
+  Items with `policy: many` are one row with a count.
 - [ ] **Gold.** Add Item asks "Pay X Gold?" from `price`; paying while short alerts.
 - [ ] **Consumables.** Potion of Healing is a heal roll asking the target; Alchemist's
   Fire is an attack.

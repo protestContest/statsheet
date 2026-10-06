@@ -45,12 +45,12 @@ static void RebuildVisible(void)
   u32 n = NumItems();
   for (u32 i = 0; i < n; i++) {
     Item *it = ItemAt(i);
-    if (it->containedIn) continue;  // shown under its open container instead
+    if (it->source) continue;  // shown under its open container instead
     VisRow r = { (u16)i, 0 };
     VecPush(visRows, r);
-    if (ItemIsContainer(it->def) && it->open) {
+    if (ItemIsContainer(it->def) && (it->flags & INST_OPEN)) {
       for (u32 j = 0; j < n; j++) {
-        if (ItemAt(j)->containedIn == it->id) {
+        if (ItemAt(j)->source == it->id) {
           VisRow c = { (u16)j, 1 };
           VecPush(visRows, c);
         }
@@ -87,8 +87,8 @@ static Rect RowRect(u32 row)
 static void ItemMarks(Item *item, char *buf)
 {
   char *cur = buf;
-  if (item->equipped) *cur++ = 'E';
-  if (item->attuned) *cur++ = 'A';
+  if ((item->flags & INST_EQUIPPED)) *cur++ = 'E';
+  if ((item->flags & INST_ATTUNED)) *cur++ = 'A';
   *cur = 0;
 }
 
@@ -97,7 +97,7 @@ static void ContainerTrailer(Item *item, char *buf)
 {
   u32 count = 0;
   for (u32 j = 0; j < NumItems(); j++) {
-    if (ItemAt(j)->containedIn == item->id) count++;
+    if (ItemAt(j)->source == item->id) count++;
   }
   if (count == 0) {
     CopyStr("Empty", buf);
@@ -299,7 +299,7 @@ static void RefreshItemsPage(ItemsPage *page)
 // for Put-item-in)
 static bool IsAncestor(Item *maybe, Item *of)
 {
-  for (Item *c = ItemById(of->containedIn); c; c = ItemById(c->containedIn)) {
+  for (Item *c = ItemById(of->source); c; c = ItemById(c->source)) {
     if (c == maybe) return true;
   }
   return false;
@@ -308,7 +308,7 @@ static bool IsAncestor(Item *maybe, Item *of)
 // a top-level entry, not the container and not one of its ancestors
 static bool CanPutIn(Item *cand, Item *container)
 {
-  return !cand->containedIn && cand != container && !IsAncestor(cand, container);
+  return !cand->source && cand != container && !IsAncestor(cand, container);
 }
 
 static u32 PutCandidateCount(Item *container)
@@ -361,7 +361,7 @@ static void RunItemMenu(ItemsPage *page)
   u32 count = 0;
 
   if (container) {  // a container leads with Open/Close
-    items[count].label = item->open ? "Close" : "Open";
+    items[count].label = (item->flags & INST_OPEN) ? "Close" : "Open";
     acts[count++] = actOpen;
   }
   if (OffersAttacks(item)) {
@@ -377,18 +377,18 @@ static void RunItemMenu(ItemsPage *page)
     acts[count++] = actEdit;
   }
   if (ItemFlags(def) & ITEM_WEARABLE) {
-    items[count].label = item->equipped ? "Unequip" : "Equip";
+    items[count].label = (item->flags & INST_EQUIPPED) ? "Unequip" : "Equip";
     acts[count++] = actEquip;
   }
   if (ItemFlags(def) & ITEM_ATTUNABLE) {
-    items[count].label = item->attuned ? "Unattune" : "Attune";
+    items[count].label = (item->flags & INST_ATTUNED) ? "Unattune" : "Attune";
     acts[count++] = actAttune;
   }
   if (container && PutCandidateCount(item)) {  // above Drop
     items[count].label = "Put item in";
     acts[count++] = actPutIn;
   }
-  if (item->containedIn) {  // a contained entry can be taken back out
+  if (item->source) {  // a contained entry can be taken back out
     items[count].label = "Take out";
     acts[count++] = actTakeOut;
   }
@@ -400,7 +400,7 @@ static void RunItemMenu(ItemsPage *page)
     items[i].detail = nil;
     items[i].disabled = false;
     // attuning is refused at the limit
-    if (acts[i] == actAttune && !item->attuned
+    if (acts[i] == actAttune && !(item->flags & INST_ATTUNED)
         && NumAttuned() >= (u32)StatValue("MaxAttuned")) {
       items[i].disabled = true;
     }
@@ -412,19 +412,19 @@ static void RunItemMenu(ItemsPage *page)
   if (choice < 0) return;
 
   switch (acts[choice]) {
-  case actOpen:   SetItemOpen(n, !item->open); break;
+  case actOpen:   SetItemOpen(n, !(item->flags & INST_OPEN)); break;
   case actAttack: RunAttackList(item); break;
   case actUse:    UseItemAt(n); break;
   case actEdit:   EditItemAt(n); break;
-  case actEquip:  SetItemEquipped(n, !item->equipped); break;
-  case actAttune: SetItemAttuned(n, !item->attuned); break;
+  case actEquip:  SetItemEquipped(n, !(item->flags & INST_EQUIPPED)); break;
+  case actAttune: SetItemAttuned(n, !(item->flags & INST_ATTUNED)); break;
   case actPutIn:  RunPutItemIn(n); break;
   case actTakeOut: TakeItemOut(n); break;
   case actDrop:
     // dropping a stateful or attuned item destroys what can't be rebuilt
     // (charges, the attunement) — those confirm; so does a non-empty
     // container, which takes its contents with it; a stackable loses nothing
-    if (def->numSlots > 0 || item->attuned
+    if (def->numSlots > 0 || (item->flags & INST_ATTUNED)
         || (container && !ContainerIsEmpty(item))) {
       static char prompt[48];
       prompt[0] = 0;

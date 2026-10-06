@@ -141,7 +141,7 @@ Tags:
   onto offset 0 and destroys every character. Fix: compute the total size first and
   refuse with an alert; bounds-check `PutByte`. `SerializeCharacter` is unbounded too.
 
-- [ ] *(stage 4)* **A saved spell with no card crashes on every load**
+- [x] *(stage 4)* **A saved spell with no card crashes on every load**
   `src/spells.c:401-411`. `RestoreSpell` and `LearnSpell` accept unknown ids;
   `GetSpell` asserts (`spells.c:176`) when called from `EnsurePrepared` at boot
   (`main.c:211`), `BuildEffectView` for "Spell" trackers (`effect.c:266`), the long rest
@@ -149,7 +149,7 @@ Tags:
   card, or a truncated pool. Fix: skip unknown ids via `FindSpell`, and drop orphaned
   trackers.
 
-- [ ] *(stage 4)* **An effect label can be freed when the effect doesn't own it**
+- [x] *(stage 4)* **An effect label can be freed when the effect doesn't own it**
   `src/effect.c:170` decides ownership by comparing against `GetString(def->id)`.
   Re-scanning a physical card re-points that string, so removing the effect frees a
   pointer into the middle of a card block and corrupts its hook and attribute records.
@@ -169,7 +169,7 @@ Tags:
   and the boot halts until SRAM is wiped. If the LZSS size and `rawLen` disagree, the
   heap overflows. Fix: CRC plus caps; on failure, treat the pool as empty.
 
-- [ ] *(stage 4)* **`LoadSaveAt` doesn't reset the model first** (`src/save.c:540`). Stat
+- [x] *(stage 4)* **`LoadSaveAt` doesn't reset the model first** (`src/save.c:540`). Stat
   adjustments from an abandoned character creation carry into the loaded character.
 
 ## 3. Re-entrancy [statlang]
@@ -191,7 +191,7 @@ Tags:
 - [ ] *(stage 9)* **A stat observer runs full grants mid-notify** (`feature.c:687`,
   `stats.c:236`). `onadd` code, including Dragonborn's `^Menu`, runs before dependent
   stats recalculate; an unobserve mid-loop skips an observer.
-- [ ] *(stage 4)* **`preadd` can recurse forever** (`effect.c:298`). A `preadd` that adds
+- [x] *(stage 4)* **`preadd` can recurse forever** (`effect.c:298`). A `preadd` that adds
   the same effect name.
 - [x] *(stage 2)* **Borrowed pointers held across a flow**: `HookOffer.owner`
   (`roll_dialog.c:727`, `:749`), `d->title = effect->label` (`:1945`), and
@@ -271,8 +271,9 @@ card or an authoring slip.
   - `^Reroll`/`^Reopen` from a callback, which double-claims the list
   - more than 8 groups or a count above 40, which `ClaimRollArgs` clamps but the results
     list doesn't
-- [ ] *(stage 10)* Items: `countable` with no state slot reads and writes address 0; a `contains:`
-  manifest that lists itself recurses until the stack overflows (`item.c`).
+- [ ] *(stage 10)* Items: a `contains:` manifest that lists itself recurses until the stack
+  overflows (`item.c`). (Its partner, `countable` reading address 0 with no state slot,
+  went in stage 4: the count is a field.)
 - [x] *(stage 2)* `Mod` stores a quote address as a stat value (`Stats.txt:29`); any adjustment to
   it turns every modifier read into a jump to a garbage address.
 - [x] *(stage 2)* Stat propagation doesn't de-duplicate (`stats.c:197-224`); a stat with k changed

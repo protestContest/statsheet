@@ -1,17 +1,17 @@
 =F Magic Initiate
 category: Origin Feats
-repeatable: 1
+policy: many
 # One definition, instances versioned by class-name hash ("Wizard",
 # "Cleric") - the §5 consolidation. Slots are instance-scoped, so both
 # instances share slot names with separate values; the viewdef picks its
-# label off ^Version. The claims edit through the setup rows (the edit
+# label off ^Variant. The claims edit through the setup rows (the edit
 # menu re-opens them); the 1st-level spell's free cast is a castoffers
 # offer gated on the per-instance Used toggle, cleared on a long rest.
 viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
-  [^Version "Cleric" = ^Version "Druid" = 2 * +] ^Options
+  [^Variant "Cleric" = ^Variant "Druid" = 2 * +] ^Options
   ^Spacing ["Used" ^State] ^Check
 # The choices are "setup" rows named for the feat's benefits — each picker
-# filtered to the instance's CLASS list (^Version is the class name's
+# filtered to the instance's CLASS list (^Variant is the class name's
 # hash, exactly what ^ChooseSpells's class argument wants). These are
 # CLAIM rows: the action returns the picks and the checklist writes them
 # into the slots (nothing is learned); preparedspells reads those slots.
@@ -29,11 +29,11 @@ viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
 # choice lists a sibling instance's class disabled. The List slot
 # mirrors the version so the row shows checked with its name.
 setup: {
-  ^Version "Cleric" = ^Version "Druid" = | ^Version "Wizard" = | 0 =
+  ^Variant "Cleric" = ^Variant "Druid" = | ^Variant "Wizard" = | 0 =
   {"Spell List" {"List"}
     [ _
-      ^Version "Cleric" = ^Version "Druid" = | ^Version "Wizard" = |
-      [ ^Version "List" ^SetState "Spell List" { "List" ^State } ] ?
+      ^Variant "Cleric" = ^Variant "Druid" = | ^Variant "Wizard" = |
+      [ ^Variant "List" ^SetState "Spell List" { "List" ^State } ] ?
       "Spell List" 0
       {"Cleric" "Druid" "Wizard"}
       { "Cleric" "Magic Initiate" ^Granted
@@ -43,16 +43,16 @@ setup: {
       ^Choose
       : 0 < [ _ 0 ] ?
       {"Cleric" "Druid" "Wizard"} \ @
-      : ^SetVersion
+      : ^SetVariant
       "List" ^SetState
       "Spell List" { "List" ^State } ]
     [ "List" ^State ] } *
   {"Two Cantrips" {"Cantrip1" "Cantrip2"}
-    [ ( "Learn Cantrips" 0 0 0 0 ^Version 0 ) 2 ^ChooseSpells
+    [ ( "Learn Cantrips" 0 0 0 0 ^Variant 0 ) 2 ^ChooseSpells
       : 0 = [ _ 0 ] ?
       "Two Cantrips" \ ] }
   {"Level 1 Spell" {"Spell"}
-    [ ( "Learn Spells" 1 1 0 0 ^Version 0 ) 1 ^ChooseSpells
+    [ ( "Learn Spells" 1 1 0 0 ^Variant 0 ) 1 ^ChooseSpells
       : 0 = [ _ 0 ] ?
       "Level 1 Spell" \ ] }
   }

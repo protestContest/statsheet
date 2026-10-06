@@ -1,0 +1,232 @@
+#include "harness.h"
+#include "card.h"
+#include "stats.h"
+#include "instance.h"
+#include "feature.h"
+#include "effect.h"
+#include "item.h"
+#include "spells.h"
+#include "save.h"
+#include "hooks.h"
+
+/*
+Stage 4: one instance store, the unique/many policy, and the save's one
+instance list (support/model.md "Instances", "The save").
+*/
+
+static Card *Need(u8 kind, char *name)
+{
+  Card *card = FindCard(kind, HashStr(name));
+  if (!card) Fail(__FILE__, __LINE__, "no %c card %s", kind, name);
+  return card;
+}
+
+static Effect *Newest(u32 nameHash)
+{
+  Effect *found = 0;
+  for (u32 i = 0; i < NumActiveEffects(); i++) {
+    Effect *e = ActiveEffectAt(i);
+    if (e->def->id == nameHash && !e->removing) found = e;
+  }
+  return found;
+}
+
+// Exhaustion is many: one instance per level, Speed -5 each, ^HasEffect
+// counts them, and removing one leaves the rest
+TEST(exhaustion_stacks)
+{
+  Lenient(true);
+  u32 exhaustion = HashStr("Exhaustion");
+  i32 speed = StatOf("Speed");
+  for (u32 i = 0; i < 3; i++) AddEffect(exhaustion, 0, 0);
+  CHECK_EQ(EffectCount(exhaustion), 3);
+  CHECK_EQ(EvalCode("\"Exhaustion\" ^HasEffect"), 3);
+  CHECK_EQ(StatOf("Speed"), speed - 15);
+  RemoveEffectInstance(Newest(exhaustion));
+  CHECK_EQ(EffectCount(exhaustion), 2);
+  CHECK_EQ(StatOf("Speed"), speed - 10);
+}
+
+// a long rest removes one level: only the oldest instance reacts
+TEST(long_rest_removes_one_exhaustion_level)
+{
+  Lenient(true);
+  u32 exhaustion = HashStr("Exhaustion");
+  for (u32 i = 0; i < 3; i++) AddEffect(exhaustion, 0, 0);
+  u32 *ids = 0;
+  for (u32 i = 0; i < NumInstances(); i++) {
+    if (!InstanceInert(InstanceAt(i))) VecPush(ids, InstanceAt(i)->id);
+  }
+  for (u32 i = 0; i < VecCount(ids); i++) {
+    Instance *inst = InstanceById(ids[i]);
+    if (inst) RunInstanceCode(inst, CardCode(inst->def, HashStr("onlongrest")));
+  }
+  CHECK_EQ(EffectCount(exhaustion), 2);
+}
+
+// Paralyzed and Stunned each add their own Incapacitated; removing
+// Paralyzed takes only its own
+TEST(dependents_from_two_sources)
+{
+  Lenient(true);
+  u32 incapacitated = HashStr("Incapacitated");
+  AddEffect(HashStr("Paralyzed"), 0, 0);
+  AddEffect(HashStr("Stunned"), 0, 0);
+  CHECK_EQ(EffectCount(incapacitated), 2);
+  RemoveEffectNamed(HashStr("Paralyzed"));
+  CHECK_EQ(EffectCount(incapacitated), 1);
+  CHECK_EQ(Newest(incapacitated)->source, Newest(HashStr("Stunned"))->id);
+}
+
+// Cover is unique: Half replaces Three-Quarters, and the AC follows
+TEST(cover_variant_replaces)
+{
+  Lenient(true);
+  u32 cover = HashStr("Cover");
+  i32 ac = StatOf("AC");
+  AddEffect(cover, HashStr("Three-Quarters"), 0);
+  CHECK_EQ(StatOf("AC"), ac + 5);
+  AddEffect(cover, HashStr("Half"), 0);
+  CHECK_EQ(EffectCount(cover), 1);
+  CHECK_EQ(Newest(cover)->variant, HashStr("Half"));
+  CHECK(StrEq(InstanceLabel(Newest(cover)), "Cover (Half)"));
+  CHECK_EQ(StatOf("AC"), ac + 2);
+}
+
+// a unique feature granted again replaces its instance
+TEST(unique_feature_regrant_replaces)
+{
+  Lenient(true);
+  Card *lucky = Need('F', "Lucky");
+  GrantFeature(lucky);
+  u32 n = NumFeatures();
+  u32 first = FeatureAt(n - 1)->id;
+  GrantFeature(lucky);
+  CHECK_EQ(NumFeatures(), n);
+  CHECK(FeatureAt(n - 1)->id != first);
+}
+
+// a many item stacks with a count; any other gets an entry each
+TEST(items_stack_by_policy)
+{
+  Lenient(true);
+  u32 before = NumItems();
+  AddItem(Need('I', "Dart")->id, 3);
+  AddItem(Need('I', "Dart")->id, 2);
+  CHECK_EQ(NumItems(), before + 1);
+  CHECK_EQ(ItemCount(ItemAt(NumItems() - 1)), 5);
+  AddItem(Need('I', "Dagger")->id, 2);
+  CHECK_EQ(NumItems(), before + 3);
+}
+
+// one concentration at a time: the new one replaces the old
+TEST(concentration_is_unique)
+{
+  Lenient(true);
+  u32 conc = HashStr("Concentration");
+  Concentrate(HashStr("Bless"));
+  Concentrate(HashStr("Fly"));
+  CHECK_EQ(EffectCount(conc), 1);
+  CHECK_EQ(ConcentratingOn(), HashStr("Fly"));
+}
+
+// an effect.before that adds the same effect can't recurse forever
+TEST(effect_before_cant_recurse)
+{
+  Lenient(true);
+  RegisterOwnedHook("effect.before", "_ \"Blinded\" = [0 \"Blinded\" ^AddEffect] ?", 0);
+  AddEffect(HashStr("Blinded"), 0, 0);
+  CHECK_EQ(EffectCount(HashStr("Blinded")), 1);
+}
+
+/*
+A save naming a card the ROM no longer has: the instance is skipped with
+everything under it, and the rest loads. The save side renames two saved
+definitions in SRAM (a learned, prepared spell and a species with its
+Darkvision) and fixes the record's checksum.
+*/
+#define RECORD_AT 8              // the magic, then an empty card pool
+#define RECORD_HEAD (2 + 1 + 16 + 4)
+
+static void Rename(u8 kind, u32 from, u32 to)
+{
+  u32 len = SAVE_DATA[RECORD_AT] | (SAVE_DATA[RECORD_AT + 1] << 8);
+  for (u32 at = RECORD_AT + RECORD_HEAD; at + 5 <= RECORD_AT + len; at++) {
+    u32 v = SAVE_DATA[at + 1] | (SAVE_DATA[at + 2] << 8)
+          | ((u32)SAVE_DATA[at + 3] << 16) | ((u32)SAVE_DATA[at + 4] << 24);
+    if (SAVE_DATA[at] != kind || v != from) continue;
+    for (u32 b = 0; b < 4; b++) SAVE_DATA[at + 1 + b] = (u8)(to >> (8 * b));
+    u32 sum = Hash((void*)(SAVE_DATA + RECORD_AT + RECORD_HEAD), len - RECORD_HEAD);
+    for (u32 b = 0; b < 4; b++) SAVE_DATA[RECORD_AT + RECORD_HEAD - 4 + b] = (u8)(sum >> (8 * b));
+    return;
+  }
+  Fail(__FILE__, __LINE__, "no saved %c %08x", kind, (unsigned)from);
+}
+
+static void SaveWithMissingCards(void *arg)
+{
+  Lenient(true);
+  GrantFeature(Need('F', "Spellcasting"));
+  GrantFeature(Need('F', "Elf"));
+  LearnSpell(HashStr("Fireball"));
+  PrepareSpell(HashStr("Fireball"));
+  LearnSpell(HashStr("Shield"));
+  AddEffect(HashStr("Blinded"), 0, 0);
+  CreateSave("Test");
+  Rename('S', HashStr("Fireball"), HashStr("No Such Spell"));
+  Rename('F', HashStr("Elf"), HashStr("No Such Species"));
+}
+
+static void LoadWithMissingCards(void *arg)
+{
+  Lenient(true);
+  InitSaves();
+  CHECK(LoadSaveAt(0));
+  EnsurePrepared();
+  CHECK(!SpellKnown(HashStr("Fireball")));
+  CHECK(SpellKnown(HashStr("Shield")));
+  CHECK(FeatureGranted(Need('F', "Spellcasting")));
+  CHECK(!FeatureGranted(Need('F', "Elf")));
+  CHECK_EQ(EffectCount(HashStr("Darkvision")), 0);  // Elf's, skipped with it
+  CHECK_EQ(EffectCount(HashStr("Blinded")), 1);
+  NumPreparedOfKind(false);
+}
+
+TEST(save_with_missing_cards_loads)
+{
+  EraseSaveMemory();
+  char *msg = Isolated(SaveWithMissingCards, 0);
+  if (msg) Fail(__FILE__, __LINE__, "saving: %s", msg);
+  msg = Isolated(LoadWithMissingCards, 0);
+  if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
+}
+
+// loading a character first clears what an abandoned creation left
+static void SaveGold(void *arg)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Gold"), 7);
+  CreateSave("Test");
+}
+
+static void LoadOverLeftovers(void *arg)
+{
+  Lenient(true);
+  InitSaves();
+  UpdateStat(GetStat("Gold"), 100);       // an abandoned creation's leftovers
+  UpdateStat(GetStat("SpellSaveDC"), 30);
+  AddEffect(HashStr("Blinded"), 0, 0);
+  CHECK(LoadSaveAt(0));
+  CHECK_EQ(StatOf("Gold"), 7);
+  CHECK_EQ(GetStat("SpellSaveDC")->adj, 0);
+  CHECK_EQ(EffectCount(HashStr("Blinded")), 0);
+}
+
+TEST(load_resets_the_character)
+{
+  EraseSaveMemory();
+  char *msg = Isolated(SaveGold, 0);
+  if (msg) Fail(__FILE__, __LINE__, "saving: %s", msg);
+  msg = Isolated(LoadOverLeftovers, 0);
+  if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
+}

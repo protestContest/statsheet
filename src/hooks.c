@@ -11,12 +11,19 @@ typedef struct {
 static HookEntry *hooks = 0;  // vec; scanned linearly per fire
 static void *curEntity = nil;
 
-// the single-reactor filter (design.md "The instance model"): installed by
-// the effect module, it reports an owner whose callbacks must not fire (an
-// inert duplicate effect). nil = fire everything.
-static bool (*ownerFilter)(void *) = nil;
+// the single-reactor filter (model.md "Instances"), installed by the
+// instance store: `inert` reports an owner that doesn't react to this fire
+// (not the oldest of its (name, variant) group, or leaving), decided when
+// the fire begins; `leaving` reports an owner whose removal began since.
+// nil = fire everything.
+static bool (*ownerInert)(void *) = nil;
+static bool (*ownerLeaving)(void *) = nil;
 
-void SetHookOwnerFilter(bool (*fn)(void *)) { ownerFilter = fn; }
+void SetHookOwnerFilter(bool (*inert)(void *), bool (*leaving)(void *))
+{
+  ownerInert = inert;
+  ownerLeaving = leaving;
+}
 
 // The instance-id resolver (installed by the trap layer, which knows every
 // kind): callbacks fire in their owners' instance-id order, whatever order
@@ -28,7 +35,12 @@ static u32 OwnerId(void *owner) { return owner && ownerIdFn ? ownerIdFn(owner) :
 
 static bool OwnerInert(void *owner)
 {
-  return owner && ownerFilter && ownerFilter(owner);
+  return owner && ownerInert && ownerInert(owner);
+}
+
+static bool OwnerLeaving(void *owner)
+{
+  return owner && ownerLeaving && ownerLeaving(owner);
 }
 
 /*
@@ -70,9 +82,11 @@ void RegisterHook(char *name, char *code)
 }
 
 /*
-Firing snapshots the matching callbacks first, so a callback may register or
-unregister hooks — an effect removing itself mid-fire — without corrupting
-the iteration. Before each callback runs, the snapshot entry is checked
+Firing snapshots the reacting callbacks first, so a callback may register
+or unregister hooks — an effect removing itself mid-fire — without
+corrupting the iteration, and the reactors are the ones chosen when the fire
+began: when the oldest Exhaustion removes itself, the next one doesn't react
+to the same fire. Before each callback runs, the snapshot entry is checked
 against the live registrations: a callback whose owner was removed (or whose
 window closed) by an earlier callback doesn't run.
 */
@@ -81,7 +95,7 @@ bool HookStillLive(u32 hookId, u8 *code, void *owner)
   for (u32 i = 0; i < VecCount(hooks); i++) {
     if (hooks[i].hookId == hookId && hooks[i].code == code
         && hooks[i].owner == owner) {
-      return !OwnerInert(owner);
+      return !OwnerLeaving(owner);
     }
   }
   return false;
@@ -91,7 +105,7 @@ static HookEntry *SnapshotHooks(u32 hookId)
 {
   HookEntry *snap = 0;
   for (u32 i = 0; i < VecCount(hooks); i++) {
-    if (hooks[i].hookId == hookId) VecPush(snap, hooks[i]);
+    if (hooks[i].hookId == hookId && !OwnerInert(hooks[i].owner)) VecPush(snap, hooks[i]);
   }
   // a stable insertion sort by owner id (snapshots are short)
   for (u32 i = 1; i < VecCount(snap); i++) {

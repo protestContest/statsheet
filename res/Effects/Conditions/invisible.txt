@@ -1,9 +1,6 @@
 =E Invisible
 category: Conditions
-# Auto-applies Advantage on your attack rolls (mask 4) and on an
-# Initiative check (mask 1 + CurSkill); uncheck it in the dialog when the
-# target can sense you anyway. Attacks against you taking Disadvantage is
-# the attacker's business.
+policy: many
 preroll: : 4 & 0 >
   \ 1 & 0 > ^CurSkill "Initiative" = & |
   [^SetAdv 0] ? 0

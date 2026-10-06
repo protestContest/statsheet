@@ -3,7 +3,7 @@ category: General Feats
 featoffers: Level 3 >
 # Repeatable (a different damage type each time) - keeps it selectable in
 # ^ChooseFeat even while held.
-repeatable: 1
+policy: many
 # Prerequisite also requires a Spellcasting or Pact Magic feature; no
 # such flag stat exists (a wizard always has Spellcasting), so only
 # Level 4+ is enforced here.

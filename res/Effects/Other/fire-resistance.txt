@@ -1,5 +1,0 @@
-=E Fire Resistance
-category: Other
-predamage: "Fire" ^Resist 0
-
-Fire damage is halved

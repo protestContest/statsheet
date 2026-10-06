@@ -12,16 +12,19 @@
 // spell records are 'S' cards in the resident card layer (card.c); the
 // attribute-name hashes below are what the accessors read by
 static u32 hLevel, hFlags, hSchool, hTime, hRange, hDuration;
-static u32 hOnAdd, hOnUnconcentrate, hOnUse;
+static u32 hOnAdd, hOnRemove, hOnUnconcentrate, hOnUse;
 
 Card *FindSpell(u32 id)  // as GetSpell, nil for ids not in the DB
 {
   return FindCard('S', id);
 }
 
-// the entity when it's a spell card — one link of the kind chain
+// the entity's spell: a learned spell's instance, or the spell card itself
+// (a cast's code runs as the card)
 Card *SpellForEntity(void *entity)
 {
+  Instance *inst = InstanceForEntity(entity);
+  if (inst) return inst->def->type == 'S' ? inst->def : nil;
   for (u32 i = 0; i < NumCardsOfType('S'); i++) {
     Card *c = CardOfTypeAt('S', i);
     if (c == (Card*)entity) return c;
@@ -81,6 +84,7 @@ void InitSpells(void)
   hRange = HashStr("range");
   hDuration = HashStr("duration");
   hOnAdd = HashStr("onadd");
+  hOnRemove = HashStr("onremove");
   hOnUnconcentrate = HashStr("onunconcentrate");
   hOnUse = HashStr("onuse");
 
@@ -90,17 +94,11 @@ void InitSpells(void)
 
 /*
 The spellbook's contents: the database carries every wizard spell, and the
-known list tracks which are in the character's book. Scanning a spell card
-learns it (LearnSpell), and the save restores it per character.
+store's 'S' instances are the character's book. Scanning a spell card
+learns it (LearnSpell), and the save restores it per character. A learned
+spell's Source is its learner (0 for the player), so revoking the learner
+forgets it.
 */
-typedef struct {
-  u32 id;        // the spell database id — a learned spell is unique by name
-  u32 instance;  // the instance id (shared counter; design.md "The instance
-                 // model"): a learned spell is an instance, saved and unique
-  u32 source;  // who learned it: the learner's instance id, 0 for the player
-               // (a scan, direct entry); the learner's revoke forgets it
-} KnownSpell;
-static KnownSpell *known = 0;  // vec
 static u32 knownVersion = 0;
 
 u32 KnownVersion(void)
@@ -108,21 +106,26 @@ u32 KnownVersion(void)
   return knownVersion;
 }
 
+// the live learned instance of the spell, or nil
+static Instance *KnownInstance(u32 id)
+{
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *inst = InstanceAt(i);
+    if (inst->def->type == 'S' && inst->def->id == id && !inst->removing) return inst;
+  }
+  return nil;
+}
+
 bool SpellKnown(u32 id)
 {
-  for (u32 i = 0; i < VecCount(known); i++) {
-    if (known[i].id == id) return true;
-  }
-  return false;
+  return KnownInstance(id) != nil;
 }
 
 // the spell's learner (a source id, 0 = the player); 0 when unknown
 u32 SpellLearnedBy(u32 id)
 {
-  for (u32 i = 0; i < VecCount(known); i++) {
-    if (known[i].id == id) return known[i].source;
-  }
-  return 0;
+  Instance *inst = KnownInstance(id);
+  return inst ? inst->source : 0;
 }
 
 // concentration on the spell ended (any path — the effect-removal
@@ -139,15 +142,12 @@ void SpellUnconcentrated(u32 spellId)
 // the player's own scans), so revoking the learner forgets it.
 void LearnSpell(u32 id)
 {
-  if (SpellKnown(id)) return;
-  KnownSpell ks = { id, NewInstanceId(), CurrentSourceId() };
-  VecPush(known, ks);
-  knownVersion++;
   Card *spell = FindSpell(id);
-  if (spell) {
-    RegisterCardHooks(spell, SCOPE_ASSIGNED, spell);
-    RunSpellCode(spell, CardCode(spell, hOnAdd));
-  }
+  if (!spell || SpellKnown(id)) return;  // an unknown id has nothing to learn
+  Instance *inst = NewInstance(spell, 0, CurrentSourceId());
+  knownVersion++;
+  RegisterCardHooks(spell, SCOPE_ASSIGNED, inst);
+  RunInstanceCode(inst, CardCode(spell, hOnAdd));
   InvalidatePrepared();  // a learned cantrip joins the ready set
 }
 
@@ -164,20 +164,16 @@ u32 NumSpells(void)
   return NumCardsOfType('S');
 }
 
-// the known list, for the save to iterate
-u32 NumKnown(void) { return VecCount(known); }
-u32 KnownSpellAt(u32 n) { Assert(n < VecCount(known)); return known[n].id; }
-u32 KnownInstanceAt(u32 n) { Assert(n < VecCount(known)); return known[n].instance; }
+// the known list, in learn order
+u32 NumKnown(void) { return NumOfKind('S'); }
+u32 KnownSpellAt(u32 n) { return NthOfKind('S', n)->def->id; }
 
 // the learned spell's instance id, or 0 when it isn't known
 u32 SpellInstance(u32 spellId)
 {
-  for (u32 i = 0; i < VecCount(known); i++) {
-    if (known[i].id == spellId) return known[i].instance;
-  }
-  return 0;
+  Instance *inst = KnownInstance(spellId);
+  return inst ? inst->id : 0;
 }
-u32 KnownSourceAt(u32 n) { Assert(n < VecCount(known)); return known[n].source; }
 
 Card *GetSpellAt(u32 n)
 {
@@ -360,70 +356,71 @@ void UnprepareSpell(u32 id)
   }
 }
 
-// Forget one spell — a remembered learn pick changed (a setup item's
-// re-edit swapping a cantrip out). Unregisters its assigned hooks, drops
-// it from the user prepared list, and invalidates the union.
-void ForgetSpell(u32 id)
+static void Unprepare(u32 id)
 {
-  for (u32 i = 0; i < VecCount(known); i++) {
-    if (known[i].id != id) continue;
-    Card *spell = FindSpell(id);
-    if (spell) UnregisterCardHooks(spell, SCOPE_ASSIGNED, spell);
-    VecDelete(known, i);
-    knownVersion++;
-    for (u32 n = 0; n < VecCount(prepared); n++) {
-      if (prepared[n] == id) { VecDelete(prepared, n); break; }
-    }
-    InvalidatePrepared();
-    return;
+  for (u32 n = 0; n < VecCount(prepared); n++) {
+    if (prepared[n] == id) { VecDelete(prepared, n); return; }
   }
 }
 
-// forget everything a learner added — its revoke's cascade (feature.c)
-void ForgetSpellsBySource(u32 source)
+// two-phase (model.md "Execution rules"): its onremove, then it leaves the
+// user prepared list and the store
+void RemoveSpellInstance(Instance *inst)
 {
-  if (!source) return;
-  for (u32 i = 0; i < VecCount(known); ) {
-    if (known[i].source == source) ForgetSpell(known[i].id);
-    else i++;
-  }
+  if (inst->removing) return;
+  inst->removing = true;
+  u32 id = inst->def->id;
+  RunInstanceCode(inst, CardCode(inst->def, hOnRemove));
+  FinishRemove(inst);
+  Unprepare(id);
+  knownVersion++;
+  InvalidatePrepared();
+}
+
+// Forget one spell — a remembered learn pick changed (a setup item's
+// re-edit swapping a cantrip out)
+void ForgetSpell(u32 id)
+{
+  Instance *inst = KnownInstance(id);
+  if (inst) RemoveSpellInstance(inst);
 }
 
 /*
 Forget the whole book — character creation's level-walk undo
-(create_character.c). Unregisters each known spell's assigned hooks,
-clears the user prepared list, and recomputes the union so the prepare
+(create_character.c). The prepared union recomputes, so the prepare
 lifecycle unwinds cleanly; features contributing claims should be revoked
 before the call.
 */
 void ResetSpellbook(void)
 {
-  for (u32 i = 0; i < VecCount(known); i++) {
-    Card *spell = FindSpell(known[i].id);
-    if (spell) UnregisterCardHooks(spell, SCOPE_ASSIGNED, spell);
+  for (bool more = true; more; ) {
+    more = false;
+    for (u32 i = 0; i < NumInstances(); i++) {
+      if (InstanceAt(i)->def->type == 'S' && !InstanceAt(i)->removing) {
+        RemoveSpellInstance(InstanceAt(i));
+        more = true;
+        break;
+      }
+    }
   }
-  FreeVec(known);
-  known = 0;
-  knownVersion++;
   FreeVec(prepared);
   prepared = 0;
   InvalidatePrepared();
   EnsurePrepared();
 }
 
-// restore a known spell from a save (see save.c): register its assigned-scope
-// hooks (no onAdd), and add it to the user prepared list if it was prepared.
-// The prepared union recomputes lazily, registering its prepared-scope hooks.
-void RestoreSpell(u32 id, u32 instanceId, bool isPrepared, u32 source)
+// a restored spell (save.c): its assigned-scope hooks (no onadd), and the
+// user prepared list when it was prepared. The prepared union recomputes
+// lazily, registering its prepared-scope hooks.
+void RestoreSpell(Instance *inst)
 {
-  if (SpellKnown(id)) return;
-  KnownSpell ks = { id, instanceId, source };
-  VecPush(known, ks);
   knownVersion++;
-  Card *spell = FindSpell(id);
-  if (spell) RegisterCardHooks(spell, SCOPE_ASSIGNED, spell);
-  if (isPrepared) VecPush(prepared, id);
-  InvalidatePrepared();  // restored cantrips join the ready set too
+  RegisterCardHooks(inst->def, SCOPE_ASSIGNED, inst);
+  if (inst->flags & INST_PREPARED) {
+    VecPush(prepared, inst->def->id);
+    inst->flags &= ~INST_PREPARED;  // the list holds it from here
+  }
+  InvalidatePrepared();
 }
 
 u32 NumPreparedOfKind(bool cantrips)

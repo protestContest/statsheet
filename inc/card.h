@@ -39,10 +39,11 @@ enum {
 // naturally aligned; see the format doc for the byte layout)
 typedef struct {
   u8  key;     // the attribute's number (inc/cardkeys.h CARD_ATTRS)
-  u8  vtype;   // VALUE_INT, _STRING, _CODE or _TEXT (inc/cardkeys.h)
+  u8  vtype;   // VALUE_INT, _STRING, _CODE, _LIST or _TEXT (inc/cardkeys.h)
   u16 offset;  // pool offset from the card start: the string's text (0 for
-               // a string the symbol table holds), the code, the text
-  i32 value;   // an integer; a string's hash
+               // a string the symbol table holds), the code, the text, a
+               // list's elements
+  i32 value;   // an integer; a string's hash; a list's length
 } CardAttr;
 
 typedef struct {
@@ -118,6 +119,7 @@ bool SymbolAt(u32 n, u8 *kind, u32 *hash);
 i32   CardInt(Card *c, u32 name, i32 fallback);  // a type-0 integer
 u32   CardStringHash(Card *c, u32 name);         // a type-1 string's hash, 0 if none
 char *CardCode(Card *c, u32 name);               // type-2 code in place, nil if none
+i32  *CardList(Card *c, u32 name, u32 *n);       // a type-3 list's elements, nil if none
 
 // Resident payload blocks — what the save's non-ROM def block stores. A block
 // holds one payload (a primary and any companions); the save writes each

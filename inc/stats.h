@@ -44,6 +44,7 @@ void UnobserveStat(u32 id, void *ctx);
 
 // restore a saved stat adjustment (save.c): set the delta, propagate it
 void RestoreStatAdj(u32 id, i32 adj);
+void ResetStatAdjustments(void);  // every adjustment back to zero
 
 // The skill label -> check-stat table, shared by the action menu's skill
 // picker and ^SkillRoll (which maps "Stealth" to the check stat). label is

@@ -178,11 +178,10 @@ static void RevokeMembersOf(u32 axisHash, u32 value)
 {
   if (!value) return;
   for (;;) {
-    Feature **granted = GrantedFeatures();
     Card *victim = nil;
-    for (u32 i = 0; i < VecCount(granted); i++) {
-      if (CardStringHash(granted[i]->def, axisHash) == value) {
-        victim = granted[i]->def;
+    for (u32 i = 0; i < NumFeatures(); i++) {
+      if (CardStringHash(FeatureAt(i)->def, axisHash) == value) {
+        victim = FeatureAt(i)->def;
         break;
       }
     }
@@ -400,9 +399,8 @@ bool RunCreateCharacter(void)
     // cascade (bumps, feats, learned spells), the spellbook resets, the
     // origin stats and the languages this rail set return to zero, and
     // Level returns to 0 (so a re-entry sweeps fresh)
-    while (VecCount(GrantedFeatures()) > 0) {
-      Feature **granted = GrantedFeatures();
-      RevokeFeature(granted[VecCount(granted) - 1]->def);
+    while (NumFeatures() > 0) {
+      RemoveFeatureInstance(FeatureAt(NumFeatures() - 1));
     }
     ResetSpellbook();
     UpdateStat(GetStat("Level"), 0);

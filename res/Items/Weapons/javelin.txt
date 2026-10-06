@@ -1,5 +1,5 @@
 =I Javelin
 category: Weapons
-flags: countable
+policy: many
 
 A Simple Melee weapon with the Thrown (Range 30/120) property. Deals 1d6 Piercing damage. Mastery: Slow.

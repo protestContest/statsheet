@@ -353,13 +353,13 @@ bool RunEffectDefDetailButton(Card *def, char *button)
 void RunEffectDetail(Effect *effect)
 {
   if (effect->def->id == HashStr("Spell")) {
-    Card *spell = FindSpell(effect->version);
+    Card *spell = FindSpell(effect->variant);
     if (spell) {
       RunSpellDetail(spell);
       return;
     }
   }
-  RunCardDetail(effect->label, nil, nil, nil,
+  RunCardDetail(InstanceLabel(effect), nil, nil, nil,
       DefDescription(effect->def), nil, nil);
 }
 

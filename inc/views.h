@@ -164,7 +164,7 @@ species → class order).
 void OfferReset(void);
 void OfferPushStep(char *label, void (*fn)(void));
 void CollectOffers(char *hook);
-void PushPendingSetup(u32 before);
+void PushPendingSetup(u32 firstId);  // features with ids from firstId on
 bool RunOfferChecklist(char *title);
 bool RunFeatureSetup(void *owner, char *title);
 // the EDIT presentation: setup rows ∪ "editactions" extras as a plain
@@ -274,8 +274,7 @@ void TrapChooseProfs(CalcState *state);  // skill-proficiency multi-select (feat
 void TrapGrantFeatureVersion(CalcState *state); // <version> <name> (feature.c)
 void TrapRevokeFeatureVersion(CalcState *state); // <version> <name> (feature.c)
 void TrapRevokeGrants(CalcState *state); // cascade the entity's grants (feature.c)
-void TrapGranted(CalcState *state);      // <version> <name> -- 0/1 (feature.c)
-void TrapSetVersion(CalcState *state);   // <version> -- re-version the instance (feature.c)
+void TrapGranted(CalcState *state);      // <variant> <name> -- 0/1 (feature.c)
 void TrapRevertBumps(CalcState *state); // reverse a bump distribution (ability_picker.c)
 void TrapApplyBumps(CalcState *state);  // apply a bump distribution (ability_picker.c)
 void TrapAbilityBumps(CalcState *state); // pure bump distribution dialog (ability_picker.c)
@@ -505,14 +504,14 @@ void TrapResist(CalcState *state);
 void TrapVulnerable(CalcState *state);
 void TrapImmune(CalcState *state);
 
-struct Feature;
+struct Instance;
 typedef struct {
   View asView;
   u32 selected;
   u32 cursorSprite;
   View list;
   ScrollView scroll;
-  struct Feature **rows;  // vec: display order — descending viewpriority
+  struct Instance **rows;  // vec: display order — descending viewpriority
                           // (ties keep grant order); rebuilt per layout
   u32 featuresSeen;       // FeaturesVersion() the rows were built at
 } FeaturePage;

@@ -93,11 +93,9 @@ static void AssignPrimary(u8 type, u32 id)
   if (!def) return;
   switch (type) {
   case 'S': LearnSpell(id); break;
-  // an item card may author `count:` — a "20 Arrows" card arrives as
-  // twenty (stacking when countable); absent, one
-  case 'I': AddItem(id, Max(1, CardInt(def, HashStr("count"), 1))); break;
+  case 'I': AddItem(id, 1); break;
   case 'F': if (!FeatureGranted(def)) GrantFeature(def); break;
-  case 'E': AddEffect(id, 0); break;
+  case 'E': AddEffect(id, 0, 0); break;
   }
 }
 

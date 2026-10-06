@@ -28,7 +28,7 @@ preroll: 2 & 0 > "HstAdv" ^Applied 0 = &
 =E Lethargic
 # the full mechanics: Incapacitated as a dependent, Speed 0 through the
 # counter; remove the row at the end of the next turn.
-onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
+onadd: 0 "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
 onremove: CantWalk 1 - "CantWalk" ^SetStat
 
 Incapacitated, Speed 0 until the end of its next turn; remove then.

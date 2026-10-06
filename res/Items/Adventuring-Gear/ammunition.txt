@@ -1,5 +1,5 @@
 =I Ammunition
 category: Adventuring Gear
-flags: countable
+policy: many
 
 Required by weapons with the Ammunition property. Bought in bundles: Arrows (20, stored in a Quiver), Bolts (20, Case), Firearm Bullets (10, Pouch), Sling Bullets (20, Pouch), Needles (50, Pouch).

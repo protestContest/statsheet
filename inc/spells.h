@@ -1,6 +1,8 @@
 #pragma once
 #include "card.h"
 
+struct Instance;
+
 #define SPELL_V       1
 #define SPELL_S       2
 #define SPELL_CONC    4
@@ -29,18 +31,16 @@ u32 SpellTime(Card *spell);
 u32 SpellRange(Card *spell);
 u32 SpellDuration(Card *spell);
 
-u32 NumKnown(void);            // the known list, for the save to iterate
+u32 NumKnown(void);            // the learned spells, in learn order
 u32 KnownSpellAt(u32 n);
-u32 KnownInstanceAt(u32 n);
-u32 SpellInstance(u32 spellId);  // the learned instance's id, 0 if unknown    // the learned record's instance id, for the save
-// restore a known spell from a save (save.c): saved instance id + source,
-// assigned hooks, no onAdd
-void RestoreSpell(u32 id, u32 instanceId, bool isPrepared, u32 source);
+u32 SpellInstance(u32 spellId);  // the learned instance's id, 0 if unknown
+// a restored spell (save.c): assigned hooks, no onadd; INST_PREPARED puts
+// it in the user prepared list
+void RestoreSpell(struct Instance *inst);
+void RemoveSpellInstance(struct Instance *inst);  // the kind's remover (instance.h)
 void ForgetSpell(u32 id);   // unlearn one (a setup re-edit swapped it out)
-void ForgetSpellsBySource(u32 source);  // a learner's revoke cascade
 u32 SpellLearnedBy(u32 id);  // the learner's source id (0 = the player)
 bool SpellInClass(u32 classHash, u32 spellId);  // the class lists (spell_lists.c)
-u32 KnownSourceAt(u32 n);
 void ResetSpellbook(void);  // creation's class-step undo (create_character.c)
 
 /*

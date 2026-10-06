@@ -1,5 +1,5 @@
 =I Rations
 category: Consumable
-flags: countable
+policy: many
 
 Travel-ready food, including jerky, dried fruit, hardtack, and nuts.

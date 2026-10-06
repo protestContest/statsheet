@@ -27,8 +27,8 @@ CARDKEYS = os.path.join(REPO, "inc", "cardkeys.h")
 SCOPE_WORDS = ["assigned", "equipped", "attuned", "prepared"]
 
 ATTR_LETTERS = {"V": 1, "S": 2, "C": 4, "R": 8, "E": 16, "M": 32}
-FLAG_WORDS = {"wearable": 1, "attunable": 2, "container": 4, "countable": 8,
-              "holdable": 16}
+FLAG_WORDS = {"wearable": 1, "attunable": 2, "container": 4, "holdable": 16}
+POLICY_WORDS = ["unique", "many"]
 
 # value types (inc/cardkeys.h VALUE_*)
 TYPE_INT, TYPE_STRING, TYPE_CODE, TYPE_LIST, TYPE_POOL, TYPE_TEXT = range(6)
@@ -412,6 +412,19 @@ def decode_cards(blob: bytes, symbols: "list | None" = None,
                 v = cstr(pos + off) if off else string_of[value]
             elif vtype == TYPE_CODE:
                 v = disassemble(cstr(pos + off), symbols)
+            elif vtype == TYPE_LIST:
+                # the elements, then the texts of the strings the table lacks
+                elems = [u32(pos + off + 4 * i) for i in range(value)]
+                texts, nxt = {}, pos + off + 4 * value
+                for e in elems:
+                    if e in string_of or nxt >= pos + length:
+                        continue
+                    nul = blob.find(0, nxt)
+                    text = blob[nxt:nul].decode("mac_roman") if nul >= 0 else ""
+                    if nul >= 0 and hash_str(text) == e:
+                        texts[e] = text
+                        nxt = nul + 1
+                v = [string_of.get(e) or texts.get(e) or _signed(e) for e in elems]
             else:
                 v = cstr(pos + off)
             attrs.append((name, vtype, v))
@@ -493,18 +506,20 @@ def card_to_text(card: Card, names: "dict | None" = None) -> str:
         return str(s).replace("\n", "\n  ")
 
     lines = [f"={card.kind} {card.title}"]
-    countable = False
     for name, vtype, value in card.attrs:
         if name == "flags":
-            countable = card.kind == "I" and bool(value & 8)
             lines.append(f"flags: {_flags_text(card.kind, value)}")
+            continue
+        if name == "policy":
+            lines.append(f"policy: {POLICY_WORDS[value]}")
+            continue
+        if vtype == TYPE_LIST:
+            shown = (f'"{e}"' if isinstance(e, str) else str(e) for e in value)
+            lines.append(f"{name}: {{{' '.join(shown)}}}")
             continue
         val = _signed(value) if vtype == TYPE_INT else cont(value)
         lines.append(f"{name}: {val}")
-    # a countable item's count slot is packer-made (countable defs declare no state)
-    if countable and [s[0] for s in card.slots] == [hash_str("count")]:
-        pass
-    elif card.slots:
+    if card.slots:
         def slot(h, vtype, v):
             shown = f'"{v}"' if vtype == TYPE_STRING else _signed(v)
             return f"{names.get(h, f'#{h:08x}')}: {shown}"

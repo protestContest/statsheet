@@ -8,7 +8,7 @@ type: species
 # (Abyssal: Poison, Chthonic: Necrotic, Infernal: Fire); onedit re-picks.
 state: { dtype: 0, Cant: 0, S3: 0, S5: 0, U3: 0, U5: 0 }
 viewdef: "Fiendish Legacy" ^Label ^Spacing ["U3" ^State] ^Check ["U5" ^State] ^Check
-onadd: "Darkvision" ^AddDependent
+onadd: "60 ft" "Darkvision" ^AddDependent
   {"Abyssal (Poison)" "Chthonic (Necrotic)" "Infernal (Fire)"} ^Menu
   : 0 < [_] ?
   : {"Poison" "Necrotic" "Fire"} \ @ "dtype" ^SetState

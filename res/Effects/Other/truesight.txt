@@ -1,5 +1,7 @@
 =E Truesight
 category: Other
+policy: many
+variants: {"30 ft" "60 ft" "120 ft"}
 
 If you have Truesight, your vision is enhanced within a specified range. Within that range, your vision can perceive the following:
 Invisibility. You see creatures and objects that have the Invisible condition.

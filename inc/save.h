@@ -15,3 +15,4 @@ void DeleteSaveAt(u32 n);    // remove + compact (not the loaded character)
 void CreateSave(char *name); // register the finished new character + first write
 void SaveGame(void);         // checkpoint: rewrite pool + records
 u32  SaveSpaceFree(void);    // free SRAM bytes (gates New Game)
+void ResetCharacter(void);   // no instances, adjustments or spellbook

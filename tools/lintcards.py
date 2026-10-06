@@ -62,7 +62,7 @@ TRAPS = {
     'Applied': (1, 1), 'SetApplied': (1, 0),
     'CurSkill': (0, 1), 'CurSave': (0, 1), 'CurAttack': (0, 1),
     'CurDamageType': (0, 1), 'RollSource': (0, 1),
-    'Choose': (5, 1), 'Granted': (2, 1), 'SetVersion': (1, 0),
+    'Choose': (5, 1), 'Granted': (2, 1), 'SetVariant': (1, 0),
     'RevokeGrants': (0, 0), 'GrantFeature': (1, 0),
     'AddItem': (2, 1), 'PutItemIn': (2, 0), 'ChooseProfs': (6, 1),
     'GrantFeatureVersion': (2, 0), 'RevokeFeatureVersion': (2, 0),
@@ -86,10 +86,11 @@ TRAPS = {
     'SaveRoll': (3, 1), 'SkillRoll': (3, 1),
     'Damage': (2, 0), 'Heal': (1, 0),
     'Resist': (3, 0), 'Vulnerable': (3, 0), 'Immune': (3, 0),
-    'AddDependent': (1, 0), 'RemoveDependent': (1, 0),
+    'AddDependent': (2, 0), 'RemoveDependent': (1, 0),
+    'HasEffect': (1, 1), 'RemoveSelf': (0, 0),
     'RemoveEffect': (1, 0), 'AddSpellEffect': (1, 0), 'Prevent': (0, 0),
     'AddEffect': (2, 0), 'Concentrate': (1, 0), 'NoConcentration': (0, 0),
-    'Version': (0, 1), 'Rand': (1, 1), 'DismissModal': (0, 0),
+    'Variant': (0, 1), 'Rand': (1, 1), 'DismissModal': (0, 0),
     'ToggleFlags': (1, 0),
     # widget traps (view expressions): each pops binding args, pushes a view
     'Label': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),
@@ -135,7 +136,7 @@ CONTRACTS = {
     ('*', 'spellcast'): (2, {-2}),
     ('*', 'damage'): (1, {-1}),
     ('*', 'predamage'): (2, {-1}),
-    ('*', 'preadd'): (1, {-1}),
+    ('*', 'effect.before'): (2, {-2}), ('*', 'effect.after'): (2, {-2}),
     # a feat's def-level qualification predicate, evaluated over the inert
     # definition at ^ChooseFeat collection: pushes 0/1
     ('*', 'featoffers'): (0, {1}),
@@ -498,7 +499,7 @@ KEYLINE = re.compile(
     r'|onlevelup|onshortrest|onlongrest|onadd|onremove|onuse|onedit|onequip'
     r'|onunequip|onattune|onunattune|onunconcentrate'
     r'|preroll|postroll|listattacks|castoffers|spellcast'
-    r'|damage|predamage|preadd|preparedspells|viewdef|featoffers|state)'
+    r'|damage|predamage|effect\.before|effect\.after|preparedspells|viewdef|featoffers|state)'
     r'(,\s*\w+)?:')
 
 def lint_file(path):

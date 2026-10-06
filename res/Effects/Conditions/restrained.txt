@@ -1,7 +1,6 @@
 =E Restrained
 category: Conditions
-# Speed 0 through the counter; Disadvantage auto-applies on attack rolls
-# (mask 4) and — now that CurSave carries the ability — on DEX saves too.
+policy: many
 onadd: CantWalk 1 + "CantWalk" ^SetStat
 onremove: CantWalk 1 - "CantWalk" ^SetStat
 preroll: : 4 & 0 >

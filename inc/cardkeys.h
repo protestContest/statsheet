@@ -10,8 +10,9 @@ loader (src/card.c) and external tools, which read the lines below:
   HOOK(number, "name")
 
 Types: CODE (statlang), STRING (a string value), INT (a number), FLAGS (a
-per-kind word list folded to a bitmask), TEXT (text the engine parses), and
-SHAPE (an integer when it looks like one, else a string).
+per-kind word list folded to a bitmask), POLICY (`unique` 0 or `many` 1),
+LIST (a braced list of integers and strings), TEXT (text the engine
+parses), and SHAPE (an integer when it looks like one, else a string).
 
 Numbers 200 and up are today's keys and hooks that later stages replace
 ("plan.md"); they go when no card uses them. Numbers may change until the
@@ -30,6 +31,8 @@ migration ends (plan stage 13); after that the lists are append-only.
   ATTR(9, "viewdef", CODE) \
   ATTR(10, "prereq", CODE) \
   ATTR(11, "category", STRING) \
+  ATTR(12, "policy", POLICY) \
+  ATTR(13, "variants", LIST) \
   ATTR(14, "class", STRING) \
   ATTR(15, "subclass", STRING) \
   ATTR(16, "level", INT) \
@@ -52,7 +55,6 @@ migration ends (plan stage 13); after that the lists are append-only.
   ATTR(205, "type", STRING) \
   ATTR(206, "gold", INT) \
   ATTR(207, "viewpriority", INT) \
-  ATTR(208, "repeatable", INT) \
   ATTR(209, "universal", INT) \
   ATTR(210, "repeatlevels", SHAPE) \
   ATTR(211, "background", STRING) \
@@ -101,7 +103,6 @@ migration ends (plan stage 13); after that the lists are append-only.
   HOOK(204, "spellcast") \
   HOOK(205, "damage") \
   HOOK(206, "predamage") \
-  HOOK(207, "preadd") \
   HOOK(208, "preparedspells") \
   HOOK(209, "levelupactions") \
   HOOK(210, "editactions") \

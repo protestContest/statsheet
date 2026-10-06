@@ -3,6 +3,7 @@
 #include "effect.h"
 #include "feature.h"
 #include "hooks.h"
+#include "instance.h"
 #include "item.h"
 #include "kit.h"
 #include "spells.h"
@@ -33,7 +34,9 @@ static void TrapRollSource(CalcState *state);
 static void TrapState(CalcState *state);
 static void TrapSetState(CalcState *state);
 static void TrapSelf(CalcState *state);
-static void TrapVersion(CalcState *state);
+static void TrapVariant(CalcState *state);
+static void TrapSetVariant(CalcState *state);
+static void TrapRemoveSelf(CalcState *state);
 static void TrapLabel(CalcState *state);
 static void TrapTile(CalcState *state);
 static void TrapSpacing(CalcState *state);
@@ -70,6 +73,8 @@ static TrapDef trapDefs[] = {
   {"RemoveDependent", TrapRemoveDependent},
   {"Prevent", TrapPrevent},
   {"RemoveEffect", TrapRemoveEffect},
+  {"HasEffect", TrapHasEffect},
+  {"RemoveSelf", TrapRemoveSelf},
   {"Concentrate", TrapConcentrate},
   {"AddSpellEffect", TrapAddSpellEffect},
   {"SpellDuration", TrapSpellDuration},
@@ -121,7 +126,7 @@ static TrapDef trapDefs[] = {
   {"RevokeFeatureVersion", TrapRevokeFeatureVersion},
   {"RevokeGrants", TrapRevokeGrants},
   {"Granted", TrapGranted},
-  {"SetVersion", TrapSetVersion},
+  {"SetVariant", TrapSetVariant},
   {"RevertBumps", TrapRevertBumps},
   {"ApplyBumps", TrapApplyBumps},
   {"AbilityBumps", TrapAbilityBumps},
@@ -131,7 +136,7 @@ static TrapDef trapDefs[] = {
   {"State", TrapState},
   {"Self", TrapSelf},
   {"SetState", TrapSetState},
-  {"Version", TrapVersion},
+  {"Variant", TrapVariant},
   {"AddItem", TrapAddItem},
   {"PutItemIn", TrapPutItemIn},
   {"Equipped", TrapEquipped},
@@ -173,28 +178,17 @@ void DoTrap(u32 trapNum, CalcState *state)
 // ^State uses), or nil for an unknown entity
 char *EntityCardName(void *entity)
 {
-  if (!entity) return nil;
-  Item *item = ItemForEntity(entity);
-  if (item) return GetString(item->def->id);
-  Feature *feat = FeatureForEntity(entity);
-  if (feat) return GetString(feat->def->id);
-  Effect *effect = EffectForEntity(entity);
-  if (effect) return GetString(effect->def->id);  // the label can be freed mid-flow
-  Card *spell = SpellForEntity(entity);
-  if (spell) return GetString(spell->id);
-  return nil;
+  u32 id = EntityCardId(entity);
+  return id ? GetString(id) : nil;
 }
 
-// the entity's instance id (model.md "Instances"), or 0 for none
+// the entity's instance id (model.md "Instances"), or 0 for none; a spell
+// card mid-cast answers with its learned instance
 u32 EntityInstanceId(void *entity)
 {
   if (!entity) return 0;
-  Item *item = ItemForEntity(entity);
-  if (item) return item->id;
-  Feature *feat = FeatureForEntity(entity);
-  if (feat) return feat->id;
-  Effect *effect = EffectForEntity(entity);
-  if (effect) return effect->id;
+  Instance *inst = InstanceForEntity(entity);
+  if (inst) return inst->id;
   Card *spell = SpellForEntity(entity);
   if (spell) return SpellInstance(spell->id);
   return 0;
@@ -212,12 +206,8 @@ static void TrapSelf(CalcState *state)
 u32 EntityCardId(void *entity)
 {
   if (!entity) return 0;
-  Item *item = ItemForEntity(entity);
-  if (item) return item->def->id;
-  Feature *feat = FeatureForEntity(entity);
-  if (feat) return feat->def->id;
-  Effect *effect = EffectForEntity(entity);
-  if (effect) return effect->def->id;
+  Instance *inst = InstanceForEntity(entity);
+  if (inst) return inst->def->id;
   Card *spell = SpellForEntity(entity);
   if (spell) return spell->id;
   return 0;
@@ -498,60 +488,85 @@ rows and invalidate the prepared-spell cache (claim slots feed it; a
 redundant invalidation just recollects lazily).
 */
 
+// the running instance's slot; asserts on a missing slot (an authoring bug)
+static i32 *SelfSlot(u32 nameHash)
+{
+  Instance *inst = InstanceForEntity(CurrentEntity());
+  Assert(inst);
+  i32 *slot = InstanceSlot(inst, nameHash);
+  Assert(slot);
+  return slot;
+}
+
+// a card's row is a pure function of its state and variant, so a change
+// rebuilds the row before the page relayouts and repaints — this is what
+// lets a state-bound ^Label (a Spell Scroll's spell name) refresh on edit
+static void SelfChanged(Instance *inst)
+{
+  switch (inst->def->type) {
+  case 'I': RebuildItemView(inst); NotifyItemState(); break;
+  case 'F': RebuildFeatureView(inst); RefreshFeatureRow(inst); break;
+  case 'E': RebuildEffectView(inst); NotifyEffectState(); break;
+  }
+  InvalidatePrepared();
+}
+
 // <"name"> ^State -- value
 static void TrapState(CalcState *state)
 {
   RequireArgs(state, 1);
-  u32 nameHash = Pop(state);
-  void *entity = CurrentEntity();
-  Assert(entity);
-  i32 *slot = ItemStateSlot(entity, nameHash);
-  if (!slot) slot = FeatureStateSlot(entity, nameHash);
-  if (!slot) slot = EffectStateSlot(entity, nameHash);
-  Assert(slot);
-  Push(state, *slot);
-}
-
-// ^Version -- version: the current instance's version — a card reading its
-// own flags-state, like ^Equipped/^Attuned. Features and effects carry a
-// version; other kinds (and singletons) read 0.
-static void TrapVersion(CalcState *state)
-{
-  void *entity = CurrentEntity();
-  Feature *feat = FeatureForEntity(entity);
-  if (feat) { Push(state, (i32)feat->version); return; }
-  Effect *effect = EffectForEntity(entity);
-  if (effect) { Push(state, (i32)effect->version); return; }
-  Push(state, 0);
+  i32 value = *SelfSlot((u32)Pop(state));
+  Push(state, value);
 }
 
 // <value> <"name"> ^SetState
 static void TrapSetState(CalcState *state)
 {
   RequireArgs(state, 2);
-  u32 nameHash = Pop(state);
+  u32 nameHash = (u32)Pop(state);
   i32 value = Pop(state);
-  void *entity = CurrentEntity();
-  Assert(entity);
+  *SelfSlot(nameHash) = value;
+  SelfChanged(InstanceForEntity(CurrentEntity()));
+}
 
-  // a card's row is a pure function of its state, so a write rebuilds the
-  // row before the page relayouts and repaints — this is what lets a
-  // state-bound ^Label (a Spell Scroll's spell name) refresh on edit
-  i32 *slot;
-  if ((slot = ItemStateSlot(entity, nameHash))) {
-    *slot = value;
-    RebuildItemView((Item*)entity);
-    NotifyItemState();
-  } else if ((slot = FeatureStateSlot(entity, nameHash))) {
-    *slot = value;
-    RebuildFeatureView((Feature*)entity);
-    RefreshFeatureRow(entity);  // one row, not a whole-page relayout
-  } else if ((slot = EffectStateSlot(entity, nameHash))) {
-    *slot = value;
-    RebuildEffectView((Effect*)entity);
-    NotifyEffectState();
-  } else {
-    Assert(false);
+// ^Variant -- variant: the running instance's variant (0 for none)
+static void TrapVariant(CalcState *state)
+{
+  Instance *inst = InstanceForEntity(CurrentEntity());
+  Push(state, inst ? (i32)inst->variant : 0);
+}
+
+/*
+variant ^SetVariant: re-variant the running instance in place. Its id is
+its identity, so what it sourced stays attached. Refused with an alert when
+that (name, variant) already exists (the choosing row disables taken
+variants via ^Granted first).
+*/
+static void TrapSetVariant(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u32 variant = (u32)Pop(state);
+  Instance *inst = InstanceForEntity(CurrentEntity());
+  if (!inst || inst->variant == variant) return;
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *other = InstanceAt(i);
+    if (other != inst && other->def == inst->def && other->variant == variant
+        && !other->removing) {
+      char msg[128] = "You already have ";
+      char *e = StrCat(msg, InstanceLabel(other));
+      *e = 0;
+      Alert(msg);
+      return;
+    }
   }
-  InvalidatePrepared();
+  inst->variant = variant;
+  SelfChanged(inst);
+}
+
+// ^RemoveSelf: remove the running instance (and its children)
+static void TrapRemoveSelf(CalcState *state)
+{
+  (void)state;
+  Instance *inst = InstanceForEntity(CurrentEntity());
+  if (inst) RemoveInstance(inst);
 }

@@ -10,7 +10,7 @@ type: species
 # auto-applies Advantage on INT/WIS/CHA saves.
 state: { lin: 0, Cant1: 0, Cant2: 0, Spell: 0, swa: 0 }
 viewdef: "Gnomish Lineage" ^Label ^Spacing [PB "swa" ^State] ^Fraction
-onadd: "Darkvision" ^AddDependent
+onadd: "60 ft" "Darkvision" ^AddDependent
   [{"Forest Gnome" "Rock Gnome"} ^Menu
   : 0 < [_] ?
   : "lin" ^SetState

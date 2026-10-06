@@ -1,11 +1,7 @@
 =E Bless
 category: Other
+policy: many
 viewdef: ^Spacing "1min" ^Label
-# gated by the applied latch: the action marks "Bless" in the flow, the
-# ^Reopen continuation inherits it, and the re-collected offer stays silent
-# — "once per roll" is the mark's lifetime. The gate reads with ^Applied,
-# never test-and-sets: collection would consume the latch without the
-# button being pressed.
 preroll: 6 & 0 >
   "Bless" ^Applied 0 = &
   [[1 4 0 ^AddGroup "Bless" ^SetApplied ^DismissModal ^Reopen]

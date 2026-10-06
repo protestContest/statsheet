@@ -1,6 +1,6 @@
 =I Alchemist's Fire
 category: Consumable
-flags: countable
+policy: many
 # Thrown improvised weapon; roll the 1d4 Fire for the table to read. The
 # attack and ongoing burning are resolved against the target off-sheet.
 # A dismissed roll leaves the flask unconsumed (guard shape as

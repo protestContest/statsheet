@@ -6,6 +6,7 @@
 #include "item.h"
 #include "spells.h"
 #include "save.h"
+#include "instance.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -39,33 +40,16 @@ static void Describe(char *out)
     out = Append(out, end, "stat %s %d %d\n", GetString(stats[i].id),
         StatEffective(&stats[i]), stats[i].adj);
   }
-  Feature **feats = GrantedFeatures();
-  for (u32 i = 0; i < VecCount(feats); i++) {
-    Feature *f = feats[i];
-    out = Append(out, end, "feature %s id %u v %u src %u state", CardTitle(f->def),
-        f->id, f->version, f->source);
-    for (u32 n = 0; n < f->def->numSlots; n++) out = Append(out, end, " %d", f->state[n]);
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *inst = InstanceAt(i);
+    out = Append(out, end, "%c %s id %u v %u src %u flags %u count %u state",
+        inst->def->type, InstanceLabel(inst), inst->id, inst->variant,
+        inst->source, inst->flags, inst->count);
+    for (u32 n = 0; n < inst->def->numSlots; n++) out = Append(out, end, " %d", inst->state[n]);
+    if (inst->def->type == 'S') out = Append(out, end, " prepared %d", SpellPrepared(inst->def->id));
     out = Append(out, end, "\n");
   }
-  for (u32 i = 0; i < NumActiveEffects(); i++) {
-    Effect *e = ActiveEffectAt(i);
-    out = Append(out, end, "effect %s id %u v %u src %u state", CardTitle(e->def),
-        e->id, e->version, e->source);
-    for (u32 n = 0; n < e->def->numSlots; n++) out = Append(out, end, " %d", e->state[n]);
-    out = Append(out, end, "\n");
-  }
-  for (u32 i = 0; i < NumItems(); i++) {
-    Item *it = ItemAt(i);
-    out = Append(out, end, "item %s id %u in %u eq %d att %d state", CardTitle(it->def),
-        it->id, it->containedIn, it->equipped, it->attuned);
-    for (u32 n = 0; n < it->def->numSlots; n++) out = Append(out, end, " %d", it->state[n]);
-    out = Append(out, end, "\n");
-  }
-  for (u32 i = 0; i < NumKnown(); i++) {
-    out = Append(out, end, "spell %s id %u src %u prepared %d\n",
-        GetString(KnownSpellAt(i)), KnownInstanceAt(i), KnownSourceAt(i),
-        SpellPrepared(KnownSpellAt(i)));
-  }
+  out = Append(out, end, "next id %u\n", PeekNextInstanceId());
   *out = 0;
 }
 
@@ -82,10 +66,14 @@ static void SaveSide(void *arg)
   RunGrantSweep();  // what creation does: the universal features (Heroic Inspiration)
   GrantFeature(Need('F', "Lucky"));
   GrantFeature(Need('F', "Tough"));
-  AddEffect(Need('E', "Blinded")->id, 0);
-  AddEffect(Need('E', "Paralyzed")->id, 0);
+  AddEffect(Need('E', "Blinded")->id, 0, 0);
+  AddEffect(Need('E', "Paralyzed")->id, 0, 0);
+  AddEffect(Need('E', "Exhaustion")->id, 0, 0);
+  AddEffect(Need('E', "Exhaustion")->id, 0, 0);
+  AddEffect(Need('E', "Cover")->id, HashStr("Half"), 0);
   AddItem(Need('I', "Dagger")->id, 2);
   AddItem(Need('I', "Wand of Magic Missiles")->id, 1);
+  AddItem(Need('I', "Dart")->id, 5);
   LearnSpell(Need('S', "Fireball")->id);
   LearnSpell(Need('S', "Shield")->id);
   UpdateStat(GetStat("HP"), StatEffective(GetStat("HP")) - 3);

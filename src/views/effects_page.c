@@ -11,13 +11,13 @@
 #define rowPitch (LineHeight() + 2)
 
 /*
-The effects page: one name row per active *definition*, in add order —
-same-name instances collapse to one row bound to the oldest instance, and
-the row's menu lists each instance by source (design.md "Dependent
-effects"). The cursor selects a row, wrapping at the ends; [A] opens the
-row's menu: Use (when the def declares onuse) and removal. Effects are
-added by flows (casting a Concentration spell) or manually via the action
-menu's "Add Effect".
+The effects page: one row per (name, variant) group, in add order — a
+group's instances stack into one row with a count ("Exhaustion x3"), bound
+to the oldest instance (model.md "Instances"). The cursor selects a row,
+wrapping at the ends; [A] opens the row's menu: Use and Edit (when the def
+declares them) and Remove, which removes one instance. Effects are added by
+flows (casting a Concentration spell) or manually via the action menu's
+"Add Effect".
 */
 
 static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
@@ -26,14 +26,20 @@ static EffectsPage *effectsPage = 0;  // the single instance, for the observer
 
 static u32 *rowFirst = 0;  // vec: row -> index of its oldest instance
 
+static bool SameGroup(Effect *a, Effect *b)
+{
+  return a->def == b->def && a->variant == b->variant;
+}
+
 static void RebuildRows(void)
 {
   VecTrunc(rowFirst, 0);
   for (u32 i = 0; i < NumActiveEffects(); i++) {
     Effect *e = ActiveEffectAt(i);
+    if (e->removing) continue;
     bool dup = false;
     for (u32 r = 0; r < VecCount(rowFirst); r++) {
-      if (ActiveEffectAt(rowFirst[r])->def == e->def) dup = true;
+      if (SameGroup(ActiveEffectAt(rowFirst[r]), e)) dup = true;
     }
     if (!dup) VecPush(rowFirst, i);
   }
@@ -47,22 +53,30 @@ static Effect *RowEffect(u32 r)
   return ActiveEffectAt(rowFirst[r]);
 }
 
-static u32 RowCount(u32 r)  // instances collapsed into the row
+static u32 RowCount(u32 r)  // instances stacked into the row
 {
-  Card *def = RowEffect(r)->def;
+  Effect *first = RowEffect(r);
   u32 count = 0;
   for (u32 i = 0; i < NumActiveEffects(); i++) {
-    if (ActiveEffectAt(i)->def == def) count++;
+    Effect *e = ActiveEffectAt(i);
+    if (!e->removing && SameGroup(e, first)) count++;
   }
   return count;
 }
 
-// a collapsed row shows the bare definition name; a lone instance keeps
-// its own label ("Bless (Alia)")
+// "Name (Variant)", with the count when the group has several ("x3")
 static char *RowLabel(u32 r)
 {
-  Effect *e = RowEffect(r);
-  return RowCount(r) > 1 ? GetString(e->def->id) : e->label;
+  char *label = InstanceLabel(RowEffect(r));
+  u32 count = RowCount(r);
+  if (count < 2) return label;
+  char buf[112];
+  char *e = buf;
+  for (char *p = label; *p && e < buf + sizeof(buf) - 14; p++) *e++ = *p;
+  *e++ = ' ';
+  *e++ = 'x';
+  e = NumToString((i32)count, e);
+  return GetString(InternString(buf, (u32)(e - buf)));
 }
 
 // each row: the label leading, the def's widget row (durations, state)
@@ -168,50 +182,35 @@ static void RefreshEffectsPage(EffectsPage *page)
 }
 
 /*
-[A] on a row: Use (when the definition declares onuse — the correction
-affordance), then removal. A lone instance gets "Remove Effect"; a
-collapsed row lists each instance by its label ("Incapacitated
-(Petrified)"), so inspection and exact removal are the same menu.
+[A] on a row: Use and Edit (when the definition declares them — the
+correction affordances) run as the row's oldest instance; Remove removes
+the newest instance of the group.
 */
 static void RunRowMenu(u32 row)
 {
   Effect *first = RowEffect(row);
   Card *def = first->def;
-
-  u32 *idx = Alloc(NumActiveEffects() * sizeof(u32));
-  u32 n = 0;
+  Effect *newest = first;
   for (u32 i = 0; i < NumActiveEffects(); i++) {
-    if (ActiveEffectAt(i)->def == def) idx[n++] = i;
+    Effect *e = ActiveEffectAt(i);
+    if (!e->removing && SameGroup(e, first)) newest = e;
   }
 
   bool hasUse = EffectHasUse(def);
   bool hasEdit = EffectHasEdit(def);
-  MenuItem *items = Alloc((n + 2) * sizeof(MenuItem));
-  for (u32 i = 0; i < n + 2; i++) {
-    items[i].label = nil; items[i].handler = nil;
-    items[i].detail = nil; items[i].disabled = false;
-  }
+  MenuItem items[3] = {0};
   u32 num = 0;
   if (hasUse) items[num++].label = "Use";
   if (hasEdit) items[num++].label = "Edit";
-  for (u32 k = 0; k < n; k++) {
-    items[num++].label = n == 1 ? "Remove Effect" : ActiveEffectAt(idx[k])->label;
-  }
+  items[num++].label = "Remove Effect";
 
   Menu menu;
   InitMenu(&menu, items, num);
   i32 choice = RunMenu(&menu);
-  Free(items);
-  if (choice >= 0) {
-    u32 lead = 0;
-    bool ran = false;
-    if (hasUse && choice == (i32)lead) { RunEffectUse(first); ran = true; }
-    if (hasUse) lead++;
-    if (!ran && hasEdit && choice == (i32)lead) { RunEffectEdit(first); ran = true; }
-    if (hasEdit) lead++;
-    if (!ran) RemoveEffectAt(idx[choice - (i32)lead]);
-  }
-  Free(idx);
+  if (choice < 0) return;
+  if (hasUse && choice-- == 0) { RunEffectUse(first); return; }
+  if (hasEdit && choice-- == 0) { RunEffectEdit(first); return; }
+  RemoveEffectInstance(newest);
 }
 
 static bool EffectsPageInput(View *view, u16 input)
@@ -304,19 +303,40 @@ static bool AddEffectFromCategory(char *category)
   Free(items);
   if (choice < 0) { Free(defs); addEffectDefs = 0; return false; }
 
-  // an already-active pick opens the existing row's menu instead of
-  // silently no-op'ing — landing on Use and Remove, which is how a
-  // DM-announced Exhaustion level gets recorded (design.md "Effects")
-  if (ActiveEffectNamed(defs[choice]->id, 0)) {
+  // a card with variants asks which one (Cover: Half or Three-Quarters)
+  Card *def = defs[choice];
+  u32 variant = 0;
+  u32 numVariants;
+  i32 *variants = CardList(def, HashStr("variants"), &numVariants);
+  if (variants) {
+    MenuItem *vitems = Alloc(numVariants * sizeof(MenuItem));
+    for (u32 i = 0; i < numVariants; i++) {
+      vitems[i].label = GetString((u32)variants[i]);
+      vitems[i].handler = nil;
+      vitems[i].detail = nil;
+      vitems[i].disabled = false;
+    }
+    Menu vmenu;
+    InitMenuTitled(&vmenu, GetString(def->id), vitems, numVariants);
+    i32 pick = RunMenu(&vmenu);
+    Free(vitems);
+    if (pick < 0) { Free(defs); addEffectDefs = 0; return false; }
+    variant = (u32)variants[pick];
+  }
+
+  // an already-active pick opens the existing row's menu — landing on Use,
+  // Edit and Remove, which is how a DM-announced Exhaustion level gets
+  // recorded (model.md "Conditions and effects")
+  if (ActiveEffectNamed(def->id, variant)) {
     RebuildRows();  // the row index may be stale under the open menu
     for (u32 r = 0; r < NumRows(); r++) {
-      if (RowEffect(r)->def == defs[choice]) {
+      if (RowEffect(r)->def == def && RowEffect(r)->variant == variant) {
         RunRowMenu(r);
         break;
       }
     }
   } else {
-    AddEffect(defs[choice]->id, 0);
+    AddEffect(def->id, variant, 0);
   }
   Free(defs);
   addEffectDefs = 0;

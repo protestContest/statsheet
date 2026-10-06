@@ -34,7 +34,7 @@ payload, zero-padded to 4-byte alignment.
 */
 
 // the key and hook vocabularies (inc/cardkeys.h)
-enum { CODE, STRING, INT, FLAGS, TEXT, SHAPE };
+enum { CODE, STRING, INT, FLAGS, POLICY, LIST, TEXT, SHAPE };
 typedef struct { u32 number; const char *name; u32 type; } KeyDef;
 #define ATTR_DEF(n, name, type) {n, name, type},
 #define HOOK_DEF(n, name) {n, name, 0},
@@ -141,7 +141,6 @@ static u32 ParseFlags(char *s, char *file, char *card)
     if (strcmp(tok, "wearable") == 0) flags |= 1;
     else if (strcmp(tok, "attunable") == 0) flags |= 2;
     else if (strcmp(tok, "container") == 0) flags |= 4;
-    else if (strcmp(tok, "countable") == 0) flags |= 8;
     else {
       fprintf(stderr, "%s: unknown flag \"%s\" in \"%s\"\n", file, tok, card);
       exit(99);
@@ -558,12 +557,48 @@ static char *StringText(char *s)
   return SymbolIndex(SYMBOL_STRING, s, strlen(s)) >= 0 ? NULL : s;
 }
 
+/*
+A list value: `{ "a" "b" 3 }`, constants only — integers, and strings as
+their hashes. In the pool it's a 4-aligned array of the elements, then the
+texts of the strings the symbol table doesn't hold.
+*/
+typedef struct { i32 *elems; char **texts; } ListOut;
+
+static ListOut ParseList(char *s, char *file, char *card)
+{
+  ListOut list = {0, 0};
+  while (*s == ' ' || *s == '\t') s++;
+  if (*s++ != '{') goto bad;
+  for (;;) {
+    while (*s == ' ' || *s == '\t' || *s == '\n') s++;
+    if (*s == '}') break;
+    if (*s == '"') {
+      char *start = ++s;
+      while (*s && *s != '"') s++;
+      if (!*s) goto bad;
+      u32 len = s - start;
+      VecPush(list.elems, (i32)Hash(start, len));
+      if (SymbolIndex(SYMBOL_STRING, start, len) < 0) VecPush(list.texts, DupRange(start, s));
+      s++;
+    } else if (*s == '-' || (*s >= '0' && *s <= '9')) {
+      VecPush(list.elems, (i32)strtol(s, &s, 10));
+    } else {
+      goto bad;
+    }
+  }
+  return list;
+bad:
+  fprintf(stderr, "%s: a list must be { constants } in \"%s\"\n", file, card);
+  exit(99);
+}
+
 typedef struct {
   const KeyDef *key;
   Field *field;
   u32 type;    // VALUE_*
   u32 value;
   char *pool;  // text written to the pool, or NULL
+  ListOut list;  // a list's elements and texts
 } AttrOut;
 
 static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
@@ -584,7 +619,7 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
       VecPush(hookFields, f);
       continue;
     }
-    AttrOut a = {AttrKey(f->key), f, 0, 0, NULL};
+    AttrOut a = {AttrKey(f->key), f, 0, 0, NULL, {0, 0}};
     u32 kt = a.key->type;
     if (kt == SHAPE) kt = IsInteger(f->value) ? INT : STRING;
     switch (kt) {
@@ -610,6 +645,21 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
       a.type = VALUE_INT;
       a.value = (u32)atoi(f->value);
       break;
+    case LIST:
+      a.type = VALUE_LIST;
+      a.list = ParseList(f->value, file, card->name);
+      a.value = VecCount(a.list.elems);
+      break;
+    case POLICY:
+      a.type = VALUE_INT;
+      if (strcmp(f->value, "unique") == 0) a.value = 0;
+      else if (strcmp(f->value, "many") == 0) a.value = 1;
+      else {
+        fprintf(stderr, "%s: policy must be unique or many in \"%s\"\n",
+                file, card->name);
+        exit(99);
+      }
+      break;
     case FLAGS:
       a.type = VALUE_INT;
       a.value = card->kind == 'S' ? ParseAttrs(f->value, file, card->name)
@@ -626,23 +676,13 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     exit(99);
   }
 
-  // countable items: the count is the sole state slot (state[0]). A
-  // countable def must declare no other state; the packer gives it the one
-  // implicit count slot it needs.
-  if (card->kind == 'I') {
-    char *fv = FieldValue(card, "flags");
-    bool countable = fv &&
-        (IsInteger(fv) ? (atoi(fv) & 8) : strstr(fv, "countable") != NULL);
-    if (countable) {
-      if (numSlots > 0) {
-        fprintf(stderr, "%s: countable \"%s\" must declare no state\n",
-                file, card->name);
-        exit(99);
-      }
-      SlotPair count = { Hash("count", 5), 0, VALUE_INT, NULL };
-      VecPush(slots, count);
-      numSlots = 1;
-    }
+  // a stacking item (policy many) is one entry with a count, so its units
+  // can't carry state of their own
+  char *policy = FieldValue(card, "policy");
+  if (card->kind == 'I' && policy && strcmp(policy, "many") == 0 && numSlots > 0) {
+    fprintf(stderr, "%s: \"%s\" stacks (policy many), so it can't declare state\n",
+            file, card->name);
+    exit(99);
   }
 
   // the 16-byte header; length and descOffset backpatched
@@ -689,6 +729,12 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
   // text or code, each hook's code, each slot's text
   WStr(out, card->name);
   for (u32 i = 0; i < numAttrs; i++) {
+    if (attrs[i].type == VALUE_LIST && attrs[i].value) {
+      while ((VecCount(*out) - cardAt) % 4) W8(out, 0);
+      P16(*out, attrsAt + i*8 + 2, PoolOffset(out, cardAt, file, card->name));
+      for (u32 e = 0; e < VecCount(attrs[i].list.elems); e++) W32(out, (u32)attrs[i].list.elems[e]);
+      for (u32 e = 0; e < VecCount(attrs[i].list.texts); e++) WStr(out, attrs[i].list.texts[e]);
+    }
     if (!attrs[i].pool) continue;
     P16(*out, attrsAt + i*8 + 2, PoolOffset(out, cardAt, file, card->name));
     WStr(out, attrs[i].pool);

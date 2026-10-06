@@ -50,9 +50,8 @@ static void RebuildRows(FeaturePage *page)
 
   FreeVec(page->rows);
   page->rows = 0;
-  Feature **feats = GrantedFeatures();
-  for (u32 i = 0; i < VecCount(feats); i++) {
-    VecPush(page->rows, feats[i]);
+  for (u32 i = 0; i < NumFeatures(); i++) {
+    VecPush(page->rows, FeatureAt(i));
   }
   for (u32 i = 1; i < VecCount(page->rows); i++) {
     Feature *key = page->rows[i];
@@ -270,10 +269,9 @@ possible.)
 */
 static void FeaturePageShown(View *view, bool shown)
 {
-  Feature **feats = GrantedFeatures();
-  for (u32 i = 0; i < VecCount(feats); i++) {
-    if (shown) ObserveFeature(feats[i]);
-    else UnobserveFeature(feats[i]);
+  for (u32 i = 0; i < NumFeatures(); i++) {
+    if (shown) ObserveFeature(FeatureAt(i));
+    else UnobserveFeature(FeatureAt(i));
   }
 }
 
@@ -332,15 +330,10 @@ static bool AddFeatureFromCategory(char *category)
   Free(items);
   bool granted = choice >= 0;
   if (granted) {
-    GrantFeature(defs[choice]);
+    Feature *feat = GrantFeatureVersion(defs[choice], 0);
     // grants normally happen before the page shows; this one is live, so
     // pick up the new row's stat observation the show pass would have done
-    if (featurePage && PageIsCurrent(&featurePage->asView)) {
-      Feature **g = GrantedFeatures();
-      for (u32 i = 0; i < VecCount(g); i++) {
-        if (g[i]->def == defs[choice]) { ObserveFeature(g[i]); break; }
-      }
-    }
+    if (featurePage && PageIsCurrent(&featurePage->asView)) ObserveFeature(feat);
   }
   Free(defs);
   addFeatureDefs = 0;
@@ -529,7 +522,7 @@ static bool ToggleInput(View *view, u16 input)
     PlaceToggleCursor(tp);
   }
   if (KeyPressed(BTN_A)) {
-    i32 *slot = FeatureStateSlot(tp->feat, tp->flags[tp->sel]);
+    i32 *slot = InstanceSlot(tp->feat, tp->flags[tp->sel]);
     Assert(slot);
     *slot = *slot ? 0 : 1;
     InvalFeatureRow(tp->feat->view);

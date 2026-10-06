@@ -247,8 +247,7 @@ Keys and hook names are closed vocabularies with fixed numbers. Their source
 of truth is **`inc/cardkeys.h`** (shared by the packer, the loader and external
 tools); the tables below are the target vocabularies. During the migration
 the header also lists today's keys and hooks at numbers 200 and up, and it
-leaves out the target keys no card uses yet (`policy`, `variants`, `weapon`,
-`armor`, `tool`). 0 is reserved, and an unknown key is a packer error.
+leaves out the target keys no card uses yet (`weapon`, `armor`, `tool`). 0 is reserved, and an unknown key is a packer error.
 
 **Hooks** (model.md "Hook index"):
 
@@ -307,17 +306,17 @@ non-hook key is a packer error.
 | Kind | Bits |
 |---|---|
 | spell (letters) | V 1, S 2, C 4, R 8, E 16, M 32 |
-| item (words) | wearable 1, attunable 2, container 4, stackable 8, holdable 16 |
+| item (words) | wearable 1, attunable 2, container 4, holdable 16 |
 
-A stackable item declares no `state`: the packer rejects it. Its count is the
-instance's count field (model.md "Instances").
+An item with `policy: many` stacks: it declares no `state` (the packer rejects
+it), and its count is the instance's count field (model.md "Instances").
 
 **Removed keys** are packer errors, with a message naming the replacement:
 `viewpriority`, `editactions`, `repeatable` (`policy: many`), `universal`,
 `repeatlevels` (`level` takes a list), `onunconcentrate`, `onrefresh`, `type`
 (`category`), `gold` (`price`; an origin card's gold is a `"Gold" n` entry in
 `contains`), `featoffers` (`prereq`), `attrs` (`flags`), the flag word
-`countable` (`stackable`), `onlevelup`, `onshortrest`, `onlongrest` (the
+`countable` (`policy: many`), `onlevelup`, `onshortrest`, `onlongrest` (the
 `levelup.*`, `shortrest.*`, `longrest.*` hooks), and the old hook names
 (`preroll`, `postroll`, `listattacks`, `castoffers`, `spellcast`, `damage`,
 `predamage`, `preadd`, `preparedspells`, `levelupactions`,

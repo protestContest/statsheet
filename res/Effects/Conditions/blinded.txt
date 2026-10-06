@@ -1,5 +1,6 @@
 =E Blinded
 category: Conditions
+policy: many
 preroll: 4 & 0 > [^SetDisadv 0] ? 0
 preroll: 1 & 0 >
   ["Blinded: auto-fail checks that require sight" ^Alert 0] ? 0

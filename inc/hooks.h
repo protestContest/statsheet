@@ -30,12 +30,12 @@ void UnregisterOwnedById(u32 hookId, void *owner);  // all of the owner's
 // another instance stops that instance's callbacks from running
 bool HookStillLive(u32 hookId, u8 *code, void *owner);
 
-// The single-reactor filter (design.md "The instance model"): a predicate
-// the effect module installs so firing skips a callback whose owner is an
-// inert duplicate (a non-oldest same-(name, version) effect). nil = no
-// filter (every callback fires). Applies to FireHook*, FireDeltas, and the
-// offer/collect snapshots.
-void SetHookOwnerFilter(bool (*fn)(void *owner));
+// The single-reactor filter (model.md "Instances"), installed by the
+// instance store: firing snapshots only the owners that aren't `inert`
+// (leaving, or not the oldest of their (name, variant) group), then skips a
+// snapshot entry whose owner is `leaving` by the time it runs. nil = no
+// filter. Applies to FireHook*, FireDeltas, and the offer/collect snapshots.
+void SetHookOwnerFilter(bool (*inert)(void *owner), bool (*leaving)(void *owner));
 // how firing orders callbacks: by their owner's instance id
 void SetHookOwnerIdFn(u32 (*fn)(void *owner));
 

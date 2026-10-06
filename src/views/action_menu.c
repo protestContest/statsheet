@@ -261,7 +261,7 @@ static bool HasUnattuned(void)
 {
   for (u32 n = 0; n < NumItems(); n++) {
     Item *it = ItemAt(n);
-    if ((ItemFlags(it->def) & ITEM_ATTUNABLE) && !it->attuned) return true;
+    if ((ItemFlags(it->def) & ITEM_ATTUNABLE) && !(it->flags & INST_ATTUNED)) return true;
   }
   return false;
 }
@@ -292,7 +292,7 @@ static void AttuneOne(void)
   u32 num = 0;
   for (u32 n = 0; n < NumItems(); n++) {
     Item *it = ItemAt(n);
-    if (!(ItemFlags(it->def) & ITEM_ATTUNABLE) || it->attuned) continue;
+    if (!(ItemFlags(it->def) & ITEM_ATTUNABLE) || (it->flags & INST_ATTUNED)) continue;
     items[num].label = GetString(it->def->id);
     items[num].handler = nil;
     items[num].detail = nil;
@@ -314,59 +314,26 @@ static void AttuneOne(void)
 /*
 The automatic half of a rest or level event (design.md "The rest and level
 events"): run the named code attribute — onshortrest/onlongrest/onlevelup —
-on every live instance of every kind, each as the current entity. These are
-unscoped code attributes read by name, not registered hooks; a nil attr is
-a no-op. Effects are snapshotted first: an overnight effect's onlongrest
-removes itself, mutating the active list mid-run.
+on every live instance, each as the current entity. These are unscoped code
+attributes read by name, not registered hooks, but they follow the same
+single-reactor rule: an inert instance doesn't run them. A nil attr is a
+no-op.
 */
-static void RunEventOn(void *entity, Card *def, u32 name)
-{
-  char *code = CardCode(def, name);
-  if (!code) return;
-  void *prev = SetCurrentEntity(entity);
-  CalcState st;
-  InitCalcState(&st);
-  st.pc = (u8*)code;
-  Eval(&st);
-  Assert(st.top == 0);
-  Assert(st.auxTop == 0);
-  FreeContext(&st);
-  SetCurrentEntity(prev);
-}
-
-// Instances are snapshotted by id first: an instance's code may remove
-// others (or itself), so each one is looked up again before it runs.
+// The reactors are snapshotted by id first, like a hook fire: an
+// instance's code may remove others (or itself), so each one is looked up
+// again before it runs, and one that has gone doesn't hand its turn on.
 static void RunEventCode(char *key)
 {
   u32 name = HashStr(key);
-
   u32 *ids = 0;
-  Feature **feats = GrantedFeatures();
-  for (u32 i = 0; i < VecCount(feats); i++) VecPush(ids, feats[i]->id);
-  for (u32 i = 0; i < VecCount(ids); i++) {
-    Feature *feat = FeatureById(ids[i]);
-    if (feat) RunEventOn(feat, feat->def, name);
+  for (u32 i = 0; i < NumInstances(); i++) {
+    if (!InstanceInert(InstanceAt(i))) VecPush(ids, InstanceAt(i)->id);
   }
-
-  VecTrunc(ids, 0);
-  for (u32 i = 0; i < NumActiveEffects(); i++) VecPush(ids, ActiveEffectAt(i)->id);
   for (u32 i = 0; i < VecCount(ids); i++) {
-    Effect *effect = EffectById(ids[i]);
-    if (effect) RunEventOn(effect, effect->def, name);
-  }
-
-  VecTrunc(ids, 0);
-  for (u32 i = 0; i < NumItems(); i++) VecPush(ids, ItemAt(i)->id);
-  for (u32 i = 0; i < VecCount(ids); i++) {
-    Item *item = ItemById(ids[i]);
-    if (item) RunEventOn(item, item->def, name);
+    Instance *inst = InstanceById(ids[i]);
+    if (inst) RunInstanceCode(inst, CardCode(inst->def, name));
   }
   FreeVec(ids);
-
-  for (u32 i = 0; i < NumKnown(); i++) {
-    Card *sp = GetSpell(KnownSpellAt(i));
-    RunEventOn(sp, sp, name);
-  }
 }
 
 /*
@@ -509,7 +476,7 @@ bool RunLevelUp(void)
   granted while this runs surfaces its first-assignment choices below as
   pending setups, pushed to the checklist's front (design.md "Leveling Up").
   */
-  u32 before = VecCount(GrantedFeatures());
+  u32 before = PeekNextInstanceId();  // features granted from here are new
   RunEventCode("onlevelup");
 
   // grant this level's newly-owed features (design.md "Leveling Up"):

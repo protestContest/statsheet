@@ -61,13 +61,17 @@ policy and in which windows they have (equip, attune, prepare).
     casters, Resistance (Fire) next to (Cold), Glyph of Warding, Arcane Lock,
     Exhaustion (one instance per level).
 
+  **For items, policy is about stacking:** a `unique` item (the default) gets a row
+  per acquisition, so a second Dagger is a second row; a `many` item stacks into one
+  instance with a count (Darts, Torches), per container, and declares no `state`.
+
   **Only the oldest instance of a (name, variant) group reacts:** its hooks fire, the
   rest are inert until it goes; lifecycle code still runs per instance. So two Bless
   casters add one d4. `name ^HasEffect` returns the instance count (Exhaustion's
   level).
 
   **The Effects page stacks a (name, variant) group into one row with a count**
-  ("Exhaustion ×3"). Removing from the row removes one instance.
+  ("Exhaustion x3"). Removing from the row removes one instance.
 - **Some cards have variants.** One Resistance card covers every damage type:
   `"Fire" "Resistance" ^AddEffect` adds the Fire variant, shown as "Resistance
   (Fire)", and its hook reads the variant (`damage.before: _ _ ^Variant ^Resist 0`). The
@@ -1098,7 +1102,7 @@ file is a separate card that happens to share the file.
 | Group | Keys |
 |---|---|
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the allowed variants, for pickers) |
-| **Policy** | `policy`: `unique` (default) / `many`, on every kind (replaces `repeatable`). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container, stackable (renamed from `countable`; one row with a count, and no `state` allowed: the packer rejects it) |
+| **Policy** | `policy`: `unique` (default) / `many`, on every kind (replaces `repeatable`; on items it means stacking, replacing `countable`: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
 | **Membership** (features) | `class`, `subclass`, `level` (a number or a list: `level: 4 8 12 16`). A feature with a `level` and no membership axis belongs to everyone (Heroic Inspiration) |
 | **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (a costly component's text) |
 | **Item data** | `price` (renamed from `gold`), `contains` (a manifest; a `Gold` entry adds starting gold, replacing the origin cards' `gold`), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `bonus` (magic +N), `tool` (ability, Utilize entries with DCs) |
@@ -1135,7 +1139,7 @@ effect tags (curse, ability reduction, max-HP reduction) for Greater Restoration
 | **variant** | ✓ | a string hash; 0 = none (renamed from Version) |
 | **source** | ✓ | the parent instance id: the grantor, the Level instance, the Concentration instance, or (for items) the container |
 | **flags** | ✓ | equipped, attuned, open, prepared, pinned |
-| **count** | ✓ | stackable items only: how many |
+| **count** | ✓ | stacking items (policy `many`) only: how many |
 | **state** | ✓ | the typed slots, laid out from the definition's slot table: a pool takes one word; a plain slot one word, or one per element when it holds a list |
 | **removing** | — | runtime only (execution rule 2) |
 | **view, registered hooks** | — | rebuilt from the definition plus flags |
@@ -1155,7 +1159,7 @@ record: length, version, name
   strings     interned strings referenced below (variants, string state)
   instances   u16 count, then each, in id order:
                 u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
-                u16 count (stackable items), u8 slots,
+                u16 count (stacking items), u8 slots,
                 then per slot: u32 name hash, u8 n, n × u32
 ```
 

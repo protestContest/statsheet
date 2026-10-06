@@ -28,8 +28,8 @@ The checksums are Hash() of the compressed pool and of the payload. A pool
 that fails its checksum or its size caps loads as empty; a record that
 fails its checksum refuses to load.
 
-A payload is the character alone: sparse stat adjustments, then the active
-card set per kind. A write rewrites pool + every record (compact-on-write);
+A payload is the character alone: its strings, sparse stat adjustments, the
+shared instance counter, then the instance list (model.md "The save"). A write rewrites pool + every record (compact-on-write);
 SRAM is touched only at checkpoints, so the full rewrite is fine.
 */
 
@@ -38,15 +38,8 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '3'      // 3: checksums
-#define SAVE_VERSION 10  // 10: record checksums
-                         // 9: 9: instance VERSIONS join the saved string scan —
-                         // a runtime-interned version ("Level 4") must
-                         // round-trip or GetString dies on a fresh boot's
-                         // load; v8 records lack the string, so they refuse
-                         // 8: unified instance model — every kind carries its
-                         // instance id + Source; the shared counter; countable
-                         // count in state, not flags (design.md "The instance
-                         // model"). 7: item entry-ids. 3: multi-record + pool
+#define SAVE_VERSION 11  // 11: one instance list for every kind
+                         // 10: record checksums. 3: multi-record + pool
 #define NAME_BYTES 16    // 15 chars + NUL
 #define RECORD_HEAD (2 + 1 + NAME_BYTES + 4)  // length, version, name, checksum
 
@@ -136,22 +129,7 @@ static void LoadStatAdjustments(void)
   }
 }
 
-/*
-Active cards: each kind's instances carry the shared identity — instance
-id, version, Source — plus their kind's facts and state[]. Features/effects
-store (name, id, version, source, state); items (name, flags, id,
-containedIn, state) with flags now only the worn/attuned/open bits (a
-countable count rides in state); spells (id, instance, prepared, source).
-Restore looks the def up and rebuilds the instance with its scoped hooks,
-no lifecycle re-run; the shared counter is restored so ids never collide.
-*/
 #define MAX_STATE 32  // per-instance state slots; a generous cap for restore
-
-static void PutState(i32 *state, u32 len)
-{
-  PutU16((u16)len);
-  for (u32 i = 0; i < len; i++) PutU32((u32)state[i]);
-}
 
 /*
 The string pool: strings are stored as hashes everywhere, resolved through
@@ -177,22 +155,12 @@ static void SaveStrings(void)
 {
   HashMap seen = EmptyHashMap;
   char **strs = 0;  // interned pointers, not owned
-  Feature **g = GrantedFeatures();
-  for (u32 i = 0; i < VecCount(g); i++) {
-    ScanStateStrings(g[i]->state, g[i]->def->numSlots, &seen, &strs);
-    // the version can be a RUNTIME-interned string ("Level 4" from the
-    // repeatlevels sweep) — without it here, GetString(version) dies on
-    // the first display after a fresh boot's load
-    ScanStateStrings((i32*)&g[i]->version, 1, &seen, &strs);
-  }
-  for (u32 i = 0; i < NumActiveEffects(); i++) {
-    Effect *e = ActiveEffectAt(i);
-    ScanStateStrings(e->state, e->def->numSlots, &seen, &strs);
-    ScanStateStrings((i32*)&e->version, 1, &seen, &strs);
-  }
-  for (u32 i = 0; i < NumItems(); i++) {
-    Item *it = ItemAt(i);
-    ScanStateStrings(it->state, it->def->numSlots, &seen, &strs);
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *inst = InstanceAt(i);
+    ScanStateStrings(inst->state, inst->def->numSlots, &seen, &strs);
+    // a variant can be a runtime-interned string ("Level 4" from the level
+    // sweep) — it must resolve after a fresh boot's load
+    ScanStateStrings((i32*)&inst->variant, 1, &seen, &strs);
   }
   PutU16((u16)VecCount(strs));
   for (u32 i = 0; i < VecCount(strs); i++) {
@@ -216,106 +184,13 @@ static void LoadStrings(void)
   }
 }
 
-// read a state array into `out` (capped); returns the count actually present
-static u16 GetState(i32 *out)
-{
-  u16 len = GetU16();
-  for (u16 i = 0; i < len; i++) {
-    i32 v = (i32)GetU32();
-    if (i < MAX_STATE) out[i] = v;
-  }
-  return len < MAX_STATE ? len : MAX_STATE;
-}
-
-static void SaveFeatures(void)
-{
-  Feature **g = GrantedFeatures();
-  u32 n = VecCount(g);
-  PutU16((u16)n);
-  for (u32 i = 0; i < n; i++) {
-    PutU32(g[i]->def->id);
-    PutU32(g[i]->id);       // the instance id (design.md "The instance model")
-    PutU32(g[i]->version);
-    PutU32(g[i]->source);
-    PutState(g[i]->state, g[i]->def->numSlots);
-  }
-}
-
-static void LoadFeatures(void)
-{
-  u16 n = GetU16();
-  for (u16 i = 0; i < n; i++) {
-    u32 name = GetU32(), id = GetU32(), version = GetU32(), source = GetU32();
-    i32 state[MAX_STATE];
-    u16 len = GetState(state);
-    Card *def = FindCard('F', name);
-    if (def) RestoreFeature(def, id, version, source, state, len);
-  }
-}
-
-static void SaveEffects(void)
-{
-  u32 n = NumActiveEffects();
-  PutU16((u16)n);
-  for (u32 i = 0; i < n; i++) {
-    Effect *e = ActiveEffectAt(i);
-    PutU32(e->def->id);
-    PutU32(e->id);       // instance id + Source rebuild the cascade identically
-    PutU32(e->version);
-    PutU32(e->source);
-    PutState(e->state, e->def->numSlots);
-  }
-}
-
-static void LoadEffects(void)
-{
-  u16 n = GetU16();
-  for (u16 i = 0; i < n; i++) {
-    u32 name = GetU32(), id = GetU32(), version = GetU32(), source = GetU32();
-    i32 state[MAX_STATE];
-    u16 len = GetState(state);
-    Card *def = FindCard('E', name);
-    if (def) RestoreEffect(def, id, version, source, state, len);
-  }
-}
-
-static void SaveItems(void)
-{
-  u32 n = NumItems();
-  PutU16((u16)n);
-  for (u32 i = 0; i < n; i++) {
-    Item *it = ItemAt(i);
-    u32 flags = (it->equipped ? 1u : 0u) | (it->attuned ? 2u : 0u)
-              | (it->open ? 4u : 0u);  // count now rides in state, not flags
-    PutU32(it->def->id);
-    PutU32(flags);
-    PutU32(it->id);          // instance id (Source is containedIn, below)
-    PutU32(it->containedIn); // the id of its container, or 0 (top level)
-    PutState(it->state, it->def->numSlots);
-  }
-  PutU32(PeekNextInstanceId());  // the shared counter: ids never reused
-}
-
-static void LoadItems(void)
-{
-  u16 n = GetU16();
-  for (u16 i = 0; i < n; i++) {
-    u32 name = GetU32(), flags = GetU32(), id = GetU32(), containedIn = GetU32();
-    i32 state[MAX_STATE];
-    u16 len = GetState(state);
-    Card *def = FindCard('I', name);
-    if (def) RestoreItem(def, flags, id, containedIn, state, len);
-  }
-  SetNextInstanceId(GetU32());
-  // a skipped entry (no def) leaves its would-be contents pointing at a gone
-  // id; lift those to top level so they still show (design.md: dangling ids
-  // are harmless, but containment must resolve or the entry hides forever)
-  for (u32 i = 0; i < NumItems(); i++) {
-    Item *it = ItemAt(i);
-    if (it->containedIn && !ItemById(it->containedIn)) it->containedIn = 0;
-  }
-}
-
+/*
+The instance list (model.md "The save"): u16 count, then each instance in
+id order — u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
+u16 count, u8 slots, then per slot u32 name hash, u8 n, n values. Slots
+match by name on restore, so a slot added to a card gets its default and a
+removed slot is dropped.
+*/
 static bool InUserPrepared(u32 id)
 {
   u32 *up = UserPrepared();
@@ -325,27 +200,108 @@ static bool InUserPrepared(u32 id)
   return false;
 }
 
-static void SaveSpells(void)
+static void SaveInstances(void)
 {
-  u32 n = NumKnown();
-  PutU16((u16)n);
-  for (u32 i = 0; i < n; i++) {
-    u32 id = KnownSpellAt(i);
-    PutU32(id);
-    PutU32(KnownInstanceAt(i));             // the instance id
-    PutU32(InUserPrepared(id) ? 1u : 0u);   // flags: the prepared bit
-    PutU32(KnownSourceAt(i));
-    PutU16(0);  // spells carry no state
+  PutU32(PeekNextInstanceId());  // the shared counter: ids never reused
+  PutU16((u16)NumInstances());
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *inst = InstanceAt(i);
+    Card *def = inst->def;
+    u16 flags = inst->flags;
+    if (def->type == 'S' && InUserPrepared(def->id)) flags |= INST_PREPARED;
+    PutByte(def->type);
+    PutU32(def->id);
+    PutU32(inst->id);
+    PutU32(inst->source);
+    PutU32(inst->variant);
+    PutU16(flags);
+    PutU16(inst->count);
+    PutByte(def->numSlots);
+    for (u32 s = 0; s < def->numSlots; s++) {
+      PutU32(CardSlots(def)[s].name);
+      PutByte(1);
+      PutU32((u32)inst->state[s]);
+    }
   }
 }
 
-static void LoadSpells(void)
+typedef struct {
+  u8 kind;
+  u32 def, id, source, variant;
+  u16 flags, count;
+  u8 numSlots;
+  u32 names[MAX_STATE];
+  i32 values[MAX_STATE];
+  bool skip;
+} SavedInstance;
+
+/*
+Restoring runs no card code: every instance is placed in id order, then
+each kind rebuilds its row and hooks. An instance whose definition is gone
+is skipped, with everything under it (its Source chain).
+*/
+static void LoadInstances(void)
 {
+  SetNextInstanceId(GetU32());
   u16 n = GetU16();
+  SavedInstance *saved = Alloc((n ? n : 1) * sizeof(SavedInstance));
   for (u16 i = 0; i < n; i++) {
-    u32 id = GetU32(), instance = GetU32(), flags = GetU32(), source = GetU32();
-    GetU16();  // stateLen (0 for spells)
-    RestoreSpell(id, instance, (flags & 1) != 0, source);
+    SavedInstance *s = &saved[i];
+    s->kind = GetByte();
+    s->def = GetU32();
+    s->id = GetU32();
+    s->source = GetU32();
+    s->variant = GetU32();
+    s->flags = GetU16();
+    s->count = GetU16();
+    s->numSlots = 0;
+    u8 slots = GetByte();
+    for (u8 k = 0; k < slots; k++) {
+      u32 name = GetU32();
+      u8 len = GetByte();
+      for (u8 v = 0; v < len; v++) {
+        i32 value = (i32)GetU32();
+        if (v == 0 && s->numSlots < MAX_STATE) {
+          s->names[s->numSlots] = name;
+          s->values[s->numSlots++] = value;
+        }
+      }
+    }
+    s->skip = FindCard(s->kind, s->def) == nil;
+  }
+  for (bool more = true; more; ) {  // a skipped instance takes its subtree
+    more = false;
+    for (u16 i = 0; i < n; i++) {
+      if (saved[i].skip || !saved[i].source) continue;
+      for (u16 j = 0; j < n; j++) {
+        if (saved[j].id == saved[i].source && saved[j].skip) {
+          saved[i].skip = true;
+          more = true;
+        }
+      }
+    }
+  }
+  for (u16 i = 0; i < n; i++) {
+    SavedInstance *s = &saved[i];
+    if (s->skip) continue;
+    Card *def = FindCard(s->kind, s->def);
+    Instance *inst = PlaceInstance(def, s->id, s->variant, s->source);
+    inst->flags = s->flags;
+    inst->count = s->count ? s->count : 1;
+    for (u8 k = 0; k < s->numSlots; k++) {
+      i32 *slot = InstanceSlot(inst, s->names[k]);
+      if (slot) *slot = s->values[k];
+    }
+  }
+  Free(saved);
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *inst = InstanceAt(i);
+    switch (inst->def->type) {
+    case 'F': RestoreFeature(inst); break;
+    case 'E': RestoreEffect(inst); break;
+    case 'I': RestoreItem(inst); break;
+    case 'S': RestoreSpell(inst); break;
+    }
   }
 }
 
@@ -495,10 +451,7 @@ static void SerializeCharacter(void)
 {
   SaveStrings();  // first: loaded and interned before any instance restores
   SaveStatAdjustments();
-  SaveFeatures();
-  SaveEffects();
-  SaveItems();
-  SaveSpells();
+  SaveInstances();
 }
 
 /*
@@ -586,6 +539,14 @@ void CreateSave(char *name)
   }
 }
 
+// an empty character: no instances, no adjustments, an empty spellbook
+void ResetCharacter(void)
+{
+  ClearInstances();
+  ResetSpellbook();
+  ResetStatAdjustments();
+}
+
 bool LoadSaveAt(u32 n)
 {
   Assert(n < VecCount(dir));
@@ -594,18 +555,14 @@ bool LoadSaveAt(u32 n)
   u32 checksum = GetU32();
   u32 len = dir[n].length - RECORD_HEAD;
   if (Hash((void*)(SAVE_DATA + pos), len) != checksum) return false;  // damaged
-  LoadStrings();  // first: state hashes resolve before any view builds
-  // the restore supplies the granted set (LoadFeatures); hold the grant
-  // sweep so restoring the origin stats doesn't grant fresh instances
-  // over the ones about to be restored (design.md "Leveling Up")
+  // the restore supplies the granted set; hold the grant sweep so resetting
+  // and restoring the origin stats doesn't grant fresh instances over the
+  // ones about to be restored
   HoldGrantSweep(true);
+  ResetCharacter();  // whatever an abandoned creation left behind goes first
+  LoadStrings();  // first: state hashes resolve before any view builds
   LoadStatAdjustments();
-  // features before spells: feature claims (Magic Initiate) feed the
-  // prepared union, though it recomputes lazily either way
-  LoadFeatures();
-  LoadEffects();
-  LoadItems();
-  LoadSpells();
+  LoadInstances();
   HoldGrantSweep(false);
   RunGrantSweep();  // once on load: the migration catch-up (design.md)
   current = (i32)n;

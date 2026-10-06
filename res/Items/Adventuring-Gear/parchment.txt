@@ -1,5 +1,5 @@
 =I Parchment
 category: Adventuring Gear
-flags: countable
+policy: many
 
 One sheet of Parchment can hold about 250 handwritten words.

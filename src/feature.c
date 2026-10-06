@@ -18,10 +18,13 @@ scans alike); this module owns the granted instances. Defs are read through
 the card accessors by the attribute-name hashes below.
 */
 
-static Feature **granted = 0;  // vec of instance pointers, in grant order
 static u32 featuresVersion = 0;  // bumps on any grant, revoke or restore
 
 u32 FeaturesVersion(void) { return featuresVersion; }
+
+u32 NumFeatures(void) { return NumOfKind('F'); }
+
+Feature *FeatureAt(u32 n) { return NthOfKind('F', n); }
 
 static u32 hViewdef, hOnUse, hOnEdit, hOnAdd, hOnRemove;
 static u32 hType, hClass, hSubclass, hSpecies, hBackground, hLevel;
@@ -78,35 +81,15 @@ void UnobserveFeature(Feature *feat)
   ScanSymbols((u8*)FeatViewDef(feat->def), UnobserveDep, feat);
 }
 
-// "Name (Version)" for a versioned instance (a Feat slot's "Feat (Level
-// 4)"); the version hash interns its display text at the grant sweep, so
-// GetString resolves it. Interned once so the label pointer is permanent —
-// NewLabelView borrows, never copies.
-static char *VersionedName(Card *def, u32 version)
-{
-  char *name = GetString(def->id);
-  char *ver = GetString(version);
-  char buf[64];
-  char *e = buf;
-  for (char *p = name; *p && e < buf + sizeof(buf) - 4; p++) *e++ = *p;
-  *e++ = ' ';
-  *e++ = '(';
-  for (char *p = ver; *p && e < buf + sizeof(buf) - 2; p++) *e++ = *p;
-  *e++ = ')';
-  return GetString(InternString(buf, (u32)(e - buf)));
-}
-
 // Every granted feature owns a row: the card's viewdef, or — for cards
 // that declare none (a species, a background) — a plain label of the
 // card's name, so the features page can lay out, draw, and select every
-// instance uniformly ([Select] reads the card either way). A versioned
-// instance labels "Name (Version)".
+// instance uniformly ([Select] reads the card either way). A variant
+// labels "Name (Variant)".
 static void BuildFeatureView(Feature *feat)
 {
   if (!FeatViewDef(feat->def)) {
-    char *label = feat->version ? VersionedName(feat->def, feat->version)
-                                : GetString(feat->def->id);
-    feat->view = (View*)NewLabelView(label);
+    feat->view = (View*)NewLabelView(InstanceLabel(feat));
     return;
   }
   void *prev = SetCurrentEntity(feat);  // bindings may read state at build
@@ -123,80 +106,49 @@ void RebuildFeatureView(Feature *feat)
   BuildFeatureView(feat);
 }
 
-// lifecycle expressions run with the instance as the current entity
-static void RunFeatureCode(Feature *feat, char *code)
-{
-  if (!code) return;
-  void *prev = SetCurrentEntity(feat);
-  CalcState st;
-  InitCalcState(&st);
-  st.pc = (u8*)code;
-  Eval(&st);
-  Assert(st.top == 0);
-  Assert(st.auxTop == 0);
-  FreeContext(&st);
-  SetCurrentEntity(prev);
-}
-
-// grant creates a fresh instance and runs onadd. An instance is (def,
-// version): ordinary features are singletons (version 0), and a
-// repeatable feat held twice is two instances of one def, versioned by
-// what distinguishes them (Magic Initiate by class-name hash; design.md
-// "Features"). Re-granting an existing (def, version) is a no-op.
-// an instance's id is its source stamp — identity is the id, never derived
-// from name or version (design.md "The instance model")
+// an instance's id is its source stamp
 u32 FeatureSourceId(Feature *feat)
 {
   return feat->id;
 }
 
-// the current entity's instance id, whatever kind it is (0 when it has no
-// instance identity — a manual action, or a spell card mid-cast, whose
-// applied effects are managed by concentration/duration, not the cascade)
-u32 CurrentSourceId(void)
+// the live instance of the def with that variant, or nil
+static Feature *GrantedVariant(Card *def, u32 variant)
 {
-  void *entity = CurrentEntity();
-  if (!entity) return 0;
-  Feature *feat = FeatureForEntity(entity);
-  if (feat) return feat->id;
-  Effect *effect = EffectForEntity(entity);
-  if (effect) return effect->id;
-  Item *item = ItemForEntity(entity);
-  if (item) return item->id;
-  return 0;
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Feature *f = InstanceAt(i);
+    if (f->def == def && f->variant == variant && !f->removing) return f;
+  }
+  return nil;
+}
+
+// the oldest live instance of the def, or nil
+static Feature *GrantedOf(Card *def)
+{
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Feature *f = InstanceAt(i);
+    if (f->def == def && !f->removing) return f;
+  }
+  return nil;
 }
 
 // the grant itself, without the setup checklist: the silent paths (the
-// creation kit, a level's auto-grants) present setup rows instead.
-// The instance records WHO granted it (the current entity, when that is
-// a feature): revoking the granter cascades through it.
-Feature *GrantFeatureQuiet(Card *def, u32 version)
+// creation kit, a level's auto-grants) present setup rows instead. The
+// instance records who granted it (the current instance): revoking the
+// granter cascades through it. A unique feature's existing instance goes
+// first (model.md "Instances").
+Feature *GrantFeatureQuiet(Card *def, u32 variant)
 {
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->def == def && granted[i]->version == version
-        && !granted[i]->removing) {
-      return granted[i];
-    }
+  if (!PolicyMany(def)) {
+    Feature *old = GrantedOf(def);
+    if (old) RemoveFeatureInstance(old);
   }
 
-  Feature *feat = Alloc(sizeof(Feature));
-  feat->def = def;
-  feat->id = NewInstanceId();
-  feat->version = version;
-  feat->source = CurrentSourceId();
-  feat->view = nil;
-  feat->state = 0;
-  feat->removing = false;
-  for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(feat->state, CardSlots(def)[i].value);
-  }
-  // in the granted list first: state resolution and the view build both
-  // treat membership as existence
-  VecPush(granted, feat);
+  Feature *feat = NewInstance(def, variant, CurrentSourceId());
   featuresVersion++;
   BuildFeatureView(feat);
   RegisterCardHooks(def, SCOPE_ASSIGNED, feat);
-  RunFeatureCode(feat, CardCode(def, hOnAdd));
+  RunInstanceCode(feat, CardCode(def, hOnAdd));
   InvalidatePrepared();  // its hooks may contribute prepared spells
   // fully live now: a sitting checklist folds its setup rows in (the
   // observer no-ops outside a live sitting)
@@ -206,7 +158,7 @@ Feature *GrantFeatureQuiet(Card *def, u32 version)
 
 // the player-driven grant: onadd, then the card's setup checklist opens
 // (a save restore never comes through here)
-Feature *GrantFeatureVersion(Card *def, u32 version)
+Feature *GrantFeatureVersion(Card *def, u32 variant)
 {
   // a quiet grant: the feat's setup never opens as a nested dialog. Its
   // setup rows surface flattened instead — the OnFeatureChange observer
@@ -215,7 +167,7 @@ Feature *GrantFeatureVersion(Card *def, u32 version)
   // sourced sub-features when granted from onadd (a background's origin
   // feat). So the player does the setup as list items, never a
   // dialog-within-a-dialog.
-  return GrantFeatureQuiet(def, version);
+  return GrantFeatureQuiet(def, variant);
 }
 
 void GrantFeature(Card *def)
@@ -262,9 +214,9 @@ void HoldGrantSweep(bool held) { sweepHeld = held; }
 The `repeatlevels:` axis (design.md "The Feat slot"): a card lists the
 levels it grants a NEW instance at (the Feat slot's `4 8 12 16`),
 replacing `level:`. Each listed level <= Level grants an instance
-versioned by that level's display string ("Level N"), so the standard
-"Name (Version)" row reads "Feat (Level 4)" and several coexist.
-GrantFeatureQuiet dedups per (def, version), so re-runs are idempotent.
+its variant that level's display string ("Level N"), so the row reads
+"Feat (Level 4)" and several coexist (the card is `policy: many`). A
+level already granted is skipped, so re-runs are idempotent.
 The level list is a space-separated attribute string, parsed here.
 */
 static void GrantRepeatLevels(Card *def, char *text, i32 level)
@@ -277,7 +229,8 @@ static void GrantRepeatLevels(Card *def, char *text, i32 level)
     if (n > level) continue;
     char buf[20] = "Level ";  // + up to 11 digits
     char *e = NumToString(n, buf + 6);
-    GrantFeatureQuiet(def, InternString(buf, (u32)(e - buf)));
+    u32 variant = InternString(buf, (u32)(e - buf));
+    if (!GrantedVariant(def, variant)) GrantFeatureQuiet(def, variant);
   }
 }
 
@@ -322,7 +275,8 @@ void RunChooseProfs(void *entity, char *title, char *noun,
   Assert(num <= MAX_PROF && numSlots <= MAX_PROF);
   i32 *slotPtr[MAX_PROF];
   for (u32 k = 0; k < numSlots; k++) {
-    slotPtr[k] = FeatureStateSlot(entity, HashStr(slots[k]));
+    Feature *feat = FeatureForEntity(entity);
+    slotPtr[k] = feat ? InstanceSlot(feat, HashStr(slots[k])) : nil;
     Assert(slotPtr[k]);
   }
   bool checked[MAX_PROF + 1];
@@ -413,10 +367,9 @@ void TrapChooseProfs(CalcState *state)
   state->stack[state->top++] = AddList(state, picks);
 }
 
-// <name> ^GrantFeature: grant a defined feature by name (version 0; a
-// no-op when already granted) — a background's origin feat granting
-// itself from its checklist offer. An undefined name alerts rather than
-// silently dropping the gain.
+// <name> ^GrantFeature: grant a defined feature by name, variant 0 (a
+// unique feature already granted is replaced) — a background's origin
+// feat. An undefined name alerts rather than silently dropping the gain.
 void TrapGrantFeature(CalcState *state)
 {
   Assert(state->top >= 1);
@@ -426,27 +379,23 @@ void TrapGrantFeature(CalcState *state)
     Alert("That feat isn't in the app yet - track it at the table");
     return;
   }
-  // grant-or-fetch; GrantFeatureVersion opens the setup checklist for
-  // new AND existing instances alike (an existing one re-opens to edit)
   GrantFeatureVersion(def, 0);
 }
 
-// <version> <name> ^GrantFeatureVersion: grant a versioned instance — a
-// background granting Magic Initiate (Cleric), where the version is the
-// class name's hash; the same alert covers an undefined name. An
-// existing instance re-opens its setup checklist for editing; a new
-// grant runs it from the grant itself.
+// <variant> <name> ^GrantFeatureVersion: grant an instance with a variant
+// — a background granting Magic Initiate (Cleric), where the variant is
+// the class name's hash; the same alert covers an undefined name.
 void TrapGrantFeatureVersion(CalcState *state)
 {
   Assert(state->top >= 2);
   u32 name = (u32)state->stack[--state->top];
-  u32 version = (u32)state->stack[--state->top];
+  u32 variant = (u32)state->stack[--state->top];
   Card *def = FindCard('F', name);
   if (!def) {
     Alert("That feat isn't in the app yet - track it at the table");
     return;
   }
-  GrantFeatureVersion(def, version);
+  GrantFeatureVersion(def, variant);
 }
 
 // ^RevokeGrants: unassign everything the CURRENT entity sourced — a
@@ -458,197 +407,89 @@ void TrapRevokeGrants(CalcState *state)
   CascadeBySource(CurrentSourceId());
 }
 
-// <version> <name> ^Granted: is the instance granted? — a feat offer's
+// <variant> <name> ^Granted: is the instance granted? — a feat offer's
 // remembered-check seed
 void TrapGranted(CalcState *state)
 {
   Assert(state->top >= 2);
   u32 name = (u32)state->stack[--state->top];
-  u32 version = (u32)state->stack[--state->top];
+  u32 variant = (u32)state->stack[--state->top];
   Card *def = FindCard('F', name);
-  i32 yes = 0;
-  if (def) {
-    for (u32 i = 0; i < VecCount(granted); i++) {
-      if (granted[i]->def == def && granted[i]->version == version
-          && !granted[i]->removing) yes = 1;
-    }
-  }
-  state->stack[state->top++] = yes;
+  state->stack[state->top++] = def && GrantedVariant(def, variant) ? 1 : 0;
 }
 
-// <version> <name> ^RevokeFeatureVersion: revoke a specific instance —
+// <variant> <name> ^RevokeFeatureVersion: revoke a specific instance —
 // Versatile re-picking its origin feat removes the one it granted
 void TrapRevokeFeatureVersion(CalcState *state)
 {
   Assert(state->top >= 2);
   u32 name = (u32)state->stack[--state->top];
-  u32 version = (u32)state->stack[--state->top];
+  u32 variant = (u32)state->stack[--state->top];
   Card *def = FindCard('F', name);
   if (!def) return;
-  RevokeFeatureVersion(def, version);
+  RevokeFeatureVersion(def, variant);
 }
-
-// <version> ^SetVersion: re-version the current feature instance in place.
-// Identity is the id (design.md "The instance model"), so the footprint and
-// source tags survive untouched; refused with an alert when that (name,
-// version) is already granted — the uniqueness backstop (the choosing row
-// disables taken versions via ^Granted first). Its user is a feat's first
-// setup row (Magic Initiate's Spell List) picking its own variant.
-void TrapSetVersion(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 version = (u32)state->stack[--state->top];
-  Feature *feat = FeatureForEntity(CurrentEntity());
-  if (!feat) return;  // only features version themselves today
-  if (feat->version == version) return;
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i] != feat && granted[i]->def == feat->def
-        && granted[i]->version == version && !granted[i]->removing) {
-      static char msg[80];
-      msg[0] = 0;
-      char *cur = StrCat(msg, "You already have ");
-      *cur = 0;
-      cur = StrCat(cur, version ? VersionedName(feat->def, version)
-                                : GetString(feat->def->id));
-      *cur = 0;
-      Alert(msg);
-      return;
-    }
-  }
-  feat->version = version;
-  // the row's label and viewdef read the version, so rebuild and repaint
-  if (feat->view) DestroyView(feat->view);
-  BuildFeatureView(feat);
-  RefreshFeatureRow(feat);
-  InvalidatePrepared();  // claim filters key on the version
-}
-
-static void RevokeAt(u32 i);
 
 // removes a specific instance of the def, running its onremove
-void RevokeFeatureVersion(Card *def, u32 version)
+void RevokeFeatureVersion(Card *def, u32 variant)
 {
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    Feature *feat = granted[i];
-    if (feat->def != def || feat->version != version || feat->removing) continue;
-    RevokeAt(i);
-    return;
-  }
+  Feature *feat = GrantedVariant(def, variant);
+  if (feat) RemoveFeatureInstance(feat);
 }
 
-// removes the first instance of the def — with versioned instances the
-// caller picks by version when it matters (nothing does yet)
-// two-phase, like effect removal (see RemoveEffectAt)
-static void RevokeAt(u32 i)
+// two-phase (model.md "Execution rules"); the cascade takes everything it
+// granted, applied or learned
+void RemoveFeatureInstance(Feature *feat)
 {
-  Feature *feat = granted[i];
   if (feat->removing) return;
   feat->removing = true;
-  u32 id = feat->id;
   // still fully valid: a sitting checklist drops its rows before the
   // instance and its footprint go (the observer no-ops outside a sitting)
   NotifyFeatureChange(feat, false);
-  RunFeatureCode(feat, CardCode(feat->def, hOnRemove));
-  UnregisterAllOwned(feat);
+  RunInstanceCode(feat, CardCode(feat->def, hOnRemove));
   UnobserveFeature(feat);
-  for (i = 0; i < VecCount(granted) && granted[i] != feat; i++) {}
-  Assert(i < VecCount(granted));
-  VecDelete(granted, i);
+  FinishRemove(feat);
   featuresVersion++;
-  if (feat->view) DestroyView(feat->view);
-  FreeVec(feat->state);  // state goes with the instance; a regrant starts fresh
-  Free(feat);
   InvalidatePrepared();
-  // the instance's whole footprint goes with it: effects it applied,
-  // spells it learned, and features it granted — the one cascade rule,
-  // keyed on this instance's id (design.md "The instance model")
-  CascadeBySource(id);
-}
-
-void RevokeBySource(u32 source)
-{
-  bool revoked = true;
-  while (revoked) {  // revokes cascade and shift indices; rescan
-    revoked = false;
-    for (u32 i = 0; i < VecCount(granted); i++) {
-      if (granted[i]->source == source && !granted[i]->removing) {
-        RevokeAt(i);
-        revoked = true;
-        break;
-      }
-    }
-  }
 }
 
 void RevokeFeature(Card *def)
 {
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->def != def || granted[i]->removing) continue;
-    RevokeAt(i);
-    return;
-  }
+  Feature *feat = GrantedOf(def);
+  if (feat) RemoveFeatureInstance(feat);
 }
 
-// rebuild a granted instance from a save (see save.c): saved version and
-// state, hooks by scope, no onadd re-run (its deltas are in the restored
-// adjustments).
-void RestoreFeature(Card *def, u32 id, u32 version, u32 source, i32 *state,
-    u32 stateLen)
+// a restored instance (save.c): the row and hooks by scope; no onadd re-run
+// (its deltas are in the restored adjustments)
+void RestoreFeature(Feature *feat)
 {
-  Feature *feat = Alloc(sizeof(Feature));
-  feat->def = def;
-  feat->id = id;
-  feat->version = version;
-  feat->source = source;
-  feat->view = nil;
-  feat->state = 0;
-  feat->removing = false;
-  // slot-count drift policy: a def revision may add or drop slots since
-  // the record was written — saved values fill what still exists, new
-  // slots take their defaults, surplus saved values drop
-  for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(feat->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
-  }
-  VecPush(granted, feat);
   featuresVersion++;
   BuildFeatureView(feat);
-  RegisterCardHooks(def, SCOPE_ASSIGNED, feat);
+  RegisterCardHooks(feat->def, SCOPE_ASSIGNED, feat);
   InvalidatePrepared();
-}
-
-Feature **GrantedFeatures(void)
-{
-  return granted;
 }
 
 bool FeatureGranted(Card *def)
 {
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->def == def && !granted[i]->removing) return true;
-  }
-  return false;
+  return GrantedOf(def) != nil;
 }
 
 Feature *FeatureById(u32 id)
 {
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->id == id) return granted[i]->removing ? nil : granted[i];
-  }
-  return nil;
+  Instance *inst = InstanceById(id);
+  return inst && inst->def->type == 'F' ? inst : nil;
 }
 
 // the entity when it's a granted feature — one link of the kind chain
 Feature *FeatureForEntity(void *entity)
 {
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i] == (Feature*)entity) return granted[i];
-  }
-  return nil;
+  Instance *inst = InstanceForEntity(entity);
+  return inst && inst->def->type == 'F' ? inst : nil;
 }
 
 void UseFeature(Feature *feat)
 {
-  RunFeatureCode(feat, CardCode(feat->def, hOnUse));
+  RunInstanceCode(feat, CardCode(feat->def, hOnUse));
 }
 
 static bool CardHasSetup(Card *def)
@@ -669,7 +510,7 @@ void EditFeature(Feature *feat)
     RunFeatureEditMenu(feat, GetString(feat->def->id));
     return;
   }
-  RunFeatureCode(feat, CardCode(feat->def, hOnEdit));
+  RunInstanceCode(feat, CardCode(feat->def, hOnEdit));
 }
 
 bool FeatureHasUse(Card *def)  { return CardCode(def, hOnUse) != nil; }
@@ -677,21 +518,6 @@ bool FeatureHasUse(Card *def)  { return CardCode(def, hOnUse) != nil; }
 bool FeatureHasEdit(Card *def)
 {
   return CardCode(def, hOnEdit) != nil || CardHasSetup(def);
-}
-
-// the entity's named slot when it's a granted feature, nil otherwise —
-// one link of ^State's resolution chain
-i32 *FeatureStateSlot(void *entity, u32 nameHash)
-{
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i] != entity) continue;
-    Feature *feat = granted[i];
-    for (u32 n = 0; n < feat->def->numSlots; n++) {
-      if (CardSlots(feat->def)[n].name == nameHash) return &feat->state[n];
-    }
-    Assert(false);  // the entity is a feature but the slot doesn't exist
-  }
-  return nil;
 }
 
 void InitFeatures(void)

@@ -1,13 +1,8 @@
 =E Dodging
 category: Other
-# The Dodge action: Advantage on DEX saves (gated on CurSave). You can't
-# Dodge at Speed 0, so adding it confirms and declines remove the row;
-# "while Incapacitated" stays with the table. Attacks against you taking
-# Disadvantage is the attacker's business. Ends at your next turn -
-# remove the row then.
 onadd: Speed 1 <
   ["Speed is 0 - you can't Dodge" "Add" "Don't Add" ^Confirm 1 <
-  ["Dodging" ^RemoveEffect] ?] ?
+  [^RemoveSelf] ?] ?
 preroll: 2 & 0 > ^CurSave "DEX" = &
   "Dodging" ^Applied 0 = &
   [[^SetAdv "Dodging" ^SetApplied ^DismissModal ^Reopen] "Dodging"] ? 0

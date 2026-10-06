@@ -1,8 +1,7 @@
 =E Paralyzed
 category: Conditions
-# Incapacitated rides as a dependent — no onremove partner; the cascade
-# is the automatic reverse (design.md "Dependent effects").
-onadd: "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
+policy: many
+onadd: 0 "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
 onremove: CantWalk 1 - "CantWalk" ^SetStat
 preroll: 2 & 0 >
   ^CurSave "STR" =

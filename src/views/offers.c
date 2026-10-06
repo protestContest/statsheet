@@ -2,10 +2,18 @@
 #include "calc.h"
 #include "hooks.h"
 #include "feature.h"
+#include "instance.h"
 #include "card.h"
 #include "traps.h"
 #include "ui.h"
 #include "views.h"
+
+// the owner's named state slot, or nil when the owner isn't an instance
+static i32 *OwnerSlot(void *owner, u32 nameHash)
+{
+  Instance *inst = InstanceForEntity(owner);
+  return inst ? InstanceSlot(inst, nameHash) : nil;
+}
 
 /*
 The offer engine (design.md "Leveling Up", card authoring.md "Leveling up
@@ -179,7 +187,7 @@ static void CollectRecords(char *hook, void *only, bool collapse)
         // slot (a string hash) unless the record authors a value quote
         u32 seed = 0;
         for (u32 s = 0; s < VecCount(e.slots); s++) {
-          i32 *sp = FeatureStateSlot(snap[n].owner, e.slots[s]);
+          i32 *sp = OwnerSlot(snap[n].owner, e.slots[s]);
           i32 v = sp ? *sp : 0;
           if (v && !seed) seed = (u32)v;
         }
@@ -207,24 +215,24 @@ void CollectOffers(char *hook)
 }
 
 /*
-The level's pending setup rows: for every feature granted at-or-after
-index `before` (the sweep's newcomers this level), flatten its setup
+The level's pending setup rows: for every feature whose id is at or after
+`firstId` (the sweep's newcomers this level), flatten its setup
 records onto the checklist. They LEAD the recurring rows already
 collected, ordered background → species → class (stable within an axis
 keeps grant order) per design.md "Leveling Up".
 */
-void PushPendingSetup(u32 before)
+void PushPendingSetup(u32 firstId)
 {
-  Feature **granted = GrantedFeatures();
-  u32 total = VecCount(granted);
-  if (before >= total) return;
-
   Feature **pend = 0;  // vec, in background -> species -> class order
   for (int ax = 0; ax <= 3; ax++) {
-    for (u32 i = before; i < total; i++) {
-      if (FeatureAxisOrder(granted[i]) == ax) VecPush(pend, granted[i]);
+    for (u32 i = 0; i < NumFeatures(); i++) {
+      Feature *f = FeatureAt(i);
+      if (f->id >= firstId && !f->removing && FeatureAxisOrder(f) == ax) {
+        VecPush(pend, f);
+      }
     }
   }
+  if (!pend) return;
 
   // the setup rows lead: gather them ahead of the recurring rows
   OfferEntry *recurring = run->entries;
@@ -258,7 +266,7 @@ static bool RunRecordAction(void *owner, u32 *slots, u8 *action, char **value)
   i32 *vals = 0;  // vec
   bool any = false;
   for (u32 s = 0; s < ns; s++) {
-    i32 *sp = FeatureStateSlot(owner, slots[s]);
+    i32 *sp = OwnerSlot(owner, slots[s]);
     i32 v = sp ? *sp : 0;
     VecPush(vals, v);
     if (v) any = true;
@@ -279,7 +287,7 @@ static bool RunRecordAction(void *owner, u32 *slots, u8 *action, char **value)
     u32 label = (u32)st.stack[--st.top];
     i32 *choices = choicesID ? ClaimList(&st, choicesID) : 0;
     for (u32 s = 0; s < ns; s++) {
-      i32 *sp = FeatureStateSlot(owner, slots[s]);
+      i32 *sp = OwnerSlot(owner, slots[s]);
       if (sp) *sp = s < VecCount(choices) ? choices[s] : 0;  // zero-fill
     }
     FreeVec(choices);
@@ -434,7 +442,7 @@ static void RunEntry(u32 i)
   } else {
     nowChecked = false;
     for (u32 s = 0; s < VecCount(e->slots); s++) {
-      i32 *sp = FeatureStateSlot(e->owner, e->slots[s]);
+      i32 *sp = OwnerSlot(e->owner, e->slots[s]);
       if (sp && *sp) nowChecked = true;
     }
   }
@@ -603,10 +611,9 @@ bool RunFeatureSetup(void *owner, char *title)
 
   CollectRecords("setup", owner, false);
   u32 src = FeatureSourceId((Feature*)owner);
-  Feature **granted = GrantedFeatures();
-  for (u32 i = 0; i < VecCount(granted); i++) {
-    if (granted[i]->source != src) continue;
-    CollectRecords("setup", granted[i], false);
+  for (u32 i = 0; i < NumFeatures(); i++) {
+    if (FeatureAt(i)->source != src) continue;
+    CollectRecords("setup", FeatureAt(i), false);
   }
   bool completed = RunEntries(title);
 

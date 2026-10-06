@@ -1,6 +1,6 @@
 =I Holy Water
 category: Consumable
-flags: countable
+policy: many
 # Thrown improvised weapon; roll the 2d8 Radiant for the table to read.
 # The attack is resolved against the target off-sheet. A dismissed roll
 # leaves the flask unconsumed (guard shape as potion-of-healing).

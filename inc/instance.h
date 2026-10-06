@@ -1,27 +1,80 @@
 #pragma once
-#include "kit.h"
+#include "card.h"
+#include "view.h"
 
 /*
-The shared instance model (design.md "The instance model"). Every assigned
-card of every kind — features, effects, items, learned spells — is an
-instance carrying one identity: its ID, a per-character counter value.
+Instances (model.md "Instances"). Every assigned card of every kind — a
+granted feature, an active effect, an inventory entry, a learned spell — is
+one Instance in one store, kept in id order (oldest first). The kind is the
+definition's type; the feature, effect, item and spell modules are views
+over the store, filtered by kind.
 
-The counter is a single monotonic sequence shared by all four kinds, never
-reused, 0 reserved as the sentinel (no parent, top level, player/system
-source). It generalizes items' old entry-id counter; it persists with the
-save and resets at character init.
+Ids come from one per-character counter shared by every kind, never reused;
+0 means none. An instance's Source is its parent's id: the grantor, the
+effect that added it, or (for items) the container holding it. Removing an
+instance removes everything whose Source is its id, recursively.
 */
-void InitInstances(void);          // reset the counter (character init)
-u32  NewInstanceId(void);          // allocate the next id (0 never returned)
+
+#define INST_EQUIPPED 1
+#define INST_ATTUNED  2
+#define INST_OPEN     4  // a container's open/closed state
+#define INST_PREPARED 8  // a learned spell in the user's prepared list
+
+typedef struct Instance {
+  Card *def;      // the definition; def->type is the kind
+  u32 id;
+  u32 variant;    // a string hash naming which version it is; 0 = none
+  u32 source;     // the parent instance's id; 0 = none
+  u16 flags;      // INST_*
+  u16 count;      // a stacking item's count (policy many); 1 otherwise
+  i32 *state;     // vec, parallel to def->slots
+  View *view;     // the built row, or nil
+  bool removing;  // its removal has begun: lookups and hooks skip it
+                  // (model.md "Execution rules")
+} Instance;
+
+void InitInstances(void);  // an empty store and a fresh counter
+// drop every instance without running card code (a character load or an
+// abandoned creation starts clean)
+void ClearInstances(void);
+u32  NewInstanceId(void);
 u32  PeekNextInstanceId(void);     // the counter's next value, for the save
 void SetNextInstanceId(u32 next);  // restore the counter (save load)
 
+u32 NumInstances(void);
+Instance *InstanceAt(u32 n);
+u32 NumOfKind(u8 kind);
+Instance *NthOfKind(u8 kind, u32 n);
+// the live instance with that id, or nil (0, gone, or being removed)
+Instance *InstanceById(u32 id);
+// the entity as a store member (removing ones included), or nil
+Instance *InstanceForEntity(void *entity);
+// the current entity's instance id, 0 when it isn't an instance
+u32 CurrentSourceId(void);
+
+// a new instance at the end of the store with default state; runs nothing
+Instance *NewInstance(Card *def, u32 variant, u32 source);
+// as NewInstance, with a saved id (restores come in id order)
+Instance *PlaceInstance(Card *def, u32 id, u32 variant, u32 source);
+// run code as the instance (it is the current entity); leaves nothing
+void RunInstanceCode(Instance *inst, char *code);
+
+// the card's policy (model.md "Instances"): many = every add is a new
+// instance (stacking with a count, for items); unique = one per name
+bool PolicyMany(Card *def);
+// "Name", or "Name (Variant)"; permanent (interned), never freed
+char *InstanceLabel(Instance *inst);
+i32 *InstanceSlot(Instance *inst, u32 nameHash);  // nil when absent
+// the single-reactor rule: a leaving instance, or one that isn't the oldest
+// live instance of its (name, variant) group, doesn't react to hooks
+bool InstanceInert(Instance *inst);
+
 /*
-The one cascade rule: unassigning an instance unassigns every instance of
-ANY kind whose Source points at it, recursively. Each kind removes its own
-sourced instances and re-enters here for their footprints, so a revoked
-feature takes its granted features, applied effects, and learned spells,
-and a dropped container takes its contents. Source 0 (player/system) never
-cascades. Callers pass the removed instance's own ID.
+Removal is two-phase (model.md "Execution rules"): the kind's remover marks
+the instance removing and runs its own unwinding (onremove, and the item
+windows), then FinishRemove unregisters its hooks, cascades to its
+children, unlinks and frees it. RemoveInstance picks the kind's remover.
 */
+void RemoveInstance(Instance *inst);
+void FinishRemove(Instance *inst);
 void CascadeBySource(u32 sourceId);

@@ -1,10 +1,5 @@
 =E Hidden
 category: Other
-# Grants Advantage on your attack rolls (mask 4). Making an attack ends the
-# hidden state, so the attack roll that benefits also drops the effect.
-# (Uncheck the advantage on the exceptional attack against someone who sees
-# you; being revealed by noise stays a manual row removal.) A Verbal cast
-# reveals too - the spellcast hook reminds.
 preroll: 4 & 0 > [^SetAdv 0] ? 0
 postroll: 4 & 0 > ["Hidden" ^RemoveEffect 0] ? 0
 spellcast: _ : ^SpellFlags 1 & 0 >

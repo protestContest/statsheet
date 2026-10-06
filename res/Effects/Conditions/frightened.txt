@@ -1,7 +1,6 @@
 =E Frightened
 category: Conditions
-# Auto-applies Disadvantage on your ability checks and attack rolls
-# (mask 1|4 = 5); uncheck it when the source is out of sight.
+policy: many
 preroll: 5 & 0 > [^SetDisadv 0] ? 0
 
 While you have the Frightened condition, you experience the following effects.

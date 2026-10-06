@@ -25,7 +25,7 @@ static void CheckNoEffects(void)
   char names[200] = "";
   for (u32 i = 0; i < NumActiveEffects(); i++) {
     StrCat(names + StrLen(names), " ");
-    StrCat(names + StrLen(names), ActiveEffectAt(i)->label);
+    StrCat(names + StrLen(names), InstanceLabel(ActiveEffectAt(i)));
   }
   Fail(__FILE__, __LINE__, "effects left:%s", names);
 }
@@ -74,7 +74,7 @@ TEST(remove_enlarge)
 TEST(onremove_removes_others)
 {
   Lenient(true);
-  AddEffect(Need('E', "Contact Backlash")->id, 0);
+  AddEffect(Need('E', "Contact Backlash")->id, 0, 0);
   CHECK(NumActiveEffects() >= 1);
   RemoveEffectNamed(Need('E', "Contact Backlash")->id);
   CheckNoEffects();
@@ -84,7 +84,7 @@ TEST(onremove_removes_others)
 TEST(cascade)
 {
   Lenient(true);
-  AddEffect(Need('E', "Petrified")->id, 0);
+  AddEffect(Need('E', "Petrified")->id, 0, 0);
   CHECK(ActiveEffectNamed(HashStr("Incapacitated"), 0) || NumActiveEffects() > 1);
   RemoveEffectNamed(Need('E', "Petrified")->id);
   CheckNoEffects();
@@ -106,8 +106,7 @@ TEST(self_is_the_running_instance)
   Card *lucky = FindCard('F', HashStr("Lucky"));
   CHECK(lucky);
   GrantFeature(lucky);
-  Feature **g = GrantedFeatures();
-  Feature *feat = g[VecCount(g) - 1];
+  Feature *feat = FeatureAt(NumFeatures() - 1);
   void *prev = SetCurrentEntity(feat);
   CHECK_EQ(EvalCode("^Self"), feat->id);
   SetCurrentEntity(prev);
@@ -120,8 +119,7 @@ TEST(hooks_fire_in_instance_order)
   Lenient(true);
   GrantFeature(FindCard('F', HashStr("Lucky")));
   GrantFeature(FindCard('F', HashStr("Tough")));
-  Feature **g = GrantedFeatures();
-  Feature *first = g[VecCount(g) - 2], *second = g[VecCount(g) - 1];
+  Feature *first = FeatureAt(NumFeatures() - 2), *second = FeatureAt(NumFeatures() - 1);
   CHECK(first->id < second->id);
   // each appends its digit to Gold: registered second-first
   RegisterOwnedHook("test.order", "Gold 10 * 2 + \"Gold\" ^SetStat", second);

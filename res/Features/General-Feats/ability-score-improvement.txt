@@ -1,6 +1,6 @@
 =F Ability Score Improvement
 category: General Feats
-repeatable: 1
+policy: many
 featoffers: Level 3 >
 # General feat, Prerequisite Level 4+ (Level 3 >, since statlang has no
 # >=). Repeatable, so ^ChooseFeat keeps it selectable even while held. The

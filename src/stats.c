@@ -109,6 +109,14 @@ void RestoreStatAdj(u32 id, i32 adj)
   UpdateStat(stat, stat->value + adj);
 }
 
+// every adjustment back to zero (a character load starts clean)
+void ResetStatAdjustments(void)
+{
+  for (u32 i = 0; i < VecCount(statList); i++) {
+    UpdateStat(&statList[i], statList[i].value);
+  }
+}
+
 void InitStats(void)
 {
   u8 *statData = GetResource("Stats.txt");

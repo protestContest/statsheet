@@ -249,7 +249,7 @@ traits are code on that card, or features/effects it grants.
 
 | Key | Value |
 |---|---|
-| `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`, `stackable` (one row with a count; **no `state`** allowed) |
+| `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2) |
 | `price` | whole Gold. Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
 | `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items. A count before a name is a quantity (default 1). `"Gold" n` adds Gold. Names must be existing item card names |
 | `weapon` | §E.6 |
@@ -292,6 +292,10 @@ traits are code on that card, or features/effects it grants.
 |---|---|---|---|
 | `unique` (default) | name | one instance; adding again ends the old one (`onremove`, dependents) and adds the new one, any variant | features, singleton effects, Concentration, Cover, Contingency, recast buffs (Aid, Armor of Agathys) |
 | `many` | — | every add is a new instance | anything several sources can impose: **conditions**, Bless, Resistance and senses, Exhaustion (one per level), Glyph of Warding, repeatable feats |
+
+**Items:** policy is about stacking. A `unique` item (the default) gets its own row
+each time it's added; a `many` item stacks into one row with a count (ammunition,
+torches, potions) and can't declare `state`.
 
 **Only one instance of a (name, variant) group reacts.** Among several instances of
 the same effect (two Bless casters, Incapacitated from Paralyzed and from Stunned), the
@@ -1084,7 +1088,7 @@ price: 75
 
 =I Potion of Healing
 category: Magical
-flags: stackable
+policy: many
 price: 50
 onuse: 2 4 2 0 ^HealRoll 0 < [ 0 ] ? 1
 ```

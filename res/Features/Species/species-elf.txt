@@ -16,7 +16,7 @@ type: species
 # Trance/Fey Ancestry rules stay prose.
 state: { lin: 0, keen: 0, Cant: 0, S3: 0, S5: 0, U3: 0, U5: 0 }
 viewdef: "Elven Lineage" ^Label ^Spacing ["U3" ^State] ^Check ["U5" ^State] ^Check
-onadd: "Darkvision" ^AddDependent
+onadd: "60 ft" "Darkvision" ^AddDependent
   [{"Insight" "Perception" "Survival"} ^Menu
   : 0 < [_] ?
   {"InsightProf" "PerceptionProf" "SurvivalProf"} \ @

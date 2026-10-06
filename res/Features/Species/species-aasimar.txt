@@ -10,7 +10,7 @@ type: species
 # Revelation stays prose (a transform at the table).
 state: { hhused: 0 }
 viewdef: "Healing Hands" ^Label ^Spacing ["hhused" ^State] ^Check
-onadd: "Darkvision" ^AddDependent
+onadd: "60 ft" "Darkvision" ^AddDependent
 onremove: "Darkvision" ^RemoveDependent
 onuse: "hhused" ^State 0 > ["Healing Hands is used - Long Rest to recharge" ^Alert] ?
   1 "hhused" ^SetState

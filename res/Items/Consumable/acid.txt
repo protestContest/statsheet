@@ -1,6 +1,6 @@
 =I Acid
 category: Consumable
-flags: countable
+policy: many
 # Thrown improvised weapon; roll the 2d6 Acid for the table to read. The
 # attack is resolved against the target off-sheet. A dismissed roll
 # leaves the vial unconsumed (guard shape as potion-of-healing).

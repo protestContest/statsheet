@@ -11,8 +11,6 @@ Item definitions are 'I' cards, loaded by the card layer (the ROM set and
 scans alike); this module owns the inventory entries.
 */
 
-static Item **items = 0;  // vec of instance pointers (stable addresses:
-                          // instances are hook owners)
 static u32 itemsVersion = 0;
 static void (*changedFn)(void) = nil;
 
@@ -46,26 +44,16 @@ static void NotifyItems(void)
   if (changedFn) changedFn();
 }
 
-u32 NumItems(void)
-{
-  return VecCount(items);
-}
+u32 NumItems(void) { return NumOfKind('I'); }
 
-Item *ItemAt(u32 n)
-{
-  Assert(n < VecCount(items));
-  return items[n];
-}
+Item *ItemAt(u32 n) { return NthOfKind('I', n); }
 
-// the entry with this id, or nil (0 is the top-level sentinel — never an id,
-// so a stale id held in card state dangles harmlessly instead of aliasing)
+// the live entry with this id, or nil (0 is the top-level sentinel — never
+// an id, so a stale id held in card state dangles harmlessly)
 Item *ItemById(u32 id)
 {
-  if (id == 0) return nil;
-  for (u32 i = 0; i < VecCount(items); i++) {
-    if (items[i]->id == id) return items[i];
-  }
-  return nil;
+  Instance *inst = InstanceById(id);
+  return inst && inst->def->type == 'I' ? inst : nil;
 }
 
 u32 ItemsVersion(void)
@@ -78,30 +66,13 @@ u32 ItemsVersion(void)
 // pointers — one link of the kind chain
 Item *ItemForEntity(void *entity)
 {
-  for (u32 i = 0; i < VecCount(items); i++) {
-    if (items[i] == (Item*)entity) return items[i];
-  }
-  return nil;
+  Instance *inst = InstanceForEntity(entity);
+  return inst && inst->def->type == 'I' ? inst : nil;
 }
 
 Item *CurrentItem(void)
 {
   return ItemForEntity(CurrentEntity());
-}
-
-// lifecycle expressions run with the instance as the current entity
-static void RunItemCode(Item *item, char *code)
-{
-  if (!code) return;
-  void *prev = SetCurrentEntity(item);
-  CalcState st;
-  InitCalcState(&st);
-  st.pc = (u8*)code;
-  Eval(&st);
-  Assert(st.top == 0);
-  Assert(st.auxTop == 0);
-  FreeContext(&st);
-  SetCurrentEntity(prev);
 }
 
 // onuse leaves exactly one value: 1 consumes a unit, 0 keeps it
@@ -143,41 +114,18 @@ void RebuildItemView(Item *item)
   BuildItemView(item);
 }
 
-// the def carries the `countable` flag: acquisitions stack as one entry
-// whose count is its first state slot (the packer guarantees a countable
-// def has exactly that one slot)
-bool ItemCountable(Card *def)
-{
-  return (ItemFlags(def) & ITEM_COUNTABLE) != 0;
-}
-
-// a countable entry's count (its state-0 slot); every other entry is one
 u32 ItemCount(Item *item)
 {
-  return ItemCountable(item->def) ? (u32)item->state[0] : 1;
+  return item->count;
 }
 
 static Item *NewItem(Card *def, i32 count, Item *parent)
 {
-  Item *item = Alloc(sizeof(Item));
-  item->def = def;
-  item->id = NewInstanceId();
-  item->containedIn = parent ? parent->id : 0;
-  item->equipped = false;
-  item->attuned = false;
-  item->open = false;
-  item->state = 0;
-  for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(item->state, CardSlots(def)[i].value);
-  }
-  if (ItemCountable(def)) item->state[0] = count;  // the count is state slot 0
-  item->view = nil;
-  // in the table first: CurrentItem verifies entities against it, and the
-  // view build and onadd both run as this instance
-  VecPush(items, item);
+  Item *item = NewInstance(def, 0, parent ? parent->id : 0);
+  item->count = (u16)count;
   BuildItemView(item);
   RegisterCardHooks(def, SCOPE_ASSIGNED, item);
-  RunItemCode(item, CardCode(def, hOnAdd));
+  RunInstanceCode(item, CardCode(def, hOnAdd));
   return item;
 }
 
@@ -220,8 +168,8 @@ bool ItemIsContainer(Card *def)
 
 void SetItemOpen(u32 n, bool open)
 {
-  Assert(n < VecCount(items));
-  items[n]->open = open;
+  Item *item = ItemAt(n);
+  item->flags = open ? item->flags | INST_OPEN : item->flags & ~INST_OPEN;
   NotifyItems();
 }
 
@@ -235,31 +183,31 @@ void PutItemIn(u32 entryId, u32 containerId)
       Alert("That item isn't a container");
       return;
     }
-    // this is the one containedIn write after creation, so refusing a
-    // cycle here keeps the forest acyclic — every containedIn walk
+    // this is the one Source write after creation, so refusing a
+    // cycle here keeps the forest acyclic — every container walk
     // (child recursion, counts, this one) relies on that to terminate
-    for (Item *c = container; c; c = ItemById(c->containedIn)) {
+    for (Item *c = container; c; c = ItemById(c->source)) {
       if (c == entry) {
         Alert("Can't put a container inside itself");
         return;
       }
     }
   }
-  entry->containedIn = containerId;
+  entry->source = containerId;
   NotifyItems();
 }
 
 void TakeItemOut(u32 n)
 {
-  Assert(n < VecCount(items));
-  items[n]->containedIn = 0;
+  ItemAt(n)->source = 0;
   NotifyItems();
 }
 
 bool ContainerIsEmpty(Item *container)
 {
-  for (u32 i = 0; i < VecCount(items); i++) {
-    if (items[i]->containedIn == container->id) return false;
+  for (u32 i = 0; i < NumInstances(); i++) {
+    if (InstanceAt(i)->source == container->id && !InstanceAt(i)->removing
+        && InstanceAt(i)->def->type == 'I') return false;
   }
   return true;
 }
@@ -342,9 +290,9 @@ static void ExpandManifest(char **p, Item *parent)
 }
 
 /*
-Countable items stack: adding more of one raises its entry's count (state
-slot 0) — but only within the same container; a stack in the chest and one
-loose are two entries. Every other def (stateful, container, plain single
+A `policy: many` item stacks: adding more of one raises its entry's count —
+but only within the same container; a stack in the chest and one loose are
+two entries. Every other def (stateful, container, plain single
 gear) gets its own entry per acquisition, so a stateful item never stacks.
 A def with a `contains:` manifest seeds it on arrival: a container fills
 each of its units; on anything else the manifest makes a BUNDLE (an
@@ -364,13 +312,14 @@ static Item *AddItemIn(Card *def, i32 quantity, Item *parent)
     return nil;
   }
 
-  if (ItemCountable(def)) {
+  if (PolicyMany(def)) {
     u32 parentId = parent ? parent->id : 0;
-    for (u32 i = 0; i < VecCount(items); i++) {
-      if (items[i]->def == def && items[i]->containedIn == parentId) {
-        items[i]->state[0] += quantity;  // the count is state slot 0
+    for (u32 i = 0; i < NumInstances(); i++) {
+      Item *it = InstanceAt(i);
+      if (it->def == def && it->source == parentId && !it->removing) {
+        it->count = (u16)(it->count + quantity);
         NotifyItemState();
-        return items[i];
+        return it;
       }
     }
     return NewItem(def, quantity, parent);
@@ -474,105 +423,53 @@ void ExpandStartingEquipment(char *classManifest, char *bgManifest)
   NotifyItems();
 }
 
-/*
-Rebuild an inventory entry from a save (see save.c). flags carries only the
-equipped/attuned/open bits now — a countable entry's count rides in its
-state array (slot 0). State and the worn/attuned status are restored
-directly, with hooks registered by scope — no onadd/onequip/onattune re-run
-(their deltas are in the saved adjustments).
-*/
-void RestoreItem(Card *def, u32 flags, u32 id, u32 containedIn,
-                 i32 *state, u32 stateLen)
+// a restored entry (save.c): the row and hooks by scope — no onadd,
+// onequip or onattune re-run (their deltas are in the saved adjustments)
+void RestoreItem(Item *item)
 {
-  Item *item = Alloc(sizeof(Item));
-  item->def = def;
-  item->id = id;
-  item->containedIn = containedIn;  // an id: valid by construction, no remap
-  item->equipped = (flags & 1) != 0;
-  item->attuned = (flags & 2) != 0;
-  item->open = (flags & 4) != 0;
-  item->state = 0;
-  for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(item->state, i < stateLen ? state[i] : CardSlots(def)[i].value);
-  }
-  item->view = nil;
-  VecPush(items, item);
   BuildItemView(item);
-  RegisterCardHooks(def, SCOPE_ASSIGNED, item);
-  if (item->equipped) RegisterCardHooks(def, SCOPE_EQUIPPED, item);
-  if (item->attuned) RegisterCardHooks(def, SCOPE_ATTUNED, item);
+  RegisterCardHooks(item->def, SCOPE_ASSIGNED, item);
+  if (item->flags & INST_EQUIPPED) RegisterCardHooks(item->def, SCOPE_EQUIPPED, item);
+  if (item->flags & INST_ATTUNED) RegisterCardHooks(item->def, SCOPE_ATTUNED, item);
   NotifyItems();
 }
 
-// unwind and free a single entry (its contents handled by the caller)
-static void RemoveOne(Item *item)
+// two-phase (model.md "Execution rules"); leaving possession unwinds the
+// deeper states first, and the cascade takes its contents
+void RemoveItemInstance(Item *item)
 {
+  if (item->removing) return;
+  item->removing = true;
   Card *def = item->def;
-
-  // leaving possession unwinds the deeper states first
-  if (item->attuned) {
-    RunItemCode(item, CardCode(def, hOnUnattune));
-    item->attuned = false;
+  if (item->flags & INST_ATTUNED) {
+    RunInstanceCode(item, CardCode(def, hOnUnattune));
+    item->flags &= ~INST_ATTUNED;
   }
-  if (item->equipped) {
-    RunItemCode(item, CardCode(def, hOnUnequip));
-    item->equipped = false;
+  if (item->flags & INST_EQUIPPED) {
+    RunInstanceCode(item, CardCode(def, hOnUnequip));
+    item->flags &= ~INST_EQUIPPED;
   }
-  RunItemCode(item, CardCode(def, hOnRemove));
-  UnregisterAllOwned(item);
-  if (item->view) DestroyView(item->view);
-  FreeVec(item->state);
-  for (u32 i = 0; i < VecCount(items); i++) {
-    if (items[i] == item) { VecDelete(items, i); break; }
-  }
-  Free(item);
-}
-
-// remove an entry and everything sourced by it — the unified cascade takes
-// its contents (entries whose containedIn is its id) and their contents, for
-// nesting (design.md "The instance model"). The id is captured before the
-// entry frees, since the cascade runs after.
-static void RemoveEntry(Item *item)
-{
-  u32 id = item->id;
-  RemoveOne(item);
-  CascadeBySource(id);
-}
-
-// the cascade's item leg: drop every entry contained in `sourceId`. Called
-// only through CascadeBySource, and re-entered by RemoveEntry for nesting.
-void DropItemsBySource(u32 sourceId)
-{
-  for (bool more = true; more; ) {
-    more = false;
-    for (u32 i = 0; i < VecCount(items); i++) {
-      if (items[i]->containedIn == sourceId) {
-        RemoveEntry(items[i]);  // recurse: this content may be a container too
-        more = true;
-        break;                  // the vec shifted; rescan
-      }
-    }
-  }
+  RunInstanceCode(item, CardCode(def, hOnRemove));
+  FinishRemove(item);
+  NotifyItems();
 }
 
 void DropItemAt(u32 n)
 {
-  Assert(n < VecCount(items));
-  Item *item = items[n];
-  // a countable stack decrements its count; at one (or a non-countable
-  // entry) the entry leaves, taking any contents with it
-  if (ItemCountable(item->def) && item->state[0] > 1) {
-    item->state[0]--;
+  Item *item = ItemAt(n);
+  // a stack decrements its count; at one (or any other entry) the entry
+  // leaves, taking any contents with it
+  if (item->count > 1) {
+    item->count--;
+    NotifyItems();
   } else {
-    RemoveEntry(item);
+    RemoveItemInstance(item);
   }
-  NotifyItems();
 }
 
 void UseItemAt(u32 n)
 {
-  Assert(n < VecCount(items));
-  Item *item = items[n];
+  Item *item = ItemAt(n);
   if (!ItemOnUse(item->def)) return;
   if (RunItemUse(item)) {
     DropItemAt(n);
@@ -584,10 +481,9 @@ void UseItemAt(u32 n)
 // the correction affordance — onedit; no consumption, unlike Use
 void EditItemAt(u32 n)
 {
-  Assert(n < VecCount(items));
-  Item *item = items[n];
+  Item *item = ItemAt(n);
   if (!ItemOnEdit(item->def)) return;
-  RunItemCode(item, ItemOnEdit(item->def));
+  RunInstanceCode(item, ItemOnEdit(item->def));
   NotifyItems();
 }
 
@@ -595,17 +491,16 @@ void EditItemAt(u32 n)
 // on the way in, run onunequip and drop them on the way out (design.md "Cards")
 void SetItemEquipped(u32 n, bool on)
 {
-  Assert(n < VecCount(items));
-  Item *item = items[n];
+  Item *item = ItemAt(n);
   Card *def = item->def;
   Assert(ItemFlags(def) & ITEM_WEARABLE);
-  if (item->equipped == on) return;
-  item->equipped = on;
+  if (((item->flags & INST_EQUIPPED) != 0) == on) return;
+  item->flags ^= INST_EQUIPPED;
   if (on) {
     RegisterCardHooks(def, SCOPE_EQUIPPED, item);
-    RunItemCode(item, CardCode(def, hOnEquip));
+    RunInstanceCode(item, CardCode(def, hOnEquip));
   } else {
-    RunItemCode(item, CardCode(def, hOnUnequip));
+    RunInstanceCode(item, CardCode(def, hOnUnequip));
     UnregisterCardHooks(def, SCOPE_EQUIPPED, item);
   }
   NotifyItems();
@@ -613,17 +508,16 @@ void SetItemEquipped(u32 n, bool on)
 
 void SetItemAttuned(u32 n, bool on)
 {
-  Assert(n < VecCount(items));
-  Item *item = items[n];
+  Item *item = ItemAt(n);
   Card *def = item->def;
   Assert(ItemFlags(def) & ITEM_ATTUNABLE);
-  if (item->attuned == on) return;
-  item->attuned = on;
+  if (((item->flags & INST_ATTUNED) != 0) == on) return;
+  item->flags ^= INST_ATTUNED;
   if (on) {
     RegisterCardHooks(def, SCOPE_ATTUNED, item);
-    RunItemCode(item, CardCode(def, hOnAttune));
+    RunInstanceCode(item, CardCode(def, hOnAttune));
   } else {
-    RunItemCode(item, CardCode(def, hOnUnattune));
+    RunInstanceCode(item, CardCode(def, hOnUnattune));
     UnregisterCardHooks(def, SCOPE_ATTUNED, item);
   }
   NotifyItems();
@@ -632,28 +526,13 @@ void SetItemAttuned(u32 n, bool on)
 u32 NumAttuned(void)
 {
   u32 count = 0;
-  for (u32 i = 0; i < VecCount(items); i++) {
-    if (items[i]->attuned) count++;
+  for (u32 i = 0; i < NumItems(); i++) {
+    if (ItemAt(i)->flags & INST_ATTUNED) count++;
   }
   return count;
 }
 
 // traps -------------------------------------------------------------------
-
-// the entity's named slot when it's an inventory instance, nil otherwise —
-// one link of ^State's resolution chain (see traps.c)
-i32 *ItemStateSlot(void *entity, u32 nameHash)
-{
-  for (u32 i = 0; i < VecCount(items); i++) {
-    if (items[i] != (Item*)entity) continue;
-    Card *def = items[i]->def;
-    for (u32 n = 0; n < def->numSlots; n++) {
-      if (CardSlots(def)[n].name == nameHash) return &items[i]->state[n];
-    }
-    Assert(false);  // the entity is an item but the slot doesn't exist
-  }
-  return nil;
-}
 
 // state changed under a page or dialog: repaint rows bound to it
 void NotifyItemState(void)
@@ -665,14 +544,14 @@ void TrapEquipped(CalcState *state)
 {
   Item *item = CurrentItem();
   Assert(item);
-  state->stack[state->top++] = item->equipped ? 1 : 0;
+  state->stack[state->top++] = item->flags & INST_EQUIPPED ? 1 : 0;
 }
 
 void TrapAttuned(CalcState *state)
 {
   Item *item = CurrentItem();
   Assert(item);
-  state->stack[state->top++] = item->attuned ? 1 : 0;
+  state->stack[state->top++] = item->flags & INST_ATTUNED ? 1 : 0;
 }
 
 void InitItems(void)

@@ -77,7 +77,7 @@ for root, _, files in os.walk(os.path.join(REPO, "res")):
                 if kind == "STRING" or (kind == "SHAPE" and
                                         not cardlib._is_integer(value)):
                     found.add(value)
-                elif kind == "CODE" or key in hook_names or key == "state":
+                elif kind in ("CODE", "LIST") or key in hook_names or key == "state":
                     found.update(re.findall(r'"([^"\n]*)"', value))
             for s in found:
                 uses[s].add((card.kind, card.title))
