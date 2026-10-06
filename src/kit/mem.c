@@ -97,6 +97,10 @@ static void SplitBlock(i32 *block, i32 size)
 void *Alloc(u32 bytes)
 {
   if (bytes == 0) return 0;
+  if (bytes > (u32)((u8*)__HEAP_END__ - (u8*)__HEAP_START__)) {
+    Error("Out of memory");  // also keeps Align from overflowing
+    return 0;
+  }
 
   i32 size = Align(bytes, 4)/4;  // convert size to words
   i32 *block = Seek(FirstBlock, size);  // find block big enough
@@ -177,7 +181,21 @@ void Copy(void *src, void *dst, u32 size)
     srcBytes += size & ~31;
     dstBytes += size & ~31;
 
-    for (u32 i = 0; i < (size & 31); i++) {
+    // display memory (palette, VRAM, OAM) drops byte writes: copy the tail
+    // in halfwords, merging an odd last byte into its halfword
+    u32 tail = size & 31;
+    u32 region = (u32)dstBytes >> 24;
+    if (region >= 5 && region <= 7) {
+      for (; tail >= 2; tail -= 2, srcBytes += 2, dstBytes += 2) {
+        *(volatile u16*)dstBytes = *(u16*)srcBytes;
+      }
+      if (tail) {
+        volatile u16 *h = (volatile u16*)dstBytes;
+        *h = (u16)((*h & 0xFF00) | *srcBytes);
+      }
+      return;
+    }
+    for (u32 i = 0; i < tail; i++) {
       *dstBytes++ = *srcBytes++;
     }
     return;

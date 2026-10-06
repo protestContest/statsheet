@@ -32,13 +32,15 @@ void SetTimeout(u32 dt, FnPtr fn)
     return;
   }
 
+  Assert(numTimeouts < ArrayCount(timeouts));
+
   u32 i = 0;
   while (i < numTimeouts && time < timeouts[i].time) {
     i++;
   }
 
-  for (u32 j = i; j < numTimeouts; j++) {
-    timeouts[j+1] = timeouts[j];
+  for (u32 j = numTimeouts; j > i; j--) {
+    timeouts[j] = timeouts[j-1];
   }
 
   timeouts[i].time = time;

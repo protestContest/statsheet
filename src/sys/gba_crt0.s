@@ -54,11 +54,25 @@ start_vector:
 
     .thumb
 
-    // Clear IWRAM
+    // Zero .bss (IWRAM) and .sbss (EWRAM) with a word loop. CpuFastSet can't
+    // do it: its fill value is read from the source address, and the BIOS
+    // refuses sources in BIOS memory (r0 = 0), so it would zero nothing.
+    // Only the sections are zeroed, never the top of IWRAM, where the stacks
+    // and the BIOS IRQ vector live.
     mov     r0, #0
-    ldr     r1, =#0x03000000
-    ldr     r2, =#(32 * 1024 / 4)
-    bl      BlockFill
+    ldr     r1, =__IWRAM_BSS_START__
+    ldr     r2, =__IWRAM_BSS_END__
+1:  cmp     r1, r2
+    bhs     2f
+    stmia   r1!, {r0}
+    b       1b
+2:  ldr     r1, =__SBSS_START__
+    ldr     r2, =__SBSS_END__
+3:  cmp     r1, r2
+    bhs     4f
+    stmia   r1!, {r0}
+    b       3b
+4:
 
     // Copy data section from ROM to RAM
     ldr     r0, =__DATA_LMA__
@@ -73,12 +87,6 @@ start_vector:
     ldr     r2, =__IWRAM_SIZE__
     lsr     r2,#2
     bl      BlockCopy
-
-    // Clear EWRAM
-    mov     r0, #0
-    ldr     r1, =#0x02000000
-    ldr     r2, =#(256 * 1024 / 4)
-    bl      BlockFill
 
     // Copy EWRAM data from ROM to RAM
     ldr     r0, =__EWRAM_LMA__
@@ -100,9 +108,10 @@ start_vector:
     mov     r1, #0 // char *argv[]
     ldr     r2, =main
     bl      go
+    // If main() returns, reboot the GBA using SoftReset
+    swi     #0x00
 go:
     bx      r2
-    // If main() returns, reboot the GBA using SoftReset
 
 /* BIOS Function hooks */
 

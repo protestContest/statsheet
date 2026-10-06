@@ -30,26 +30,28 @@ u32 NumDigits(i32 num, i32 base)
   return digits;
 }
 
+// writes n's digits in base, most significant first; returns the end
+static char *UnsignedToString(u32 n, u32 base, char *str)
+{
+  u32 numDigits = 1;
+  for (u32 m = n / base; m > 0; m /= base) numDigits++;
+  for (u32 i = 0; i < numDigits; i++) {
+    u32 digit = n % base;
+    str[numDigits-i-1] = (char)((digit < 10) ? digit + '0' : digit - 10 + 'A');
+    n /= base;
+  }
+  return str + numDigits;
+}
+
 char *NumToString(i32 num, char *str)
 {
-  if (num == 0) {
-    *str = '0';
-    return str+1;
-  }
+  // the magnitude as unsigned, so INT_MIN has one
+  u32 n = (u32)num;
   if (num < 0) {
-    *str = '-';
-    str++;
-    num = -num;
+    *str++ = '-';
+    n = 0u - n;
   }
-
-  u32 numDigits = NumDigits(num, 10);
-
-  for (u32 i = 0; i < numDigits; i++) {
-    u32 digit = num % 10;
-    str[numDigits-i-1] = digit + '0';
-    num /= 10;
-  }
-  return str+numDigits;
+  return UnsignedToString(n, 10, str);
 }
 
 char *HexToString(i32 num, char *str)
@@ -59,14 +61,7 @@ char *HexToString(i32 num, char *str)
     *(str+1) = '0';
     return str+2;
   }
-
-  u32 numDigits = NumDigits(num, 16);
-  for (u32 i = 0; i < numDigits; i++) {
-    u32 digit = num % 16;
-    str[numDigits-i-1] = (digit < 10) ? digit + '0' : digit - 10 + 'A';
-    num /= 16;
-  }
-  return str + numDigits;
+  return UnsignedToString((u32)num, 16, str);
 }
 
 char *FormatStr(char *buf, char *str, u32 max)

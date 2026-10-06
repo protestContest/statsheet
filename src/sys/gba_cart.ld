@@ -128,9 +128,11 @@ SECTIONS
   /* Uninitialized globals for EWRAM (not in ROM) */
   .sbss (NOLOAD) : ALIGN(4)
   {
+    __SBSS_START__ = .;
     *(.sbss)
     *(.sbss*)
     . = ALIGN(4);
+    __SBSS_END__ = .;
   } > EWRAM
 
   /* Explicit EWRAM data */

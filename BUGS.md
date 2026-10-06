@@ -16,7 +16,7 @@ Tags:
 
 ## 0. Real hardware only
 
-- [ ] *(stage 2)* **Startup never zeroes `.bss`.** See section 6. Invisible in mGBA, but it can crash
+- [x] *(stage 2)* **Startup never zeroes `.bss`.** See section 6. Invisible in mGBA, but it can crash
   at boot on a real GBA.
 
 ## 1. Crashes in normal play
@@ -41,7 +41,7 @@ Tags:
   - Card identity is (kind, name). A companion `=E` block in a spell's file is a
     separate card that happens to share the file.
 
-- [ ] *(stage 2)* **Hooks run with the wrong current entity** [verified] [statlang]
+- [x] *(stage 2)* **Hooks run with the wrong current entity** [verified] [statlang]
   `src/hooks.c:139`, `:179`. `FireArgs` and `FireDeltas` set `curOwner`, but
   `CurrentEntity()` prefers `curEntity`, so a hook fired while other entity code is
   running resolves `^State` against the initiator.
@@ -54,7 +54,7 @@ Tags:
     stamps the wrong source, which breaks War Caster's Concentration gate.
   - Fix: `prev = SetCurrentEntity(snap[n].owner) … SetCurrentEntity(prev)` around both Evals.
 
-- [ ] *(stage 2)* **Effect removal re-enters itself: double free and a wild copy** [verified] [statlang]
+- [x] *(stage 2)* **Effect removal re-enters itself: double free and a wild copy** [verified] [statlang]
   `src/effect.c:159` `RemoveEffectAt` runs `onremove` before freeing the effect and
   deleting it from the list. If `onremove` removes the same effect again (or one at a lower
   index), the outer call frees freed memory and calls `VecDelete` with a stale index.
@@ -112,7 +112,7 @@ Tags:
     put a canary/margin Assert in `Eval`; gate Skulker. Long term, return continuations
     to the flow loop instead of nesting.
 
-- [ ] *(stage 2)* **Hook and event snapshots fire for owners that are already gone** [statlang]
+- [x] *(stage 2)* **Hook and event snapshots fire for owners that are already gone** [statlang]
   - `src/views/action_menu.c:343`, long rest: the snapshot's Concentration `onlongrest`
     removes the spell's effect row, and the loop then reads the freed `snap[i]->def`.
   - `src/hooks.c:127` `FireArgs`: callbacks still fire after an earlier callback removed
@@ -120,7 +120,7 @@ Tags:
   - Fix: snapshot instance ids or entries, and re-check each one is still live
     before running it.
 
-- [ ] *(stage 2)* **Empty menus assert** (`src/views/menu.c:245`, `Assert(numItems > 0)`)
+- [x] *(stage 2)* **Empty menus assert** (`src/views/menu.c:245`, `Assert(numItems > 0)`)
   - `spellbook_page.c:290` `PrepareWithSwap`: a classless character that prepares
     5 spells crashes on the 5th.
   - `spell_picker.c:448` `RunMemorizeSwap` when the book has no leveled spells.
@@ -227,7 +227,7 @@ Tags:
   (`create_character.c:403`). Fix: `HoldGrantSweep(true)` around the scrub.
 - [ ] *(stage 2)* Offers row shift: when a row's action revokes its own owner, the next row
   (possibly Done) inherits its value (`offers.c:339-350`).
-- [ ] *(stage 2)* Hooks beyond 16 are dropped silently (`hooks.c:74`, `maxFire`).
+- [x] *(stage 2)* Hooks beyond 16 are dropped silently (`hooks.c:74`, `maxFire`).
 - [ ] *(stage 12)* Feature page `LayoutRows` doesn't clamp `scroll.offset` when rows shrink.
 
 ## 5. Untrusted card data and authoring hardening
@@ -280,7 +280,7 @@ card or an authoring slip.
 
 ## 6. Core framework (`src/kit`, `src/sys`)
 
-- [ ] *(stage 2)* **Startup RAM clears do nothing, so zero-initialised globals start as junk on
+- [x] *(stage 2)* **Startup RAM clears do nothing, so zero-initialised globals start as junk on
   real hardware** [verified code; BIOS behaviour per GBATEK]
   `src/sys/gba_crt0.s:57-61`, `:77-81`. `BlockFill` passes `r0 = 0`, which tells
   CpuFastSet to read its fill value from address 0, in BIOS memory. The BIOS ignores
@@ -293,16 +293,16 @@ card or an authoring slip.
     vector), so the SWI would return to address 0.
   - Fix: zero only `__IWRAM_BSS_START__..END` and the `.sbss` range, with a word loop
     or CpuFastSet using a `.word 0` source in ROM and a size that's a multiple of 32 bytes.
-- [ ] *(stage 2)* **`HashMapDelete` leaves a duplicate after backward-shifting**
+- [x] *(stage 2)* **`HashMapDelete` leaves a duplicate after backward-shifting**
   (`src/kit/hashmap.c:146-157`). No callers yet. Once used, `count` drifts, the table
   fills, and lookups of missing keys loop forever. Fix: set
   `map->buckets[index].probe = -1` after the shift loop.
-- [ ] *(stage 2)* **`SetTimeout` insertion overwrites entries** (`src/kit/time.c:40-42`): the shift
+- [x] *(stage 2)* **`SetTimeout` insertion overwrites entries** (`src/kit/time.c:40-42`): the shift
   loop runs forwards, and there's no capacity check against 256. No callers yet.
-- [ ] *(stage 2)* **`REG_IF |= fired` can drop interrupts** (`src/kit/interrupt.c:9`): it also
+- [x] *(stage 2)* **`REG_IF |= fired` can drop interrupts** (`src/kit/interrupt.c:9`): it also
   acknowledges any IRQ that arrives between the read and the write, so a tick can be lost.
   Use `REG_IF = fired`.
-- [ ] *(stage 2)* **The assert screen can come up blank** (`src/kit/debug.c:43-66`): `Error` draws
+- [x] *(stage 2)* **The assert screen can come up blank** (`src/kit/debug.c:43-66`): `Error` draws
   with whatever origin and clip were active, so an assert fired inside a clipped child
   view shows a plain gray screen. Reset the draw state to the full screen first.
 - [ ] *(stage 2)* **The string table needs ever larger single blocks** (`hashmap.c:22-43`). It
@@ -314,7 +314,7 @@ card or an authoring slip.
   "live string"** (`str.c:187-203`), so `ScanStateStrings` (`save.c:155`) writes
   "#00000000"-style placeholders into saves. Harmless, but noisy, and each distinct
   unknown hash leaks 16 bytes.
-- [ ] *(stage 2)* **Minor:**
+- [x] *(stage 2)* **Minor:**
   - `HexToString`/`LogHex` print garbage for values ≥ 0x80000000 (`str.c:55`),
     including the "Stat not found" hash.
   - `Copy` copies its tail byte by byte, which corrupts it when the destination is

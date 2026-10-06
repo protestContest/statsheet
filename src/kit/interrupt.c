@@ -6,7 +6,7 @@ __attribute__((target("arm")))
 static void HandleInterrupt(void)
 {
   u16 fired = REG_IF;
-  REG_IF |= fired;
+  REG_IF = fired;  // writing 1 acknowledges; |= would also ack later IRQs
   REG_BIOSIF |= fired;
 
   for (u16 i = 0; i < ArrayCount(handlers); i++) {

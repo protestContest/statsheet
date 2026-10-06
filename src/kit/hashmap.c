@@ -154,6 +154,7 @@ void HashMapDelete(HashMap *map, u32 key)
         index = next_index;
         next_index = IndexFor(next_index + 1, map->capacity);
       }
+      map->buckets[index].probe = -1;  // the last shifted slot is now empty
       map->count--;
       if (TooBig(map)) ResizeMap(map, map->capacity/2);
       return;

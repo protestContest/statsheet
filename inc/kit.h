@@ -100,26 +100,26 @@ extern void VBlankIntrWait(void);
 #define REG_SOUNDCNT_X  *((volatile u16*)0x04000084)
 #define REG_SOUNDBIAS   *((volatile u16*)0x04000088)
 #define REG_WAVE_RAM    *((volatile u16*)0x04000090)
-#define REG_FIFO_A      *((volatile u16*)0x040000A0)
-#define REG_FIFO_B      *((volatile u16*)0x040000A4)
+#define REG_FIFO_A      *((volatile u32*)0x040000A0)
+#define REG_FIFO_B      *((volatile u32*)0x040000A4)
 
 
 
 // DMA
-#define REG_DMA0SAD     *((volatile u16*)0x040000B0)
-#define REG_DMA0DAD     *((volatile u16*)0x040000B4)
+#define REG_DMA0SAD     *((volatile u32*)0x040000B0)
+#define REG_DMA0DAD     *((volatile u32*)0x040000B4)
 #define REG_DMA0CNT_L   *((volatile u16*)0x040000B8)
 #define REG_DMA0CNT_H   *((volatile u16*)0x040000BA)
-#define REG_DMA1SAD     *((volatile u16*)0x040000BC)
-#define REG_DMA1DAD     *((volatile u16*)0x040000C0)
+#define REG_DMA1SAD     *((volatile u32*)0x040000BC)
+#define REG_DMA1DAD     *((volatile u32*)0x040000C0)
 #define REG_DMA1CNT_L   *((volatile u16*)0x040000C4)
 #define REG_DMA1CNT_H   *((volatile u16*)0x040000C6)
-#define REG_DMA2SAD     *((volatile u16*)0x040000C8)
-#define REG_DMA2DAD     *((volatile u16*)0x040000CC)
+#define REG_DMA2SAD     *((volatile u32*)0x040000C8)
+#define REG_DMA2DAD     *((volatile u32*)0x040000CC)
 #define REG_DMA2CNT_L   *((volatile u16*)0x040000D0)
 #define REG_DMA2CNT_H   *((volatile u16*)0x040000D2)
-#define REG_DMA3SAD     *((volatile u16*)0x040000D4)
-#define REG_DMA3DAD     *((volatile u16*)0x040000D8)
+#define REG_DMA3SAD     *((volatile u32*)0x040000D4)
+#define REG_DMA3DAD     *((volatile u32*)0x040000D8)
 #define REG_DMA3CNT_L   *((volatile u16*)0x040000DC)
 #define REG_DMA3CNT_H   *((volatile u16*)0x040000DE)
 
@@ -142,7 +142,7 @@ extern void VBlankIntrWait(void);
 
 
 // Serial 1
-#define REG_SIODATA32   *((volatile u16*)0x04000120)
+#define REG_SIODATA32   *((volatile u32*)0x04000120)
 #define REG_SIOMULTI0   *((volatile u16*)0x04000120)
 #define REG_SIOMULTI1   *((volatile u16*)0x04000122)
 #define REG_SIOMULTI2   *((volatile u16*)0x04000124)

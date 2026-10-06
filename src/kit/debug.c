@@ -43,6 +43,9 @@ void LogHex(u32 hex)
 void Error(char *msg)
 {
   if (msg) Log(msg);  // emulator logs see the failure even when headless
+  // an assert inside a clipped child view must still draw on the whole screen
+  DrawState full = {{0, 0}, {0, 0, SCREEN_W, SCREEN_H}};
+  SetDrawState(&full);
   SetBackground(DK_GRAY);
   ClearScreen();
   HideLayer(DISP_OBJ);
