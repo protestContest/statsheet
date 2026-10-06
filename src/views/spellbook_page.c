@@ -137,13 +137,15 @@ static char *AbbrevTime(char *time)
   return time;  // Bonus, 1 min, 10 min, 1 hr, 12 hr
 }
 
+// buf holds 16: up to 12 digits and the unit
 static char *AbbrevRange(char *range, char *buf)
 {
   if (IsDigit(range[0])) {
     char *cur = buf;
     char *r = range;
-    while (IsDigit(*r)) *cur++ = *r++;
-    r++;  // the space; then "feet" or "mile"
+    while (IsDigit(*r) && cur < buf + 12) *cur++ = *r++;
+    while (IsDigit(*r)) r++;
+    if (*r) r++;  // the space; then "feet" or "mile"
     *cur++ = *r == 'm' ? 'm' : 'f';
     *cur++ = *r == 'm' ? 'i' : 't';
     *cur = 0;
@@ -320,17 +322,20 @@ static void RunSpellActions(Card *spell)
 }
 
 // terminate-and-append: StrCat appends at the terminator
+// the header buffers: SpellMeta writes at most META_SIZE - 1 characters
+#define META_SIZE 48
+static char *metaEnd;  // the current buffer's last byte
+
 static char *Append(char *cur, char *s)
 {
-  *cur = 0;
-  return StrCat(cur, s);
+  return StrAppend(cur, metaEnd, s);
 }
 
 // append with spaces squeezed out ("1 min" -> "1min") — the header's
 // right segment packs its tokens
 static char *AppendPacked(char *cur, char *s)
 {
-  for (; *s; s++) {
+  for (; *s && cur < metaEnd; s++) {
     if (*s != ' ') *cur++ = *s;
   }
   *cur = 0;
@@ -347,10 +352,11 @@ static void SpellDetailAction(void *ctx)
 // ("1min 10ft Inst VS") right-aligned on the same line
 static void SpellMeta(Card *spell, char *left, char *right)
 {
+  metaEnd = left + META_SIZE - 1;
   char *cur = left;
   if (SpellLevel(spell) > 0) {
     cur = Append(cur, "Level ");
-    cur = NumToString(SpellLevel(spell), cur);
+    cur = NumToString(SpellLevel(spell), cur);  // the level is 0-9
     cur = Append(cur, " ");
     cur = Append(cur, GetString(SpellSchool(spell)));
   } else {
@@ -360,6 +366,7 @@ static void SpellMeta(Card *spell, char *left, char *right)
   *cur = 0;
 
   char buf[16];
+  metaEnd = right + META_SIZE - 1;
   cur = right;
   cur = AppendPacked(cur, AbbrevTime(GetString(SpellTime(spell))));
   cur = Append(cur, " ");
@@ -379,7 +386,7 @@ static void SpellMeta(Card *spell, char *left, char *right)
 // the spellbook row.
 void RunSpellDetail(Card *spell)
 {
-  char left[48], right[48];
+  char left[META_SIZE], right[META_SIZE];
   SpellMeta(spell, left, right);
   // a card may carry no description; Free of the static "" is a no-op
   char *desc = CardDescription(spell);
@@ -392,7 +399,7 @@ void RunSpellDetail(Card *spell)
 // spell isn't castable)
 bool RunSpellDetailButton(Card *spell, char *button)
 {
-  char left[48], right[48];
+  char left[META_SIZE], right[META_SIZE];
   SpellMeta(spell, left, right);
   char *desc = CardDescription(spell);
   return RunCardDetailButton(GetString(spell->id), left, right, nil,

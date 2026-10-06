@@ -17,7 +17,7 @@ static void ValueDraw(View *view)
   FontInfo info;
   GetFontInfo(&info);
 
-  char buf[8];
+  char buf[12];  // any i32
   *NumToString(EvalQuote(v->binding), buf) = 0;
   SetColor(BLACK);
   MoveTo(view->bounds.right - (i16)TextWidth(buf), view->bounds.top + info.ascent);

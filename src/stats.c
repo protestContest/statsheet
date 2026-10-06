@@ -189,48 +189,56 @@ Stat *GetStatByID(u32 id)
   return 0;
 }
 
-typedef struct StatList {
-  Stat *stat;
-  struct StatList *next;
-} StatList;
-
-static void UpdateStatRec(StatList *queue, StatList *end)
+/*
+Propagation: every stat downstream of the changed one is recalculated once,
+after all of its affected parents (Kahn's order over the affected part of
+the DAG), and observers hear about the ones whose value changed. Iterative,
+so a long chain doesn't grow the (small) IWRAM stack.
+*/
+static void StatUpdated(Stat *stat)
 {
-  Stat *stat = queue->stat;
+  if (stat->numDeps == 0) return;
 
-  for (u32 i = 0; i < stat->numDeps; i++) {
-    u32 depID = stat->deps[i];
-    Stat *child = GetStatByID(depID);
-    i32 oldValue = child->value;
-    CalcStat(child);
-
-    if (child->value != oldValue) {
-      NotifyStat(child);
-      StatList *childNode = Alloc(sizeof(StatList));
-      childNode->stat = child;
-      childNode->next = 0;
-      end->next = childNode;
-      end = childNode;
+  // the affected stats: everything reachable from the changed one
+  HashMap inDegree = EmptyHashMap;  // affected id -> unprocessed affected parents
+  u32 *affected = 0, *stack = 0;
+  for (u32 i = 0; i < stat->numDeps; i++) VecPush(stack, stat->deps[i]);
+  while (VecCount(stack) > 0) {
+    u32 id = VecPop(stack);
+    if (HashMapContains(&inDegree, id)) continue;
+    HashMapSet(&inDegree, id, 0);
+    VecPush(affected, id);
+    Stat *s = GetStatByID(id);
+    for (u32 i = 0; i < s->numDeps; i++) VecPush(stack, s->deps[i]);
+  }
+  for (u32 n = 0; n < VecCount(affected); n++) {
+    Stat *s = GetStatByID(affected[n]);
+    for (u32 i = 0; i < s->numDeps; i++) {
+      u32 d = s->deps[i];
+      HashMapSet(&inDegree, d, HashMapGet(&inDegree, d) + 1);
     }
   }
 
-  StatList *oldQueue = queue;
-  queue = queue->next;
-  Free(oldQueue);
-
-  if (queue) {
-    UpdateStatRec(queue, end);
+  // recalculate in order: a stat is ready once its affected parents are
+  for (u32 n = 0; n < VecCount(affected); n++) {
+    if (HashMapGet(&inDegree, affected[n]) == 0) VecPush(stack, affected[n]);
   }
-}
-
-static void StatUpdated(Stat *stat)
-{
-  if (stat->numDeps > 0) {
-    StatList *queue = Alloc(sizeof(StatList));
-    queue->stat = stat;
-    queue->next = 0;
-    UpdateStatRec(queue, queue);
+  while (VecCount(stack) > 0) {
+    Stat *s = GetStatByID(VecPop(stack));
+    i32 oldValue = s->value;
+    CalcStat(s);
+    if (s->value != oldValue) NotifyStat(s);
+    for (u32 i = 0; i < s->numDeps; i++) {
+      u32 d = s->deps[i];
+      u32 left = HashMapGet(&inDegree, d) - 1;
+      HashMapSet(&inDegree, d, left);
+      if (left == 0) VecPush(stack, d);
+    }
   }
+
+  FreeVec(stack);
+  FreeVec(affected);
+  DestroyHashMap(&inDegree);
 }
 
 void UpdateStat(Stat *stat, i32 value)

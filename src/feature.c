@@ -275,7 +275,7 @@ static void GrantRepeatLevels(Card *def, char *text, i32 level)
     i32 n = 0;
     while (*p >= '0' && *p <= '9') { n = n * 10 + (*p - '0'); p++; }
     if (n > level) continue;
-    char buf[16] = "Level ";
+    char buf[20] = "Level ";  // + up to 11 digits
     char *e = NumToString(n, buf + 6);
     GrantFeatureQuiet(def, InternString(buf, (u32)(e - buf)));
   }

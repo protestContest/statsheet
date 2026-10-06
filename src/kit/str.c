@@ -95,6 +95,15 @@ char *FormatInt(char *buf, i32 num, u32 strLen)
   return buf;
 }
 
+// appends s at cur without passing end (the buffer's last byte, kept for
+// the NUL); always terminates; returns the new end of the text
+char *StrAppend(char *cur, char *end, char *s)
+{
+  while (*s && cur < end) *cur++ = *s++;
+  *cur = 0;
+  return cur;
+}
+
 char *StrCat(char *a, char *b)
 {
   u32 alen = StrLen(a);

@@ -268,6 +268,7 @@ char *HexToString(i32 num, char *str);
 char *FormatStr(char *buf, char *str, u32 maxLen);
 char *FormatInt(char *buf, i32 num, u32 maxLen);
 char *StrCat(char *a, char *b);
+char *StrAppend(char *cur, char *end, char *s);  // bounded; end = buf + size - 1
 u32 ParseInt(char **s);
 bool StrEq(char *s1, char *s2);
 i32 CompareStr(char *s1, char *s2);

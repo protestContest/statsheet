@@ -16,7 +16,7 @@ static void SpentDraw(View *view)
   i32 value, used;
   EvalQuote2(spent->binding, &value, &used);
 
-  char buf[8];
+  char buf[12];  // any i32
   *NumToString(value, buf) = 0;
   i16 x = view->bounds.right - (i16)TextWidth(buf);
 

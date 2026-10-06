@@ -1,4 +1,5 @@
 #include "harness.h"
+#include "stats.h"
 
 TEST(divide_by_zero_is_zero)
 {
@@ -49,4 +50,19 @@ TEST(ability_modifiers)
   // (score / 2) - 5, rounding down
   CHECK_EQ(EvalCode("8 2 / 5 -"), -1);
   CHECK_EQ(StatOf("ModINT"), StatOf("INT") / 2 - 5);
+}
+
+// changing a stat recalculates everything downstream, in order
+TEST(stat_propagation)
+{
+  i32 pb = StatOf("PB");
+  i32 dc = StatOf("SpellSaveDC");
+  i32 mod = StatOf("ModINT");
+  UpdateStat(GetStat("INT"), StatOf("INT") + 4);
+  CHECK_EQ(StatOf("ModINT"), mod + 2);
+  CHECK_EQ(StatOf("SpellSaveDC"), dc + 2);
+  UpdateStat(GetStat("Level"), StatOf("Level") + 4);
+  CHECK_EQ(StatOf("PB"), (StatOf("Level") - 1) / 4 + 2);
+  CHECK(StatOf("PB") >= pb);
+  CHECK_EQ(StatOf("SpellSaveDC"), 8 + StatOf("ModINT") + StatOf("PB"));
 }

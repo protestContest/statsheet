@@ -253,7 +253,7 @@ card or an authoring slip.
   (`calc.c:323`, `:362`).
 - [x] *(stage 2)* VM pushes can overflow by one entry into `aux[0]` (`calc.c:450`, `traps.c:16`,
   `:341`, `:460`).
-- [ ] *(stage 2)* Fixed-size buffers that overflow on long names or numbers:
+- [x] *(stage 2)* Fixed-size buffers that overflow on long names or numbers:
   - `spells.c:512-531` (48/64-byte static buffers)
   - `card.c:62` `buf[64]`
   - `feature.c:272` `buf[16]`
@@ -264,7 +264,7 @@ card or an authoring slip.
   - `char buf[8]` for numbers in `value_view.c:20`, `spent_view.c:19` and
     `roll_dialog.c:506`, `:900`
   - `FormatArgs` with `INT_MIN`
-- [ ] *(stage 2)* A spell level above 9 indexes past arrays (`spellbook_page.c:541`,
+- [x] *(stage 2)* A spell level above 9 indexes past arrays (`spellbook_page.c:541`,
   `spell_picker.c:666`, `:236`, `:417`).
 - [ ] *(stage 6)* Roll authoring asserts:
   - `DieIndex` on an unlisted die size (`roll_dialog.c:633`)
@@ -275,7 +275,7 @@ card or an authoring slip.
   manifest that lists itself recurses until the stack overflows (`item.c`).
 - [x] *(stage 2)* `Mod` stores a quote address as a stat value (`Stats.txt:29`); any adjustment to
   it turns every modifier read into a jump to a garbage address.
-- [ ] *(stage 2)* Stat propagation doesn't de-duplicate (`stats.c:197-224`); a stat with k changed
+- [x] *(stage 2)* Stat propagation doesn't de-duplicate (`stats.c:197-224`); a stat with k changed
   parents recalculates k times. Performance only.
 
 ## 6. Core framework (`src/kit`, `src/sys`)

@@ -512,7 +512,7 @@ static void DrawResults(RollDialog *d)
   i16 dotsW = (i16)TextWidth("...");
 
   for (i16 i = 0; i < d->numResults; i++) {
-    char buf[8];
+    char buf[12];  // any i32
     *NumToString(SlotSign(d, i)*d->results[i], buf) = 0;
     i16 w = (i16)TextWidth(buf);
 
@@ -910,7 +910,7 @@ static void GridDraw(View *view)
       if (i >= g->count) break;
       if (g->picking && g->values[i] == 0) continue;  // unavailable: blank
 
-      char buf[8];
+      char buf[12];  // any i32
       *NumToString(g->values[i], buf) = 0;
       i16 w = (i16)TextWidth(buf);
       i16 cx = left + col*gridCellW + gridCellW/2;

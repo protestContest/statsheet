@@ -69,18 +69,20 @@ static char *ResolveCardCode(void)
       CardAttr *attrs = CardAttrs(c);
       for (u32 a = 0; a < c->numAttrs; a++) {
         if (attrs[a].vtype == 2 && (u8*)c + attrs[a].offset == pc) {
-          char *end = StrCat(buf, GetString(c->id));
-          end = StrCat(end, ".");
-          *StrCat(end, CodeKeyName(attrs[a].name)) = 0;
+          char *end = buf + sizeof buf - 1;
+          char *cur = StrAppend(buf, end, GetString(c->id));
+          cur = StrAppend(cur, end, ".");
+          StrAppend(cur, end, CodeKeyName(attrs[a].name));
           return buf;
         }
       }
       CardHook *hooks = CardHooks(c);
       for (u32 h = 0; h < c->numHooks; h++) {
         if ((u8*)c + hooks[h].codeOffset == pc) {
-          char *end = StrCat(buf, GetString(c->id));
-          end = StrCat(end, ".");
-          *StrCat(end, CodeKeyName(hooks[h].name)) = 0;
+          char *end = buf + sizeof buf - 1;
+          char *cur = StrAppend(buf, end, GetString(c->id));
+          cur = StrAppend(cur, end, ".");
+          StrAppend(cur, end, CodeKeyName(hooks[h].name));
           return buf;
         }
       }

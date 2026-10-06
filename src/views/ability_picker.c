@@ -302,7 +302,7 @@ static void ArrDraw(View *view)
 static void ArrAssign(ArrayPicker *a, i16 row)
 {
   MenuItem items[6];
-  static char labels[6][12];
+  static char labels[6][16];  // "15 (STR)"
   for (i16 i = 0; i < 6; i++) {
     char *cur = NumToString(stdArray[i], labels[i]);
     for (i16 k = 0; k < 6; k++) {

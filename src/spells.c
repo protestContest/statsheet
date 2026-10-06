@@ -29,7 +29,12 @@ Card *SpellForEntity(void *entity)
   return nil;
 }
 
-i32 SpellLevel(Card *spell)    { return CardInt(spell, hLevel, 0); }
+// 0-9 whatever a (scanned) card claims: the slot tables index by it
+i32 SpellLevel(Card *spell)
+{
+  i32 level = CardInt(spell, hLevel, 0);
+  return level < 0 ? 0 : level > 9 ? 9 : level;
+}
 u32 SpellAttrs(Card *spell)    { return (u32)CardInt(spell, hFlags, 0); }
 u32 SpellSchool(Card *spell)   { return CardStringHash(spell, hSchool); }
 u32 SpellTime(Card *spell)     { return CardStringHash(spell, hTime); }
@@ -512,11 +517,9 @@ static i16 DoCast(Card *spell, i16 slotLevel, i16 castLevel)
   u32 concSpell = (SpellAttrs(spell) & SPELL_CONC) ? ConcentratingOn() : 0;
   if (concSpell) {
     static char msg[64];
-    msg[0] = 0;
-    char *cur = StrCat(msg, "Breaks concentration on ");
-    *cur = 0;  // StrCat appends at the terminator
-    cur = StrCat(cur, GetString(concSpell));
-    *cur = 0;
+    char *end = msg + sizeof msg - 1;
+    char *cur = StrAppend(msg, end, "Breaks concentration on ");
+    StrAppend(cur, end, GetString(concSpell));
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return -1;
   }
   // An UNPREPARED leveled spell cast from a slot confirms first — the
@@ -524,12 +527,10 @@ static i16 DoCast(Card *spell, i16 slotLevel, i16 castLevel)
   // allowed, not silently blocked. Free casts are ready: rituals are
   // legitimately unprepared, cantrips and free casts arrive ready.
   if (level > 0 && slotLevel > 0 && !SpellPrepared(spell->id)) {
-    static char msg[48];
-    msg[0] = 0;
-    char *cur = StrCat(msg, GetString(spell->id));
-    *cur = 0;  // StrCat appends at the terminator
-    cur = StrCat(cur, " isn't prepared!");
-    *cur = 0;
+    static char msg[64];
+    char *end = msg + sizeof msg - 1;
+    char *cur = StrAppend(msg, end, GetString(spell->id));
+    StrAppend(cur, end, " isn't prepared!");
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return -1;
   }
 

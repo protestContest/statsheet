@@ -435,13 +435,11 @@ bool RunMultiChoose(char *title, char *noun, char **labels, u32 num,
 
   // the static info line: "Choose <cap> <noun>", built once
   static char info[40];
-  info[0] = 0;
-  char *c = StrCat(info, "Choose ");
-  c = NumToString((i32)cap, c);
-  *c++ = ' ';
-  u32 nlen = StrLen(noun);
-  Copy(noun, c, nlen);
-  c[nlen] = 0;
+  char *end = info + sizeof info - 1;
+  char *c = StrAppend(info, end, "Choose ");
+  c = NumToString((i32)cap, c);  // at most 11 chars: fits after "Choose "
+  c = StrAppend(c, end, " ");
+  StrAppend(c, end, noun);
 
   Checklist cl;
   InitChecklistToggle(&cl, title, info, items, checked, num + 1, McToggled);
