@@ -215,7 +215,8 @@ rest).
 - **Entry points:** `^Cast`, `^CastAt`, `^Prepay`, `^Resolve`, `^ExpendSlot`.
 - **Material gate:** a spell with `material` confirms "Requires <material>" first.
 - **Resolve:** Concentration becomes the Source of the spell's effects; the
-  `NoConcentration` mark; the E row; the generic Spell row is `many`.
+  `NoConcentration` mark; the E flag adds the generic Spell row (`many`); removing a
+  Concentration's child by hand ends it.
 - **Spellbook:** `^Spells`, `^LearnSpells`, `^ForgetSpells`, `^PrepareSpells`,
   `^UnprepareSpells`, `^SpellInfo`; `spells.prepared`. Stored spells live in plain list
   slots.

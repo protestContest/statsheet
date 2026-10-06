@@ -218,15 +218,18 @@ adds 1d4 only on saves.
 | `time` | `Action`, `Bonus Action`, `Reaction`, or a duration: `1 min`, `10 min`, `1 hr`, `8 hr`, `12 hr`, `24 hr` |
 | `range` | `Self`, `Touch`, `Sight`, `Unlimited`, `Special`, or a distance: `30 ft`, `1 mile` |
 | `duration` | `Inst`, `1 round`, `6 rounds`, `1 min`, `10 min`, `1 hr`, `2 hr`, `8 hr`, `24 hr`, `7 days`, `10 days`, `30 days`, `Until dispelled`, `Until dispelled or triggered`, `Special` |
-| `flags` | letters: `V` verbal, `S` somatic, `M` material, `C` concentration, `R` ritual, `E` leaves an effect row |
+| `flags` | letters: `V` verbal, `S` somatic, `M` material, `C` concentration, `R` ritual, `E` leaves the generic Spell row |
 | `material` | a costly component, as text: `material: a diamond worth 300+ GP, which the spell consumes`. Casting asks "Requires …" first. Only for components with a cost; the `M` flag covers the rest |
 
 - **`time`** puts the spell in the turn's Action, Bonus Action or React lists
   automatically.
-- **`E`:** at resolve, the engine adds the effect card **with the spell's name** if one
-  exists (its companion), else the generic `Spell` row with the spell as its variant.
-  For a concentration spell, that row is a child of the Concentration instance and
-  **bound** to it: removing either removes both.
+- **`E`:** at resolve, the engine adds the generic `Spell` row with the spell as its
+  variant ("Spell (Arcane Lock)"). Set it for a lasting spell with no effect card of
+  its own. A spell **with** its own effect card adds it in `onuse`
+  (`_ 0 "Shield" ^AddDependent`) and doesn't set E; the effect's name is free.
+- **Concentration:** everything a concentration spell adds belongs to its
+  Concentration instance (its Source). Ending the Concentration removes it all, and
+  removing any of it by hand ends the Concentration.
 
 ### C.4 Features
 
@@ -540,8 +543,8 @@ total read to the table. Damage you deal is never applied.
 | `cast.before` | `spell level --`; `^Prevent` cancels the cast | gates and reminders; setting the `NoConcentration` mark |
 | `cast.after` | `spell slotLevel --` (0 when no slot was spent) | reacting to casts: Arcane Ward, Wish Stress |
 
-**Resolve order:** `cast.after` → the effect row (E) and Concentration are installed →
-the spell's `onuse` runs. So `onuse` can find its row and its Concentration.
+**Resolve order:** `cast.after` → Concentration and the generic row (E) are installed →
+the spell's `onuse` runs. So `onuse` can find its Concentration.
 
 What the engine does for every spell: slot offers and upcasting, ritual casting, the
 Verbal gate (while `CantSpeak` > 0), the Concentration replacement confirm,
@@ -822,8 +825,8 @@ These exist ROM-wide. Add them by name; never define a card with the same name.
 | `Bless` | — | `many` |
 | `Dodging`, `Hidden`, `Greater Comprehension` | — | |
 
-Spell companions are named after their spell (`=E Haste`), which is how the E flag
-finds them.
+A spell's own effect card can have any name (`=E Resistance (Cantrip)`): the spell
+adds it in `onuse`.
 
 ## K. Conventions
 
@@ -832,9 +835,10 @@ finds them.
 - `^AddDependent` for effects your card causes (they go when your card goes); `^AddEffect`
   for facts that outlast it (Unconscious leaving you Prone).
 - **Buffs that can target an ally** ("a creature you touch"): ask
-  `"Cast on yourself?" "You" "Other" ^Confirm`; on You add the companion, on Other add
-  the generic row (`"Name" "Spell" ^AddDependent`). Don't set E.
-- **Self-only buffs** (range Self): set E and put the mechanics in the companion.
+  `"Cast on yourself?" "You" "Other" ^Confirm`; on You add the spell's effect card, on
+  Other the generic row (`"Name" "Spell" ^AddDependent`). Don't set E.
+- **Self-only buffs** (range Self): put the mechanics in an effect card and add it in
+  `onuse`.
 - **Hand-added effects** (from the Effects page) see `CastLevel` 0: use the fallback
   idiom (§B.4).
 - **Ending a spell from code:** for a concentration spell, `"Concentration" ^RemoveEffect`
@@ -880,7 +884,7 @@ onuse: _ "Fire Bolt" CantripBonus 10 0 "Fire" ^SpellAttack _
 
 **Save-for-half spell (Fireball):** see §A.
 
-**Self buff with a companion (Shield):**
+**Self buff with its own effect (Shield):**
 ```
 =S Shield
 level: 1
@@ -888,7 +892,8 @@ school: Abjuration
 time: Reaction
 range: Self
 duration: 1 round
-flags: VSE
+flags: VS
+onuse: _ 0 "Shield" ^AddDependent
 
 <description>
 

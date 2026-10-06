@@ -653,7 +653,7 @@ companions.
 | **3. Gate** | reminders that can cancel before anything is spent | built-in checks, plus `cast.before` |
 | **4. Pay** | the chosen offer's action spends its slot, use or charge, and returns the effective level | the offer's action |
 | **5. Announce** | a spell was cast: `spell slotLevel` (0 when no slot was spent); the cast level is `"CastLevel" ^Context` | `cast.after` |
-| **6. Resolve** | the effect row (E attribute) and Concentration are installed, then the spell's `onuse` runs at the effective level | — |
+| **6. Resolve** | Concentration and the generic Spell row (E flag) are installed, then the spell's `onuse` runs at the effective level and adds any effects of its own | — |
 
 **Gate** combines built-in checks with a card hook. The chosen method has fixed the
 level by now, so `cast.before` receives it; `CastLevel` joins the context at Announce.
@@ -677,9 +677,11 @@ pipeline itself announces and resolves.
 (a scroll, Wish's duplicate) there's none, so instances it creates belong to the
 player (or to the Concentration, as above).
 
-**Buffs that can target an ally** ask "Cast on yourself?": on You the companion
-effect is added; on Other the generic "Spell (Name)" row is, so a lasting spell cast
-on someone else still leaves a row.
+**A spell's effects are added by its code.** The E flag adds only the generic
+"Spell (Name)" row, for a lasting spell with no effect card of its own; a spell with
+one adds it in `onuse`. Nothing is matched by name. **Buffs that can target an ally**
+ask "Cast on yourself?": on You the spell's effect card is added; on Other the
+generic row is, so a lasting spell cast on someone else still leaves a row.
 
 **The cast opens a context** holding Spell and CastLevel. `cast.after` hooks, the
 spell's `onuse` and any roll it starts see them, and so does the `onadd` of any
@@ -842,7 +844,7 @@ unified later).
 
 | Flow | Steps |
 |---|---|
-| **Gain an effect** (Add Effect menu, `^AddEffect`, `^AddDependent`, a spell's E row) | `effect.before` (immunity can veto) → instance policy → `onadd` (deltas, counters, dependents; a card may capture its context here) → hooks register → `effect.after` |
+| **Gain an effect** (Add Effect menu, `^AddEffect`, `^AddDependent`, a spell's generic row) | `effect.before` (immunity can veto) → instance policy → `onadd` (deltas, counters, dependents; a card may capture its context here) → hooks register → `effect.after` |
 | **End an effect** (Remove on the effects page, `^RemoveEffect`, self-removal, cascade) | mark → `onremove` → unregister → cascade by Source → delete |
 
 Adding an effect that's already active from the Add Effect menu opens the existing
@@ -879,14 +881,13 @@ Witch Bolt's arc are simply children of the Concentration instance.
 
 - **Concentration's variant is the spell,** so the Effects page shows
   "Concentration (Bless)".
-- **The spell's own row** (its companion effect, or the generic "Spell (X)" row) is
-  shown too, next to it, to avoid confusion. Resolve adds it under the Concentration
-  instance and marks it **bound**.
-- **Bound children:** an instance flag (saved, set only by the engine for now).
-  Removing a bound child also removes its parent. So removing "Bless" by hand ends
-  "Concentration (Bless)", and ending the Concentration cascades to "Bless". Two-phase
-  removal keeps the round trip safe: whichever goes first is already marked
-  *removing* when the other reaches it.
+- **The spell's own rows** (its effects, or the generic "Spell (X)" row) show too,
+  next to it, to avoid confusion.
+- **Removing a Concentration's child by hand ends the Concentration.** Removing
+  "Bless" ends "Concentration (Bless)", and ending the Concentration cascades to
+  everything else the spell added. This is a rule of Concentration itself: nothing
+  else ends its Source when removed. Two-phase removal keeps the round trip safe:
+  whichever goes first is already marked *removing* when the other reaches it.
 
 ## Equipment
 
@@ -1133,7 +1134,7 @@ effect tags (curse, ability reduction, max-HP reduction) for Greater Restoration
 | **def** | ✓ | (kind, name hash) |
 | **variant** | ✓ | a string hash; 0 = none (renamed from Version) |
 | **source** | ✓ | the parent instance id: the grantor, the Level instance, the Concentration instance, or (for items) the container |
-| **flags** | ✓ | equipped, attuned, open, prepared, pinned, bound |
+| **flags** | ✓ | equipped, attuned, open, prepared, pinned |
 | **count** | ✓ | stackable items only: how many |
 | **state** | ✓ | the typed slots, laid out from the definition's slot table: a pool takes one word; a plain slot one word, or one per element when it holds a list |
 | **removing** | — | runtime only (execution rule 2) |

@@ -24,7 +24,7 @@ as needed.
   Continue loads each correctly.
 - [ ] **Delete.** [Select] on a Continue entry → confirm: record gone, the other saves
   still load.
-- [ ] **Round trip.** With Exhaustion ×2, a concentration spell and its bound row, a
+- [ ] **Round trip.** With Exhaustion ×2, a concentration spell and its row, a
   part-spent pool, a pinned feature, Magic Weapon's captured level, a filled Backpack,
   combat mode mid-turn: Save, reboot, Continue. Everything matches, and no `onadd` runs
   (no alerts, no doubled stat deltas).
@@ -146,10 +146,11 @@ as needed.
   confirm names Bless. Cast: Concentration (Hold Person) replaces it, Bless's row goes.
 - [ ] **`NoConcentration`.** Bestow Curse at 5th: a row, no Concentration, and no
   "breaks concentration" confirm over Bless. At 3rd: Concentration (Bestow Curse).
-- [ ] **E row.** Blur: Concentration (Blur) and a bound Blur row; removing either removes
-  both. Fireball leaves no row.
+- [ ] **Spell rows.** Blur: Concentration (Blur) and the Blur row its code adds;
+  removing either removes both. Arcane Lock (E flag): a "Spell (Arcane Lock)" row.
+  Fireball leaves no row.
 - [ ] **Ally casts.** Haste → Other: "Spell (Haste)" + Concentration; ending it gives no
-  Lethargic. Haste → You: the companion row (+2 AC) and the extra turn row.
+  Lethargic. Haste → You: the Haste effect row (+2 AC) and the extra turn row.
 - [ ] **Captured context.** Magic Weapon at 4th: +2 on that weapon, kept across save and
   load. Cloudkill at 6th: its later Use rolls 6d8.
 - [ ] **Prepay / Resolve.** Contingency: the row's first Use picks a spell (5th or
