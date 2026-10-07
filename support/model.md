@@ -120,13 +120,36 @@ automatically. A card that needs creation-time facts saves them itself:
   `"CastLevel" ^Context "level" ^SetState` in `onadd` and reads its own state later.
 - An effect added by hand captured nothing, as it should.
 
+**A spell hands its effect what it asked.** The spell asks; the effect never does
+(`onadd` stays silent for every card). The spell passes one choice as the variant
+and anything else as fields on its cast frame, with `value key ^SetContext`. The
+effect's `onadd` runs inside the cast, reads them with `^Context` and copies them
+into its own state, since its later hooks run outside the cast:
+
+```
+=S Elemental Weapon
+onuse: _ {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu : 0 < [ _ ] ?
+  "weapon" ^PickAttack : 0 = [ _ _ ] ? 1 @ "weapon" ^SetContext
+  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "Elemental Weapon" ^AddDependent
+
+=E Elemental Weapon
+state: { weapon: 0, bonus: 1 }
+onadd: "weapon" ^Context "weapon" ^SetState
+  "CastLevel" ^Context 1 - 2 / 1 ^Max "bonus" ^SetState
+```
+
+An effect added by hand has no cast around it: the fields read 0, and its state keeps
+the card's defaults (weapon 0 = any weapon).
+
 **Rules**, so it doesn't become an open variable namespace:
-- **Fixed keys.** The vocabulary is defined, like the shared questions: Kind,
-  Skill, Ability, Attack, Weapon, DamageType, DC, Target, Spell, CastLevel,
+- **Fixed keys.** The vocabulary the flows set is defined, like the shared questions:
+  Kind, Skill, Ability, Attack, Weapon, DamageType, DC, Target, Spell, CastLevel,
   Stored, Source, Rest, HealSource, Combat, the question keys, and so on.
-- **Cards don't write arbitrary fields.** Flows set fields when they open. Cards
-  write only **marks** (set-only flags: `key ^SetApplied`, read with `key ^Applied`)
-  and **question answers**, and replay frames the engine built (`^WithContext`).
+- **Cards write little.** Flows set fields when they open. Cards write only **marks**
+  (set-only flags: `key ^SetApplied`, read with `key ^Applied`), **question
+  answers**, and **a spell's own fields** for the effects it adds (`value key
+  ^SetContext`: only on the innermost cast's frame, never a flow's key; they end with
+  the cast and aren't captured). They replay frames the engine built (`^WithContext`).
 - **Captured contexts hold scalar values only,** so they can be saved.
 
 ## Flow inventory
@@ -1241,7 +1264,7 @@ provisional.
 | Group | Verbs |
 |---|---|
 | **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'`; `a b ^Min`, `a b ^Max` |
-| **Context** | `key ^Context`; marks `key ^SetApplied`, `key ^Applied` (context fields); `^Self` → the current instance; `^CaptureContext -- {key value …}`, `context quote ^WithContext` |
+| **Context** | `key ^Context`; `value key ^SetContext` (a spell's own fields, for its effects); marks `key ^SetApplied`, `key ^Applied` (context fields); `^Self` → the current instance; `^CaptureContext -- {key value …}`, `context quote ^WithContext` |
 | **Stats** | `^SetStat`, `^GetStat` |
 | **Roll builders** | `groups title ^RollPool` (generic); `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `^SpellAttack` → hit / miss / crit; `record ^Attack` (weapon records carry item and ability); `type ^PickAttack` |
 | **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `^PickDie` |
@@ -1291,7 +1314,6 @@ cover yet (`plan.md` schedules them).
 
 | Gap | Cards |
 |---|---|
-| Passing data from a spell to the effect it adds beyond one choice, which the variant carries (a rolled number, which weapon, a form's HP) | dozens of spells |
 | Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 |
 | Reading the attack's weapon properties and the worn armor's category | ~12 |
 | Ability-score floors ("your Strength becomes 19") | 2 |

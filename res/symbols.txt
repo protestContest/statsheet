@@ -4,6 +4,7 @@
 trap Context
 trap Self
 trap SetApplied
+trap SetContext
 trap Applied
 trap Ask
 trap CaptureContext

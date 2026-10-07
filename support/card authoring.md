@@ -312,7 +312,8 @@ A variant is a string naming which version an instance is: `Resistance (Fire)`,
 Vulnerability, all damage). Read it with `^Variant`;
 pick it in a `setup` row with `^SetVariant`; add a variant with
 `"Fire" "Resistance" ^AddEffect`. It is the main way to pass one value from the code
-that adds an effect to the effect (a cast-time choice):
+that adds an effect to the effect (a cast-time choice; more values go through the cast's
+context, §F.3):
 
 ```
 onuse: _ {"Enlarge" "Reduce"} ^Menu : 0 < [ _ ] ?
@@ -475,7 +476,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 
 ### F.3 Writing
 
-Cards don't write arbitrary fields. They can:
+Cards don't write the flows' fields. They can:
 - set **marks** (`"key" ^SetApplied`, read with `"key" ^Applied`), which last as long
   as the innermost open roll or cast frame (including one pushed by `^WithContext`);
 - answer **shared questions** (`"ReliesOn" ^Ask`);
@@ -485,6 +486,12 @@ Cards don't write arbitrary fields. They can:
   ^WithContext` runs the quote with that frame pushed, sharing the data stack. Use it when an effect makes rolls later that must
   still count as the spell (so Elemental Adept applies to Cloudkill's later damage).
 - To remember one fact, copy it into plain state: `"CastLevel" ^Context "lvl" ^SetState`.
+- **hand an effect what the spell asked:** the spell asks (effects never ask in
+  `onadd`), passes one choice as the variant, and sets anything else on its cast
+  frame with `value key ^SetContext` (its own key names, never a §F.2 key). The
+  effect's `onadd` reads them with `^Context` and copies them into its state. They end
+  with the cast and aren't captured. Added by hand, the effect reads 0 and keeps its
+  defaults.
 
 ## G. Hooks
 
@@ -656,6 +663,7 @@ player presses when it happens.
 | `key ^Context` | `-- value` |
 | `^Self` | `-- instance` |
 | `key ^SetApplied` | set a mark on the innermost open roll or cast |
+| `value key ^SetContext` | set a field on the innermost cast's frame, for the effects it adds (§F.3) |
 | `key ^Applied` | `-- 0/1` |
 | `key ^Ask` | `-- answer` (a shared question, asked once per roll) |
 | `^CaptureContext` | `-- {key value …}`: the enclosing cast's fields |
