@@ -34,9 +34,9 @@ run(function()
   press("RIGHT") press("A") wait(10)         -- the die
   press("RIGHT", 6) press("A") wait(20)      -- d100: the box grows
   shot("damage-d100")
-  press("LEFT", 2) press("A") wait(10)       -- the type
-  press("LEFT", 4) wait(10)
-  shot("damage-type-edit")
+  press("LEFT", 2) press("A") wait(20)       -- the type's menu
+  press("UP", 4) wait(10)
+  shot("damage-type-menu")
   press("A") wait(20)                        -- Fire
   shot("damage-fire")
   press("B") press("DOWN", 2) wait(10)

@@ -77,7 +77,6 @@ struct RollView {
   bool inGroups;
   i16 gRow, gCol;
   i16 colW[4];  // the fields' columns, fit to the rows
-  SelectView *types;
 };
 
 static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
@@ -204,26 +203,36 @@ static void FieldText(RollGroup *g, i16 col, char *out)
   *NumToString(col == colCount ? g->num : col == colDie ? g->die : g->mod, out) = 0;
 }
 
-// the widest each field can get while it's edited (the type's column fits
-// every type)
+// the widest each field can get while it's edited (the type is picked from
+// a menu)
 static char *const widest[] = {"", "-00", "d100", "-00"};
 
 // a damage roll's rows lead with their type, abbreviated
-static const SelectOption typeOptions[NUM_DAMAGE_TYPES] = {
-  {"None", 0}, {"Acid", 1}, {"Bludg", 2}, {"Cold", 3}, {"Fire", 4},
-  {"Force", 5}, {"Lghtn", 6}, {"Necro", 7}, {"Pierc", 8}, {"Poisn", 9},
-  {"Psych", 10}, {"Radnt", 11}, {"Slash", 12}, {"Thund", 13},
+static char *const typeAbbrs[NUM_DAMAGE_TYPES] = {
+  "None", "Acid", "Bludg", "Cold", "Fire", "Force", "Lghtn", "Necro",
+  "Pierc", "Poisn", "Psych", "Radnt", "Slash", "Thund",
 };
+
+static u32 TypeIndex(u32 type)
+{
+  for (u32 i = 1; i < NUM_DAMAGE_TYPES; i++) {
+    if (HashStr(damageTypes[i]) == type) return i;
+  }
+  return 0;
+}
+
+// groups can be removed while some die is unrolled and another group stays
+static bool Removable(RollView *d) { return !Locked(d) && NumGroups(d) > 1; }
 
 static i16 RowWidth(RollView *d)
 {
-  i16 w = 4 + fieldGap + removeW + 4;
+  i16 w = 4 + (d->inGroups && Removable(d) ? fieldGap + removeW : 0) + 4;
   for (i16 col = colType; col <= colMod; col++) w += d->colW[col] ? fieldGap + d->colW[col] : 0;
   return w;
 }
 
-// the box fits the rows, ">N>dXX>+Y >X" at the least, and grows leftward as
-// they widen, up to the die
+// the box fits the rows, ">N>dXX>+Y" at the least (and the X while the rows
+// are entered), and grows leftward as they widen, up to the die
 static i16 BoxLeft(RollView *d)
 {
   i16 least = d->colCenter + dieSize/2 + 4;
@@ -236,8 +245,8 @@ static void SizeColumns(RollView *d)
   static char *const narrowest[] = {"", "0", "d00", "+0"};
   char text[8];
   d->colW[colType] = 0;
-  for (u32 i = 0; IsDamage(d) && i < NUM_DAMAGE_TYPES; i++) {
-    d->colW[colType] = (i16)Max(d->colW[colType], FieldW(typeOptions[i].label));
+  for (u32 i = 0; IsDamage(d) && i < NumGroups(d); i++) {
+    d->colW[colType] = (i16)Max(d->colW[colType], FieldW(typeAbbrs[TypeIndex(Group(d, i)->type)]));
   }
   for (i16 col = colCount; col <= colMod; col++) {
     d->colW[col] = FieldW(narrowest[col]);
@@ -268,9 +277,6 @@ static void FieldRect(RollView *d, i16 group, i16 col, Rect *out)
   if (col == colRemove) x = d->groupsList.bounds.right - 4 - removeW;
   SetRect(out, x, top, x + w, top + LineHeight());
 }
-
-// groups can be removed while some die is unrolled and another group stays
-static bool Removable(RollView *d) { return !Locked(d) && NumGroups(d) > 1; }
 
 // a flat row has only its value, and the type and X when there are those
 static bool ColShown(RollView *d, i16 row, i16 col)
@@ -334,7 +340,13 @@ static void GroupsListDraw(View *view)
       DrawView((View*)&d->dies[i]);
     }
     DrawView((View*)&d->mods[i]);
-    if (IsDamage(d)) DrawView((View*)&d->types[i]);
+    if (IsDamage(d)) {
+      Rect t;
+      FieldRect(d, (i16)i, colType, &t);
+      SetColor(BLACK);
+      MoveTo(t.left + 2, t.top + info.ascent);
+      Print(typeAbbrs[TypeIndex(Group(d, i)->type)]);
+    }
     if (d->inGroups && Removable(d)) {
       Rect x;
       FieldRect(d, (i16)i, colRemove, &x);
@@ -777,10 +789,30 @@ static void MoveSel(RollView *d, i16 dir)
 }
 
 
+// a row's type comes from a menu of the full names
+static void RunTypeMenu(RollView *d)
+{
+  RollGroup *g = Group(d, (u32)d->gRow);
+  MenuItem items[NUM_DAMAGE_TYPES];
+  for (u32 i = 0; i < NUM_DAMAGE_TYPES; i++) items[i] = (MenuItem){.label = damageTypes[i]};
+  Menu menu;
+  InitMenuTitled(&menu, "Damage Type", items, NUM_DAMAGE_TYPES);
+  menu.selected = TypeIndex(g->type);
+  if (menu.selected >= menu.maxVisible) menu.offset = menu.selected + 1 - menu.maxVisible;
+  i32 choice = RunMenu(&menu);
+  if (choice >= 0) g->type = choice ? HashStr(damageTypes[choice]) : 0;
+  RedrawGroups(d);
+  RedrawState(d);
+  UpdateScreen();
+}
+
 static void RunFieldControl(RollView *d)
 {
-  View *field = d->gCol == colType ? (View*)&d->types[d->gRow]
-      : d->gCol == colCount ? (View*)&d->counts[d->gRow]
+  if (d->gCol == colType) {
+    RunTypeMenu(d);
+    return;
+  }
+  View *field = d->gCol == colCount ? (View*)&d->counts[d->gRow]
       : d->gCol == colDie ? (View*)&d->dies[d->gRow]
       : (View*)&d->mods[d->gRow];
   Rect *sb = &d->groupsScroll.asView.bounds;
@@ -860,7 +892,8 @@ static void GroupsInput(RollView *d)
   if (KeyPressed(BTN_B)) {
     d->inGroups = false;
     if (d->gCol == colRemove) d->gCol = colMod;
-    InvalRect(&d->groupsBox);  // the X marks go
+    RedrawGroups(d);  // the X marks go
+    RedrawState(d);
     PlaceCursor(d);
   }
 }
@@ -987,7 +1020,7 @@ static bool RollViewInput(View *view, u16 input)
       }
     } else {
       d->inGroups = true;
-      InvalRect(&d->groupsBox);  // the X marks show
+      RedrawGroups(d);  // the X marks show
       Rect row;
       SetRect(&row, 0, d->gRow*fieldPitch, d->groupsList.bounds.right, (d->gRow + 1)*fieldPitch);
       ScrollToVisible(&d->groupsScroll, &row);
@@ -1044,18 +1077,6 @@ static void CountSet(View *v, i32 val)
 }
 static void ModSet(View *v, i32 val) { BoundGroup(((EditNumView*)v)->data)->mod = (i16)Max(-99, Min(99, val)); }
 static void DieSet(View *v, i32 val) { BoundGroup(((SelectView*)v)->data)->die = dieTypes[val]; }
-static i32 TypeGet(View *v)
-{
-  u32 type = BoundGroup(((SelectView*)v)->data)->type;
-  for (i32 i = 1; i < NUM_DAMAGE_TYPES; i++) {
-    if (HashStr(damageTypes[i]) == type) return i;
-  }
-  return 0;
-}
-static void TypeSet(View *v, i32 val)
-{
-  BoundGroup(((SelectView*)v)->data)->type = val ? HashStr(damageTypes[val]) : 0;
-}
 
 static const SelectOption dieOptions[] = {
   {"d4", 0}, {"d6", 1}, {"d8", 2}, {"d10", 3}, {"d12", 4}, {"d20", 5}, {"d100", 6},
@@ -1063,7 +1084,7 @@ static const SelectOption dieOptions[] = {
 
 static void FreeFields(RollView *d)
 {
-  if (d->counts) { Free(d->types); Free(d->counts); Free(d->dies); Free(d->mods); Free(d->binds); }
+  if (d->counts) { Free(d->counts); Free(d->dies); Free(d->mods); Free(d->binds); }
   d->counts = nil;
   d->numFields = 0;
 }
@@ -1074,7 +1095,6 @@ static void BuildFields(RollView *d)
   u32 n = NumGroups(d);
   d->numFields = n;
   if (!n) return;
-  d->types = Alloc(n * sizeof(SelectView));
   d->counts = Alloc(n * sizeof(EditNumView));
   d->dies = Alloc(n * sizeof(SelectView));
   d->mods = Alloc(n * sizeof(EditNumView));
@@ -1082,10 +1102,6 @@ static void BuildFields(RollView *d)
   Rect z = {0, 0, 0, 0};
   for (u32 i = 0; i < n; i++) {
     d->binds[i] = (FieldBind){d, i};
-    InitSelectView(&d->types[i], &z, typeOptions, NUM_DAMAGE_TYPES);
-    d->types[i].getValue = TypeGet;
-    d->types[i].setValue = TypeSet;
-    d->types[i].data = &d->binds[i];
     InitEditNumView(&d->counts[i], &z);
     d->counts[i].getDisplayValue = d->counts[i].getEditValue = CountGet;
     d->counts[i].setValue = CountSet;
@@ -1170,7 +1186,6 @@ static void BuildGroups(RollView *d)
   d->groupsScroll.contentHeight = listBounds.bottom;
   ScrollTo(&d->groupsScroll, d->groupsScroll.offset);
   for (u32 i = 0; i < d->numFields; i++) {
-    FieldRect(d, (i16)i, colType, &d->types[i].asView.bounds);
     FieldRect(d, (i16)i, colCount, &d->counts[i].asView.bounds);
     FieldRect(d, (i16)i, colDie, &d->dies[i].asView.bounds);
     FieldRect(d, (i16)i, colMod, &d->mods[i].asView.bounds);
