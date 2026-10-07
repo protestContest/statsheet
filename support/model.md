@@ -1101,7 +1101,7 @@ file is a separate card that happens to share the file.
 
 | Group | Keys |
 |---|---|
-| **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the allowed variants, for pickers) |
+| **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the variants a picker offers; code may add any), `variant` (the variant an instance takes when this card itself is assigned: a "Resistance (Fire)" tag is the Resistance card with `variant: Fire`) |
 | **Policy** | `policy`: `unique` (default) / `many`, on every kind (replaces `repeatable`; on items it means stacking, replacing `countable`: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
 | **Membership** (features) | `class`, `subclass`, `level` (a number or a list: `level: 4 8 12 16`). A feature with a `level` and no membership axis belongs to everyone (Heroic Inspiration) |
 | **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (a costly component's text) |

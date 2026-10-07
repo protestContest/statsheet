@@ -45,7 +45,7 @@ void EditItemAt(u32 n);      // run onedit (correction; no consumption)
 
 u32 NumItems(void);
 Item *ItemAt(u32 n);
-u32 AddItem(u32 nameHash, i32 quantity);  // returns the new/bumped entry's id (0 = a bundle)
+u32 AddItem(u32 nameHash, i32 quantity, u32 variant);  // returns the new/bumped entry's id (0 = a bundle)
 // character creation's starting equipment: expand the class + background
 // option-A `contains:` manifests with top-level names deduped at the max
 // quantity offered (design.md "Character Creation"); either may be nil

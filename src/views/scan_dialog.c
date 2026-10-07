@@ -86,16 +86,17 @@ static bool ScanInput(View *view, u16 input)
   return false;
 }
 
-// the assign step, per kind — each is a no-op when already assigned
-static void AssignPrimary(u8 type, u32 id)
+// the assign step, per kind, with the scanned card's own variant (spells
+// have none); learning and granting are no-ops when already assigned
+static void AssignPrimary(u8 type, u32 id, u32 variant)
 {
   Card *def = FindCard(type, id);
   if (!def) return;
   switch (type) {
   case 'S': LearnSpell(id); break;
-  case 'I': AddItem(id, 1); break;
-  case 'F': if (!FeatureGranted(def)) GrantFeature(def); break;
-  case 'E': AddEffect(id, 0, 0); break;
+  case 'I': AddItem(id, 1, variant); break;
+  case 'F': if (!FeatureGranted(def)) GrantFeatureVersion(def, variant); break;
+  case 'E': AddEffect(id, variant, 0); break;
   }
 }
 
@@ -134,6 +135,8 @@ static void RunScanPreview(void)
   Card *primary = p.cards[0];
   u8 type = primary->type;
   u32 id = primary->id;
+  // read from the scanned copy: the commit may resolve to the ROM's card
+  u32 variant = CardVariant(primary);
 
   // the preview presents the kind's own detail dialog, footer added — a
   // spell shows the spell header, an item its category/count/flags, a
@@ -161,7 +164,7 @@ static void RunScanPreview(void)
   // deduped), assign the primary, and checkpoint the save (design.md
   // "Data Cards")
   CommitPreview(&p);
-  AssignPrimary(type, id);
+  AssignPrimary(type, id, variant);
   SaveGame();
 }
 

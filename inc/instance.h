@@ -64,6 +64,10 @@ void RunInstanceCode(Instance *inst, char *code);
 bool PolicyMany(Card *def);
 // "Name", or "Name (Variant)"; permanent (interned), never freed
 char *InstanceLabel(Instance *inst);
+char *VariantLabel(u32 nameHash, u32 variantHash);
+// the card's `variant`: what an instance of it takes when the card itself
+// is assigned (a scanned "Resistance (Fire)"); 0 when it has none
+u32 CardVariant(Card *def);
 i32 *InstanceSlot(Instance *inst, u32 nameHash);  // nil when absent
 // the single-reactor rule: a leaving instance, or one that isn't the oldest
 // live instance of its (name, variant) group, doesn't react to hooks

@@ -127,7 +127,7 @@ static void ItemRoundTrip(void *arg)
   Lenient(true);
   u32 before = NumItems();
   Snapshot s = TakeSnapshot();
-  u32 id = AddItem(def->id, 1);
+  u32 id = AddItem(def->id, 1, 0);
   CHECK(NumItems() > before);
   if (id) {  // 0 is a bundle (a pack), which adds its contents instead
     u32 n = 0;

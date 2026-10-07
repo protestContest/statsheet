@@ -119,9 +119,9 @@ u32 ItemCount(Item *item)
   return item->count;
 }
 
-static Item *NewItem(Card *def, i32 count, Item *parent)
+static Item *NewItem(Card *def, i32 count, Item *parent, u32 variant)
 {
-  Item *item = NewInstance(def, 0, parent ? parent->id : 0);
+  Item *item = NewInstance(def, variant, parent ? parent->id : 0);
   item->count = (u16)count;
   BuildItemView(item);
   RegisterCardHooks(def, SCOPE_ASSIGNED, item);
@@ -142,7 +142,7 @@ void TrapAddItem(CalcState *state)
   if (!FindCard('I', name)) {
     Alert("That item isn't in the app yet - add it at the table");
   } else {
-    id = AddItem(name, quantity);
+    id = AddItem(name, quantity, 0);
   }
   state->stack[state->top++] = (i32)id;
 }
@@ -220,7 +220,7 @@ bug, named by the crash diagnostics); unknown names alert (until custom
 def-less entries exist, when the design has them seed one instead).
 */
 
-static Item *AddItemIn(Card *def, i32 quantity, Item *parent);
+static Item *AddItemIn(Card *def, i32 quantity, Item *parent, u32 variant);
 
 static void SkipWs(char **p)
 {
@@ -272,17 +272,17 @@ static void ExpandManifest(char **p, Item *parent)
       Alert("That item isn't in the app yet - add it at the table");
       if (**p == '{') SkipManifest(p);
     } else if (**p != '{') {
-      AddItemIn(def, quantity, parent);
+      AddItemIn(def, quantity, parent, 0);
     } else if (!ItemIsContainer(def)) {
       Alert("That item isn't a container - its contents were skipped");
-      AddItemIn(def, quantity, parent);
+      AddItemIn(def, quantity, parent, 0);
       SkipManifest(p);
     } else {
       // every unit gets its own entry and its own copy of the contents
       char *end = *p;
       for (i32 n = 0; n < quantity; n++) {
         end = *p;
-        ExpandManifest(&end, NewItem(def, 1, parent));
+        ExpandManifest(&end, NewItem(def, 1, parent, 0));
       }
       *p = end;
     }
@@ -299,7 +299,7 @@ each of its units; on anything else the manifest makes a BUNDLE (an
 equipment pack) — it expands where the item would have landed and no entry
 is kept.
 */
-static Item *AddItemIn(Card *def, i32 quantity, Item *parent)
+static Item *AddItemIn(Card *def, i32 quantity, Item *parent, u32 variant)
 {
   Assert(quantity > 0);
   char *manifest = CardCode(def, hContains);
@@ -316,18 +316,19 @@ static Item *AddItemIn(Card *def, i32 quantity, Item *parent)
     u32 parentId = parent ? parent->id : 0;
     for (u32 i = 0; i < NumInstances(); i++) {
       Item *it = InstanceAt(i);
-      if (it->def == def && it->source == parentId && !it->removing) {
+      if (it->def == def && it->variant == variant && it->source == parentId
+          && !it->removing) {
         it->count = (u16)(it->count + quantity);
         NotifyItemState();
         return it;
       }
     }
-    return NewItem(def, quantity, parent);
+    return NewItem(def, quantity, parent, variant);
   }
 
   Item *item = nil;
   for (i32 n = 0; n < quantity; n++) {
-    item = NewItem(def, 1, parent);
+    item = NewItem(def, 1, parent, variant);
     if (manifest) {
       char *p = manifest;
       ExpandManifest(&p, item);
@@ -336,11 +337,11 @@ static Item *AddItemIn(Card *def, i32 quantity, Item *parent)
   return item;
 }
 
-u32 AddItem(u32 nameHash, i32 quantity)
+u32 AddItem(u32 nameHash, i32 quantity, u32 variant)
 {
   Card *def = FindCard('I', nameHash);
   Assert(def && quantity > 0);
-  Item *item = AddItemIn(def, quantity, nil);
+  Item *item = AddItemIn(def, quantity, nil, variant);
   NotifyItems();
   return item ? item->id : 0;  // a bundle keeps no entry: 0
 }
@@ -408,14 +409,14 @@ void ExpandStartingEquipment(char *classManifest, char *bgManifest)
     if (!def) {
       Alert("That item isn't in the app yet - add it at the table");
     } else if (!sub) {
-      AddItemIn(def, qty, nil);
+      AddItemIn(def, qty, nil, 0);
     } else if (!ItemIsContainer(def)) {
       Alert("That item isn't a container - its contents were skipped");
-      AddItemIn(def, qty, nil);
+      AddItemIn(def, qty, nil, 0);
     } else {
       for (i32 n = 0; n < qty; n++) {
         char *end = sub;
-        ExpandManifest(&end, NewItem(def, 1, nil));
+        ExpandManifest(&end, NewItem(def, 1, nil, 0));
       }
     }
   }

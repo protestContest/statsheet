@@ -185,7 +185,8 @@ adds 1d4 only on saves.
 |---|---|---|
 | `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers), `Wizard`, `Origin Feats`, `General Feats`, `Epic Boons`, `Fighting Styles`. Effects: `Conditions`, `Other`. Spells: none |
 | `policy` | `unique` / `many` | what happens when the card is added while an instance exists (§D.2) |
-| `variants` | list of strings | the allowed variants, for pickers: `{"Drow" "High Elf" "Wood Elf"}` |
+| `variants` | list of strings | the variants a picker offers: `{"Drow" "High Elf" "Wood Elf"}`. Code may add any variant |
+| `variant` | string | the variant an instance takes when this card itself is assigned: a tag the DM hands out as "Resistance (Fire)" is the Resistance card with `variant: Fire` |
 | `viewdef` | code `-- views…` | the instance's widget row (§H.14). Most cards need none |
 | `state` | `{ name: type, … }` | private slots (§D.1) |
 

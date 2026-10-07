@@ -14,7 +14,7 @@ reads the store filtered by kind.
 
 static Instance **store = 0;  // vec of stable pointers, in id order
 static u32 nextId = 1;        // 0 is the sentinel; ids are never reused
-static u32 hPolicy;
+static u32 hPolicy, hVariant;
 
 // the hook firing filter: a store member reacts only when it isn't inert
 // as the fire begins, and still isn't leaving when its turn comes
@@ -33,6 +33,7 @@ static bool OwnerLeaving(void *owner)
 void InitInstances(void)
 {
   hPolicy = HashStr("policy");
+  hVariant = HashStr("variant");
   ClearInstances();
   SetHookOwnerFilter(OwnerInert, OwnerLeaving);
 }
@@ -157,8 +158,18 @@ bool PolicyMany(Card *def)
 
 char *InstanceLabel(Instance *inst)
 {
-  char *name = GetString(inst->def->id);
-  char *variant = inst->variant ? LookupString(inst->variant) : nil;
+  return VariantLabel(inst->def->id, inst->variant);
+}
+
+u32 CardVariant(Card *def)
+{
+  return CardStringHash(def, hVariant);
+}
+
+char *VariantLabel(u32 nameHash, u32 variantHash)
+{
+  char *name = GetString(nameHash);
+  char *variant = variantHash ? LookupString(variantHash) : nil;
   if (!variant) return name;
   char buf[96];
   char *e = buf;

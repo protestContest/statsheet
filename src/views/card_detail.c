@@ -1,5 +1,6 @@
 #include "kit.h"
 #include "effect.h"
+#include "instance.h"
 #include "feature.h"
 #include "item.h"
 #include "spells.h"
@@ -276,7 +277,7 @@ static char *ItemMetaFlags(Card *def)
 void RunItemDefDetail(Card *def)
 {
   char count[14];
-  RunCardDetail(GetString(def->id), ItemMetaCategory(def),
+  RunCardDetail(VariantLabel(def->id, CardVariant(def)), ItemMetaCategory(def),
       ItemMetaCount(def, count), ItemMetaFlags(def),
       DefDescription(def), nil, nil);
 }
@@ -285,7 +286,7 @@ void RunItemDefDetail(Card *def)
 bool RunItemDefDetailButton(Card *def, char *button)
 {
   char count[14];
-  return RunCardDetailButton(GetString(def->id), ItemMetaCategory(def),
+  return RunCardDetailButton(VariantLabel(def->id, CardVariant(def)), ItemMetaCategory(def),
       ItemMetaCount(def, count), ItemMetaFlags(def),
       DefDescription(def), button);
 }
@@ -320,7 +321,7 @@ static char *FeatureMeta(Card *def, char *buf, u32 size)
 void RunFeatureDefDetail(Card *def)
 {
   char meta[44];
-  RunCardDetail(GetString(def->id), FeatureMeta(def, meta, sizeof meta), nil, nil,
+  RunCardDetail(VariantLabel(def->id, CardVariant(def)), FeatureMeta(def, meta, sizeof meta), nil, nil,
       DefDescription(def), nil, nil);
 }
 
@@ -328,7 +329,7 @@ void RunFeatureDefDetail(Card *def)
 bool RunFeatureDefDetailButton(Card *def, char *button)
 {
   char meta[44];
-  return RunCardDetailButton(GetString(def->id), FeatureMeta(def, meta, sizeof meta),
+  return RunCardDetailButton(VariantLabel(def->id, CardVariant(def)), FeatureMeta(def, meta, sizeof meta),
       nil, nil, DefDescription(def), button);
 }
 
@@ -336,14 +337,14 @@ bool RunFeatureDefDetailButton(Card *def, char *button)
 // attribute and it says nothing the title and prose don't
 void RunEffectDefDetail(Card *def)
 {
-  RunCardDetail(GetString(def->id), nil, nil, nil,
+  RunCardDetail(VariantLabel(def->id, CardVariant(def)), nil, nil, nil,
       DefDescription(def), nil, nil);
 }
 
 // the scan preview's presentation: the effect detail with a footer button
 bool RunEffectDefDetailButton(Card *def, char *button)
 {
-  return RunCardDetailButton(GetString(def->id), nil, nil, nil,
+  return RunCardDetailButton(VariantLabel(def->id, CardVariant(def)), nil, nil, nil,
       DefDescription(def), button);
 }
 

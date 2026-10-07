@@ -538,7 +538,7 @@ static bool AddItemFromCategory(char *category)
   i32 choice = RunMenu(&menu);
   Free(items);
   bool added = choice >= 0;
-  if (added) AddItem(defs[choice]->id, 1);
+  if (added) AddItem(defs[choice]->id, 1, 0);
   Free(defs);
   addItemDefs = 0;
   return added;

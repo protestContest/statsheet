@@ -71,9 +71,9 @@ static void SaveSide(void *arg)
   AddEffect(Need('E', "Exhaustion")->id, 0, 0);
   AddEffect(Need('E', "Exhaustion")->id, 0, 0);
   AddEffect(Need('E', "Cover")->id, HashStr("Half"), 0);
-  AddItem(Need('I', "Dagger")->id, 2);
-  AddItem(Need('I', "Wand of Magic Missiles")->id, 1);
-  AddItem(Need('I', "Dart")->id, 5);
+  AddItem(Need('I', "Dagger")->id, 2, 0);
+  AddItem(Need('I', "Wand of Magic Missiles")->id, 1, 0);
+  AddItem(Need('I', "Dart")->id, 5, 0);
   LearnSpell(Need('S', "Fireball")->id);
   LearnSpell(Need('S', "Shield")->id);
   UpdateStat(GetStat("HP"), StatEffective(GetStat("HP")) - 3);

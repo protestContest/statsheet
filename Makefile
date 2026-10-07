@@ -121,6 +121,7 @@ TEST_IMAGE := statsheet-test
 test: $(BUILD_DIR)/Resources
 	@mkdir -p $(BUILD_DIR)/test
 	@$(RMAKE) -c res/Features/Origin-Feats/lucky.txt res/symbols.txt > $(BUILD_DIR)/test/tag-lucky.bin
+	@$(RMAKE) -c test/cards/resistance-fire.txt res/symbols.txt > $(BUILD_DIR)/test/tag-resistance-fire.bin
 	@docker image inspect $(TEST_IMAGE) >/dev/null 2>&1 || \
 		docker build -q --platform linux/arm/v7 -t $(TEST_IMAGE) test >/dev/null
 	@docker run --rm --platform linux/arm/v7 -e VERBOSE=$(VERBOSE) \

@@ -47,6 +47,7 @@ migration ends (plan stage 13); after that the lists are append-only.
   ATTR(25, "price", INT) \
   ATTR(26, "bonus", INT) \
   ATTR(27, "contains", TEXT) \
+  ATTR(31, "variant", STRING) \
   ATTR(200, "featoffers", CODE) \
   ATTR(201, "onunconcentrate", CODE) \
   ATTR(202, "onlevelup", CODE) \

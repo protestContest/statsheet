@@ -111,11 +111,11 @@ TEST(items_stack_by_policy)
 {
   Lenient(true);
   u32 before = NumItems();
-  AddItem(Need('I', "Dart")->id, 3);
-  AddItem(Need('I', "Dart")->id, 2);
+  AddItem(Need('I', "Dart")->id, 3, 0);
+  AddItem(Need('I', "Dart")->id, 2, 0);
   CHECK_EQ(NumItems(), before + 1);
   CHECK_EQ(ItemCount(ItemAt(NumItems() - 1)), 5);
-  AddItem(Need('I', "Dagger")->id, 2);
+  AddItem(Need('I', "Dagger")->id, 2, 0);
   CHECK_EQ(NumItems(), before + 3);
 }
 

@@ -298,6 +298,7 @@ non-hook key is a packer error.
 | 28 | `weapon` | I | 5 | guide §E.6 |
 | 29 | `armor` | I | 5 | guide §E.7 |
 | 30 | `tool` | I | 5 | guide §E.8 |
+| 31 | `variant` | F, E, I | 1 | the variant an instance takes when this card itself is assigned (a scanned "Resistance (Fire)") |
 
 **`state`** isn't an attribute: it becomes the slot table.
 

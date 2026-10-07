@@ -211,6 +211,8 @@ TEST(damaged_card_pool_loads_empty)
 // a card packed alone for a tag (rmake -c, by make test) previews like the
 // ROM's own copy
 #include <stdio.h>
+#include "instance.h"
+#include "effect.h"
 TEST(tag_payload_previews)
 {
   FILE *f = fopen("build/test/tag-lucky.bin", "rb");
@@ -229,4 +231,29 @@ TEST(tag_payload_previews)
   CHECK(memcmp(tag, rom, tag->length) == 0);
   CHECK_EQ(CardHookId(tag, 0), CardHookId(rom, 0));
   DiscardPreview(&p);
+}
+
+// a tag card can carry its variant: a scanned "Resistance (Fire)" commits
+// as the ROM's Resistance and is assigned as Fire
+TEST(tag_card_carries_its_variant)
+{
+  Lenient(true);
+  FILE *f = fopen("build/test/tag-resistance-fire.bin", "rb");
+  CHECK(f != 0);
+  static u8 payload[4096];
+  u32 len = (u32)fread(payload, 1, sizeof payload, f);
+  fclose(f);
+  u8 *wrapped = Alloc(len + 4);
+  *(u32*)wrapped = len << 8;
+  Copy(payload, wrapped + 4, len);
+  CardPreview p = PreviewCardPayload(wrapped, len + 4);
+  CHECK_EQ(VecCount(p.cards), 1);
+  Card *tag = p.cards[0];
+  u32 variant = CardVariant(tag);
+  CHECK_EQ(variant, HashStr("Fire"));
+  CHECK(StrEq(VariantLabel(tag->id, variant), "Resistance (Fire)"));
+  CommitPreview(&p);
+  CHECK_EQ(CardVariant(FindCard('E', HashStr("Resistance"))), 0);  // the ROM's copy
+  Effect *e = AddEffect(HashStr("Resistance"), variant, 0);
+  CHECK(StrEq(InstanceLabel(e), "Resistance (Fire)"));
 }

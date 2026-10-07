@@ -305,10 +305,10 @@ static bool AddEffectFromCategory(char *category)
 
   // a card with variants asks which one (Cover: Half or Three-Quarters)
   Card *def = defs[choice];
-  u32 variant = 0;
+  u32 variant = CardVariant(def);
   u32 numVariants;
   i32 *variants = CardList(def, HashStr("variants"), &numVariants);
-  if (variants) {
+  if (variants && !variant) {
     MenuItem *vitems = Alloc(numVariants * sizeof(MenuItem));
     for (u32 i = 0; i < numVariants; i++) {
       vitems[i].label = GetString((u32)variants[i]);
