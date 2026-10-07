@@ -234,7 +234,7 @@ your turn waits for stage 11.
 - taking damage while concentrating asks for the Concentration save;
 - the Orc's Relentless Endurance at 0 HP; otherwise the death-save screen.
 
-## Stage 8. Casting and the spellbook
+## Stage 8. Casting and the spellbook *(done)*
 
 - **Cast pipeline:** methods (`cast.methods`) → gate (built-in checks and
   `cast.before`) → pay → announce (`cast.after`) → resolve. The cast opens a context
@@ -272,6 +272,10 @@ the guide.
 spellcasting ability per spell (`ability list ^LearnSpells`, the cast's Ability, and
 the three spell stats reading it); `classes:` on spells and `^SpellInfo`'s
 `"classes"`; `x list ^Contains`.
+
+**Notes:** the built-in slot rows show only levels you have slots of. Forget joined the
+spell's menu. Hellish Rebuke's offer is gated on combat mode, so its check waits for
+stage 11, which sets `Combat`.
 
 **Visible result:**
 - upcasting from the slot menu; a ritual cast;

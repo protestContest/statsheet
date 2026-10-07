@@ -25,19 +25,13 @@ onedit: {"Abyssal (Poison)" "Chthonic (Necrotic)" "Infernal (Fire)"} ^Menu
 damage.before: _ _ "dtype" ^GetState : 0 = [_ 0] ? ^Resist 0
 # the legacy cantrip and Thaumaturgy always ready; the level 3/5 spells
 # claim once the level arrives, each with one free cast per Long Rest
-preparedspells: {"Cant" ^GetState "Thaumaturgy"
+spells.prepared: {"Cant" ^GetState "Thaumaturgy"
   "S3" ^GetState Level 2 > *
   "S5" ^GetState Level 4 > *}
-castoffers: : "S3" ^GetState = Level 2 > & 0 = [_ {}] ?
-  _ "spell3" ^Remaining
-  [{[1 "spell3" ^Spend _ 0 ^FreeCast : 0 < [1 "spell3" ^Restore] ?]
-    "Fiendish Legacy" 0 1}] ?
-  {0 "Fiendish Legacy" 1 1}
-castoffers: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
-  _ "spell5" ^Remaining
-  [{[1 "spell5" ^Spend _ 0 ^FreeCast : 0 < [1 "spell5" ^Restore] ?]
-    "Fiendish Legacy" 0 1}] ?
-  {0 "Fiendish Legacy" 1 1}
+cast.methods: : "S3" ^GetState = Level 2 > & 0 = [_ {}] ?
+  _ { { "Fiendish Legacy" [ 1 "spell3" ^Spend _ "level" ^SpellInfo ] 0 "spell3" ^Remaining 0 > } }
+cast.methods: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
+  _ { { "Fiendish Legacy" [ 1 "spell5" ^Spend _ "level" ^SpellInfo ] 0 "spell5" ^Remaining 0 > } }
 
 Darkvision. You have Darkvision with a range of 60 feet.
 Fiendish Legacy. You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy.

@@ -812,7 +812,7 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 
 | Flow | How |
 |---|---|
-| **Ritual** | a cast offer for ritual spells in the book, prepared or not |
+| **Ritual** | a built-in cast offer for a prepared ritual spell; a feature can add more (Ritual Adept: rituals in the book, prepared or not) |
 | **Spell scroll** | the item's `onuse`: if the spell is above your castable level, a spellcasting-ability check vs DC 10 + spell level first; then `^CastAt` the scroll's level |
 | **Prepare / unprepare** | the user list plus always-prepared spells from features (`spells.prepared`), with a swap when full. Allowed anytime, since the DM decides |
 | **Learn** | level-up picks, scans, `^LearnSpells`, with the learner's spellcasting ability as the variant |

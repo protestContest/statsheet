@@ -372,6 +372,7 @@ string DEX
 string DEX +1
 string DEX +2
 string Damage
+string Darkness
 string Darkvision
 string Deception
 string DeceptionProf
@@ -429,6 +430,7 @@ string PersuasionProf
 string Piercing
 string Poison
 string Poisoned
+string Prestidigitation
 string Psychic
 string Radiant
 string Reaction
@@ -480,6 +482,7 @@ string bd
 string bs
 string bw
 string dtype
+string flags
 string known
 string level
 string melee

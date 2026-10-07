@@ -2,7 +2,7 @@
 category: Other
 roll.before: "Kind" ^Context "Attack" = [ "Advantage" ^SetFlag ] ?
 roll.after: "Kind" ^Context "Attack" = [ ^RemoveSelf ] ?
-spellcast: _ : ^SpellFlags 1 & 0 >
-  ["Hidden: a Verbal component cast reveals you" ^Alert _] ? _
+cast.after: _ "flags" ^SpellInfo 2 %
+  [ "Hidden: a Verbal component cast reveals you" ^Alert ^RemoveSelf ] ?
 
 You are Unseen and Unheard. Your attack rolls have Advantage. You are revealed if you make a sound louder than a whisper, attack, or cast a spell with a Verbal component.

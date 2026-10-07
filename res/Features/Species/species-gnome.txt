@@ -17,12 +17,10 @@ onedit: [{"Forest Gnome" "Rock Gnome"} ^Menu
   0 "Cant1" ^SetState 0 "Cant2" ^SetState 0 "Spell" ^SetState
   : 0 = [_ "Minor Illusion" "Cant1" ^SetState "Speak with Animals" "Spell" ^SetState] ?
   _ "Mending" "Cant1" ^SetState "Prestidigitation" "Cant2" ^SetState] .
-preparedspells: {"Cant1" ^GetState "Cant2" ^GetState "Spell" ^GetState}
-castoffers: : "Spell" ^GetState = "speakWithAnimals" ^Remaining 0 > &
-  [_ {[1 "speakWithAnimals" ^Spend _ 0 ^FreeCast
-       : 0 < [1 "speakWithAnimals" ^Restore] ?]
-      "Gnomish Lineage" PB "speakWithAnimals" ^Remaining - PB}] ?
-  _ {}
+spells.prepared: {"Cant1" ^GetState "Cant2" ^GetState "Spell" ^GetState}
+cast.methods: "Spell" ^GetState = 0 = [ {} ] ?
+  { { "Gnomish Lineage" [ 1 "speakWithAnimals" ^Spend _ "level" ^SpellInfo ] 0
+    "speakWithAnimals" ^Remaining 0 > } }
 roll.before: "Kind" ^Context "Save" =
   "Ability" ^Context : "INT" = \ : "WIS" = \ "CHA" = | | &
   [ "Advantage" ^SetFlag ] ?

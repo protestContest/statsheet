@@ -185,7 +185,7 @@ Tags:
 - [x] **`dismissMask` keeps stale bits** (`src/view.c:87-95`, `:115`). A handler that
   dismisses and also returns true leaves its bit set, so the next modal at that depth
   closes immediately. Latent. Fix: clear the bit on `Run` entry and exit.
-- [ ] **`CollectPrepared` can re-enter itself** (`spells.c:256-307`). Hooks get
+- [x] **`CollectPrepared` can re-enter itself** (`spells.c:256-307`). Hooks get
   registered twice, and an invalidation that happens during collection is lost.
 - [ ] **A stat observer runs full grants mid-notify** (`feature.c:687`,
   `stats.c:236`). `onadd` code, including Dragonborn's `^Menu`, runs before dependent

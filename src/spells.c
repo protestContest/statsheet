@@ -167,10 +167,17 @@ u32 *UserPrepared(void)
   return prepared;
 }
 
+// a collection in progress isn't restarted from inside itself; an
+// invalidation during it (a lifecycle edge changing a claim) asks for
+// another pass once it finishes
+static bool collecting = false;
+static bool invalidatedWhileCollecting = false;
+
 void InvalidatePrepared(void)
 {
   unionValid = false;
   preparedVersion++;
+  if (collecting) invalidatedWhileCollecting = true;
 }
 
 static bool InUserList(u32 id)
@@ -218,7 +225,21 @@ static bool InList(u32 *list, u32 id)
   return false;
 }
 
+static void CollectOnce(void);
+
 static void CollectPrepared(void)
+{
+  if (collecting) return;  // readers see the union so far
+  collecting = true;
+  for (u32 pass = 0; pass < 4; pass++) {
+    invalidatedWhileCollecting = false;
+    CollectOnce();
+    if (!invalidatedWhileCollecting) break;
+  }
+  collecting = false;
+}
+
+static void CollectOnce(void)
 {
   u32 *oldUnion = unionIds;  // kept for the lifecycle diff below
   unionIds = 0;

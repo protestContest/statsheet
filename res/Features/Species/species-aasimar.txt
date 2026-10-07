@@ -8,7 +8,7 @@ onadd: "60 ft" "Darkvision" ^AddDependent
 onremove: "Darkvision" ^RemoveDependent
 onuse: 1 "healingHands" ^Spend 0 = [] ?
   PB 4 0 0 ^HealRoll _
-preparedspells: {"Light"}
+spells.prepared: {"Light"}
 damage.before: _ _ "Necrotic" ^Resist "Radiant" ^Resist 0
 
 Celestial Resistance. You have Resistance to Necrotic damage and Radiant damage.

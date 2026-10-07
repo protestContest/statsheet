@@ -299,17 +299,29 @@ void PrepareWithSwap(Card *spell)
   Free(swappable);
 }
 
+// Forget corrects a mistake (model.md "Other spell flows"): it removes the
+// learned instance, so the row that learned it shows one pick fewer
+static void ForgetFromMenu(Card *spell)
+{
+  static char msg[48];
+  char *end = msg + sizeof msg - 1;
+  StrAppend(StrAppend(StrAppend(msg, end, "Forget "), end, GetString(spell->id)), end, "?");
+  if (RunConfirm(msg, "Forget", "Keep")) ForgetSpell(spell->id);
+}
+
 static void RunSpellActions(Card *spell)
 {
-  MenuItem items[2] = {0};
+  MenuItem items[3] = {0};
   items[0].label = "Cast";
   items[1].label = SpellPrepared(spell->id) ? "Unprepare" : "Prepare";
   // a known cantrip is always ready (2024: known, not prepared), and a
   // claimed spell prepares regardless — neither toggles here
   items[1].disabled = SpellLocked(spell->id) || SpellLevel(spell) == 0;
+  items[2].label = "Forget";
+  items[2].disabled = !SpellKnown(spell->id);
 
   Menu menu;
-  InitMenu(&menu, items, 2);
+  InitMenu(&menu, items, 3);
   i32 choice = RunMenu(&menu);
 
   if (choice == 0) {
@@ -317,6 +329,8 @@ static void RunSpellActions(Card *spell)
   } else if (choice == 1) {
     if (SpellPrepared(spell->id)) UnprepareSpell(spell->id);
     else PrepareWithSwap(spell);
+  } else if (choice == 2) {
+    ForgetFromMenu(spell);
   }
 }
 
@@ -471,8 +485,9 @@ static bool SpellbookPageInput(View *view, u16 input)
   bool acted = false, ran = false;
   if (KeyPressed(BTN_A)) {
     u32 version = PreparedVersion();
+    u32 known = KnownVersion();
     RunSpellActions(VisibleSpell(page->selected));
-    acted = version != PreparedVersion();
+    acted = version != PreparedVersion() || known != KnownVersion();
     ran = true;
   }
   if (KeyPressed(BTN_SELECT)) {

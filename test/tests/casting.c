@@ -11,8 +11,8 @@
 
 /*
 The cast pipeline and the spellbook (support/model.md "Spellcasting"). A
-cast's method menu lists the built-in slot rows (Level 1 to Level 9, dimmed
-when empty), then Ritual, then the cards' cast.methods offers.
+cast's method menu lists the built-in slot rows (each level you have slots
+of, dimmed when spent), then Ritual, then the cards' cast.methods offers.
 */
 
 static Card *Need(u8 kind, char *name)
@@ -57,7 +57,7 @@ TEST(ritual_cast_spends_no_slot)
   Slots(2, 0, 0);
   GrantFeature(Need('F', "Ritual Adept"));
   LearnSpell(HashStr("Detect Magic"), 0);
-  Answer(9);  // after Level 1…9: Ritual
+  Answer(1);  // after Level 1: Ritual
   CHECK_EQ(EvalCode("\"Detect Magic\" ^Cast"), 1);
   CHECK_EQ(StatOf("L1SlotsUsed"), 0);
   CHECK(ConcentratingOn() == HashStr("Detect Magic"));
@@ -85,7 +85,6 @@ TEST(declining_the_concentration_confirm_cancels)
   Slots(0, 0, 1);
   Answer(1); Answer(1);
   EvalCode("\"Bless\" 1 ^CastAt");
-  Answer(0);  // Level 3
   Answer(0);  // keep Bless
   CHECK_EQ(EvalCode("\"Fly\" ^Cast"), -1);
   CHECK_EQ(StatOf("L3SlotsUsed"), 0);
@@ -119,7 +118,6 @@ TEST(contingency_pays_now_and_resolves_later)
   LearnSpell(HashStr("Shield"), 0);
   Answer(1);  // the statuette
   Answer(0);  // store Shield
-  Answer(0);  // Level 1
   Answer(1);  // cast it though it isn't prepared
   EvalCode("\"Contingency\" 6 ^CastAt");
   CHECK_EQ(StatOf("L1SlotsUsed"), 1);
@@ -158,7 +156,6 @@ TEST(smite_on_a_damage_roll)
   Answer(0);  // attack: Roll
   Answer(1);  // Hit
   Answer(0);  // damage: Searing Smite
-  Answer(0);  // Level 1
   Answer(1);  // Roll
   Answer(1);  // OK
   RunAttack("Dagger", 5, 1, 4, 3, HashStr("Piercing"), HashStr("weapon"), HashStr("melee"));

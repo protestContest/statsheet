@@ -41,7 +41,9 @@ static void AddBuiltins(Method **methods, Card *spell, i16 maxLevel)
     VecPush(*methods, ((Method){slotLabels[0], 0, false, true, nil, nil}));
     return;
   }
+  // a level you have slots of; a spent one shows dimmed
   for (i16 n = level; n <= Min(MaxSlotLevel(), maxLevel); n++) {
+    if (SlotsTotal(n) <= 0) continue;
     VecPush(*methods, ((Method){slotLabels[n], n, true, SlotsAvailable(n) > 0, nil, nil}));
   }
   if ((SpellAttrs(spell) & SPELL_RITUAL) && SpellPrepared(spell->id)) {
