@@ -122,6 +122,7 @@ extern char *const damageTypes[NUM_DAMAGE_TYPES];
 
 void TrapCheckRoll(CalcState *state);
 void TrapDamageRoll(CalcState *state);
+void TrapDamageRolls(CalcState *state);
 void TrapHealRoll(CalcState *state);
 void TrapRollPool(CalcState *state);
 void TrapSpellAttack(CalcState *state);

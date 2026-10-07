@@ -185,7 +185,8 @@ the stage ends only when the new rolls are visible.
 
 **Cards:** everything with roll hooks, rewritten to the guide. Multi-type spell damage
 (Ice Storm, Meteor Swarm) is one damage roll per type. (Since stage 7 a roll's types
-are per group, and riders read each die's.)
+are per group, riders read each die's, and these spells open one roll through
+`^DamageRolls`.)
 
 **Also:** `^Format` returns a string hash (an offer label or info line); a cast opens a
 frame with Spell and CastLevel (the rest of the cast frame is stage 8); the check menu

@@ -605,6 +605,23 @@ void TrapHealRoll(CalcState *state)
 }
 
 // groups title ^RollPool -- total: generic dice, {num die mod} each
+// {{num die mod type} …} ^DamageRolls -- total: one damage roll, a group per
+// record, for damage of several types (Ice Storm, Meteor Swarm)
+void TrapDamageRolls(CalcState *state)
+{
+  Assert(state->top >= 1);
+  i32 *groups = GetList(state, Pop(state));
+  char *title = EntityCardName(CurrentEntity());
+  Roll *roll = OpenRoll(HashStr("Damage"), title ? title : "Damage");
+  if (!roll) { Push(state, -1); return; }
+  for (u32 i = 0; i < VecCount(groups); i++) {
+    i32 *g = GetList(state, groups[i]);
+    Assert(VecCount(g) == 4);
+    AddRollGroup(roll, (i16)Max(0, g[0]), (i16)g[1], (i16)g[2], (u32)g[3]);
+  }
+  Push(state, Pooled(roll));
+}
+
 void TrapRollPool(CalcState *state)
 {
   Assert(state->top >= 2);

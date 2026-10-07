@@ -83,7 +83,7 @@ TRAPS = {
     'AddDice': (4, 0), 'SetDie': (2, 0), 'UnrollDie': (1, 0), 'SetFlag': (1, 0),
     'RollDice': (0, 0), 'EndRoll': (1, 0), 'Dice': (0, 1), 'DieInfo': (2, 1),
     'TestDice': (0, 1), 'HasFlag': (1, 1), 'RollValue': (0, 1),
-    'DamageRoll': (4, 1), 'SaveRoll': (3, 1), 'CheckRoll': (3, 1),
+    'DamageRoll': (4, 1), 'DamageRolls': (1, 1), 'SaveRoll': (3, 1), 'CheckRoll': (3, 1),
     'HealRoll': (4, 1), 'RollPool': (2, 1),
     'Each': (2, 0), 'Times': (2, 0), 'Filter': (2, 1),
     'Damage': (3, 0), 'Heal': (1, 0), 'GainTempHP': (1, 0), 'Die': (0, 0),

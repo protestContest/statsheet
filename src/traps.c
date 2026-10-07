@@ -77,6 +77,7 @@ static TrapDef trapDefs[] = {
   {"SpellDuration", TrapSpellDuration},
   {"PickDie", TrapPickDie},
   {"DamageRoll", TrapDamageRoll},
+  {"DamageRolls", TrapDamageRolls},
   {"CheckRoll", TrapCheckRoll},
   {"HealRoll", TrapHealRoll},
   {"RollPool", TrapRollPool},

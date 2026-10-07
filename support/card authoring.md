@@ -703,6 +703,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `ability dc info ^SaveRoll` | `-- verdict` (1 pass, 0 fail, -1 dismissed). `info` is a string or 0 |
 | `skill dc info ^CheckRoll` | `-- verdict`. `skill` a skill stat name or an ability (`"STR"`) |
 | `num die mod type ^DamageRoll` | `-- total` (-1 dismissed) |
+| `{ {num die mod type} … } ^DamageRolls` | `-- total`: one damage roll of several types, a group per record (Ice Storm) |
 | `num die mod target ^HealRoll` | `-- total` (-1 dismissed). `target` `"You"`, `"Other"`, `"Both"` or 0 to ask; You and Both heal you |
 | `groups title ^RollPool` | `-- total` (-1 dismissed): generic dice, no riders |
 | `name num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll) |

@@ -192,3 +192,12 @@ TEST(dice_report_their_type)
   CHECK_EQ(ContextField(HashStr("DamageType")), 0);
   CloseRoll(roll);
 }
+
+// a spell of several damage types opens one roll, a group per type
+TEST(ice_storm_is_one_roll)
+{
+  Lenient(true);
+  Answer(1);  // cast it though it isn't prepared
+  EvalCode("\"Ice Storm\" 5 ^FreeCast");
+  CHECK(Transcript("Ice Storm: 3d10 4d6 |"));
+}

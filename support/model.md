@@ -191,7 +191,8 @@ A roll is a record. The caller builds it and the roll flow owns it while it's op
 - **Damage types are per group.** A damage roll can mix them: True Strike's Radiant
   die on a weapon hit, Searing Smite's Fire dice on a melee hit. The roll itself has
   no type; riders read a die's (`"type" ^DieInfo`), and the player can change a
-  group's type in the dialog.
+  group's type in the dialog. A spell dealing several types opens one roll with a
+  group per type (`^DamageRolls`).
 - **Flags:** Advantage, Disadvantage, Crit. Flags only decide how many of which dice
   get rolled:
   - Advantage or Disadvantage (but not both) adds a second d20 to a test;
@@ -1320,7 +1321,6 @@ cover yet. Each is decided in the plan stage that builds its area (`plan.md`).
 | Passing data from a spell to the effect it adds beyond one choice, which the variant carries (a rolled number, which weapon, a form's HP) | dozens of spells | 8 |
 | Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 | 8 |
 | The source of incoming damage (spell, attack, falling) | ~8 | 7 |
-| Several damage types in one roll | 4 | 7 |
 | Reading the attack's weapon properties and the worn armor's category | ~12 | 10 |
 | Ability-score floors ("your Strength becomes 19") | 2 | 10 |
 | Behavior that needs an item both worn and attuned | 6 | 10 |
