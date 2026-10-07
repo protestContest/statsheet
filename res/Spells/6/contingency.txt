@@ -4,10 +4,21 @@ school: Abjuration
 time: 10 min
 range: Self
 duration: 10 days
-flags: VSE
-# trigger and contingent spell are the table's; the pay-both-slots nested
-# cast can't be modeled. The automatic reminder row covers the 10 days.
+flags: VS
+material: a gem-encrusted statuette of yourself worth 1,500+ GP
+onuse: _ ^Spells [ : "known" ^SpellInfo \ "level" ^SpellInfo : 0 > \ 6 < & & ] ^Filter
+  : # 0 = [ _ "No spell of level 5 or lower to store" ^Alert ] ?
+  : ^Menu : 0 < [ _ _ ] ? @
+  : 5 ^Prepay : 0 < [ _ _ ] ?
+  "level" ^SetContext "spell" ^SetContext  0 "Contingency" ^AddDependent
 
 Choose a spell of level 5 or lower that you can cast, that has a casting time of an action, and that can target you. You cast that spell—called the contingent spell—as part of casting Contingency, expending spell slots for both, but the contingent spell doesn't come into effect. Instead, it takes effect when a certain trigger occurs. You describe that trigger when you cast the two spells. For example, a Contingency cast with Water Breathing might stipulate that Water Breathing comes into effect when you are engulfed in water or a similar liquid.
 The contingent spell takes effect immediately after the trigger occurs for the first time, whether or not you want it to, and then Contingency ends.
 The contingent spell takes effect only on you, even if it can normally target others. You can use only one Contingency spell at a time. If you cast this spell again, the effect of another Contingency spell on you ends. Also, Contingency ends on you if its material component is ever not on your person.
+
+=E Contingency
+state: { spell: 0, level: 0 }
+onadd: "spell" ^Context "spell" ^SetState  "level" ^Context "level" ^SetState
+onuse: "spell" ^GetState "level" ^GetState ^Resolve ^RemoveSelf
+
+Trigger it when the contingency's condition happens: the stored spell takes effect on you, and Contingency ends.

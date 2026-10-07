@@ -159,7 +159,7 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
   static char msg[80];
   char *end = msg + sizeof msg - 1;
   u32 conc = ConcentratingOn();
-  if ((SpellAttrs(spell) & SPELL_CONC) && conc && !HasMark(HashStr("NoConcentration"))) {
+  if ((SpellAttrs(spell) & SPELL_CONC) && conc && !MarkedUpChain(HashStr("NoConcentration"))) {
     StrAppend(StrAppend(msg, end, "Breaks concentration on "), end, GetString(conc));
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
   }
@@ -231,7 +231,7 @@ it ends them; otherwise their Source is the spell.
 static void ResolveIn(Card *spell, i16 level)
 {
   u32 conc = 0;
-  if ((SpellAttrs(spell) & SPELL_CONC) && !HasMark(HashStr("NoConcentration"))) {
+  if ((SpellAttrs(spell) & SPELL_CONC) && !MarkedUpChain(HashStr("NoConcentration"))) {
     Effect *e = AddEffect(HashStr("Concentration"), spell->id, 0);
     conc = e ? e->id : 0;
   }

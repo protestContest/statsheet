@@ -157,7 +157,6 @@ Species = 0
 Background = 0
 
 CantWalk = 0
-CantSpeak = 0
 WearingArmor = 0
 WieldingShield = 0
 HeroicInspiration = 1

@@ -1,8 +1,7 @@
 =E Petrified
 category: Conditions
 policy: many
-onadd: 0 "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
-onremove: CantWalk 1 - "CantWalk" ^SetStat
+onadd: 0 "Incapacitated" ^AddDependent  0 "Can't Move" ^AddDependent
 effect.before: _ "Poisoned" =
   ["Petrified: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
   1 < [^Prevent] ?] ?

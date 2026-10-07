@@ -3,9 +3,17 @@ level: 3
 school: Abjuration
 time: 1 hr
 range: Touch
-duration: Inf
-flags: VSE
-# the trigger, the rune's burst, and the stored cast are all table business
+duration: Until dispelled or triggered
+flags: VS
+material: powdered diamond worth 200+ GP, which the spell consumes
+onuse: _ {"Explosive Runes" "Spell Glyph"} ^Menu : 0 < [ _ ] ?
+  0 = [ {"Acid" "Cold" "Fire" "Lightning" "Thunder"} : ^Menu : 0 < [ _ _ ] ? @
+    "Glyph of Warding" ^AddDependent ] ?
+  ^Spells [ : "known" ^SpellInfo \ "level" ^SpellInfo : 0 > \ "CastLevel" ^Context 1 + < & & ] ^Filter
+  : # 0 = [ _ "No spell to store" ^Alert ] ?
+  : ^Menu : 0 < [ _ _ ] ? @
+  : "CastLevel" ^Context ^Prepay : 0 < [ _ _ ] ?
+  "level" ^SetContext "spell" ^SetContext  0 "Glyph of Warding" ^AddDependent
 
 You inscribe a glyph that later unleashes a magical effect. You inscribe it either on a surface (such as a table or a section of floor) or within an object that can be closed (such as a book or chest) to conceal the glyph. The glyph can cover an area no larger than 10 feet in diameter. If the surface or object is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.
 The glyph is nearly imperceptible and requires a successful Wisdom (Perception) check against your spell save DC to notice.
@@ -16,3 +24,16 @@ Explosive Rune. When triggered, the glyph erupts with magical energy in a 20-foo
 Spell Glyph. You can store a prepared spell of level 3 or lower in the glyph by casting it as part of creating the glyph. The spell must target a single creature or an area. The spell being stored has no immediate effect when cast in this way.
 When the glyph is triggered, the stored spell takes effect. If the spell has a target, it targets the creature that triggered the glyph. If the spell affects an area, the area is centered on that creature. If the spell summons Hostile creatures or creates harmful objects or traps, they appear as close as possible to the intruder and attack it. If the spell requires Concentration, it lasts until the end of its full duration.
 Using a Higher-Level Spell Slot. The damage of an explosive rune increases by 1d8 for each spell slot level above 3. If you create a spell glyph, you can store any spell of up to the same level as the spell slot you use for the Glyph of Warding.
+
+=E Glyph of Warding
+state: { origin: {}, spell: 0, level: 0 }
+onadd: ^CaptureContext "origin" ^SetState
+  "spell" ^Context "spell" ^SetState  "level" ^Context "level" ^SetState
+onuse: "origin" ^GetState [
+    "spell" ^GetState [ "NoConcentration" ^SetApplied
+      "spell" ^GetState "level" ^GetState ^Resolve ] ?
+    "CastLevel" ^Context 2 + SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
+    8 0 ^Variant ^DamageRoll _ ] ^WithContext
+  ^RemoveSelf
+
+Trigger it when the glyph is set off: the explosive runes deal 5d8 of their type (more if cast higher, DEX save for half), or the stored spell takes effect without needing Concentration.

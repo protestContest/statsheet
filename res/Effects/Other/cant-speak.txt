@@ -1,0 +1,7 @@
+=E Can't Speak
+category: Other
+policy: many
+cast.before: _ "flags" ^SpellInfo 2 % [ "Can't speak: this spell has a Verbal component"
+  "Cast anyway" "Cancel" ^Confirm 0 = [ ^Prevent ] ? ] ?
+
+You can't speak, so you can't cast spells with a Verbal component.

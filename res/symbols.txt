@@ -358,8 +358,9 @@ string CHA +2
 string CON
 string CON +1
 string CON +2
-string CantWalk
+string Can't Move
 string Cast on yourself?
+string CastLevel
 string Check
 string Cold
 string Concentration
@@ -479,6 +480,7 @@ string bd
 string bs
 string bw
 string dtype
+string known
 string level
 string melee
 string oldac

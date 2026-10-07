@@ -2,9 +2,8 @@
 category: Conditions
 policy: many
 onadd: 0 "Incapacitated" ^AddDependent  0 "Prone" ^AddEffect
-  CantWalk 1 + "CantWalk" ^SetStat
+  0 "Can't Move" ^AddDependent
   "Unconscious: you drop whatever you're holding" ^Alert
-onremove: CantWalk 1 - "CantWalk" ^SetStat
 roll.before: "Kind" ^Context "Save" =
   "Ability" ^Context : "STR" = \ "DEX" = | &
   [ "Unconscious: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm

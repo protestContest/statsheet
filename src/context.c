@@ -84,6 +84,16 @@ bool HasMark(u32 key)
   return false;
 }
 
+bool MarkedUpChain(u32 key)
+{
+  for (Frame *f = current; f; f = f->parent) {
+    for (u32 i = 0; i < VecCount(f->marks); i++) {
+      if (f->marks[i] == key) return true;
+    }
+  }
+  return false;
+}
+
 // set-only: marking twice is marking once
 void SetMark(u32 key)
 {

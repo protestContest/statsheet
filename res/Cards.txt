@@ -18,6 +18,9 @@ Effects/Conditions/stunned.txt
 Effects/Conditions/unconscious.txt
 Effects/Other/bless.txt
 Effects/Other/blindsight.txt
+Effects/Other/cant-cast.txt
+Effects/Other/cant-move.txt
+Effects/Other/cant-speak.txt
 Effects/Other/concentration.txt
 Effects/Other/cover.txt
 Effects/Other/darkvision.txt

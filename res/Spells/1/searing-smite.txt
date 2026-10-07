@@ -1,12 +1,15 @@
 =S Searing Smite
 level: 1
 school: Evocation
-time: Bonus
+time: Bonus Action
 range: Self
 duration: 1 min
 flags: V
-# statlang deferred
-onuse: _ "Unimplemented - resolve from the text" ^Alert
+roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
+  0 = [ {} ] ?
+  { { "Searing Smite" [ "Searing Smite" ^Cast _ ] 0 1 } }
+onuse: ( "Kind" ^Context "Damage" = [ ) 6 0 "Fire" ^AddDice ] ?
+  ) 6 0 "Fire" ^DamageRoll _
 
 As you hit the target, it takes an extra 1d6 Fire damage from the attack. At the start of each of its turns until the spell ends, the target takes 1d6 Fire damage and then makes a Constitution saving throw. On a failed save, the spell continues. On a successful save, the spell ends.
 Using a Higher-Level Spell Slot. All the damage increases by 1d6 for each spell slot level above 1.

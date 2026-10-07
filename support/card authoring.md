@@ -1100,7 +1100,7 @@ onuse: ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
   ) 8 0 "Poison" ^DamageRoll _  0 "Cloudkill" ^AddDependent
 
 =E Cloudkill
-state: { origin: 0 }
+state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] .
   SpellSaveDC "CON save DC %d" ^Alert 8 0 "Poison" ^DamageRoll _ ] ^WithContext

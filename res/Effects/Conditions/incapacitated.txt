@@ -1,8 +1,7 @@
 =E Incapacitated
 category: Conditions
 policy: many
-onadd: "Concentration" ^RemoveEffect  CantSpeak 1 + "CantSpeak" ^SetStat
-onremove: CantSpeak 1 - "CantSpeak" ^SetStat
+onadd: "Concentration" ^RemoveEffect  0 "Can't Speak" ^AddDependent
 roll.before: "Skill" ^Context "Initiative" = [ "Disadvantage" ^SetFlag ] ?
 
 While you have the Incapacitated condition, you experience the following effects.

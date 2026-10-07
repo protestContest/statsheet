@@ -1,8 +1,7 @@
 =E Paralyzed
 category: Conditions
 policy: many
-onadd: 0 "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
-onremove: CantWalk 1 - "CantWalk" ^SetStat
+onadd: 0 "Incapacitated" ^AddDependent  0 "Can't Move" ^AddDependent
 roll.before: "Kind" ^Context "Save" =
   "Ability" ^Context : "STR" = \ "DEX" = | &
   [ "Paralyzed: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm

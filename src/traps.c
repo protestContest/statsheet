@@ -50,6 +50,7 @@ static void TrapOptions(CalcState *state);
 static void TrapRand(CalcState *state);
 static void TrapMin(CalcState *state);
 static void TrapMax(CalcState *state);
+static void TrapContains(CalcState *state);
 static void TrapEach(CalcState *state);
 static void TrapTimes(CalcState *state);
 static void TrapFilter(CalcState *state);
@@ -114,6 +115,7 @@ static TrapDef trapDefs[] = {
   {"Rand", TrapRand},
   {"Min", TrapMin},
   {"Max", TrapMax},
+  {"Contains", TrapContains},
   {"PrepareSpell", TrapPrepareSpell},
   {"SwapSpell", TrapSwapSpell},
   {"PreparedList", TrapPreparedList},
@@ -452,6 +454,17 @@ static void TrapMax(CalcState *state)
   RequireArgs(state, 2);
   i32 b = Pop(state), a = Pop(state);
   Push(state, Max(a, b));
+}
+
+// <x> <list> ^Contains: 1 when x is an element of the list
+static void TrapContains(CalcState *state)
+{
+  RequireArgs(state, 2);
+  i32 *list = GetList(state, (u32)Pop(state));
+  i32 x = Pop(state);
+  bool found = false;
+  for (u32 i = 0; i < VecCount(list) && !found; i++) found = list[i] == x;
+  Push(state, found);
 }
 
 /*

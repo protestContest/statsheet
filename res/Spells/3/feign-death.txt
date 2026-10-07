@@ -20,8 +20,7 @@ viewdef: ^Spacing "Feign Death" ^SpellDuration ^Label
 # 0 through the counter, resistance to everything but Psychic, and
 # Poisoned immunity through the effect.before confirm.
 onadd: 0 "Blinded" ^AddDependent  0 "Incapacitated" ^AddDependent
-  CantWalk 1 + "CantWalk" ^SetStat
-onremove: CantWalk 1 - "CantWalk" ^SetStat
+  0 "Can't Move" ^AddDependent
 damage.before: \ _ "Psychic" = [0] ? 0 ^Resist 0
 effect.before: _ "Poisoned" =
   ["Feign Death: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm

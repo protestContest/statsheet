@@ -5,10 +5,11 @@ time: Reaction
 range: 60 ft
 duration: Inst
 flags: VS
-# upcast folds into the dice count, like Fireball
-onuse: 1 - (
-  SpellSaveDC "DEX save DC %d; half on save" ^Alert
-  2 ) + 10 0 "Fire" ^DamageRoll _
+damage.after, prepared: _ "Combat" ^Context 0 = [] ?
+  "Cast Hellish Rebuke at the attacker?" "Cast" "No" ^Confirm 0 = [] ?
+  "Hellish Rebuke" ^Cast _
+onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
+  ) 1 + 10 0 "Fire" ^DamageRoll _
 
 The creature that damaged you is momentarily surrounded by green flames. It makes a Dexterity saving throw, taking 2d10 Fire damage on a failed save or half as much damage on a successful one.
 Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 1.

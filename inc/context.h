@@ -29,6 +29,7 @@ i32 CastField(u32 key);
 // the marks of the innermost roll or cast frame (none outside one)
 void SetMark(u32 key);
 bool HasMark(u32 key);
+bool MarkedUpChain(u32 key);  // set on any frame up the chain (NoConcentration)
 
 void TrapContext(CalcState *state);     // key ^Context -- value
 void TrapSetApplied(CalcState *state);  // key ^SetApplied
