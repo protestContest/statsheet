@@ -196,7 +196,41 @@ static i16 RowWidth(void)
 
 static i16 CheckSize(void) { return LineHeight() - 2; }
 
-static i16 RowsLeft(RollView *d) { return d->asView.bounds.right - 12 - RowWidth(); }
+// a damage roll's rows lead with their damage type, in a column "Poison"
+// wide; a longer name ends in an ellipsis
+static bool IsDamage(RollView *d);
+static void FieldRect(RollView *d, i16 group, i16 col, Rect *out);
+static i16 TypeW(RollView *d) { return IsDamage(d) ? (i16)TextWidth("Poison") + 4 : 0; }
+
+static i16 RowsLeft(RollView *d)
+{
+  return d->asView.bounds.right - 12 - RowWidth() - TypeW(d);
+}
+
+static void DrawType(RollView *d, u32 i, i16 baseline)
+{
+  RollGroup *g = Group(d, i);
+  if (!g->type) return;
+  char *name = GetString(g->type);
+  Rect count;
+  FieldRect(d, (i16)i, colCount, &count);
+  i16 left = count.left - 12 - TypeW(d);
+  i16 avail = TypeW(d) - 2;
+  char buf[24];
+  u32 n = 0;
+  while (name[n] && n < sizeof buf - 2) { buf[n] = name[n]; n++; }
+  buf[n] = 0;
+  if ((i16)TextWidth(buf) > avail) {
+    while (n > 0) {  // drop letters until the text and its ellipsis fit
+      buf[--n] = (char)0xC9;
+      buf[n + 1] = 0;
+      if ((i16)TextWidth(buf) <= avail) break;
+    }
+  }
+  SetColor(BLACK);
+  MoveTo(left, baseline);
+  Print(buf);
+}
 
 static void AddRowRect(RollView *d, Rect *out)
 {
@@ -276,6 +310,7 @@ static void GroupsListDraw(View *view)
       DrawView((View*)&d->dies[i]);
     }
     DrawView((View*)&d->mods[i]);
+    if (IsDamage(d)) DrawType(d, i, d->counts[i].asView.bounds.top + info.ascent);
     if (d->inGroups && Removable(d)) {
       Rect x;
       FieldRect(d, (i16)i, colRemove, &x);

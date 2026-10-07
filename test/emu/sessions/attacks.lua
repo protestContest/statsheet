@@ -1,0 +1,35 @@
+-- Through creation, then attacks from the Battle menu: the list, an attack
+-- roll, and its damage roll with the damage type on the row.
+run(function()
+  wait(300)
+  press("A")            -- New Game
+  wait(60)
+  press("DOWN")         -- the keyboard's Q
+  press("A")
+  press("START")
+  wait(60)
+  press("A") wait(30) press("A") wait(30)   -- Class: Wizard
+  press("A") wait(30) press("A") wait(30)   -- Background: Acolyte
+  press("A") wait(30) press("A") wait(30)   -- Species: Aasimar
+  press("A") wait(30)                       -- Languages
+  press("A") press("DOWN") press("A")       -- two languages
+  press("START") wait(30)                   -- to Done
+  press("A") wait(30)                       -- Ability Scores opens
+  press("UP") wait(10)                      -- Done, keeping the seed
+  press("A") wait(30)
+  press("UP") wait(10)                      -- Features: Done
+  press("A") wait(30)
+  press("A") wait(60)                       -- the rail's Done
+  press("START") wait(20)
+  press("DOWN", 2) press("A") wait(20)       -- Battle
+  press("A") wait(20)                        -- Attack
+  shot("attack-list")
+  press("A") wait(40)                        -- the first attack
+  shot("attack-roll")
+  press("A") wait(90)                        -- Roll
+  shot("attack-rolled")
+  press("RIGHT") press("A") wait(40)         -- Hit
+  shot("damage-roll")
+  press("A") wait(90)                        -- Roll
+  shot("damage-rolled")
+end)
