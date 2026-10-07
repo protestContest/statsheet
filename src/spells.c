@@ -528,11 +528,17 @@ void TrapLearnSpells(CalcState *state)
   for (u32 i = 0; i < VecCount(ids); i++) LearnSpell((u32)ids[i], ability);
 }
 
+// list ^ForgetSpells: forget the ones Self learned; another source's copy
+// (the class's own) stays
 void TrapForgetSpells(CalcState *state)
 {
   Assert(state->top >= 1);
   i32 *ids = GetList(state, (u32)Pop(state));
-  for (u32 i = 0; i < VecCount(ids); i++) ForgetSpell((u32)ids[i]);
+  u32 self = CurrentSourceId();
+  for (u32 i = 0; i < VecCount(ids); i++) {
+    Instance *inst = KnownInstance((u32)ids[i]);
+    if (inst && inst->source == self) RemoveSpellInstance(inst);
+  }
 }
 
 void TrapPrepareSpells(CalcState *state)

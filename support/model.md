@@ -444,8 +444,8 @@ it. A second reaction warns but doesn't block, since the player judges.
 **Being attacked.** The DM asks "does a 14 hit?" before any damage. Reactions that
 can change the answer are React entries, and the player answers the DM from what they
 show:
-- an entry that raises AC shows the new AC: Shield ("Your AC is 20"), Parry ("Your AC
-  is 15");
+- an entry that raises AC alerts the new AC from its card (`AC "Your AC is %d" ^Format
+  ^Alert` after adding its effect): Shield, Parry;
 - an entry that makes the attack miss says so (Illusory Self);
 - an entry that changes the coming damage adds a one-off effect that applies in
   `damage.before` and removes itself (Uncanny Dodge halves it).
@@ -1119,8 +1119,7 @@ Level 3
 
 ### Deferred PHB gaps
 
-Ability-score point buy and rolling; starting equipment option B (gold instead of
-gear); rolled HP on level up; the level-19 Epic Boon (no class card grants it yet).
+Ability-score point buy and rolling; rolled HP on level up; the level-19 Epic Boon (no class card grants it yet).
 
 ## The Start menu
 

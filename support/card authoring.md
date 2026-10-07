@@ -85,7 +85,9 @@ school: Evocation
 time: Action
 range: 150 ft
 duration: Inst
-flags: VSM
+flags: VS
+material: a tiny ball of bat guano and sulfur
+classes: Sorcerer Wizard
 onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 5 + 6 0 "Fire" ^DamageRoll _
 
@@ -198,7 +200,7 @@ adds 1d4 only on saves.
 |---|---|---|
 | `onadd` | the instance is created | `--` |
 | `onremove` | the instance is removed. **Its last word:** nothing else of the card runs afterward | `--` |
-| `onuse` | the card's verb (Use) | feature, effect: `--`. Item: `-- consumed` (1 = one unit used up). Spell: `level --`, the cast resolving at its effective level |
+| `onuse` | the card's verb (Use) | feature, effect: `--`. Item: `-- consumed` (1 = one unit used up: a stack loses one, a single item is removed). Spell: `level --`, the cast resolving at its effective level; a spell with no `onuse` still casts and pays (the description is the reminder). `onuse` takes no scope: an item that needs holding checks `^Equipped` itself |
 | `onedit` | the player corrects the card (Edit) | `--` |
 | `onequip` / `onunequip` | an item is equipped / unequipped | `--` |
 | `onattune` / `onunattune` | the attuned window opens / closes (§G.1) | `--` |
@@ -276,7 +278,9 @@ traits are code on that card, or features/effects it grants.
 | plain | `ward: 0` (an initial number, `"string"` or list `{}`) | one integer or a list | the value |
 | pool | `luck: pool [max] reset [regain]` | uses remaining | remaining |
 
-- **pool:** `max` is a quote evaluated live (`[PB]`, `[1]`, `[ModCHA 1 ^Max]`).
+- **pool:** `max` is a quote evaluated live (`[PB]`, `[1]`, `[ModCHA 1 ^Max]`). The
+  slot stores what remains, capped at the max: when the max grows, the extra comes
+  back at the next refill (or by Edit).
   `reset` is `turn` (refilled at each `turn.start` and `combat.end`), `short`
   (refilled by short and long rests), `long`, or `never`. `regain` (optional) is a
   quote returning how many come back (default all): `[6 ^Rand 1 +]`. "Recharges at
@@ -359,7 +363,8 @@ a fifth field, the **slots** the row remembers its answer in:
   with `^SetState`.
 - **A row is checked when all its slots are set** (nonzero, or a non-empty list). A row with `{}` slots is checked
   once its action returns 1.
-- `detail` may be a quote `-- text` producing the row's value column.
+- `detail` may be a quote `-- text` producing the row's value column; 0 (nothing
+  picked yet) shows nothing.
 - Slots in `shortrest.rows` / `longrest.rows` are cleared at each `.start`.
 
 ### E.4 Roll groups
@@ -727,7 +732,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | Trap | Effect |
 |---|---|
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
-| `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's — as each spell's variant) / forget; known spells are no-ops to learn |
+| `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list |
 | `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"known"`, `"prepared"` (in your prepared list), `"castable"` (0/1) |
 
@@ -746,7 +751,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `{ {num die mod type} … } ^DamageRolls` | `-- total` (-1 dismissed): one damage roll of several types, a group per record (Ice Storm) |
 | `num die mod target ^HealRoll` | `-- total` (-1 dismissed). `target` `"You"`, `"Other"`, `"Both"` or 0 to ask; You and Both heal you |
 | `groups title ^RollPool` | `-- total` (-1 dismissed): generic dice, no riders |
-| `name num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll) |
+| `name num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll). `name` is the attack's name (the roll's title, the Attack field): usually the spell's, but an effect's own attack names itself (Alter Self's Natural Weapons) |
 | `record ^Attack` | `-- verdict` |
 | `"weapon" ^PickAttack` | `-- record` or 0 |
 | `num die mod type ^AddDice` | add a group to the open roll (§E.4); its dice start unrolled |
@@ -767,11 +772,11 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | Trap | Effect |
 |---|---|
 | `spell ^Cast` | the full cast; `-- level` (-1 cancelled) |
-| `spell level ^CastAt` | cast without choosing or paying (scrolls, wands); `-- level` |
+| `spell level ^CastAt` | cast without choosing or paying (scrolls, wands); `-- level`, -1 when the gate cancels. The gate runs the cards' `cast.before` and the Concentration and material confirms; the unprepared check is only for slot casts |
 | `spell maxLevel ^Prepay` | choose, gate, pay, announce; `-- level` (-1 cancelled). Store it, resolve later |
 | `spell level ^Resolve` | resolve only (stored spells, Wish's duplicate); `--` |
 | `level ^ExpendSlot` | `-- 1/0`: spend a slot without casting |
-| `rows budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog. `rows` a list of `{label total used cost}` |
+| `rows budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog. `rows` a list of `{label total used cost}`; rows with no slots (total 0) are left out. It changes nothing: the card applies the returned counts (Arcane Recovery sets the `L1SlotsUsed`… stats) |
 
 ### H.10 Damage and HP (to you)
 | Trap | Effect |
@@ -835,7 +840,7 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 | Group | Stats |
 |---|---|
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
-| HP | `HP` (without temporary HP), `MaxHP`, `TmpHP`, `NumHitDie` (remaining), `HitDieType` |
+| HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level` and `ModCON`), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
 | Saves | `SaveSTR` … `SaveCHA`; flags `SaveSTRProf` …, `SaveSTRExp` … |
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; flags `<Skill>Prof`, `<Skill>Exp` |
@@ -844,7 +849,7 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 | AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
 | Movement | `Speed`; `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it) |
 | Combat | `Initiative`, `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod` |
-| Spellcasting | `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (inside a cast, these use the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel`, `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
+| Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel`, `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk`, `WieldingShield` (positive = imposed) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
 | Languages | `LangCommon` `LangCommonSign` `LangDraconic` `LangDwarvish` `LangElvish` `LangGiant` `LangGnomish` `LangGoblin` `LangHalfling` `LangOrc` |
@@ -861,6 +866,9 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 - **Fly, climb and swim speeds** don't add up: a card raises one to its value while it
   works and lowers it after, as with an ability floor ("equal to your Speed" raises it
   to `Speed`).
+- **Class cards** apply their numbers with `^ApplyStats` in `onadd` and revert them in
+  `onremove`: `{"HitDieType" 6 "SpellAbility" "INT"}`. Starting equipment is a `setup`
+  row offering the choices (^Menu), then `^AddItem` for each item, or Gold.
 - **Ability scores:** increases go on the base (`^AbilityBumps` does it). An item that
   sets a score ("your Constitution is 19") raises the floor to N while it works:
   `onattune: 19 CONFloor - 0 ^Max : "d" ^SetState CONFloor + "CONFloor" ^SetStat`, and
@@ -915,14 +923,16 @@ adds it in `onuse`.
 | "1 minute" (not concentration) | `combat.end` offers removal: `"Remove X?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?` |
 | "1 hour", "8 hours" | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
 | "until you finish a long/short rest" | `longrest.end` / `shortrest.end` |
-| "once per turn" | a `turn` pool: `used: pool [1] turn` |
+| "once per turn" | a `turn` pool: `used: pool [1] turn`. It refills when your turn starts and when combat ends; on other creatures' turns, or out of combat, the player corrects it by Edit |
 
 ### K.3 Things to avoid
 
 - Duplicating a shared effect card.
 - Menus or questions in `onadd`.
 - Absolute stat sets without restoring.
-- Giving an offer the same label as an engine entry (the spell's own Action entry).
+- Giving an offer the same label as an engine entry in the same list (two "Fire
+  Bolt" rows in the Magic list). Offers with the same label collapse to one; an attack
+  offer named for its spell sits in a different list, so it's fine.
 - Rolling your own crit doubling: the engine doubles damage dice on a crit.
 
 ---
@@ -969,7 +979,11 @@ damage.before: "DamageType" ^Ask "Force" = [ _ "Shield: is this Magic Missile?" 
 You have +5 AC until the start of your next turn, and take no damage from Magic Missile.
 ```
 
-**Ally-targetable buff (Mage Armor):**
+**Ally-targetable buff (Mage Armor).** The target question goes in `onuse`, since
+the slot is spent whatever the target. A question whose answer can cancel the cast
+goes in `cast.before` instead, and hands its answer on with `^SetContext`. A buff on
+several targets (Bless, Aid) asks "Are you one of the targets?" the same way: yes adds
+its effect, no adds the generic Spell row.
 ```
 =S Mage Armor
 level: 1
@@ -977,7 +991,9 @@ school: Abjuration
 time: Action
 range: Touch
 duration: 8 hr
-flags: VSM
+flags: VS
+material: a piece of cured leather
+classes: Sorcerer Wizard
 onuse: _ "Cast on yourself?" "You" "Other" ^Confirm
   0 = [ "Mage Armor" "Spell" ^AddDependent ] ?
   0 "Mage Armor" ^AddDependent
@@ -1148,6 +1164,7 @@ price: 75
 category: Magical
 policy: many
 price: 50
+time: Bonus Action
 onuse: 2 4 2 0 ^HealRoll 0 < [ 0 ] ? 1
 ```
 

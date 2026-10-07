@@ -253,9 +253,10 @@ your turn waits for stage 11.
   `^ExpendCast`, `^FreeCast`, `^SlotOffers`, `^Concentrate`, `^NoConcentration`,
   `^AddSpellEffect` (internal to Resolve), the seven spell readers (`^SpellLevel`,
   `^SpellSchool`, `^SpellFlags`, `^SpellDuration`, `^SpellKnown`, `^SpellPrepared`,
-  `^Castable`; folded into `^SpellInfo`), `^LearnSpell`, `^PickSpell`, `^PickLevel`,
-  `^ChooseSpells`, `^PrepareSpell`, `^SwapSpell`, `^PreparedList`, and the engine's
-  `CastLevel` seeding (cards copy what they need).
+  `^Castable`; folded into `^SpellInfo`), `^LearnSpell`, and the engine's `CastLevel`
+  seeding (cards copy what they need). The spell pickers (`^PickSpell`, `^PickLevel`,
+  `^ChooseSpells`, `^PrepareSpell`, `^SwapSpell`, `^PreparedList`) go in stage 9, with
+  the new `^Choose` that replaces them.
 
 - **Can't Move, Can't Speak, Can't Cast:** shared effects that own those rules. Can't
   Speak and Can't Cast confirm in `cast.before`; Can't Move holds `CantWalk`. The
@@ -298,6 +299,10 @@ the three spell stats reading it); `classes:` on spells and `^SpellInfo`'s
   `^GrantFeatureVersion`, `^RevokeFeatureVersion`, `^ToggleFlags`, `levelupactions`.
 
 - **Prompts:** `title min max ^AskNumber`.
+- **Class numbers:** the class card sets `HitDieType` and `SpellAbility`; `SpellMod`,
+  `SpellAttackMod` and `SpellSaveDC` come from `SpellAbility`, and `MaxHP` from
+  `HitDieType`, `Level` and `ModCON`.
+- **Deleted:** the spell pickers left over from stage 8.
 
 **Test cards:** the backgrounds, species, feats and class features the tests and
 sessions use, rewritten

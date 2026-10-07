@@ -109,9 +109,10 @@ stat Species
 stat Background
 stat HP
 stat MaxHP
+stat HitDieType
+stat ModCON
 stat TmpHP
 stat NumHitDie
-stat HitDieType
 stat STR
 stat DEX
 stat CON
@@ -132,7 +133,6 @@ stat WISFloor
 stat CHAFloor
 stat ModSTR
 stat ModDEX
-stat ModCON
 stat ModINT
 stat ModWIS
 stat ModCHA
@@ -271,6 +271,7 @@ stat MeleeAttackMod
 stat RangeAttackMod
 stat FinesseMod
 stat FinesseAttackMod
+stat SpellAbility
 stat SpellAttackMod
 stat SpellSaveDC
 stat SpellMod
@@ -323,7 +324,6 @@ string 10 ft
 string 10 min
 string 120 ft
 string 150 ft
-string 1min
 string 24 hr
 string 30 ft
 string 300 ft
@@ -341,18 +341,15 @@ string Abjurer
 string Acid
 string AcrobaticsProf
 string Action
-string Add
 string Advantage
 string Adventuring Gear
 string Alert
-string Ally
 string AnimalHandlingProf
 string Arcana
 string ArcanaProf
 string Armor
 string AthleticsProf
 string Attack
-string AttackType
 string Backgrounds
 string Bludgeoning
 string Bonus
@@ -363,10 +360,7 @@ string CON +1
 string CON +2
 string CantWalk
 string Cast on yourself?
-string CastLevel
-string Charmed
 string Check
-string Choose an ability to increase
 string Cold
 string Concentration
 string Conditions
@@ -377,7 +371,6 @@ string DEX
 string DEX +1
 string DEX +2
 string Damage
-string Darkness
 string Darkvision
 string Deception
 string DeceptionProf
@@ -400,7 +393,6 @@ string INT +1
 string INT +2
 string Illusion
 string Illusionist
-string Immune
 string Incapacitated
 string Inf
 string Initiative
@@ -410,22 +402,17 @@ string Inst
 string IntimidationProf
 string Investigation
 string InvestigationProf
-string Invisibility
 string Kind
-string L1SlotsUsed
 string L2SlotsUsed
 string L3SlotsUsed
 string L4SlotsUsed
 string L5SlotsUsed
 string Lightning
-string Longstrider
 string Lucky
 string Magic Initiate
 string Magical
 string Medicine
 string MedicineProf
-string Minor Illusion
-string Misty Step
 string Nature
 string NatureProf
 string Necromancy
@@ -433,7 +420,6 @@ string Necrotic
 string No
 string Origin Feats
 string Other
-string Pass without Trace
 string Perception
 string PerceptionProf
 string Performance
@@ -442,7 +428,6 @@ string PersuasionProf
 string Piercing
 string Poison
 string Poisoned
-string Prestidigitation
 string Psychic
 string Radiant
 string Reaction
@@ -494,9 +479,9 @@ string bd
 string bs
 string bw
 string dtype
+string level
 string melee
 string oldac
-string other
 string ranged
 string sav1
 string sav2

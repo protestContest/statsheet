@@ -36,3 +36,20 @@ Decisions made while you were away, for you to check. Newest last.
   class needs a way to set it (open question 15 from Statpack).
 - **The linter and the round-trip check follow `res/Cards.txt`,** so cards the ROM
   doesn't pack can't fail the build.
+- **Statpack's 24 doc questions** (answered in the guide; see the commit "Docs: answers
+  for Statpack"). Ones that set policy:
+  - target questions ("Cast on yourself?") stay in `onuse`; only a question that can
+    cancel the cast goes in `cast.before`, handing its answer on with `^SetContext`;
+  - a reaction that raises AC alerts the new AC from its own card (the React list is
+    engine-built, so it can't show it);
+  - `^SpellAttack` keeps its name argument: effects make attacks under their own
+    names (Alter Self's Natural Weapons);
+  - save-for-half spells keep a separate `^Alert` for the DC (no info argument added
+    to `^DamageRoll`);
+  - **a new stat, `SpellAbility`** ("INT"…), set by the class card with `^ApplyStats`,
+    is the class's spellcasting ability; `SpellMod`/`SpellAttackMod`/`SpellSaveDC`
+    derive from it (stage 9 builds it). This is how a non-wizard class works;
+  - `HitDieType` is set by the class card, and `MaxHP` derives from it (stage 9);
+  - starting equipment option B is no longer deferred: a `setup` row offers the
+    choices;
+  - `^ForgetSpells` forgets only spells the calling card learned (engine changed).
