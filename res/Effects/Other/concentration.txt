@@ -2,7 +2,7 @@
 category: Other
 damage.after: 2 / 10 ^Max 30 ^Min
   "CON" \ : "Concentration: CON save DC %d on damage" ^Format
-  ^SaveRoll
+  {"SaveCondition" 0} [ ^SaveRoll ] ^WithContext
   : 0 < [_] ?
   0 = [^RemoveSelf "Concentration broken" ^Alert] ?
 longrest.end: ^RemoveSelf

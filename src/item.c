@@ -129,6 +129,7 @@ static Item *NewItem(Card *def, i32 count, Item *parent, u32 variant)
   BuildItemView(item);
   RegisterCardHooks(def, SCOPE_ASSIGNED, item);
   RunInstanceCode(item, CardCode(def, hOnAdd));
+  FillPools(item);
   return item;
 }
 

@@ -51,6 +51,12 @@ Instance *InstanceById(u32 id);
 Instance *InstanceForEntity(void *entity);
 // the current entity's instance id, 0 when it isn't an instance
 u32 CurrentSourceId(void);
+// Self as an instance: the entity's, or for a spell card its cast's
+// temporary instance or its learned one; nil when none
+Instance *SelfInstance(void);
+Instance *OpenTempInstance(Card *def);  // an unknown spell's, for one cast
+void CloseTempInstance(Instance *inst);
+void FillPools(Instance *inst);  // every pool to its max
 // while an entity's code runs, the instances it creates can take another
 // Source: a concentration spell's take its Concentration (model.md
 // "Concentration and its spell's effects"). Returns the previous override.

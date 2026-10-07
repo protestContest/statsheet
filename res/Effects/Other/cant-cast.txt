@@ -1,6 +1,5 @@
 =E Can't Cast
 category: Other
 policy: many
-cast.before: _ _ "Can't cast spells" "Cast anyway" "Cancel" ^Confirm 0 = [ ^Prevent ] ?
 
 You can't cast spells while this lasts.

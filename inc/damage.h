@@ -23,6 +23,7 @@ enum {
 
 void TakeDamage(i32 amount, u32 type, u32 flags);
 void Heal(i32 amount);
+void InitDamage(void);  // after InitStats: HP follows MaxHP down
 void GainTempHP(i32 amount);  // keeps the larger
 void Die(void);
 

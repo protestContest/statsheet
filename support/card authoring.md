@@ -578,8 +578,9 @@ its state starts at its defaults, and it's gone when the cast ends.
 ### G.3 Shared questions
 
 Use these instead of your own confirm when the question is on this list; the player
-answers once per roll, or once per damage you take. A caller that knows the answer
-sets it, so nobody asks: the Concentration save answers `SaveCondition` with 0.
+answers once per roll, or once per damage you take. An answer anywhere up the chain
+counts, so a caller that knows it sets it and nobody asks: the Concentration save is
+`{"SaveCondition" 0} [ ^SaveRoll ] ^WithContext`.
 
 | `^Ask` key | Asked in | Answers |
 |---|---|---|
@@ -899,7 +900,7 @@ any count above 0 means proficient, so two sources of one skill never double it.
 | Group | Stats |
 |---|---|
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
-| HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON` and `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
+| HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON`, `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back, and `MaxHPBonus`: a flat bonus, Aid's 5 per slot level, Boon of Fortitude's 40), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
 | Saves | `SaveSTR` … `SaveCHA`; `SaveBonus` (added to every save: Cloak of Protection); counters `SaveSTRProf` …, `SaveSTRExp` … |
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; counters `<Skill>Prof`, `<Skill>Exp` |
@@ -962,8 +963,8 @@ adds it in `onuse`. An item and the effect it causes may share a name (the Caltr
 item and effect); an effect a hazard or a creature puts on you is named for what it
 does to you (Chained, Netted), and needs nothing that adds it: you add it by hand.
 
-From the Add Effect menu, a card with `variants` asks which, the plain card first
-(Resistance to everything, Manacled without the chain); a `many` effect already active
+From the Add Effect menu, a card with `variants` asks which; a state that needs no
+variant is one of them too (Manacled's `"Unchained"`). A `many` effect already active
 gets another instance, a `unique` one opens its row's menu.
 
 ## K. Conventions

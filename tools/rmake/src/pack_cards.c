@@ -34,7 +34,7 @@ payload, zero-padded to 4-byte alignment.
 */
 
 // the key and hook vocabularies (inc/cardkeys.h)
-enum { CODE, STRING, INT, FLAGS, POLICY, LIST, TEXT, SHAPE, LEVELS };
+enum { CODE, STRING, INT, FLAGS, POLICY, LIST, TEXT, SHAPE, INTS };
 typedef struct { u32 number; const char *name; u32 type; } KeyDef;
 #define ATTR_DEF(n, name, type) {n, name, type},
 #define HOOK_DEF(n, name) {n, name, 0},
@@ -55,6 +55,7 @@ static const KeyDef *FindKey(const KeyDef *defs, u32 count, const char *name)
 
 // index is the SCOPE_* value (matches inc/feature.h); "assigned" the default
 static const char *SCOPE_WORDS[] = {"assigned", "equipped", "attuned", "prepared"};
+#define SCOPE_PREPARED_WORD 3  // a spell's hooks default to "prepared"
 
 typedef struct {
   char *key;     // entry name, as written (lowercase)
@@ -166,7 +167,7 @@ static void AddField(CardSrc *card, char *key, char *scope, char *value,
   // one; each is an independent callback (a versatile weapon's two
   // listattacks offers). Every other key appears once per card.
   if (IsHookKey(key)) {
-    if (!scope) scope = strdup(SCOPE_WORDS[0]);
+    if (!scope) scope = strdup(SCOPE_WORDS[card->kind == 'S' ? SCOPE_PREPARED_WORD : 0]);
   } else if (strcmp(key, "state") != 0 && !AttrKey(key)) {
     fprintf(stderr, "%s: unknown key \"%s\" in \"%s\" (inc/cardkeys.h)\n",
             file, key, card->name);
@@ -697,9 +698,9 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     AttrOut a = {AttrKey(f->key), f, 0, 0, NULL, {0, 0}};
     u32 kt = a.key->type;
     if (kt == SHAPE) kt = IsInteger(f->value) ? INT : STRING;
-    // `level`: one integer, or a feature's list of levels (`4 8 12 16`)
+    // `level`, `price`: one integer, or a list (`4 8 12 16`)
     char wrapped[256];
-    if (kt == LEVELS) {
+    if (kt == INTS) {
       kt = IsInteger(f->value) ? INT : LIST;
       if (kt == LIST && f->value[0] != '{') {
         snprintf(wrapped, sizeof wrapped, "{%s}", f->value);

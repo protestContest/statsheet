@@ -13,7 +13,7 @@ Types: CODE (statlang), STRING (a string value), INT (a number), FLAGS (a
 per-kind word list folded to a bitmask), POLICY (`unique` 0 or `many` 1),
 LIST (a braced list of integers and strings), TEXT (text the engine
 parses), SHAPE (an integer when it looks like one, else a string), and
-LEVELS (one level, or a list of them).
+INTS (one integer, or a list of them: `level`, `price`).
 
 Numbers 200 and up are old keys and hooks the migration replaces ("plan.md");
 they go when no card uses them. Numbers may change until the migration ends;
@@ -36,7 +36,7 @@ after that the lists are append-only.
   ATTR(13, "variants", LIST) \
   ATTR(14, "class", STRING) \
   ATTR(15, "subclass", STRING) \
-  ATTR(16, "level", LEVELS) \
+  ATTR(16, "level", INTS) \
   ATTR(17, "pinned", INT) \
   ATTR(18, "abilities", CODE) \
   ATTR(19, "school", STRING) \
@@ -45,7 +45,7 @@ after that the lists are append-only.
   ATTR(22, "duration", STRING) \
   ATTR(23, "material", STRING) \
   ATTR(24, "flags", FLAGS) \
-  ATTR(25, "price", INT) \
+  ATTR(25, "price", INTS) \
   ATTR(26, "classes", LIST) \
   ATTR(27, "contains", TEXT) \
   ATTR(31, "variant", STRING) \

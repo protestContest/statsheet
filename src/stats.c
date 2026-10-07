@@ -101,8 +101,24 @@ static i32 SpellAbilityShift(u32 id)
   return StatEffective(mod) - StatEffective(GetStatByID(hMod));
 }
 
+/*
+An item's own numbers (a Spell Scroll's DC 13 and +5): a cast inside a context
+holding SpellSaveDC or SpellAttackMod reads that value.
+*/
+static bool ItemNumber(u32 id, i32 *value)
+{
+  static u32 hAttack, hDC;
+  if (!hAttack) {
+    hAttack = HashStr("SpellAttackMod");
+    hDC = HashStr("SpellSaveDC");
+  }
+  return (id == hAttack || id == hDC) && CastField(HashStr("Spell")) && ChainField(id, value);
+}
+
 i32 CalcFetch(u32 id)
 {
+  i32 given;
+  if (ItemNumber(id, &given)) return given;
   Stat *stat = GetStatByID(id);
   return stat->value + stat->adj + SpellAbilityShift(id);
 }

@@ -73,7 +73,7 @@ TRAPS = {
     'ExpendSlot': (1, 1), 'SetContext': (2, 0), 'CaptureContext': (0, 1),
     'PickSlots': (3, 2),
     'PickDie': (0, 1),
-    'Attack': (1, 0), 'SpellAttack': (5, 1), 'PickAttack': (1, 1),
+    'Attack': (1, 0), 'SpellAttack': (6, 1), 'PickAttack': (1, 1),
     'Equipped': (0, 1), 'Attuned': (0, 1),
     'AddDice': (4, 0), 'SetDie': (2, 0), 'UnrollDie': (1, 0), 'SetFlag': (1, 0),
     'RollDice': (0, 0), 'EndRoll': (1, 0), 'Dice': (0, 1), 'DieInfo': (2, 1),
@@ -85,7 +85,7 @@ TRAPS = {
     'Resist': (1, 0), 'Vulnerable': (1, 0), 'Immune': (1, 0),
     'AddDependent': (2, 0), 'RemoveDependent': (1, 0),
     'HasEffect': (1, 1), 'RemoveSelf': (0, 0),
-    'RemoveEffect': (1, 0), 'Prevent': (0, 0),
+    'RemoveEffect': (2, 0), 'EndSpell': (0, 0), 'UseSelf': (0, 0), 'SpendHitDie': (0, 1), 'Prevent': (0, 0),
     'AddEffect': (2, 0),
     'Variant': (0, 1), 'Rand': (1, 1), 'Min': (2, 1), 'Max': (2, 1), 'Contains': (2, 1),
     # widget traps (view expressions): each pops binding args, pushes a view

@@ -75,7 +75,8 @@ void TakeDamage(i32 amount, u32 type, u32 flags)
 
   if (amount > 0) {
     i32 left = flags & DAMAGE_UNPREVENTABLE ? amount : FireAbsorb("damage.absorb", amount);
-    i32 temp = Min(StatValue("TmpHP"), left);
+    // "can't be reduced or prevented": temporary HP don't take it either
+    i32 temp = flags & DAMAGE_UNPREVENTABLE ? 0 : Min(StatValue("TmpHP"), left);
     if (temp > 0) SetStatTo("TmpHP", StatValue("TmpHP") - temp);
     left -= temp;
 
@@ -118,6 +119,19 @@ void Heal(i32 amount)
   SetStatTo("HP", hp + healed);
   if (hp <= 0 && healed > 0) Revive();
   FireHook1("heal.after", healed);
+}
+
+// HP never exceeds MaxHP: when MaxHP drops (Aid ending), HP drops with it.
+// HP isn't one of MaxHP's inputs, so setting it here can't loop.
+static void ClampHP(void *ctx)
+{
+  (void)ctx;
+  if (StatValue("HP") > StatValue("MaxHP")) SetStatTo("HP", StatValue("MaxHP"));
+}
+
+void InitDamage(void)
+{
+  ObserveStat(GetStat("MaxHP")->id, ClampHP, nil);
 }
 
 void GainTempHP(i32 amount)

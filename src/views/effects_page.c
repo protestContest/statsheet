@@ -324,10 +324,11 @@ static bool AddEffectFromCategory(char *category)
     variant = (u32)variants[pick];
   }
 
-  // an already-active pick opens the existing row's menu — landing on Use,
-  // Edit and Remove, which is how a DM-announced Exhaustion level gets
-  // recorded (model.md "Conditions and effects")
-  if (ActiveEffectNamed(def->id, variant)) {
+  // an already-active unique pick opens the existing row's menu (Use, Edit,
+  // Remove); a many one gets another instance (model.md "Conditions and
+  // effects")
+  bool many = CardInt(def, HashStr("policy"), 0) == 1;
+  if (!many && ActiveEffectNamed(def->id, variant)) {
     RebuildRows();  // the row index may be stale under the open menu
     for (u32 r = 0; r < NumRows(); r++) {
       if (RowEffect(r)->def == def && RowEffect(r)->variant == variant) {

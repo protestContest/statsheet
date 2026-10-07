@@ -336,8 +336,8 @@ cards lose their `cast.before`); the `NoMaterial` mark; a cast reading `SpellSav
 `SpellAttackMod` from its context; a temporary instance for an unknown spell, and its
 `prepared` hooks live during its own cast; spells' hooks default to `prepared`;
 `^Damage` flag 1 skipping temporary HP; HP following `MaxHP` down; one reacting
-instance per firing; pools filling after `onadd`; Add Effect's variant menu and `many`
-re-adds; `HealSource` set by the flow; the Concentration save answering
+instance per firing; pools filling after `onadd`; Add Effect re-adding a `many`
+effect; `HealSource` set by the flow; the Concentration save answering
 `SaveCondition`; `roll.after` not refiring for dice it rolls; `"castable"` and
 `"duration"` in `^SpellInfo`; the shared Burning effect.
 

@@ -128,11 +128,11 @@ u32 CurrentSourceId(void)
   if (sourceOverride.entity && sourceOverride.entity == CurrentEntity()) {
     return sourceOverride.source;
   }
-  Instance *inst = InstanceForEntity(CurrentEntity());
+  Instance *inst = SelfInstance();
   return inst ? inst->id : 0;
 }
 
-Instance *PlaceInstance(Card *def, u32 id, u32 variant, u32 source)
+static Instance *MakeInstance(Card *def, u32 id, u32 variant, u32 source)
 {
   Instance *inst = Alloc(sizeof(Instance));
   inst->def = def;
@@ -153,13 +153,67 @@ Instance *PlaceInstance(Card *def, u32 id, u32 variant, u32 source)
     VecPush(inst->state, s->vtype == VALUE_LIST ? (i32)list
                        : s->vtype == VALUE_POOL ? 0 : s->value);
   }
+  return inst;
+}
+
+// a pool starts full: filled at placement (a restore overwrites it) and again
+// after onadd, so a max can read state onadd set
+void FillPools(Instance *inst)
+{
+  for (u32 i = 0; i < inst->def->numSlots; i++) {
+    if (CardSlots(inst->def)[i].vtype == VALUE_POOL) inst->state[i] = PoolMax(inst, i);
+  }
+}
+
+Instance *PlaceInstance(Card *def, u32 id, u32 variant, u32 source)
+{
+  Instance *inst = MakeInstance(def, id, variant, source);
   // in the store first: state and entity lookups treat membership as existence
   VecPush(store, inst);
-  // a pool starts full (a restore overwrites it)
-  for (u32 i = 0; i < def->numSlots; i++) {
-    if (CardSlots(def)[i].vtype == VALUE_POOL) inst->state[i] = PoolMax(inst, i);
-  }
+  FillPools(inst);
   return inst;
+}
+
+/*
+A spell cast without knowing it (a scroll, a wand) runs as a temporary
+instance: state at its defaults, outside the store, freed when the cast ends.
+*/
+static Instance **temps = 0;  // vec: one per such cast in progress
+
+Instance *OpenTempInstance(Card *def)
+{
+  Instance *inst = MakeInstance(def, 0, 0, 0);
+  VecPush(temps, inst);
+  FillPools(inst);
+  return inst;
+}
+
+void CloseTempInstance(Instance *inst)
+{
+  for (u32 i = 0; i < VecCount(temps); i++) {
+    if (temps[i] == inst) { VecDelete(temps, i); break; }
+  }
+  UnregisterAllOwned(inst);
+  FreeInstance(inst);
+}
+
+/*
+Self as an instance. A spell's prepared-scope hooks are owned by its card, so
+for a spell card the instance is the cast's temporary one, else the learned
+one.
+*/
+Instance *SelfInstance(void)
+{
+  void *entity = CurrentEntity();
+  Instance *inst = InstanceForEntity(entity);
+  if (inst || !entity) return inst;
+  for (u32 i = VecCount(temps); i > 0; i--) {
+    if (temps[i - 1] == entity || (void*)temps[i - 1]->def == entity) return temps[i - 1];
+  }
+  for (u32 i = 0; i < VecCount(store); i++) {
+    if ((void*)store[i]->def == entity && store[i]->def->type == 'S') return store[i];
+  }
+  return nil;
 }
 
 Instance *NewInstance(Card *def, u32 variant, u32 source)

@@ -17,7 +17,7 @@ On a failed save, you take 6d6 Psychic damage and have the Incapacitated conditi
 
 =E Contact Backlash
 onadd: 0 "Incapacitated" ^AddEffect
-onremove: "Incapacitated" ^RemoveEffect
-longrest.end: "Contact Backlash" ^RemoveEffect
+onremove: "Incapacitated" ^HasEffect "Incapacitated" ^RemoveEffect
+longrest.end: "Contact Backlash" ^HasEffect "Contact Backlash" ^RemoveEffect
 
 Incapacitated until you finish a Long Rest; Greater Restoration ends it.

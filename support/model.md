@@ -945,9 +945,8 @@ unified later).
 | **Gain an effect** (Add Effect menu, `^AddEffect`, `^AddDependent`, a spell's generic row) | `effect.before` (immunity can veto) → instance policy → `onadd` (deltas, counters, dependents; a card may capture its context here) → hooks register → `effect.after` |
 | **End an effect** (Remove on the effects page, `^RemoveEffect`, self-removal, cascade) | mark → `onremove` → unregister → cascade by Source → delete |
 
-From the Add Effect menu, a card with variants asks which (the plain card first); a
-`many` effect already active gets another instance, and a `unique` one opens its row's
-menu. Setup rows open when the player adds a card.
+From the Add Effect menu, a card with variants asks which; a `many` effect already
+active gets another instance, and a `unique` one opens its row's menu. Setup rows open when the player adds a card.
 
 ### How the effects map
 

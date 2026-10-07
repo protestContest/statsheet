@@ -149,6 +149,7 @@ Feature *GrantFeatureQuiet(Card *def, u32 variant)
   BuildFeatureView(feat);
   RegisterCardHooks(def, SCOPE_ASSIGNED, feat);
   RunInstanceCode(feat, CardCode(def, hOnAdd));
+  FillPools(feat);
   InvalidatePrepared();  // its hooks may contribute prepared spells
   // fully live now: a sitting checklist folds its setup rows in (the
   // observer no-ops outside a live sitting)

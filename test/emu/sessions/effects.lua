@@ -31,9 +31,7 @@ run(function()
   addEffect(0, 3)                            -- Exhaustion
   shot("exhaustion1")
   for _ = 1, 2 do
-    addEffect(0, 3)                          -- already active: its row menu
-    press("A") wait(20)                      -- Edit
-    press("A") wait(20)                      -- Add a level
+    addEffect(0, 3)                          -- many: another level
   end
   shot("exhaustion3")
   addEffect(0, 8)                            -- Paralyzed

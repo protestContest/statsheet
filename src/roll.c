@@ -1,4 +1,5 @@
 #include "roll.h"
+#include "context.h"
 #include "damage.h"
 #include "kit.h"
 #include "hooks.h"
@@ -262,8 +263,10 @@ void RunRollOffer(Roll *roll, RollOffer *offer)
 i32 RunRoll(Roll *roll)
 {
   ReconcileDice(roll);
+  bool outer = BeginVeto();
   FireHook("roll.before");
-  if (!roll->ended) RunRollDialog(roll);
+  if (EndVeto(outer)) roll->dismissed = true;  // ^Prevent cancels the roll
+  if (!roll->ended && !roll->dismissed) RunRollDialog(roll);
   if (roll->dismissed) return -1;
   i32 suggest;
   return RollTotal(roll, &suggest);
@@ -520,16 +523,33 @@ i32 HealRoll(i16 num, i16 die, i16 mod, u32 target, u32 source)
   Roll *roll = OpenRoll(HashStr("Heal"), title ? title : "Healing");
   if (!roll) return -1;
   SetRollField(roll, "Target", (i32)target);
-  if (!source) {
-    Instance *self = InstanceForEntity(CurrentEntity());
-    u8 kind = self ? self->def->type : 'S';
-    source = HashStr(kind == 'I' ? "Item" : kind == 'S' ? "Spell" : "Feat");
+  if (!source) {  // set by what started the heal: a cast, an item, else a feat
+    Instance *self = SelfInstance();
+    source = HashStr(CastField(HashStr("Spell")) ? "Spell" : self && self->def->type == 'I' ? "Item" : "Feat");
   }
   SetRollField(roll, "HealSource", (i32)source);
   AddRollGroup(roll, num, die, mod, 0);
   i32 total = Pooled(roll);
   if (total >= 0 && target != HashStr("Other")) Heal(total);
   return total;
+}
+
+// spend a Hit Die and roll it, healing die + CON modifier ("minimum of 0");
+// -1 when none are left or the roll is dismissed (the die stays unspent)
+i32 SpendHitDie(void)
+{
+  if (StatValue("NumHitDie") <= 0 || StatValue("HitDieType") <= 0) return -1;
+  i32 healed = HealRoll(1, (i16)StatValue("HitDieType"), (i16)StatValue("ModCON"),
+      HashStr("You"), HashStr("HitDie"));
+  if (healed < 0) return -1;
+  UpdateStat(GetStat("NumHitDie"), StatValue("NumHitDie") - 1);
+  return healed;
+}
+
+// ^SpendHitDie -- healed
+void TrapSpendHitDie(CalcState *state)
+{
+  Push(state, SpendHitDie());
 }
 
 // the action menu's Roll Dice: generic dice, its spec kept across visits
@@ -663,13 +683,14 @@ i32 RunAttack(char *name, i16 toHit, i16 num, i16 die, i16 mod, u32 type,
   return verdict;
 }
 
-// name num die mod type ^SpellAttack -- verdict
+// name kind num die mod type ^SpellAttack -- verdict (kind "melee"/"ranged")
 void TrapSpellAttack(CalcState *state)
 {
-  Assert(state->top >= 5);
+  Assert(state->top >= 6);
   u32 type = (u32)Pop(state);
   i32 mod = Pop(state), die = Pop(state), num = Pop(state);
+  u32 kind = (u32)Pop(state);
   u32 name = (u32)Pop(state);
   Push(state, RunAttack(GetString(name), (i16)CalcFetch(HashStr("SpellAttackMod")),
-      (i16)Max(0, num), (i16)die, (i16)mod, type, HashStr("spell"), 0));
+      (i16)Max(0, num), (i16)die, (i16)mod, type, HashStr("spell"), kind));
 }

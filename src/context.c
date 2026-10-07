@@ -153,7 +153,11 @@ void TrapAsk(CalcState *state)
   u32 key = (u32)Pop(state);
   Frame *f = MarksFrame();
   i32 stored;
-  if (f && FrameField(f, key, &stored)) { Push(state, stored); return; }
+  // an answer anywhere up the chain counts: a caller that knows it sets it
+  // (the Concentration save's `{"SaveCondition" 0} [ … ] ^WithContext`)
+  for (Frame *g = current; g; g = g->parent) {
+    if (FrameField(g, key, &stored)) { Push(state, stored); return; }
+  }
 
   const Question *q = nil;
   for (u32 i = 0; i < ArrayCount(questions); i++) {
@@ -187,6 +191,15 @@ static Frame *CastFrame(void)
     if (FrameField(f, spell, &value)) return f;
   }
   return nil;
+}
+
+// the innermost value of key anywhere up the chain
+bool ChainField(u32 key, i32 *value)
+{
+  for (Frame *f = current; f; f = f->parent) {
+    if (FrameField(f, key, value)) return true;
+  }
+  return false;
 }
 
 i32 CastField(u32 key)

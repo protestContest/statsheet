@@ -1,0 +1,5 @@
+=F Pool After Add
+state: { n: 0, uses: pool [ "n" ^GetState ] long }
+onadd: 3 "n" ^SetState
+
+A test feature whose pool max reads state its onadd sets.

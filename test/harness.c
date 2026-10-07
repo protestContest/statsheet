@@ -145,6 +145,24 @@ static i32 answers[256];
 static u32 numAnswers = 0, nextAnswer = 0;
 static bool lenient = false;
 
+// a test card packed by make test (build/test/tag-<name>.bin), committed as a
+// scan so the engine knows it
+void LoadTestCard(char *name)
+{
+  char path[96];
+  snprintf(path, sizeof path, "build/test/tag-%s.bin", name);
+  FILE *f = fopen(path, "rb");
+  if (!f) Fail(__FILE__, __LINE__, "no %s", path);
+  static u8 payload[4096];
+  u32 len = (u32)fread(payload, 1, sizeof payload, f);
+  fclose(f);
+  u8 *wrapped = Alloc(len + 4);
+  *(u32*)wrapped = len << 8;
+  Copy(payload, wrapped + 4, len);
+  CardPreview p = PreviewCardPayload(wrapped, len + 4);
+  CommitPreview(&p);
+}
+
 void Answer(i32 value)
 {
   if (numAnswers < ArrayCount(answers)) answers[numAnswers++] = value;
@@ -384,6 +402,7 @@ static void Boot(void)
   InitEffects();
   InitFeatures();
   InitItems();
+  InitDamage();
   InitSaves();
   ReserveStrings(512);
 

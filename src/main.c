@@ -1,3 +1,4 @@
+#include "damage.h"
 #include "kit.h"
 #include "sprite.h"
 #include "ui.h"
@@ -197,6 +198,7 @@ int main(void)
   InitEffects();
   InitFeatures();
   InitItems();
+  InitDamage();
 
   // the shared card-def pool joins the def index before the splash menu,
   // so the Continue picker and any character load resolve against it

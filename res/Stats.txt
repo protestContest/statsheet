@@ -1,7 +1,8 @@
 Level = 6
 
-MaxHP = HitDieType 2 / 1 + ModCON + MaxHPPerLevel + Level * HitDieType 2 / 1 - +
+MaxHP = HitDieType 2 / 1 + ModCON + MaxHPPerLevel + Level * HitDieType 2 / 1 - + MaxHPBonus +
 MaxHPPerLevel = 0
+MaxHPBonus = 0
 HP = 0
 TmpHP = 0
 NumHitDie = Level

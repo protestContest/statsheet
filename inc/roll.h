@@ -100,6 +100,7 @@ i32 SaveRoll(u32 ability, i32 dc, u32 info);
 i32 DeathSaveRoll(i32 *nat);  // the verdict; *nat the kept d20 (0 if dismissed)
 i32 CheckRoll(u32 skill, i32 dc, u32 info);
 i32 HealRoll(i16 num, i16 die, i16 mod, u32 target, u32 source);
+i32 SpendHitDie(void);  // spend and roll a Hit Die: -- healed, -1 none or dismissed
 void RunGenericRoll(void);  // the action menu's Roll Dice
 
 // traps
@@ -124,5 +125,6 @@ void TrapCheckRoll(CalcState *state);
 void TrapDamageRoll(CalcState *state);
 void TrapDamageRolls(CalcState *state);
 void TrapHealRoll(CalcState *state);
+void TrapSpendHitDie(CalcState *state);
 void TrapRollPool(CalcState *state);
 void TrapSpellAttack(CalcState *state);

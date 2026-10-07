@@ -45,6 +45,7 @@ void Fail(char *file, u32 line, char *fmt, ...);
 //   RunAbilityBumps: one answer per ability, its points (-1 first = cancel);
 //   a checklist: the row to select (-1 = [B]), Done by default.
 void Answer(i32 value);
+void LoadTestCard(char *name);  // test/cards/<name>.txt, as a scan
 // With no answer queued, a dialog fails the test (strict, the default) or
 // takes its safe default (lenient: no, cancel, the initial number).
 void Lenient(bool on);

@@ -1,0 +1,5 @@
+=E Veto Roll
+category: Other
+roll.before: ^Prevent
+
+A test effect that cancels every roll.

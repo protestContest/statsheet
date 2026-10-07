@@ -110,6 +110,7 @@ void LearnSpell(u32 id, u32 ability)
   knownVersion++;
   RegisterCardHooks(spell, SCOPE_ASSIGNED, inst);
   RunInstanceCode(inst, CardCode(spell, hOnAdd));
+  FillPools(inst);
   InvalidatePrepared();  // a learned cantrip joins the ready set
 }
 

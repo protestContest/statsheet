@@ -158,6 +158,17 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
   FireHook2("cast.before", (i32)spell->id, level);
   if (EndVeto(outer)) return false;
 
+  // the shared Can't Cast and Can't Speak effects: one confirm. Read here,
+  // after every card's cast.before, so a NoVerbal mark is always set in time
+  if (EffectCount(HashStr("Can't Cast"))) {
+    if (!RunConfirm("Can't cast spells", "Cast anyway", "Cancel")) return false;
+  } else if ((SpellAttrs(spell) & SPELL_V) && EffectCount(HashStr("Can't Speak"))
+             && !MarkedUpChain(HashStr("NoVerbal"))) {
+    if (!RunConfirm("Can't speak: this spell has a Verbal component", "Cast anyway", "Cancel")) {
+      return false;
+    }
+  }
+
   static char msg[80];
   char *end = msg + sizeof msg - 1;
   u32 conc = ConcentratingOn();
@@ -173,7 +184,7 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
   // a costly component (one the text prices in GP) confirms; the rest are
   // the M flag's plain business
   u32 material = CardStringHash(spell, hMaterial);
-  if (material && PricedInGP(GetString(material))) {
+  if (material && PricedInGP(GetString(material)) && !MarkedUpChain(HashStr("NoMaterial"))) {
     StrAppend(StrAppend(msg, end, "Requires "), end, GetString(material));
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
   }
@@ -201,21 +212,54 @@ static i32 Pay(Card *spell, Method *m)
 
 // the learned instance runs the spell's code; a spell you don't know (a
 // scroll, Wish's duplicate) runs as its card
-static void *SpellSelf(Card *spell)
+/*
+A cast's scope: its context frame (a learned spell's variant is its
+spellcasting ability); Self, the learned instance or, for a spell you don't
+know, a temporary one; and the prepared window: an unprepared spell's
+prepared-scope hooks run during its own cast.
+*/
+typedef struct {
+  Frame *frame;
+  Instance *self;
+  bool temp;
+  bool window;
+} CastScope;
+
+static CastScope OpenCast(Card *spell)
 {
-  Instance *inst = InstanceById(SpellInstance(spell->id));
-  return inst ? (void*)inst : (void*)spell;
+  CastScope c = {0};
+  c.frame = OpenFrame(true);
+  SetField(c.frame, HashStr("Spell"), (i32)spell->id);
+  SetField(c.frame, HashStr("Source"), (i32)CurrentSourceId());
+  c.self = InstanceById(SpellInstance(spell->id));
+  if (c.self && c.self->variant) SetField(c.frame, HashStr("Ability"), (i32)c.self->variant);
+  if (!c.self) {
+    c.self = OpenTempInstance(spell);
+    c.temp = true;
+  }
+  if (!SpellPrepared(spell->id)) {
+    RegisterCardHooks(spell, SCOPE_PREPARED, spell);
+    c.window = true;
+  }
+  return c;
 }
 
-// the cast's frame; a learned spell's variant is its spellcasting ability
-static Frame *OpenCast(Card *spell)
+static void CloseCast(Card *spell, CastScope *c)
 {
-  Frame *frame = OpenFrame(true);
-  SetField(frame, HashStr("Spell"), (i32)spell->id);
-  SetField(frame, HashStr("Source"), (i32)CurrentSourceId());
-  Instance *learned = InstanceById(SpellInstance(spell->id));
-  if (learned && learned->variant) SetField(frame, HashStr("Ability"), (i32)learned->variant);
-  return frame;
+  if (c->window) UnregisterCardHooks(spell, SCOPE_PREPARED, spell);
+  if (c->temp) CloseTempInstance(c->self);
+  CloseFrame(c->frame);
+}
+
+// the spell resolving now: ^EndSpell from its onuse ends it once onuse returns
+static Instance *resolvingSelf;
+static bool endRequested;
+
+bool EndSpellInCast(Instance *self)
+{
+  if (!resolvingSelf || self != resolvingSelf) return false;
+  endRequested = true;
+  return true;
 }
 
 static void Announce(Frame *frame, Card *spell, i16 level, i16 slotLevel)
@@ -227,22 +271,32 @@ static void Announce(Frame *frame, Card *spell, i16 level, i16 slotLevel)
 /*
 Resolve: Concentration first (unless the NoConcentration mark is set), then
 the generic Spell row for a lasting spell (E flag), then onuse. Instances
-the spell's code creates take the Concentration as their Source, so ending
-it ends them; otherwise their Source is the spell.
+the spell's code creates take the Concentration as their Source, or else the
+Spell row, so ending either ends them; otherwise their Source is the spell.
+^EndSpell in onuse ends that holder once onuse returns.
 */
-static void ResolveIn(Card *spell, i16 level)
+static void ResolveIn(Card *spell, Instance *self, i16 level)
 {
-  u32 conc = 0;
+  u32 holder = 0;
   if ((SpellAttrs(spell) & SPELL_CONC) && !MarkedUpChain(HashStr("NoConcentration"))) {
     Effect *e = AddEffect(HashStr("Concentration"), spell->id, 0);
-    conc = e ? e->id : 0;
+    holder = e ? e->id : 0;
   }
-  if (SpellAttrs(spell) & SPELL_EFFECT) AddEffect(HashStr("Spell"), spell->id, conc);
+  if (SpellAttrs(spell) & SPELL_EFFECT) {
+    Effect *row = AddEffect(HashStr("Spell"), spell->id, holder);
+    if (!holder && row) holder = row->id;
+  }
   char *onUse = CardCode(spell, HashStr("onuse"));
   if (!onUse) return;
-  void *self = SpellSelf(spell);
-  void *prev = SetCurrentEntity(self);
-  SourceOverride prevSource = OverrideSource(conc ? self : nil, conc);
+  // a temporary instance runs as the spell's card, which SelfInstance maps
+  // back to it, so names and hooks read as the spell's
+  void *entity = self->id ? (void*)self : (void*)spell;
+  void *prev = SetCurrentEntity(entity);
+  SourceOverride prevSource = OverrideSource(holder ? entity : nil, holder);
+  Instance *outerSelf = resolvingSelf;
+  bool outerEnd = endRequested;
+  resolvingSelf = self;
+  endRequested = false;
   CalcState st;
   InitCalcState(&st);
   st.stack[st.top++] = level;
@@ -250,24 +304,29 @@ static void ResolveIn(Card *spell, i16 level)
   Eval(&st);
   Assert(st.top == 0 && st.auxTop == 0);
   FreeContext(&st);
+  bool end = endRequested;
+  resolvingSelf = outerSelf;
+  endRequested = outerEnd;
   RestoreSource(prevSource);
   SetCurrentEntity(prev);
+  Instance *h = holder ? InstanceById(holder) : nil;
+  if (end && h) RemoveInstance(h);
 }
 
 static i16 RunCast(Card *spell, i16 maxLevel, bool resolve)
 {
-  Frame *frame = OpenCast(spell);
+  CastScope c = OpenCast(spell);
   Method m;
   i32 level = -1;
   if (ChooseMethod(spell, maxLevel, &m)
       && Gate(spell, m.action ? (i16)SpellLevel(spell) : m.level, m.slot)) {
     level = Pay(spell, &m);
     if (level >= 0) {
-      Announce(frame, spell, (i16)level, m.slot ? (i16)level : 0);
-      if (resolve) ResolveIn(spell, (i16)level);
+      Announce(c.frame, spell, (i16)level, m.slot ? (i16)level : 0);
+      if (resolve) ResolveIn(spell, c.self, (i16)level);
     }
   }
-  CloseFrame(frame);
+  CloseCast(spell, &c);
   return (i16)level;
 }
 
@@ -284,23 +343,23 @@ i16 Prepay(Card *spell, i16 maxLevel)
 i16 CastAt(Card *spell, i16 level)
 {
   level = (i16)Max(level, SpellLevel(spell));
-  Frame *frame = OpenCast(spell);
+  CastScope c = OpenCast(spell);
   bool ok = Gate(spell, level, false);
   if (ok) {
-    Announce(frame, spell, level, 0);
-    ResolveIn(spell, level);
+    Announce(c.frame, spell, level, 0);
+    ResolveIn(spell, c.self, level);
   }
-  CloseFrame(frame);
+  CloseCast(spell, &c);
   return ok ? level : -1;
 }
 
 void Resolve(Card *spell, i16 level)
 {
-  Frame *frame = OpenCast(spell);
-  SetField(frame, HashStr("Stored"), 1);
-  SetField(frame, HashStr("CastLevel"), level);
-  ResolveIn(spell, level);
-  CloseFrame(frame);
+  CastScope c = OpenCast(spell);
+  SetField(c.frame, HashStr("Stored"), 1);
+  SetField(c.frame, HashStr("CastLevel"), level);
+  ResolveIn(spell, c.self, level);
+  CloseCast(spell, &c);
 }
 
 static Card *PopSpell(CalcState *state)

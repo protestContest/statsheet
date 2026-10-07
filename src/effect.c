@@ -1,4 +1,5 @@
 #include "effect.h"
+#include "cast.h"
 #include "feature.h"
 #include "instance.h"
 #include "hooks.h"
@@ -203,6 +204,7 @@ Effect *AddEffect(u32 nameHash, u32 variant, u32 source)
   u32 id = effect->id;
   BuildEffectView(effect);
   RunInstanceCode(effect, CardCode(def, hOnAdd));
+  FillPools(effect);
   // onadd can end the instance it belongs to (Dodging at Speed 0)
   if (!EffectById(id)) return nil;
   RegisterCardHooks(def, SCOPE_ASSIGNED, effect);
@@ -321,11 +323,50 @@ void TrapRemoveDependent(CalcState *state)
   }
 }
 
-// name ^RemoveEffect: removes every instance of the name; no-op when none
+// n name ^RemoveEffect: removes up to n instances of the name, newest first
 void TrapRemoveEffect(CalcState *state)
 {
-  Assert(state->top >= 1);
-  RemoveEffectNamed((u32)state->stack[--state->top]);
+  Assert(state->top >= 2);
+  u32 nameHash = (u32)state->stack[--state->top];
+  i32 n = state->stack[--state->top];
+  while (n-- > 0) {  // removals cascade: rescan for the newest each time
+    Effect *newest = nil;
+    for (u32 i = 0; i < NumInstances(); i++) {
+      Effect *e = InstanceAt(i);
+      if (e->def->type == 'E' && e->def->id == nameHash && !e->removing
+          && (!newest || e->id > newest->id)) {
+        newest = e;
+      }
+    }
+    if (!newest) return;
+    RemoveEffectInstance(newest);
+  }
+}
+
+/*
+^EndSpell: end the spell Self came from. An instance whose Source is a
+Concentration ends it, and the cascade takes everything the spell added; one
+with none (added by hand) removes itself. In the spell's own onuse the cast's
+Concentration ends once onuse returns (EndSpellInCast).
+*/
+void TrapEndSpell(CalcState *state)
+{
+  (void)state;
+  Instance *self = SelfInstance();
+  if (!self || EndSpellInCast(self)) return;
+  Instance *source = self->source ? InstanceById(self->source) : nil;
+  if (source && source->def == concentrationDef) RemoveInstance(source);
+  else if (self->def->type == 'E') RemoveInstance(self);
+}
+
+// ^UseSelf: run Self's onuse, so an offer can share the card's Trigger or Use
+void TrapUseSelf(CalcState *state)
+{
+  (void)state;
+  Instance *self = SelfInstance();
+  if (!self) return;
+  if (self->def->type == 'E') RunEffectUse(self);
+  else if (self->def->type == 'F') UseFeature(self);
 }
 
 // name ^HasEffect -- count

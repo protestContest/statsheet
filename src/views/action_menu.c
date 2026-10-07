@@ -156,15 +156,10 @@ static bool HasUnattuned(void)
   return false;
 }
 
-// built-in short-rest step: spend one Hit Die, healing die + CON modifier
-// ("minimum of 0 hit points regained"). Re-runnable to spend more.
-static void SpendHitDie(void)
+// built-in short-rest step: spend one Hit Die. Re-runnable to spend more.
+static void SpendOneHitDie(void)
 {
-  if (StatValue("NumHitDie") <= 0) return;  // nothing left to spend
-  i32 healed = HealRoll(1, (i16)StatValue("HitDieType"), (i16)StatValue("ModCON"),
-      HashStr("You"), HashStr("HitDie"));
-  if (healed < 0) return;  // dismissed without rolling; the die stays unspent
-  UpdateStat(GetStat("NumHitDie"), StatValue("NumHitDie") - 1);
+  SpendHitDie();
 }
 
 // built-in short-rest step: attune one item, refused past MaxAttuned like the
@@ -212,7 +207,7 @@ void RunShortRest(void)
   FireHook("shortrest.start");
   OfferReset();
   if (StatValue("NumHitDie") > 0 && StatValue("HP") < StatValue("MaxHP")) {
-    OfferPushStep("Spend Hit Dice", SpendHitDie);
+    OfferPushStep("Spend Hit Dice", SpendOneHitDie);
   }
   if (NumAttuned() < (u32)StatValue("MaxAttuned") && HasUnattuned()) {
     OfferPushStep("Attune", AttuneOne);

@@ -72,6 +72,9 @@ static TrapDef trapDefs[] = {
   {"RemoveDependent", TrapRemoveDependent},
   {"Prevent", TrapPrevent},
   {"RemoveEffect", TrapRemoveEffect},
+  {"EndSpell", TrapEndSpell},
+  {"UseSelf", TrapUseSelf},
+  {"SpendHitDie", TrapSpendHitDie},
   {"HasEffect", TrapHasEffect},
   {"RemoveSelf", TrapRemoveSelf},
   {"PickDie", TrapPickDie},
@@ -547,7 +550,7 @@ redundant invalidation just recollects lazily).
 // (an authoring bug)
 static Instance *SelfSlot(u32 nameHash, u32 *slot)
 {
-  Instance *inst = InstanceForEntity(CurrentEntity());
+  Instance *inst = SelfInstance();
   Assert(inst);
   i32 n = SlotIndex(inst, nameHash);
   Assert(n >= 0);
@@ -648,7 +651,7 @@ static void TrapRestore(CalcState *state)
 // ^Variant -- variant: the running instance's variant (0 for none)
 static void TrapVariant(CalcState *state)
 {
-  Instance *inst = InstanceForEntity(CurrentEntity());
+  Instance *inst = SelfInstance();
   Push(state, inst ? (i32)inst->variant : 0);
 }
 
@@ -662,7 +665,7 @@ static void TrapSetVariant(CalcState *state)
 {
   RequireArgs(state, 1);
   u32 variant = (u32)Pop(state);
-  Instance *inst = InstanceForEntity(CurrentEntity());
+  Instance *inst = SelfInstance();
   if (!inst || inst->variant == variant) return;
   for (u32 i = 0; i < NumInstances(); i++) {
     Instance *other = InstanceAt(i);
@@ -683,6 +686,6 @@ static void TrapSetVariant(CalcState *state)
 static void TrapRemoveSelf(CalcState *state)
 {
   (void)state;
-  Instance *inst = InstanceForEntity(CurrentEntity());
+  Instance *inst = SelfInstance();
   if (inst) RemoveInstance(inst);
 }

@@ -63,3 +63,5 @@ void TrapAddDependent(CalcState *state);
 void TrapRemoveDependent(CalcState *state);
 void TrapHasEffect(CalcState *state);
 void TrapRemoveEffect(CalcState *state);
+void TrapEndSpell(CalcState *state);  // ^EndSpell
+void TrapUseSelf(CalcState *state);   // ^UseSelf
