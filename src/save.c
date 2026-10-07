@@ -285,7 +285,9 @@ static void LoadInstances(void)
     }
     s->skip = FindCard(s->kind, s->def) == nil;
   }
-  for (bool more = true; more; ) {  // a skipped instance takes its subtree
+  bool anySkipped = false;
+  for (u16 i = 0; i < n; i++) anySkipped = anySkipped || saved[i].skip;
+  for (bool more = anySkipped; more; ) {  // a skipped instance takes its subtree
     more = false;
     for (u16 i = 0; i < n; i++) {
       if (saved[i].skip || !saved[i].source) continue;

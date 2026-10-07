@@ -257,6 +257,8 @@ u32 LevelSourceId(i32 n)
 
 bool IsLevelInstance(Feature *f) { return f && f->def == levelDef; }
 
+i32 LevelNumberOf(Feature *level) { return LevelNumber(level); }
+
 // the Level a feature came with: up its Source chain; nil when none
 Feature *LevelOf(Feature *f)
 {

@@ -63,35 +63,50 @@ static u32 RowRank(Feature *f)
   return FeatureHasUse(f->def) || widget ? 0 : 1;
 }
 
-static void PushLevelRows(FeaturePage *page, Feature *level)
-{
-  for (u32 rank = 0; rank < 3; rank++) {
-    for (u32 i = 0; i < NumFeatures(); i++) {
-      Feature *f = FeatureAt(i);
-      if (!IsLevelInstance(f) && LevelOf(f) == level && RowRank(f) == rank) VecPush(page->rows, f);
-    }
-  }
-}
-
+// one pass over the features: each one's Level and rank found once (a
+// Level is a walk up the Source chain), then the rows bucketed by them
 static void RebuildRows(FeaturePage *page)
 {
   FreeVec(page->rows);
   page->rows = 0;
+  u32 n = NumFeatures();
+  Feature **fs = Alloc((n ? n : 1) * sizeof(Feature*));
+  i8 *lv = Alloc(n ? n : 1);     // the Level's number, 0 for none, -1 a Level
+  u8 *rank = Alloc(n ? n : 1);
+  Feature *levels[64] = {0};    // the Level instances by number
+  for (u32 i = 0; i < n; i++) {
+    Feature *f = fs[i] = FeatureAt(i);
+    if (IsLevelInstance(f)) {
+      lv[i] = -1;
+      i32 num = LevelNumberOf(f);
+      if (num > 0 && num < (i32)ArrayCount(levels)) levels[num] = f;
+      continue;
+    }
+    Feature *level = LevelOf(f);
+    lv[i] = level ? (i8)LevelNumberOf(level) : 0;
+    rank[i] = (u8)RowRank(f);
+  }
+
   bool anyPinned = false;
-  for (u32 i = 0; i < NumFeatures(); i++) {
-    Feature *f = FeatureAt(i);
-    if (IsLevelInstance(f) || !(f->flags & INST_PINNED)) continue;
+  for (u32 i = 0; i < n; i++) {
+    if (lv[i] < 0 || !(fs[i]->flags & INST_PINNED)) continue;
     if (!anyPinned) VecPush(page->rows, nil);  // the Pinned label
     anyPinned = true;
-    VecPush(page->rows, f);
+    VecPush(page->rows, fs[i]);
   }
-  for (i32 n = StatValue("Level"); n >= 1; n--) {
-    Feature *level = LevelInstance(n);
-    if (!level) continue;
-    VecPush(page->rows, level);
-    PushLevelRows(page, level);
+  // each Level, newest first, then the features from no level
+  for (i32 l = (i32)ArrayCount(levels) - 1; l >= 0; l--) {
+    if (l > 0 && (!levels[l] || l > StatValue("Level"))) continue;
+    if (l > 0) VecPush(page->rows, levels[l]);
+    for (u32 r = 0; r < 3; r++) {
+      for (u32 i = 0; i < n; i++) {
+        if (lv[i] == l && rank[i] == r) VecPush(page->rows, fs[i]);
+      }
+    }
   }
-  PushLevelRows(page, nil);
+  Free(fs);
+  Free(lv);
+  Free(rank);
 }
 
 static void LayoutRows(FeaturePage *page)

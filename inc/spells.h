@@ -70,6 +70,7 @@ bool SpellLocked(u32 id);     // prepared by a feature, not the user list
 void PrepareSpell(u32 id);
 void UnprepareSpell(u32 id);
 u32 *UserPrepared(void);      // the user-edited list (vec of ids)
+u32 *PreparedUnion(void);     // every prepared spell (vec of ids)
 u32 NumPreparedOfKind(bool cantrips);
 u32 PreparedVersion(void);       // bumps on any change to the prepared set
 void InvalidatePrepared(void);   // a hook contributor changed; recollect

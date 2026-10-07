@@ -13,6 +13,7 @@ reads the store filtered by kind.
 */
 
 static Instance **store = 0;  // vec of stable pointers, in id order
+static u32 storeVersion;      // bumps whenever store gains or loses one
 static u32 nextId = 1;        // 0 is the sentinel; ids are never reused
 static u32 hPolicy, hVariant;
 
@@ -55,6 +56,7 @@ void ClearInstances(void)
     FreeInstance(store[i]);
   }
   VecTrunc(store, 0);
+  storeVersion++;
   nextId = 1;
 }
 
@@ -72,23 +74,31 @@ Instance *InstanceAt(u32 n)
   return store[n];
 }
 
-u32 NumOfKind(u8 kind)
+// each kind's members in store order, rebuilt when the store has changed:
+// the pages loop `i < NumOfKind; NthOfKind(i)`, which a scan made quadratic
+static Instance **kindCache[4];
+static u32 kindSeen[4];
+
+static Instance **OfKind(u8 kind)
 {
-  u32 count = 0;
-  for (u32 i = 0; i < VecCount(store); i++) {
-    if (store[i]->def->type == kind) count++;
+  u32 k = kind == 'F' ? 0 : kind == 'E' ? 1 : kind == 'S' ? 2 : 3;
+  if (kindSeen[k] != storeVersion + 1) {
+    VecTrunc(kindCache[k], 0);
+    for (u32 i = 0; i < VecCount(store); i++) {
+      if (store[i]->def->type == kind) VecPush(kindCache[k], store[i]);
+    }
+    kindSeen[k] = storeVersion + 1;  // +1: a fresh cache (0) is stale
   }
-  return count;
+  return kindCache[k];
 }
+
+u32 NumOfKind(u8 kind) { return VecCount(OfKind(kind)); }
 
 Instance *NthOfKind(u8 kind, u32 n)
 {
-  for (u32 i = 0; i < VecCount(store); i++) {
-    if (store[i]->def->type != kind) continue;
-    if (n-- == 0) return store[i];
-  }
-  Assert(false);
-  return nil;
+  Instance **of = OfKind(kind);
+  Assert(n < VecCount(of));
+  return of[n];
 }
 
 Instance *InstanceById(u32 id)
@@ -170,6 +180,7 @@ Instance *PlaceInstance(Card *def, u32 id, u32 variant, u32 source)
   Instance *inst = MakeInstance(def, id, variant, source);
   // in the store first: state and entity lookups treat membership as existence
   VecPush(store, inst);
+  storeVersion++;
   FillPools(inst);
   return inst;
 }
@@ -405,7 +416,7 @@ void FinishRemove(Instance *inst)
   UnregisterAllOwned(inst);
   CascadeBySource(id);
   for (u32 i = 0; i < VecCount(store); i++) {
-    if (store[i] == inst) { VecDelete(store, i); break; }
+    if (store[i] == inst) { VecDelete(store, i); storeVersion++; break; }
   }
   FreeInstance(inst);
 }

@@ -79,9 +79,10 @@ u32 KnownVersion(void)
 // the live learned instance of the spell, or nil
 static Instance *KnownInstance(u32 id)
 {
-  for (u32 i = 0; i < NumInstances(); i++) {
-    Instance *inst = InstanceAt(i);
-    if (inst->def->type == 'S' && inst->def->id == id && !inst->removing) return inst;
+  u32 n = NumOfKind('S');
+  for (u32 i = 0; i < n; i++) {
+    Instance *inst = NthOfKind('S', i);
+    if (inst->def->id == id && !inst->removing) return inst;
   }
   return nil;
 }
@@ -309,6 +310,13 @@ bool SpellPrepared(u32 id)
 {
   if (!unionValid) CollectPrepared();
   return InUnion(id);
+}
+
+// the prepared union itself (vec of ids), for a reader that checks many
+u32 *PreparedUnion(void)
+{
+  if (!unionValid) CollectPrepared();
+  return unionIds;
 }
 
 // force the prepared union to recompute now, registering prepared-scope

@@ -112,13 +112,20 @@ static void RebuildVisible(SpellbookPage *page)
 {
   FreeVec(page->visible);
   page->visible = 0;
+  // the book, plus the claims (a claimed spell is in the prepared union),
+  // as sets: a lookup per spell of the whole list was most of a second
+  HashMap known = EmptyHashMap, prepared = EmptyHashMap;
+  for (u32 i = 0; i < NumKnown(); i++) HashMapSet(&known, KnownSpellAt(i), 1);
+  u32 *ids = PreparedUnion();
+  for (u32 i = 0; i < VecCount(ids); i++) HashMapSet(&prepared, ids[i], 1);
   for (u32 i = 0; i < NumSpells(); i++) {
     u32 id = GetSpellAt(i)->id;
-    // the book, plus the claims (a claimed spell is in the prepared union)
-    if (!SpellKnown(id) && !SpellPrepared(id)) continue;
-    if (preparedOnly && !SpellPrepared(id)) continue;
+    bool isPrepared = HashMapContains(&prepared, id);
+    if (!isPrepared && (preparedOnly || !HashMapContains(&known, id))) continue;
     VecPush(page->visible, i);
   }
+  DestroyHashMap(&known);
+  DestroyHashMap(&prepared);
   page->knownSeen = KnownVersion();
   page->preparedSeen = PreparedVersion();
 
