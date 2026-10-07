@@ -2,12 +2,11 @@
 type: class
 level: 1
 viewpriority: -1000
-gold: 5
-contains: {"Dagger" 2 "Quarterstaff" "Robe" "Spellbook" "Scholar's Pack"}
+contains: {"Dagger" 2 "Quarterstaff" "Robe" "Spellbook" "Scholar's Pack" "Gold" 5}
 abilities: {8 12 13 15 14 10}
 state: { skills: {} }
-onadd: {"SaveINTProf" 1 "SaveWISProf" 1 "HitDieType" 6 "SpellAbility" "INT"} ^ApplyStats
-onremove: {"SaveINTProf" 1 "SaveWISProf" 1 "HitDieType" 6 "SpellAbility" "INT"} ^RevertStats
+onadd: {"SaveINTProf" 1 "SaveWISProf" 1 "SimpleWeaponProf" 1 "HitDieType" 6 "SpellAbility" "INT"} ^ApplyStats
+onremove: {"SaveINTProf" 1 "SaveWISProf" 1 "SimpleWeaponProf" 1 "HitDieType" 6 "SpellAbility" "INT"} ^RevertStats
   { "skills" ^GetState [1] ^Each } ^RevertStats
 setup: {
   { "Skills" [

@@ -1,24 +1,29 @@
 =F Dragonborn
 category: Species
-viewpriority: -1000
-type: species
-state: { anc: {}, dtype: 0, breath: pool [PB] long }
-viewdef: "Breath Weapon" ^Label ^Spacing [PB PB "breath" ^Remaining -] ^Fraction
+variants: {"Black" "Blue" "Brass" "Bronze" "Copper" "Gold" "Green" "Red" "Silver" "White"}
+state: { dtype: 0, breath: pool [PB] long, flight: pool [Level 4 >] long }
 onadd: "60 ft" "Darkvision" ^AddDependent
-onremove: "Darkvision" ^RemoveDependent
-setup: {
-  { "Draconic Ancestry" [
-      "Draconic Ancestry" {{"Acid" "Acid"} {"Cold" "Cold"} {"Fire" "Fire"} {"Lightning" "Lightning"}
-        {"Poison" "Poison"}} 1 "anc" ^GetState ^Choose
-      : # 0 = [ _ 0 ] ?
-      : "anc" ^SetState 0 @ : ^SetVariant "dtype" ^SetState 1
-    ] [ ^Variant ] 1 {"anc"} } }
-damage.before: _ _ "dtype" ^GetState : 0 = [_ 0] ? ^Resist 0
-listattacks: {"other" [1 "breath" ^Spend 0 = [] ?
-  8 ModCON + PB + "Breath Weapon: DEX save DC %d, half on save" ^Alert
-  1 Level 4 > + Level 10 > + Level 16 > + 10 0 "dtype" ^GetState ^DamageRoll _]}
-  "Breath Weapon"
-  1 Level 4 > + Level 10 > + Level 16 > + "%dd10" ^Format
+setup: { { "Draconic Ancestry" [
+      {"Black" "Blue" "Brass" "Bronze" "Copper" "Gold" "Green" "Red" "Silver" "White"}
+      [ ^Variant 0 = "dtype" ^GetState | [ : ^Menu ] ?
+        0 10 [ : {"Black" "Blue" "Brass" "Bronze" "Copper" "Gold" "Green" "Red" "Silver" "White"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] .
+      : 0 < [ _ _ 0 ] ?
+      : ( @ [ : ^Variant = [ _ ] ? ^SetVariant ] . )
+      {"Acid" "Lightning" "Fire" "Lightning" "Acid" "Fire" "Poison" "Fire" "Cold" "Cold"} \ @
+      : "dtype" ^SetState
+      "Resistance" ^RemoveDependent  "Resistance" ^AddDependent 1
+    ] [ "dtype" ^GetState 0 = [ 0 ] ? ^Variant "dtype" ^GetState "%s, %s" ^Format ]
+    1 {"dtype"} } }
+attack.list: "dtype" ^GetState 0 = [ {} ] ?
+  { { "Breath Weapon" [ 1 "breath" ^Spend 0 = [] ?
+      ModCON PB 8 + +
+      "Breath Weapon (15-ft Cone or 30-ft Line): DEX save DC %d, half damage on a success" ^Alert
+      CantripBonus 10 0 "dtype" ^GetState ^DamageRoll _ ]
+    "breath" ^Remaining "%d left" ^Format "breath" ^Remaining 0 > } }
+onuse: Level 5 < [ "Draconic Flight starts at character level 5" ^Alert ] ?
+  1 "flight" ^Spend 0 = [] ? 0 "Draconic Flight" ^AddDependent
+bonusaction.list: Level 5 < [ {} ] ?
+  { { "Draconic Flight" [ ^UseSelf ] 0 "flight" ^Remaining 0 > } }
 
 Draconic Ancestry. Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.
 Draconic Ancestors:
@@ -37,3 +42,14 @@ You can use this Breath Weapon a number of times equal to your Proficiency Bonus
 Damage Resistance. You have Resistance to the damage type determined by your Draconic Ancestry trait.
 Darkvision. You have Darkvision with a range of 60 feet.
 Draconic Flight. When you reach character level 5, you can channel draconic magic to give yourself temporary flight. As a Bonus Action, you sprout spectral wings on your back that last for 10 minutes or until you retract the wings (no action required) or have the Incapacitated condition. During that time, you have a Fly Speed equal to your Speed. Your wings appear to be made of the same energy as your Breath Weapon. Once you use this trait, you can't use it again until you finish a Long Rest.
+
+=E Draconic Flight
+category: Feature Effects
+state: { fly: 0 }
+onadd: Speed FlySpeed - 0 ^Max : "fly" ^SetState FlySpeed + "FlySpeed" ^SetStat
+onremove: FlySpeed "fly" ^GetState - "FlySpeed" ^SetStat
+effect.after: _ "Incapacitated" = [ ^RemoveSelf ] ?
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+Spectral wings: you have a Fly Speed equal to your Speed for 10 minutes, until you retract the wings (no action required), or until you have the Incapacitated condition.

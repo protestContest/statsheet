@@ -2,8 +2,7 @@
 category: Backgrounds
 viewpriority: -1000
 type: background
-gold: 16
-contains: {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Oil" 3 "Traveler's Clothes"}
+contains: {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Oil" 3 "Traveler's Clothes" "Gold" 16}
 state: { asi: {} }
 onadd: {"MedicineProf" 1 "ReligionProf" 1} ^ApplyStats  0 "Healer" ^GrantFeature
 onremove: {"MedicineProf" 1 "ReligionProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats

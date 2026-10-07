@@ -1,7 +1,7 @@
 =I Dagger
 category: Weapons
-# finesse: the better of STR and DEX drives both rolls
-listattacks: {"weapon" "melee" {1 4 FinesseMod} "Piercing"}
-  "Dagger" FinesseMod "1d4%+d Piercing" ^Format
+variants: {"+1" "+2" "+3"}
+weapon: 1d4 Piercing simple finesse light thrown(20/60)
+price: 2
 
 A Simple Melee weapon with the Finesse, Light, and Thrown (Range 20/60) properties. Deals 1d4 Piercing damage. Mastery: Nick.

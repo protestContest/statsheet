@@ -1,4 +1,7 @@
 =I Maul
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 2d6 Bludgeoning martial heavy two-handed
+price: 10
 
-A Martial Melee weapon with the Heavy, and Two-Handed properties. Deals 2d6 Bludgeoning damage. Mastery: Topple.
+A Martial Melee weapon with the Heavy and Two-Handed properties. Deals 2d6 Bludgeoning damage. Mastery: Topple.

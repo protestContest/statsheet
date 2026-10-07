@@ -501,7 +501,7 @@ void *Alloc(u32 size);
 void *Realloc(void *ptr, u32 size);
 void Free(void *ptr);
 void Copy(void *src, void *dst, u32 size);
-#define CopyStr(s, dst) Copy(s, dst, StrLen(s))
+#define CopyStr(s, dst) Copy(s, dst, StrLen(s) + 1)  // with its NUL
 
 // Res
 

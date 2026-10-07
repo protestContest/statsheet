@@ -7,6 +7,7 @@
 #define ITEM_WEARABLE  1
 #define ITEM_ATTUNABLE 2
 #define ITEM_CONTAINER 4
+#define ITEM_HOLDABLE  16
 
 /*
 Items are the inventory: a definition — an 'I' card — carries flags,
@@ -73,7 +74,10 @@ bool RunItemDefDetailButton(Card *def, char *button);
 void NotifyItemState(void);  // repaint rows bound to state
 
 // ^Equipped -- 0|1 / ^Attuned -- 0|1 (against the current entity)
-void TrapAddItem(CalcState *state);  // <quantity> <name> ^AddItem -- entryId
+void TrapAddItem(CalcState *state);
+void TrapHasItem(CalcState *state);
+void TrapRemoveItem(CalcState *state);
+void TrapPay(CalcState *state);  // <quantity> <name> ^AddItem -- entryId
 void TrapPutItemIn(CalcState *state);  // <entryId> <containerId> ^PutItemIn
 void TrapEquipped(CalcState *state);
 void TrapAttuned(CalcState *state);

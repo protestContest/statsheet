@@ -2,8 +2,7 @@
 category: Backgrounds
 viewpriority: -1000
 type: background
-gold: 8
-contains: {"Quarterstaff" "Calligrapher's Supplies" "Book" "Parchment" 8 "Robe"}
+contains: {"Quarterstaff" "Calligrapher's Supplies" "Book" "Parchment" 8 "Robe" "Gold" 8}
 state: { asi: {} }
 onadd: {"ArcanaProf" 1 "HistoryProf" 1} ^ApplyStats  "Wizard" "Magic Initiate" ^GrantFeature
 onremove: {"ArcanaProf" 1 "HistoryProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats

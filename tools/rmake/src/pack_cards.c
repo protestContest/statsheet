@@ -142,6 +142,7 @@ static u32 ParseFlags(char *s, char *file, char *card)
     if (strcmp(tok, "wearable") == 0) flags |= 1;
     else if (strcmp(tok, "attunable") == 0) flags |= 2;
     else if (strcmp(tok, "container") == 0) flags |= 4;
+    else if (strcmp(tok, "holdable") == 0) flags |= 16;
     else {
       fprintf(stderr, "%s: unknown flag \"%s\" in \"%s\"\n", file, tok, card);
       exit(99);
@@ -732,6 +733,17 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
       break;
     case LIST:
       a.type = VALUE_LIST;
+      if (f->value[0] != '{') {  // bare words (`classes: Sorcerer Wizard`)
+        char *out = malloc(strlen(f->value) * 3 + 3), *o = out;
+        *o++ = '{';
+        for (char *w = strtok(f->value, " \t"); w; w = strtok(NULL, " \t")) {
+          bool num = IsInteger(w);
+          o += sprintf(o, num ? "%s " : "\"%s\" ", w);
+        }
+        *o++ = '}';
+        *o = 0;
+        f->value = out;
+      }
       a.list = ParseList(f->value, file, card->name);
       a.value = VecCount(a.list.elems);
       break;

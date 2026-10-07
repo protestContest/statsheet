@@ -1,4 +1,7 @@
 =I Mace
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d6 Bludgeoning simple
+price: 5
 
 A Simple Melee weapon with no special properties. Deals 1d6 Bludgeoning damage. Mastery: Sap.

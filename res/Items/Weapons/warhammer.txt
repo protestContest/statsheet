@@ -1,4 +1,7 @@
 =I Warhammer
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d8 Bludgeoning martial versatile(1d10)
+price: 15
 
 A Martial Melee weapon with the Versatile (1d10) property. Deals 1d8 Bludgeoning damage. Mastery: Push.

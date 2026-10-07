@@ -1,13 +1,8 @@
 =I Ring of Protection
 category: Magical
-flags: attunable
-onattune: AC 1 + "AC" ^SetStat
-  SaveSTR 1 + "SaveSTR" ^SetStat  SaveDEX 1 + "SaveDEX" ^SetStat
-  SaveCON 1 + "SaveCON" ^SetStat  SaveINT 1 + "SaveINT" ^SetStat
-  SaveWIS 1 + "SaveWIS" ^SetStat  SaveCHA 1 + "SaveCHA" ^SetStat
-onunattune: AC 1 - "AC" ^SetStat
-  SaveSTR 1 - "SaveSTR" ^SetStat  SaveDEX 1 - "SaveDEX" ^SetStat
-  SaveCON 1 - "SaveCON" ^SetStat  SaveINT 1 - "SaveINT" ^SetStat
-  SaveWIS 1 - "SaveWIS" ^SetStat  SaveCHA 1 - "SaveCHA" ^SetStat
+flags: wearable attunable
+price: 4000
+onattune: ACBonus 1 + "ACBonus" ^SetStat  SaveBonus 1 + "SaveBonus" ^SetStat
+onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
 
 You gain a +1 bonus to Armor Class and saving throws while wearing this ring.

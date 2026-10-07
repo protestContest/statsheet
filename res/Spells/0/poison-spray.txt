@@ -2,12 +2,11 @@
 level: 0
 school: Necromancy
 time: Action
+classes: Druid Sorcerer Warlock Wizard
 range: 30 ft
 duration: Inst
 flags: VS
-# attack cantrip; dice scale by CantripBonus. The attack lives in onuse
-# so every cast path runs it.
-listattacks, prepared: {"spell" "Poison Spray"} "Poison Spray" CantripBonus "%dd12 Poison" ^Format
+attack.list, prepared: { { "Poison Spray" {"spell" "Poison Spray"} 0 1 } }
 onuse: _ "Poison Spray" "ranged" CantripBonus 12 0 "Poison" ^SpellAttack _
 
 You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage.

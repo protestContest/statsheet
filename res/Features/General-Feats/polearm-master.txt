@@ -1,23 +1,18 @@
 =F Polearm Master
 category: General Feats
 prereq: Level 3 > STR 12 > DEX 12 > | &
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
 state: { asi: {} }
-# ASI: +1 STR or DEX (half-feat bump idiom). Bonus Attack (the opposite-end
-# 1d4 Bludgeoning strike) is a weapon listattacks offer - to-hit derives as
-# damage mod + PB, so ModSTR is the one authored mod; the player picks it while
-# wielding a qualifying polearm (which weapon is table judgment). Reactive
-# Strike (Opportunity Attacks on reach) is reactions/positioning, no event, prose.
-setup: {
-  { "Ability Score" [
-      "asi" ^GetState ^RevertStats
-      {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
-      : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  }
 onremove: "asi" ^GetState ^RevertStats
-listattacks: {"weapon" "melee" {1 4 ModSTR} "Bludgeoning"}
-  "Polearm Butt" ModSTR "1d4%+d Bludgeoning" ^Format
+setup: { { "Ability Score Increase" [
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+bonusaction.list: { { "Polearm Strike" [ "weapon" ^PickAttack : 0 = [ _ ] ?
+    : 1 @ "name" ^ItemInfo {"Glaive" "Halberd" "Pike" "Quarterstaff" "Spear"} ^Contains
+    0 = [ _ "Needs a Glaive, Halberd, Pike, Quarterstaff or Spear" ^Alert ] ?
+    ( { "weapon" ) : 1 @ \ 2 @ "melee" {1 4 "Bludgeoning"} } ^Attack _ ]
+    "after the Attack action" 1 } }
 
 General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
 Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.

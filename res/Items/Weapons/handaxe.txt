@@ -1,4 +1,7 @@
 =I Handaxe
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d6 Slashing simple light thrown(20/60)
+price: 5
 
-A Simple Melee weapon with the Light, and Thrown (Range 20/60) properties. Deals 1d6 Slashing damage. Mastery: Vex.
+A Simple Melee weapon with the Light and Thrown (Range 20/60) properties. Deals 1d6 Slashing damage. Mastery: Vex.

@@ -2,8 +2,7 @@
 category: Backgrounds
 viewpriority: -1000
 type: background
-gold: 11
-contains: {"Musical Instrument" "Costume" 2 "Mirror" "Perfume" "Traveler's Clothes"}
+contains: {"Musical Instrument" "Costume" 2 "Mirror" "Perfume" "Traveler's Clothes" "Gold" 11}
 state: { asi: {} }
 onadd: {"AcrobaticsProf" 1 "PerformanceProf" 1} ^ApplyStats  0 "Musician" ^GrantFeature
 onremove: {"AcrobaticsProf" 1 "PerformanceProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats

@@ -158,6 +158,11 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
   FireHook2("cast.before", (i32)spell->id, level);
   if (EndVeto(outer)) return false;
 
+  // armor you aren't trained with: no spellcasting
+  if (EffectCount(HashStr("Untrained Armor"))
+      && !RunConfirm("You can't cast in armor you aren't trained with", "Cast anyway", "Cancel")) {
+    return false;
+  }
   // the shared Can't Cast and Can't Speak effects: one confirm. Read here,
   // after every card's cast.before, so a NoVerbal mark is always set in time
   if (EffectCount(HashStr("Can't Cast"))) {

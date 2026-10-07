@@ -1,8 +1,14 @@
 =E Cover
-category: Other
+category: Combat
 variants: {"Half" "Three-Quarters"}
-onadd: AC 5 ^Variant "Half" = 3 * - + "AC" ^SetStat
-onremove: AC 5 ^Variant "Half" = 3 * - - "AC" ^SetStat
+state: { bonus: 0 }
+onadd: ^Variant "Three-Quarters" = {2 5} \ @ : "bonus" ^SetState
+  ACBonus + "ACBonus" ^SetStat
+onremove: ACBonus "bonus" ^GetState - "ACBonus" ^SetStat
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
+  [ 0 0 "bonus" ^GetState 0 ^AddDice ] ?
+combat.end: "Combat over: remove Cover?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 
-A target with Half Cover has a +2 bonus to AC and Dexterity saving throws. A target has Half Cover if an obstacle - such as another creature or an object that covers at least half of the target - blocks part of it. If behind more than one degree of cover, a target benefits only from the most protective degree.
-A target with Three-Quarters Cover has a +5 bonus to AC and Dexterity saving throws. A target has Three-Quarters Cover if an object covers at least three-quarters of it. If behind more than one degree of cover, a target benefits only from the most protective degree.
+Half Cover. A target with Half Cover has a +2 bonus to AC and Dexterity saving throws. A target has Half Cover if an obstacle - such as another creature or an object that covers at least half of the target - blocks part of it.
+Three-Quarters Cover. A target with Three-Quarters Cover has a +5 bonus to AC and Dexterity saving throws. A target has Three-Quarters Cover if an object covers at least three-quarters of it.
+If behind more than one degree of cover, a target benefits only from the most protective degree.

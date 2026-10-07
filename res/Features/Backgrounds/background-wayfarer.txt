@@ -2,8 +2,7 @@
 category: Backgrounds
 viewpriority: -1000
 type: background
-gold: 16
-contains: {"Dagger" 2 "Thieves' Tools" "Gaming Set" "Bedroll" "Pouch" 2 "Traveler's Clothes"}
+contains: {"Dagger" 2 "Thieves' Tools" "Gaming Set" "Bedroll" "Pouch" 2 "Traveler's Clothes" "Gold" 16}
 state: { asi: {} }
 onadd: {"InsightProf" 1 "StealthProf" 1} ^ApplyStats  0 "Lucky" ^GrantFeature
 onremove: {"InsightProf" 1 "StealthProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats

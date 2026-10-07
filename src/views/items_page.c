@@ -4,6 +4,8 @@
 #include "hooks.h"
 #include "item.h"
 #include "stats.h"
+#include "gear.h"
+#include "ui.h"
 #include "views.h"
 
 #define cursorTile  512
@@ -368,7 +370,7 @@ static void RunItemMenu(ItemsPage *page)
     items[count].label = "Attack";
     acts[count++] = actAttack;
   }
-  if (ItemOnUse(def)) {
+  if (ItemOnUse(def) || ItemIsTool(def)) {
     items[count].label = "Use";
     acts[count++] = actUse;
   }
@@ -376,7 +378,7 @@ static void RunItemMenu(ItemsPage *page)
     items[count].label = "Edit";
     acts[count++] = actEdit;
   }
-  if (ItemFlags(def) & ITEM_WEARABLE) {
+  if (ItemFlags(def) & (ITEM_WEARABLE | ITEM_HOLDABLE)) {
     items[count].label = (item->flags & INST_EQUIPPED) ? "Unequip" : "Equip";
     acts[count++] = actEquip;
   }
@@ -507,6 +509,45 @@ static char *itemCategories[] = {
   "Adventuring Gear",
 };
 
+/*
+Adding an item by hand (model.md "Equipment"): a card with variants asks
+which, the plain item first; its price asks "Pay N Gold?"; then its setup
+rows open, if it has any.
+*/
+static void AddItemByHand(Card *def)
+{
+  u32 variant = CardVariant(def);
+  u32 nv;
+  i32 *variants = CardList(def, HashStr("variants"), &nv);
+  if (variants && !variant) {
+    MenuItem *vitems = Alloc((nv + 1) * sizeof(MenuItem));
+    for (u32 i = 0; i <= nv; i++) {
+      vitems[i] = (MenuItem){0};
+      vitems[i].label = GetString(i ? (u32)variants[i - 1] : def->id);
+    }
+    Menu vmenu;
+    InitMenuTitled(&vmenu, GetString(def->id), vitems, nv + 1);
+    i32 pick = RunMenu(&vmenu);
+    Free(vitems);
+    if (pick < 0) return;
+    variant = pick ? (u32)variants[pick - 1] : 0;
+  }
+  u32 id = AddItem(def->id, 1, variant);
+  i32 price = ItemPrice(def, variant);
+  if (price > 0) {
+    static char msg[32];
+    char *c = StrAppend(msg, msg + sizeof msg - 1, "Pay ");
+    c = NumToString(price, c);
+    StrAppend(c, msg + sizeof msg - 1, " Gold?");
+    if (RunConfirm(msg, "Pay", "Free")) {
+      if (StatValue("Gold") < price) Alert("Not enough Gold");
+      else UpdateStat(GetStat("Gold"), StatValue("Gold") - price);
+    }
+  }
+  Item *item = ItemById(id);
+  if (item) RunFeatureSetup(item, GetString(def->id));  // no rows: nothing opens
+}
+
 static Card **addItemDefs;  // the open menu's rows, for [Select]
 
 static void AddItemSelect(Menu *menu, i32 index)
@@ -538,7 +579,7 @@ static bool AddItemFromCategory(char *category)
   i32 choice = RunMenu(&menu);
   Free(items);
   bool added = choice >= 0;
-  if (added) AddItem(defs[choice]->id, 1, 0);
+  if (added) AddItemByHand(defs[choice]);
   Free(defs);
   addItemDefs = 0;
   return added;

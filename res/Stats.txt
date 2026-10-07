@@ -11,7 +11,12 @@ SpellAbility = 0
 ReactionUsed = 0
 BonusActionUsed = 0
 SaveBonus = 0
-AC = 10 ModDEX +
+AC = ArmorBase ModDEX ArmorDexCap ^Min + ACBonus + ACFloor ^Max
+ArmorBase = 10
+ArmorDexCap = 99
+ACBonus = 0
+ACFloor = 0
+ArmorType = 0
 Speed = 30 SpeedBonus + 0 ^Max CantWalk 0 > [_ 0] ?
 SpeedBonus = 0
 FlySpeed = 0
@@ -180,7 +185,6 @@ Species = 0
 Background = 0
 
 CantWalk = 0
-WearingArmor = 0
 WieldingShield = 0
 HeroicInspiration = 1
 
@@ -201,3 +205,10 @@ Dying = 0
 
 GrappleDC = 8 ModSTR + PB +
 ShoveDC = 8 ModSTR + PB +
+SimpleWeaponProf = 0
+MartialWeaponProf = 0
+ImprovisedWeaponProf = 0
+LightArmorTraining = 0
+MediumArmorTraining = 0
+HeavyArmorTraining = 0
+ShieldTraining = 0

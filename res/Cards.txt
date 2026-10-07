@@ -32,6 +32,7 @@ Effects/Other/resistance.txt
 Effects/Other/spell.txt
 Effects/Other/tremorsense.txt
 Effects/Other/truesight.txt
+Effects/Other/untrained-armor.txt
 Effects/Other/vulnerability.txt
 Features/Backgrounds/background-acolyte.txt
 Features/Backgrounds/background-artisan.txt
@@ -406,6 +407,7 @@ Spells/1/hunters-mark.txt
 Spells/1/identify.txt
 Spells/1/illusory-script.txt
 Spells/1/inflict-wounds.txt
+Spells/1/mage-armor.txt
 Spells/1/magic-missile.txt
 Spells/1/purify-food-and-drink.txt
 Spells/1/sanctuary.txt

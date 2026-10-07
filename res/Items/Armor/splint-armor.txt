@@ -1,15 +1,8 @@
 =I Splint Armor
 category: Armor
+variants: {"+1" "+2" "+3"}
 flags: wearable
-# Base AC 17, no DEX. Not a flat delta - heavy armor drops DEX entirely -
-# so save-and-restore like Amulet of Health: stash the current AC, then
-# ^SetStat it to the flat base; unequip restores the stash. AC changes made
-# while worn are clobbered on unequip - acceptable, matches the amulet
-# pattern. STR requirement and Stealth disadvantage stay prose.
-state: { oldac: 0 }
-onequip: AC "oldac" ^SetState  17 "AC" ^SetStat
-  WearingArmor 1 + "WearingArmor" ^SetStat
-onunequip: "oldac" ^GetState "AC" ^SetStat  0 "oldac" ^SetState
-  WearingArmor 1 - "WearingArmor" ^SetStat
+armor: heavy 17 str 15 stealth
+price: 200
 
 Heavy armor. Base Armor Class 17. If your Strength is less than 15, your Speed is reduced by 10 feet. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

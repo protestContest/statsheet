@@ -1,4 +1,7 @@
 =I Scimitar
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d6 Slashing martial finesse light
+price: 25
 
-A Martial Melee weapon with the Finesse, and Light properties. Deals 1d6 Slashing damage. Mastery: Nick.
+A Martial Melee weapon with the Finesse and Light properties. Deals 1d6 Slashing damage. Mastery: Nick.

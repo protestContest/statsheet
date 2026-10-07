@@ -355,7 +355,7 @@ effect; `HealSource` set by the flow; the Concentration save answering
 - the level-up checklist shows each level's rows, and an old level's row reopens with
   its picks.
 
-## Stage 10. Equipment and attacks
+## Stage 10. Equipment and attacks *(done)*
 
 - **Item data:** weapons as data (the `weapon:` grammar and what the engine does with
   each property); `armor:` maintaining `ArmorBase`, `ArmorDexCap`, `ArmorType` (replacing
@@ -382,6 +382,16 @@ effect; `HealSource` set by the flow; the Concentration save answering
 **Also:** the attuned window of a wearable or holdable item needs it equipped too;
 `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (shown as 0 while `CantWalk`); `SpeedBonus`,
 `SaveBonus` (on death saves too: done); a `+N` variant's price by rarity; `^RemoveItem` variant 0 preferring plain copies; a pack's rest into the first container it lists; `Skill` context as the skill's name.
+
+**Done:** `src/gear.c` (weapon, armor and tool data, the magic bonus, armor on the AC
+inputs, `^ItemInfo`, prices), the attack list rebuilt on `attack.list` offers and
+records with weapon entries from data, the equip and attuned windows with
+`equip.before`/`equip.after`, one shield and one suit, untrained armor (an engine
+effect and a cast-gate confirm), the STR requirement, Stealth Disadvantage, the item
+traps, Gold in manifests, packs into their first container, Add Item's variant menu,
+price prompt and setup rows, the Effects page's categories, tests in
+`test/tests/gear.c`, and session `gear`. The weapons, armor and the AC-touching cards
+are Statpack's. **Moved to stage 12:** showing every speed as 0 under `CantWalk`.
 
 **Visible result:**
 - every weapon offers its attacks (two grips for versatile);
@@ -421,8 +431,7 @@ Armor Master drop their own confirms.
 - **Start menu:** Combat Mode and the page extras.
 - **Features page:** grouped by level, newest first, with Pinned; `viewpriority` goes.
 - **Spellbook:** the Show Prepared / Show All filter.
-- **Effects page:** Add Effect lists the effect categories (`Conditions`, `Combat`,
-  `Senses`, `Spell Effects`, `Feature Effects`, `Item Effects`, `Other`), not two fixed ones.
+- **Stat page:** every speed shows 0 while `CantWalk` is above 0.
 - **Idle sleep:** after 2 minutes with no input, not while an info dialog is open; any
   button wakes. Check the GBA SP backlight.
 

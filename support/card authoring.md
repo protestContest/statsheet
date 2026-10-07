@@ -434,7 +434,8 @@ read a weapon's data with `item field ^ItemInfo` (§H.11); an attack's weapon is
 **Magic weapons and armor** are variants of the base card: the variant `+1`, `+2` or
 `+3` is the magic bonus (to attack and damage rolls for weapons, to AC for armor and
 shields). A Quarterstaff +1 is the Quarterstaff card with `variant: +1`, so `"name"`
-reads "Quarterstaff" and the row reads "Quarterstaff (+1)". `price` is the plain
+reads "Quarterstaff" and the row reads "Quarterstaff (+1)". Add Item asks for a
+variant when a card has them, the plain item first. `price` is the plain
 item's; a `+N` variant's price comes from its rarity (weapons and shields +1
 uncommon, +2 rare, +3 very rare; armor one step rarer). A named magic item with
 its own rules (Flame Tongue) is its own card.
@@ -952,6 +953,7 @@ These exist ROM-wide. Add them by name; never define a card with the same name.
 | `Can't Move`, `Can't Speak`, `Can't Cast` | — | `many`; add with `^AddDependent`. Can't Move keeps every speed at 0. The cast gate reads the other two: with Can't Cast it confirms any spell; otherwise, with Can't Speak, a Verbal spell, unless the cast carries the `NoVerbal` mark (a card's `cast.before` sets it for a cast without Verbal: Subtle Spell). Each can be cast anyway |
 | `Exhaustion` | — | `many`: add it once per level; `"Exhaustion" ^HasEffect` is the level |
 | `Concentration` | the spell | installed by the engine |
+| `Untrained Armor` | — | installed by the engine while you wear armor you aren't trained with: Disadvantage on D20 Tests with STR or DEX (`roll.before`); the cast gate confirms any spell |
 | `Spell` | the spell | `many`; the generic "Spell (Name)" row |
 | `Resistance`, `Immunity`, `Vulnerability` | damage type, 0 = all | `many`; `"Fire" "Resistance" ^AddDependent` |
 | `Cover` | `"Half"` / `"Three-Quarters"` | `unique`: one variant replaces the other |

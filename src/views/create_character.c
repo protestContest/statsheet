@@ -280,16 +280,11 @@ static bool RunRow(CreateView *cv, u32 row)
       return false;
     }
     // starting equipment: the class + background option-A `contains:`
-    // manifests, deduped at max quantity, plus their gold attribute
+    // manifests, deduped at max quantity, their Gold added up
     u32 hContains = HashStr("contains");
-    u32 hGold = HashStr("gold");
     char *cm = cv->klass ? CardCode(cv->klass, hContains) : nil;
     char *bm = cv->background ? CardCode(cv->background, hContains) : nil;
     ExpandStartingEquipment(cm, bm);
-    i32 gold = 0;
-    if (cv->klass) gold += CardInt(cv->klass, hGold, 0);
-    if (cv->background) gold += CardInt(cv->background, hGold, 0);
-    UpdateStat(GetStat("Gold"), gold);
     // a fresh character starts whole
     UpdateStat(GetStat("HP"), StatValue("MaxHP"));
     CreateSave(cv->name);
@@ -386,6 +381,7 @@ bool RunCreateCharacter(void)
   // creation is not a level-up: Level goes straight to 1, and each origin
   // pick's stat write sweeps in its features (no card fires a grant)
   UpdateStat(GetStat("Level"), 1);
+  UpdateStat(GetStat("Gold"), 0);  // the class and background bring their own
   // Common is automatic (a counter delta, reverted on abandon)
   Stat *common = GetStat("LangCommon");
   UpdateStat(common, StatEffective(common) + 1);

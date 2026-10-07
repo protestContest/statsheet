@@ -1,5 +1,8 @@
 =I Dart
 category: Weapons
 policy: many
+variants: {"+1" "+2" "+3"}
+weapon: 1d4 Piercing simple finesse ranged(20/60) thrown
+price: 1
 
-A Simple Ranged weapon with the Finesse, and Thrown (Range 20/60) properties. Deals 1d4 Piercing damage. Mastery: Vex.
+A Simple Ranged weapon with the Finesse and Thrown (Range 20/60) properties. Deals 1d4 Piercing damage. Mastery: Vex.

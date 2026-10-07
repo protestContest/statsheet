@@ -2,8 +2,7 @@
 category: Backgrounds
 viewpriority: -1000
 type: background
-gold: 20
-contains: {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes"}
+contains: {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes" "Gold" 20}
 state: { asi: {} }
 onadd: {"AcrobaticsProf" 1 "PerceptionProf" 1} ^ApplyStats  0 "Tavern Brawler" ^GrantFeature
 onremove: {"AcrobaticsProf" 1 "PerceptionProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats

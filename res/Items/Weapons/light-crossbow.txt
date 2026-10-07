@@ -1,7 +1,7 @@
 =I Light Crossbow
 category: Weapons
-# Ranged: to-hit uses the ranged mod, damage adds the DEX modifier.
-listattacks: {"weapon" "ranged" {1 8 ModDEX} "Piercing"}
-  "Light Crossbow" ModDEX "1d8%+d Piercing" ^Format
+variants: {"+1" "+2" "+3"}
+weapon: 1d8 Piercing simple ranged(80/320) ammunition loading two-handed
+price: 25
 
 A Simple Ranged weapon with the Ammunition (Range 80/320; Bolt), Loading, and Two-Handed properties. Deals 1d8 Piercing damage. Mastery: Slow.

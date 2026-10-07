@@ -2,13 +2,11 @@
 level: 0
 school: Evocation
 time: Action
+classes: Sorcerer Wizard
 range: 120 ft
 duration: Inst
 flags: VS
-# the attack lives in onuse — every cast path runs it; dice scale with
-# the CantripBonus stat. The listattacks offer is sugar: a plain cast
-# whose pushed level it drops.
-listattacks, prepared: {"spell" "Fire Bolt"} "Fire Bolt" CantripBonus "%dd10 Fire" ^Format
+attack.list, prepared: { { "Fire Bolt" {"spell" "Fire Bolt"} 0 1 } }
 onuse: _ "Fire Bolt" "ranged" CantripBonus 10 0 "Fire" ^SpellAttack _
 
 You hurl a mote of fire at a creature or an object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Fire damage. A flammable object hit by this spell starts burning if it isn't being worn or carried.

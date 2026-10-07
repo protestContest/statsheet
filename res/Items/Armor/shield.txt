@@ -1,7 +1,8 @@
 =I Shield
 category: Armor
+variants: {"+1" "+2" "+3"}
 flags: wearable
-onequip: AC 2 + "AC" ^SetStat  WieldingShield 1 + "WieldingShield" ^SetStat
-onunequip: AC 2 - "AC" ^SetStat  WieldingShield 1 - "WieldingShield" ^SetStat
+armor: shield 2
+price: 10
 
 A shield is made from wood or metal and carried in one hand. Wielding it increases your Armor Class by 2. You can benefit from only one shield at a time.

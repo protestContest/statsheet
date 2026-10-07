@@ -1,23 +1,18 @@
 =F Speedy
 category: General Feats
 prereq: Level 3 > DEX 12 > &
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
-state: { asi: {} }
-# ASI (+1 DEX or CON) is a setup bump row. Increased Speed is a flat +10
-# Speed delta. REPORT: the "unless wearing Heavy armor" condition can't be
-# enforced - no armor-weight stat exists (WearingArmor is generic). Dash
-# over Difficult Terrain (movement) and Agile Movement (Opportunity Attacks
-# against you, another creature's roll) have no app event - left as prose.
-setup: {
-  { "Ability Score" [
+state: { asi: {}, fast: 0 }
+onadd: ArmorType 3 < [ SpeedBonus 10 + "SpeedBonus" ^SetStat 1 "fast" ^SetState ] ?
+onremove: "asi" ^GetState ^RevertStats
+  "fast" ^GetState [ SpeedBonus 10 - "SpeedBonus" ^SetStat ] ?
+setup: { { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
       {"DEX" "CON"} 1 1 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  }
-onadd: Speed 10 + "Speed" ^SetStat
-onremove: Speed 10 - "Speed" ^SetStat
-  "asi" ^GetState ^RevertStats
+    ] 0 1 {"asi"} } }
+equip.after: _ _ ArmorType 3 < "fast" ^GetState = [] ?
+  "fast" ^GetState [ SpeedBonus 10 - "SpeedBonus" ^SetStat 0 "fast" ^SetState ] ?
+  SpeedBonus 10 + "SpeedBonus" ^SetStat 1 "fast" ^SetState
 
 General feat (Prerequisite: Level 4+, Dexterity 13+).
 Ability Score Increase. Increase your Dexterity or Constitution score by 1, to a maximum of 20.

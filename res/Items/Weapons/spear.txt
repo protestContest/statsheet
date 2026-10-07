@@ -1,4 +1,7 @@
 =I Spear
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d6 Piercing simple thrown(20/60) versatile(1d8)
+price: 1
 
-A Simple Melee weapon with the Thrown (Range 20/60), and Versatile (1d8) properties. Deals 1d6 Piercing damage. Mastery: Sap.
+A Simple Melee weapon with the Thrown (Range 20/60) and Versatile (1d8) properties. Deals 1d6 Piercing damage. Mastery: Sap.

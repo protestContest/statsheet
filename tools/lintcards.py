@@ -63,7 +63,8 @@ TRAPS = {
     'Context': (1, 1), 'Ask': (1, 1),
     'Choose': (4, 1), 'Granted': (2, 1), 'SetVariant': (1, 0),
     'RevokeGrants': (0, 0), 'GrantFeature': (2, 0),
-    'AddItem': (2, 1), 'PutItemIn': (2, 0),
+    'AddItem': (3, 1), 'PutItemIn': (2, 0), 'HasItem': (1, 1),
+    'RemoveItem': (3, 0), 'Pay': (1, 1), 'ItemInfo': (2, 1),
     'ChooseFeat': (3, 1), 'AskNumber': (3, 1),
     'AbilityBumps': (5, 1), 'ApplyStats': (1, 0), 'RevertStats': (1, 0),
     'LearnSpells': (2, 0), 'ForgetSpells': (1, 0),
@@ -73,7 +74,7 @@ TRAPS = {
     'ExpendSlot': (1, 1), 'SetContext': (2, 0), 'CaptureContext': (0, 1),
     'PickSlots': (3, 2),
     'PickDie': (0, 1),
-    'Attack': (1, 0), 'SpellAttack': (6, 1), 'PickAttack': (1, 1),
+    'Attack': (1, 1), 'SpellAttack': (6, 1), 'PickAttack': (1, 1),
     'Equipped': (0, 1), 'Attuned': (0, 1),
     'AddDice': (4, 0), 'SetDie': (2, 0), 'UnrollDie': (1, 0), 'SetFlag': (1, 0),
     'RollDice': (0, 0), 'EndRoll': (1, 0), 'Dice': (0, 1), 'DieInfo': (2, 1),
@@ -126,7 +127,8 @@ CONTRACTS = {
     ('*', 'roll.before'): (0, {0}), ('*', 'roll.after'): (0, {0}),
     ('*', 'roll.actions'): (0, {1}),
     # (record, label, description), or the bare 0 no-offer answer
-    ('*', 'listattacks'): (0, {1, 3}),
+    ('*', 'attack.list'): (0, {1}),
+    ('*', 'equip.before'): (2, {-2}), ('*', 'equip.after'): (2, {-2}),
     # cast.methods `spell -- offers`, each action `spell -- level`;
     # cast.before `spell level --`; cast.after `spell slotLevel --`
     ('*', 'cast.methods'): (1, {0}),
@@ -279,7 +281,13 @@ def walk(C, lo, hi, m, a, vs, av, lm, la, calls):
 
         if tok.startswith('^'):
             name = tok[1:]
-            if name in VARIADIC:
+            if name == 'Confirm':
+                # args… text yes no: the text's placeholders count args
+                if i - 3 < lo or C.toks[i-3][0] != 'str':
+                    raise Skip()
+                inn = 3 + C.toks[i-3][1].count('%')
+                out = 1
+            elif name in VARIADIC:
                 # fmt must be the preceding string literal to count args
                 if i == lo or C.toks[i-1][0] != 'str':
                     raise Skip()
@@ -351,9 +359,9 @@ def walk(C, lo, hi, m, a, vs, av, lm, la, calls):
             first = conts[0]
             for c in conts[1:]:
                 if c != first:
-                    C.fault = Fault("`.`-called quote returns at inconsistent "
-                                    "depths %s and %s" % (first, c))
-                    return (None, exits, mind, low)
+                    # a quote that adds an element on some paths (a
+                    # conditional list entry) is legal; unmodelable here
+                    raise Skip()
             m, a = first
             # keep the descriptors below what the callee wrote; the callee's
             # return values (indices >= cl) are unknown
@@ -478,7 +486,7 @@ def sub_quotes(C, key):
                 depth += 1
             elif kind == 'brk' and tok == ']':
                 depth -= 1
-    elif key in ('roll.actions', 'cast.methods'):
+    elif key in ('roll.actions', 'cast.methods', 'attack.list'):
         # an offer is `{ "Label" [action] … }`: the action quote follows the
         # label string just inside the offer's `{`. A cast method's action
         # is `spell -- level`
@@ -493,7 +501,7 @@ KEYLINE = re.compile(
     r'|shortrest\.start|shortrest\.end|longrest\.start|longrest\.end'
     r'|onadd|onremove|onuse|onedit|onequip'
     r'|onunequip|onattune|onunattune'
-    r'|roll\.before|roll\.after|roll\.actions|listattacks|cast\.methods|cast\.before|cast\.after'
+    r'|roll\.before|roll\.after|roll\.actions|attack\.list|equip\.before|equip\.after|cast\.methods|cast\.before|cast\.after'
     r'|damage\.before|damage\.absorb|damage\.zero|damage\.after'
     r'|heal\.before|heal\.after|effect\.before|effect\.after|spells\.prepared|viewdef|prereq|state)'
     r'(,\s*\w+)?:')

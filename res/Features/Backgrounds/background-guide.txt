@@ -2,8 +2,7 @@
 category: Backgrounds
 viewpriority: -1000
 type: background
-gold: 3
-contains: {"Shortbow" "Arrows" 20 "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
+contains: {"Shortbow" "Arrows" 20 "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes" "Gold" 3}
 state: { asi: {} }
 onadd: {"StealthProf" 1 "SurvivalProf" 1} ^ApplyStats  "Druid" "Magic Initiate" ^GrantFeature
 onremove: {"StealthProf" 1 "SurvivalProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats

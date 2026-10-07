@@ -1,15 +1,8 @@
 =I Ring Mail
 category: Armor
+variants: {"+1" "+2" "+3"}
 flags: wearable
-# Base AC 14, no DEX. Not a flat delta - heavy armor drops DEX entirely -
-# so save-and-restore like Amulet of Health: stash the current AC, then
-# ^SetStat it to the flat base; unequip restores the stash. AC changes made
-# while worn are clobbered on unequip - acceptable, matches the amulet
-# pattern. STR requirement and Stealth disadvantage stay prose.
-state: { oldac: 0 }
-onequip: AC "oldac" ^SetState  14 "AC" ^SetStat
-  WearingArmor 1 + "WearingArmor" ^SetStat
-onunequip: "oldac" ^GetState "AC" ^SetStat  0 "oldac" ^SetState
-  WearingArmor 1 - "WearingArmor" ^SetStat
+armor: heavy 14 stealth
+price: 30
 
 Heavy armor. Base Armor Class 14. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

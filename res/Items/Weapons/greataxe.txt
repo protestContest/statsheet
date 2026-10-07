@@ -1,4 +1,7 @@
 =I Greataxe
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d12 Slashing martial heavy two-handed
+price: 30
 
-A Martial Melee weapon with the Heavy, and Two-Handed properties. Deals 1d12 Slashing damage. Mastery: Cleave.
+A Martial Melee weapon with the Heavy and Two-Handed properties. Deals 1d12 Slashing damage. Mastery: Cleave.

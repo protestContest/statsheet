@@ -1,7 +1,7 @@
 =I Heavy Crossbow
 category: Weapons
-# Ranged: to-hit uses the ranged mod, damage adds the DEX modifier.
-listattacks: {"weapon" "ranged" {1 10 ModDEX} "Piercing"}
-  "Heavy Crossbow" ModDEX "1d10%+d Piercing" ^Format
+variants: {"+1" "+2" "+3"}
+weapon: 1d10 Piercing martial ranged(100/400) ammunition heavy loading two-handed
+price: 50
 
 A Martial Ranged weapon with the Ammunition (Range 100/400; Bolt), Heavy, Loading, and Two-Handed properties. Deals 1d10 Piercing damage. Mastery: Push.

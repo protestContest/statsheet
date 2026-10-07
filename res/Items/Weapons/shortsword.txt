@@ -1,4 +1,7 @@
 =I Shortsword
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d6 Piercing martial finesse light
+price: 10
 
-A Martial Melee weapon with the Finesse, and Light properties. Deals 1d6 Piercing damage. Mastery: Vex.
+A Martial Melee weapon with the Finesse and Light properties. Deals 1d6 Piercing damage. Mastery: Vex.

@@ -1,4 +1,7 @@
 =I Greatclub
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d8 Bludgeoning simple two-handed
+price: 1
 
 A Simple Melee weapon with the Two-Handed property. Deals 1d8 Bludgeoning damage. Mastery: Push.

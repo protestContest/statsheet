@@ -2,13 +2,13 @@
 level: 0
 school: Evocation
 time: Action
+classes: Sorcerer Wizard
 range: 60 ft
 duration: Inst
 flags: VS
-# dice count is the CantripBonus stat; the Speed reduction lands on the
-# target — the table's business
-listattacks, prepared: {"spell" "Ray of Frost"} "Ray of Frost" CantripBonus "%dd8 Cold" ^Format
-onuse: _ "Ray of Frost" "ranged" CantripBonus 8 0 "Cold" ^SpellAttack _
+attack.list, prepared: { { "Ray of Frost" {"spell" "Ray of Frost"} 0 1 } }
+onuse: _ "Ray of Frost" "ranged" CantripBonus 8 0 "Cold" ^SpellAttack
+  0 > [ "Ray of Frost: the target's Speed is 10 ft lower until the start of your next turn" ^Alert ] ?
 
 A frigid beam of blue-white light streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 1d8 Cold damage, and its Speed is reduced by 10 feet until the start of your next turn.
 Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).

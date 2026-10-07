@@ -48,9 +48,11 @@ after that the lists are append-only.
   ATTR(25, "price", INTS) \
   ATTR(26, "classes", LIST) \
   ATTR(27, "contains", TEXT) \
+  ATTR(28, "weapon", TEXT) \
+  ATTR(29, "armor", TEXT) \
+  ATTR(30, "tool", TEXT) \
   ATTR(31, "variant", STRING) \
   ATTR(205, "type", STRING) \
-  ATTR(206, "gold", INT) \
   ATTR(207, "viewpriority", INT) \
   ATTR(211, "background", STRING) \
   ATTR(212, "species", STRING)
@@ -90,8 +92,7 @@ after that the lists are append-only.
   HOOK(32, "levelup.before") \
   HOOK(33, "levelup.after") \
   HOOK(34, "setup") \
-  HOOK(35, "spells.prepared") \
-  HOOK(202, "listattacks")
+  HOOK(35, "spells.prepared")
 
 
 // attribute and slot value types (the record's type byte)

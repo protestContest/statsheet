@@ -269,7 +269,17 @@ static void AddEffectSelect(Menu *menu, i32 index)
   RunEffectDefDetail(addEffectDefs[index]);
 }
 
-static char *effectCategories[] = { "Conditions", "Other" };
+// the effect categories (card authoring.md §C.1), in menu order
+static char *effectCategories[] = {
+  "Conditions", "Combat", "Senses", "Spell Effects", "Feature Effects", "Item Effects", "Other",
+};
+
+// an effect the player can add by hand: a standalone card, not the engine's
+static bool HandAddable(Card *def)
+{
+  return !CardCompanion(def) && def->id != HashStr("Spell")
+      && def->id != HashStr("Concentration");
+}
 
 // lists one category's effects; true = one was picked (close the browse)
 static bool AddEffectFromCategory(char *category)
@@ -285,9 +295,7 @@ static bool AddEffectFromCategory(char *category)
     // manual adds are standalone effects (conditions, mostly): a spell's
     // embedded companion arrives via its cast, the generic tracker via the
     // flow, and Concentration is app-installed — none are offered here
-    if (CardCompanion(def)) continue;
-    if (def->id == HashStr("Spell")) continue;
-    if (def->id == HashStr("Concentration")) continue;
+    if (!HandAddable(def)) continue;
     if (CardStringHash(def, HashStr("category")) != want) continue;
     defs[count] = def;
     items[count].label = GetString(def->id);
@@ -337,26 +345,38 @@ static bool AddEffectFromCategory(char *category)
       }
     }
   } else {
-    AddEffect(def->id, variant, 0);
+    Effect *e = AddEffect(def->id, variant, 0);
+    if (e) RunFeatureSetup(e, GetString(def->id));  // its setup rows, if any
   }
   Free(defs);
   addEffectDefs = 0;
   return true;
 }
 
+// the categories that have a card to add
 static void AddEffectAction(void)
 {
   MenuItem items[ArrayCount(effectCategories)] = {0};
+  char *shown[ArrayCount(effectCategories)];
+  u32 n = 0;
   for (u32 i = 0; i < ArrayCount(effectCategories); i++) {
-    items[i].label = effectCategories[i];
+    u32 want = HashStr(effectCategories[i]);
+    bool any = false;
+    for (u32 k = 0; k < NumCardsOfType('E') && !any; k++) {
+      Card *def = CardOfTypeAt('E', k);
+      any = HandAddable(def) && CardStringHash(def, HashStr("category")) == want;
+    }
+    if (!any) continue;
+    shown[n] = effectCategories[i];
+    items[n++].label = effectCategories[i];
   }
   Menu menu;
-  InitMenu(&menu, items, ArrayCount(effectCategories));
+  InitMenu(&menu, items, n);
   // [B] in a category's list returns here; picking an effect closes both
   for (;;) {
     i32 cat = RunMenu(&menu);
     if (cat < 0) return;
-    if (AddEffectFromCategory(effectCategories[cat])) { SetPendingMenuLeaf(nil); return; }
+    if (AddEffectFromCategory(shown[cat])) { SetPendingMenuLeaf(nil); return; }
   }
 }
 

@@ -1,10 +1,8 @@
 =I Leather Armor
 category: Armor
+variants: {"+1" "+2" "+3"}
 flags: wearable
-# Base AC 11 + DEX; the sheet's unarmored base is 10 + DEX, so worn leather
-# is a +1 delta (full DEX still applies, as with Mage Armor's +3). Armor
-# bumps the WearingArmor counter so other cards can ask "am I unarmored?"
-onequip: AC 1 + "AC" ^SetStat  WearingArmor 1 + "WearingArmor" ^SetStat
-onunequip: AC 1 - "AC" ^SetStat  WearingArmor 1 - "WearingArmor" ^SetStat
+armor: light 11
+price: 10
 
 Light armor. While wearing it, your base Armor Class is 11 + your Dexterity modifier.

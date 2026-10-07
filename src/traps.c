@@ -6,6 +6,7 @@
 #include "feature.h"
 #include "hooks.h"
 #include "instance.h"
+#include "gear.h"
 #include "item.h"
 #include "roll.h"
 #include "context.h"
@@ -144,6 +145,10 @@ static TrapDef trapDefs[] = {
   {"SetState", TrapSetState},
   {"Variant", TrapVariant},
   {"AddItem", TrapAddItem},
+  {"HasItem", TrapHasItem},
+  {"RemoveItem", TrapRemoveItem},
+  {"Pay", TrapPay},
+  {"ItemInfo", TrapItemInfo},
   {"PutItemIn", TrapPutItemIn},
   {"Equipped", TrapEquipped},
   {"Attuned", TrapAttuned},

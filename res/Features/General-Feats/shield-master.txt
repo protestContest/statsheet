@@ -1,12 +1,21 @@
 =F Shield Master
 category: General Feats
-prereq: Level 3 >
-state: { asi: {} }
+prereq: Level 3 > ShieldTraining 0 > &
+state: { asi: {}, sh: 0 }
 onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+equip.after: \ : "category" ^ItemInfo "shield" = 0 = [ _ _ ] ? * "sh" ^SetState
 onremove: "asi" ^GetState ^RevertStats
-roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
-  WieldingShield 0 > & "Shield Master" ^Applied 0 = &
-  [ { { "Shield Master (+2)" [ 0 0 2 0 ^AddDice "Shield Master" ^SetApplied ] } } ] ? {}
+bonusaction.list: { { "Shield Bash" [ ModSTR PB 8 + +
+    "Shield Bash: STR save DC %d or pushed 5 ft or Prone" ^Alert ]
+    "after a melee hit" WieldingShield 0 > } }
+roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & WieldingShield 0 > &
+  0 = [ {} ] ?
+  "Interpose" ^Applied [ {} ] ?
+  ^TestDice : # 0 = [ _ {} ] ?
+  0 @ "value" ^DieInfo 0 > [ {} ] ?
+  { { "Interpose" [ "Interpose" ^SetApplied 1 "ReactionUsed" ^SetStat
+      0 0 "sh" ^GetState "ac" ^ItemInfo 2 ^Max 0 ^AddDice ]
+    "sh" ^GetState "ac" ^ItemInfo 2 ^Max "Reaction: +%d" ^Format 1 } }
 
 General feat (Prerequisite: Level 4+, proficiency with Shields).
 Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.

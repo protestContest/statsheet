@@ -1,23 +1,18 @@
 =F Heavy Armor Master
 category: General Feats
-prereq: Level 3 >
-# Prerequisite also requires Heavy armor proficiency; no armor/shield proficiency-flag
-# stat exists, so only Level 4+ is enforced here.
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
+prereq: Level 3 > HeavyArmorTraining 0 > &
 state: { asi: {} }
-# ASI: +1 STR (fixed) as an applied-marker delta - reversed only if the bump
-# landed (STR under 20 at grant), like Resilient. Damage Reduction: a predamage
-# confirm-delta of -PB on B/P/S. "Heavy armor" (no heavy-vs-other-armor stat)
-# and "nonmagical weapon" (table judgment) aren't machine-checkable, so the
-# reduction is gated by ^Confirm at the damage event, narrowed to WearingArmor>0.
-onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+setup: { { "Ability Score Increase" [
+    "asi" ^GetState ^RevertStats
+    {"STR"} 1 1 20 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
-damage.before: \ _
-  : "Bludgeoning" = \ : "Piercing" = \ "Slashing" = | |
-  WearingArmor 0 > &
-  ["Heavy Armor Master: is this damage from an attack? (reduce it by your Proficiency Bonus)" "Reduce" "No" ^Confirm
-   1 = [0 PB -] ? 0] ?
-  0
+damage.before: ArmorType 3 = 0 = [ _ 0 ] ?
+  "DamageAttack" ^Ask 0 = [ _ 0 ] ?
+  "DamageType" ^Ask {"Bludgeoning" "Piercing" "Slashing"} ^Contains 0 = [ _ 0 ] ?
+  [ "DamageSource" ^Ask "Nonmagical" = [ 0 ^Resist ] ? ] .
+  PB ^Min 0 \ -
 
 General feat (Prerequisite: Level 4+, proficiency with Heavy armor).
 Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.

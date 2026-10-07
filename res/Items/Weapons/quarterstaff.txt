@@ -1,9 +1,7 @@
 =I Quarterstaff
 category: Weapons
-# versatile: an entry per grip — each listattacks entry is its own offer
-listattacks: {"weapon" "melee" {1 6 ModSTR} "Bludgeoning"}
-  "Quarterstaff" ModSTR "1d6%+d Bludgeoning" ^Format
-listattacks: {"weapon" "melee" {1 8 ModSTR} "Bludgeoning"}
-  "Quarterstaff (2H)" ModSTR "1d8%+d Bludgeoning" ^Format
+variants: {"+1" "+2" "+3"}
+weapon: 1d6 Bludgeoning simple versatile(1d8)
+price: 1
 
 A Simple Melee weapon with the Versatile (1d8) property. Deals 1d6 Bludgeoning damage one-handed, or 1d8 when wielded with two hands. Mastery: Topple.

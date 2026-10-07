@@ -2,8 +2,7 @@
 category: Backgrounds
 viewpriority: -1000
 type: background
-gold: 30
-contains: {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes"}
+contains: {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes" "Gold" 30}
 state: { asi: {} }
 onadd: {"AnimalHandlingProf" 1 "NatureProf" 1} ^ApplyStats  0 "Tough" ^GrantFeature
 onremove: {"AnimalHandlingProf" 1 "NatureProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats

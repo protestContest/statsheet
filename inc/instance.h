@@ -19,6 +19,7 @@ instance removes everything whose Source is its id, recursively.
 #define INST_ATTUNED  2
 #define INST_OPEN     4  // a container's open/closed state
 #define INST_PREPARED 8  // a learned spell in the user's prepared list
+#define INST_SLOWED   16 // worn armor whose STR requirement cut Speed by 10
 
 typedef struct Instance {
   Card *def;      // the definition; def->type is the kind

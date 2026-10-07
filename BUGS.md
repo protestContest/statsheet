@@ -204,12 +204,12 @@ Tags:
   and to 0 in `onremove`, so removing one clears a proficiency the character already
   had from another source. Fixed: proficiencies are counters each source adds 1 to with
   `^ApplyStats`.
-- [ ] **Armor AC by stash-and-overwrite** [verified] (`res/Items/Armor/plate-armor.txt`
+- [x] **Armor AC by stash-and-overwrite** [verified] (`res/Items/Armor/plate-armor.txt`
   and the medium/heavy armor cards): equip saves the current AC and sets a flat
   value. Shield then Plate gives AC 18, not 20; unequipping restores a stale AC; medium
   armor freezes the DEX cap at equip time. The model's fix: AC as a formula over armor
   stats (support/model.md "Equipment").
-- [ ] **33 of 38 weapons have no attack entry** (no `listattacks`), so Longsword,
+- [x] **33 of 38 weapons have no attack entry** (no `listattacks`), so Longsword,
   Shortbow and the rest can't be used from the attack list. The model's fix: weapons
   as data.
 - [x] Postroll offers that don't dismiss can be pressed repeatedly; Vampiric Touch
@@ -217,7 +217,7 @@ Tags:
   non-dismissing action.
 - [x] Stale `groups[0].flat` after an Unarmed Strike: a later `^SaveRoll`/`^DamageRoll`
   shows no die fields (`roll_dialog.c:1955`, `:2001`).
-- [ ] `ContainerTrailer` never NUL-terminates, so "Empty"/"N items" runs into stack
+- [x] `ContainerTrailer` never NUL-terminates, so "Empty"/"N items" runs into stack
   junk and shifts the row layout (`items_page.c:96`) [verified]. Simplest fix: make
   `CopyStr` (`inc/kit.h:499`) copy `StrLen + 1` bytes. Its four current callers are
   all fine with that.
@@ -272,7 +272,7 @@ card or an authoring slip.
   - `^Reroll`/`^Reopen` from a callback, which double-claims the list
   - more than 8 groups or a count above 40, which `ClaimRollArgs` clamps but the results
     list doesn't
-- [ ] Items: a `contains:` manifest that lists itself recurses until the stack
+- [x] Items: a `contains:` manifest that lists itself recurses until the stack
   overflows (`item.c`). (Its partner, `countable` reading address 0 with no state slot,
   is fixed: the count is a field.)
 - [x] `Mod` stores a quote address as a stat value (`Stats.txt:29`); any adjustment to

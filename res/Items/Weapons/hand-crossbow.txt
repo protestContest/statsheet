@@ -1,4 +1,7 @@
 =I Hand Crossbow
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d6 Piercing martial ranged(30/120) ammunition light loading
+price: 75
 
 A Martial Ranged weapon with the Ammunition (Range 30/120; Bolt), Light, and Loading properties. Deals 1d6 Piercing damage. Mastery: Vex.

@@ -326,6 +326,9 @@ stat LangOrc
 stat DeathFails
 stat DeathPasses
 stat Dying
+string +1
+string +2
+string +3
 string 1 hr
 string 1 mi
 string 1 min
@@ -343,9 +346,10 @@ string 500 ft
 string 60 ft
 string 8 hr
 string 90 ft
-string AC
+string ACBonus
 string Ability
 string Ability Score
+string Ability Score Increase
 string Ability Scores
 string Abjuration
 string Abjurer
@@ -359,6 +363,7 @@ string AnimalHandlingProf
 string Arcana
 string ArcanaProf
 string Armor
+string Athletics
 string AthleticsProf
 string Attack
 string Backgrounds
@@ -371,6 +376,7 @@ string Cast on yourself?
 string CastLevel
 string Check
 string Cold
+string Combat
 string Concentration
 string Conditions
 string Conjuration
@@ -440,9 +446,9 @@ string Prestidigitation
 string Psychic
 string Radiant
 string Reaction
-string Reduce
 string Religion
 string ReligionProf
+string Resistance
 string Roll anyway
 string STR
 string STRBase
@@ -456,7 +462,7 @@ string Skilled
 string Slashing
 string SleightOfHandProf
 string Species
-string Speed
+string SpeedBonus
 string Spell
 string Stealth
 string StealthProf
@@ -469,7 +475,6 @@ string Transmutation
 string Unimplemented - resolve from the text
 string WIS
 string Weapons
-string WearingArmor
 string Wizard
 string Yes
 string You
@@ -480,7 +485,6 @@ string dtype
 string known
 string level
 string melee
-string oldac
 string picks
 string prepared
 string ranged

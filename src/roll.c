@@ -1,6 +1,7 @@
 #include "roll.h"
 #include "context.h"
 #include "damage.h"
+#include "gear.h"
 #include "kit.h"
 #include "hooks.h"
 #include "instance.h"
@@ -263,6 +264,12 @@ void RunRollOffer(Roll *roll, RollOffer *offer)
 i32 RunRoll(Roll *roll)
 {
   ReconcileDice(roll);
+  // worn armor with the stealth property: Disadvantage on Stealth checks
+  i32 skill;
+  if (roll->kind == HashStr("Check") && ChainField(HashStr("Skill"), &skill)
+      && (u32)skill == HashStr("Stealth") && WearingStealthyArmor()) {
+    roll->flags |= ROLL_DISADV;
+  }
   bool outer = BeginVeto();
   FireHook("roll.before");
   if (EndVeto(outer)) roll->dismissed = true;  // ^Prevent cancels the roll
@@ -488,10 +495,25 @@ i32 CheckRoll(u32 skill, i32 dc, u32 info)
   if (!roll) return -1;
   roll->info = InfoText(info);
   roll->judge = dc ? JUDGE_DC : JUDGE_NONE;
-  SetRollField(roll, "Skill", (i32)skill);
+  // the Skill field is the skill's name ("Sleight of Hand")
+  SetRollField(roll, "Skill", skill ? (i32)HashStr(title) : 0);
   SetRollField(roll, "Ability", (i32)ability);
   if (dc) SetRollField(roll, "DC", dc);
   AddRollGroup(roll, 1, 20, (i16)StatValue(stat), 0);
+  return Judged(roll);
+}
+
+// a tool check (model.md "Tool checks"): its Skill is the tool's name
+i32 ToolRoll(char *title, u32 tool, u32 ability, i16 mod, i32 dc, char *info)
+{
+  Roll *roll = OpenRoll(HashStr("Check"), title);
+  if (!roll) return -1;
+  roll->info = info;
+  roll->judge = dc ? JUDGE_DC : JUDGE_NONE;
+  SetRollField(roll, "Skill", (i32)tool);
+  SetRollField(roll, "Ability", (i32)ability);
+  if (dc) SetRollField(roll, "DC", dc);
+  AddRollGroup(roll, 1, 20, mod, 0);
   return Judged(roll);
 }
 
@@ -662,25 +684,50 @@ An attack: the attack roll (Hit/Miss), then on a hit the damage roll, a
 child of the attack's frame, carrying a natural 20's crit. Returns the
 verdict: 2 crit, 1 hit, 0 miss, -1 dismissed. num 0 rolls no damage.
 */
-i32 RunAttack(char *name, i16 toHit, i16 num, i16 die, i16 mod, u32 type,
-    u32 attackType, u32 attackKind)
+i32 RunAttackSpec(AttackSpec *a)
 {
   Frame *frame = OpenFrame(false);
-  SetField(frame, HashStr("Attack"), (i32)HashStr(name));
-  if (attackType) SetField(frame, HashStr("AttackType"), (i32)attackType);
-  if (attackKind) SetField(frame, HashStr("AttackKind"), (i32)attackKind);
+  SetField(frame, HashStr("Attack"), (i32)HashStr(a->name));
+  if (a->attackType) SetField(frame, HashStr("AttackType"), (i32)a->attackType);
+  if (a->attackKind) SetField(frame, HashStr("AttackKind"), (i32)a->attackKind);
+  if (a->weapon) SetField(frame, HashStr("Weapon"), (i32)a->weapon);
+  if (a->ability) SetField(frame, HashStr("Ability"), (i32)a->ability);
   i32 verdict = -1;
-  Roll *roll = OpenRoll(HashStr("Attack"), name);
+  Roll *roll = OpenRoll(HashStr("Attack"), a->name);
   if (roll) {
     roll->judge = JUDGE_HIT;
-    AddRollGroup(roll, 1, 20, toHit, 0);
+    if (a->disadvantage) roll->flags |= ROLL_DISADV;
+    AddRollGroup(roll, 1, 20, a->toHit, 0);
     verdict = Judged(roll);
   }
-  if (verdict >= 1 && (num > 0 || mod)) {
-    DamageRoll(name, num, die, mod, type, verdict == 2);
+  bool damage = false;
+  for (u32 i = 0; i < a->numGroups; i++) damage = damage || a->groups[i].num > 0 || a->groups[i].mod;
+  if (verdict >= 1 && damage) {
+    Roll *dmg = OpenRoll(HashStr("Damage"), a->name);
+    if (dmg) {
+      if (verdict == 2) dmg->flags |= ROLL_CRIT;
+      for (u32 i = 0; i < a->numGroups; i++) {
+        DamageGroup *g = &a->groups[i];
+        AddRollGroup(dmg, (i16)Max(0, g->num), g->die, g->mod, g->type);
+      }
+      Pooled(dmg);
+    }
   }
   CloseFrame(frame);
   return verdict;
+}
+
+i32 RunAttack(char *name, i16 toHit, i16 num, i16 die, i16 mod, u32 type,
+    u32 attackType, u32 attackKind)
+{
+  AttackSpec a = {0};
+  a.name = name;
+  a.toHit = toHit;
+  a.attackType = attackType;
+  a.attackKind = attackKind;
+  a.groups[0] = (DamageGroup){num, die, mod, type};
+  a.numGroups = 1;
+  return RunAttackSpec(&a);
 }
 
 // name kind num die mod type ^SpellAttack -- verdict (kind "melee"/"ranged")

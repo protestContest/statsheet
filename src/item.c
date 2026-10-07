@@ -2,6 +2,8 @@
 #include "instance.h"
 #include "save.h"
 #include "hooks.h"
+#include "gear.h"
+#include "stats.h"
 #include "kit.h"
 #include "ui.h"
 #include "views.h"
@@ -137,18 +139,89 @@ static Item *NewItem(Card *def, i32 count, Item *parent, u32 variant)
 // or background's starting gear), leaving the new or quantity-bumped entry's
 // id. An unknown name alerts rather than crashing — like ^GrantFeature, so an
 // unauthored item is reported, not fatal — and leaves 0 (no entry).
+// variant n name ^AddItem -- entry (0 when unknown, with an alert)
 void TrapAddItem(CalcState *state)
 {
-  Assert(state->top >= 2);
+  Assert(state->top >= 3);
   u32 name = (u32)state->stack[--state->top];
   i32 quantity = state->stack[--state->top];
+  u32 variant = (u32)state->stack[--state->top];
   u32 id = 0;
   if (!FindCard('I', name)) {
     Alert("That item isn't in the app yet - add it at the table");
   } else {
-    id = AddItem(name, quantity, 0);
+    id = AddItem(name, quantity, variant);
   }
   state->stack[state->top++] = (i32)id;
+}
+
+// name ^HasItem -- count: how many of the item you carry, any variant
+void TrapHasItem(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 name = (u32)state->stack[--state->top];
+  i32 count = 0;
+  for (u32 i = 0; i < NumItems(); i++) {
+    Item *item = ItemAt(i);
+    if (item->def->id == name && !item->removing) count += item->count;
+  }
+  state->stack[state->top++] = count;
+}
+
+// one unit of the item: Self's own instance first when it's that item,
+// then (variant 0) a plain copy, then the newest
+static Item *RemovalPick(u32 name, u32 variant)
+{
+  Item *self = CurrentItem();
+  bool any = variant == 0;
+  if (self && self->def->id == name && !self->removing && (any || self->variant == variant)) return self;
+  Item *pick = nil;
+  for (u32 pass = 0; pass < 2 && !pick; pass++) {
+    for (u32 i = 0; i < NumItems(); i++) {
+      Item *item = ItemAt(i);
+      if (item->def->id != name || item->removing) continue;
+      bool match = any ? (pass == 1 || item->variant == 0) : item->variant == variant;
+      if (match && (!pick || item->id > pick->id)) pick = item;
+    }
+  }
+  return pick;
+}
+
+// variant n name ^RemoveItem: up to n units (variant 0: any, plain first)
+void TrapRemoveItem(CalcState *state)
+{
+  Assert(state->top >= 3);
+  u32 name = (u32)state->stack[--state->top];
+  i32 n = state->stack[--state->top];
+  u32 variant = (u32)state->stack[--state->top];
+  for (; n > 0; n--) {
+    Item *item = RemovalPick(name, variant);
+    if (!item) break;
+    if (item->count > 1) item->count--;
+    else RemoveItemInstance(item);
+  }
+  NotifyItems();
+}
+
+// amount ^Pay -- 1/0: spend Gold after a confirm; alerts when short
+void TrapPay(CalcState *state)
+{
+  Assert(state->top >= 1);
+  i32 amount = state->stack[--state->top];
+  i32 ok = 0;
+  if (StatValue("Gold") < amount) {
+    Alert("Not enough Gold");
+  } else {
+    static char msg[32];
+    char *c = StrAppend(msg, msg + sizeof msg - 1, "Pay ");
+    c = NumToString(amount, c);
+    StrAppend(c, msg + sizeof msg - 1, " Gold?");
+    if (RunConfirm(msg, "Pay", "Cancel")) {
+      UpdateStat(GetStat("Gold"), StatValue("Gold") - amount);
+      ok = 1;
+    }
+  }
+  state->stack[state->top++] = ok;
 }
 
 // <entryId> <containerId> ^PutItemIn: set the entry's container (0 lifts it to
@@ -225,6 +298,7 @@ def-less entries exist, when the design has them seed one instead).
 */
 
 static Item *AddItemIn(Card *def, i32 quantity, Item *parent, u32 variant);
+static Item *AddItemInner(Card *def, i32 quantity, Item *parent, u32 variant, char *manifest);
 
 static void SkipWs(char **p)
 {
@@ -248,9 +322,16 @@ static void SkipManifest(char **p)
   } while (depth > 0);
 }
 
+// "Gold" n in a manifest adds Gold
+static void AddGold(i32 n)
+{
+  UpdateStat(GetStat("Gold"), StatValue("Gold") + n);
+}
+
 // expand a {...} manifest into `parent` (nil = top level), advancing
-// *p past it; a sub-manifest fills each unit of its container
-static void ExpandManifest(char **p, Item *parent)
+// *p past it; a sub-manifest fills each unit of its container. A pack's
+// manifest (pack) puts the rest of its items in the first container it lists.
+static void ExpandManifestIn(char **p, Item *parent, bool pack)
 {
   SkipWs(p);
   Assert(**p == '{');
@@ -272,11 +353,17 @@ static void ExpandManifest(char **p, Item *parent)
     SkipWs(p);
 
     Card *def = FindCard('I', nameHash);
-    if (!def) {
+    if (nameHash == HashStr("Gold")) {
+      AddGold(quantity);
+    } else if (!def) {
       Alert("That item isn't in the app yet - add it at the table");
       if (**p == '{') SkipManifest(p);
     } else if (**p != '{') {
-      AddItemIn(def, quantity, parent, 0);
+      Item *added = AddItemIn(def, quantity, parent, 0);
+      if (pack && added && ItemIsContainer(def)) {
+        parent = added;  // the pack's container takes the rest
+        pack = false;
+      }
     } else if (!ItemIsContainer(def)) {
       Alert("That item isn't a container - its contents were skipped");
       AddItemIn(def, quantity, parent, 0);
@@ -286,11 +373,16 @@ static void ExpandManifest(char **p, Item *parent)
       char *end = *p;
       for (i32 n = 0; n < quantity; n++) {
         end = *p;
-        ExpandManifest(&end, NewItem(def, 1, parent, 0));
+        ExpandManifestIn(&end, NewItem(def, 1, parent, 0), false);
       }
       *p = end;
     }
   }
+}
+
+static void ExpandManifest(char **p, Item *parent)
+{
+  ExpandManifestIn(p, parent, false);
 }
 
 /*
@@ -307,11 +399,25 @@ static Item *AddItemIn(Card *def, i32 quantity, Item *parent, u32 variant)
 {
   Assert(quantity > 0);
   char *manifest = CardCode(def, hContains);
+  // a manifest that lists itself (or a cycle) would recurse without end
+  static u32 depth;
+  if (manifest && depth >= 8) {
+    Alert("That item's contents list contains itself");
+    return nil;
+  }
+  depth++;
+  Item *added = AddItemInner(def, quantity, parent, variant, manifest);
+  depth--;
+  return added;
+}
 
-  if (manifest && !ItemIsContainer(def)) {
+static Item *AddItemInner(Card *def, i32 quantity, Item *parent, u32 variant, char *manifest)
+{
+
+  if (manifest && !ItemIsContainer(def)) {  // a pack: its items, no row
     for (i32 n = 0; n < quantity; n++) {
       char *p = manifest;
-      ExpandManifest(&p, parent);
+      ExpandManifestIn(&p, parent, true);
     }
     return nil;
   }
@@ -386,11 +492,14 @@ static void CollectStartEntries(char *manifest, StartEntry **out)
     char *sub = nil;
     if (*p == '{') { sub = p; SkipManifest(&p); }
     // dedup at the max quantity; keep the first sub-manifest a name carries
+    // (Gold adds up: the class's and the background's)
     StartEntry *hit = nil;
     for (u32 i = 0; i < VecCount(*out); i++) {
       if ((*out)[i].name == nameHash) { hit = &(*out)[i]; break; }
     }
-    if (hit) {
+    if (hit && nameHash == HashStr("Gold")) {
+      hit->quantity += quantity;
+    } else if (hit) {
       if (quantity > hit->quantity) hit->quantity = quantity;
       if (!hit->sub) hit->sub = sub;
     } else {
@@ -410,7 +519,9 @@ void ExpandStartingEquipment(char *classManifest, char *bgManifest)
     i32 qty = entries[i].quantity;
     char *sub = entries[i].sub;
     Card *def = FindCard('I', name);
-    if (!def) {
+    if (name == HashStr("Gold")) {
+      AddGold(qty);
+    } else if (!def) {
       Alert("That item isn't in the app yet - add it at the table");
     } else if (!sub) {
       AddItemIn(def, qty, nil, 0);
@@ -428,6 +539,31 @@ void ExpandStartingEquipment(char *classManifest, char *bgManifest)
   NotifyItems();
 }
 
+/*
+The attuned window (model.md "Equipment"): a wearable or holdable item works
+only while it's equipped, so its window is open while it's attuned and
+equipped; anything else's while it's attuned. onattune / onunattune fire as
+the window opens and closes, and attuned-scope hooks live inside it.
+*/
+static bool AttunedWindow(Item *item)
+{
+  if (!(item->flags & INST_ATTUNED)) return false;
+  bool worn = ItemFlags(item->def) & (ITEM_WEARABLE | ITEM_HOLDABLE);
+  return !worn || (item->flags & INST_EQUIPPED);
+}
+
+static void OpenAttunedWindow(Item *item)
+{
+  RegisterCardHooks(item->def, SCOPE_ATTUNED, item);
+  RunInstanceCode(item, CardCode(item->def, hOnAttune));
+}
+
+static void CloseAttunedWindow(Item *item)
+{
+  RunInstanceCode(item, CardCode(item->def, hOnUnattune));
+  UnregisterCardHooks(item->def, SCOPE_ATTUNED, item);
+}
+
 // a restored entry (save.c): the row and hooks by scope — no onadd,
 // onequip or onattune re-run (their deltas are in the saved adjustments)
 void RestoreItem(Item *item)
@@ -435,7 +571,7 @@ void RestoreItem(Item *item)
   BuildItemView(item);
   RegisterCardHooks(item->def, SCOPE_ASSIGNED, item);
   if (item->flags & INST_EQUIPPED) RegisterCardHooks(item->def, SCOPE_EQUIPPED, item);
-  if (item->flags & INST_ATTUNED) RegisterCardHooks(item->def, SCOPE_ATTUNED, item);
+  if (AttunedWindow(item)) RegisterCardHooks(item->def, SCOPE_ATTUNED, item);
   NotifyItems();
 }
 
@@ -446,12 +582,11 @@ void RemoveItemInstance(Item *item)
   if (item->removing) return;
   item->removing = true;
   Card *def = item->def;
-  if (item->flags & INST_ATTUNED) {
-    RunInstanceCode(item, CardCode(def, hOnUnattune));
-    item->flags &= ~INST_ATTUNED;
-  }
+  if (AttunedWindow(item)) CloseAttunedWindow(item);
+  item->flags &= ~INST_ATTUNED;
   if (item->flags & INST_EQUIPPED) {
     RunInstanceCode(item, CardCode(def, hOnUnequip));
+    ApplyArmor(item, -1);
     item->flags &= ~INST_EQUIPPED;
   }
   RunInstanceCode(item, CardCode(def, hOnRemove));
@@ -475,6 +610,10 @@ void DropItemAt(u32 n)
 void UseItemAt(u32 n)
 {
   Item *item = ItemAt(n);
+  if (!ItemOnUse(item->def) && ItemIsTool(item->def)) {
+    UseTool(item);
+    return;
+  }
   if (!ItemOnUse(item->def)) return;
   if (RunItemUse(item)) {
     DropItemAt(n);
@@ -490,39 +629,59 @@ void EditItemAt(u32 n)
   NotifyItems();
 }
 
-// the equip window: register the item's equipped-scope hooks and run onequip
-// on the way in, run onunequip and drop them on the way out (design.md "Cards")
+/*
+Equipping (model.md "Equipment"): one shield and one suit of armor at a time
+(the engine's rules, so cards don't repeat them), then equip.before (a card
+can veto), the equip window (equipped-scope hooks, onequip, armor's work on
+the AC inputs), the attuned window as it follows, and equip.after.
+*/
 void SetItemEquipped(u32 n, bool on)
 {
   Item *item = ItemAt(n);
   Card *def = item->def;
-  Assert(ItemFlags(def) & ITEM_WEARABLE);
+  Assert(ItemFlags(def) & (ITEM_WEARABLE | ITEM_HOLDABLE));
   if (((item->flags & INST_EQUIPPED) != 0) == on) return;
+  ArmorData a;
+  if (on && ArmorDataOf(def, &a)) {
+    if (a.type == ARMOR_SHIELD && StatValue("WieldingShield") > 0) {
+      Alert("You can benefit from only one shield at a time");
+      return;
+    }
+    if (a.type != ARMOR_SHIELD && StatValue("ArmorType") > 0) {
+      Alert("You're already wearing armor");
+      return;
+    }
+  }
+  bool outer = BeginVeto();
+  FireHook2("equip.before", (i32)item->id, on);
+  if (EndVeto(outer)) return;
+
+  bool window = AttunedWindow(item);
+  if (!on && window) CloseAttunedWindow(item);
   item->flags ^= INST_EQUIPPED;
   if (on) {
     RegisterCardHooks(def, SCOPE_EQUIPPED, item);
     RunInstanceCode(item, CardCode(def, hOnEquip));
+    ApplyArmor(item, 1);
   } else {
     RunInstanceCode(item, CardCode(def, hOnUnequip));
+    ApplyArmor(item, -1);
     UnregisterCardHooks(def, SCOPE_EQUIPPED, item);
   }
+  if (on && !window && AttunedWindow(item)) OpenAttunedWindow(item);
+  FireHook2("equip.after", (i32)item->id, on);
   NotifyItems();
 }
 
 void SetItemAttuned(u32 n, bool on)
 {
   Item *item = ItemAt(n);
-  Card *def = item->def;
-  Assert(ItemFlags(def) & ITEM_ATTUNABLE);
+  Assert(ItemFlags(item->def) & ITEM_ATTUNABLE);
   if (((item->flags & INST_ATTUNED) != 0) == on) return;
+  bool window = AttunedWindow(item);
   item->flags ^= INST_ATTUNED;
-  if (on) {
-    RegisterCardHooks(def, SCOPE_ATTUNED, item);
-    RunInstanceCode(item, CardCode(def, hOnAttune));
-  } else {
-    RunInstanceCode(item, CardCode(def, hOnUnattune));
-    UnregisterCardHooks(def, SCOPE_ATTUNED, item);
-  }
+  if (!window && AttunedWindow(item)) OpenAttunedWindow(item);
+  if (window && !AttunedWindow(item)) CloseAttunedWindow(item);
   NotifyItems();
 }
 

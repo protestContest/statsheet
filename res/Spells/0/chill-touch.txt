@@ -2,13 +2,13 @@
 level: 0
 school: Necromancy
 time: Action
+classes: Sorcerer Warlock Wizard
 range: Touch
 duration: Inst
 flags: VS
-# melee attack cantrip; dice scale by CantripBonus. The no-healing rider
-# lands on the target - table business.
-listattacks, prepared: {"spell" "Chill Touch"} "Chill Touch" CantripBonus "%dd10 Necrotic" ^Format
-onuse: _ "Chill Touch" "melee" CantripBonus 10 0 "Necrotic" ^SpellAttack _
+attack.list, prepared: { { "Chill Touch" {"spell" "Chill Touch"} 0 1 } }
+onuse: _ "Chill Touch" "melee" CantripBonus 10 0 "Necrotic" ^SpellAttack
+  0 > [ "Chill Touch: the target can't regain Hit Points until the end of your next turn" ^Alert ] ?
 
 Channeling the chill of the grave, make a melee spell attack against a target within reach. On a hit, the target takes 1d10 Necrotic damage, and it can't regain Hit Points until the end of your next turn.
 Cantrip Upgrade. The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).

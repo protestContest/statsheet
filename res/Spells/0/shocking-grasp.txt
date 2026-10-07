@@ -2,13 +2,13 @@
 level: 0
 school: Evocation
 time: Action
+classes: Sorcerer Wizard
 range: Touch
 duration: Inst
 flags: VS
-# dice count is the CantripBonus stat; the Opportunity Attack ban lands
-# on the target — the table's business
-listattacks, prepared: {"spell" "Shocking Grasp"} "Shocking Grasp" CantripBonus "%dd8 Lightning" ^Format
-onuse: _ "Shocking Grasp" "melee" CantripBonus 8 0 "Lightning" ^SpellAttack _
+attack.list, prepared: { { "Shocking Grasp" {"spell" "Shocking Grasp"} 0 1 } }
+onuse: _ "Shocking Grasp" "melee" CantripBonus 8 0 "Lightning" ^SpellAttack
+  0 > [ "The target can't make Opportunity Attacks until the start of its next turn" ^Alert ] ?
 
 Lightning springs from you to a creature that you try to touch. Make a melee spell attack against the target. On a hit, the target takes 1d8 Lightning damage, and it can't make Opportunity Attacks until the start of its next turn.
 Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).

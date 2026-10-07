@@ -1,12 +1,5 @@
 =I Improvised Weapon
 category: Weapons
-# Not a Simple/Martial-category weapon, so it carries no property list;
-# damage type defaults to Bludgeoning per the 2024 rule, and the table
-# adjudicates anything unusual about the specific object used (a broken
-# bottle, a chair leg).
-listattacks: {"weapon" "melee" {1 4 ModSTR} "Bludgeoning"}
-  "Improvised Weapon" ModSTR "1d4%+d Bludgeoning" ^Format
-listattacks: {"weapon" "ranged" {1 4 ModDEX} "Bludgeoning"}
-  "Improvised Weapon (Thrown)" ModDEX "1d4%+d Bludgeoning" ^Format
+weapon: 1d4 Bludgeoning improvised thrown(20/60)
 
 An object not crafted to be a weapon. Deals 1d4 Bludgeoning damage in melee or thrown (Range 20/60). No Mastery property.

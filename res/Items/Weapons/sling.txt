@@ -1,4 +1,7 @@
 =I Sling
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d4 Bludgeoning simple ranged(30/120) ammunition
+price: 1
 
 A Simple Ranged weapon with the Ammunition (Range 30/120; Bullet) property. Deals 1d4 Bludgeoning damage. Mastery: Slow.

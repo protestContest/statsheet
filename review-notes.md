@@ -174,3 +174,21 @@ Answered in the docs (2ce41c4, 9251411). Calls that set policy:
   variant 0 takes plain copies first; SaveBonus applies to death saves; Wish's
   duplicate is a `^CastAt` (so it runs the gate; ^Resolve is for stored spells only);
   1-round effects also end at `combat.end`.
+
+## Stage 10 (equipment and attacks)
+
+- **The test subset's weapons, armor and the cards that touched AC are Statpack's**
+  end-state cards, copied over (they're data, and they're the baseline anyway).
+- **`Untrained Armor`** is a new engine-installed shared effect (guide §J), added while
+  you wear armor you lack the training for; the cast gate confirms any spell in it.
+  Statpack needs to add the card (told them).
+- **One suit of armor at a time** too, like shields: equipping a second is refused.
+- **Add Item asks for a variant with the plain item first** (so a plain Dagger is the
+  default and +1/+2/+3 follow), unlike Add Effect, which lists only `variants`.
+- **The packer accepts bare-word lists** (`classes: Sorcerer Wizard`), as the guide
+  writes them.
+- **The linter now skips** a `.`-called quote whose paths return at different depths
+  (a conditional list element) instead of failing, and models `^Confirm`'s `%`
+  arguments.
+- **Creation starts Gold at 0**; the class's and background's `"Gold" n` add to it.
+- The Wizard card applies `SimpleWeaponProf`.

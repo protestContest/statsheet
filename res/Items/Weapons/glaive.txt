@@ -1,4 +1,7 @@
 =I Glaive
 category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d10 Slashing martial heavy reach two-handed
+price: 20
 
 A Martial Melee weapon with the Heavy, Reach, and Two-Handed properties. Deals 1d10 Slashing damage. Mastery: Graze.

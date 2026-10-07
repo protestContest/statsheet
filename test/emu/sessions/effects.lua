@@ -37,11 +37,11 @@ run(function()
   addEffect(0, 8)                            -- Paralyzed
   addEffect(0, 13)                           -- Stunned
   shot("paralyzed-stunned")
-  addEffect(1, 5)                            -- Cover
+  addEffect(1, 0)                            -- Combat: Cover
   shot("cover-variants")
   press("DOWN") press("A") wait(20)          -- Three-Quarters
   shot("cover-three-quarters")
-  addEffect(1, 5)
+  addEffect(1, 0)
   press("A") wait(20)                        -- Half
   shot("cover-half")
   press("DOWN", 2)                           -- the Paralyzed row

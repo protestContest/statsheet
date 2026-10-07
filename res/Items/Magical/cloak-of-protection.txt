@@ -1,35 +1,8 @@
 =I Cloak of Protection
 category: Magical
 flags: wearable attunable
-# Worn AND attuned: no compound scope exists, so both windows carry the
-# same guarded apply/unwind, an "applied" toggle keeping it idempotent
-# whichever edge completes or breaks the pair (guide "Items" worked
-# example - the four-edge shape, preferred here over matching Ring of
-# Protection's attune-only shape since the text says "while you wear").
-state: { applied: 0 }
-onequip: ^Attuned "applied" ^GetState 1 < &
-  [1 "applied" ^SetState
-   AC 1 + "AC" ^SetStat
-   SaveSTR 1 + "SaveSTR" ^SetStat  SaveDEX 1 + "SaveDEX" ^SetStat
-   SaveCON 1 + "SaveCON" ^SetStat  SaveINT 1 + "SaveINT" ^SetStat
-   SaveWIS 1 + "SaveWIS" ^SetStat  SaveCHA 1 + "SaveCHA" ^SetStat] ?
-onattune: ^Equipped "applied" ^GetState 1 < &
-  [1 "applied" ^SetState
-   AC 1 + "AC" ^SetStat
-   SaveSTR 1 + "SaveSTR" ^SetStat  SaveDEX 1 + "SaveDEX" ^SetStat
-   SaveCON 1 + "SaveCON" ^SetStat  SaveINT 1 + "SaveINT" ^SetStat
-   SaveWIS 1 + "SaveWIS" ^SetStat  SaveCHA 1 + "SaveCHA" ^SetStat] ?
-onunequip: "applied" ^GetState
-  [0 "applied" ^SetState
-   AC 1 - "AC" ^SetStat
-   SaveSTR 1 - "SaveSTR" ^SetStat  SaveDEX 1 - "SaveDEX" ^SetStat
-   SaveCON 1 - "SaveCON" ^SetStat  SaveINT 1 - "SaveINT" ^SetStat
-   SaveWIS 1 - "SaveWIS" ^SetStat  SaveCHA 1 - "SaveCHA" ^SetStat] ?
-onunattune: "applied" ^GetState
-  [0 "applied" ^SetState
-   AC 1 - "AC" ^SetStat
-   SaveSTR 1 - "SaveSTR" ^SetStat  SaveDEX 1 - "SaveDEX" ^SetStat
-   SaveCON 1 - "SaveCON" ^SetStat  SaveINT 1 - "SaveINT" ^SetStat
-   SaveWIS 1 - "SaveWIS" ^SetStat  SaveCHA 1 - "SaveCHA" ^SetStat] ?
+price: 400
+onattune: ACBonus 1 + "ACBonus" ^SetStat  SaveBonus 1 + "SaveBonus" ^SetStat
+onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
 
 You gain a +1 bonus to Armor Class and saving throws while you wear this cloak.
