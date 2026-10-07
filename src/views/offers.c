@@ -3,6 +3,7 @@
 #include "hooks.h"
 #include "feature.h"
 #include "instance.h"
+#include "stats.h"
 #include "card.h"
 #include "traps.h"
 #include "ui.h"
@@ -54,7 +55,8 @@ typedef struct {
   bool isDone;            // the closing row
   i32 pool;               // an Edit menu pool entry: its slot + 1, or 0
   bool onedit;            // an Edit menu entry that runs the card's onedit
-  char text[28];          // the row label (owned)
+  bool info;              // a tree's info row: a card's header, a stat
+  char text[40];          // the row label (owned)
   char *value;            // the remembered-value column, or nil (the
                           // sitting's dimmed right column and the Edit menu)
   u8 checked;             // seeded / live done state
@@ -73,6 +75,7 @@ typedef struct OfferRun {
 
 static OfferRun outermost;      // the rests'/level-up's build
 static OfferRun *run = &outermost;
+static Feature *treeRoot;  // the level whose tree is open, or nil (a flat list)
 
 static void SetEntryText(OfferEntry *e, char *text)
 {
@@ -101,6 +104,7 @@ void OfferReset(void)
   FreeVec(run->removed); run->removed = 0;
   run->live = false;
   run->activeRow = -1;
+  treeRoot = nil;
 }
 
 // a flow's own built-in step, ahead of the collected records
@@ -266,6 +270,173 @@ void PushPendingSetup(u32 firstId)
   FreeVec(pend);
 }
 
+/*
+A level's checklist is a tree (model.md "The checklist is a tree"): from the
+Level instance down the Source chain, each card is a header (an info row,
+done) with its setup rows beneath and the cards it granted nested under it;
+a card with a single row folds its header into the row ("Feat (Level 4)"). A
+Stats node can lead it: the headline stats the level changed.
+*/
+static u32 numStatRows;
+static char statLabels[16][20];
+static char statValues[16][16];
+
+static void Indent(OfferEntry *e, char *text, u32 depth)
+{
+  char buf[64];
+  u32 n = 0;
+  for (u32 i = 0; i < depth * 2 && n < sizeof buf - 1; i++) buf[n++] = ' ';
+  for (char *c = text; c && *c && n < sizeof buf - 1; c++) buf[n++] = *c;
+  buf[n] = 0;
+  SetEntryText(e, buf);
+}
+
+// "Feat (Level 4)": the card's name and its variant
+static char *DisplayName(Feature *f)
+{
+  static char buf[40];
+  char *end = buf + sizeof buf - 1;
+  char *c = StrAppend(buf, end, GetString(f->def->id));
+  if (f->variant && GetString(f->variant)) {
+    c = StrAppend(c, end, " (");
+    c = StrAppend(c, end, GetString(f->variant));
+    StrAppend(c, end, ")");
+  }
+  return buf;
+}
+
+static void PushInfo(void *owner, char *text, char *value, u32 depth)
+{
+  OfferEntry e = {0};
+  e.owner = owner;
+  e.info = true;
+  e.checked = true;
+  e.value = value;
+  Indent(&e, text, depth);
+  VecPush(run->entries, e);
+}
+
+static void PushSubtree(Feature *node, u32 depth)
+{
+  // the top level reads origin cards first (background, species, class);
+  // deeper, grant order
+  for (int ax = 0; ax <= 3; ax++) {
+    for (u32 i = 0; i < NumFeatures(); i++) {
+      Feature *f = FeatureAt(i);
+      if (f->source != node->id || f->removing) continue;
+      if (depth == 0 ? FeatureAxisOrder(f) != ax : ax != 0) continue;
+      u32 header = VecCount(run->entries);
+      PushInfo(f, DisplayName(f), nil, depth);
+      CollectRecords("setup", f, false, false);
+      u32 rows = VecCount(run->entries) - header - 1;
+      if (rows == 1) {  // fold the header into its only row
+        OfferEntry row = run->entries[header + 1];
+        Indent(&row, DisplayName(f), depth);
+        VecDelete(run->entries, header + 1);
+        run->entries[header] = row;
+      } else {
+        for (u32 k = header + 1; k < VecCount(run->entries); k++) {
+          char text[40];
+          StrAppend(text, text + sizeof text - 1, run->entries[k].text);
+          Indent(&run->entries[k], text, depth + 1);
+        }
+      }
+      PushSubtree(f, depth + 1);
+    }
+  }
+}
+
+static void PushStatsNode(void)
+{
+  if (!numStatRows) return;
+  PushInfo(nil, "Stats", nil, 0);
+  for (u32 i = 0; i < numStatRows; i++) PushInfo(nil, statLabels[i], statValues[i], 1);
+}
+
+/*
+The headline stats a level-up shows: before the increment the flow notes
+them (LevelStatsBefore), and the tree lists the ones that changed.
+*/
+static char *headline[][2] = {
+  {"PB", "Proficiency Bonus"}, {"MaxHP", "Max HP"},
+  {"L1Slots", "Level 1 Slots"}, {"L2Slots", "Level 2 Slots"},
+  {"L3Slots", "Level 3 Slots"}, {"L4Slots", "Level 4 Slots"},
+  {"L5Slots", "Level 5 Slots"}, {"L6Slots", "Level 6 Slots"},
+  {"L7Slots", "Level 7 Slots"}, {"L8Slots", "Level 8 Slots"},
+  {"L9Slots", "Level 9 Slots"}, {"PreparedSpells", "Prepared Spells"},
+  {"KnownCantrips", "Cantrips"},
+};
+static i32 headlineBefore[ArrayCount(headline)];
+
+void LevelStatsBefore(void)
+{
+  for (u32 i = 0; i < ArrayCount(headline); i++) headlineBefore[i] = StatValue(headline[i][0]);
+}
+
+static void NoteChangedStats(void)
+{
+  numStatRows = 0;
+  for (u32 i = 0; i < ArrayCount(headline) && numStatRows < ArrayCount(statLabels); i++) {
+    i32 now = StatValue(headline[i][0]);
+    if (now == headlineBefore[i]) continue;
+    StrAppend(statLabels[numStatRows], statLabels[numStatRows] + 19, headline[i][1]);
+    char *c = NumToString(headlineBefore[i], statValues[numStatRows]);
+    c = StrAppend(c, statValues[numStatRows] + 15, " to ");
+    *NumToString(now, c) = 0;
+    numStatRows++;
+  }
+}
+
+static void BuildTree(void)
+{
+  PushStatsNode();
+  PushSubtree(treeRoot, 0);
+}
+
+void PushLevelTree(Feature *level, bool withStats)
+{
+  treeRoot = level;
+  numStatRows = 0;
+  if (withStats) NoteChangedStats();
+  if (level) BuildTree();
+}
+
+// [A] on a Level's row: its checklist again, every choice remembered
+void RunLevelChecklist(Feature *level)
+{
+  static char title[16];
+  char *c = StrAppend(title, title + sizeof title - 1, "Level ");
+  StrAppend(c, title + sizeof title - 1, GetString(level->variant));
+  OfferReset();
+  PushLevelTree(level, false);
+  RunOfferChecklist(title);
+}
+
+// a grant or revoke mid-sitting: rebuild the tree in place, keeping the
+// sitting's checks and the running row
+static void RebuildTree(void)
+{
+  OfferEntry *old = run->entries;
+  i32 oldActive = run->activeRow;
+  run->activeRow = -1;
+  run->entries = 0;
+  BuildTree();
+  for (u32 i = 0; i < VecCount(run->entries); i++) {
+    OfferEntry *e = &run->entries[i];
+    for (u32 k = 0; k < VecCount(old); k++) {
+      if (old[k].isDone || old[k].owner != e->owner || old[k].label != e->label || old[k].info) continue;
+      if (!VecCount(e->slots)) e->checked = old[k].checked;
+      if ((i32)k == oldActive) run->activeRow = (i32)i;
+    }
+  }
+  OfferEntry doneE = {0};
+  doneE.isDone = true;
+  SetEntryText(&doneE, "Done");
+  VecPush(run->entries, doneE);
+  for (u32 k = 0; k < VecCount(old); k++) FreeVec(old[k].slots);
+  FreeVec(old);
+}
+
 // run a row's action as its owning card: `-- done` (1 completed, 0 cancelled)
 static bool RunRecordAction(void *owner, u8 *action)
 {
@@ -305,6 +476,7 @@ static bool OwnerHasRows(void *owner)
 static char *EntryDetail(OfferEntry *e)
 {
   if (e->value) return e->value;
+  if (treeRoot) return nil;  // a tree's rows sit under their card already
   if (e->owner && EntityCardId(e->owner) != e->label) {
     return EntityCardName(e->owner);
   }
@@ -332,6 +504,13 @@ static void MoveDoneToEnd(void)
 // newcomer's setup rows join ahead of Done (design.md's OnFeatureChange)
 static void ApplyFeatureChanges(void)
 {
+  if (treeRoot && (VecCount(run->added) || VecCount(run->removed))) {
+    // the running row is matched by owner and label; a revoked one is gone
+    RebuildTree();
+    FreeVec(run->added);   run->added = 0;
+    FreeVec(run->removed); run->removed = 0;
+    return;
+  }
   for (u32 r = 0; r < VecCount(run->removed); r++) {
     Feature *feat = run->removed[r];  // may be freed: pointer compare only
     for (u32 k = 0; k < VecCount(run->entries); ) {
@@ -388,6 +567,11 @@ static void RunEntry(u32 i)
   Checklist *cl = &run->cl;
   if (run->entries[i].isDone) {
     CloseRunningChecklist();
+    return;
+  }
+
+  if (run->entries[i].info) {  // a header or a stat: read its card
+    if (run->entries[i].owner) ShowCardDetail(run->entries[i].owner);
     return;
   }
 
@@ -474,6 +658,10 @@ static bool RunEntries(char *title)
   for (u32 i = 0; i < num; i++) run->done[i] = run->entries[i].checked;
   run->cl.manualAdvance = true;
   run->cl.onSelect = EntrySelect;
+  // the cursor starts on the first row to do (a tree leads with info rows)
+  for (u32 i = 0; i < num; i++) {
+    if (!run->entries[i].checked && !run->entries[i].info) { run->cl.selected = i; break; }
+  }
   run->activeRow = -1;
   run->live = true;
   RunChecklist(&run->cl);
@@ -487,6 +675,7 @@ static bool RunEntries(char *title)
   FreeEntries();
   FreeVec(run->added);   run->added = 0;
   FreeVec(run->removed); run->removed = 0;
+  treeRoot = nil;
   return completed;
 }
 

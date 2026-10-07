@@ -17,7 +17,7 @@ run(function()
   press("A") wait(30)                       -- Ability Scores opens
   press("UP") wait(10)                      -- Done, keeping the seed
   press("A") wait(30)
-  press("UP") wait(10)                      -- Features: Done
+  press("START") wait(10)                   -- Features: Done
   press("A") wait(30)
   press("A") wait(60)                       -- the rail's Done
   press("R") wait(30)                       -- the Effects page

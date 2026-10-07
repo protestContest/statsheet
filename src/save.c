@@ -541,6 +541,12 @@ static bool WriteAll(void)
   return saved;
 }
 
+// back to the last checkpoint: the loaded character as last saved
+void RestoreCheckpoint(void)
+{
+  if (current >= 0) LoadSaveAt((u32)current);
+}
+
 void SaveGame(void)
 {
   Assert(current >= 0);  // checkpoints only fire with a character loaded

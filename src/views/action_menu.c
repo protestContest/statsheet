@@ -321,9 +321,10 @@ bool RunLevelUp(void)
   cur = NumToString(newLevel, cur);
   *cur = 0;
 
+  SaveGame();  // the checkpoint "Cancel level up" returns to
   i32 maxBefore = StatValue("MaxHP");
+  LevelStatsBefore();
   FireHook("levelup.before");
-  u32 before = PeekNextInstanceId();  // features granted from here are new
   UpdateStat(level, newLevel);
 
   // the sweep grants what the new level owes; a mid-checklist subclass pick
@@ -331,12 +332,20 @@ bool RunLevelUp(void)
   RunGrantSweep();
   FireHook("levelup.after");
 
-  OfferReset();
-  PushPendingSetup(before);
-  // a checklist item that widens the grants mid-run (the level-3
-  // subclass pick) grows the open checklist in place (offers.c's
-  // feature-change observer) — no follow-up pass needed
-  bool completed = RunOfferChecklist(title);
+  // the level's subtree; a row that widens the grants (the level-3
+  // subclass pick) grows the open tree in place. [B] asks to cancel, which
+  // restores the checkpoint, Level and all
+  bool completed;
+  for (;;) {
+    OfferReset();
+    PushLevelTree(LevelInstance(newLevel), true);
+    completed = RunOfferChecklist(title);
+    if (completed) break;
+    if (RunConfirm("Cancel level up?", "Cancel Level Up", "Keep Going")) {
+      RestoreCheckpoint();
+      return false;
+    }
+  }
 
   // new vitality arrives as current HP too: whatever Max HP the whole
   // flow gained (the level's own points, a CON bump, Tough's +2) heals

@@ -325,9 +325,13 @@ packer takes one level or a list; `universal` and `repeatlevels` are gone), `pre
 cards (every packed background and feat, Human, Dwarf, the Wizard features, the new
 Wizard Spells and Wizard Cantrip, Heroic Inspiration, Amulet of Health, Headband of
 Intellect). Proficiency stats became counters, which closed the background bug.
-Session `picks` shows creation's rows. **Left:** levels as instances and the checklist
-tree, the sweep after a level-up pick, the six species cards' `setup` rows, the other
-two bugs, and the level-up sessions.
+Session `picks` shows creation's rows. Then: levels as instances (a Level card; the
+sweep sources grants to their level, and lowering the level drops the levels above),
+the sweep at flow boundaries (closing the mid-notify and abandoned-creation bugs), the
+checklist tree with a Stats node, "Cancel level up" through a save checkpoint, a
+Level row's [A] reopening its checklist, START jumping to a checklist's Done, and
+session `levelup`. **Left:** collapsing finished subtrees, the six species cards'
+`setup` rows, and a level-4 session (ASI, re-picks, removing a feat).
 
 **Also, for code earlier stages built** (rules the docs settled later): `^EndSpell`;
 `^UseSelf`; `^SpendHitDie`; `n name ^RemoveEffect`; `^SpellAttack`'s kind;

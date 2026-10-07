@@ -14,5 +14,6 @@ bool LoadSaveAt(u32 n);      // restore that character; false on version mismatc
 void DeleteSaveAt(u32 n);    // remove + compact (not the loaded character)
 void CreateSave(char *name); // register the finished new character + first write
 void SaveGame(void);         // checkpoint: rewrite pool + records
+void RestoreCheckpoint(void); // reload the loaded character as last saved
 u32  SaveSpaceFree(void);    // free SRAM bytes (gates New Game)
 void ResetCharacter(void);   // no instances, adjustments or spellbook

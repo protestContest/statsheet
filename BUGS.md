@@ -187,9 +187,10 @@ Tags:
   closes immediately. Latent. Fix: clear the bit on `Run` entry and exit.
 - [x] **`CollectPrepared` can re-enter itself** (`spells.c:256-307`). Hooks get
   registered twice, and an invalidation that happens during collection is lost.
-- [ ] **A stat observer runs full grants mid-notify** (`feature.c:687`,
+- [x] **A stat observer runs full grants mid-notify** (`feature.c:687`,
   `stats.c:236`). `onadd` code, including Dragonborn's `^Menu`, runs before dependent
-  stats recalculate; an unobserve mid-loop skips an observer.
+  stats recalculate; an unobserve mid-loop skips an observer. Fixed: the observers
+  only mark the sweep pending; flows run it at their boundaries.
 - [x] **`preadd` can recurse forever** (`effect.c:298`). A `preadd` that adds
   the same effect name.
 - [x] **Borrowed pointers held across a flow**: `HookOffer.owner`
@@ -223,8 +224,8 @@ Tags:
 - [x] `FeatureMeta` leaves `meta[44]` unterminated (`card_detail.c:316`). Opening the
   detail of any class or subclass feature without a `category` reads stack garbage,
   possibly past the buffer. Fix: `*StrCat(cur, GetString(who)) = 0`, and bound the length.
-- [ ] Abandoning character creation leaves Heroic Inspiration granted
-  (`create_character.c:403`). Fix: `HoldGrantSweep(true)` around the scrub.
+- [x] Abandoning character creation leaves Heroic Inspiration granted
+  (`create_character.c:403`). Fixed: the scrub's stat writes no longer sweep.
 - [x] Offers row shift: when a row's action revokes its own owner, the next row
   (possibly Done) inherits its value (`offers.c:339-350`).
 - [x] Hooks beyond 16 are dropped silently (`hooks.c:74`, `maxFire`).

@@ -272,7 +272,7 @@ static bool RunRow(CreateView *cv, u32 row)
     // the consolidated choice sheet: every granted card's pending setup
     // rows, background -> species -> class order (offers.c orders them)
     OfferReset();
-    PushPendingSetup(0);
+    PushLevelTree(LevelInstance(1), false);
     return RunOfferChecklist("Features");
   case ROW_DONE: {
     if (!cv->name[0]) {

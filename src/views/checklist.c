@@ -194,6 +194,14 @@ static bool ChecklistInput(View *view, u16 input)
     ScrollItems(cl, old);
     PlaceCursor(cl);
   }
+  // [Start] jumps to the last row: every checklist ends with Done
+  if (KeyPressed(BTN_START) && cl->selected != cl->numItems - 1) {
+    u32 old = cl->offset;
+    cl->selected = cl->numItems - 1;
+    EnsureVisible(cl);
+    ScrollItems(cl, old);
+    PlaceCursor(cl);
+  }
   // [Left]/[Right] move by a full page of rows in a scrolling checklist
   if (Scrolls(cl)) {
     if (KeyFired(BTN_LEFT) && cl->selected > 0) {

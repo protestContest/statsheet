@@ -169,6 +169,12 @@ void OfferReset(void);
 void OfferPushStep(char *label, void (*fn)(void));
 void CollectOffers(char *hook);
 void PushPendingSetup(u32 firstId);  // features with ids from firstId on
+// a level's checklist as a tree from its Level instance; withStats leads
+// with the headline stats changed since LevelStatsBefore
+struct Instance;
+void PushLevelTree(struct Instance *level, bool withStats);
+void LevelStatsBefore(void);
+void RunLevelChecklist(struct Instance *level);  // [A] on a Level row
 bool RunOfferChecklist(char *title);
 bool RunFeatureSetup(void *owner, char *title);
 // the EDIT presentation: setup rows ∪ "editactions" extras as a plain

@@ -416,9 +416,11 @@ Feature *FeatureForEntity(void *entity)
   return inst && inst->def->type == 'F' ? inst : nil;
 }
 
+// a Level's Use reopens its checklist, every choice remembered
 void UseFeature(Feature *feat)
 {
-  RunInstanceCode(feat, CardCode(feat->def, hOnUse));
+  if (feat->def == levelDef) RunLevelChecklist(feat);
+  else RunInstanceCode(feat, CardCode(feat->def, hOnUse));
 }
 
 // [A] dispatches between Use and Edit: the Edit menu holds the card's
@@ -428,7 +430,7 @@ void EditFeature(Feature *feat)
   RunInstanceEdit(feat);
 }
 
-bool FeatureHasUse(Card *def)  { return CardCode(def, hOnUse) != nil; }
+bool FeatureHasUse(Card *def)  { return def == levelDef || CardCode(def, hOnUse) != nil; }
 
 bool FeatureHasEdit(Card *def) { return InstanceHasEdit(def); }
 
