@@ -220,6 +220,17 @@ bool ChainField(u32 key, i32 *value)
   return false;
 }
 
+// a cast open around the current one (Contingency paying for its stored
+// spell): any frame above the innermost that names a Spell
+bool OuterCastOpen(void)
+{
+  i32 v;
+  for (Frame *f = current ? current->parent : nil; f; f = f->parent) {
+    if (FrameField(f, HashStr("Spell"), &v)) return true;
+  }
+  return false;
+}
+
 // the innermost frame, and its parent, as opaque marks (combat.c's entries)
 void *FrameMark(void) { return current; }
 void *ParentFrameMark(void) { return current ? current->parent : nil; }

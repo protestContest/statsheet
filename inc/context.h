@@ -29,6 +29,7 @@ i32 CastField(u32 key);
 void *FrameMark(void);        // the innermost frame, opaque
 void *ParentFrameMark(void);  // its parent
 bool ChainField(u32 key, i32 *value);
+bool OuterCastOpen(void);  // a cast around the current one's frame
 i32 AskShared(u32 key);  // a shared question's answer: up the chain, or asked now  // the innermost value of key up the chain
 // the marks of the innermost roll or cast frame (none outside one)
 void SetMark(u32 key);

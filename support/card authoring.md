@@ -530,8 +530,10 @@ Cards don't write the flows' fields. They can:
 - **hand an effect what the spell asked:** the spell asks (effects never ask in
   `onadd`), passes one choice as the variant, and sets anything else on its cast
   frame with `value key ^SetContext` (its own key names, never a §F.2 key). The
-  effect's `onadd` reads them with `^Context` and copies them into its state. They end
-  with the cast and aren't captured. Added by hand, the effect reads 0 and keeps its
+  effect's `onadd` reads them with `^Context` and copies them into its state. Any code
+  running inside the cast reads them the same way, so a feature's roll offer can hand
+  the spell a value (Potent Cantrip's `PotentMiss`). They end with the cast and aren't
+  captured. Added by hand, the effect reads 0 and keeps its
   defaults.
 
 ## G. Hooks
@@ -838,7 +840,7 @@ An unknown spell name alerts; ^Cast, ^CastAt and ^Prepay give -1.
 | `spell ^Cast` | the full cast; `-- level` (-1 cancelled) |
 | `spell level ^CastAt` | cast without choosing or paying (scrolls, wands); `-- level`, -1 when the gate cancels. The gate runs the cards' `cast.before` and the Concentration and material confirms; the unprepared check is only for slot casts |
 | `spell maxLevel ^Prepay` | choose, gate, pay, announce; `-- level` (-1 cancelled). Store it, resolve later |
-| `spell level ^Resolve` | resolve only (stored spells: Contingency, Glyph); `--`. Wish's duplicate is a `^CastAt` at the spell's level |
+| `spell level ^Resolve` | resolve only, as Stored: the spell takes effect on you (Contingency); `--`. A stored spell aimed at someone else (Glyph of Warding) replays with `^CastAt`, as does Wish's duplicate |
 | `level ^ExpendSlot` | `-- 1/0`: spend a slot without casting |
 | `rows budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog. `rows` a list of `{label total used cost}`; rows with no slots (total 0) aren't shown. It changes nothing: `counts` has one entry per row in `rows` order (0 for rows not shown), the slots recovered from each, which the card applies (Arcane Recovery lowers the `L1SlotsUsed`… stats) |
 
@@ -952,7 +954,8 @@ any count above 0 means proficient, so two sources of one skill never double it.
 - **Resources** (`HeroicInspiration`, `Gold`) are values the player spends: set them
   directly. Cards change `HP` and `TmpHP` only through `^Damage`, `^Heal` and
   `^GainTempHP` (§H.10), except that temporary HP a card gave can be set to 0 when
-  they vanish.
+  they vanish, and a card whose text replaces your temporary HP (Polymorph's form) sets
+  `TmpHP` to 0 before its `^GainTempHP`.
 
 ## J. Shared effect cards
 
@@ -968,7 +971,7 @@ its Source, and its row is the Features page's level header.
 | Conditions: `Blinded`, `Charmed`, `Deafened`, `Frightened`, `Grappled`, `Incapacitated`, `Invisible`, `Paralyzed`, `Petrified`, `Poisoned`, `Prone`, `Restrained`, `Stunned`, `Unconscious` | — | `many`; add with `^AddDependent` when your card imposes them |
 | `Can't Move`, `Can't Speak`, `Can't Cast` | — | `many`; add with `^AddDependent`. Can't Move keeps every speed at 0. The cast gate reads the other two: with Can't Cast it confirms any spell; otherwise, with Can't Speak, a Verbal spell, unless the cast carries the `NoVerbal` mark (a card's `cast.before` sets it for a cast without Verbal: Subtle Spell). Each can be cast anyway |
 | `Exhaustion` | — | `many`: add it once per level; `"Exhaustion" ^HasEffect` is the level |
-| `Concentration` | the spell | installed by the engine |
+| `Concentration` | the spell | installed by the engine; its save sets the `Concentration` mark, so a rider can tell it from other CON saves (War Caster) |
 | `Untrained Armor` | — | installed by the engine while you wear armor you aren't trained with: Disadvantage on D20 Tests with STR or DEX (`roll.before`); the cast gate confirms any spell |
 | `Spell` | the spell | `many`; the generic "Spell (Name)" row |
 | `Resistance`, `Immunity`, `Vulnerability` | damage type, 0 = all | `many`; `"Fire" "Resistance" ^AddDependent` |
@@ -1029,8 +1032,9 @@ gets another instance, a `unique` one opens its row's menu.
 | "once per turn" | a `turn` pool: `used: pool [1] turn`. It refills when your turn starts and when combat ends; on other creatures' turns, or out of combat, the player corrects it by Edit |
 
 The generic Spell row follows this table by its spell's `duration`, by itself: the
-card's own `duration`, so an upcast that lasts longer (Magic Circle) is the table's to
-remove by hand. Concentration ends at the long rest's end.
+card's own `duration`. A spell that lasts longer when upcast (Magic Circle, Planar
+Binding) leaves `E` off and adds its own row, expiring by the duration its cast level
+gives. Concentration ends at the long rest's end.
 
 ### K.3 Things to avoid
 

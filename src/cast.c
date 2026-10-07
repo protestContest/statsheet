@@ -182,8 +182,9 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
     StrAppend(StrAppend(msg, end, "Breaks concentration on "), end, GetString(conc));
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
   }
-  // one spell slot per turn (2024): the table may allow more (Action Surge)
-  if (fromSlot && level > 0 && SlotSpentThisTurn()
+  // one spell slot per turn (2024), but a slot paid inside another cast
+  // (Contingency's stored spell) is part of that one
+  if (fromSlot && level > 0 && SlotSpentThisTurn() && !OuterCastOpen()
       && !RunConfirm("You've already spent a spell slot this turn", "Cast", "Don't Cast")) {
     return false;
   }

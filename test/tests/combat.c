@@ -113,3 +113,32 @@ TEST(second_slot_in_a_turn_confirms)
   EndTurn();
   EndCombat();
 }
+
+static i32 AllSlotsUsed(void)
+{
+  i32 n = 0;
+  char name[] = "L0SlotsUsed";
+  for (char l = '1'; l <= '9'; l++) { name[1] = l; n += StatOf(name); }
+  return n;
+}
+
+// a spell paid for inside another cast (Contingency's stored spell) is part
+// of that cast: the second slot doesn't confirm
+TEST(a_nested_pay_is_one_cast)
+{
+  Lenient(true);
+  LoadTestCard("context-probe");
+  char *spells[] = {"Nested Probe", "Magic Missile"};
+  for (u32 i = 0; i < 2; i++) {
+    LearnSpell(HashStr(spells[i]), 0);
+    PrepareSpell(HashStr(spells[i]));
+  }
+  BeginCombat();
+  StartTurnIfFresh();
+  i32 used = AllSlotsUsed();
+  EvalCode("\"Nested Probe\" ^Cast _");
+  CHECK_EQ(AllSlotsUsed(), used + 2);
+  CHECK(!Transcript("already spent a spell slot"));
+  EndTurn();
+  EndCombat();
+}

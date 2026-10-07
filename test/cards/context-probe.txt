@@ -16,3 +16,15 @@ shortrest.end: "Rest" ^Context "Gold" ^SetStat
 longrest.end: "Rest" ^Context "Gold" ^SetStat
 
 Writes the rest's Rest field into Gold.
+
+=S Nested Probe
+level: 1
+school: Divination
+time: Action
+classes: Wizard
+range: Self
+duration: Inst
+flags: V
+onuse: _ "Magic Missile" 1 ^Prepay _
+
+Pays for a Magic Missile inside its own cast, as Contingency does.

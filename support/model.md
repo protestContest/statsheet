@@ -800,7 +800,9 @@ concentration" confirm checks the same mark.
   Concentration: `\ _ 4 > [ "NoConcentration" ^SetApplied ] ?` (Major Image: `3 >`). The C
   flag stays, so the spell still reads as a concentration spell.
 - **Glyph of Warding:** its Trigger action replays the captured cast with
-  `^WithContext`, sets the mark on that frame, then resolves the stored spell.
+  `^WithContext`, sets the `NoConcentration` and `NoMaterial` marks on that frame, then
+  casts the stored spell with `^CastAt` (not `^Resolve`: its target is whoever set the
+  glyph off, so the spell must not read as Stored).
 
 **Casting inside another flow** is allowed. A cast isn't a roll, so roll offers and
 the `damage.after` hook may call the cast verbs. The cast runs as a child of the current
@@ -821,9 +823,9 @@ Each step can run on its own, which is what the unusual cards need:
 | Verb | Steps | Used by |
 |---|---|---|
 | `spell ^Cast` | all | normal casting |
-| `spell level ^CastAt` | gate, announce, resolve (no choice, no pay) | scrolls, wands, Spell Mastery |
+| `spell level ^CastAt` | gate, announce, resolve (no choice, no pay) | scrolls, wands, Spell Mastery, Glyph of Warding when triggered |
 | `spell maxLevel ^Prepay` → level | choose, gate, pay, announce (no resolve); the slot menu is capped at maxLevel | Contingency, Glyph of Warding (spell glyph), Ready |
-| `spell level ^Resolve` | resolve only, with the Stored field set in its context | Contingency, Glyph and Ready when triggered (Wish's duplicate is a `^CastAt`) |
+| `spell level ^Resolve` | resolve only, with the Stored field set in its context (the spell takes effect on you) | Contingency and Ready when triggered (Wish's duplicate is a `^CastAt`) |
 
 **Pay now, resolve later:** `^Prepay`, then store `{spell level}` in a plain state slot
 of the effect. The effect's Trigger action calls `^Resolve`. A spell's `onuse`
