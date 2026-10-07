@@ -30,6 +30,11 @@ run(function()
   shot("attack-rolled")
   press("RIGHT") press("A") wait(40)         -- Hit
   shot("damage-roll")
+  press("UP", 2) press("A") wait(10)         -- into the rows
+  press("RIGHT") press("A") wait(10)         -- the die
+  press("RIGHT", 6) press("A") wait(20)      -- d100: the box grows
+  shot("damage-d100")
+  press("B") press("DOWN", 2) wait(10)
   press("A") wait(90)                        -- Roll
   shot("damage-rolled")
 end)

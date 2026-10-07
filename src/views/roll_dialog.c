@@ -199,15 +199,30 @@ static void FieldText(RollGroup *g, i16 col, char *out)
 {
   if (col == colDie) *out++ = 'd';
   else if (col == colMod && g->num != 0 && g->mod >= 0) *out++ = '+';
-  NumToString(col == colCount ? g->num : col == colDie ? g->die : g->mod, out);
+  *NumToString(col == colCount ? g->num : col == colDie ? g->die : g->mod, out) = 0;
 }
 
 // the widest each field can get while it's edited
 static char *const widest[] = {"-00", "d100", "-00"};
 
+static i16 RowWidth(RollView *d)
+{
+  i16 w = 4 + d->typeW + fieldGap + removeW + 4;
+  for (i16 col = colCount; col <= colMod; col++) w += fieldGap + d->colW[col];
+  return w;
+}
+
+// the box fits the rows, ">N>dXX>+Y >X" at the least, and grows leftward as
+// they widen, up to the die
+static i16 BoxLeft(RollView *d)
+{
+  i16 least = d->colCenter + dieSize/2 + 4;
+  return (i16)Max(least, d->groupsBox.right - RowWidth(d) - 2 - SCROLL_BAR_WIDTH);
+}
+
 // the columns fit what the rows hold now; a damage roll's rows lead with
-// their damage type, in whatever room the fields leave (at least "Poison"),
-// and a longer name ends in an ellipsis
+// their damage type, in whatever room the fields leave, and a longer name
+// ends in an ellipsis
 static void SizeColumns(RollView *d)
 {
   static char *const narrowest[] = {"0", "d00", "+0"};
@@ -220,24 +235,13 @@ static void SizeColumns(RollView *d)
       d->colW[col] = (i16)Max(d->colW[col], FieldW(text));
     }
   }
-  i16 room = d->groupsList.bounds.right - 4 - removeW - 4 - fieldGap;
-  for (i16 col = colCount; col <= colMod; col++) room -= fieldGap + d->colW[col];
   d->typeW = 0;
+  i16 room = d->groupsBox.right - (d->colCenter + dieSize/2 + 4) - 2 - SCROLL_BAR_WIDTH - RowWidth(d);
   for (u32 i = 0; IsDamage(d) && i < NumGroups(d); i++) {
     if (!Group(d, i)->type) continue;
     d->typeW = (i16)Max(d->typeW, (i16)TextWidth(GetString(Group(d, i)->type)));
   }
   d->typeW = (i16)Min(d->typeW, room);
-}
-
-// the box holds the widest row any edit can make
-static i16 BoxLeft(RollView *d)
-{
-  i16 row = 4 + (IsDamage(d) ? (i16)TextWidth("Poison") : 0) + removeW + 4;
-  for (i16 col = colCount; col <= colRemove; col++) {
-    row += fieldGap + (col == colRemove ? 0 : FieldW(widest[col]));
-  }
-  return d->asView.bounds.right - 8 - row - 2 - SCROLL_BAR_WIDTH;
 }
 
 static void DrawType(RollView *d, u32 i, i16 baseline)
@@ -288,9 +292,11 @@ static bool Removable(RollView *d) { return !Locked(d) && NumGroups(d) > 1; }
 static void CheckRect(RollView *d, i16 check, Rect *out)
 {
   i16 top = d->checksTop;
-  i16 left = BoxLeft(d) + 17;
+  i16 left = d->groupsBox.left + 17;
   if (d->roll->test) {
     i16 pairW = CheckSize() + labelGap + (i16)TextWidth("Adv") + 14;
+    i16 rowW = pairW + CheckSize() + labelGap + (i16)TextWidth("Disadv");
+    left = (i16)Min(left, d->asView.bounds.right - 10 - rowW);
     left += check*pairW;
     SetRect(out, left, top, left + pairW - 6, top + LineHeight());
   } else {
@@ -1120,12 +1126,15 @@ static void LayoutDialog(RollView *d)
   d->checksTop = b.top + oChecksTop;
   d->resultsTop = b.top + oResultsTop;
   d->buttonTop = b.top + oButtonTop;
-  d->colCenter = (b.left + 10 + BoxLeft(d) + 12)/2;
 
-  d->groupsBox.left = BoxLeft(d);
+  // the die centers in the room the box leaves it at first
   d->groupsBox.top = d->rowsTop - 1;
   d->groupsBox.right = b.right - 8;
   d->groupsBox.bottom = d->rowsTop + maxVisibleGroups*fieldPitch + 1;
+  d->colCenter = b.left + 10 + dieSize/2;
+  SizeColumns(d);
+  d->groupsBox.left = BoxLeft(d);
+  d->colCenter = (b.left + 10 + d->groupsBox.left)/2;
   Rect scrollBounds = d->groupsBox;
   InsetRect(&scrollBounds, 1, 1);
   InitScrollView(&d->groupsScroll, &scrollBounds, &d->groupsList, 0);
@@ -1133,16 +1142,25 @@ static void LayoutDialog(RollView *d)
   d->inlineEdit = false;
 }
 
-// the group rows: their fields, and the scroll content's height
+// the group rows: their fields, the box around them (it and the checks
+// under it redraw when it moves), and the scroll content's height
 static void BuildGroups(RollView *d)
 {
   BuildFields(d);
+  SizeColumns(d);
   Rect *sb = &d->groupsScroll.asView.bounds;
+  i16 left = BoxLeft(d);
+  if (left != d->groupsBox.left) {
+    Rect moved = {(i16)Min(left, d->groupsBox.left), d->groupsBox.top,
+                  d->groupsBox.right, d->checksTop + LineHeight()};
+    InvalRect(&moved);
+    d->groupsBox.left = left;
+    sb->left = left + 1;
+  }
   i16 contentW = sb->right - sb->left - SCROLL_BAR_WIDTH;
   Rect listBounds = {0, 0, contentW, (i16)(GridRows(d)*fieldPitch + 2)};
   d->groupsList.bounds = listBounds;
   d->groupsScroll.contentHeight = listBounds.bottom;
-  SizeColumns(d);
   ScrollTo(&d->groupsScroll, d->groupsScroll.offset);
   for (u32 i = 0; i < d->numFields; i++) {
     FieldRect(d, (i16)i, colCount, &d->counts[i].asView.bounds);
