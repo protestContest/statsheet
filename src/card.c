@@ -77,7 +77,9 @@ static void InitSymbols(void)
   symbolEntries = (SymbolEntry*)(data + 4);
   char *texts = (char*)(symbolEntries + numSymbols);
   for (u32 i = 0; i < numSymbols; i++) {
-    if (symbolEntries[i].kind == SYMBOL_STRING) RegisterString(texts + symbolEntries[i].text);
+    // strings, and stat names too: a stat named only in card code still
+    // reads by name (a save's stats, the stat page)
+    if (symbolEntries[i].kind != SYMBOL_TRAP) RegisterString(texts + symbolEntries[i].text);
   }
 }
 
@@ -290,22 +292,11 @@ static Card **WalkPayload(u8 *block, u32 len, bool check)
 
 // intern the card's pool strings: the title and every string attribute.
 // Map entries pointing into the block — no copies, so the block must
-// outlive the session (it does: ROM, or a resident scan copy).
-// intern every string literal in a code span. Card code is verbatim
-// source, so this registers at LOAD exactly what opStr would intern at
-// execution — closing the gap where a hash reaches GetString before its
-// literal ever ran: a save-restored state slot, a label consumed outside
-// the evaluation that pushed it, a conditionally-executed quote.
-static void RegisterCodeStrings(char *code)
-{
-  for (char *s = code; *s; s++) {
-    if (*s != '"') continue;
-    char *start = ++s;
-    while (*s && *s != '"') s++;
-    if (!*s) return;
-    InternString(start, (u32)(s - start));
-  }
-}
+// outlive the session (it does: ROM, or a resident scan copy). A string
+// literal in code is interned when it runs (opStr), not at load: copying
+// every literal of the full card set would take most of the heap, and a
+// hash only exists once its literal has run (a save keeps the texts its
+// state needs).
 
 // `added`, when given, collects the hashes registered against the block
 // (the code strings are copies, so they don't need tracking)
@@ -337,26 +328,15 @@ static void RegisterCardStrings(Card *c, u32 **added)
     if (attrs[i].vtype == VALUE_STRING && attrs[i].offset) {
       RegisterBlockString((char*)c + attrs[i].offset, added);
     }
-    if (attrs[i].vtype == VALUE_CODE || attrs[i].vtype == VALUE_TEXT) {
-      RegisterCodeStrings((char*)c + attrs[i].offset);
-    }
     if (attrs[i].vtype == VALUE_LIST) {
       RegisterListStrings(c, attrs[i].offset, (u32)attrs[i].value, added);
     }
-  }
-  CardHook *hooks = CardHooks(c);
-  for (u32 i = 0; i < c->numHooks; i++) {
-    RegisterCodeStrings((char*)c + hooks[i].codeOffset);
   }
   CardSlot *slots = CardSlots(c);
   for (u32 i = 0; i < c->numSlots; i++) {
     CardSlot *s = &slots[i];
     if (s->vtype == VALUE_STRING && s->offset) RegisterBlockString((char*)c + s->offset, added);
     if (s->vtype == VALUE_LIST) RegisterListStrings(c, s->offset, (u32)s->value, added);
-    if (s->vtype == VALUE_POOL) {
-      RegisterCodeStrings((char*)c + s->offset);
-      if (s->value) RegisterCodeStrings((char*)c + s->value);
-    }
   }
 }
 

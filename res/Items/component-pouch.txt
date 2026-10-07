@@ -1,0 +1,5 @@
+=I Component Pouch
+category: Adventuring Gear
+price: 25
+
+Watertight and filled with compartments holding all the free Material components of your spells. You can use it in place of those components (not ones a spell consumes or that have a listed cost).

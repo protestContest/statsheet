@@ -1,5 +1,0 @@
-=I Glass Bottle
-category: Containers
-flags: container
-
-Holds up to 1 1/2 pints.

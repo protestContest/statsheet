@@ -1,0 +1,7 @@
+=I Diplomat's Pack
+category: Adventuring Gear
+price: 39
+contains: { "Chest" "Fine Clothes" "Ink" "Ink Pen" 5 "Lamp" "Map or Scroll Case" 2
+  "Oil" 4 "Paper" 5 "Parchment" 5 "Perfume" "Tinderbox" }
+
+Contains: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, and Tinderbox.

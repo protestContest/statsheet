@@ -1,0 +1,30 @@
+=S Wrathful Smite
+level: 1
+school: Necromancy
+time: Bonus Action
+classes: Paladin
+range: Self
+duration: 1 min
+flags: V
+roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
+  "AttackType" ^Context : "weapon" = \ "unarmed" = | & 0 = [ {} ] ?
+  "Wrathful Smite" ^Applied [ {} ] ?
+  { { "Wrathful Smite" [ "Wrathful Smite" ^Cast 0 < [] ? "Wrathful Smite" ^SetApplied ] 0 1 } }
+onuse: ( [ SpellSaveDC "Wrathful Smite: WIS save DC %d or Frightened. Did the target fail?" "Failed" "Saved"
+    ^Confirm [ 0 "Wrathful Smite" ^AddDependent ] ? ] .
+  "Kind" ^Context "Damage" = [ ) 6 0 "Necrotic" ^AddDice ] ?
+  ) 6 0 "Necrotic" ^DamageRoll _
+
+The target takes an extra 1d6 Necrotic damage from the attack, and it must succeed on a Wisdom saving throw or have the Frightened condition until the spell ends. At the end of each of its turns, the Frightened target repeats the save, ending the spell on itself on a success.
+Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.
+
+=E Wrathful Smite
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ SpellSaveDC
+  "Wrathful Smite: the target repeats its WIS save (DC %d). Did it succeed?" "Yes, end it" "No"
+  ^Confirm [ ^EndSpell ] ? ] ^WithContext
+combat.end: "Remove Wrathful Smite?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+The target is Frightened of you. Trigger at the end of each of its turns: it repeats its WIS save; a success ends the spell.

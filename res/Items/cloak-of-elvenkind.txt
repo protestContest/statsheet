@@ -1,0 +1,8 @@
+=I Cloak of Elvenkind
+category: Magical
+flags: wearable attunable
+price: 400
+roll.before, attuned: "Kind" ^Context "Check" = "Skill" ^Context "Stealth" = &
+  [ "Advantage" ^SetFlag ] ?
+
+While you wear this cloak, Wisdom (Perception) checks made to perceive you have Disadvantage, and you have Advantage on Dexterity (Stealth) checks.

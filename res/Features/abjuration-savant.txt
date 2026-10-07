@@ -1,0 +1,21 @@
+=F Abjuration Savant
+category: Wizard
+class: Wizard
+subclass: Abjurer
+level: 3 5 7 9 11 13 15 17
+policy: many
+state: { picks: {} }
+setup: { { "Abjuration Savant" [ "picks" ^GetState ^ForgetSpells
+      [ ^Variant "Level 3" = [ 2 2 ] ? MaxSpellLevel 1 ] . \ (
+      "Choose Wizard Abjuration spells"
+      { ^Spells [ : "school" ^SpellInfo "Abjuration" =
+          \ : "classes" ^SpellInfo "Wizard" \ ^Contains
+          \ : "known" ^SpellInfo 0 =
+          \ "level" ^SpellInfo : 0 > \ ) : ( > 0 = & & & & ] ^Filter
+        [ ( { ) : } ] ^Each } ; "picks" ^GetState ^Choose ) _
+      : # ^Variant "Level 3" = 1 + = 0 = [ _ "picks" ^GetState 0 \ ^LearnSpells 0 ] ?
+      : "picks" ^SetState 0 \ ^LearnSpells 1
+    ] 0 1 {"picks"} } }
+
+Choose two Wizard spells from the Abjuration school, each of which must be no higher than level 2, and add them to your spellbook for free.
+In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Abjuration school to your spellbook for free. The chosen spell must be of a level for which you have spell slots.

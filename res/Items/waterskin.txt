@@ -1,0 +1,6 @@
+=I Waterskin
+category: Containers
+flags: container
+price: 1
+
+Holds up to 4 pints. If you don't drink sufficient water, you risk dehydration.

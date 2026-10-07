@@ -1,0 +1,24 @@
+=S Produce Flame
+level: 0
+school: Conjuration
+time: Bonus Action
+classes: Druid
+range: Self
+duration: 10 min
+flags: VS
+onuse: _ 0 "Produce Flame" ^AddDependent
+
+A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again.
+Until the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage.
+Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).
+
+=E Produce Flame
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ "Produce Flame" "ranged" CantripBonus 8 0 "Fire" ^SpellAttack _ ] ^WithContext
+action.list: { { "Produce Flame: hurl" [ ^UseSelf ] 0 1 } }
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+A flame in your hand: Bright Light 20 ft, Dim Light 20 ft more. Magic action (or Trigger): hurl it, a ranged spell attack for 1d8 Fire (more at levels 5, 11, 17). Lasts 10 minutes; casting again replaces it.

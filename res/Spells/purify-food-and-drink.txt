@@ -1,0 +1,10 @@
+=S Purify Food and Drink
+level: 1
+school: Transmutation
+time: Action
+classes: Cleric Druid Paladin
+range: 10 ft
+duration: Inst
+flags: VSR
+
+You remove poison and rot from nonmagical food and drink in a 5-foot-radius Sphere centered on a point within range.

@@ -1,0 +1,24 @@
+=S Hex
+level: 1
+school: Enchantment
+time: Bonus Action
+classes: Warlock
+range: 90 ft
+duration: 1 hr
+flags: VSC
+material: the petrified eye of a newt
+onuse: _ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 "Hex" ^AddDependent ] ?
+  @ "Hex" ^AddDependent
+
+You place a curse on a creature that you can see within range. Until the spell ends, you deal an extra 1d6 Necrotic damage to the target whenever you hit it with an attack roll. Also, choose one ability when you cast the spell. The target has Disadvantage on ability checks made with the chosen ability.
+If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a later turn to curse a new creature.
+Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3-4 (up to 8 hours), or 5+ (24 hours).
+
+=E Hex
+category: Spell Effects
+roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
+  "Hex" ^Applied [ {} ] ?
+  { { "Hex" [ "Hex" ^SetApplied 1 6 0 "Necrotic" ^AddDice ] "cursed target" 1 } }
+bonusaction.list: { { "Hex: new target" [] "old one at 0 HP" 1 } }
+
+You've cursed a creature: your attacks that hit it deal an extra 1d6 Necrotic damage, and it has Disadvantage on ability checks with the ability named on this row. If it drops to 0 Hit Points, a Bonus Action moves the curse.

@@ -230,7 +230,7 @@ into the ROM resource `Symbols`.
 
 The ROM resource: a u32 entry count, then 8 bytes per entry (u8 kind, u8
 padding, u16 text offset from the start of the texts, u32 hash), then the
-NUL-terminated texts (strings only). The interpreter resolves a
+NUL-terminated texts (strings and stat names). The interpreter resolves a
 reference by index: a trap is dispatched by its hash, a stat fetched by its
 hash, a string pushed as its hash. Its text is registered at boot.
 

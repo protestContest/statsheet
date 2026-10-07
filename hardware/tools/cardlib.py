@@ -23,8 +23,13 @@ RMAKE = os.path.join(REPO, "tools", "rmake", "rmake")
 SYMBOLS = os.path.join(REPO, "res", "symbols.txt")
 CARDKEYS = os.path.join(REPO, "inc", "cardkeys.h")
 
-# index is the packed scope byte (inc/card.h SCOPE_*); "assigned" the default
+# index is the packed scope byte (inc/card.h SCOPE_*); the default is
+# "prepared" for a spell's hooks, "assigned" for everything else's
 SCOPE_WORDS = ["assigned", "equipped", "attuned", "prepared"]
+
+
+def default_scope(kind: str) -> str:
+    return "prepared" if kind == "S" else "assigned"
 
 ATTR_LETTERS = {"V": 1, "S": 2, "C": 4, "R": 8, "E": 16, "M": 32}
 FLAG_WORDS = {"wearable": 1, "attunable": 2, "container": 4, "holdable": 16}
@@ -289,7 +294,7 @@ def parse_cards(text: str, where: str = "card file") -> "list[Card]":
                                     f"'{key}' in '{cur.title}'")
             if key in set(load_keys()[1].values()):
                 if scope is None:
-                    scope = SCOPE_WORDS[0]
+                    scope = default_scope(cur.kind)
             elif scope is not None:
                 raise CardError(f"{where}: scope on non-hook key '{key}' "
                                 f"in '{cur.title}'")
@@ -336,7 +341,7 @@ def card_source(card: "Card") -> str:
     """A parsed (source-form) card back to text."""
     lines = [f"={card.kind} {card.title}"]
     for key, scope, value in card.fields:
-        head = key if scope in (None, SCOPE_WORDS[0]) else f"{key}, {scope}"
+        head = key if scope in (None, default_scope(card.kind)) else f"{key}, {scope}"
         lines.append(f"{head}: " + value.replace("\n", "\n  "))
     if card.description:
         lines += ["", card.description]
@@ -548,7 +553,7 @@ def card_to_text(card: Card, names: "dict | None" = None) -> str:
         lines.append("state: { " + ", ".join(slot(*s) for s in card.slots) + " }")
     for name, scope, code in card.hooks:
         word = SCOPE_WORDS[scope] if scope < len(SCOPE_WORDS) else f"?{scope}"
-        head = name if word == SCOPE_WORDS[0] else f"{name}, {word}"
+        head = name if word == default_scope(card.kind) else f"{name}, {word}"
         lines.append(f"{head}: {cont(code)}")
     if card.description:
         lines += ["", card.description]

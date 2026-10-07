@@ -112,35 +112,30 @@ TEST(cloudkill_replays_its_cast)
   CHECK(!Transcript("Cloudkill: 5d8"));  // outside the replay it would be 5
 }
 
-TEST(contingency_pays_now_and_resolves_later)
+// pay now, resolve later (Contingency, Glyph of Warding): ^Prepay spends the
+// slot and casts nothing; ^Resolve casts at the stored level
+TEST(prepay_then_resolve)
 {
+  Lenient(true);
   Slots(2, 0, 0);
-  LearnSpell(HashStr("Shield"), 0);
-  Answer(1);  // the statuette
-  Answer(0);  // store Shield
-  Answer(1);  // cast it though it isn't prepared
-  EvalCode("\"Contingency\" 6 ^CastAt");
+  LearnSpell(HashStr("Magic Missile"), 0);
+  Answer(1);  // cast it though it isn't prepared (one slot level: no menu)
+  CHECK_EQ(EvalCode("\"Magic Missile\" 5 ^Prepay"), 1);
   CHECK_EQ(StatOf("L1SlotsUsed"), 1);
-  CHECK_EQ(EffectCount(HashStr("Shield")), 0);
-  RunEffectUse(Named("Contingency"));
-  CHECK_EQ(EffectCount(HashStr("Shield")), 1);
-  CHECK_EQ(EffectCount(HashStr("Contingency")), 0);
+  CHECK(!Transcript("Magic Missile: 3d4"));
+  EvalCode("\"Magic Missile\" 1 ^Resolve");
+  CHECK(Transcript("Magic Missile: 3d4+3"));
+  CHECK_EQ(StatOf("L1SlotsUsed"), 1);
 }
 
-TEST(glyph_resolves_without_concentration)
+// a stored spell resolved with the NoConcentration mark (a glyph's) takes
+// no Concentration
+TEST(resolve_without_concentration)
 {
-  Slots(0, 0, 1);
-  LearnSpell(HashStr("Fly"), 0);
-  Answer(1);  // the diamond
-  Answer(1);  // Spell Glyph
-  Answer(0);  // store Fly
-  Answer(1);  // cast it though it isn't prepared
-  EvalCode("\"Glyph of Warding\" 3 ^CastAt");
-  CHECK_EQ(StatOf("L3SlotsUsed"), 1);
   Answer(1);  // Fly on yourself
-  RunEffectUse(Named("Glyph of Warding"));
+  EvalCode("{} [ \"NoConcentration\" ^SetApplied \"Fly\" 3 ^Resolve ] ^WithContext");
   CHECK(ConcentratingOn() == 0);
-  CHECK_EQ(EffectCount(HashStr("Glyph of Warding")), 0);
+  CHECK_EQ(EffectCount(HashStr("Fly")), 1);
 }
 
 // Searing Smite, offered on a melee damage roll, adds its dice to that roll

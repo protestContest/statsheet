@@ -1,0 +1,6 @@
+=E Remover
+category: Other
+onadd: 0 "Blinded" ^AddEffect
+onremove: "Blinded" ^HasEffect "Blinded" ^RemoveEffect
+
+A test effect whose onremove removes another effect it added as a plain fact.

@@ -1,0 +1,7 @@
+=I Gaming Set
+category: Tools
+variants: {"Dice" "Dragonchess Set" "Playing Cards" "Three-Dragon Ante Set"}
+tool: WIS {"Discern whether someone is cheating" 10} {"Win the game" 20}
+price: 1 1 1 1
+
+A Gaming Set: Dice, a Dragonchess Set, Playing Cards, or a Three-Dragon Ante Set. Ability: Wisdom. Utilize: Discern whether someone is cheating (DC 10), or win the game (DC 20).

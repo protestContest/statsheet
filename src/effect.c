@@ -163,7 +163,7 @@ static void BuildEffectView(Effect *effect)
     return;
   }
   void *prev = SetCurrentEntity(effect);
-  effect->view = (View*)BuildWidgetRow(viewDef);
+  effect->view = (View*)BuildWidgetRow(nil, viewDef);
   SetCurrentEntity(prev);
 }
 

@@ -1,0 +1,6 @@
+=I Vial
+category: Containers
+policy: many
+price: 1
+
+Holds up to 4 ounces.

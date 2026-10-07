@@ -1,0 +1,12 @@
+=E Truesight
+category: Senses
+policy: many
+variants: {"30 ft" "60 ft" "120 ft"}
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
+  { { "Truesight: Pass" [ 1 ^EndRoll ] "vs an illusion in range" 1 } }
+
+If you have Truesight, your vision is enhanced within a specified range. Within that range, your vision can perceive the following:
+Invisibility. You see creatures and objects that have the Invisible condition.
+Illusions. Illusions are visible to you, and you automatically succeed on saving throws against them.
+Transformations. You discern the true form of any creature or object you see that has been transformed by magic.
+Ethereal Plane. You see into the Ethereal Plane.

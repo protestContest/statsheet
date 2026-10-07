@@ -1,0 +1,32 @@
+=F Shadow-Touched
+category: General Feats
+prereq: Level 3 >
+state: { asi: {}, ab: 0, spell: {}, learned: {}, fi: pool [1] long, fs: pool [1] long }
+onremove: "asi" ^GetState ^RevertStats
+setup: {
+  { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats
+      { {"INTBase" "INT"} {"WISBase" "WIS"} {"CHABase" "CHA"} }
+      [ 0 @ "asi" ^GetState ^Contains ] ^Filter
+      [ : # 0 = [ _ 0 ] ? 0 @ 1 @ ] . "ab" ^SetState
+      "learned" ^GetState : ^ForgetSpells "ab" ^GetState \ ^LearnSpells 1
+    ] 0 1 {"asi"} }
+  { "Level 1 spell" [
+      "learned" ^GetState ^ForgetSpells
+      "Level 1 Illusion or Necromancy spell" { ^Spells [ : "level" ^SpellInfo 1 = \
+        "school" ^SpellInfo : "Illusion" = \ "Necromancy" = | & ] ^Filter
+        [ ( { ) : } ] ^Each } 1 "spell" ^GetState ^Choose
+      : "spell" ^SetState ( { "Invisibility" ) [] ^Each }
+      [ "known" ^SpellInfo 0 = ] ^Filter : "learned" ^SetState
+      "ab" ^GetState \ ^LearnSpells 1
+    ] [ "spell" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"spell"} } }
+spells.prepared: { "Invisibility" "spell" ^GetState [] ^Each }
+cast.methods: : "Invisibility" = : ( \ "spell" ^GetState ^Contains | 0 = [ ) _ {} ] ?
+  { { "Shadow-Touched: free" [ : "Invisibility" = {"fs" "fi"} \ @ 1 \ ^Spend
+      0 = [ _ 0 1 - ] ? "level" ^SpellInfo ] 0 ) {"fs" "fi"} \ @ ^Remaining 0 > } }
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Spells. You always have the Invisibility spell prepared, along with one level 1 spell of your choice from the Illusion or Necromancy school. You can cast each of these spells without expending a spell slot, and you must finish a Long Rest before you can cast either spell in this way again. You can also cast them using spell slots you have. Your spellcasting ability for these spells is the ability increased by this feat.

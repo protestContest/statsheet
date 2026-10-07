@@ -1,10 +1,18 @@
 =F Heroic Inspiration
-pinned: 1
+category: Other
 level: 1
-viewdef: "Heroic Inspiration" ^Label ^Spacing [HeroicInspiration 0 =] ^Check
-onuse: 1 HeroicInspiration - "HeroicInspiration" ^SetStat
-roll.actions: HeroicInspiration 0 > ^Dice [ "value" ^DieInfo 0 = 0 = ] ^Filter # 0 > &
-  [ { { "Heroic Inspiration" [ ^PickDie : 0 < [ _ ] ? ^UnrollDie
-    0 "HeroicInspiration" ^SetStat ] } } ] ? {}
+pinned: 1
+roll.actions: HeroicInspiration 1 < [ {} ] ?
+  ^Dice [ "value" ^DieInfo 0 > ] ^Filter # 0 = [ {} ] ?
+  { { "Heroic Inspiration" [
+      ^PickDie : 0 < [ _ ] ?
+      : "value" ^DieInfo 0 = [ _ "Pick a die that has been rolled" ^Alert ] ?
+      ^UnrollDie  HeroicInspiration 1 - "HeroicInspiration" ^SetStat
+    ] "reroll a die" 1 } }
+onuse: HeroicInspiration 0 > [
+    "You have Heroic Inspiration; a new one can go to another player. Expend yours?"
+    "Expend" "Keep" ^Confirm [ 0 "HeroicInspiration" ^SetStat ] ? ] ?
+  1 "HeroicInspiration" ^SetStat  "You gain Heroic Inspiration" ^Alert
+viewdef: [ HeroicInspiration 0 > ] ^Check
 
-Reroll any one die, expending this
+Reroll any one die, expending this.

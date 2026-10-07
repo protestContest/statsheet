@@ -44,7 +44,7 @@ run(function()
   addEffect(1, 0)
   press("A") wait(20)                        -- Half
   shot("cover-half")
-  press("DOWN", 2)                           -- the Paralyzed row
+  press("DOWN", 4)                           -- the Paralyzed row (under Aasimar's two Resistances)
   press("A") wait(20)
   shot("paralyzed-menu")
   press("A") wait(20)                        -- Remove Effect

@@ -1,0 +1,24 @@
+=S Insect Plague
+level: 5
+school: Conjuration
+time: Action
+classes: Cleric Druid Sorcerer
+range: 300 ft
+duration: 10 min
+flags: VSC
+material: a locust
+onuse: ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
+  ) 1 - 10 0 "Piercing" ^DamageRoll _  0 "Insect Plague" ^AddDependent
+
+Swarming locusts fill a 20-foot-radius Sphere centered on a point you choose within range. The Sphere remains for the duration, and its area is Lightly Obscured and Difficult Terrain.
+When the swarm appears, each creature in it makes a Constitution saving throw, taking 4d10 Piercing damage on a failed save or half as much damage on a successful one. A creature also makes this save when it enters the spell's area for the first time on a turn or ends its turn there. A creature makes this save only once per turn.
+Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 5.
+
+=E Insect Plague
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] .
+  SpellSaveDC "CON save DC %d; half damage on a success" ^Alert 1 - 10 0 "Piercing" ^DamageRoll _ ] ^WithContext
+
+Your locust swarm. Trigger when a creature first enters it on a turn or ends its turn there (once per turn).

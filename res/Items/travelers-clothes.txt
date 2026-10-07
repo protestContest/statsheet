@@ -1,0 +1,6 @@
+=I Traveler's Clothes
+category: Adventuring Gear
+flags: wearable
+price: 2
+
+Resilient garments designed for travel in various environments.

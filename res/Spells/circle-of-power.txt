@@ -1,0 +1,24 @@
+=S Circle of Power
+level: 5
+school: Abjuration
+time: Action
+classes: Cleric Paladin Wizard
+range: Self
+duration: 10 min
+flags: VC
+onuse: _ 0 "Circle of Power" ^AddDependent
+
+An aura radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have Advantage on saving throws against spells and other magical effects. When an affected creature makes a saving throw against a spell or magical effect that allows a save to take only half damage, it takes no damage if it succeeds on the save.
+
+=E Circle of Power
+category: Spell Effects
+state: { pending: 0 }
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "SaveSource" ^Ask "Nonmagical" = [] ?
+  "Advantage" ^SetFlag 1 "pending" ^SetState
+damage.before: _ "pending" ^GetState 0 = [ 0 ] ? 0 "pending" ^SetState
+  "Circle of Power: half damage from a save you succeeded on?" "None" "Take it" ^Confirm
+  [ 0 ^Immune 0 ] ? 0
+turn.start: 0 "pending" ^SetState
+
+You and allies in your 30-foot aura have Advantage on saves against spells and magical effects. A successful save against such an effect for half damage means no damage instead.

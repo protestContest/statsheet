@@ -1,0 +1,28 @@
+=F Weapon Master
+category: General Feats
+prereq: Level 3 >
+state: { asi: {}, kinds: {} }
+onremove: "asi" ^GetState ^RevertStats
+setup: {
+  { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Weapon Mastery" [
+      "Choose two kinds of weapons"
+      { {"Club" "Dagger" "Greatclub" "Handaxe" "Javelin" "Light Hammer" "Mace"
+          "Quarterstaff" "Sickle" "Spear" "Dart" "Light Crossbow" "Shortbow" "Sling"}
+        [ _ SimpleWeaponProf 0 > ] ^Filter [ ( { ) : } ] ^Each
+        {"Battleaxe" "Flail" "Glaive" "Greataxe" "Greatsword" "Halberd" "Lance"
+          "Longsword" "Maul" "Morningstar" "Pike" "Rapier" "Scimitar" "Shortsword"
+          "Trident" "Warhammer" "War Pick" "Whip" "Blowgun" "Hand Crossbow"
+          "Heavy Crossbow" "Longbow" "Musket" "Pistol"}
+        [ _ MartialWeaponProf 0 > ] ^Filter [ ( { ) : } ] ^Each }
+      2 "kinds" ^GetState ^Choose : # 2 = 0 = [ _ 0 ] ? "kinds" ^SetState 1
+    ] 0 1 {"kinds"} } }
+longrest.rows: { { "Weapon Mastery: change from Edit" [ 1 ] 0 1 {} } }
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Weapon Mastery. Your training with weapons allows you to use the mastery property of two kinds of Simple or Martial weapons of your choice, such as Longswords and Shortbows. Whenever you finish a Long Rest, you can change the kinds of weapons you chose. You must have Weapon Proficiency with the weapons.

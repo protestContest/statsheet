@@ -1,5 +1,0 @@
-=I Jug
-category: Containers
-flags: container
-
-Holds up to 1 gallon.

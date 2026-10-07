@@ -1,0 +1,29 @@
+=S Dragon's Breath
+level: 2
+school: Transmutation
+time: Bonus Action
+classes: Sorcerer Wizard
+range: Touch
+duration: 1 min
+flags: VSC
+material: a hot pepper
+onuse: "Cast on yourself?" "You" "Other" ^Confirm 0 =
+  [ 1 + SpellSaveDC \ "Dragon's Breath: a Magic action exhales a 15-ft Cone: DEX save DC %d, %dd6, half on a success" ^Alert
+    "Dragon's Breath" "Spell" ^AddDependent ] ?
+  _ {"Acid" "Cold" "Fire" "Lightning" "Poison"} : ^Menu : 0 < [ _ _ ] ?
+  @ "Dragon's Breath" ^AddDependent
+
+You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one.
+Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.
+
+=E Dragon's Breath
+category: Spell Effects
+variants: {"Acid" "Cold" "Fire" "Lightning" "Poison"}
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] . 1 +
+  ( SpellSaveDC "15-ft Cone: DEX save DC %d; half damage on a success" ^Alert
+  ) 6 0 ^Variant ^DamageRoll _ ] ^WithContext
+action.list: { { "Dragon's Breath: exhale" [ ^UseSelf ] 0 1 } }
+
+Magic action (or Trigger): exhale a 15-ft Cone of the chosen type.

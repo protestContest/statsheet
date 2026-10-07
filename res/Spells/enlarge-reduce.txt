@@ -1,0 +1,33 @@
+=S Enlarge/Reduce
+level: 2
+school: Transmutation
+time: Action
+classes: Bard Druid Sorcerer Wizard
+range: 30 ft
+duration: 1 min
+flags: VSC
+material: a pinch of powdered iron
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 =
+  [ SpellSaveDC "Enlarge/Reduce: an unwilling creature makes a CON save DC %d; on a success, no effect" ^Alert
+    "Enlarge/Reduce" "Spell" ^AddDependent ] ?
+  {"Enlarge" "Reduce"} : ^Menu : 0 < [ _ _ ] ?
+  @ "Enlarge/Reduce" ^AddDependent
+
+For the duration, the spell enlarges or reduces a creature or an object you can see within range (see the chosen effect below). A targeted object must be neither worn nor carried. If the target is an unwilling creature, it can make a Constitution saving throw. On a successful save, the spell has no effect.
+Everything that a targeted creature is wearing and carrying changes size with it. Any item it drops returns to normal size at once. A thrown weapon or piece of ammunition returns to normal size immediately after it hits or misses a target.
+Enlarge. The target's size increases by one category—from Medium to Large, for example. The target also has Advantage on Strength checks and Strength saving throws. The target's attacks with its enlarged weapons or Unarmed Strikes deal an extra 1d4 damage on a hit.
+Reduce. The target's size decreases by one category—from Medium to Small, for example. The target also has Disadvantage on Strength checks and Strength saving throws. The target's attacks with its reduced weapons or Unarmed Strikes deal 1d4 less damage on a hit (this can't reduce the damage below 1).
+
+=E Enlarge/Reduce
+category: Spell Effects
+variants: {"Enlarge" "Reduce"}
+roll.before: "Kind" ^Context "Damage" = [
+    "AttackType" ^Context : "weapon" = \ "unarmed" = | 0 = [] ?
+    ^Variant "Enlarge" = [
+      [ "Weapon" ^Context "damage" ^ItemInfo : 0 = [ _ "Bludgeoning" ] ? ] .
+      ( 1 4 0 ) ^AddDice ] ?
+    0 1 - 4 0 0 ^AddDice ] ?
+  "Kind" ^Context : "Check" = \ "Save" = | "Ability" ^Context "STR" = & 0 = [] ?
+  ^Variant "Enlarge" = [ "Advantage" ^SetFlag ] ? "Disadvantage" ^SetFlag
+
+Enlarge: one size larger, Advantage on Strength checks and saves, +1d4 damage with weapons and Unarmed Strikes. Reduce: one size smaller, Disadvantage on Strength checks and saves, -1d4 damage with them (minimum 1).

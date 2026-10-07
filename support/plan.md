@@ -457,7 +457,7 @@ hardware (mGBA stops producing frames in Stop mode); a full pass of `Testing.md`
 stat page doesn't show fly, climb or swim speeds at all, so their 0 under `CantWalk`
 has nowhere to show.
 
-## Stage 13. Final cards
+## Stage 13. Final cards *(done)*
 
 - **Cards:** Statpack's final card set replaces `res/`, and the ROM packs all of it
   again (no `res/Cards.txt`).
@@ -478,19 +478,24 @@ has nowhere to show.
 
 **Visible result:** the add/remove round trip passes for every card; the lint is clean.
 
+**Done:** `res/` is Statpack's set (944 cards in 717 files) plus the engine's `Level`
+card and the shared `Spell` card's expiry; `res/Cards.txt` and its support are gone;
+legacy keys and the flag word `countable` are packer errors naming their replacement;
+`background` and `species` keys are gone (origin cards grant their own features). The
+full set exposed: code string literals copied into the heap at load (138 KB, which
+ran the GBA out of memory; now interned when they run), stat names missing from the
+Symbols texts, cardlib's default scope for spells, and feature rows now being the
+name followed by the viewdef's widgets. Every card round-trips (resource stats such
+as HP and TmpHP are excluded: a card may heal or spend on purpose), lint and
+cardcheck are clean, all 122 tests and the sessions pass on the final set.
+
 ## Where the code differs from the docs
 
-Besides what the remaining stages do:
-
-- **Context.** Rolls, attacks and casts open frames (`src/context.c`), and `^Context`,
-  marks and `^Ask` work on them. A cast's frame holds only Spell, CastLevel and Source
-  until stage 8, and there's no `^CaptureContext` or `^WithContext` yet.
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and
   restored around each runner, not a context frame.
-- **Linter:** its contracts and arity table use today's names for the hooks and traps
-  later stages replace.
 - **Comments** in `inc/calc.h`, `src/calc.c`, `src/traps.c` and `tools/lintcards.py`
   point to design.md and to statlang.md's old "Flow contexts" section.
+- **Hardware checks** from stage 12: waking from idle sleep, and the GBA SP backlight.
 
 ## Open questions
 

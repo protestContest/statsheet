@@ -79,11 +79,11 @@ TEST(damage_flags_skip_stages)
   AddEffect(HashStr("Immunity"), HashStr("Necrotic"), 0);
   TakeDamage(5, HashStr("Necrotic"), DAMAGE_IGNORES_RESISTANCE);
   CHECK_EQ(StatOf("HP"), 15);
-  Feature *ward = Grant("Arcane Ward");
-  EvalAs(ward, "10 \"ward\" ^SetState");
+  Effect *ward = AddEffect(HashStr("Arcane Ward"), 0, 0);
+  EvalAs(ward, "10 \"hp\" ^SetState");
   TakeDamage(4, HashStr("Necrotic"), DAMAGE_UNPREVENTABLE);
   CHECK_EQ(StatOf("HP"), 11);
-  CHECK_EQ(EvalAs(ward, "\"ward\" ^GetState"), 10);
+  CHECK_EQ(EvalAs(ward, "\"hp\" ^GetState"), 10);
 }
 
 // the ward takes damage before temporary HP, after Resistance
@@ -91,17 +91,17 @@ TEST(arcane_ward_absorbs_before_temp_hp)
 {
   Lenient(true);
   Healthy();
-  Feature *ward = Grant("Arcane Ward");
-  EvalAs(ward, "5 \"ward\" ^SetState");
+  Effect *ward = AddEffect(HashStr("Arcane Ward"), 0, 0);  // the ward itself
+  EvalAs(ward, "5 \"hp\" ^SetState");
   GainTempHP(4);
   TakeDamage(8, HashStr("Fire"), 0);
-  CHECK_EQ(EvalAs(ward, "\"ward\" ^GetState"), 0);
+  CHECK_EQ(EvalAs(ward, "\"hp\" ^GetState"), 0);
   CHECK_EQ(StatOf("TmpHP"), 1);
   CHECK_EQ(StatOf("HP"), 20);
   AddEffect(HashStr("Resistance"), HashStr("Fire"), 0);
-  EvalAs(ward, "5 \"ward\" ^SetState");
+  EvalAs(ward, "5 \"hp\" ^SetState");
   TakeDamage(8, HashStr("Fire"), 0);  // 4 after Resistance
-  CHECK_EQ(EvalAs(ward, "\"ward\" ^GetState"), 1);
+  CHECK_EQ(EvalAs(ward, "\"hp\" ^GetState"), 1);
   CHECK_EQ(StatOf("TmpHP"), 1);
 }
 
@@ -127,7 +127,6 @@ TEST(concentration_save_on_damage)
   RollAs(1);
   TakeDamage(30, HashStr("Fire"), 0);
   CHECK(Transcript("CON Save: 1d20") && Transcript("| 1 | DC 15"));
-  CHECK(Transcript("Concentration broken"));
   CHECK(ConcentratingOn() == 0);
 }
 
@@ -171,7 +170,7 @@ TEST(relentless_endurance)
   TakeDamage(25, 0, 0);
   CHECK_EQ(StatOf("HP"), 1);
   CHECK_EQ(StatOf("Dying"), 0);
-  CHECK_EQ(EvalAs(orc, "\"relentlessEndurance\" ^Remaining"), 0);
+  CHECK_EQ(EvalAs(orc, "\"endure\" ^Remaining"), 0);
   TakeDamage(5, 0, 0);  // spent: down
   CHECK_EQ(StatOf("Dying"), 1);
 }

@@ -1,0 +1,30 @@
+=F Sailor
+category: Background
+state: { asi: {}, kit: 0 }
+onadd: 0 "Tavern Brawler" ^GrantFeature
+  {"AcrobaticsProf" 1 "PerceptionProf" 1 "NavigatorsToolsProf" 1} ^ApplyStats
+onremove: {"AcrobaticsProf" 1 "PerceptionProf" 1 "NavigatorsToolsProf" 1} ^RevertStats
+  "asi" ^GetState ^RevertStats
+setup: {
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Equipment" [
+      {"A: Gear and 20 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      [ "kit" ^GetState 1 = 0 = [] ?
+        {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+        Gold 20 - 0 ^Max "Gold" ^SetStat ] .
+      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
+      : 1 + "kit" ^SetState
+      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
+      {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
+      Gold 20 + "Gold" ^SetStat 1
+    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+
+Ability Scores: Strength, Dexterity, Wisdom
+Feat: Tavern Brawler
+Skill Proficiencies: Acrobatics, Perception
+Tool Proficiency: Navigator's Tools
+Equipment: Choose A or B: (A) Dagger, Navigator's Tools, Rope, Traveler's Clothes, 20 GP; or (B) 50 GP

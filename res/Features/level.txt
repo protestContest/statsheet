@@ -1,5 +1,4 @@
 =F Level
 policy: many
-viewdef: "Level" ^Label ^Spacing ^Variant ^Label
 
 One of your character levels. Everything you gained at this level comes from it, so lowering your level takes it all back.

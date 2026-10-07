@@ -1,0 +1,37 @@
+=F Fey Touched
+category: General Feats
+prereq: Level 3 >
+state: { asi: {}, ability: 0, spell: 0, learned: {}, misty: pool [1] long,
+  fey: pool [1] long }
+setup: {
+  { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState : ^ApplyStats
+      # 0 = [ 1 ] ?
+      "asi" ^GetState 0 @ [ : "WISBase" = [ _ "WIS" ] ? "CHABase" = [ "CHA" ] ? "INT" ] .
+      "ability" ^SetState
+      "learned" ^GetState : ^ForgetSpells "ability" ^GetState \ ^LearnSpells 1
+    ] [ "ability" ^GetState ] 1 {"asi"} }
+  { "Fey Magic" [
+      "Choose a level 1 Divination or Enchantment spell" { ^Spells [ : "level" ^SpellInfo 1 = \
+          "school" ^SpellInfo : "Divination" = \ "Enchantment" = | & ] ^Filter
+        [ ( { ) : } ] ^Each }
+      1 { "spell" ^GetState } [ 0 = 0 = ] ^Filter ^Choose
+      : # 0 = [ _ 0 ] ? 0 @ "spell" ^SetState
+      "learned" ^GetState ^ForgetSpells
+      { "Misty Step" "spell" ^GetState } [ "known" ^SpellInfo 0 = ] ^Filter
+      : "learned" ^SetState "ability" ^GetState \ ^LearnSpells 1
+    ] [ "spell" ^GetState ] 1 {"spell"} } }
+onremove: "asi" ^GetState ^RevertStats
+spells.prepared: { "Misty Step" "spell" ^GetState } [ 0 = 0 = ] ^Filter
+cast.methods: : "Misty Step" = [ _ { { "Fey Touched: free" [ 1 "misty" ^Spend 0 = [ _ 0 1 - ] ?
+      "level" ^SpellInfo ] "1/Long Rest" "misty" ^Remaining 0 > } } ] ?
+  "spell" ^GetState = 0 = [ {} ] ?
+  { { "Fey Touched: free" [ 1 "fey" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
+    "1/Long Rest" "fey" ^Remaining 0 > } }
+
+General feat (Prerequisite: Level 4+).
+Your exposure to the Feywild's magic grants you the following benefits.
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
+Fey Magic. Choose one level 1 spell from the Divination or Enchantment school of magic. You always have that spell and the Misty Step spell prepared. You can cast each of these spells without expending a spell slot. Once you cast either spell in this way, you can't cast that spell in this way again until you finish a Long Rest. You can also cast these spells using spell slots you have of the appropriate level. The spells' spellcasting ability is the ability increased by this feat.

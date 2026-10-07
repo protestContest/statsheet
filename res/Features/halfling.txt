@@ -1,0 +1,11 @@
+=F Halfling
+category: Species
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "SaveCondition" ^Ask "Frightened" = [ "Advantage" ^SetFlag ] ?
+roll.after: ^TestDice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter
+  [ 20 ^Rand : ( ^SetDie ) "Luck: you rolled a 1 and rerolled it: %d" ^Alert ] ^Each
+
+Brave. You have Advantage on saving throws you make to avoid or end the Frightened condition.
+Halfling Nimbleness. You can move through the space of any creature that is a size larger than you, but you can't stop in the same space.
+Luck. When you roll a 1 on the d20 of a D20 Test, you can reroll the die, and you must use the new roll.
+Naturally Stealthy. You can take the Hide action even when you are obscured only by a creature that is at least one size larger than you.

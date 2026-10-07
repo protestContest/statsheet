@@ -1,0 +1,42 @@
+=F Skill Expert
+category: General Feats
+prereq: Level 3 >
+state: { asi: {}, prof: {}, exp: {} }
+onremove: "asi" ^GetState ^RevertStats
+  { "prof" ^GetState [1] ^Each "exp" ^GetState [1] ^Each } ^RevertStats
+setup: {
+  { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Skills" [
+      { "prof" ^GetState [1] ^Each "exp" ^GetState [1] ^Each } ^RevertStats
+      {{"AcrobaticsProf" "AcrobaticsExp" "Acrobatics"}
+       {"AnimalHandlingProf" "AnimalHandlingExp" "Animal Handling"}
+       {"ArcanaProf" "ArcanaExp" "Arcana"} {"AthleticsProf" "AthleticsExp" "Athletics"}
+       {"DeceptionProf" "DeceptionExp" "Deception"} {"HistoryProf" "HistoryExp" "History"}
+       {"InsightProf" "InsightExp" "Insight"}
+       {"IntimidationProf" "IntimidationExp" "Intimidation"}
+       {"InvestigationProf" "InvestigationExp" "Investigation"}
+       {"MedicineProf" "MedicineExp" "Medicine"} {"NatureProf" "NatureExp" "Nature"}
+       {"PerceptionProf" "PerceptionExp" "Perception"}
+       {"PerformanceProf" "PerformanceExp" "Performance"}
+       {"PersuasionProf" "PersuasionExp" "Persuasion"}
+       {"ReligionProf" "ReligionExp" "Religion"}
+       {"SleightOfHandProf" "SleightOfHandExp" "Sleight of Hand"}
+       {"StealthProf" "StealthExp" "Stealth"} {"SurvivalProf" "SurvivalExp" "Survival"}} (
+      "Choose a skill proficiency"
+      { ) : ( [ 0 @ ^GetStat 0 = ] ^Filter [ ( { ) : 0 @ \ 2 @ } ] ^Each }
+      1 "prof" ^GetState ^Choose : "prof" ^SetState ( { ) [1] ^Each } ^ApplyStats
+      "Choose a skill for Expertise"
+      { ) : ( [ : 0 @ ^GetStat 0 > \ 1 @ ^GetStat 0 = & ] ^Filter
+        [ ( { ) : 1 @ \ 2 @ } ] ^Each }
+      1 "exp" ^GetState ^Choose : "exp" ^SetState ( { ) [1] ^Each } ^ApplyStats
+      ) _ 1
+    ] 0 1 {"prof" "exp"} } }
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 20.
+Skill Proficiency. You gain proficiency in one skill of your choice.
+Expertise. Choose one skill in which you have proficiency but lack Expertise. You gain Expertise with that skill, doubling your Proficiency Bonus for ability checks that use it.

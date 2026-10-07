@@ -1,0 +1,17 @@
+=S Blade Ward
+level: 0
+school: Abjuration
+time: Action
+classes: Bard Sorcerer Warlock Wizard
+range: Self
+duration: 1 min
+flags: VSC
+onuse: _ 0 "Blade Ward" ^AddDependent
+
+Whenever a creature makes an attack roll against you before the spell ends, the attacker subtracts 1d4 from the attack roll.
+
+=E Blade Ward
+category: Spell Effects
+onuse: { {1 4 0} } "Blade Ward: the attacker subtracts this" ^RollPool _
+
+Attack rolls against you take a 1d4 penalty. Trigger: roll the d4 when you're attacked.

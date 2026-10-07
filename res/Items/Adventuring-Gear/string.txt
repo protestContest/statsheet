@@ -1,5 +1,0 @@
-=I String
-category: Adventuring Gear
-policy: many
-
-10 feet long. You can tie a knot in it as a Utilize action.

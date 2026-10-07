@@ -1,0 +1,26 @@
+=S Guardian of Faith
+level: 4
+school: Conjuration
+time: Action
+classes: Cleric
+range: 30 ft
+duration: 8 hr
+flags: V
+onuse: _ 0 "Guardian of Faith" ^AddDependent
+
+A Large spectral guardian appears and hovers for the duration in an unoccupied space that you can see within range. The guardian occupies that space and is invulnerable, and it appears in a form appropriate for your deity or pantheon.
+Any enemy that moves to a space within 10 feet of the guardian for the first time on a turn or starts its turn there makes a Dexterity saving throw, taking 20 Radiant damage on a failed save or half as much damage on a successful one. The guardian vanishes when it has dealt a total of 60 damage.
+
+=E Guardian of Faith
+category: Spell Effects
+state: { origin: {}, dealt: 0 }
+onadd: ^CaptureContext "origin" ^SetState
+viewdef: "Dealt" ^Label [ 60 "dealt" ^GetState ] ^Fraction
+onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
+  "DEX save DC %d. Damage dealt (20, or 10 on a success)?" ^Format 0 60 ^AskNumber
+  : 0 < [ _ ] ? "dealt" ^GetState + : "dealt" ^SetState
+  59 > [ "The guardian has dealt 60 damage and vanishes" ^Alert ^RemoveSelf ] ?
+onedit: "Damage the guardian has dealt" 0 60 ^AskNumber : 0 < [ _ ] ? "dealt" ^SetState
+longrest.end: ^RemoveSelf
+
+Trigger when an enemy comes within 10 ft of the guardian or starts its turn there: DEX save, 20 Radiant (half on a success). The guardian vanishes after dealing 60 in all, or after 8 hours (at your next long rest).

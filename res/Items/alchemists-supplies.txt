@@ -1,0 +1,6 @@
+=I Alchemist's Supplies
+category: Tools
+tool: INT {"Identify a substance" 15} {"Start a fire" 15}
+price: 50
+
+Artisan's Tools. Ability: Intelligence. Utilize: Identify a substance (DC 15), or start a fire (DC 15). Craft: Acid, Alchemist's Fire, Component Pouch, Oil, Paper, Perfume.

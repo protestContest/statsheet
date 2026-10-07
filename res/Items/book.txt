@@ -1,0 +1,9 @@
+=I Book
+category: Adventuring Gear
+price: 25
+roll.actions: "Kind" ^Context "Check" =
+  "Skill" ^Context {"Arcana" "History" "Nature" "Religion"} ^Contains & 0 = [ {} ] ?
+  "Book" ^Applied [ {} ] ?
+  { { "Book (+5)" [ "Book" ^SetApplied 0 0 5 0 ^AddDice ] "if you consult it" 1 } }
+
+Contains fiction or nonfiction. Consulting an accurate nonfiction Book about its topic gives a +5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks about that topic.

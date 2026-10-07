@@ -1,0 +1,23 @@
+=F Dual Wielder
+category: General Feats
+prereq: Level 3 >
+state: { asi: {}, extra: 0 }
+setup: { { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} } }
+onremove: "asi" ^GetState ^RevertStats
+bonusaction.list: { { "Dual Wielder attack" [ "weapon" ^PickAttack : 0 = [ _ ] ?
+      : : 3 @ "melee" = \ 1 @ "two-handed" ^ItemInfo 0 = & 0 =
+      [ _ "Dual Wielder: pick a melee weapon without Two-Handed" ^Alert ] ?
+      1 "extra" ^SetState ^Attack _ 0 "extra" ^SetState ]
+    "after attacking with a Light weapon" 1 } }
+roll.before: "extra" ^GetState "Kind" ^Context "Damage" = & 0 = [] ?
+  [ "Ability" ^Context "DEX" = [ ModDEX ] ? ModSTR ] . 0 ^Max
+  0 \ - ( 0 0 ) 0 ^AddDice
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Enhanced Dual Wielding. When you take the Attack action on your turn and attack with a weapon that has the Light property, you can make one extra attack as a Bonus Action later on the same turn with a different weapon, which must be a Melee weapon that lacks the Two-Handed property. You don't add your ability modifier to the extra attack's damage unless that modifier is negative.
+Quick Draw. You can draw or stow two weapons that lack the Two-Handed property when you would normally draw or stow only one.

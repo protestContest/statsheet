@@ -1,0 +1,43 @@
+=F Entertainer
+category: Background
+state: { asi: {}, tool: {}, set: 0, kit: 0 }
+onadd: 0 "Musician" ^GrantFeature
+  {"AcrobaticsProf" 1 "PerformanceProf" 1} ^ApplyStats
+onremove: {"AcrobaticsProf" 1 "PerformanceProf" 1} ^RevertStats
+  "asi" ^GetState ^RevertStats  { "tool" ^GetState [1] ^Each } ^RevertStats
+setup: {
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX" "CHA"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Tool Proficiency" [
+      { "tool" ^GetState [1] ^Each } ^RevertStats
+      {{"BagpipesProf" "Bagpipes"} {"DrumProf" "Drum"} {"DulcimerProf" "Dulcimer"}
+        {"FluteProf" "Flute"} {"HornProf" "Horn"} {"LuteProf" "Lute"} {"LyreProf" "Lyre"}
+        {"PanFluteProf" "Pan Flute"} {"ShawmProf" "Shawm"} {"ViolProf" "Viol"}} : (
+      { "Choose a Musical Instrument" ) 1 "tool" ^GetState ^Choose
+        : "tool" ^SetState [1] ^Each } ^ApplyStats
+      [ 0 @ "tool" ^GetState ^Contains ] ^Filter 0 \ [ \ _ 1 @ ] ^Each
+      [ "kit" ^GetState 1 = [ "set" ^GetState 1 "Musical Instrument" ^RemoveItem
+        : 1 "Musical Instrument" ^AddItem _ ] ? ] . "set" ^SetState 1
+    ] 0 1 {"tool"} }
+  { "Equipment" [
+      {"A: Gear and 11 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      [ "kit" ^GetState 1 = 0 = [] ?
+        {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+        "set" ^GetState 1 "Musical Instrument" ^RemoveItem
+        0 2 "Costume" ^RemoveItem  Gold 11 - 0 ^Max "Gold" ^SetStat ] .
+      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
+      : 1 + "kit" ^SetState
+      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
+      {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
+      "set" ^GetState 1 "Musical Instrument" ^AddItem _
+      0 2 "Costume" ^AddItem _  Gold 11 + "Gold" ^SetStat 1
+    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+
+Ability Scores: Strength, Dexterity, Charisma
+Feat: Musician
+Skill Proficiencies: Acrobatics, Performance
+Tool Proficiency: Choose one kind of Musical Instrument
+Equipment: Choose A or B: (A) Musical Instrument (same as above), 2 Costumes, Mirror, Perfume, Traveler's Clothes, 11 GP; or (B) 50 GP

@@ -1,0 +1,19 @@
+=S Commune
+level: 5
+school: Divination
+time: 1 min
+classes: Cleric
+range: Self
+duration: 1 min
+flags: VSR
+material: incense
+state: { casts: 0 }
+onuse: _ "casts" ^GetState : 1 + "casts" ^SetState 25 * 1 + 100 ^Rand \ <
+  [ "Commune: no answer (cast again since your last Long Rest)" ^Alert ] ?
+  "Commune: ask up to three yes-or-no questions" ^Alert
+onedit: "Commune casts since your last Long Rest" 0 20 ^AskNumber : 0 < [ _ ] ? "casts" ^SetState
+longrest.end, assigned: 0 "casts" ^SetState
+
+You contact a deity or a divine proxy and ask up to three questions that can be answered with yes or no. You must ask your questions before the spell ends. You receive a correct answer for each question.
+Divine beings aren't necessarily omniscient, so you might receive "unclear" as an answer if a question pertains to information that lies beyond the deity's knowledge. In a case where a one-word answer could be misleading or contrary to the deity's interests, the DM might offer a short phrase as an answer instead.
+If you cast the spell more than once before finishing a Long Rest, there is a cumulative 25 percent chance for each casting after the first that you get no answer.

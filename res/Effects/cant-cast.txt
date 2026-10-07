@@ -1,0 +1,5 @@
+=E Can't Cast
+category: Other
+policy: many
+
+You can't cast spells. This lasts as long as whatever imposed it.

@@ -121,9 +121,11 @@ View *NewSpacer(void)
 /*
 Runs a widget expression: each widget trap pops its arguments, builds a
 view, and pushes it; the views left on the stack become the children of a
-new HStack row. Feature rows and effect rows are both built this way.
+new HStack row, after `label` and a gap when there is one (a feature's row
+is its name, then its widgets). Feature rows and effect rows are both built
+this way.
 */
-HStack *BuildWidgetRow(char *viewDef)
+HStack *BuildWidgetRow(char *label, char *viewDef)
 {
   CalcState state;
   InitPrivateCalcState(&state);  // view building never touches flow state
@@ -132,6 +134,10 @@ HStack *BuildWidgetRow(char *viewDef)
   Assert(state.auxTop == 0);
 
   HStack *row = NewHStack(0);
+  if (label) {
+    HStackAdd(row, (View*)NewLabelView(label));
+    HStackAdd(row, NewSpacer());
+  }
   for (u32 i = 0; i < state.top; i++) {
     HStackAdd(row, (View*)state.stack[i]);
   }

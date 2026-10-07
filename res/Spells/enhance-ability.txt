@@ -1,0 +1,25 @@
+=S Enhance Ability
+level: 2
+school: Transmutation
+time: Action
+classes: Bard Cleric Druid Ranger Sorcerer Wizard
+range: Touch
+duration: 1 hr
+flags: VSC
+material: fur or a feather
+onuse: 1 - "Enhance Ability: %d creature(s), an ability each. Are you one of them?" "Yes" "No" ^Confirm
+  0 = [ "Enhance Ability" "Spell" ^AddDependent ] ?
+  {"STR" "DEX" "INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ ] ?
+  @ "Enhance Ability" ^AddDependent
+
+You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target has Advantage on ability checks using the chosen ability.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2. You can choose a different ability for each target.
+
+=E Enhance Ability
+category: Spell Effects
+policy: many
+variants: {"STR" "DEX" "INT" "WIS" "CHA"}
+roll.before: "Kind" ^Context "Check" = "Ability" ^Context ^Variant = &
+  [ "Advantage" ^SetFlag ] ?
+
+You have Advantage on ability checks using the chosen ability.

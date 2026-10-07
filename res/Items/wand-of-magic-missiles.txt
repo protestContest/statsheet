@@ -1,0 +1,18 @@
+=I Wand of Magic Missiles
+category: Magical
+flags: holdable
+price: 400
+state: { charges: pool [7] long [6 ^Rand 1 +] }
+onuse: [ ^Equipped [ 1 ] ? "You aren't holding the wand. Use it anyway?" "Use" "Cancel" ^Confirm ] .
+  0 = [ 0 ] ?
+  "charges" ^Remaining 0 = [ "The wand has no charges" ^Alert 0 ] ?
+  "Charges to expend (spell level)" 1 "charges" ^Remaining 3 ^Min ^AskNumber
+  : 1 < [ _ 0 ] ?
+  : "Magic Missile" \ ^CastAt 0 < [ _ 0 ] ?
+  "charges" ^Spend _
+  "charges" ^Remaining 0 > [ 0 ] ?
+  { { 1 20 0 } } "Last charge: on a 1, the wand crumbles" ^RollPool
+  1 = [ "The wand crumbles into ashes and is destroyed" ^Alert 1 ] ? 0
+
+This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Magic Missile from it. For 1 charge, you cast the level 1 version of the spell. You can increase the spell's level by 1 for each additional charge you expend.
+Regaining Charges. The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.

@@ -1,0 +1,12 @@
+=S Charm Monster
+level: 4
+school: Enchantment
+time: Action
+classes: Bard Druid Sorcerer Warlock Wizard
+range: 30 ft
+duration: 1 hr
+flags: VSE
+onuse: 3 - SpellSaveDC "Up to %d creatures: WIS save DC %d (Advantage if you or your allies are fighting it), or Charmed until you or your allies damage it" ^Alert
+
+One creature you can see within range makes a Wisdom saving throw. It does so with Advantage if you or your allies are fighting it. On a failed save, the target has the Charmed condition until the spell ends or until you or your allies damage it. The Charmed creature is Friendly to you. When the spell ends, the target knows it was Charmed by you.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 4.

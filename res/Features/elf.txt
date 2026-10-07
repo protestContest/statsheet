@@ -1,0 +1,80 @@
+=F Elf
+category: Species
+variants: {"Drow" "High Elf" "Wood Elf"}
+state: { spells: {}, ability: 0, learned: {}, speed: 0, skill: {}, swapped: 0,
+  free3: pool [Level 2 >] long, free5: pool [Level 4 >] long }
+onadd: "60 ft" "Darkvision" ^AddDependent
+onremove: SpeedBonus "speed" ^GetState - "SpeedBonus" ^SetStat
+  { "skill" ^GetState [1] ^Each } ^RevertStats
+setup: {
+  { "Elven Lineage" [
+      [ ^Variant 0 = "spells" ^GetState # | [ {"Drow" "High Elf" "Wood Elf"} ^Menu ] ?
+        0 3 [ : {"Drow" "High Elf" "Wood Elf"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] . : 0 < [ _ 0 ] ?
+      {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
+      {"INT" "WIS" "CHA"} \ @ "ability" ^SetState
+      "learned" ^GetState ^ForgetSpells  {} "learned" ^SetState
+      SpeedBonus "speed" ^GetState - "SpeedBonus" ^SetStat
+      "Darkvision" ^RemoveDependent
+      : {"Drow" "High Elf" "Wood Elf"} \ @ [ : ^Variant = [ _ ] ? ^SetVariant ] .
+      : { {"Dancing Lights" "Faerie Fire" "Darkness"}
+          {"Prestidigitation" "Detect Magic" "Misty Step"}
+          {"Druidcraft" "Longstrider" "Pass without Trace"} } \ @ "spells" ^SetState
+      : {"120 ft" "60 ft" "60 ft"} \ @ "Darkvision" ^AddDependent
+      {0 0 5} \ @ : "speed" ^SetState SpeedBonus + "SpeedBonus" ^SetStat
+      { Level 2 > Level 4 > + 1 + [ "spells" ^GetState \ @ ] ^Times }
+      [ "known" ^SpellInfo 0 = ] ^Filter
+      : "ability" ^GetState \ ^LearnSpells
+      ( { "learned" ^GetState [] ^Each ) [] ^Each } "learned" ^SetState 1
+    ] [ "ability" ^GetState 0 = [ 0 ] ? ^Variant "ability" ^GetState "%s, %s" ^Format ]
+    1 {"spells" "ability"} }
+  { "Keen Senses" [
+      { "skill" ^GetState [1] ^Each } ^RevertStats
+      { "Choose a skill" {{"InsightProf" "Insight"} {"PerceptionProf" "Perception"}
+        {"SurvivalProf" "Survival"}} 1 "skill" ^GetState ^Choose
+        : "skill" ^SetState [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"skill"} } }
+levelup.after: "spells" ^GetState # 0 = [] ?
+  { Level 2 > Level 4 > + 1 + [ "spells" ^GetState \ @ ] ^Times }
+  [ "known" ^SpellInfo 0 = ] ^Filter
+  : "ability" ^GetState \ ^LearnSpells
+  ( { "learned" ^GetState [] ^Each ) [] ^Each } "learned" ^SetState
+spells.prepared: "spells" ^GetState # 0 = [ {} ] ?
+  { Level 2 > Level 4 > + [ 1 + "spells" ^GetState \ @ ] ^Times }
+cast.methods: "spells" ^GetState # 0 = [ _ {} ] ?
+  : "spells" ^GetState 1 @ = Level 2 > & [ _
+    { { "Elven Lineage: free" [ 1 "free3" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
+      0 "free3" ^Remaining 0 > } } ] ?
+  "spells" ^GetState 2 @ = Level 4 > & [
+    { { "Elven Lineage: free" [ 1 "free5" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
+      0 "free5" ^Remaining 0 > } } ] ?
+  {}
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "SaveCondition" ^Ask "Charmed" = [ "Advantage" ^SetFlag ] ?
+effect.before: _ "Unconscious" = [ "Trance: magic can't put you to sleep. Add Unconscious anyway?"
+  "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
+longrest.rows: ^Variant "High Elf" = 0 = [ {} ] ?
+  { { "High Elf: swap cantrip" [
+      "Choose a Wizard cantrip" { ^Spells [ : "level" ^SpellInfo 0 = \ : "known" ^SpellInfo 0 = \
+        "classes" ^SpellInfo "Wizard" \ ^Contains & & ] ^Filter [ ( { ) : } ] ^Each }
+      1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @
+      "spells" ^GetState 0 @ [ : "learned" ^GetState ^Contains 0 = [ _ ] ? ( { ) } ^ForgetSpells ] .
+      "learned" ^GetState [ "spells" ^GetState 0 @ = 0 = ] ^Filter "learned" ^SetState
+      ( "spells" ^GetState : 0 ) ! "spells" ^SetState
+      { Level 2 > Level 4 > + 1 + [ "spells" ^GetState \ @ ] ^Times }
+      [ "known" ^SpellInfo 0 = ] ^Filter
+      : "ability" ^GetState \ ^LearnSpells
+      ( { "learned" ^GetState [] ^Each ) [] ^Each } "learned" ^SetState
+      1 "swapped" ^SetState 1
+    ] [ "spells" ^GetState 0 @ ] 1 {"swapped"} } }
+
+Darkvision. You have Darkvision with a range of 60 feet.
+Elven Lineage. You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.
+When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.
+Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage).
+Elven Lineages:
+Drow: Level 1: The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.; Level 3: Faerie Fire; Level 5: Darkness
+High Elf: Level 1: You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list.; Level 3: Detect Magic; Level 5: Misty Step
+Wood Elf: Level 1: Your Speed increases to 35 feet. You also know the Druidcraft cantrip.; Level 3: Longstrider; Level 5: Pass without Trace
+Fey Ancestry. You have Advantage on saving throws you make to avoid or end the Charmed condition.
+Keen Senses. You have proficiency in the Insight, Perception, or Survival skill.
+Trance. You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.

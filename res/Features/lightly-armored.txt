@@ -1,0 +1,15 @@
+=F Lightly Armored
+category: General Feats
+prereq: Level 3 >
+state: { asi: {} }
+setup: { { "Ability Score Increase" [
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+onadd: {"LightArmorTraining" 1} ^ApplyStats
+onremove: {"LightArmorTraining" 1} ^RevertStats  "asi" ^GetState ^RevertStats
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Training with Light Armor. You gain proficiency with Light armor.

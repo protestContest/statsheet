@@ -1,4 +1,0 @@
-=I Painter's Supplies
-category: Tools
-
-Artisan's Tools. Ability: Wisdom. Utilize: Paint a recognizable image of something you've seen (DC 10). Craft: Druidic Focus, Holy Symbol.

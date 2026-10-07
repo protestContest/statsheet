@@ -1,0 +1,25 @@
+=F Athlete
+category: General Feats
+prereq: Level 3 > STR 12 > DEX 12 > | &
+state: { asi: {}, climb: 0 }
+setup: { { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} } }
+onadd: ClimbSpeed "climb" ^GetState - : ( Speed \ - 0 ^Max : "climb" ^SetState ) +
+  "ClimbSpeed" ^SetStat
+onremove: ClimbSpeed "climb" ^GetState - "ClimbSpeed" ^SetStat
+  "asi" ^GetState ^RevertStats
+equip.after: _ _ ClimbSpeed "climb" ^GetState - : ( Speed \ - 0 ^Max : "climb" ^SetState ) +
+  "ClimbSpeed" ^SetStat
+turn.start: ClimbSpeed "climb" ^GetState - : ( Speed \ - 0 ^Max : "climb" ^SetState ) +
+  "ClimbSpeed" ^SetStat
+  "Prone" ^HasEffect 0 = [] ?
+  "Athlete: standing up from Prone costs only 5 ft of movement" ^Alert
+
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Climb Speed. You gain a Climb Speed equal to your Speed.
+Standing Up. When you have the Prone condition, you can right yourself by spending only 5 feet of movement.
+Jumping. You can make a running long or high jump after moving only 5 feet on foot rather than 10 feet.

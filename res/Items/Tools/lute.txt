@@ -1,4 +1,0 @@
-=I Lute
-category: Tools
-
-A Musical Instrument. Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15).

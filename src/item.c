@@ -107,7 +107,7 @@ static void BuildItemView(Item *item)
     return;
   }
   void *prev = SetCurrentEntity(item);
-  item->view = (View*)BuildWidgetRow(viewDef);
+  item->view = (View*)BuildWidgetRow(nil, viewDef);
   SetCurrentEntity(prev);
 }
 

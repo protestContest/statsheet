@@ -1,0 +1,20 @@
+=I Basic Poison
+category: Consumable
+policy: many
+price: 100
+time: Bonus Action
+onuse: 0 "Basic Poison" ^AddEffect 1
+
+As a Bonus Action, you can coat one weapon or up to three pieces of ammunition with a vial of Basic Poison. A creature that takes Piercing or Slashing damage from the coated weapon or ammunition takes an extra 1d4 Poison damage. The poison lasts 1 minute or until its damage is dealt.
+
+=E Basic Poison
+category: Item Effects
+policy: many
+roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & 0 = [ {} ] ?
+  "Basic Poison" ^Applied [ {} ] ?
+  ^Dice [ "type" ^DieInfo : "Piercing" = \ "Slashing" = | ] ^Filter # 0 = [ {} ] ?
+  { { "Basic Poison: +1d4" [ "Basic Poison" ^SetApplied 1 4 0 "Poison" ^AddDice ^RollDice
+      "Is the poison used up?" "Used up" "Ammo left" ^Confirm [ ^RemoveSelf ] ? ] 0 1 } }
+combat.end: "Combat over: remove Basic Poison?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+A weapon or up to three pieces of ammunition is coated with Basic Poison. A creature that takes Piercing or Slashing damage from it takes an extra 1d4 Poison damage. The poison lasts 1 minute or until its damage is dealt.

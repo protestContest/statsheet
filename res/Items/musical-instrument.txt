@@ -1,0 +1,7 @@
+=I Musical Instrument
+category: Tools
+variants: {"Bagpipes" "Drum" "Dulcimer" "Flute" "Horn" "Lute" "Lyre" "Pan Flute" "Shawm" "Viol"}
+tool: CHA {"Play a known tune" 10} {"Improvise a song" 15}
+price: 30 6 25 2 3 35 30 12 2 30
+
+A Musical Instrument: Bagpipes, a Drum, a Dulcimer, a Flute, a Horn, a Lute, a Lyre, a Pan Flute, a Shawm, or a Viol. Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15).

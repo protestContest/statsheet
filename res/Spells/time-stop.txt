@@ -1,0 +1,26 @@
+=S Time Stop
+level: 9
+school: Transmutation
+time: Action
+classes: Sorcerer Wizard
+range: Self
+duration: Inst
+flags: V
+onuse: _ { { 1 4 1 } } "Time Stop: turns in a row" ^RollPool
+  [ : 1 < [ _ 4 ^Rand 1 + ] ? ] . "turns" ^SetContext  0 "Time Stop" ^AddDependent
+
+You briefly stop the flow of time for everyone but yourself. No time passes for other creatures, while you take 1d4 + 1 turns in a row, during which you can use actions and move as normal.
+This spell ends if one of the actions you use during this period, or any effects that you create during it, affects a creature other than you or an object being worn or carried by someone other than you. In addition, the spell ends if you move to a place more than 1,000 feet from the location where you cast it.
+
+=E Time Stop
+category: Spell Effects
+state: { left: 0 }
+onadd: "turns" ^Context "left" ^SetState
+turn.start: "left" ^GetState 1 - 0 ^Max : "left" ^SetState
+  0 = [ "Time Stop: this is your last turn before time resumes" ^Alert ] ?
+turn.end: "left" ^GetState 0 = [ ^RemoveSelf ] ?
+combat.end: ^RemoveSelf
+onedit: "Time Stop: turns left after this one" 0 5 ^AskNumber : 0 < [ _ ] ? "left" ^SetState
+viewdef: "Turns left" ^Label [ "left" ^GetState ] ^Value
+
+Time is stopped for everyone but you: take your extra turns with End Turn. It ends early if anything you do, or any effect you create, affects another creature or something worn or carried by someone else, or if you move more than 1,000 feet from where you cast it.

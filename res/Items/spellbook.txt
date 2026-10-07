@@ -1,0 +1,5 @@
+=I Spellbook
+category: Adventuring Gear
+price: 50
+
+A leather-bound tome of 100 pages holding your Wizard spells. It is the source of the spells you prepare, and the only place your written spells persist. If you lose it, you can copy the spells you have prepared into a new one (1 hour and 10 GP per spell level); you can copy new spells into it (50 GP and 2 hours of work per spell level).

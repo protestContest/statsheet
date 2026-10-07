@@ -1,0 +1,24 @@
+=F Observant
+category: General Feats
+prereq: Level 3 > INT 12 > WIS 12 > | &
+state: { asi: {}, skill: {} }
+onremove: "asi" ^GetState ^RevertStats  { "skill" ^GetState [1] ^Each } ^RevertStats
+setup: {
+  { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"INT" "WIS"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Skill Proficiency" [
+      { "skill" ^GetState [1] ^Each } ^RevertStats
+      { "Choose a skill" {{"InsightProf" "Insight"} {"InvestigationProf" "Investigation"}
+          {"PerceptionProf" "Perception"}} 1 "skill" ^GetState ^Choose
+        : "skill" ^SetState [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"skill"} } }
+bonusaction.list: { { "Quick Search" [ {"Insight" "Medicine" "Perception" "Survival"} : ^Menu
+    : 0 < [ _ _ ] ? @ 0 "Search" ^CheckRoll _ ] 0 1 } }
+
+General feat (Prerequisite: Level 4+, Intelligence or Wisdom 13+).
+Ability Score Increase. Increase your Intelligence or Wisdom score by 1, to a maximum of 20.
+Quick Search. You can take the Search action as a Bonus Action.
+Skill Proficiency. You gain proficiency in your choice of the Insight, Investigation, or Perception skill.

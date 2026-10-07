@@ -1,9 +1,0 @@
-=I Acid
-category: Consumable
-policy: many
-# Thrown improvised weapon; roll the 2d6 Acid for the table to read. The
-# attack is resolved against the target off-sheet. A dismissed roll
-# leaves the vial unconsumed (guard shape as potion-of-healing).
-onuse: 2 6 0 "Acid" ^DamageRoll : 0 < [_ 0] ? _ 1
-
-When you take the Attack action, you can replace one attack with throwing a vial of Acid at a creature or object you can see within 20 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), the target takes 2d6 Acid damage.

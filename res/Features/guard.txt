@@ -1,0 +1,42 @@
+=F Guard
+category: Background
+state: { asi: {}, tool: {}, set: 0, kit: 0 }
+onadd: 0 "Alert" ^GrantFeature
+  {"AthleticsProf" 1 "PerceptionProf" 1} ^ApplyStats
+onremove: {"AthleticsProf" 1 "PerceptionProf" 1} ^RevertStats
+  "asi" ^GetState ^RevertStats  { "tool" ^GetState [1] ^Each } ^RevertStats
+setup: {
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "INT" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Tool Proficiency" [
+      { "tool" ^GetState [1] ^Each } ^RevertStats
+      {{"DiceProf" "Dice"} {"DragonchessSetProf" "Dragonchess Set"}
+        {"PlayingCardsProf" "Playing Cards"} {"ThreeDragonAnteSetProf" "Three-Dragon Ante Set"}} : (
+      { "Choose a Gaming Set" ) 1 "tool" ^GetState ^Choose
+        : "tool" ^SetState [1] ^Each } ^ApplyStats
+      [ 0 @ "tool" ^GetState ^Contains ] ^Filter 0 \ [ \ _ 1 @ ] ^Each
+      [ "kit" ^GetState 1 = [ "set" ^GetState 1 "Gaming Set" ^RemoveItem
+        : 1 "Gaming Set" ^AddItem _ ] ? ] . "set" ^SetState 1
+    ] 0 1 {"tool"} }
+  { "Equipment" [
+      {"A: Gear and 12 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      [ "kit" ^GetState 1 = 0 = [] ?
+        {"Spear" "Light Crossbow" "Hooded Lantern" "Manacles" "Quiver"
+          "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+        "set" ^GetState 1 "Gaming Set" ^RemoveItem  "Bolts" 1 "Ammunition" ^RemoveItem  Gold 12 - 0 ^Max "Gold" ^SetStat ] .
+      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
+      : 1 + "kit" ^SetState
+      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
+      {"Spear" "Light Crossbow" "Hooded Lantern" "Manacles" "Quiver"
+        "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
+      "set" ^GetState 1 "Gaming Set" ^AddItem _  "Bolts" 1 "Ammunition" ^AddItem _  Gold 12 + "Gold" ^SetStat 1
+    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+
+Ability Scores: Strength, Intelligence, Wisdom
+Feat: Alert
+Skill Proficiencies: Athletics, Perception
+Tool Proficiency: Choose one kind of Gaming Set
+Equipment: Choose A or B: (A) Spear, Light Crossbow, 20 Bolts, Gaming Set (same as above), Hooded Lantern, Manacles, Quiver, Traveler's Clothes, 12 GP; or (B) 50 GP

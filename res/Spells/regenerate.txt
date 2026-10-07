@@ -1,0 +1,23 @@
+=S Regenerate
+level: 7
+school: Transmutation
+time: 1 min
+classes: Bard Cleric Druid
+range: Touch
+duration: 1 hr
+flags: VS
+material: a prayer wheel
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
+  0 = [ 4 8 15 "Other" ^HealRoll _ "Regenerate" "Spell" ^AddDependent ] ?
+  4 8 15 "You" ^HealRoll _ 0 "Regenerate" ^AddDependent
+
+A creature you touch regains 4d8 + 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes.
+
+=E Regenerate
+category: Spell Effects
+turn.start: 1 ^Heal
+onuse: "Rounds passed outside combat (1 HP each)" 1 600 ^AskNumber : 1 < [ _ ] ? ^Heal
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+You regain 1 Hit Point at the start of each of your turns (Trigger: 1 HP per round passed outside combat), and severed body parts regrow after 2 minutes. Lasts 1 hour (until your next rest).

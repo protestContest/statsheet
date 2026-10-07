@@ -1,0 +1,27 @@
+=S Sunbeam
+level: 6
+school: Evocation
+time: Action
+classes: Cleric Druid Sorcerer Wizard
+range: Self
+duration: 1 min
+flags: VSC
+material: a magnifying glass
+onuse: _ 0 "Sunbeam" ^AddDependent
+  SpellSaveDC "CON save DC %d; half damage on a success. Fail: Blinded until the start of your next turn" ^Alert
+  6 8 0 "Radiant" ^DamageRoll _
+
+You launch a sunbeam in a 5-foot-wide, 60-foot-long Line. Each creature in the Line makes a Constitution saving throw. On a failed save, a creature takes 6d8 Radiant damage and has the Blinded condition until the start of your next turn. On a successful save, it takes half as much damage only.
+Until the spell ends, you can take a Magic action to create a new Line of radiance.
+For the duration, a mote of brilliant radiance shines above you. It sheds Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. This light is sunlight.
+
+=E Sunbeam
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [
+  SpellSaveDC "CON save DC %d; half damage on a success. Fail: Blinded until the start of your next turn" ^Alert
+  6 8 0 "Radiant" ^DamageRoll _ ] ^WithContext
+action.list: { { "Sunbeam: new Line" [ ^UseSelf ] "Magic action" 1 } }
+
+Sunlight shines above you (Bright Light 30 feet, Dim Light 30 more). A Magic action (or Trigger) launches a new Line.

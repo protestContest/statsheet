@@ -1,0 +1,6 @@
+=I Mason's Tools
+category: Tools
+tool: STR {"Chisel a symbol or hole in stone" 10}
+price: 10
+
+Artisan's Tools. Ability: Strength. Utilize: Chisel a symbol or hole in stone (DC 10). Craft: Block and Tackle.

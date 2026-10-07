@@ -1,0 +1,23 @@
+=S Protection from Poison
+level: 2
+school: Abjuration
+time: Action
+classes: Cleric Druid Paladin Ranger
+range: Touch
+duration: 1 hr
+flags: VS
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
+  0 = [ "Protection from Poison" "Spell" ^AddDependent ] ?
+  "Poisoned" ^HasEffect "Poisoned" ^RemoveEffect  0 "Protection from Poison" ^AddDependent
+
+You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage.
+
+=E Protection from Poison
+category: Spell Effects
+onadd: "Poison" "Resistance" ^AddDependent
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ?
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+Advantage on saves to avoid or end the Poisoned condition, and Resistance to Poison damage. Ends after 1 hour (at your next rest).

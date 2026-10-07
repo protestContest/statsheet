@@ -1,0 +1,25 @@
+=F Mage Slayer
+category: General Feats
+prereq: Level 3 > STR 12 > DEX 12 > | &
+state: { asi: {}, brk: pool [1] turn, guard: pool [1] short }
+setup: { { "Ability Score Increase" [
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+onremove: "asi" ^GetState ^RevertStats
+roll.actions: "Kind" ^Context "Damage" = [ "brk" ^Remaining 0 = [ {} ] ?
+    { { "Concentration Breaker" [ 1 "brk" ^Spend _
+        "Concentration Breaker: the target has Disadvantage on its save to keep Concentration"
+        ^Alert ] "target concentrating" 1 } } ] ?
+  "Kind" ^Context "Save" = 0 = [ {} ] ?
+  "Ability" ^Context {"INT" "WIS" "CHA"} ^Contains 0 = [ {} ] ?
+  ^TestDice : # 0 = [ _ {} ] ?
+  0 @ "value" ^DieInfo 0 = [ {} ] ?
+  "guard" ^Remaining 0 = [ {} ] ?
+  { { "Guarded Mind" [ 1 "guard" ^Spend [ 1 ^EndRoll ] ? ] "succeed instead" 1 } }
+
+General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Concentration Breaker. When you damage a creature that is concentrating on a spell, it has Disadvantage on the saving throw it makes to maintain Concentration. You can use this benefit only once per turn.
+Guarded Mind. If you fail an Intelligence, Wisdom, or Charisma saving throw, you can cause yourself to succeed instead. Once you use this benefit, you can't do so again until you finish a Short or Long Rest.

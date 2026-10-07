@@ -1,0 +1,6 @@
+=I Pouch
+category: Containers
+flags: container
+price: 1
+
+Holds up to 6 pounds within one-fifth of a cubic foot.

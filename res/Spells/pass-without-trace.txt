@@ -1,0 +1,18 @@
+=S Pass without Trace
+level: 2
+school: Abjuration
+time: Action
+classes: Druid Ranger
+range: Self
+duration: 1 hr
+flags: VSC
+material: ashes from burned mistletoe
+onuse: _ 0 "Pass without Trace" ^AddDependent
+
+You radiate a concealing aura in a 30-foot Emanation for the duration. While in the aura, you and each creature you choose have a +10 bonus to Dexterity (Stealth) checks and leave no tracks.
+
+=E Pass without Trace
+category: Spell Effects
+roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Stealth" = & [ 0 0 10 0 ^AddDice ] ?
+
+You and the creatures you choose in your 30-foot aura have +10 to Dexterity (Stealth) checks and leave no tracks.

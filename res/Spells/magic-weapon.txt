@@ -1,0 +1,30 @@
+=S Magic Weapon
+level: 2
+school: Transmutation
+time: Bonus Action
+classes: Paladin Ranger Sorcerer Wizard
+range: Touch
+duration: 1 hr
+flags: VS
+onuse: : 5 > \ 2 > + {"+1" "+2" "+3"} \ @
+  "Is it one of your weapons?" "Yes" "No" ^Confirm
+  [ [ "weapon" ^PickAttack [ : 0 = [] ? 1 @ : "bonus" ^ItemInfo 0 = [] ?
+    _ "That weapon is already magic: no bonus" ^Alert 0 ] . "mwItem" ^SetContext ] ? ] .
+  "Magic Weapon" ^AddDependent
+
+You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls and damage rolls. The spell ends early if you cast it again.
+Using a Higher-Level Spell Slot. The bonus increases to +2 with a level 3-5 spell slot. The bonus increases to +3 with a level 6+ spell slot.
+
+=E Magic Weapon
+category: Spell Effects
+variants: {"+1" "+2" "+3"}
+state: { item: 0 }
+onadd: "mwItem" ^Context "item" ^SetState
+onedit: "weapon" ^PickAttack : 0 = [ _ ] ? 1 @ "item" ^SetState
+roll.before: "Kind" ^Context : "Attack" = \ "Damage" = | 0 = [] ?
+  "item" ^GetState : 0 = [ _ ] ? "Weapon" ^Context = 0 = [] ?
+  0 0 [ ^Variant : "+3" = [ _ 3 ] ? "+2" = [ 2 ] ? 1 ] . 0 ^AddDice
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+The chosen weapon is magic and has the bonus shown to attack and damage rolls (if it's yours and none is set, pick it with Edit). Ends after 1 hour (at your next rest) or if you cast Magic Weapon again.

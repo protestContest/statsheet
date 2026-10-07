@@ -1,0 +1,6 @@
+=E Burning
+category: Other
+turn.start: { {1 4 0} } "Burning: 1d4 Fire" ^RollPool : 0 < [ _ ] ? "Fire" 0 ^Damage
+action.list: { { "Put out the fire" [ 0 "Prone" ^AddEffect ^RemoveSelf ] "drop Prone" 1 } }
+
+You're on fire. At the start of each of your turns, you take 1d4 Fire damage. The flames keep burning until they're put out: you can spend an action dropping Prone and rolling on the ground to smother them, and dousing, submerging or suffocating the fire also puts it out.

@@ -1,0 +1,16 @@
+=F Healer
+category: Origin Feats
+action.list: { { "Battle Medic" [ ^UseSelf ] "1 Healer's Kit use" "Healer's Kit" ^HasItem 0 > } }
+onuse: "Healer's Kit" ^HasItem 0 = [ "Battle Medic needs a Healer's Kit" ^Alert ] ?
+  {"Yourself" "d6" "d8" "d10" "d12"} ^Menu : 0 < [ _ ] ?
+  : 0 = [ _ NumHitDie 1 < [ "You have no Hit Point Dice left" ^Alert ] ?
+    ^SpendHitDie 0 < [] ? PB ^Heal
+    "Expend one of the Healer's Kit's uses (its Edit)" ^Alert ] ?
+  {0 6 8 10 12} \ @ 1 \ PB "Other" ^HealRoll 0 < [] ?
+  "Expend one of the Healer's Kit's uses (its Edit)" ^Alert
+roll.after: "Kind" ^Context "Heal" = 0 = [] ?
+  "Spell" ^Context 0 = "Source" ^Context ^Self = 0 = & [] ?
+  ^Dice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter
+  [ : "size" ^DieInfo ^Rand ^SetDie ] ^Each
+
+Origin feat. Lets you spend a use of a Healer's Kit to restore Hit Points to a creature within 5 feet (once per Short or Long Rest per creature), and to reroll any 1 rolled on a healing die.

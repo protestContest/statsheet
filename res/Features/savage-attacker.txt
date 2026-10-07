@@ -1,0 +1,19 @@
+=F Savage Attacker
+category: Origin Feats
+state: { turn: pool [1] turn, d: {}, n: {} }
+roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & 0 = [ {} ] ?
+  "Savage" ^Applied [ {} ] ?
+  ^Dice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo 0 = [ {} ] ?
+  { { "Savage Attacker" [ "Savage" ^SetApplied
+      [ "Combat" ^Context 0 = [] ? 1 "turn" ^Spend _ ] .
+      ^Dice [ "group" ^DieInfo 0 = ] ^Filter "d" ^SetState
+      { "d" ^GetState [ "size" ^DieInfo ^Rand ] ^Each } "n" ^SetState
+      0 "d" ^GetState [ "value" ^DieInfo + ] ^Each
+      0 "n" ^GetState [ + ] ^Each
+      \ : ( \ : ( <
+      [ 0 = [] ? "d" ^GetState # [ : "d" ^GetState \ @ \ "n" ^GetState \ @ ^SetDie ] ^Times ] .
+      ) ) \ "Savage Attacker: first roll %d, second roll %d. You keep the higher" ^Alert ]
+    0 "turn" ^Remaining 0 > "Combat" ^Context 0 = | } }
+
+Origin feat.
+You've trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice and use either roll against the target.

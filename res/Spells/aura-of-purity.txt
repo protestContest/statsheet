@@ -1,0 +1,20 @@
+=S Aura of Purity
+level: 4
+school: Abjuration
+time: Action
+classes: Cleric Paladin
+range: Self
+duration: 10 min
+flags: VC
+onuse: _ 0 "Aura of Purity" ^AddDependent
+
+An aura radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have Resistance to Poison damage and Advantage on saving throws to avoid or end effects that include the Blinded, Charmed, Deafened, Frightened, Paralyzed, Poisoned, or Stunned condition.
+
+=E Aura of Purity
+category: Spell Effects
+onadd: "Poison" "Resistance" ^AddDependent
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "SaveCondition" ^Ask {"Blinded" "Charmed" "Deafened" "Frightened" "Paralyzed" "Poisoned" "Stunned"}
+  ^Contains [ "Advantage" ^SetFlag ] ?
+
+In the 30-ft aura you have Resistance to Poison damage, and Advantage on saves to avoid or end Blinded, Charmed, Deafened, Frightened, Paralyzed, Poisoned or Stunned.

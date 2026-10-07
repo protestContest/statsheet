@@ -57,7 +57,8 @@ for row in re.findall(r"^\| [^|]+ \| (.+) \|$",
         elif t in ("L1Slots", "L1SlotsUsed"):
             names = [f"L{n}" + t[2:] for n in range(1, 10)]
         elif re.fullmatch(r"[A-Z][A-Za-z0-9]*", t) and t not in (
-                "ModCHA", "SaveCHA", "CHABase", "CHAFloor", "L9Slots", "L9SlotsUsed"):
+                "ModCHA", "SaveCHA", "CHABase", "CHAFloor", "L9Slots", "L9SlotsUsed",
+                "Prof"):  # the tools row's suffix, not a stat
             names = [t]
         else:
             continue  # an expression, a pattern or a range end
@@ -67,19 +68,11 @@ attrs, hooks = cardlib.load_keys()
 attr_types = {name: kind for name, kind in attrs.values()}
 hook_names = set(hooks.values())
 uses = collections.defaultdict(set)
-# res/Cards.txt, when it exists, lists the card files the ROM packs
-listed = os.path.join(REPO, "res", "Cards.txt")
-packed = None
-if os.path.exists(listed):
-    with open(listed) as f:
-        packed = {line.split("#")[0].strip() for line in f} - {""}
 for root, _, files in os.walk(os.path.join(REPO, "res")):
     for fn in files:
         if not fn.endswith(".txt") or root == os.path.join(REPO, "res"):
             continue
         path = os.path.join(root, fn)
-        if packed is not None and os.path.relpath(path, os.path.join(REPO, "res")) not in packed:
-            continue
         for card in cardlib.parse_cards(open(path, encoding="utf-8").read(), path):
             found = {card.title}
             for key, _, value in card.fields:

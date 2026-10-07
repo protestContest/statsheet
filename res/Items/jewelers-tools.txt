@@ -1,0 +1,6 @@
+=I Jeweler's Tools
+category: Tools
+tool: INT {"Discern a gem's value" 15}
+price: 25
+
+Artisan's Tools. Ability: Intelligence. Utilize: Discern a gem's value (DC 15). Craft: Arcane Focus, Holy Symbol.

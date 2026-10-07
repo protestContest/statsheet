@@ -1,0 +1,9 @@
+=I Amulet of Health
+category: Magical
+flags: wearable attunable
+price: 4000
+state: { d: 0 }
+onattune: 19 CONFloor - 0 ^Max : "d" ^SetState CONFloor + "CONFloor" ^SetStat
+onunattune: CONFloor "d" ^GetState - "CONFloor" ^SetStat
+
+Your Constitution is 19 while you wear this amulet. It has no effect on you if your Constitution is 19 or higher without it.

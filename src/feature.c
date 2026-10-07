@@ -27,7 +27,7 @@ u32 NumFeatures(void) { return NumOfKind('F'); }
 Feature *FeatureAt(u32 n) { return NthOfKind('F', n); }
 
 static u32 hViewdef, hOnUse, hOnEdit, hOnAdd, hOnRemove;
-static u32 hClass, hSubclass, hSpecies, hBackground, hLevel;
+static u32 hClass, hSubclass, hLevel;
 
 // the OnFeatureChange observer: the open checklist, notified as grants and
 // revokes reshape the granted set mid-sitting (offers.c)
@@ -43,9 +43,10 @@ static void NotifyFeatureChange(Feature *feat, bool granted_)
 // background → species → class → other, for the sitting checklist's order
 int FeatureAxisOrder(Feature *feat)
 {
-  if (CardStringHash(feat->def, hBackground)) return 0;
-  if (CardStringHash(feat->def, hSpecies)) return 1;
-  if (CardStringHash(feat->def, hClass)) return 2;
+  u32 c = CardStringHash(feat->def, HashStr("category"));
+  if (c == HashStr("Background")) return 0;
+  if (c == HashStr("Species")) return 1;
+  if (c == HashStr("Class") || CardStringHash(feat->def, hClass)) return 2;
   return 3;
 }
 
@@ -85,15 +86,23 @@ void UnobserveFeature(Feature *feat)
 // card's name, so the features page can lay out, draw, and select every
 // instance uniformly ([Select] reads the card either way). A variant
 // labels "Name (Variant)".
+// a feature's row: its name, then its viewdef's widgets (or its pools'); a
+// Level's reads "Level 4"
 static void BuildFeatureView(Feature *feat)
 {
+  char *label = InstanceLabel(feat);
+  static char levelLabel[16];
+  if (IsLevelInstance(feat)) {
+    char *e = StrAppend(StrAppend(levelLabel, levelLabel + sizeof levelLabel - 1, "Level "),
+        levelLabel + sizeof levelLabel - 1, GetString(feat->variant));
+    label = GetString(InternString(levelLabel, (u32)(e - levelLabel)));  // a lasting copy
+  }
   if (!FeatViewDef(feat->def)) {
-    feat->view = HasPools(feat->def) ? PoolRow(feat, InstanceLabel(feat))
-                                     : (View*)NewLabelView(InstanceLabel(feat));
+    feat->view = HasPools(feat->def) ? PoolRow(feat, label) : (View*)NewLabelView(label);
     return;
   }
   void *prev = SetCurrentEntity(feat);  // bindings may read state at build
-  feat->view = (View*)BuildWidgetRow(FeatViewDef(feat->def));
+  feat->view = (View*)BuildWidgetRow(label, FeatViewDef(feat->def));
   SetCurrentEntity(prev);
 }
 
@@ -197,16 +206,12 @@ declarative: the C holds no feature lists, only the axes and the origin
 stats. Grants stay silent; the flows surface the newcomers' pending
 setups.
 */
-static bool SweepMatches(Card *def, u32 cls, u32 sub, u32 spc, u32 bg)
+static bool SweepMatches(Card *def, u32 cls, u32 sub)
 {
-  u32 s = CardStringHash(def, hSpecies);
-  u32 b = CardStringHash(def, hBackground);
   u32 c = CardStringHash(def, hClass);
-  // a level and no membership axis: every character's (Heroic Inspiration)
-  if (!s && !b && !c) return CardInt(def, hLevel, -1) >= 0 || CardList(def, hLevel, &(u32){0});
-  if (s && s == spc) return true;
-  if (b && b == bg) return true;
-  if (c && c == cls) {
+  // a level and no class: every character's (Heroic Inspiration)
+  if (!c) return CardInt(def, hLevel, -1) >= 0 || CardList(def, hLevel, &(u32){0});
+  if (c == cls) {
     u32 sc = CardStringHash(def, hSubclass);
     return !sc || sc == sub;  // no subclass = base class; else must match
   }
@@ -313,12 +318,10 @@ void RunGrantSweep(void)
   for (i32 n = 1; n <= level; n++) LevelSourceId(n);
   u32 cls = (u32)StatValue("Class");
   u32 sub = (u32)StatValue("Subclass");
-  u32 spc = (u32)StatValue("Species");
-  u32 bg = (u32)StatValue("Background");
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *def = CardOfTypeAt('F', i);
     if (IsOriginCard(def)) continue;  // a pickable, not a member
-    if (!SweepMatches(def, cls, sub, spc, bg)) continue;
+    if (!SweepMatches(def, cls, sub)) continue;
     u32 n;
     i32 *levels = CardList(def, hLevel, &n);
     if (levels) {
@@ -463,8 +466,6 @@ void InitFeatures(void)
   hOnRemove = HashStr("onremove");
   hClass = HashStr("class");
   hSubclass = HashStr("subclass");
-  hSpecies = HashStr("species");
-  hBackground = HashStr("background");
   hLevel = HashStr("level");
 
   // the sweep is owed when an origin stat or Level changes; flows run it
@@ -473,6 +474,4 @@ void InitFeatures(void)
   ObserveStat(HashStr("Level"), SweepOnOriginChange, nil);
   ObserveStat(HashStr("Class"), SweepOnOriginChange, nil);
   ObserveStat(HashStr("Subclass"), SweepOnOriginChange, nil);
-  ObserveStat(HashStr("Species"), SweepOnOriginChange, nil);
-  ObserveStat(HashStr("Background"), SweepOnOriginChange, nil);
 }

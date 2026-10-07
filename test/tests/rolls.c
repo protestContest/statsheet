@@ -116,7 +116,7 @@ TEST(elemental_adept_fixes_fresh_ones)
 {
   Lenient(true);
   Feature *adept = Grant("Elemental Adept");
-  EvalAs(adept, "\"Fire\" \"dtype\" ^SetState");
+  EvalAs(adept, "\"Fire\" ^SetVariant");
   Frame *cast = OpenFrame(true);
   SetField(cast, HashStr("Spell"), (i32)HashStr("Fireball"));
   Roll *roll = OpenRoll(HashStr("Damage"), "Fireball");

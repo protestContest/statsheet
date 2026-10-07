@@ -1,0 +1,13 @@
+=E Prone
+category: Conditions
+policy: many
+onuse: Speed 1 < [ "Prone: your Speed is 0, so you can't right yourself" ^Alert ] ?
+  Speed 2 / "Stand up for %d ft of movement?" "Stand" "Stay" ^Confirm
+  [ "Prone" ^HasEffect "Prone" ^RemoveEffect ] ?
+turn.start: Speed 1 < [ "Prone: your Speed is 0, so you can't stand up" ^Alert ] ?
+  Speed 2 / "Prone: crawl, or Trigger to stand up (%d ft of movement)" ^Alert
+roll.before: "Kind" ^Context "Attack" = [ "Disadvantage" ^SetFlag ] ?
+
+While you have the Prone condition, you experience the following effects.
+Restricted Movement. Your only movement options are to crawl or to spend an amount of movement equal to half your Speed (round down) to right yourself and thereby end the condition. If your Speed is 0, you can't right yourself.
+Attacks Affected. You have Disadvantage on attack rolls. An attack roll against you has Advantage if the attacker is within 5 feet of you. Otherwise, that attack roll has Disadvantage.

@@ -76,15 +76,15 @@ TEST(rests_refill_by_reset)
   Lenient(true);
   SavedCharacter();
   Feature *orc = Grant("Orc");
-  EvalAs(orc, "1 \"adrenalineRush\" ^Spend _ 1 \"relentlessEndurance\" ^Spend _");
+  EvalAs(orc, "1 \"rush\" ^Spend _ 1 \"endure\" ^Spend _");
   i32 full = StatOf("PB");
-  CHECK_EQ(EvalAs(orc, "\"adrenalineRush\" ^Remaining"), full - 1);
+  CHECK_EQ(EvalAs(orc, "\"rush\" ^Remaining"), full - 1);
   RunShortRest();
-  CHECK_EQ(EvalAs(orc, "\"adrenalineRush\" ^Remaining"), full);
-  CHECK_EQ(EvalAs(orc, "\"relentlessEndurance\" ^Remaining"), 0);
+  CHECK_EQ(EvalAs(orc, "\"rush\" ^Remaining"), full);
+  CHECK_EQ(EvalAs(orc, "\"endure\" ^Remaining"), 0);
   Answer(1);  // Take a Long Rest? Rest
   RunLongRest();
-  CHECK_EQ(EvalAs(orc, "\"relentlessEndurance\" ^Remaining"), 1);
+  CHECK_EQ(EvalAs(orc, "\"endure\" ^Remaining"), 1);
 }
 
 // backing out of a rest's checklist interrupts it: nothing recharges
@@ -93,10 +93,10 @@ TEST(interrupted_rest_recharges_nothing)
   Lenient(true);
   SavedCharacter();
   Feature *orc = Grant("Orc");
-  EvalAs(orc, "1 \"adrenalineRush\" ^Spend _");
+  EvalAs(orc, "1 \"rush\" ^Spend _");
   Answer(-1);  // [B] out of the Short Rest checklist
   RunShortRest();
-  CHECK_EQ(EvalAs(orc, "\"adrenalineRush\" ^Remaining"), StatOf("PB") - 1);
+  CHECK_EQ(EvalAs(orc, "\"rush\" ^Remaining"), StatOf("PB") - 1);
 }
 
 // a long rest resets spent spell slots

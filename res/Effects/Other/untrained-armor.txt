@@ -1,6 +1,0 @@
-=E Untrained Armor
-category: Combat
-roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ "Attack" = | | 0 = [] ?
-  "Ability" ^Context : "STR" = \ "DEX" = | [ "Disadvantage" ^SetFlag ] ?
-
-You're wearing armor you aren't trained with: you have Disadvantage on any D20 Test that involves Strength or Dexterity, and you can't cast spells.

@@ -1,5 +1,0 @@
-=I Improvised Weapon
-category: Weapons
-weapon: 1d4 Bludgeoning improvised thrown(20/60)
-
-An object not crafted to be a weapon. Deals 1d4 Bludgeoning damage in melee or thrown (Range 20/60). No Mastery property.

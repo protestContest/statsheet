@@ -1,9 +1,0 @@
-=E Charmed
-category: Conditions
-policy: many
-roll.before: "Kind" ^Context "Attack" =
-  [ "Charmed: you can't attack or target the charmer with harmful magic" ^Alert ] ?
-
-While you have the Charmed condition, you experience the following effects.
-Can't Harm the Charmer. You can't attack the charmer or target the charmer with damaging abilities or magical effects.
-Social Advantage. The charmer has Advantage on any ability check to interact with you socially.

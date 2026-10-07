@@ -1,0 +1,18 @@
+=S Detect Magic
+level: 1
+school: Divination
+time: Action
+classes: Bard Cleric Druid Paladin Ranger Sorcerer Warlock Wizard
+range: Self
+duration: 10 min
+flags: VSCR
+onuse: _ 0 "Detect Magic" ^AddDependent
+
+For the duration, you sense the presence of magical effects within 30 feet of yourself. If you sense such effects, you can take the Magic action to see a faint aura around any visible creature or object in the area that bears the magic, and if an effect was created by a spell, you learn the spell's school of magic.
+The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.
+
+=E Detect Magic
+category: Spell Effects
+action.list: { { "See magic auras" [ "You see an aura on each visible creature or object within 30 ft that bears magic, and learn the school of any spell effect" ^Alert ] 0 1 } }
+
+You sense magic within 30 feet. As a Magic action, you see auras on magical creatures and objects there and learn the school of any spell.

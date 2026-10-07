@@ -1,0 +1,13 @@
+=S Greater Invisibility
+level: 4
+school: Illusion
+time: Action
+classes: Bard Sorcerer Wizard
+range: Touch
+duration: 1 min
+flags: VSC
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm
+  0 = [ "Greater Invisibility" "Spell" ^AddDependent ] ?
+  0 "Invisible" ^AddDependent
+
+A creature you touch has the Invisible condition until the spell ends.

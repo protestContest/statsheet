@@ -1,0 +1,21 @@
+=F Improved Illusions
+category: Wizard
+class: Wizard
+subclass: Illusionist
+level: 3
+state: { had: 0, alt: {} }
+onadd: "Minor Illusion" "known" ^SpellInfo "had" ^SetState
+  0 { "Minor Illusion" } ^LearnSpells
+setup: "had" ^GetState 0 = [ {} ] ?
+  { { "Extra Cantrip" [ "alt" ^GetState ^ForgetSpells
+      "You know Minor Illusion: choose another Wizard cantrip"
+      { ^Spells [ : "level" ^SpellInfo 0 = \ : "known" ^SpellInfo 0 = \
+          "classes" ^SpellInfo "Wizard" \ ^Contains & & ] ^Filter [ ( { ) : } ] ^Each }
+      1 "alt" ^GetState ^Choose : "alt" ^SetState 0 \ ^LearnSpells 1
+    ] [ "alt" ^GetState : # [ 0 @ ] ? _ 0 ] 1 {"alt"} } }
+cast.before: _ "school" ^SpellInfo "Illusion" = [ "NoVerbal" ^SetApplied ] ?
+bonusaction.list: { { "Improved Illusions" [ "Minor Illusion" ^Cast _ ] "Minor Illusion"
+    "Minor Illusion" "known" ^SpellInfo } }
+
+You can cast Illusion spells without providing Verbal components, and if an Illusion spell you cast has a range of 10+ feet, the range increases by 60 feet.
+You also know the Minor Illusion cantrip. If you already know it, you learn a different Wizard cantrip of your choice. The cantrip doesn't count against your number of cantrips known. You can create both a sound and an image with a single casting of Minor Illusion, and you can cast it as a Bonus Action.

@@ -1,5 +1,0 @@
-=F Crafter
-category: Origin Feats
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
-
-Origin feat. Grants proficiency with three Artisan's Tools of your choice, a 20 percent discount on nonmagical purchases, and one quick-crafted item from the Fast Crafting list per Long Rest (when you have the right tools).

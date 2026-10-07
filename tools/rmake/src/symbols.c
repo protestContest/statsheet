@@ -86,8 +86,8 @@ i32 SymbolIndex(u8 kind, char *text, u32 len)
 
 /*
 The ROM resource: u32 count, then 8 bytes per entry (u8 kind, u8 pad, u16
-text offset, u32 hash), then the NUL-terminated texts (strings only; offsets
-from the start of the texts).
+text offset, u32 hash), then the NUL-terminated texts of the strings and
+stats (offsets from the start of the texts; a stat's name reads by name).
 */
 ResInfo SymbolsResource(void)
 {
@@ -96,7 +96,7 @@ ResInfo SymbolsResource(void)
   u32 *offsets = malloc(n * sizeof(u32) + 1);
   for (u32 i = 0; i < n; i++) {
     offsets[i] = 0;
-    if (symbols[i].kind != SYMBOL_STRING) continue;
+    if (symbols[i].kind == SYMBOL_TRAP) continue;
     offsets[i] = VecCount(texts);
     for (u32 c = 0; c <= symbols[i].len; c++) VecPush(texts, (u8)symbols[i].text[c]);
   }

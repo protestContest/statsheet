@@ -1,0 +1,18 @@
+=F Sentinel
+category: General Feats
+prereq: Level 3 >
+state: { asi: {} }
+onremove: "asi" ^GetState ^RevertStats
+setup: { { "Ability Score Increase" [
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+reaction.list: { { "Sentinel Attack" [ "weapon" ^PickAttack : 0 = [ _ ] ?
+    ^Attack 0 > [ "Halt: the creature's Speed is 0 for the rest of this turn" ^Alert ] ? ]
+    "Opportunity Attack, with Halt" 1 } }
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Guardian. Immediately after a creature within 5 feet of you takes the Disengage action, or if a creature within your reach makes an attack against a target other than you, you can make an Opportunity Attack against that creature.
+Halt. When you hit a creature with an Opportunity Attack, the creature's Speed becomes 0 for the rest of the current turn.

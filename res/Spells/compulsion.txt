@@ -1,0 +1,19 @@
+=S Compulsion
+level: 4
+school: Enchantment
+time: Action
+classes: Bard
+range: 30 ft
+duration: 1 min
+flags: VSC
+onuse: _ SpellSaveDC "Creatures of your choice: WIS save DC %d, or Charmed. Each repeats the save after its forced move" ^Alert
+  0 "Compulsion" ^AddDependent
+
+Each creature of your choice that you can see within range must succeed on a Wisdom saving throw or have the Charmed condition until the spell ends.
+For the duration, you can take a Bonus Action to designate a direction that is horizontal to you. Each Charmed target must use as much of its movement as possible to move in that direction on its next turn, taking the safest route. After moving in this way, a target repeats the save, ending the spell on itself on a success.
+
+=E Compulsion
+category: Spell Effects
+bonusaction.list: { { "Compulsion: direction" [] "Charmed targets" 1 } }
+
+A Bonus Action picks a horizontal direction: each creature Charmed by the spell moves that way as far as it can on its next turn, then repeats its WIS save, ending the spell on itself on a success.

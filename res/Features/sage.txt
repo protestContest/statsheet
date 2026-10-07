@@ -1,0 +1,30 @@
+=F Sage
+category: Background
+state: { asi: {}, kit: 0 }
+onadd: "Wizard" "Magic Initiate" ^GrantFeature
+  {"ArcanaProf" 1 "HistoryProf" 1 "CalligraphersSuppliesProf" 1} ^ApplyStats
+onremove: {"ArcanaProf" 1 "HistoryProf" 1 "CalligraphersSuppliesProf" 1} ^RevertStats
+  "asi" ^GetState ^RevertStats
+setup: {
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"CON" "INT" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Equipment" [
+      {"A: Gear and 8 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      [ "kit" ^GetState 1 = 0 = [] ?
+        {"Quarterstaff" "Calligrapher's Supplies" "Book" "Robe"} [ ( 0 1 ) ^RemoveItem ] ^Each
+        0 8 "Parchment" ^RemoveItem  Gold 8 - 0 ^Max "Gold" ^SetStat ] .
+      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
+      : 1 + "kit" ^SetState
+      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
+      {"Quarterstaff" "Calligrapher's Supplies" "Book" "Robe"} [ ( 0 1 ) ^AddItem _ ] ^Each
+      0 8 "Parchment" ^AddItem _  Gold 8 + "Gold" ^SetStat 1
+    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+
+Ability Scores: Constitution, Intelligence, Wisdom
+Feat: Magic Initiate (Wizard)
+Skill Proficiencies: Arcana, History
+Tool Proficiency: Calligrapher's Supplies
+Equipment: Choose A or B: (A) Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe, 8 GP; or (B) 50 GP

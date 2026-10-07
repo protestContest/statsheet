@@ -1,0 +1,6 @@
+=I Iron Pot
+category: Containers
+flags: container
+price: 2
+
+Holds up to 1 gallon.

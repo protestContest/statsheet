@@ -1,9 +1,0 @@
-=I Holy Water
-category: Consumable
-policy: many
-# Thrown improvised weapon; roll the 2d8 Radiant for the table to read.
-# The attack is resolved against the target off-sheet. A dismissed roll
-# leaves the flask unconsumed (guard shape as potion-of-healing).
-onuse: 2 8 0 "Radiant" ^DamageRoll : 0 < [_ 0] ? _ 1
-
-When you take the Attack action, you can replace one attack with throwing a flask of Holy Water at a creature you can see within 20 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), a Fiend or an Undead takes 2d8 Radiant damage.

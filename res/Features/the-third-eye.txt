@@ -1,0 +1,31 @@
+=F The Third Eye
+category: Wizard
+class: Wizard
+subclass: Diviner
+level: 10
+pinned: 1
+state: { uses: pool [1] short }
+onuse: {"Darkvision" "Greater Comprehension" "See Invisibility"} : ^Menu : 0 < [ _ _ ] ?
+  1 "uses" ^Spend 0 = [ _ _ ] ? @ "The Third Eye" ^AddDependent
+bonusaction.list: { { "The Third Eye" [ ^UseSelf ] 0 "uses" ^Remaining 0 > } }
+
+You can increase your powers of perception. As a Bonus Action, choose one of the following benefits, which lasts until you start a Short or Long Rest. You can't use this feature again until you finish a Short or Long Rest.
+Darkvision. You gain Darkvision with a range of 120 feet.
+Greater Comprehension. You can read any language.
+See Invisibility. You can cast See Invisibility without expending a spell slot.
+=E Greater Comprehension
+category: Feature Effects
+
+You can read any language.
+=E The Third Eye
+category: Feature Effects
+variants: {"Darkvision" "Greater Comprehension" "See Invisibility"}
+onadd: ^Variant : "Darkvision" = [ _ "120 ft" "Darkvision" ^AddDependent ] ?
+  "Greater Comprehension" = [ 0 "Greater Comprehension" ^AddDependent ] ?
+shortrest.start: ^RemoveSelf
+longrest.start: ^RemoveSelf
+cast.methods: "See Invisibility" = ^Variant "See Invisibility" = & 0 = [ {} ] ?
+  { { "The Third Eye: no slot" [ _ 2 ] 0 1 } }
+onuse: ^Variant "See Invisibility" = 0 = [] ? "See Invisibility" 2 ^CastAt _
+
+The Third Eye benefit: Darkvision 120 ft, reading any language, or casting See Invisibility without a slot. Ends when you start a Short or Long Rest.

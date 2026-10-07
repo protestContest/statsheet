@@ -1,0 +1,29 @@
+=S Elemental Weapon
+level: 3
+school: Transmutation
+time: Action
+classes: Druid Paladin Ranger
+range: Touch
+duration: 1 hr
+flags: VSC
+onuse: _ "Is it your weapon?" "Yours" "Other" ^Confirm
+  0 = [ "Elemental Weapon" "Spell" ^AddDependent ] ?
+  "weapon" ^PickAttack [ : [ 1 @ "EWWeapon" ^SetContext ] ? _ ] .
+  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} : ^Menu [ : 0 < [ _ _ 0 ] ? @ ] .
+  "Elemental Weapon" ^AddDependent
+
+A nonmagical weapon you touch becomes a magic weapon. Choose one of the following damage types: Acid, Cold, Fire, Lightning, or Thunder. For the duration, the weapon has a +1 bonus to attack rolls and deals an extra 1d4 damage of the chosen type when it hits.
+Using a Higher-Level Spell Slot. If you use a level 5-6 spell slot, the bonus to attack rolls increases to +2, and the extra damage increases to 2d4. If you use a level 7+ spell slot, the bonus increases to +3, and the extra damage increases to 3d4.
+
+=E Elemental Weapon
+category: Spell Effects
+variants: {"Acid" "Cold" "Fire" "Lightning" "Thunder"}
+state: { weapon: 0, bonus: 1 }
+onadd: "EWWeapon" ^Context "weapon" ^SetState
+  "CastLevel" ^Context : 4 > \ 6 > + 1 + "bonus" ^SetState
+onedit: "weapon" ^PickAttack : 0 = [ _ ] ? 1 @ "weapon" ^SetState
+roll.before: "weapon" ^GetState : 0 = [ _ ] ? "Weapon" ^Context = 0 = [] ?
+  "Kind" ^Context "Attack" = [ 0 0 "bonus" ^GetState 0 ^AddDice ] ?
+  "Kind" ^Context "Damage" = [ "bonus" ^GetState 4 0 ^Variant ^AddDice ] ?
+
+Your weapon is magic: +1 to hit and 1d4 extra damage of this type (+2 and 2d4 from a level 5 slot, +3 and 3d4 from 7). Edit picks the weapon.

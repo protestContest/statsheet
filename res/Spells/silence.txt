@@ -1,0 +1,22 @@
+=S Silence
+level: 2
+school: Illusion
+time: Action
+classes: Bard Cleric Ranger
+range: 120 ft
+duration: 10 min
+flags: VSCR
+onuse: _ "Are you inside the Sphere?" "Inside" "Outside" ^Confirm "in" ^SetContext
+  0 "Silence" ^AddDependent
+
+For the duration, no sound can be created within or pass through a 20-foot-radius Sphere centered on a point you choose within range. Any creature or object entirely inside the Sphere has Immunity to Thunder damage, and creatures have the Deafened condition while entirely inside it. Casting a spell that includes a Verbal component is impossible there.
+
+=E Silence
+category: Spell Effects
+state: { in: 0 }
+onadd: "in" ^Context [ 1 "in" ^SetState 0 "Deafened" ^AddDependent 0 "Can't Speak" ^AddDependent ] ?
+onuse: "in" ^GetState [ 0 "in" ^SetState "Deafened" ^RemoveDependent "Can't Speak" ^RemoveDependent ] ?
+  1 "in" ^SetState 0 "Deafened" ^AddDependent 0 "Can't Speak" ^AddDependent
+damage.before: "in" ^GetState 0 = [ _ 0 ] ? _ "Thunder" ^Immune 0
+
+A Silence Sphere is up. While you're inside it, you're Deafened, you can't cast spells with a Verbal component, and you have Immunity to Thunder damage. Trigger when you enter or leave the Sphere.

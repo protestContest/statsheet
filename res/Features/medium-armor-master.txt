@@ -1,0 +1,22 @@
+=F Medium Armor Master
+category: General Feats
+prereq: Level 3 > MediumArmorTraining 0 > &
+state: { asi: {}, on: 0 }
+setup: { { "Ability Score Increase" [
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats
+    ArmorType 2 = DEX 15 > & : "on" ^GetState - ACBonus + "ACBonus" ^SetStat "on" ^SetState 1
+  ] 0 1 {"asi"} } }
+onadd: ArmorType 2 = DEX 15 > & : "on" ^GetState - ACBonus + "ACBonus" ^SetStat "on" ^SetState
+equip.after: _ _ ArmorType 2 = DEX 15 > & : "on" ^GetState - ACBonus + "ACBonus" ^SetStat
+  "on" ^SetState
+levelup.after: ArmorType 2 = DEX 15 > & : "on" ^GetState - ACBonus + "ACBonus" ^SetStat
+  "on" ^SetState
+combat.start: ArmorType 2 = DEX 15 > & : "on" ^GetState - ACBonus + "ACBonus" ^SetStat
+  "on" ^SetState
+onremove: ACBonus "on" ^GetState - "ACBonus" ^SetStat  "asi" ^GetState ^RevertStats
+
+General feat (Prerequisite: Level 4+, proficiency with Medium armor).
+Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
+Dexterity Cap Increase. When you wear Medium armor, you can add 3, rather than 2, to your Armor Class if you have a Dexterity of 16 or higher.

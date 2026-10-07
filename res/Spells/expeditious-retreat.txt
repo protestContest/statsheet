@@ -1,0 +1,18 @@
+=S Expeditious Retreat
+level: 1
+school: Transmutation
+time: Bonus Action
+classes: Sorcerer Warlock Wizard
+range: Self
+duration: 10 min
+flags: VSC
+onuse: _ 0 "Expeditious Retreat" ^AddDependent
+  Speed "You take the Dash action: +%d ft of movement this turn" ^Alert
+
+You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.
+
+=E Expeditious Retreat
+category: Spell Effects
+bonusaction.list: { { "Dash (Expeditious Retreat)" [ Speed "Dash: +%d ft of movement this turn" ^Alert ] 0 1 } }
+
+You can take the Dash action as a Bonus Action.

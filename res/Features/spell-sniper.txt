@@ -1,0 +1,30 @@
+=F Spell Sniper
+category: General Feats
+prereq: Level 3 > SpellAbility 0 = 0 = &
+state: { asi: {}, ab: 0, can: 0 }
+onremove: "asi" ^GetState ^RevertStats
+setup: {
+  { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState : ^ApplyStats
+      : "WISBase" ^Contains \ "CHABase" ^Contains 2 * + {"INT" "WIS" "CHA"} \ @
+      "ab" ^SetState
+      [ "can" ^GetState : 0 = [ _ ] ? ( { ) } : ^ForgetSpells
+        "ab" ^GetState \ ^LearnSpells ] . 1
+    ] 0 1 {"asi"} }
+  { "Cantrip" [
+      [ "can" ^GetState : 0 = [ _ ] ? ( { ) } ^ForgetSpells ] .
+      "Choose an attack cantrip"
+      { {"Chill Touch" "Eldritch Blast" "Fire Bolt" "Produce Flame" "Ray of Frost"
+         "Shocking Grasp" "Sorcerous Burst" "Starry Wisp" "Thorn Whip"}
+        [ : "known" ^SpellInfo 0 = \ ^Spells ^Contains & ] ^Filter [ ( { ) : } ] ^Each }
+      1 { "can" ^GetState } [ 0 = 0 = ] ^Filter ^Choose
+      : # 0 = [ _ 0 "can" ^SetState 0 ] ?
+      0 @ : "can" ^SetState ( "ab" ^GetState { ) } ^LearnSpells 1
+    ] [ "can" ^GetState ] 1 {"can"} } }
+
+General feat (Prerequisite: Level 4+, spellcasting or Pact Magic feature).
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1 (the ability you use for spellcasting), to a maximum of 20.
+Bypass Cover. Your attack rolls for spells ignore Half Cover and Three-Quarters Cover.
+Cantrip. You learn one cantrip that requires an attack roll, choosing the cantrip from any class's spell list. Your spellcasting ability for it is the ability increased by this feat.

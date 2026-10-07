@@ -20,6 +20,14 @@ run(function()
   press("START") wait(10)                   -- Features: Done
   press("A") wait(30)
   press("A") wait(60)                       -- the rail's Done
+  press("R") wait(20) press("R") wait(30)   -- the Items page: add a Dagger
+  press("START") wait(30)
+  press("UP") press("A") wait(20)           -- Add Item
+  press("A") wait(20)                       -- Weapons
+  for _ = 1, 3 do press("DOWN") wait(5) end -- Battleaxe, Blowgun, Club, Dagger
+  press("A") wait(20)
+  press("A") wait(20)                       -- the plain one
+  press("A") wait(20)                       -- Free
   press("START") wait(20)
   press("DOWN") press("A") wait(20)          -- Combat
   press("DOWN") press("A") wait(20)          -- Attack

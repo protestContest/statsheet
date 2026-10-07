@@ -592,24 +592,11 @@ def lint_file(path):
                              f"{where} [{tag}]", problems)
     return problems
 
-def packed_cards():
-    """The card files the ROM packs: res/Cards.txt's list when it exists
-    (card format.md's packing list), else every card file."""
-    listed = os.path.join(REPO, 'res', 'Cards.txt')
-    if not os.path.exists(listed):
-        return None
-    with open(listed) as f:
-        return {line.split('#')[0].strip() for line in f} - {''}
-
 def main():
     problems = []
     dynamic = 0
-    packed = packed_cards()
     for path in sorted(glob.glob(os.path.join(REPO, 'res/**/*.txt'), recursive=True)):
-        if os.path.basename(path) in ('Manifest.txt', 'Stats.txt', 'Cards.txt', 'symbols.txt'):
-            continue
-        rel = os.path.relpath(path, os.path.join(REPO, 'res'))
-        if packed is not None and rel not in packed:
+        if os.path.basename(path) in ('Manifest.txt', 'Stats.txt', 'symbols.txt'):
             continue
         problems += lint_file(path)
     for p in problems:

@@ -1,0 +1,31 @@
+=S Contingency
+level: 6
+school: Abjuration
+time: 10 min
+classes: Wizard
+range: Self
+duration: 10 days
+flags: VS
+material: a gem-encrusted statuette of yourself worth 1,500+ GP
+cast.before, prepared: _ "Contingency" = 0 = [] ?
+  "Contingent spell (level 5 or lower, an Action to cast)" { ^Spells
+    [ : "level" ^SpellInfo 6 < \ : "castable" ^SpellInfo \ "time" ^SpellInfo "Action" = & & ]
+    ^Filter [ ( { ) : } ] ^Each } 1 {} ^Choose
+  : # 0 = [ _ ^Prevent ] ? 0 @ "contingent" ^SetContext
+onuse: _ "contingent" ^Context : 0 = [ _ "No contingent spell was chosen" ^Alert ] ?
+  : 5 ^Prepay : 0 < [ _ _ "The contingent spell wasn't paid for" ^Alert ] ?
+  "lvl" ^SetContext "Contingency" ^AddDependent
+
+Choose a spell of level 5 or lower that you can cast, that has a casting time of an action, and that can target you. You cast that spell—called the contingent spell—as part of casting Contingency, expending spell slots for both, but the contingent spell doesn't come into effect. Instead, it takes effect when a certain trigger occurs. You describe that trigger when you cast the two spells. For example, a Contingency cast with Water Breathing might stipulate that Water Breathing comes into effect when you are engulfed in water or a similar liquid.
+The contingent spell takes effect immediately after the trigger occurs for the first time, whether or not you want it to, and then Contingency ends.
+The contingent spell takes effect only on you, even if it can normally target others. You can use only one Contingency spell at a time. If you cast this spell again, the effect of another Contingency spell on you ends. Also, Contingency ends on you if its material component is ever not on your person.
+
+=E Contingency
+category: Spell Effects
+state: { lvl: 0 }
+onadd: "lvl" ^Context "lvl" ^SetState
+onuse: ^Variant 0 = [ "No contingent spell is stored" ^Alert ] ?
+  ^Variant "%s takes effect on you now?" "Trigger" "Cancel" ^Confirm 0 = [] ?
+  ^Variant : "lvl" ^GetState \ "level" ^SpellInfo ^Max ^Resolve ^RemoveSelf
+
+A contingent spell (the variant) waits for its trigger. Trigger when it happens: the spell takes effect on you and Contingency ends. Contingency ends if its statuette isn't on your person.

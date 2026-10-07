@@ -1,0 +1,23 @@
+=F Keen Mind
+category: General Feats
+prereq: Level 3 > INT 12 > &
+state: { asi: {}, mem: 0 }
+setup: { { "Ability Score Increase" [
+    "asi" ^GetState ^RevertStats
+    {"INT"} 1 1 20 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+onremove: "asi" ^GetState ^RevertStats
+bonusaction.list: { { "Quick Study" [ {"Arcana" "History" "Investigation" "Nature" "Religion"}
+      : ^Menu : 0 < [ _ _ ] ? @ 0 "Study" ^CheckRoll _ ] "Study action" 1 } }
+shortrest.end: 1 "mem" ^SetState
+longrest.end: 1 "mem" ^SetState
+roll.before: "mem" ^GetState "Kind" ^Context "Check" = & "Ability" ^Context "INT" = &
+  [ "Advantage" ^SetFlag ] ?
+onedit: "Memory: Advantage on Intelligence checks?" "On" "Off" ^Confirm "mem" ^SetState
+viewdef: "Memory" ^Label [ "mem" ^GetState ] ^Check
+
+General feat (Prerequisite: Level 4+, Intelligence 13+).
+Ability Score Increase. Increase your Intelligence score by 1, to a maximum of 20.
+Quick Study. You can take the Study action as a Bonus Action.
+Memory. When you finish a Short or Long Rest, you can give yourself Advantage on Intelligence checks until the end of your next Short or Long Rest. You always know which way is north and the number of hours until the next sunrise or sunset.

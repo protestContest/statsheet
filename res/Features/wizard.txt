@@ -1,0 +1,34 @@
+=F Wizard
+category: Class
+abilities: {8 12 13 15 14 10}
+state: { skills: {}, gear: 0 }
+onadd: {"HitDieType" 6 "SpellAbility" "INT" "SaveINTProf" 1 "SaveWISProf" 1 "SimpleWeaponProf" 1} ^ApplyStats
+onremove: {"HitDieType" 6 "SpellAbility" "INT" "SaveINTProf" 1 "SaveWISProf" 1 "SimpleWeaponProf" 1} ^RevertStats
+  { "skills" ^GetState [1] ^Each } ^RevertStats
+setup: {
+  { "Skill Proficiencies" [
+      "Choose two skills" {{"ArcanaProf" "Arcana"} {"HistoryProf" "History"}
+          {"InsightProf" "Insight"} {"InvestigationProf" "Investigation"}
+          {"MedicineProf" "Medicine"} {"NatureProf" "Nature"} {"ReligionProf" "Religion"}}
+        2 "skills" ^GetState ^Choose
+      : # 2 = 0 = [ _ 0 ] ?
+      { "skills" ^GetState [1] ^Each } ^RevertStats
+      : "skills" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"skills"} }
+  { "Starting Equipment" [
+      "gear" ^GetState [ "Starting equipment is already taken" ^Alert 1 ] ?
+      {"A: Gear and 5 GP" "B: 55 GP"} ^Menu : 0 < [ _ 0 ] ?
+      : 1 + "gear" ^SetState
+      0 = [ 0 2 "Dagger" ^AddItem _  0 1 "Quarterstaff" ^AddItem _  0 1 "Robe" ^AddItem _
+        0 1 "Spellbook" ^AddItem _  0 1 "Scholar's Pack" ^AddItem _
+        Gold 5 + "Gold" ^SetStat 1 ] ?
+      Gold 55 + "Gold" ^SetStat 1
+    ] [ {0 "A" "B"} "gear" ^GetState @ ] 1 {"gear"} } }
+
+Primary Ability: Intelligence
+Hit Point Die: D6 per Wizard level
+Saving Throw Proficiencies: Intelligence and Wisdom
+Skill Proficiencies: Choose 2: Arcana, History, Insight, Investigation, Medicine, Nature, or Religion
+Weapon Proficiencies: Simple weapons
+Armor Training: None
+Starting Equipment: Choose A or B: (A) 2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, and 5 GP; or (B) 55 GP

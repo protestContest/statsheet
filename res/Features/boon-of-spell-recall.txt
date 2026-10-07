@@ -1,0 +1,20 @@
+=F Boon of Spell Recall
+category: Epic Boons
+prereq: Level 18 > SpellAbility 0 = 0 = &
+state: { asi: {} }
+setup: { { "Ability Score" [
+    "asi" ^GetState ^RevertStats
+    {"INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+onremove: "asi" ^GetState ^RevertStats
+cast.after: \ _ : 1 < [ _ ] ? : 4 > [ _ ] ?
+  : 4 ^Rand = 0 = [ _ ] ?
+  : ( {"L1SlotsUsed" "L2SlotsUsed" "L3SlotsUsed" "L4SlotsUsed"} \ 1 - @
+  : ^GetStat 1 - \ ^SetStat
+  ) : "Free Casting: you rolled a %d, so the level %d slot isn't expended" ^Alert
+
+Epic Boon feat (Prerequisite: Level 19+, Spellcasting feature).
+You gain the following benefits.
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30.
+Free Casting. Whenever you cast a spell with a level 1-4 spell slot, roll 1d4. If the number you roll is the same as the slot's level, the slot isn't expended.

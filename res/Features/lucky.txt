@@ -1,0 +1,17 @@
+=F Lucky
+category: Origin Feats
+pinned: 1
+state: { luck: pool [PB] long }
+roll.actions: ^TestDice : # 0 = [ _ {} ] ?
+  0 @ "value" ^DieInfo 0 = [ {} ] ?
+  "luck" ^Remaining 1 < [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  { { "Lucky" [ 1 "luck" ^Spend _ "Advantage" ^SetFlag ^RollDice ]
+    "luck" ^Remaining "%d left" ^Format 1 } }
+onuse: 1 "luck" ^Spend 0 = [] ?
+  "luck" ^Remaining "Lucky: the attack roll against you has Disadvantage. %d Luck Points left" ^Alert
+
+You gain the following benefits.
+Luck Points. You have a number of Luck Points equal to your Proficiency Bonus and can spend the points on the benefits below. You regain your expended Luck Points when you finish a Long Rest.
+Advantage. When you roll a d20 for a D20 Test, you can spend 1 Luck Point to give yourself Advantage on the roll.
+Disadvantage. When a creature rolls a d20 for an attack roll against you, you can spend 1 Luck Point to impose Disadvantage on that roll.

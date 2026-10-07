@@ -947,6 +947,11 @@ any count above 0 means proficient, so two sources of one skill never double it.
 
 These exist ROM-wide. Add them by name; never define a card with the same name.
 
+One shared feature card goes with them: **`Level`** (`=F Level`, `policy: many`, no
+`level` or membership key), whose instances are your character levels, variant the
+number ("4"). The engine grants one per level; everything a level brings has it as
+its Source, and its row is the Features page's level header.
+
 | Card | Variant | Notes |
 |---|---|---|
 | Conditions: `Blinded`, `Charmed`, `Deafened`, `Frightened`, `Grappled`, `Incapacitated`, `Invisible`, `Paralyzed`, `Petrified`, `Poisoned`, `Prone`, `Restrained`, `Stunned`, `Unconscious` | — | `many`; add with `^AddDependent` when your card imposes them |

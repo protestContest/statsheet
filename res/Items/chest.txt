@@ -1,0 +1,6 @@
+=I Chest
+category: Containers
+flags: container
+price: 5
+
+Holds up to 12 cubic feet of contents.

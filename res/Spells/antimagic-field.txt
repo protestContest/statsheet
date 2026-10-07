@@ -1,0 +1,21 @@
+=S Antimagic Field
+level: 8
+school: Abjuration
+time: Action
+classes: Cleric Wizard
+range: Self
+duration: 1 hr
+flags: VSC
+material: iron filings
+onuse: _ 0 "Antimagic Field" ^AddDependent
+
+An aura of antimagic surrounds you in a 10-foot Emanation. No one can cast spells, take Magic actions, or create other magical effects inside the aura, and those things can't target or otherwise affect anything inside it. Magical properties of magic items don't work inside the aura or on anything inside it.
+Areas of effect created by spells or other magic can't extend into the aura, and no one can teleport into or out of it or use planar travel there. Portals close temporarily while in the aura.
+Ongoing spells, except those cast by an Artifact or a deity, are suppressed in the area. While an effect is suppressed, it doesn't function, but the time it spends suppressed counts against its duration.
+Dispel Magic has no effect on the aura, and the auras created by different Antimagic Field spells don't nullify each other.
+
+=E Antimagic Field
+category: Spell Effects
+onadd: 0 "Can't Cast" ^AddDependent
+
+You're inside your 10-ft antimagic aura: you can't cast spells or take Magic actions, your magic items' properties don't work, and other spells and magical effects on you are suppressed.

@@ -1,0 +1,6 @@
+=I Thieves' Tools
+category: Tools
+tool: DEX {"Pick a lock" 15} {"Disarm a trap" 15}
+price: 25
+
+Ability: Dexterity. Utilize: Pick a lock (DC 15), or disarm a trap (DC 15).

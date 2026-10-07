@@ -1,0 +1,22 @@
+=S Mislead
+level: 5
+school: Illusion
+time: Action
+classes: Bard Warlock Wizard
+range: Self
+duration: 1 hr
+flags: SC
+onuse: _ 0 "Mislead" ^AddDependent
+
+You gain the Invisible condition at the same time that an illusory double of you appears where you are standing. The double lasts for the duration, but the invisibility ends immediately after you make an attack roll, deal damage, or cast a spell.
+As a Magic action, you can move the illusory double up to twice your Speed and make it gesture, speak, and behave in whatever way you choose. It is intangible and invulnerable.
+You can see through its eyes and hear through its ears as if you were located where it is.
+
+=E Mislead
+category: Spell Effects
+onadd: 0 "Invisible" ^AddDependent
+roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | [ "Invisible" ^RemoveDependent ] ?
+cast.after: _ _ "Invisible" ^RemoveDependent
+action.list: { { "Mislead: move your double" [ Speed 2 * "Your double moves up to %d ft and acts as you choose" ^Alert ] 0 1 } }
+
+You're Invisible until you make an attack roll, deal damage or cast a spell. Your illusory double lasts; as a Magic action, move it up to twice your Speed. You see and hear through it.

@@ -51,9 +51,7 @@ after that the lists are append-only.
   ATTR(28, "weapon", TEXT) \
   ATTR(29, "armor", TEXT) \
   ATTR(30, "tool", TEXT) \
-  ATTR(31, "variant", STRING) \
-  ATTR(211, "background", STRING) \
-  ATTR(212, "species", STRING)
+  ATTR(31, "variant", STRING)
 
 #define CARD_HOOKS(HOOK) \
   HOOK(1, "roll.before") \

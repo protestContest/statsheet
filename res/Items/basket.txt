@@ -1,0 +1,6 @@
+=I Basket
+category: Containers
+flags: container
+price: 1
+
+Holds up to 40 pounds within 2 cubic feet.

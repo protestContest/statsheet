@@ -1,0 +1,20 @@
+=S Light
+level: 0
+school: Evocation
+time: Action
+classes: Bard Cleric Sorcerer Wizard
+range: Touch
+duration: 1 hr
+flags: V
+material: a firefly or phosphorescent moss
+onuse: _ 0 "Light" ^AddDependent
+
+You touch one Large or smaller object that isn't being worn or carried by someone else. Until the spell ends, the object sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The light can be colored as you like.
+Covering the object with something opaque blocks the light. The spell ends if you cast it again.
+
+=E Light
+category: Spell Effects
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+An object sheds Bright Light in 20 ft and Dim Light for 20 ft more. Ends after 1 hour (at your next rest) or when you cast Light again.

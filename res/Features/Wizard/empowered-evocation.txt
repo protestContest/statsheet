@@ -1,9 +1,0 @@
-=F Empowered Evocation
-class: Wizard
-level: 10
-subclass: Evoker
-roll.actions: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
-  "Empowered Evocation" ^Applied 0 = &
-  [ { { "Empowered (+INT)" [ 0 0 ModINT 0 ^AddDice "Empowered Evocation" ^SetApplied ] } } ] ? {}
-
-Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that spell.

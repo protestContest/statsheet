@@ -1,0 +1,10 @@
+=S Remove Curse
+level: 3
+school: Abjuration
+time: Action
+classes: Cleric Paladin Warlock Wizard
+range: Touch
+duration: Inst
+flags: VS
+
+At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner's Attunement to the object so it can be removed or discarded.

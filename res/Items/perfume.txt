@@ -1,0 +1,18 @@
+=I Perfume
+category: Adventuring Gear
+price: 5
+onuse: 0 "Perfume" ^AddEffect 1
+
+Comes in a 4-ounce vial. For 1 hour after applying it to yourself, you have Advantage on Charisma (Persuasion) checks to influence an Indifferent Humanoid within 5 feet.
+
+=E Perfume
+category: Item Effects
+roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Persuasion" = & 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  ^TestDice : # 0 = [ _ {} ] ?
+  0 @ "value" ^DieInfo 0 > [ {} ] ?
+  { { "Perfume" [ "Advantage" ^SetFlag ] "Indifferent Humanoid" 1 } }
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+For 1 hour after applying Perfume, you have Advantage on Charisma (Persuasion) checks to influence an Indifferent Humanoid within 5 feet.

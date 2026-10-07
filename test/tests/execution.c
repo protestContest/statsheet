@@ -62,7 +62,7 @@ TEST(remove_enlarge)
   EvalCode("\"Enlarge/Reduce\" 2 ^CastAt");
   CHECK(NumActiveEffects() > 0);
   for (u32 i = 0; i < NumActiveEffects(); i++) {
-    if (ActiveEffectAt(i)->def->id == HashStr("Enlarge")) {
+    if (ActiveEffectAt(i)->def->id == HashStr("Enlarge/Reduce")) {
       RemoveEffectByHand(ActiveEffectAt(i));
       break;
     }
@@ -70,13 +70,14 @@ TEST(remove_enlarge)
   CheckNoEffects();
 }
 
-// Contact Backlash's onremove removes the Incapacitated it carries
+// an onremove that removes another effect (test/cards/remover.txt)
 TEST(onremove_removes_others)
 {
   Lenient(true);
-  AddEffect(Need('E', "Contact Backlash")->id, 0, 0);
-  CHECK(NumActiveEffects() >= 1);
-  RemoveEffectNamed(Need('E', "Contact Backlash")->id);
+  LoadTestCard("remover");
+  AddEffect(Need('E', "Remover")->id, 0, 0);
+  CHECK(NumActiveEffects() >= 2);
+  RemoveEffectNamed(Need('E', "Remover")->id);
   CheckNoEffects();
 }
 

@@ -1,0 +1,35 @@
+=F Arcane Ward
+category: Wizard
+class: Wizard
+subclass: Abjurer
+level: 3
+state: { made: pool [1] long }
+cast.after: 0 = [ _ ] ? "school" ^SpellInfo "Abjuration" = 0 = [] ?
+  "Arcane Ward" ^HasEffect "made" ^Remaining 0 = | [] ?
+  "Create your Arcane Ward?" "Create" "Not now" ^Confirm 0 = [] ?
+  1 "made" ^Spend _ 0 "Arcane Ward" ^AddDependent
+
+You can weave magic around yourself for protection. When you cast an Abjuration spell with a spell slot, you can simultaneously use a strand of the spell's magic to create a magical ward on yourself that lasts until you finish a Long Rest. The ward has a Hit Point maximum equal to twice your Wizard level plus your Intelligence modifier. Whenever you take damage, the ward takes the damage instead, and if you have any Resistances or Vulnerabilities, apply them before reducing the ward's Hit Points. If the damage reduces the ward to 0 Hit Points, you take any remaining damage. While the ward has 0 Hit Points, it can't absorb damage, but its magic remains.
+Whenever you cast an Abjuration spell with a spell slot, the ward regains a number of Hit Points equal to twice the level of the spell slot. Alternatively, as a Bonus Action, you can expend a spell slot, and the ward regains a number of Hit Points equal to twice the level of the spell slot expended.
+Once you create the ward, you can't create it again until you finish a Long Rest.
+=E Arcane Ward
+category: Feature Effects
+state: { hp: 0 }
+onadd: Level 2 * ModINT + "hp" ^SetState
+longrest.end: ^RemoveSelf
+damage.absorb: "hp" ^GetState ^Min : "hp" ^GetState \ - "hp" ^SetState
+cast.after: : 0 = [ _ _ ] ? \ "school" ^SpellInfo "Abjuration" = 0 = [ _ ] ?
+  2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState
+bonusaction.list: { { "Recharge Arcane Ward" [ "Expend a spell slot of level" 1 MaxSpellLevel
+      ^AskNumber : 1 < [ _ ] ? : ^ExpendSlot 0 = [ _ ] ?
+      2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState ]
+    "2 HP per slot level" 1 } }
+reaction.list: 0 "Projected Ward" ^Granted 0 = [ {} ] ?
+  { { "Projected Ward" [ "Damage the other creature takes" 0 999 ^AskNumber : 0 < [ _ ] ?
+      : "hp" ^GetState ^Min : "hp" ^GetState \ - "hp" ^SetState
+      - "Projected Ward: the creature takes %d" ^Alert ]
+    "hp" ^GetState "Ward: %d HP" ^Format "hp" ^GetState 0 > } }
+onedit: "Arcane Ward HP" 0 Level 2 * ModINT + ^AskNumber : 0 < [ _ ] ? "hp" ^SetState
+viewdef: [ "hp" ^GetState ] ^Value
+
+Your Arcane Ward absorbs damage you take (after Resistances and Vulnerabilities) until its Hit Points reach 0; it lasts until you finish a Long Rest. Hit Point maximum: twice your Wizard level plus your Intelligence modifier. It regains twice the slot level when you cast an Abjuration spell with a slot, or when you expend a slot as a Bonus Action.

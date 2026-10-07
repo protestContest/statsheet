@@ -1,0 +1,32 @@
+=S Summon Fiend
+level: 6
+school: Conjuration
+time: Action
+classes: Warlock Wizard
+range: 90 ft
+duration: 1 hr
+flags: VSC
+material: a bloody vial worth 400+ GP
+onuse: _ {"Demon" "Devil" "Yugoloth"} : ^Menu : 0 < [ _ _ 0 "Summon Fiend" ^AddDependent ] ?
+  @ "Summon Fiend" ^AddDependent
+
+You call forth a fiendish spirit. It manifests in an unoccupied space that you can see within range and uses the Fiendish Spirit stat block. When you cast the spell, choose Demon, Devil, or Yugoloth. The creature resembles a Fiend of the chosen type, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
+The creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.
+Using a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.
+
+=E Summon Fiend
+category: Spell Effects
+variants: {"Demon" "Devil" "Yugoloth"}
+state: { origin: {}, lvl: 6 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context 6 ^Max "lvl" ^SetState
+onedit: "Spell level" 6 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
+viewdef: "AC" ^Label [ "lvl" ^GetState 12 + ] ^Value
+  "HP" ^Label [ [ ^Variant "Demon" = [ 50 ] ? ^Variant "Yugoloth" = [ 60 ] ? 40 ] .
+    "lvl" ^GetState 6 - 15 * + ] ^Value
+onuse: "origin" ^GetState [ "lvl" ^GetState 2 / [ _
+    [ ^Variant "Demon" = [ "Bite" "melee" 1 12 "lvl" ^GetState 3 + "Necrotic" ] ?
+      ^Variant "Yugoloth" = [ "Claws" "melee" 1 8 "lvl" ^GetState 3 + "Slashing" ] ?
+      "Fiery Strike" "ranged" 2 6 "lvl" ^GetState 3 + "Fire" ] .
+    ^SpellAttack _ ] ^Times ] ^WithContext
+
+Your Fiendish Spirit, of the type on this row: AC 12 plus the spell's level; HP 50 (Demon), 40 (Devil) or 60 (Yugoloth), plus 15 per spell level above 6. Trigger on its turn for its Multiattack: attacks equal to half the spell's level, with your spell attack modifier: Bite 1d12 Necrotic (Demon), Fiery Strike 2d6 Fire (Devil) or Claws 1d8 Slashing (Yugoloth), each + 3 + the spell's level.

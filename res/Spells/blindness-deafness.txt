@@ -1,0 +1,28 @@
+=S Blindness/Deafness
+level: 2
+school: Transmutation
+time: Action
+classes: Bard Cleric Sorcerer Wizard
+range: 120 ft
+duration: 1 min
+flags: V
+onuse: 1 - SpellSaveDC
+  "Blindness/Deafness: %d creature(s), CON save DC %d or Blinded or Deafened; each repeats it at the end of its turns" ^Alert
+  {"Not you" "You: Blinded" "You: Deafened"} ^Menu : 1 < [ _ "Blindness/Deafness" "Spell" ^AddDependent ] ?
+  {0 "Blinded" "Deafened"} \ @ "Blindness/Deafness" ^AddDependent
+
+One creature that you can see within range must succeed on a Constitution saving throw, or it has the Blinded or Deafened condition (your choice) for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.
+
+=E Blindness/Deafness
+category: Spell Effects
+variants: {"Blinded" "Deafened"}
+state: { dc: 0 }
+setup: { { "Caster's DC" [ "Caster's spell save DC" 1 30 ^AskNumber : 0 < [ _ 0 ] ? "dc" ^SetState 1 ]
+  [ "dc" ^GetState : 0 = [] ? "DC %d" ^Format ] 1 {"dc"} } }
+onadd: SpellSaveDC "Spell" ^Context 0 = 0 = * "dc" ^SetState
+  ^Variant : [ 0 \ ^AddDependent ] ? _
+turn.end: "CON" "dc" ^GetState "Blindness/Deafness" ^SaveRoll 1 = [ ^RemoveSelf ] ?
+combat.end: "Remove Blindness/Deafness?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+You're Blinded or Deafened. At the end of each of your turns, make a CON save; a success ends it. Lasts 1 minute.

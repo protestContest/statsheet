@@ -1,0 +1,19 @@
+=S Dancing Lights
+level: 0
+school: Illusion
+time: Action
+classes: Bard Sorcerer Wizard
+range: 120 ft
+duration: 1 min
+flags: VSC
+material: a bit of phosphorus
+onuse: _ 0 "Dancing Lights" ^AddDependent
+
+You create up to four torch-size lights within range, making them appear as torches, lanterns, or glowing orbs that hover for the duration. Alternatively, you combine the four lights into one glowing Medium form that is vaguely humanlike. Whichever form you choose, each light sheds Dim Light in a 10-foot radius.
+As a Bonus Action, you can move the lights up to 60 feet to a space within range. A light must be within 20 feet of another light created by this spell, and a light vanishes if it exceeds the spell's range.
+
+=E Dancing Lights
+category: Spell Effects
+bonusaction.list: { { "Move Dancing Lights" [ "Move the lights up to 60 ft; each stays within 20 ft of another and within 120 ft of you" ^Alert ] 0 1 } }
+
+Up to four lights (or one Medium form), each shedding Dim Light in 10 ft. Bonus Action: move them up to 60 ft.

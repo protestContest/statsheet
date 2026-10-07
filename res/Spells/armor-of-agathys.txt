@@ -1,0 +1,26 @@
+=S Armor of Agathys
+level: 1
+school: Abjuration
+time: Bonus Action
+classes: Warlock
+range: Self
+duration: 1 hr
+flags: VS
+material: a shard of blue glass
+onuse: _ 0 "Armor of Agathys" ^AddDependent
+
+Protective magical frost surrounds you. You gain 5 Temporary Hit Points. If a creature hits you with a melee attack roll before the spell ends, the creature takes 5 Cold damage. The spell ends early if you have no Temporary Hit Points.
+Using a Higher-Level Spell Slot. The Temporary Hit Points and the Cold damage both increase by 5 for each spell slot level above 1.
+
+=E Armor of Agathys
+category: Spell Effects
+state: { lvl: 1 }
+onadd: "CastLevel" ^Context 1 ^Max : "lvl" ^SetState 5 * ^GainTempHP
+onedit: "Armor of Agathys: cast level" 1 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
+damage.after: _ [ "DamageAttack" ^Ask "Melee" = [ "lvl" ^GetState 5 *
+  "Armor of Agathys: the attacker takes %d Cold damage" ^Alert ] ? ] .
+  TmpHP 0 = [ ^RemoveSelf ] ?
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+You have Temporary Hit Points, and a creature that hits you with a melee attack takes Cold damage. Ends when the Temporary Hit Points are gone, or after 1 hour (at your next rest).

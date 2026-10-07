@@ -1,0 +1,25 @@
+=S Flame Blade
+level: 2
+school: Evocation
+time: Bonus Action
+classes: Druid Sorcerer
+range: Self
+duration: 10 min
+flags: VSC
+material: a sumac leaf
+onuse: _ 0 "Flame Blade" ^AddDependent
+
+You evoke a fiery blade in your free hand. The blade is similar in size and shape to a scimitar, and it lasts for the duration. If you let go of the blade, it disappears, but you can evoke it again as a Bonus Action.
+As a Magic action, you can make a melee spell attack with the fiery blade. On a hit, the target takes Fire damage equal to 3d6 plus your spellcasting ability modifier.
+The flaming blade sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.
+
+=E Flame Blade
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ "Flame Blade" "melee" "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
+  1 + 6 SpellMod "Fire" ^SpellAttack _ ] ^WithContext
+action.list: { { "Flame Blade: attack" [ ^UseSelf ] 0 1 } }
+
+A fiery blade in your free hand. Magic action (or Trigger): a melee spell attack for 3d6 + your spellcasting modifier Fire (+1d6 per slot level above 2). Bright Light 10 ft, Dim Light 10 ft more.

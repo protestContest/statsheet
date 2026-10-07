@@ -1,0 +1,6 @@
+=I Cobbler's Tools
+category: Tools
+tool: DEX {"Modify footwear" 10}
+price: 5
+
+Artisan's Tools. Ability: Dexterity. Utilize: Modify footwear to give Advantage on the wearer's next Dexterity (Acrobatics) check (DC 10). Craft: Climber's Kit.

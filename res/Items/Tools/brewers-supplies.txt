@@ -1,4 +1,0 @@
-=I Brewer's Supplies
-category: Tools
-
-Artisan's Tools. Ability: Intelligence. Utilize: Detect poisoned drink (DC 15), or identify alcohol (DC 10). Craft: Antitoxin.

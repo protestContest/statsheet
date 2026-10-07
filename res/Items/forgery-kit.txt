@@ -1,0 +1,6 @@
+=I Forgery Kit
+category: Tools
+tool: DEX {"Mimic 10 words of handwriting" 15} {"Duplicate a wax seal" 20}
+price: 15
+
+Ability: Dexterity. Utilize: Mimic 10 or fewer words of someone else's handwriting (DC 15), or duplicate a wax seal (DC 20).

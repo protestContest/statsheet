@@ -1,0 +1,20 @@
+=S Stoneskin
+level: 4
+school: Transmutation
+time: Action
+classes: Druid Ranger Sorcerer Wizard
+range: Touch
+duration: 1 hr
+flags: VSC
+material: diamond dust worth 100+ GP, which the spell consumes
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
+  0 = [ "Stoneskin" "Spell" ^AddDependent ] ?
+  0 "Stoneskin" ^AddDependent
+
+Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.
+
+=E Stoneskin
+category: Spell Effects
+damage.before: _ "Bludgeoning" ^Resist "Piercing" ^Resist "Slashing" ^Resist 0
+
+You have Resistance to Bludgeoning, Piercing, and Slashing damage.

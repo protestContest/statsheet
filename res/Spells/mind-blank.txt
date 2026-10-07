@@ -1,0 +1,22 @@
+=S Mind Blank
+level: 8
+school: Abjuration
+time: Action
+classes: Bard Wizard
+range: Touch
+duration: 24 hr
+flags: VS
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
+  0 = [ "Mind Blank" "Spell" ^AddDependent ] ?
+  0 "Mind Blank" ^AddDependent
+
+Until the spell ends, one willing creature you touch has Immunity to Psychic damage and the Charmed condition. The target is also unaffected by anything that would sense its emotions or alignment, read its thoughts, or magically detect its location, and no spell—not even Wish—can gather information about the target, observe it remotely, or control its mind.
+
+=E Mind Blank
+category: Spell Effects
+onadd: "Psychic" "Immunity" ^AddDependent "Charmed" ^HasEffect "Charmed" ^RemoveEffect
+longrest.end: ^RemoveSelf
+effect.before: _ "Charmed" = [ "Mind Blank: immune to Charmed. Add anyway?" "Add" "Immune"
+  ^Confirm 0 = [ ^Prevent ] ? ] ?
+
+Immunity to Psychic damage and the Charmed condition. Nothing can sense your emotions, read your thoughts, locate, observe or control your mind. Ends at your next long rest (24 hours).

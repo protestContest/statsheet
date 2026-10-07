@@ -1,0 +1,13 @@
+=S True Seeing
+level: 6
+school: Divination
+time: Action
+classes: Bard Cleric Sorcerer Warlock Wizard
+range: Touch
+duration: 1 hr
+flags: VSE
+material: mushroom powder worth 25+ GP, which the spell consumes
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
+  [ "120 ft" "Truesight" ^AddDependent ] ?
+
+For the duration, the willing creature you touch has Truesight with a range of 120 feet.

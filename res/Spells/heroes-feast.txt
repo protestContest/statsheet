@@ -1,0 +1,32 @@
+=S Heroes' Feast
+level: 6
+school: Conjuration
+time: 10 min
+classes: Bard Cleric Druid
+range: Self
+duration: Inst
+flags: VS
+material: a gem-encrusted bowl worth 1,000+ GP, which the spell consumes
+onuse: _ "Up to 12 creatures partake. Are you one of them?" "Yes" "No" ^Confirm
+  0 = [] ?
+  {{2 10 0}} "Hit Point maximum increase" ^RollPool "bonus" ^SetContext
+  0 "Heroes' Feast" ^AddDependent
+
+You conjure a feast that appears on a surface in an unoccupied 10-foot Cube next to you. The feast takes 1 hour to consume and disappears at the end of that time, and the beneficial effects don't set in until this hour is over. Up to twelve creatures can partake of the feast.
+A creature that partakes gains several benefits, which last for 24 hours. The creature has Resistance to Poison damage, and it has Immunity to the Frightened and Poisoned conditions. Its Hit Point maximum also increases by 2d10, and it gains the same number of Hit Points.
+
+=E Heroes' Feast
+category: Spell Effects
+state: { hp: 0 }
+onadd: "Poison" "Resistance" ^AddDependent
+  {"Frightened" "Poisoned"} [ : ^HasEffect \ ^RemoveEffect ] ^Each
+  "bonus" ^Context [ : 1 < [ _ 10 ^Rand 10 ^Rand + ] ? ] . : "hp" ^SetState
+  : MaxHPBonus + "MaxHPBonus" ^SetStat ^Heal
+onremove: MaxHPBonus "hp" ^GetState - "MaxHPBonus" ^SetStat
+onedit: "Hit Point maximum increase" 2 20 ^AskNumber : 0 < [ _ ] ?
+  : "hp" ^GetState - : MaxHPBonus + "MaxHPBonus" ^SetStat 0 ^Max ^Heal "hp" ^SetState
+effect.before: _ : "Frightened" = \ "Poisoned" = | [ "Immune to Frightened and Poisoned. Add anyway?"
+  "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
+longrest.end: ^RemoveSelf
+
+Until your next long rest (24 hours): Resistance to Poison damage, Immunity to Frightened and Poisoned, and 2d10 more Hit Point maximum and Hit Points (Edit sets it).

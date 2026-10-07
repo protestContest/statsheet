@@ -1,0 +1,30 @@
+=F Criminal
+category: Background
+state: { asi: {}, kit: 0 }
+onadd: 0 "Alert" ^GrantFeature
+  {"SleightOfHandProf" 1 "StealthProf" 1 "ThievesToolsProf" 1} ^ApplyStats
+onremove: {"SleightOfHandProf" 1 "StealthProf" 1 "ThievesToolsProf" 1} ^RevertStats
+  "asi" ^GetState ^RevertStats
+setup: {
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"DEX" "CON" "INT"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Equipment" [
+      {"A: Gear and 16 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      [ "kit" ^GetState 1 = 0 = [] ?
+        {"Thieves' Tools" "Crowbar" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+        0 2 "Dagger" ^RemoveItem  0 2 "Pouch" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat ] .
+      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
+      : 1 + "kit" ^SetState
+      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
+      {"Thieves' Tools" "Crowbar" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
+      0 2 "Dagger" ^AddItem _  0 2 "Pouch" ^AddItem _  Gold 16 + "Gold" ^SetStat 1
+    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+
+Ability Scores: Dexterity, Constitution, Intelligence
+Feat: Alert
+Skill Proficiencies: Sleight of Hand, Stealth
+Tool Proficiency: Thieves' Tools
+Equipment: Choose A or B: (A) 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, 16 GP; or (B) 50 GP

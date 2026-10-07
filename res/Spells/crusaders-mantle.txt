@@ -1,0 +1,18 @@
+=S Crusader's Mantle
+level: 3
+school: Evocation
+time: Action
+classes: Paladin
+range: Self
+duration: 1 min
+flags: VC
+onuse: _ 0 "Crusader's Mantle" ^AddDependent
+
+You radiate a magical aura in a 30-foot Emanation. While in the aura, you and your allies each deal an extra 1d4 Radiant damage when hitting with a weapon or an Unarmed Strike.
+
+=E Crusader's Mantle
+category: Spell Effects
+roll.before: "Kind" ^Context "Damage" = "AttackType" ^Context : "weapon" = \ "unarmed" = | &
+  [ 1 4 0 "Radiant" ^AddDice ] ?
+
+You deal an extra 1d4 Radiant damage when you hit with a weapon or an Unarmed Strike. Allies in your 30-foot aura do too.

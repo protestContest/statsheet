@@ -1,0 +1,5 @@
+=I Block and Tackle
+category: Adventuring Gear
+price: 1
+
+Allows you to hoist up to four times the weight you can normally lift.

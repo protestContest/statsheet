@@ -1,5 +1,0 @@
-=E Can't Cast
-category: Other
-policy: many
-
-You can't cast spells while this lasts.

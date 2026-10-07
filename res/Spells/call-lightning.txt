@@ -1,0 +1,30 @@
+=S Call Lightning
+level: 3
+school: Conjuration
+time: Action
+classes: Druid
+range: 120 ft
+duration: 10 min
+flags: VSC
+onuse: ( "Outdoors in a storm? (+1d10 damage)" "Yes" "No" ^Confirm
+  : {0 "Storm"} \ @ "Call Lightning" ^AddDependent
+  ) + ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
+  ) 10 0 "Lightning" ^DamageRoll _
+
+A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius.
+When you cast the spell, choose a point you can see under the cloud. A lightning bolt shoots from the cloud to that point. Each creature within 5 feet of that point makes a Dexterity saving throw, taking 3d10 Lightning damage on a failed save or half as much damage on a successful one.
+Until the spell ends, you can take a Magic action to call down lightning in that way again, targeting the same point or a different one.
+If you're outdoors in a storm when you cast this spell, the spell gives you control over that storm instead of creating a new one. Under such conditions, the spell's damage increases by 1d10.
+Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 3.
+
+=E Call Lightning
+category: Spell Effects
+variants: {"Storm"}
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
+  "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . ^Variant 0 = 0 = + 10 0 "Lightning" ^DamageRoll _
+  ] ^WithContext
+action.list: { { "Call Lightning: bolt" [ ^UseSelf ] 0 1 } }
+
+As a Magic action, call down another bolt: each creature within 5 feet of a point under the cloud makes a Dexterity save against the spell's damage (Storm: 1d10 more). Trigger rolls it outside combat.

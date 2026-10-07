@@ -1,0 +1,25 @@
+=F Boon of Fate
+category: Epic Boons
+prereq: Level 18 >
+pinned: 1
+state: { asi: {}, fate: pool [1] short }
+setup: { { "Ability Score" [
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+onremove: "asi" ^GetState ^RevertStats
+combat.start: 1 "fate" ^Restore
+roll.actions: ^TestDice : # 0 = [ _ {} ] ?
+  0 @ "value" ^DieInfo 0 = [ {} ] ?
+  "fate" ^Remaining 1 < [ {} ] ?
+  { { "Improve Fate" [ {"Bonus: +2d4" "Penalty: -2d4"} ^Menu : 0 < [ _ ] ?
+      1 "fate" ^Spend 0 = [ _ ] ?
+      4 * 2 \ - 4 0 0 ^AddDice ^RollDice ] 0 1 } }
+onuse: 1 "fate" ^Spend 0 = [] ?
+  { {2 4 0} } "Improve Fate: add or subtract from the creature's d20 roll" ^RollPool _
+
+Epic Boon feat (Prerequisite: Level 19+).
+You gain the following benefits.
+Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
+Improve Fate. When you or another creature within 60 feet of you succeeds on or fails a D20 Test, you can roll 2d4 and apply the total rolled as a bonus or penalty to the d20 roll. Once you use this benefit, you can't use it again until you roll Initiative or finish a Short or Long Rest.

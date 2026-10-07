@@ -1,0 +1,23 @@
+=S Sorcerous Burst
+level: 0
+school: Evocation
+time: Action
+classes: Sorcerer
+range: 120 ft
+duration: Inst
+flags: VS
+state: { extra: 0 }
+attack.list, prepared: { { "Sorcerous Burst" {"spell" "Sorcerous Burst"} 0 1 } }
+onuse: _ 0 "extra" ^SetState
+  {"Acid" "Cold" "Fire" "Lightning" "Poison" "Psychic" "Thunder"} : ^Menu
+  : 0 < [ _ _ ] ?
+  @ ( "Sorcerous Burst" "ranged" CantripBonus 8 0 ) ^SpellAttack _
+roll.after, prepared: "Kind" ^Context "Damage" = "Spell" ^Context "Sorcerous Burst" = & 0 = [] ?
+  ^Dice [ : "fresh" ^DieInfo \ : "value" ^DieInfo 8 = \ "size" ^DieInfo 8 = & & ] ^Filter #
+  [ _ [ "extra" ^GetState SpellMod < 0 = [] ?
+    "extra" ^GetState 1 + "extra" ^SetState
+    8 ^Rand : 0 0 ; 0 "type" ^DieInfo ^AddDice 8 = 0 = [] ? $ ] . ] ^Times
+
+You cast sorcerous energy at one creature or object within range. Make a ranged attack roll against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder.
+If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell's damage equals your spellcasting ability modifier.
+Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).

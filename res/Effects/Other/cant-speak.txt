@@ -1,5 +1,0 @@
-=E Can't Speak
-category: Other
-policy: many
-
-You can't speak, so you can't cast spells with a Verbal component.

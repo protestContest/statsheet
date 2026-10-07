@@ -1,0 +1,46 @@
+=F Magic Initiate
+category: Origin Feats
+policy: many
+variants: {"Cleric" "Druid" "Wizard"}
+state: { list: 0, abil: 0, cants: {}, spell: {}, learned: {}, free: pool [1] long }
+setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
+        {"Cleric" "Druid" "Wizard"} ^Menu : 0 < [ _ 0 ] ?
+        {"Cleric" "Druid" "Wizard"} \ @
+        : ^Variant = [ "list" ^SetState 1 ] ?
+        : ^SetVariant ^Variant = 0 = [ 0 ] ?
+        ^Variant "list" ^SetState
+        "learned" ^GetState ^ForgetSpells
+        {} "learned" ^SetState {} "cants" ^SetState {} "spell" ^SetState 1
+      ] [ ^Variant ] 1 {"list"} } ] .
+  { "Spellcasting Ability" [
+      {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ 0 ] ?
+      {"INT" "WIS" "CHA"} \ @ "abil" ^SetState
+      "learned" ^GetState : ^ForgetSpells "abil" ^GetState \ ^LearnSpells 1
+    ] [ "abil" ^GetState ] 1 {"abil"} }
+  { "Spells" [
+      ^Variant 0 = [ "Choose the spell list first" ^Alert 0 ] ?
+      "abil" ^GetState 0 = [ "Choose the spellcasting ability first" ^Alert 0 ] ?
+      "learned" ^GetState ^ForgetSpells
+      "Choose two cantrips" { ^Spells [ : "level" ^SpellInfo 0 = \ : "classes" ^SpellInfo
+          ^Variant \ ^Contains \ : "known" ^SpellInfo 0 = \ "cants" ^GetState ^Contains | & & ]
+        ^Filter [ ( { ) : } ] ^Each } 2 "cants" ^GetState ^Choose
+      : # 2 = 0 = [ _ "learned" ^GetState "abil" ^GetState \ ^LearnSpells 0 ] ? "cants" ^SetState
+      "Choose a level 1 spell" { ^Spells [ : "level" ^SpellInfo 1 = \ "classes" ^SpellInfo
+          ^Variant \ ^Contains & ] ^Filter [ ( { ) : } ] ^Each } 1 "spell" ^GetState ^Choose
+        "spell" ^SetState
+      { "cants" ^GetState [] ^Each "spell" ^GetState [] ^Each } [ "known" ^SpellInfo 0 = ] ^Filter
+      : "learned" ^SetState "abil" ^GetState \ ^LearnSpells 1
+    ] [ "spell" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"cants" "spell"} } }
+spells.prepared: "spell" ^GetState
+cast.methods: : "spell" ^GetState ^Contains 0 = [ _ {} ] ? _
+  { { "Magic Initiate: free" [ 1 "free" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
+    0 "free" ^Remaining 0 > } }
+levelup.after: ^Variant
+  "Magic Initiate (%s): you can replace one of its spells with another of the same level (Edit)"
+  ^Alert
+
+You gain the following benefits.
+Two Cantrips. You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).
+Level 1 Spell. Choose a level 1 spell from the same list you selected for this feat's cantrips. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.
+Spell Change. Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.
+Repeatable. You can take this feat more than once, but you must choose a different spell list each time.

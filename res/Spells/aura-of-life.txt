@@ -1,0 +1,18 @@
+=S Aura of Life
+level: 4
+school: Abjuration
+time: Action
+classes: Cleric Paladin
+range: Self
+duration: 10 min
+flags: VC
+onuse: _ 0 "Aura of Life" ^AddDependent
+
+An aura radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have Resistance to Necrotic damage, and your Hit Point maximums can't be reduced. If an ally with 0 Hit Points starts its turn in the aura, that ally regains 1 Hit Point.
+
+=E Aura of Life
+category: Spell Effects
+onadd: "Necrotic" "Resistance" ^AddDependent
+turn.start: HP 0 = [ 1 ^Heal ] ?
+
+In the 30-ft aura you have Resistance to Necrotic damage, and your Hit Point maximum can't be reduced. If you start your turn in it with 0 Hit Points, you regain 1 Hit Point.

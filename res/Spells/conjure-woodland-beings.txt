@@ -1,0 +1,23 @@
+=S Conjure Woodland Beings
+level: 4
+school: Conjuration
+time: Action
+classes: Druid Ranger
+range: Self
+duration: 10 min
+flags: VSC
+onuse: _ 0 "Conjure Woodland Beings" ^AddDependent
+
+You conjure nature spirits that flit around you in a 10-foot Emanation for the duration. Whenever the Emanation enters the space of a creature you can see and whenever a creature you can see enters the Emanation or ends its turn there, you can force that creature to make a Wisdom saving throw. The creature takes 5d8 Force damage on a failed save or half as much damage on a successful one. A creature makes this save only once per turn.
+In addition, you can take the Disengage action as a Bonus Action for the spell's duration.
+Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.
+
+=E Conjure Woodland Beings
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ SpellSaveDC "WIS save DC %d; half damage on a success" ^Alert
+  "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . 1 + 8 0 "Force" ^DamageRoll _ ] ^WithContext
+bonusaction.list: { { "Disengage" [] "Woodland Beings" 1 } }
+
+Nature spirits fill a 10-ft Emanation around you. Trigger when it enters a creature's space, or a creature enters it or ends its turn there (once per turn): its WIS save, 5d8 Force (+1d8 per slot level above 4), half on a success. You can Disengage as a Bonus Action.

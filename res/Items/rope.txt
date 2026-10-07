@@ -1,0 +1,8 @@
+=I Rope
+category: Adventuring Gear
+price: 1
+onuse: {"Tie a knot (DC 10 Sleight of Hand)" "Burst (DC 20 Athletics)" "Escape (DC 15 Acrobatics)"} ^Menu
+  : 0 < [ _ 0 ] ?
+  : {"SleightOfHand" "Athletics" "Acrobatics"} \ @ \ {10 20 15} \ @ "Rope" ^CheckRoll _ 0
+
+As a Utilize action, you can tie a knot on a successful DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a DC 20 Strength (Athletics) check. You can bind an unwilling creature with it only if the creature has the Grappled, Incapacitated, or Restrained condition; if its legs are bound, it has the Restrained condition until it escapes. Escaping takes an action and a DC 15 Dexterity (Acrobatics) check.

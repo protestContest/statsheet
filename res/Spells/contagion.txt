@@ -1,0 +1,22 @@
+=S Contagion
+level: 5
+school: Necromancy
+time: Action
+classes: Cleric Druid
+range: Touch
+duration: 7 days
+flags: VS
+onuse: _ SpellSaveDC "CON save DC %d. Did the target fail?" "Failed" "Saved" ^Confirm 0 = [] ?
+  11 8 0 "Necrotic" ^DamageRoll _
+  {"STR" "DEX" "CON" "INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ ] ? @ "Contagion" ^AddDependent
+
+Your touch inflicts a magical contagion. The target must succeed on a Constitution saving throw or take 11d8 Necrotic damage and have the Poisoned condition. Also, choose one ability when you cast the spell. While Poisoned, the target has Disadvantage on saving throws made with the chosen ability.
+The target must repeat the saving throw at the end of each of its turns until it gets three successes or failures. If the target succeeds on three of these saves, the spell ends on the target. If the target fails three of the saves, the spell lasts for 7 days on it.
+Whenever the Poisoned target receives an effect that would end the Poisoned condition, the target must succeed on a Constitution saving throw, or the Poisoned condition doesn't end on it.
+
+=E Contagion
+category: Spell Effects
+policy: many
+variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
+
+Your target is Poisoned, with Disadvantage on saves of this ability. It repeats the CON save at the end of each of its turns: three successes end the spell, three failures make it last 7 days.

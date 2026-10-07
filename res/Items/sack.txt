@@ -1,0 +1,6 @@
+=I Sack
+category: Containers
+flags: container
+price: 1
+
+Holds up to 30 pounds within 1 cubic foot.

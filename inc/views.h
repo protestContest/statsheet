@@ -349,7 +349,7 @@ void HStackAdd(HStack *stack, View *child);
 View *NewSpacer(void);
 
 // runs a widget expression; the views it builds become an HStack row
-HStack *BuildWidgetRow(char *viewDef);
+HStack *BuildWidgetRow(char *label, char *viewDef);  // label 0: widgets only
 
 // a read-only checkbox bound to a quoted expression, evaluated per draw
 typedef struct {

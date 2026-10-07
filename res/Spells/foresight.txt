@@ -1,0 +1,23 @@
+=S Foresight
+level: 9
+school: Divination
+time: 1 min
+classes: Bard Druid Warlock Wizard
+range: Touch
+duration: 8 hr
+flags: VS
+material: a hummingbird feather
+onuse: _ "Foresight" ^RemoveDependent "Spell" ^RemoveDependent
+  "Cast on yourself?" "You" "Other" ^Confirm
+  0 = [ "Foresight" "Spell" ^AddDependent ] ?
+  0 "Foresight" ^AddDependent
+
+You touch a willing creature and bestow a limited ability to see into the immediate future. For the duration, the target has Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against it. The spell ends early if you cast it again.
+
+=E Foresight
+category: Spell Effects
+roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ : "Attack" = \ "DeathSave" = | | |
+  [ "Advantage" ^SetFlag ] ?
+longrest.end: ^RemoveSelf
+
+You have Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against you. Ends after 8 hours (at your next long rest), or if the caster casts Foresight again.

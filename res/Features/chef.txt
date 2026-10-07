@@ -1,0 +1,27 @@
+=F Chef
+category: General Feats
+prereq: Level 3 >
+state: { asi: {}, meal: 0, treats: pool [PB] long }
+setup: { { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"CON" "WIS"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} } }
+onadd: {"CooksUtensilsProf" 1} ^ApplyStats
+onremove: {"CooksUtensilsProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats
+shortrest.rows: { { "Replenishing Meal" [ 1 "meal" ^SetState 1 ]
+    [ 4 PB + "feeds up to %d" ^Format ] 1 {"meal"} } }
+roll.before: "Kind" ^Context "Heal" = "HealSource" ^Context "HitDie" = &
+  "Rest" ^Context "Short" = & "meal" ^GetState 1 = & 0 = [] ?
+  2 "meal" ^SetState  1 8 0 0 ^AddDice
+bonusaction.list: { { "Eat a Bolstering Treat" [ 1 "treats" ^Spend [ PB ^GainTempHP ] ? ]
+    "treats" ^Remaining "%d left" ^Format "treats" ^Remaining 0 > } }
+onuse: 1 "treats" ^Spend 0 = [] ?
+  "Who eats the treat?" "Me" "Another" ^Confirm [ PB ^GainTempHP ] ?
+  PB "Bolstering Treat: the eater gains %d Temporary HP (Bonus Action to eat)" ^Alert
+
+General feat (Prerequisite: Level 4+).
+Ability Score Increase. Increase your Constitution or Wisdom score by 1, to a maximum of 20.
+Cook's Utensils. You gain proficiency with Cook's Utensils if you don't already have it.
+Replenishing Meal. As part of a Short Rest, you can cook special food if you have ingredients and Cook's Utensils. Up to a number of creatures equal to 4 plus your Proficiency Bonus can eat it; a creature that does can expend one Hit Point Die and regain an extra 1d8 Hit Points.
+Bolstering Treats. With one hour of work during a Long Rest, you can make treats equal to your Proficiency Bonus. A creature can eat one as a Bonus Action to gain Temporary Hit Points equal to your Proficiency Bonus. The treats last until you finish your next Long Rest.

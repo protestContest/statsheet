@@ -1,0 +1,18 @@
+=S Staggering Smite
+level: 4
+school: Enchantment
+time: Bonus Action
+classes: Paladin
+range: Self
+duration: Inst
+flags: V
+roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
+  "AttackType" ^Context : "weapon" = \ "unarmed" = | & 0 = [ {} ] ?
+  "Staggering Smite" ^Applied [ {} ] ?
+  { { "Staggering Smite" [ "Staggering Smite" ^Cast 0 < [] ? "Staggering Smite" ^SetApplied ] 0 1 } }
+onuse: ( SpellSaveDC "WIS save DC %d or Stunned until the end of your next turn" ^Alert
+  "Kind" ^Context "Damage" = [ ) 6 0 "Psychic" ^AddDice ] ?
+  ) 6 0 "Psychic" ^DamageRoll _
+
+The target takes an extra 4d6 Psychic damage from the attack, and the target must succeed on a Wisdom saving throw or have the Stunned condition until the end of your next turn.
+Using a Higher-Level Spell Slot. The extra damage increases by 1d6 for each spell slot level above 4.

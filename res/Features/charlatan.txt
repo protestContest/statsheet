@@ -1,0 +1,30 @@
+=F Charlatan
+category: Background
+state: { asi: {}, kit: 0 }
+onadd: 0 "Skilled" ^GrantFeature
+  {"DeceptionProf" 1 "SleightOfHandProf" 1 "ForgeryKitProf" 1} ^ApplyStats
+onremove: {"DeceptionProf" 1 "SleightOfHandProf" 1 "ForgeryKitProf" 1} ^RevertStats
+  "asi" ^GetState ^RevertStats
+setup: {
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"DEX" "CON" "CHA"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Equipment" [
+      {"A: Gear and 15 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      [ "kit" ^GetState 1 = 0 = [] ?
+        {"Forgery Kit" "Costume" "Fine Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+        Gold 15 - 0 ^Max "Gold" ^SetStat ] .
+      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
+      : 1 + "kit" ^SetState
+      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
+      {"Forgery Kit" "Costume" "Fine Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
+      Gold 15 + "Gold" ^SetStat 1
+    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+
+Ability Scores: Dexterity, Constitution, Charisma
+Feat: Skilled
+Skill Proficiencies: Deception, Sleight of Hand
+Tool Proficiency: Forgery Kit
+Equipment: Choose A or B: (A) Forgery Kit, Costume, Fine Clothes, 15 GP; or (B) 50 GP

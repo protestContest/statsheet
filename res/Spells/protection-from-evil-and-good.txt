@@ -1,0 +1,27 @@
+=S Protection from Evil and Good
+level: 1
+school: Abjuration
+time: Action
+classes: Cleric Paladin Warlock Wizard
+range: Touch
+duration: 10 min
+flags: VSC
+material: a flask of Holy Water worth 25+ GP, which the spell consumes
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
+  0 = [ "Protection from Evil and Good" "Spell" ^AddDependent ] ?
+  0 "Protection from Evil and Good" ^AddDependent
+
+Until the spell ends, one willing creature you touch is protected against creatures that are Aberrations, Celestials, Elementals, Fey, Fiends, or Undead. The protection grants several benefits. Creatures of those types have Disadvantage on attack rolls against the target. The target also can't be possessed by or gain the Charmed or Frightened conditions from them. If the target is already possessed, Charmed, or Frightened by such a creature, the target has Advantage on any new saving throw against the relevant effect.
+
+=E Protection from Evil and Good
+category: Spell Effects
+effect.before: _ : "Charmed" = \ "Frightened" = | 0 = [] ?
+  "Aberration, Celestial, Elemental, Fey, Fiend or Undead source?"
+  "Yes" "No" ^Confirm [ ^Prevent ] ?
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "Charmed" ^HasEffect "Frightened" ^HasEffect + 0 = [] ?
+  "SaveCondition" ^Ask : "Charmed" = \ "Frightened" = | 0 = [] ?
+  "Aberration, Celestial, Elemental, Fey, Fiend or Undead source?"
+  "Yes" "No" ^Confirm [ "Advantage" ^SetFlag ] ?
+
+Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage to attack you and can't possess, charm or frighten you.

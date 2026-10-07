@@ -1,0 +1,18 @@
+=I Caltrops
+category: Adventuring Gear
+policy: many
+price: 1
+onuse: {"Spread them" "Save: you entered them"} ^Menu : 0 < [ _ 0 ] ?
+  0 = [ "A creature entering the area: DC 15 DEX save, or 1 Piercing damage and Speed 0 until the start of its next turn" ^Alert 0 ] ?
+  "DEX" 15 "Caltrops" ^SaveRoll 0 = 0 = [ 0 ] ?
+  1 "Piercing" 0 ^Damage  0 "Caltrops" ^AddDependent 0
+
+As a Utilize action, spread them to cover a 5-foot-square area within 5 feet. A creature that enters it for the first time on a turn must succeed on a DC 15 Dexterity saving throw or take 1 Piercing damage and have its Speed reduced to 0 until the start of its next turn. It takes 10 minutes to recover them.
+
+=E Caltrops
+category: Item Effects
+onadd: 0 "Can't Move" ^AddDependent
+turn.start: ^RemoveSelf
+combat.end: ^RemoveSelf
+
+You stepped on Caltrops: your Speed is 0 until the start of your next turn.

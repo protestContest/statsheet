@@ -1,0 +1,7 @@
+=I Pistol
+category: Weapons
+variants: {"+1" "+2" "+3"}
+weapon: 1d10 Piercing martial ranged(30/90) ammunition loading
+price: 250
+
+A Martial Ranged weapon with the Ammunition (Range 30/90; Bullet) and Loading properties. Deals 1d10 Piercing damage. Mastery: Vex.

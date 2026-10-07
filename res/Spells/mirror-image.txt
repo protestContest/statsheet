@@ -1,0 +1,28 @@
+=S Mirror Image
+level: 2
+school: Illusion
+time: Action
+classes: Bard Sorcerer Warlock Wizard
+range: Self
+duration: 1 min
+flags: VS
+onuse: _ 0 "Mirror Image" ^AddDependent
+
+Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it's impossible to track which image is real.
+Each time a creature hits you with an attack roll during the spell's duration, roll a d6 for each of your remaining duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is hit instead of you, and the duplicate is destroyed. The duplicates otherwise ignore all other damage and effects. The spell ends when all three duplicates are destroyed.
+A creature is unaffected by this spell if it has the Blinded condition, Blindsight, or Truesight.
+
+=E Mirror Image
+category: Spell Effects
+state: { dups: 3 }
+viewdef: [ 3 3 "dups" ^GetState - ] ^Charges
+damage.before: _ "dups" ^GetState : 1 < [ _ 0 ] ?
+  "DamageAttack" ^Ask 0 = [ _ 0 ] ?
+  0 \ [ _ 6 ^Rand 2 > | ] ^Times 0 = [ "No duplicate rolled 3+" ^Alert 0 ] ?
+  "A duplicate is hit instead (not if the attacker is Blinded or has Blindsight or Truesight)"
+  "Duplicate" "Me" ^Confirm 0 = [ 0 ] ?
+  0 ^Immune "dups" ^GetState 1 - : "dups" ^SetState 0 = [ 0 ^EndSpell ] ? 0
+onedit: "Duplicates left" 0 3 ^AskNumber : 0 < [ _ ] ? "dups" ^SetState
+combat.end: "Remove Mirror Image?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+Rolls your duplicates' d6s when an attack's damage reaches you. Edit sets how many are left.

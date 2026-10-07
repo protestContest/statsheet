@@ -1,0 +1,7 @@
+=F Projected Ward
+category: Wizard
+class: Wizard
+subclass: Abjurer
+level: 6
+
+When a creature you can see within 30 feet of yourself (other than you) takes damage, you can take a Reaction to have your Arcane Ward absorb that damage. If the damage brings the ward to 0 Hit Points, the warded creature takes whatever damage is left over.

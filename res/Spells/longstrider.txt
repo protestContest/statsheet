@@ -1,0 +1,25 @@
+=S Longstrider
+level: 1
+school: Transmutation
+time: Action
+classes: Bard Druid Ranger Wizard
+range: Touch
+duration: 1 hr
+flags: VS
+material: a pinch of dirt
+onuse: [ "Stored" ^Context [ _ 1 ] ? "Longstrider: %d target(s). Are you one of them?" "Yes" "No"
+  ^Confirm ] .
+  0 = [ "Longstrider" "Spell" ^AddDependent ] ?
+  0 "Longstrider" ^AddDependent
+
+You touch a creature. The target's Speed increases by 10 feet until the spell ends.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.
+
+=E Longstrider
+category: Spell Effects
+onadd: SpeedBonus 10 + "SpeedBonus" ^SetStat
+onremove: SpeedBonus 10 - "SpeedBonus" ^SetStat
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+Your Speed is 10 feet higher. Ends after 1 hour (at your next rest).

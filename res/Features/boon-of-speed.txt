@@ -1,0 +1,27 @@
+=F Boon of Speed
+category: Epic Boons
+prereq: Level 18 >
+state: { asi: {} }
+setup: { { "Ability Score" [
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+onadd: SpeedBonus 30 + "SpeedBonus" ^SetStat
+onremove: SpeedBonus 30 - "SpeedBonus" ^SetStat  "asi" ^GetState ^RevertStats
+bonusaction.list: { { "Disengage (Quickened)" [
+    "Your movement doesn't provoke Opportunity Attacks this turn" ^Alert ] 0 1 } }
+action.list: { { "Dash (Nimble)" [ 0 "Nimble" ^AddDependent ]
+  "Opportunity Attacks have Disadvantage" 1 } }
+
+Epic Boon feat (Prerequisite: Level 19+).
+Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
+Quickened. Your Speed increases by 30 feet. In addition, you can take the Disengage action as a Bonus Action.
+Nimble. When you take the Dash action, Opportunity Attacks have Disadvantage against you until the start of your next turn.
+
+=E Nimble
+category: Feature Effects
+turn.start: ^RemoveSelf
+combat.end: ^RemoveSelf
+
+Opportunity Attacks have Disadvantage against you until the start of your next turn (Boon of Speed: you took the Dash action).

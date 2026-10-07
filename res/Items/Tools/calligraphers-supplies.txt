@@ -1,4 +1,0 @@
-=I Calligrapher's Supplies
-category: Tools
-
-Artisan's Tools. Ability: Dexterity. Utilize: Write text with impressive flourishes that guard against forgery (DC 15). Craft: Ink, Spell Scroll.

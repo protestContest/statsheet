@@ -1,4 +1,0 @@
-=I Spyglass
-category: Adventuring Gear
-
-Objects viewed through a Spyglass are magnified to twice their size.

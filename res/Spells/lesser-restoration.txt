@@ -1,0 +1,14 @@
+=S Lesser Restoration
+level: 2
+school: Abjuration
+time: Bonus Action
+classes: Bard Cleric Druid Paladin Ranger
+range: Touch
+duration: Inst
+flags: VS
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] . 0 = [] ?
+  {"Blinded" "Deafened" "Paralyzed" "Poisoned"} [ ^HasEffect ] ^Filter
+  : # 0 = [ _ "You have none of these conditions" ^Alert ] ?
+  : ^Menu : 0 < [ _ _ ] ? @ : ^HasEffect \ ^RemoveEffect
+
+You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.

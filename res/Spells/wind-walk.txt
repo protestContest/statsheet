@@ -1,0 +1,38 @@
+=S Wind Walk
+level: 6
+school: Transmutation
+time: 1 min
+classes: Druid
+range: 30 ft
+duration: 8 hr
+flags: VS
+material: a candle
+onuse: _ 0 "Wind Walk" ^AddDependent
+
+You and up to ten willing creatures of your choice within range assume gaseous forms for the duration, appearing as wisps of cloud. While in this cloud form, a target has a Fly Speed of 300 feet and can hover; it has Immunity to the Prone condition; and it has Resistance to Bludgeoning, Piercing, and Slashing damage. The only actions a target can take in this form are the Dash action or a Magic action to begin reverting to its normal form. Reverting takes 1 minute, during which the target has the Stunned condition. Until the spell ends, the target can revert to cloud form, which also requires a Magic action followed by a 1-minute transformation.
+If a target is in cloud form and flying when the effect ends, the target descends 60 feet per round for 1 minute until it lands, which it does safely. If it can't land after 1 minute, it falls the remaining distance.
+
+=E Wind Walk
+category: Spell Effects
+state: { form: 1, d: 0 }
+onadd: 300 FlySpeed - 0 ^Max : "d" ^SetState FlySpeed + "FlySpeed" ^SetStat
+onremove: FlySpeed "d" ^GetState - "FlySpeed" ^SetStat
+  "Rest" ^Context "form" ^GetState 1 = 0 = | [] ?
+  "Wind Walk ends: if you're flying, you descend 60 ft per round for 1 minute and land safely" ^Alert
+longrest.end: ^RemoveSelf
+turn.start: "form" ^GetState 1 = [ "Wind Walk: your only actions are Dash, or a Magic action to revert" ^Alert ] ?
+damage.before: _ "form" ^GetState 1 = 0 = [ 0 ] ?
+  "Bludgeoning" ^Resist "Piercing" ^Resist "Slashing" ^Resist 0
+effect.before: _ "Prone" = "form" ^GetState 1 = & [ "Immune to Prone in cloud form. Add anyway?"
+  "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
+onuse: "form" ^GetState : 2 = [ _ "Wind Walk: the minute is up; you're in normal form" ^Alert
+    "Stunned" ^RemoveDependent 0 "form" ^SetState ] ?
+  [ "Wind Walk: revert to normal form? You're Stunned for the 1-minute transformation"
+    "Revert" "Cancel" ^Confirm 0 = [] ? 2 "form" ^SetState 0 "Stunned" ^AddDependent
+    FlySpeed "d" ^GetState - "FlySpeed" ^SetStat 0 "d" ^SetState ] ?
+  "Wind Walk: return to cloud form after a 1-minute transformation?" "Transform" "Cancel" ^Confirm 0 = [] ?
+  1 "form" ^SetState 300 FlySpeed - 0 ^Max : "d" ^SetState FlySpeed + "FlySpeed" ^SetStat
+action.list: { { "Wind Walk: change form" [ ^UseSelf ] "Magic action" "form" ^GetState 2 = 0 = } }
+viewdef: {"Normal" "Cloud" "Reverting"} [ "form" ^GetState ] ^Options
+
+Cloud form: Fly Speed 300 feet (hover), Immunity to Prone, Resistance to Bludgeoning, Piercing and Slashing; your only actions are Dash or a Magic action to change form (Trigger outside combat). Reverting takes 1 minute while Stunned: Trigger when it's done. Returning to cloud form takes 1 minute.

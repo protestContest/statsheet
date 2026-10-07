@@ -1,0 +1,33 @@
+=F Overchannel
+category: Wizard
+class: Wizard
+subclass: Evoker
+level: 14
+state: { uses: 0, slot: 0, on: 0 }
+cast.after: "slot" ^SetState "on" ^GetState = [ 0 "on" ^SetState ] ?
+turn.end: 0 "on" ^SetState
+combat.end: 0 "on" ^SetState
+longrest.end: 0 "uses" ^SetState
+roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
+  "Spell" ^Context : 0 = [ _ {} ] ?
+  : "on" ^GetState = [ _ {} ] ?
+  "classes" ^SpellInfo "Wizard" \ ^Contains 0 = [ {} ] ?
+  "slot" ^GetState : 1 < \ 5 > | [ {} ] ?
+  ^Dice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo [ {} ] ?
+  { { "Overchannel" [ "Spell" ^Context "on" ^SetState ^RollDice
+        "uses" ^GetState 1 + : "uses" ^SetState 2 < [] ?
+        { { "uses" ^GetState "slot" ^GetState * 12 0 } }
+          "Overchannel: Necrotic damage to you" ^RollPool
+        : 0 < [ _ ] ? "Necrotic" 2 ^Damage ]
+      [ "uses" ^GetState : 0 = [ _ "max damage" ] ?
+        1 + "max damage; %dd12 per level to you" ^Format ] . 1 } }
+roll.after: "Kind" ^Context "Damage" = 0 = [] ?
+  "on" ^GetState : 0 = [ _ ] ? "Spell" ^Context = 0 = [] ?
+  ^Dice [ "fresh" ^DieInfo ] ^Filter [ : "size" ^DieInfo ^SetDie ] ^Each
+onedit: "Overchannel uses since your last Long Rest" 0 20 ^AskNumber : 0 < [ _ ] ?
+  "uses" ^SetState
+viewdef: [ "uses" ^GetState ] ^Value
+
+You can increase the power of your spells. When you cast a Wizard spell with a spell slot of levels 1-5 that deals damage, you can deal maximum damage with that spell on the turn you cast it.
+The first time you do so, you suffer no adverse effect. If you use this feature again before you finish a Long Rest, you take 2d12 Necrotic damage for each level of the spell slot immediately after you cast it. This damage ignores Resistance and Immunity.
+Each time you use this feature again before finishing a Long Rest, the Necrotic damage per spell level increases by 1d12.

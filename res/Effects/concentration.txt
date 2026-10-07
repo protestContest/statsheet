@@ -1,0 +1,7 @@
+=E Concentration
+category: Combat
+damage.after: {"SaveCondition" 0} [ 2 / 10 ^Max 30 ^Min "CON" \ ^Variant
+  "Keep Concentration on %s" ^Format ^SaveRoll ] ^WithContext 0 = [ ^RemoveSelf ] ?
+longrest.end: ^RemoveSelf
+
+Maintaining a spell; ends on damage (CON save), incapacitation, or sleep

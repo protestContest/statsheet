@@ -1,7 +1,0 @@
-=E Can't Move
-category: Other
-policy: many
-onadd: CantWalk 1 + "CantWalk" ^SetStat
-onremove: CantWalk 1 - "CantWalk" ^SetStat
-
-Your Speed is 0 while a condition or effect holds you in place.

@@ -1,0 +1,5 @@
+=I Bell
+category: Adventuring Gear
+price: 1
+
+When rung as a Utilize action, produces a sound that can be heard up to 60 feet away.

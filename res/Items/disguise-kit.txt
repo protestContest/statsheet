@@ -1,0 +1,6 @@
+=I Disguise Kit
+category: Tools
+tool: CHA {"Apply makeup" 10}
+price: 25
+
+Ability: Charisma. Utilize: Apply makeup (DC 10). Craft: Costume.

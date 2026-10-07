@@ -1,0 +1,11 @@
+=F Alert
+category: Origin Feats
+onadd: {"InitiativeProf" 1} ^ApplyStats
+onremove: {"InitiativeProf" 1} ^RevertStats
+combat.start: "Incapacitated" ^HasEffect [] ?
+  "Alert: you can swap your Initiative with a willing ally's (neither of you Incapacitated)"
+  ^Alert
+
+You gain the following benefits.
+Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll.
+Initiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can't make this swap if you or the ally has the Incapacitated condition.

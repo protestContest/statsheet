@@ -1,4 +1,0 @@
-=I Tinderbox
-category: Adventuring Gear
-
-A small container of flint, fire steel, and tinder. Lighting a Candle, Lamp, Lantern, or Torch with it takes a Bonus Action; lighting any other fire takes 1 minute.

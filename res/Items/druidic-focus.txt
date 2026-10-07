@@ -1,0 +1,7 @@
+=I Druidic Focus
+category: Adventuring Gear
+variants: {"Sprig of Mistletoe" "Wooden Staff" "Yew Wand"}
+flags: holdable
+price: 1 5 10
+
+Takes the form of a Sprig of Mistletoe (1 GP), a Wooden Staff (5 GP; it also counts as a Quarterstaff), or a Yew Wand (10 GP). A Druid or Ranger can use it as a Spellcasting Focus.

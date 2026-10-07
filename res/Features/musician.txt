@@ -1,0 +1,23 @@
+=F Musician
+category: Origin Feats
+state: { inst: {}, sung: 0 }
+onremove: { "inst" ^GetState [1] ^Each } ^RevertStats
+setup: { { "Musical Instruments" [
+      "Choose three Musical Instruments" {{"BagpipesProf" "Bagpipes"} {"DrumProf" "Drum"}
+          {"DulcimerProf" "Dulcimer"} {"FluteProf" "Flute"} {"HornProf" "Horn"} {"LuteProf" "Lute"}
+          {"LyreProf" "Lyre"} {"PanFluteProf" "Pan Flute"} {"ShawmProf" "Shawm"} {"ViolProf" "Viol"}}
+        3 "inst" ^GetState ^Choose
+      : # 3 = 0 = [ _ 0 ] ?
+      { "inst" ^GetState [1] ^Each } ^RevertStats
+      : "inst" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"inst"} } }
+shortrest.rows: { { "Encouraging Song" [ PB
+      "Encouraging Song: up to %d allies who hear it gain Heroic Inspiration" ^Alert
+      1 "sung" ^SetState 1 ] [ PB "%d allies" ^Format ]
+    "Musical Instrument" ^HasItem 0 > {"sung"} } }
+longrest.rows: { { "Encouraging Song" [ PB
+      "Encouraging Song: up to %d allies who hear it gain Heroic Inspiration" ^Alert
+      1 "sung" ^SetState 1 ] [ PB "%d allies" ^Format ]
+    "Musical Instrument" ^HasItem 0 > {"sung"} } }
+
+Origin feat. Grants proficiency with three Musical Instruments of your choice, and lets you perform after a rest to hand Heroic Inspiration to a number of allies equal to your Proficiency Bonus.

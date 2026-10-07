@@ -47,13 +47,6 @@ keys = cardlib.load_keys()
 rom = rom_payloads(os.path.join(REPO, "build", "Resources"))
 names = cardlib.known_names(cardlib.default_res_dir())
 
-# res/Cards.txt, when it exists, lists the card files the ROM packs
-listed = os.path.join(REPO, "res", "Cards.txt")
-packedList = None
-if os.path.exists(listed):
-    with open(listed) as f:
-        packedList = {line.split("#")[0].strip() for line in f} - {""}
-
 problems = 0
 checked = 0
 for name in SETS:
@@ -63,8 +56,6 @@ for name in SETS:
                 continue
             path = os.path.join(root, fn)
             rel = os.path.relpath(path, REPO)
-            if packedList is not None and os.path.relpath(path, os.path.join(REPO, "res")) not in packedList:
-                continue
             try:
                 packed = cardlib.compile_file(path)
                 cards = cardlib.decode_cards(packed, symbols, keys)

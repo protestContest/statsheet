@@ -1,8 +1,0 @@
-=I Headband of Intellect
-category: Magical
-flags: wearable attunable
-state: { d: 0 }
-onattune: 19 INTFloor - 0 ^Max : "d" ^SetState INTFloor + "INTFloor" ^SetStat
-onunattune: INTFloor "d" ^GetState - "INTFloor" ^SetStat  0 "d" ^SetState
-
-Your Intelligence score is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.

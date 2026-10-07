@@ -1,0 +1,28 @@
+=S Summon Beast
+level: 2
+school: Conjuration
+time: Action
+classes: Druid Ranger
+range: 90 ft
+duration: 1 hr
+flags: VSC
+material: a feather, tuft of fur, and fish tail inside a gilded acorn worth 200+ GP
+onuse: _ {"Air" "Land" "Water"} ^Menu : 0 < [ _ ] ?
+  {"Air" "Land" "Water"} \ @ "Summon Beast" ^AddDependent
+
+You call forth a bestial spirit. It manifests in an unoccupied space that you can see within range and uses the Bestial Spirit stat block. When you cast the spell, choose an environment: Air, Land, or Water. The creature resembles an animal of your choice that is native to the chosen environment, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
+The creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.
+Using a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.
+
+=E Summon Beast
+category: Spell Effects
+variants: {"Air" "Land" "Water"}
+state: { origin: {}, lvl: 2 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context 2 ^Max "lvl" ^SetState
+onedit: "Spell level" 2 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
+viewdef: "AC" ^Label [ "lvl" ^GetState 11 + ] ^Value
+  "HP" ^Label [ [ ^Variant "Air" = [ 20 ] ? 30 ] . "lvl" ^GetState 2 - 5 * + ] ^Value
+onuse: "origin" ^GetState [ "lvl" ^GetState 2 /
+  [ _ "Rend" "melee" 1 8 "lvl" ^GetState 4 + "Piercing" ^SpellAttack _ ] ^Times ] ^WithContext
+
+Your Bestial Spirit: AC 11 plus the spell's level; HP 20 (Air) or 30 (Land, Water), plus 5 per spell level above 2. Trigger on its turn for its Multiattack: Rend attacks (your spell attack modifier; 1d8 + 4 + the spell's level Piercing) equal to half the spell's level.

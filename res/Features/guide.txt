@@ -1,0 +1,32 @@
+=F Guide
+category: Background
+state: { asi: {}, kit: 0 }
+onadd: "Druid" "Magic Initiate" ^GrantFeature
+  {"StealthProf" 1 "SurvivalProf" 1 "CartographersToolsProf" 1} ^ApplyStats
+onremove: {"StealthProf" 1 "SurvivalProf" 1 "CartographersToolsProf" 1} ^RevertStats
+  "asi" ^GetState ^RevertStats
+setup: {
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"DEX" "CON" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Equipment" [
+      {"A: Gear and 3 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      [ "kit" ^GetState 1 = 0 = [] ?
+        {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
+          [ ( 0 1 ) ^RemoveItem ] ^Each
+        "Arrows" 1 "Ammunition" ^RemoveItem  Gold 3 - 0 ^Max "Gold" ^SetStat ] .
+      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
+      : 1 + "kit" ^SetState
+      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
+      {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
+        [ ( 0 1 ) ^AddItem _ ] ^Each
+      "Arrows" 1 "Ammunition" ^AddItem _  Gold 3 + "Gold" ^SetStat 1
+    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+
+Ability Scores: Dexterity, Constitution, Wisdom
+Feat: Magic Initiate (Druid)
+Skill Proficiencies: Stealth, Survival
+Tool Proficiency: Cartographer's Tools
+Equipment: Choose A or B: (A) Shortbow, 20 Arrows, Cartographer's Tools, Bedroll, Quiver, Tent, Traveler's Clothes, 3 GP; or (B) 50 GP

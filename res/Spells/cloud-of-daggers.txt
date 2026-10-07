@@ -1,0 +1,26 @@
+=S Cloud of Daggers
+level: 2
+school: Conjuration
+time: Action
+classes: Bard Sorcerer Warlock Wizard
+range: 60 ft
+duration: 1 min
+flags: VSC
+material: a sliver of glass
+onuse: 2 * 4 0 "Slashing" ^DamageRoll _  0 "Cloud of Daggers" ^AddDependent
+
+You conjure spinning daggers in a 5-foot Cube centered on a point within range. Each creature in that area takes 4d4 Slashing damage. A creature also takes this damage if it enters the Cube or ends its turn there or if the Cube moves into its space. A creature takes this damage only once per turn.
+On your later turns, you can take a Magic action to teleport the Cube up to 30 feet.
+Using a Higher-Level Spell Slot. The damage increases by 2d4 for each spell slot level above 2.
+
+=E Cloud of Daggers
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
+  2 * 4 0 "Slashing" ^DamageRoll _ ] ^WithContext
+action.list: { { "Cloud of Daggers: move" [
+    "Did the Cube move into a creature's space?" "Yes" "No" ^Confirm 0 = [] ? ^UseSelf ]
+  "Magic action, 30 ft" 1 } }
+
+Trigger: roll the damage for a creature that enters the Cube or ends its turn there (once per turn). In combat, the Action list moves the Cube.

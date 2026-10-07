@@ -1,0 +1,27 @@
+=S Moonbeam
+level: 2
+school: Evocation
+time: Action
+classes: Druid
+range: 120 ft
+duration: 1 min
+flags: VSC
+material: a moonseed leaf
+onuse: ( SpellSaveDC "CON save DC %d; half damage on a success. A shape-shifter that fails reverts to its true form" ^Alert
+  ) 10 0 "Radiant" ^DamageRoll _  0 "Moonbeam" ^AddDependent
+
+A silvery beam of pale light shines down in a 5-foot-radius, 40-foot-high Cylinder centered on a point within range. Until the spell ends, Dim Light fills the Cylinder, and you can take a Magic action on later turns to move the Cylinder up to 60 feet.
+When the Cylinder appears, each creature in it makes a Constitution saving throw. On a failed save, a creature takes 2d10 Radiant damage, and if the creature is shape-shifted (as a result of the Polymorph spell, for example), it reverts to its true form and can't shape-shift until it leaves the Cylinder. On a successful save, a creature takes half as much damage only. A creature also makes this save when the spell's area moves into its space and when it enters the spell's area or ends its turn there. A creature makes this save only once per turn.
+Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 2.
+
+=E Moonbeam
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
+  SpellSaveDC "CON save DC %d; half damage on a success" ^Alert 10 0 "Radiant" ^DamageRoll _ ] ^WithContext
+action.list: { { "Move Moonbeam" [ "Moved up to 60 ft. Did it move into a creature's space?" "Yes" "No" ^Confirm
+    0 = [] ? ^UseSelf ]
+  "Magic action" 1 } }
+
+Trigger when a creature enters the Cylinder or ends its turn there (once per turn): shows the DC and rolls the Radiant damage. In combat, Move Moonbeam takes your Magic action.

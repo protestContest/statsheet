@@ -70,11 +70,24 @@ static Snapshot TakeSnapshot(void)
   return s;
 }
 
+// resources a card may spend or give on purpose (healing on add, temporary
+// HP, a spent reaction): not something removal takes back
+static bool Resource(u32 id)
+{
+  static char *names[] = {"HP", "TmpHP", "ReactionUsed", "BonusActionUsed",
+      "HeroicInspiration", "Gold"};
+  for (u32 i = 0; i < ArrayCount(names); i++) {
+    if (id == HashStr(names[i])) return true;
+  }
+  return false;
+}
+
 static void CheckSnapshot(Snapshot *s, char *what)
 {
   Stat *stats = AllStats();
   CHECK_EQ(VecCount(stats), s->n);
   for (u32 i = 0; i < s->n; i++) {
+    if (Resource(stats[i].id)) continue;
     if (StatEffective(&stats[i]) != s->value[i] || stats[i].adj != s->adj[i]) {
       Fail(__FILE__, __LINE__, "%s left %s at %d (was %d)", what,
           GetString(stats[i].id), StatEffective(&stats[i]), s->value[i]);

@@ -1,0 +1,26 @@
+=S Hunter's Mark
+level: 1
+school: Divination
+time: Bonus Action
+classes: Ranger
+range: 90 ft
+duration: 1 hr
+flags: VC
+onuse: _ 0 "Hunter's Mark" ^AddDependent
+
+You magically mark one creature you can see within range as your quarry. Until the spell ends, you deal an extra 1d6 Force damage to the target whenever you hit it with an attack roll. You also have Advantage on any Wisdom (Perception or Survival) check you make to find it.
+If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action to move the mark to a new creature you can see within range.
+Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell slot of level 3-4 (up to 8 hours) or 5+ (up to 24 hours).
+
+=E Hunter's Mark
+category: Spell Effects
+roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = &
+  [ "Hunter's Mark" ^Applied [ {} ] ?
+    { { "Hunter's Mark" [ "Hunter's Mark" ^SetApplied 1 6 0 "Force" ^AddDice ] "marked target" 1 } } ] ?
+  "Kind" ^Context "Check" = "Skill" ^Context : "Perception" = \ "Survival" = | & 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  { { "Hunter's Mark" [ "Advantage" ^SetFlag ^TestDice 0 @ "value" ^DieInfo [ ^RollDice ] ? ]
+    "finding quarry" 1 } }
+bonusaction.list: { { "Hunter's Mark: move" [] "quarry at 0 HP" 1 } }
+
+You've marked a creature as your quarry: your attack rolls that hit it deal an extra 1d6 Force damage (an offer on the damage roll), and you have Advantage on Wisdom (Perception or Survival) checks to find it (an offer on those checks). If it drops to 0 Hit Points, a Bonus Action moves the mark to a new creature.

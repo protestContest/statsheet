@@ -1,0 +1,28 @@
+=S Flaming Sphere
+level: 2
+school: Conjuration
+time: Action
+classes: Druid Sorcerer Wizard
+range: 60 ft
+duration: 1 min
+flags: VSC
+material: a ball of wax
+onuse: _ 0 "Flaming Sphere" ^AddDependent
+
+You create a 5-foot-diameter sphere of fire in an unoccupied space on the ground within range. It lasts for the duration. Any creature that ends its turn within 5 feet of the sphere makes a Dexterity saving throw, taking 2d6 Fire damage on a failed save or half as much damage on a successful one.
+As a Bonus Action, you can move the sphere up to 30 feet, rolling it along the ground. If you move the sphere into a creature's space, that creature makes the save against the sphere, and the sphere stops moving for the turn.
+When you move the sphere, you can direct it over barriers up to 5 feet tall and jump it across pits up to 10 feet wide. Flammable objects that aren't being worn or carried start burning if touched by the sphere, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.
+Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.
+
+=E Flaming Sphere
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
+  ( SpellSaveDC "Flaming Sphere: DEX save DC %d; half damage on a success" ^Alert
+  ) 6 0 "Fire" ^DamageRoll _ ] ^WithContext
+bonusaction.list: { { "Flaming Sphere: move" [
+  "Roll the sphere up to 30 ft. Into a creature's space?" "Yes" "No" ^Confirm 0 = [] ?
+  ^UseSelf ] 0 1 } }
+
+Trigger when a creature ends its turn within 5 ft of the sphere: DEX save against your DC, 2d6 Fire (+1d6 per slot level above 2), half on a success. Bonus Action: move it up to 30 ft; a creature whose space it enters makes the save.

@@ -1,0 +1,22 @@
+=S Death Ward
+level: 4
+school: Abjuration
+time: Action
+classes: Cleric Paladin
+range: Touch
+duration: 8 hr
+flags: VS
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
+  0 = [ "Death Ward" "Spell" ^AddDependent ] ?
+  0 "Death Ward" ^AddDependent
+
+You touch a creature and grant it a measure of protection from death. The first time the target would drop to 0 Hit Points before the spell ends, the target instead drops to 1 Hit Point, and the spell ends.
+If the spell is still in effect when the target is subjected to an effect that would kill it instantly without dealing damage, that effect is negated against the target, and the spell ends.
+
+=E Death Ward
+category: Spell Effects
+damage.zero: _ "Death Ward: you drop to 1 Hit Point instead, and the ward ends" ^Alert 1 ^RemoveSelf
+onuse: "Death Ward negates the instant-death effect, and the ward ends" ^Alert ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+The first time you would drop to 0 Hit Points, you drop to 1 instead and the ward ends. Trigger it when it negates an effect that would kill you instantly without dealing damage; that ends it too. Lasts 8 hours (until your next long rest).

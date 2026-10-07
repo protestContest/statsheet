@@ -1,0 +1,7 @@
+=I Arcane Focus
+category: Adventuring Gear
+variants: {"Crystal" "Orb" "Rod" "Staff" "Wand"}
+flags: holdable
+price: 10 20 10 5 10
+
+An arcane focus is a crystal (10 GP), orb (20 GP), rod (10 GP), staff (5 GP; it also counts as a Quarterstaff), or wand (10 GP), bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use one as a Spellcasting Focus, in place of the Material components a spell requires (unless a component is consumed or has a listed cost).

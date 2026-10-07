@@ -215,7 +215,6 @@ stat ReligionExp
 stat SleightOfHandExp
 stat StealthExp
 stat SurvivalExp
-stat Prof
 stat AlchemistsSuppliesProf
 stat BagpipesProf
 stat BrewersSuppliesProf
@@ -326,11 +325,14 @@ stat LangOrc
 stat DeathFails
 stat DeathPasses
 stat Dying
+string %d
+string %d left
+string %s, %s
 string +1
 string +2
 string +3
 string 1 hr
-string 1 mi
+string 1 mile
 string 1 min
 string 1 round
 string 10 days
@@ -338,14 +340,17 @@ string 10 ft
 string 10 min
 string 120 ft
 string 150 ft
+string 24 hours
 string 24 hr
+string 30 days
 string 30 ft
 string 300 ft
-string 5 ft
 string 500 ft
 string 60 ft
 string 8 hr
 string 90 ft
+string A: Gear and 16 GP
+string AC
 string ACBonus
 string Ability
 string Ability Score
@@ -354,28 +359,72 @@ string Ability Scores
 string Abjuration
 string Abjurer
 string Acid
+string Acrobatics
 string AcrobaticsProf
 string Action
+string Add
 string Advantage
 string Adventuring Gear
+string Air
+string Alchemist's Supplies
+string AlchemistsSuppliesProf
 string Alert
+string Ammunition
+string Animal Handling
 string AnimalHandlingProf
 string Arcana
+string ArcanaExp
 string ArcanaProf
 string Armor
+string Arrows
 string Athletics
 string AthleticsProf
 string Attack
+string AttackKind
+string AttackType
+string B: 50 GP
 string Background
+string Bagpipes
+string BagpipesProf
+string Bedroll
+string Blinded
 string Bludgeoning
-string Bonus
 string Bonus Action
+string Book
+string Both
+string Brewer's Supplies
+string BrewersSuppliesProf
 string CHA
+string CHABase
 string CON
+string CON save DC %d; half damage on a success
+string Calligrapher's Supplies
+string CalligraphersSuppliesProf
+string Caltrops
+string Can't Cast
 string Can't Move
+string Can't Speak
+string Cancel
+string Carpenter's Tools
+string CarpentersToolsProf
+string Cartographer's Tools
+string CartographersToolsProf
+string Cast
 string Cast on yourself?
 string CastLevel
+string Caster's DC
+string Caster's spell save DC
+string Charmed
 string Check
+string Chill Touch
+string Choose a Gaming Set
+string Choose a Wizard cantrip
+string Choose a skill
+string Claws
+string ClimbSpeed
+string Club
+string Cobbler's Tools
+string CobblersToolsProf
 string Cold
 string Combat
 string Concentration
@@ -383,115 +432,324 @@ string Conditions
 string Conjuration
 string Consumable
 string Containers
+string Cook's Utensils
+string CooksUtensilsProf
+string Costume
+string Crit
+string DC %d
 string DEX
+string DEX save DC %d; half damage on a success
 string DEXBase
+string Dagger
 string Damage
+string DamageAttack
+string DamageSource
 string DamageType
+string Dancing Lights
 string Darkness
 string Darkvision
+string Deafened
+string DeathSave
 string Deception
 string DeceptionProf
+string Detect Magic
+string Detect Thoughts
+string Dice
+string DiceProf
 string Disadvantage
 string Divination
 string Diviner
+string Dodge
+string Dragonchess Set
+string DragonchessSetProf
+string Drum
+string DrumProf
+string Dulcimer
+string DulcimerProf
+string Earth
 string Enchantment
+string End
 string Epic Boons
+string Equipment
 string Evocation
 string Evoker
+string Exhaustion
+string Faerie Fire
 string Fail
+string Failed
+string Fear
 string Feature Effects
-string Fighting Styles
+string Fine Clothes
 string Fire
+string Fire Bolt
+string Fire Play
+string Flute
+string FluteProf
+string FlySpeed
 string Force
+string Forgery Kit
+string Frightened
+string Gaming Set
 string General Feats
+string Glaive
+string Glassblower's Tools
+string GlassblowersToolsProf
+string Gold
+string Grappled
+string Greatclub
+string Greater Comprehension
+string Gust of Wind
+string HP
+string Halberd
+string Hand Crossbow
+string Heal
+string Healer's Kit
+string Hearing
+string Herbalism Kit
 string History
+string HistoryExp
 string HistoryProf
+string Horn
+string HornProf
 string INT
 string Illusion
 string Illusionist
+string Immune
 string Incapacitated
-string Inf
 string Initiative
 string Insight
 string InsightProf
 string Inst
+string Intimidation
 string IntimidationProf
 string Investigation
+string InvestigationExp
 string InvestigationProf
+string Invisibility
+string Invisible
+string Iron Pot
+string Item Effects
+string Jeweler's Tools
+string JewelersToolsProf
 string Keep
 string Kind
+string Lamp
+string Leatherworker's Tools
+string LeatherworkersToolsProf
 string Level 3
+string Level 5
+string Light
+string Light Crossbow
 string Lightning
+string Longstrider
 string Lucky
+string Lute
+string LuteProf
+string Lyre
+string LyreProf
+string Mage Hand
 string Magic Initiate
+string Magic Mark
+string Magic Mouth
+string Magic action
 string Magical
+string Manacles
+string Mason's Tools
+string MasonsToolsProf
+string MaxHPBonus
 string Medicine
+string MedicineExp
 string MedicineProf
+string Melee
+string Minor Creation
+string Minor Illusion
+string Minor Sensation
+string Misty Step
+string Musical Instrument
 string Nature
+string NatureExp
 string NatureProf
+string Navigator's Tools
+string NavigatorsToolsProf
 string Necromancy
 string Necrotic
 string No
+string NoConcentration
+string NoMaterial
+string NoVerbal
+string Not on your class's spell list: the scroll is unintelligible. Read it anyway?
+string Oil
+string Option A
+string Option B
 string Origin Feats
 string Other
+string Painter's Supplies
+string PaintersSuppliesProf
+string Pan Flute
+string PanFluteProf
+string Paralyzed
+string Parchment
+string Pass without Trace
 string Perception
 string PerceptionProf
 string Performance
 string PerformanceProf
+string Perfume
+string Persuasion
 string PersuasionProf
+string Petrified
 string Piercing
+string Pike
+string Playing Cards
+string PlayingCardsProf
 string Poison
 string Poisoned
+string Poisoner's Kit
+string Potion of Climbing
+string Potter's Tools
+string PottersToolsProf
+string Pouch
 string Prestidigitation
+string Produce Flame
+string Prone
 string Psychic
+string Quarterstaff
+string Quiver
 string Radiant
 string Reaction
+string ReactionUsed
+string Read
+string Reduce
+string ReliesOn
 string Religion
+string ReligionExp
 string ReligionProf
 string Remove
 string Resistance
+string Rest
+string Restrained
+string Robe
 string Roll anyway
+string Rope
 string STR
-string STRBase
-string Savant Spells
 string Save
 string SaveCondition
+string SaveSource
+string Saved
+string See Invisibility
 string Self
+string Senses
+string Shawm
+string ShawmProf
 string Shield
+string Shortbow
+string Shovel
+string Sickle
+string Sight
 string Skill
 string Skilled
+string Slam
 string Slashing
+string Sleep
+string Sleight of Hand
+string SleightOfHand
 string SleightOfHandProf
+string Smith's Tools
+string SmithsToolsProf
+string Spear
 string Species
 string SpeedBonus
 string Spell
 string Spell Effects
+string Spell level
+string SpellAttackMod
+string SpellSaveDC
+string Spellbook
 string Stealth
 string StealthProf
+string Stinking Cloud
+string Stop
+string Stored
+string Stunned
+string Suggestion
+string Summon Beast
+string Summon Fey
 string Survival
 string SurvivalProf
+string Tent
+string Thaumaturgy
+string Thieves' Tools
+string ThievesToolsProf
+string Three-Dragon Ante Set
+string ThreeDragonAnteSetProf
+string Throw
 string Thunder
+string Tinker's Tools
+string TinkersToolsProf
+string TmpHP
+string Tool Proficiency
 string Tools
 string Touch
 string Transmutation
-string Unimplemented - resolve from the text
+string Traveler's Clothes
+string Truesight
+string Unconscious
+string Until dispelled
+string Viol
+string ViolProf
 string WIS
+string WIS save DC %d; half damage on a success
+string WISBase
+string Water
+string Weapon
 string Weapons
+string Weaver's Tools
+string WeaversToolsProf
 string Wizard
+string Woodcarver's Tools
+string WoodcarversToolsProf
 string Yes
 string You
+string a bit of fleece
+string ab
+string ability
 string asi
+string bonus
+string casts
 string classes
+string d
+string dc
+string extra
+string feat
+string flags
+string free
+string fresh
+string hp
+string kit
 string known
+string learned
 string level
+string lvl
 string melee
+string n
+string name
+string on
+string once per turn
 string origin
 string picks
 string prepared
 string ranged
 string school
-string skills
+string set
+string size
+string skill
 string spell
+string spells
+string time
+string tool
 string type
+string unarmed
+string used
+string uses
 string value
 string weapon

@@ -51,6 +51,8 @@ static void Report(char *msg)
   if (resultFd >= 0) {
     ssize_t n = write(resultFd, msg, strlen(msg));
     (void)n;
+  } else {
+    fprintf(stderr, "harness: %s\n", msg);  // outside a test: setup failed
   }
 }
 

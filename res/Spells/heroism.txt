@@ -1,0 +1,27 @@
+=S Heroism
+level: 1
+school: Enchantment
+time: Action
+classes: Bard Paladin
+range: Touch
+duration: 1 min
+flags: VSC
+onuse: "Heroism on up to %d creature(s). Are you one of them?" "Yes" "No" ^Confirm
+  0 = [ "Heroism" "Spell" ^AddDependent ] ?
+  0 "Heroism" ^AddDependent
+
+A willing creature you touch is imbued with bravery. Until the spell ends, the creature is immune to the Frightened condition and gains Temporary Hit Points equal to your spellcasting ability modifier at the start of each of its turns.
+Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.
+
+=E Heroism
+category: Spell Effects
+state: { thp: 0 }
+onadd: "Frightened" ^HasEffect "Frightened" ^RemoveEffect
+  "Spell" ^Context [ SpellMod 0 ^Max "thp" ^SetState ] ?
+setup: { { "Caster's modifier" [ "Caster's spellcasting modifier" 1 10 ^AskNumber
+    : 0 < [ _ 0 ] ? "thp" ^SetState 1 ] [ "thp" ^GetState "%d" ^Format ] 1 {"thp"} } }
+turn.start: "thp" ^GetState ^GainTempHP
+effect.before: _ "Frightened" = [ "Heroism: immune to Frightened. Add anyway?" "Add" "Immune"
+  ^Confirm 0 = [ ^Prevent ] ? ] ?
+
+You're immune to the Frightened condition, and gain Temporary Hit Points equal to the caster's spellcasting ability modifier at the start of each of your turns (when someone else cast it on you, adding the row asks their modifier).

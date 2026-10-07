@@ -227,3 +227,31 @@ Answered in the docs (2ce41c4, 9251411). Calls that set policy:
   can't show the wake).
 - **Not done:** a full manual pass of `support/Testing.md`; fly/climb/swim speeds
   aren't on the stat page at all.
+
+## Stage 13 (final cards)
+
+- **`res/` is now Statpack's card set** (as of Guide 9a5e979), plus two engine cards
+  it lacked: **`Level`** (now documented in guide §J; told Statpack) and the shared
+  **`Spell`** card's expiry hooks (Statpack's copy is the plain row; ours ends it by
+  duration, as the model says).
+- **Memory:** with the full set the GBA ran out of heap at boot. The loader copied
+  every string literal in card code into the heap (138 KB). Literals are now interned
+  when their code runs; boot uses 103 KB of the 256 KB heap.
+- **Feature rows are the card's name, then its viewdef's widgets** (Statpack's
+  viewdefs are widgets only, matching the model's Features page picture). The Level
+  header reads "Level 4".
+- **The Symbols resource carries stat names** (card format.md), so a stat named only
+  in card code still reads by name.
+- **The round-trip test ignores resource stats** (HP, TmpHP, ReactionUsed,
+  BonusActionUsed, HeroicInspiration, Gold): Aid, Heroes' Feast, Armor of Agathys and
+  Slow change them on purpose.
+- **Tests now use engine verbs where the final cards' flows differ** (Contingency's
+  and Glyph's tests became `^Prepay`/`^Resolve` tests; Contact Backlash's onremove
+  test uses a test card).
+- **`background` and `species` keys are gone** (unused by the final set): the sweep's
+  only membership axis is `class`/`subclass`, plus "a level and no class".
+- **Sessions:** re-aimed for the final cards' row order and prompts (Magic
+  Initiate's level-up reminder, Aasimar's Use menu, Arcane Recovery's rest row, the
+  attack session adds a Dagger since starting equipment is now a setup row).
+- **Symbol table:** ours has 220 stats; Statpack's 221 includes a bogus `Prof` (from
+  the §I tools row), which I told them about.

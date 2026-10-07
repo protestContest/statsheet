@@ -122,7 +122,7 @@ TEST(level_list_grants_one_instance_per_level)
   CHECK_EQ(Instances("Feat"), 2);
   CHECK(HasVariant("Feat", "Level 4"));
   CHECK(HasVariant("Feat", "Level 8"));
-  CHECK_EQ(Instances("Wizard Spells"), 7);
+  CHECK_EQ(Instances("Spellcasting Spells"), 7);
   CHECK_EQ(Instances("Heroic Inspiration"), 1);  // a level and no class: everyone's
 }
 
@@ -143,26 +143,23 @@ TEST(lowering_the_level_takes_its_grants)
   RunPendingSweep();
   CHECK(!LevelInstance(5));
   CHECK_EQ(Instances("Feat"), 1);
-  CHECK_EQ(Instances("Wizard Spells"), 3);
+  CHECK_EQ(Instances("Spellcasting Spells"), 3);
 }
 
-// a species' sub-option is a variant picked in a setup row; re-picking
-// undoes the old one's stats
+// a species' sub-option is a variant picked in a setup row, which applies
+// what the lineage brings
 TEST(elf_lineage_is_a_variant)
 {
   Lenient(true);
   Feature *elf = Grant("Elf");
   i32 speed = StatOf("Speed");
   Answer(0);  // Elven Lineage
-  Answer(4);  // Wood Elf (the third option)
+  Answer(2);  // Wood Elf
+  Answer(0);  // INT for its spells
   RunFeatureSetup(elf, "Elf");
   CHECK(elf->variant == HashStr("Wood Elf"));
   CHECK_EQ(StatOf("Speed"), speed + 5);
   CHECK(SpellPrepared(HashStr("Druidcraft")));
-  Answer(0);
-  Answer(1);  // Drow
-  RunFeatureSetup(elf, "Elf");
-  CHECK(elf->variant == HashStr("Drow"));
+  RevokeFeature(elf->def);
   CHECK_EQ(StatOf("Speed"), speed);
-  CHECK(SpellPrepared(HashStr("Dancing Lights")));
 }

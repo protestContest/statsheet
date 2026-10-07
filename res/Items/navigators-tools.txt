@@ -1,0 +1,6 @@
+=I Navigator's Tools
+category: Tools
+tool: WIS {"Plot a course" 10} {"Determine position by stargazing" 15}
+price: 25
+
+Ability: Wisdom. Utilize: Plot a course (DC 10), or determine position by stargazing (DC 15).

@@ -1,0 +1,13 @@
+=F Sculpt Spells
+category: Wizard
+class: Wizard
+subclass: Evoker
+level: 6
+roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = & 0 = [ {} ] ?
+  "Spell" ^Context : 0 = [ _ {} ] ?
+  "school" ^SpellInfo "Evocation" = 0 = [ {} ] ?
+  { { "Sculpt Spells" [ "CastLevel" ^Context 1 +
+      "Sculpt Spells: up to %d creatures you can see succeed on their saves and take no damage instead of half" ^Alert ]
+    "CastLevel" ^Context 1 + "%d creatures" ^Format 1 } }
+
+You can create pockets of relative safety within the effects of your evocations. When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus the spell's level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save.

@@ -1,0 +1,28 @@
+=S Flesh to Stone
+level: 6
+school: Transmutation
+time: Action
+classes: Druid Sorcerer Wizard
+range: 60 ft
+duration: 1 min
+flags: VSC
+material: a cockatrice feather
+onuse: _ SpellSaveDC "CON save DC %d (Constructs succeed). Fail: Restrained. Success: Speed 0 until your next turn starts" ^Alert
+  0 "Flesh to Stone" ^AddDependent
+
+You attempt to turn one creature that you can see within range into stone. The target makes a Constitution saving throw. On a failed save, it has the Restrained condition for the duration. On a successful save, its Speed is 0 until the start of your next turn. Constructs automatically succeed on the save.
+A Restrained target makes another Constitution saving throw at the end of each of its turns. If it successfully saves against this spell three times, the spell ends. If it fails its saves three times, it is turned to stone and has the Petrified condition for the duration. The successes and failures needn't be consecutive; keep track of both until the target collects three of a kind.
+If you maintain your Concentration on this spell for the entire possible duration, the target is Petrified until the condition is ended by Greater Restoration or similar magic.
+
+=E Flesh to Stone
+category: Spell Effects
+state: { s: 0, f: 0 }
+onuse: {"Target saved" "Target failed"} ^Menu : 0 < [ _ ] ?
+  : ( {"s" "f"} \ @ : ^GetState 1 + : ( \ ^SetState ) 3 < [ ) _ ] ?
+  ) [ "Three failures: the target is Petrified" ^Alert ] ?
+  "Three successes: the spell ends" ^Alert ^EndSpell
+onedit: "Successes" 0 3 ^AskNumber : 0 < [ _ ] ? "s" ^SetState
+  "Failures" 0 3 ^AskNumber : 0 < [ _ ] ? "f" ^SetState
+viewdef: "Saved" ^Label [ "s" ^GetState ] ^Value ^Spacing "Failed" ^Label [ "f" ^GetState ] ^Value
+
+The Restrained target repeats the CON save at the end of each of its turns. Trigger: record each result; three successes end the spell, three failures Petrify the target.

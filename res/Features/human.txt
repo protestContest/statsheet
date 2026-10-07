@@ -1,0 +1,29 @@
+=F Human
+category: Species
+state: { skill: {}, feat: 0 }
+onremove: { "skill" ^GetState [1] ^Each } ^RevertStats
+longrest.end: 1 "HeroicInspiration" ^SetStat
+setup: {
+  { "Skillful" [
+      { "skill" ^GetState [1] ^Each } ^RevertStats
+      { "Choose a skill" {{"AcrobaticsProf" "Acrobatics"} {"AnimalHandlingProf" "Animal Handling"}
+          {"ArcanaProf" "Arcana"} {"AthleticsProf" "Athletics"} {"DeceptionProf" "Deception"}
+          {"HistoryProf" "History"} {"InsightProf" "Insight"} {"IntimidationProf" "Intimidation"}
+          {"InvestigationProf" "Investigation"} {"MedicineProf" "Medicine"} {"NatureProf" "Nature"}
+          {"PerceptionProf" "Perception"} {"PerformanceProf" "Performance"}
+          {"PersuasionProf" "Persuasion"} {"ReligionProf" "Religion"}
+          {"SleightOfHandProf" "Sleight of Hand"} {"StealthProf" "Stealth"}
+          {"SurvivalProf" "Survival"}} [ 0 @ ^GetStat 0 = ] ^Filter
+        1 "skill" ^GetState ^Choose
+        : "skill" ^SetState [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"skill"} }
+  { "Versatile" [
+      "Choose an Origin feat" "Origin Feats" "feat" ^GetState ^ChooseFeat
+      : 0 = [ _ 0 ] ?
+      : "feat" ^GetState = [ _ 1 ] ?
+      ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1
+    ] [ "feat" ^GetState ] 1 {"feat"} } }
+
+Resourceful. You gain Heroic Inspiration whenever you finish a Long Rest.
+Skillful. You gain proficiency in one skill of your choice.
+Versatile. You gain an Origin feat of your choice.

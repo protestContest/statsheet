@@ -94,6 +94,16 @@ static void SplitBlock(i32 *block, i32 size)
   }
 }
 
+// bytes in allocated blocks, headers included (diagnostics)
+u32 HeapUsed(void)
+{
+  u32 used = 0;
+  for (i32 *b = FirstBlock; InHeap(b); b = NextBlock(b)) {
+    if (!BlockFree(b)) used += 4 * (u32)(AllocSize(b) + 1);
+  }
+  return used;
+}
+
 void *Alloc(u32 bytes)
 {
   if (bytes == 0) return 0;

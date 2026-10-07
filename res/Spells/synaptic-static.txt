@@ -1,0 +1,27 @@
+=S Synaptic Static
+level: 5
+school: Enchantment
+time: Action
+classes: Bard Sorcerer Warlock Wizard
+range: 120 ft
+duration: Inst
+flags: VS
+onuse: _ SpellSaveDC
+  "INT save DC %d; half damage on a success. On a failure, muddled for 1 min: -1d6 to attacks, checks and Concentration saves" ^Alert
+  8 6 0 "Psychic" ^DamageRoll _
+
+You cause psychic energy to erupt at a point within range. Each creature in a 20-foot-radius Sphere centered on that point makes an Intelligence saving throw, taking 8d6 Psychic damage on a failed save or half as much damage on a successful one.
+On a failed save, a target also has muddled thoughts for 1 minute. During that time, it subtracts 1d6 from all its attack rolls and ability checks, as well as any Constitution saving throws to maintain Concentration. The target makes an Intelligence saving throw at the end of each of its turns, ending the effect on itself on a success.
+
+=E Muddled Thoughts
+category: Spell Effects
+state: { dc: 0 }
+setup: { { "Caster's DC" [ "Caster's spell save DC" 1 30 ^AskNumber : 0 < [ _ 0 ] ? "dc" ^SetState 1 ]
+  [ "dc" ^GetState : 0 = [] ? "DC %d" ^Format ] 1 {"dc"} } }
+roll.before: "Kind" ^Context : "Attack" = \ "Check" = | [ 0 1 - 6 0 0 ^AddDice ] ?
+  "Kind" ^Context "Save" = "Ability" ^Context "CON" = & 0 = [] ?
+  "Muddled: is this save to keep Concentration?" "Yes" "No" ^Confirm [ 0 1 - 6 0 0 ^AddDice ] ?
+turn.end: "INT" "dc" ^GetState "Muddled Thoughts" ^SaveRoll 1 = [ ^RemoveSelf ] ?
+combat.end: "Remove Muddled Thoughts?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+Someone's Synaptic Static muddled you (add this by hand): subtract 1d6 from your attack rolls, ability checks and Concentration saves. At the end of each of your turns, an INT save against the caster's DC ends it. Lasts 1 minute.

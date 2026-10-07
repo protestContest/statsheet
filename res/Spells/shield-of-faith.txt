@@ -1,0 +1,22 @@
+=S Shield of Faith
+level: 1
+school: Abjuration
+time: Bonus Action
+classes: Cleric Paladin
+range: 60 ft
+duration: 10 min
+flags: VSC
+material: a prayer scroll
+onuse: _ "Stored" ^Context [ 0 "Shield of Faith" ^AddDependent ] ?
+  "Cast on yourself?" "You" "Other" ^Confirm
+  0 = [ "Shield of Faith" "Spell" ^AddDependent ] ?
+  0 "Shield of Faith" ^AddDependent
+
+A shimmering field surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.
+
+=E Shield of Faith
+category: Spell Effects
+onadd: ACBonus 2 + "ACBonus" ^SetStat
+onremove: ACBonus 2 - "ACBonus" ^SetStat
+
+You have a +2 bonus to AC.

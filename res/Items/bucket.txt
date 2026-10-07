@@ -1,0 +1,6 @@
+=I Bucket
+category: Containers
+flags: container
+price: 1
+
+Holds up to half a cubic foot of contents.

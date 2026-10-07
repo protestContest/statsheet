@@ -1,0 +1,29 @@
+=S Summon Elemental
+level: 4
+school: Conjuration
+time: Action
+classes: Druid Ranger Wizard
+range: 90 ft
+duration: 1 hr
+flags: VSC
+material: air, a pebble, ash, and water inside a gold-inlaid vial worth 400+ GP
+onuse: _ {"Air" "Earth" "Fire" "Water"} : ^Menu : 0 < [ _ _ 0 "Summon Elemental" ^AddDependent ] ?
+  @ "Summon Elemental" ^AddDependent
+
+You call forth an Elemental spirit. It manifests in an unoccupied space that you can see within range and uses the Elemental Spirit stat block. When you cast the spell, choose an element: Air, Earth, Fire, or Water. The creature resembles a bipedal form wreathed in the chosen element, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
+The creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.
+Using a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.
+
+=E Summon Elemental
+category: Spell Effects
+variants: {"Air" "Earth" "Fire" "Water"}
+state: { origin: {}, lvl: 4 }
+onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context 4 ^Max "lvl" ^SetState
+onedit: "Spell level" 4 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
+viewdef: "AC" ^Label [ "lvl" ^GetState 11 + ] ^Value
+  "HP" ^Label [ "lvl" ^GetState 4 - 10 * 50 + ] ^Value
+onuse: "origin" ^GetState [ "lvl" ^GetState 2 /
+  [ _ "Slam" "melee" 1 10 "lvl" ^GetState 4 +
+    [ ^Variant "Fire" = [ "Fire" ] ? "Bludgeoning" ] . ^SpellAttack _ ] ^Times ] ^WithContext
+
+Your Elemental Spirit: AC 11 plus the spell's level; HP 50 plus 10 per spell level above 4. Trigger on its turn for its Multiattack: Slams equal to half the spell's level, with your spell attack modifier, each dealing 1d10 + 4 + the spell's level Bludgeoning (Fire for a Fire spirit).

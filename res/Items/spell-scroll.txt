@@ -1,0 +1,27 @@
+=I Spell Scroll
+category: Magical
+variants: {"Cantrip" "Level 1" "Level 2" "Level 3" "Level 4" "Level 5" "Level 6" "Level 7"
+  "Level 8" "Level 9"}
+price: 30 50 200 200 2000 2000 20000 20000 20000 100000
+setup: { { "Scroll's spell" [ "Scroll's spell"
+      0 1 - ( 10 [ : {"Cantrip" "Level 1" "Level 2" "Level 3" "Level 4" "Level 5" "Level 6"
+        "Level 7" "Level 8" "Level 9"} \ @ ^Variant = [ ) _ ( ] ? _ ] ^Times
+      ^Spells [ "level" ^SpellInfo ) : ( = ] ^Filter [ ) 0 < [ _ ^Spells ] ? ] .
+      ( { ) [ ( { ) : } ] ^Each } 1 {} ^Choose
+      : # 0 = [ _ 0 ] ? 0 @ ^SetVariant 1 ] [ ^Variant ] 1 {} } }
+onuse: ^Variant ^Spells ^Contains 0 = [ "Choose the scroll's spell first (Edit)" ^Alert 0 ] ?
+  [ Class ^Variant "classes" ^SpellInfo ^Contains [ 1 ] ?
+    "Not on your class's spell list: the scroll is unintelligible. Read it anyway?"
+    "Read" "Stop" ^Confirm ] . 0 = [ 0 ] ?
+  [ ^Variant "level" ^SpellInfo MaxSpellLevel > 0 = [ 1 ] ?
+    SpellAbility 10 ^Variant "level" ^SpellInfo + "Spell Scroll above your level" ^CheckRoll ] .
+  : 0 < [ _ 0 ] ?
+  0 = [ "The spell disappears from the scroll" ^Alert 1 ] ?
+  { 13 13 13 15 15 17 17 18 18 19 } ^Variant "level" ^SpellInfo @
+  ( { "SpellSaveDC" ) : 8 - "SpellAttackMod" \ }
+  [ "NoMaterial" ^SetApplied ^Variant : "level" ^SpellInfo ^CastAt ] ^WithContext 0 < 0 =
+
+A Spell Scroll bears the words of a single spell, written in a mystical cipher. If the spell is on your spell list, you can read the scroll and cast its spell without Material components. Otherwise, the scroll is unintelligible. Casting the spell by reading the scroll requires the spell's normal casting time. Once the spell is cast, the scroll crumbles to dust. If the casting is interrupted, the scroll isn't lost.
+If the spell is on your spell list but of a higher level than you can normally cast, you make an ability check using your spellcasting ability to determine whether you cast the spell. The DC equals 10 plus the spell's level. On a failed check, the spell disappears from the scroll with no other effect.
+The level of the spell on the scroll determines the spell's saving throw DC and attack bonus, as well as the scroll's rarity: cantrip or level 1, Common, DC 13, +5; level 2, Uncommon, DC 13, +5; level 3, Uncommon, DC 15, +7; level 4, Rare, DC 15, +7; level 5, Rare, DC 17, +9; level 6, Very Rare, DC 17, +9; levels 7 and 8, Very Rare, DC 18, +10; level 9, Legendary, DC 19, +11.
+Copying a Scroll into a Spellbook. A Wizard spell on a Spell Scroll can be copied into a spellbook. When a spell is copied in this way, the copier must succeed on an Intelligence (Arcana) check with a DC equal to 10 plus the spell's level. On a successful check, the spell is copied. Whether the check succeeds or fails, the Spell Scroll is destroyed.

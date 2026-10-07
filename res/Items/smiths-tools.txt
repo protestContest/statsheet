@@ -1,0 +1,6 @@
+=I Smith's Tools
+category: Tools
+tool: STR {"Pry open a door or container" 20}
+price: 20
+
+Artisan's Tools. Ability: Strength. Utilize: Pry open a door or container (DC 20). Craft: Any Melee weapon (except Club, Greatclub, Quarterstaff, and Whip), Medium armor (except Hide), Heavy armor, Ball Bearings, Bucket, Caltrops, Chain, Crowbar, Firearm Bullets, Grappling Hook, Iron Pot, Iron Spikes, Sling Bullets.

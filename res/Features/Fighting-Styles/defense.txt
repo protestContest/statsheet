@@ -1,8 +1,0 @@
-=F Defense
-category: Fighting Styles
-prereq: 0
-# No wizard path grants a Fighting Style and no FightingStyle flag
-# stat exists, so this feat is never offered (featoffers: 0).
-
-Fighting Style feat (Prerequisite: Fighting Style feature).
-While you're wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.

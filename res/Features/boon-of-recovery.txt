@@ -1,0 +1,21 @@
+=F Boon of Recovery
+category: Epic Boons
+prereq: Level 18 >
+pinned: 1
+state: { asi: {}, restore: pool [1] long }
+setup: { { "Ability Score" [
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] 0 1 {"asi"} } }
+onremove: "asi" ^GetState ^RevertStats
+onuse: 1 "restore" ^Spend 0 = [] ? MaxHP 2 / ^Heal
+bonusaction.list: { { "Restore Health" [ ^UseSelf ]
+  "Regain half your HP max" "restore" ^Remaining 0 > } }
+roll.after: "HealSource" ^Context "HitDie" = 0 = [] ?
+  ^Dice [ "fresh" ^DieInfo ] ^Filter [ : "size" ^DieInfo ^SetDie ] ^Each
+
+Epic Boon feat (Prerequisite: Level 19+).
+Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
+Restore Health. As a Bonus Action, you can regain Hit Points equal to half your Hit Point maximum. Once you use this benefit, you can't use it again until you finish a Long Rest.
+Draw From the Well. Whenever you regain Hit Points from spending Hit Point Dice, you regain the maximum number of Hit Points each die can restore.

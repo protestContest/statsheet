@@ -1,0 +1,14 @@
+=S Starry Wisp
+level: 0
+school: Evocation
+time: Action
+classes: Bard Druid
+range: 60 ft
+duration: Inst
+flags: VS
+attack.list, prepared: { { "Starry Wisp" {"spell" "Starry Wisp"} 0 1 } }
+onuse: _ "Starry Wisp" "ranged" CantripBonus 8 0 "Radiant" ^SpellAttack
+  0 > [ "Until the end of your next turn, the target sheds Dim Light in 10 ft and can't benefit from Invisible" ^Alert ] ?
+
+You launch a mote of light at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 Radiant damage, and until the end of your next turn, it emits Dim Light in a 10-foot radius and can't benefit from the Invisible condition.
+Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).

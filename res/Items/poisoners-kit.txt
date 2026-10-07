@@ -1,0 +1,6 @@
+=I Poisoner's Kit
+category: Tools
+tool: INT {"Detect a poisoned object" 10}
+price: 50
+
+Ability: Intelligence. Utilize: Detect a poisoned object (DC 10). Craft: Basic Poison.

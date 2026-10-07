@@ -1,0 +1,23 @@
+=F Tavern Brawler
+category: Origin Feats
+state: { asi: {}, push: pool [1] turn }
+onadd: {"ImprovisedWeaponProf" 1} ^ApplyStats
+onremove: {"ImprovisedWeaponProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats
+setup: { { "Ability Score Increase" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "CON"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} } }
+roll.before: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [] ?
+  1 4 0 1 - "Bludgeoning" ^AddDice
+roll.after: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [] ?
+  ^Dice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter
+  [ : "size" ^DieInfo ^Rand ^SetDie ] ^Each
+roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [ {} ] ?
+  "Push" ^Applied [ {} ] ?
+  { { "Tavern Brawler: Push" [ "Push" ^SetApplied
+      [ "Combat" ^Context 0 = [] ? 1 "push" ^Spend _ ] .
+      "Push: the target is also pushed 5 feet away from you" ^Alert ]
+    0 "push" ^Remaining 0 > "Combat" ^Context 0 = | } }
+
+Origin feat. Raises Strength or Constitution by 1; improves your Unarmed Strike damage; lets you reroll 1s on Unarmed Strike damage dice; grants improvised-weapon proficiency; and lets you push a target on an Unarmed Strike hit.

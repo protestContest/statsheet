@@ -1,0 +1,12 @@
+=S Mass Healing Word
+level: 3
+school: Abjuration
+time: Bonus Action
+classes: Bard Cleric
+range: 60 ft
+duration: Inst
+flags: V
+onuse: 1 - 4 SpellMod 0 ^HealRoll _
+
+Up to six creatures of your choice that you can see within range regain Hit Points equal to 2d4 plus your spellcasting ability modifier.
+Using a Higher-Level Spell Slot. The healing increases by 1d4 for each spell slot level above 3.

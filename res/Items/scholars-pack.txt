@@ -1,0 +1,6 @@
+=I Scholar's Pack
+category: Adventuring Gear
+price: 40
+contains: { "Backpack" "Book" "Ink" "Ink Pen" "Lamp" "Oil" 10 "Parchment" 10 "Tinderbox" }
+
+Contains: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, and Tinderbox.

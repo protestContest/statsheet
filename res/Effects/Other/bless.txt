@@ -1,8 +1,0 @@
-=E Bless
-category: Other
-policy: many
-viewdef: ^Spacing "1min" ^Label
-roll.before: "Kind" ^Context : "Attack" = \ : "Save" = \ "DeathSave" = | |
-  [ 1 4 0 0 ^AddDice ] ?
-
-Add 1d4 to attack rolls and saving throws

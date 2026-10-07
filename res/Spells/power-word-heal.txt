@@ -1,0 +1,17 @@
+=S Power Word Heal
+level: 9
+school: Enchantment
+time: Action
+classes: Bard Cleric
+range: 60 ft
+duration: Inst
+flags: V
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] . 0 = [] ?
+  MaxHP HP - ^Heal
+  "Charmed" ^HasEffect "Charmed" ^RemoveEffect "Frightened" ^HasEffect "Frightened" ^RemoveEffect "Paralyzed" ^HasEffect "Paralyzed" ^RemoveEffect
+  "Poisoned" ^HasEffect "Poisoned" ^RemoveEffect "Stunned" ^HasEffect "Stunned" ^RemoveEffect
+  "Prone" ^HasEffect 0 > ReactionUsed 0 = & 0 = [] ?
+  "Use your Reaction to stand up?" "Stand up" "Stay Prone" ^Confirm 0 = [] ?
+  "Prone" ^HasEffect "Prone" ^RemoveEffect 1 "ReactionUsed" ^SetStat
+
+A wave of healing energy washes over one creature you can see within range. The target regains all its Hit Points. If the creature has the Charmed, Frightened, Paralyzed, Poisoned, or Stunned condition, the condition ends. If the creature has the Prone condition, it can use its Reaction to stand up.

@@ -1,0 +1,6 @@
+=I Robe
+category: Adventuring Gear
+flags: wearable
+price: 1
+
+Has vocational or ceremonial significance. Some events and locations admit only people wearing a Robe bearing certain colors or symbols.

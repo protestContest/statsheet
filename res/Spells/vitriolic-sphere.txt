@@ -1,0 +1,24 @@
+=S Vitriolic Sphere
+level: 4
+school: Evocation
+time: Action
+classes: Sorcerer Wizard
+range: 150 ft
+duration: Inst
+flags: VS
+material: a drop of giant slug bile
+onuse: ( SpellSaveDC "DEX save DC %d; on a success, half damage and nothing later" ^Alert
+  ) 2 * 2 + 4 0 "Acid" ^DamageRoll _
+  "Did any creature fail the save?" "Yes" "No" ^Confirm 0 = [] ?
+  0 "Vitriolic Sphere" ^AddDependent
+
+You point at a location within range, and a glowing, 1-foot-diameter ball of acid streaks there and explodes in a 20-foot-radius Sphere. Each creature in that area makes a Dexterity saving throw. On a failed save, a creature takes 10d4 Acid damage and another 5d4 Acid damage at the end of its next turn. On a successful save, a creature takes half the initial damage only.
+Using a Higher-Level Spell Slot. The initial damage increases by 2d4 for each spell slot level above 4.
+
+=E Vitriolic Sphere
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ 5 4 0 "Acid" ^DamageRoll _ ] ^WithContext ^RemoveSelf
+
+The creatures that failed the save take 5d4 Acid damage at the end of their next turn. Trigger: roll it.

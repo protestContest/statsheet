@@ -1,0 +1,26 @@
+=F Resilient
+category: General Feats
+prereq: Level 3 >
+variants: {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"}
+state: { asi: {}, save: {} }
+onremove: "save" ^GetState ^RevertStats  "asi" ^GetState ^RevertStats
+setup: { { "Ability" [
+    [ ^Variant 0 = "save" ^GetState # | [ {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} ^Menu ] ?
+      0 6 [ : {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] .
+    : 0 < [ _ 0 ] ?
+    "save" ^GetState ^RevertStats
+    : {"SaveSTRProf" "SaveDEXProf" "SaveCONProf" "SaveINTProf" "SaveWISProf" "SaveCHAProf"} \ @
+    : ^GetStat [ _ _ "save" ^GetState ^ApplyStats
+      "You already have that saving throw proficiency" ^Alert 0 ] ?
+    ( { ) 1 } : "save" ^SetState ^ApplyStats
+    : {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} \ @
+    [ : ^Variant = [ _ ] ? ^SetVariant ] .
+    "asi" ^GetState ^RevertStats
+    {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ ( { ) } 1 1 20 {} ^AbilityBumps
+    : "asi" ^SetState ^ApplyStats 1
+  ] [ ^Variant ] 1 {"save"} } }
+
+Prerequisite: Level 4+
+You gain the following benefits.
+Ability Score Increase. Choose one ability in which you lack saving throw proficiency. Increase the chosen ability score by 1, to a maximum of 20.
+Saving Throw Proficiency. You gain saving throw proficiency with the chosen ability.

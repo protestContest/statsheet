@@ -1,0 +1,6 @@
+=E Untrained Armor
+category: Combat
+roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ "Attack" = | | 0 = [] ?
+  "Ability" ^Context : "STR" = \ "DEX" = | [ "Disadvantage" ^SetFlag ] ?
+
+You're wearing armor you haven't trained with. You have Disadvantage on any ability check, saving throw or attack roll that uses Strength or Dexterity, and you can't cast spells. It ends when you take the armor off.

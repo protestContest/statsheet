@@ -1,0 +1,13 @@
+=F Feat
+category: Wizard
+class: Wizard
+level: 4 8 12 16
+policy: many
+state: { feat: 0 }
+setup: { { "Feat" [
+      "Choose a feat" 0 "feat" ^GetState ^ChooseFeat
+      : 0 = [ _ 0 ] ?
+      ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1
+    ] [ "feat" ^GetState ] 1 {"feat"} } }
+
+You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify (see chapter 1).

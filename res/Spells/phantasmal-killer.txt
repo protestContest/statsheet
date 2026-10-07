@@ -1,0 +1,26 @@
+=S Phantasmal Killer
+level: 4
+school: Illusion
+time: Action
+classes: Bard Wizard
+range: 120 ft
+duration: 1 min
+flags: VSC
+onuse: ( SpellSaveDC "WIS save DC %d; half damage on a success" ^Alert
+  ) 10 0 "Psychic" ^DamageRoll _ "Did it succeed (the spell ends)?" "Saved" "Failed" ^Confirm
+  [ ^EndSpell ] ? 0 "Phantasmal Killer" ^AddDependent
+
+You tap into the nightmares of a creature you can see within range and create an illusion of its deepest fears, visible only to that creature. The target makes a Wisdom saving throw. On a failed save, the target takes 4d10 Psychic damage and has Disadvantage on ability checks and attack rolls for the duration. On a successful save, the target takes half as much damage, and the spell ends.
+For the duration, the target makes a Wisdom saving throw at the end of each of its turns. On a failed save, it takes the Psychic damage again. On a successful save, the spell ends.
+Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 4.
+
+=E Phantasmal Killer
+category: Spell Effects
+state: { origin: {} }
+onadd: ^CaptureContext "origin" ^SetState
+onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
+  "End of its turn: WIS save DC %d. Did it succeed?" "Saved" "Failed" ^Confirm
+  [ ^EndSpell ] ?
+  "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . 10 0 "Psychic" ^DamageRoll _ ] ^WithContext
+
+The target has Disadvantage on ability checks and attack rolls. Trigger at the end of each of its turns: it repeats the WIS save, taking the Psychic damage again on a failure; a success ends the spell.

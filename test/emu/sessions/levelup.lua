@@ -26,6 +26,7 @@ run(function()
     press("DOWN", 3) press("A") wait(20)    -- System
     press("DOWN") press("A") wait(20)       -- Level Up
     press("LEFT") press("A") wait(90)       -- confirm
+    press("A") wait(30)                     -- Magic Initiate's level-up reminder
   end
   levelUp()
   shot("level2")
