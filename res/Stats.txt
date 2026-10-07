@@ -1,12 +1,18 @@
 Level = 6
 
-MaxHP = ModCON 4 + Level * 2 +
+MaxHP = HitDieType 2 / 1 + ModCON + MaxHPPerLevel + Level * HitDieType 2 / 1 - +
+MaxHPPerLevel = 0
 HP = 0
 TmpHP = 0
 NumHitDie = Level
 HitDieType = 0
+SpellAbility = 0
+ReactionUsed = 0
 AC = 10 ModDEX +
 Speed = 30 CantWalk 0 > [_ 0] ?
+FlySpeed = 0
+ClimbSpeed = 0
+SwimSpeed = 0
 PB = Level 1 - 4 / 2 +
 PasvPercep = 10 Perception +
 Initiative = ModDEX
@@ -15,16 +21,28 @@ MeleeAttackMod = ModSTR PB +
 RangeAttackMod = ModDEX PB +
 FinesseMod = ModSTR ModDEX ModSTR - : 0 > * +
 FinesseAttackMod = FinesseMod PB +
-SpellAttackMod = ModINT PB +
-SpellSaveDC = 8 ModINT + PB +
-SpellMod = ModINT
+SpellMod = SpellAbility "STR" = ModSTR * SpellAbility "DEX" = ModDEX * + SpellAbility "CON" = ModCON * + SpellAbility "INT" = ModINT * + SpellAbility "WIS" = ModWIS * + SpellAbility "CHA" = ModCHA * +
+SpellAttackMod = SpellMod PB +
+SpellSaveDC = 8 SpellMod + PB +
 
-STR = 9
-DEX = 12
-CON = 14
-INT = 18
-WIS = 14
-CHA = 10
+STRBase = 9
+DEXBase = 12
+CONBase = 14
+INTBase = 18
+WISBase = 14
+CHABase = 10
+STRFloor = 0
+DEXFloor = 0
+CONFloor = 0
+INTFloor = 0
+WISFloor = 0
+CHAFloor = 0
+STR = STRBase STRFloor ^Max
+DEX = DEXBase DEXFloor ^Max
+CON = CONBase CONFloor ^Max
+INT = INTBase INTFloor ^Max
+WIS = WISBase WISFloor ^Max
+CHA = CHABase CHAFloor ^Max
 
 ModSTR = STR 2 / 5 -
 ModDEX = DEX 2 / 5 -

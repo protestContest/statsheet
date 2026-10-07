@@ -222,6 +222,8 @@ static void RunPointPicker(PointPicker *p)
 // the standard array ------------------------------------------------------
 
 static char *abilities[] = {"STR", "DEX", "CON", "INT", "WIS", "CHA"};
+// the scores creation writes: increases and the standard array go on the base
+static char *bases[] = {"STRBase", "DEXBase", "CONBase", "INTBase", "WISBase", "CHABase"};
 
 /*
 Creation's ability step assigns the 2024 STANDARD ARRAY (design.md
@@ -419,7 +421,7 @@ bool RunAbilityPicker(bool resume)
   Run(&a.asView);
 
   if (a.confirmed) {
-    for (i16 i = 0; i < 6; i++) UpdateStat(GetStat(abilities[i]), a.assigned[i]);
+    for (i16 i = 0; i < 6; i++) UpdateStat(GetStat(bases[i]), a.assigned[i]);
   }
   return a.confirmed;
 }

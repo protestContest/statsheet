@@ -55,10 +55,11 @@ TEST(ability_modifiers)
 // changing a stat recalculates everything downstream, in order
 TEST(stat_propagation)
 {
+  UpdateStat(GetStat("SpellAbility"), (i32)HashStr("INT"));
   i32 pb = StatOf("PB");
   i32 dc = StatOf("SpellSaveDC");
   i32 mod = StatOf("ModINT");
-  UpdateStat(GetStat("INT"), StatOf("INT") + 4);
+  UpdateStat(GetStat("INTBase"), StatOf("INTBase") + 4);
   CHECK_EQ(StatOf("ModINT"), mod + 2);
   CHECK_EQ(StatOf("SpellSaveDC"), dc + 2);
   UpdateStat(GetStat("Level"), StatOf("Level") + 4);
