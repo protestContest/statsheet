@@ -589,6 +589,8 @@ void RemoveItemInstance(Item *item)
     RunInstanceCode(item, CardCode(def, hOnUnequip));
     ApplyArmor(item, -1);
     item->flags &= ~INST_EQUIPPED;
+    // dropping worn gear is taking it off (Bracers of Defense watch armor)
+    FireHook2("equip.after", (i32)item->id, 0);
   }
   RunInstanceCode(item, CardCode(def, hOnRemove));
   FinishRemove(item);

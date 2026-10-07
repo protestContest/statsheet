@@ -1,4 +1,5 @@
 #include "cast.h"
+#include "instance.h"
 #include "kit.h"
 #include "sprite.h"
 #include "spells.h"
@@ -316,7 +317,7 @@ static void ForgetFromMenu(Card *spell)
 
 static void RunSpellActions(Card *spell)
 {
-  MenuItem items[3] = {0};
+  MenuItem items[4] = {0};
   items[0].label = "Cast";
   items[1].label = SpellPrepared(spell->id) ? "Unprepare" : "Prepare";
   // a known cantrip is always ready (2024: known, not prepared), and a
@@ -324,9 +325,14 @@ static void RunSpellActions(Card *spell)
   items[1].disabled = SpellLocked(spell->id) || SpellLevel(spell) == 0;
   items[2].label = "Forget";
   items[2].disabled = !SpellKnown(spell->id);
+  // Edit corrects the learned spell's state (Augury's casts), as on the
+  // other pages
+  Instance *inst = InstanceById(SpellInstance(spell->id));
+  bool editable = inst && (CardCode(spell, HashStr("onedit")) || HasPools(spell));
+  if (editable) items[3].label = "Edit";
 
   Menu menu;
-  InitMenu(&menu, items, 3);
+  InitMenu(&menu, items, editable ? 4 : 3);
   i32 choice = RunMenu(&menu);
 
   if (choice == 0) {
@@ -336,6 +342,8 @@ static void RunSpellActions(Card *spell)
     else PrepareWithSwap(spell);
   } else if (choice == 2) {
     ForgetFromMenu(spell);
+  } else if (choice == 3) {
+    RunInstanceEdit(inst);
   }
 }
 

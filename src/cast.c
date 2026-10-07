@@ -175,7 +175,7 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
     }
   }
 
-  static char msg[80];
+  static char msg[200];  // a material's text runs long (Astral Projection)
   char *end = msg + sizeof msg - 1;
   u32 conc = ConcentratingOn();
   if ((SpellAttrs(spell) & SPELL_CONC) && conc && !MarkedUpChain(HashStr("NoConcentration"))) {
