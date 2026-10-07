@@ -743,6 +743,18 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     }
     VecPush(attrs, a);
   }
+  // a spell's M flag comes from its material component, never from `flags`
+  if (card->kind == 'S' && FieldValue(card, "material")) {
+    bool found = false;
+    for (u32 i = 0; i < VecCount(attrs); i++) {
+      if (attrs[i].key == AttrKey("flags")) { attrs[i].value |= 32; found = true; }
+    }
+    if (!found) {
+      static Field mField = {"flags", NULL, "M"};
+      AttrOut a = {AttrKey("flags"), &mField, VALUE_INT, 32, NULL, {0, 0}};
+      VecPush(attrs, a);
+    }
+  }
   u32 numAttrs = VecCount(attrs);
   u32 numHooks = VecCount(hookFields);
   u32 numSlots = VecCount(slots);

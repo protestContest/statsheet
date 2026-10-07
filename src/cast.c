@@ -140,6 +140,14 @@ static bool ChooseMethod(Card *spell, i16 maxLevel, Method *out)
   return choice >= 0;
 }
 
+static bool PricedInGP(char *text)
+{
+  for (; *text; text++) {
+    if (text[0] == 'G' && text[1] == 'P') return true;
+  }
+  return false;
+}
+
 // the gate: the cards' cast.before first (they can set the NoConcentration
 // mark the built-ins read), then the built-in confirms
 static bool Gate(Card *spell, i16 level, bool fromSlot)
@@ -160,8 +168,10 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
   }
   if (!hMaterial) hMaterial = HashStr("material");
+  // a costly component (one the text prices in GP) confirms; the rest are
+  // the M flag's plain business
   u32 material = CardStringHash(spell, hMaterial);
-  if (material) {
+  if (material && PricedInGP(GetString(material))) {
     StrAppend(StrAppend(msg, end, "Requires "), end, GetString(material));
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
   }

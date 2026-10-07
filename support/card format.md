@@ -288,7 +288,7 @@ non-hook key is a packer error.
 | 20 | `time` | S, I | 1 | an item's: when its Use happens (absent = Action) |
 | 21 | `range` | S | 1 | |
 | 22 | `duration` | S | 1 | |
-| 23 | `material` | S | 1 | the costly component, as the gate shows it |
+| 23 | `material` | S | 1 | the material component; the packer sets the M flag from it |
 | 24 | `flags` | S, I | 0 | bitmask, below |
 | 25 | `price` | I | 0 | whole GP |
 | 26 | `classes` | S | 3 | list of class names (the class spell lists it's on) |
@@ -304,7 +304,7 @@ non-hook key is a packer error.
 
 | Kind | Bits |
 |---|---|
-| spell (letters) | V 1, S 2, C 4, R 8, E 16, M 32 |
+| spell (letters) | V 1, S 2, C 4, R 8, E 16, M 32 (set from `material`, never written) |
 | item (words) | wearable 1, attunable 2, container 4, holdable 16 |
 
 An item with `policy: many` stacks: it declares no `state` (the packer rejects

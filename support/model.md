@@ -734,8 +734,8 @@ level by now, so `cast.before` receives it; `CastLevel` joins the context at Ann
   - replacing Concentration ("Breaks concentration on Witch Bolt");
   - casting an unprepared spell;
   - casting in armor you aren't trained with;
-  - a costly material component: "Requires a diamond worth 300+ GP, which the spell
-    consumes" (the `material` text);
+  - a costly material component, one the `material` text prices in GP: "Requires a
+    diamond worth 300+ GP, which the spell consumes";
   - spending a second slot this turn (the 2024 one-slot-per-turn rule, from the turn
     state).
 - **`cast.before`:** card gates and reminders, such as Wish being lost.
@@ -761,7 +761,7 @@ instance it creates. An effect that needs them later (Cloudkill's turn damage, M
 Weapon's bonus) captures them there (see "Context").
 
 **Spellcasting ability.** A learned spell's variant is its spellcasting ability, set
-by the card that learned it (`ability ability list ^LearnSpells`; 0 = the class's). A feature
+by the card that learned it (`ability list ^LearnSpells`; 0 = the class's). A feature
 that grants a spell learns it, so the spellbook shows "Fire Bolt (CHA)". The cast's
 Ability field holds that ability (the class's for a spell with no instance: a scroll,
 Wish's duplicate). Inside a cast, including a replayed one, `SpellAttackMod`,
@@ -1174,7 +1174,7 @@ file is a separate card that happens to share the file.
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the variants a picker offers; code may add any), `variant` (the variant an instance takes when this card itself is assigned: a "Resistance (Fire)" tag is the Resistance card with `variant: Fire`) |
 | **Policy** | `policy`: `unique` (default) / `many`, on every kind (on items it means stacking: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
 | **Membership** (features) | `class`, `subclass`, `level` (a number or a list: `level: 4 8 12 16`). A feature with a `level` and no membership axis belongs to everyone (Heroic Inspiration) |
-| **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (a costly component's text), `classes` (the class spell lists it's on) |
+| **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (the material component's text; it sets the M flag), `classes` (the class spell lists it's on) |
 | **Item data** | `price`, `time` (when its Use happens; default Action), `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `tool` (ability, Utilize entries with DCs) |
 | **Class data** | `abilities` (the standard-array seed) |
 | **Lifecycle code** | `onadd`, `onremove`, `onequip`, `onunequip`, `onattune`, `onunattune` |

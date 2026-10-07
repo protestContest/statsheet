@@ -18,3 +18,7 @@ Decisions made while you were away, for you to check. Newest last.
   Ritual Adept's card offers rituals from the book that aren't prepared. The model's
   "Other spell flows" table said the built-in covers book rituals "prepared or not",
   which is the wizard's rule, not everyone's.
+- **`material` and the M flag** (relayed by Statpack as your decision): `material` holds
+  every material component's text, and the packer sets M from it. The gate confirms
+  "Requires …" only when the text prices the component in GP; other components show
+  only on the card. Our packer still accepts an `M` written in `flags` (harmless).
