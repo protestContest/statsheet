@@ -41,9 +41,7 @@ run(function()
   shot("temp-still-5")
   health(0)
   press("UP", 2) press("A") wait(30)        -- 10, untyped
-  press("A") wait(30)
-  shot("unconscious")
-  press("A") wait(60)                       -- the alert
+  press("A") wait(60)
   shot("death-screen")
   press("A") wait(40)                       -- Roll: the roll dialog
   shot("death-roll")

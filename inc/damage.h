@@ -10,8 +10,7 @@ Resist halves, Vulnerable doubles) → Absorb (damage.absorb's pools, then
 temporary HP) → Apply → Would drop to 0 (damage.zero can keep you at 1) →
 the consequences at 0 HP → damage.after, with the amount after Modify.
 
-HP is real HP plus temporary HP (res/Stats.txt: HP's calc is TmpHP), so
-setting real HP keeps the temporary HP on top.
+HP and TmpHP are separate stats; the status bar shows their sum.
 
 The dying state lives in stats: Dying while the death-save screen is the
 character's state, DeathPasses 3 is stable, DeathFails 3 is dead.

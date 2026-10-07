@@ -47,6 +47,8 @@ static void TrapValue(CalcState *state);
 static void TrapFraction(CalcState *state);
 static void TrapOptions(CalcState *state);
 static void TrapRand(CalcState *state);
+static void TrapMin(CalcState *state);
+static void TrapMax(CalcState *state);
 static void TrapEach(CalcState *state);
 static void TrapTimes(CalcState *state);
 static void TrapFilter(CalcState *state);
@@ -112,6 +114,8 @@ static TrapDef trapDefs[] = {
   {"Fraction", TrapFraction},
   {"Options", TrapOptions},
   {"Rand", TrapRand},
+  {"Min", TrapMin},
+  {"Max", TrapMax},
   {"PrepareSpell", TrapPrepareSpell},
   {"SwapSpell", TrapSwapSpell},
   {"PreparedList", TrapPreparedList},
@@ -434,6 +438,21 @@ static void TrapRand(CalcState *state)
   Assert(n > 0);
   if (!seeded) { SeedRandom(TickCount()); seeded = true; }
   Push(state, 1 + Random() % n);
+}
+
+// <a> <b> ^Min / ^Max: the smaller / the larger
+static void TrapMin(CalcState *state)
+{
+  RequireArgs(state, 2);
+  i32 b = Pop(state), a = Pop(state);
+  Push(state, Min(a, b));
+}
+
+static void TrapMax(CalcState *state)
+{
+  RequireArgs(state, 2);
+  i32 b = Pop(state), a = Pop(state);
+  Push(state, Max(a, b));
 }
 
 /*

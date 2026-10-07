@@ -92,7 +92,7 @@ TRAPS = {
     'HasEffect': (1, 1), 'RemoveSelf': (0, 0),
     'RemoveEffect': (1, 0), 'AddSpellEffect': (1, 0), 'Prevent': (0, 0),
     'AddEffect': (2, 0), 'Concentrate': (1, 0), 'NoConcentration': (0, 0),
-    'Variant': (0, 1), 'Rand': (1, 1),
+    'Variant': (0, 1), 'Rand': (1, 1), 'Min': (2, 1), 'Max': (2, 1),
     'ToggleFlags': (1, 0),
     # widget traps (view expressions): each pops binding args, pushes a view
     'Label': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),

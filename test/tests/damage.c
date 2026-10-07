@@ -35,13 +35,11 @@ static i32 EvalAs(Instance *inst, char *code)
   return v;
 }
 
-static i32 RealHP(void) { return StatOf("HP") - StatOf("TmpHP"); }
-
 // max HP 20, at full
 static void Healthy(void)
 {
   UpdateStat(GetStat("MaxHP"), 20);
-  UpdateStat(GetStat("HP"), 20 + StatOf("TmpHP"));
+  UpdateStat(GetStat("HP"), 20);
 }
 
 static u32 Count(char *name) { return EffectCount(HashStr(name)); }
@@ -52,12 +50,12 @@ TEST(resistance_halves_immunity_zeroes)
   Healthy();
   AddEffect(HashStr("Resistance"), HashStr("Fire"), 0);
   TakeDamage(9, HashStr("Fire"), 0);
-  CHECK_EQ(RealHP(), 16);  // 9 halved, rounded down
+  CHECK_EQ(StatOf("HP"), 16);  // 9 halved, rounded down
   TakeDamage(4, HashStr("Cold"), 0);
-  CHECK_EQ(RealHP(), 12);  // another type: whole
+  CHECK_EQ(StatOf("HP"), 12);  // another type: whole
   AddEffect(HashStr("Immunity"), HashStr("Fire"), 0);
   TakeDamage(9, HashStr("Fire"), 0);
-  CHECK_EQ(RealHP(), 12);  // Resistance and Immunity together: zero
+  CHECK_EQ(StatOf("HP"), 12);  // Resistance and Immunity together: zero
 }
 
 // two Resistances halve once; Vulnerability doubles after the halving
@@ -68,10 +66,10 @@ TEST(marks_count_once)
   AddEffect(HashStr("Resistance"), HashStr("Fire"), 0);
   AddEffect(HashStr("Resistance"), 0, 0);  // all damage
   TakeDamage(8, HashStr("Fire"), 0);
-  CHECK_EQ(RealHP(), 16);
+  CHECK_EQ(StatOf("HP"), 16);
   AddEffect(HashStr("Vulnerability"), HashStr("Fire"), 0);
   TakeDamage(7, HashStr("Fire"), 0);
-  CHECK_EQ(RealHP(), 10);  // 7 / 2 * 2
+  CHECK_EQ(StatOf("HP"), 10);  // 7 / 2 * 2
 }
 
 TEST(damage_flags_skip_stages)
@@ -80,11 +78,11 @@ TEST(damage_flags_skip_stages)
   Healthy();
   AddEffect(HashStr("Immunity"), HashStr("Necrotic"), 0);
   TakeDamage(5, HashStr("Necrotic"), DAMAGE_IGNORES_RESISTANCE);
-  CHECK_EQ(RealHP(), 15);
+  CHECK_EQ(StatOf("HP"), 15);
   Feature *ward = Grant("Arcane Ward");
   EvalAs(ward, "10 \"ward\" ^SetState");
   TakeDamage(4, HashStr("Necrotic"), DAMAGE_UNPREVENTABLE);
-  CHECK_EQ(RealHP(), 11);
+  CHECK_EQ(StatOf("HP"), 11);
   CHECK_EQ(EvalAs(ward, "\"ward\" ^GetState"), 10);
 }
 
@@ -99,7 +97,7 @@ TEST(arcane_ward_absorbs_before_temp_hp)
   TakeDamage(8, HashStr("Fire"), 0);
   CHECK_EQ(EvalAs(ward, "\"ward\" ^GetState"), 0);
   CHECK_EQ(StatOf("TmpHP"), 1);
-  CHECK_EQ(RealHP(), 20);
+  CHECK_EQ(StatOf("HP"), 20);
   AddEffect(HashStr("Resistance"), HashStr("Fire"), 0);
   EvalAs(ward, "5 \"ward\" ^SetState");
   TakeDamage(8, HashStr("Fire"), 0);  // 4 after Resistance
@@ -115,7 +113,7 @@ TEST(temp_hp_keeps_the_larger)
   CHECK_EQ(StatOf("TmpHP"), 5);
   GainTempHP(7);
   CHECK_EQ(StatOf("TmpHP"), 7);
-  CHECK_EQ(RealHP(), 20);
+  CHECK_EQ(StatOf("HP"), 20);
 }
 
 // damage.after: a CON save, DC max(10, half the damage)
@@ -133,22 +131,25 @@ TEST(concentration_save_on_damage)
   CHECK(ConcentratingOn() == 0);
 }
 
+// dropping to 0 ends Concentration and starts the death saves (the
+// death-save screen stands in for Unconscious)
 TEST(drop_to_zero_and_heal)
 {
   Lenient(true);
   Healthy();
+  Concentrate(HashStr("Bless"));
   TakeDamage(25, 0, 0);
-  CHECK_EQ(RealHP(), 0);
+  CHECK_EQ(StatOf("HP"), 0);
   CHECK_EQ(StatOf("Dying"), 1);
-  CHECK_EQ(Count("Unconscious"), 1);
+  CHECK(ConcentratingOn() == 0);
+  CHECK_EQ(Count("Unconscious"), 0);
   Answer(1);  // a critical hit: two failures
   TakeDamage(3, 0, 0);
   CHECK_EQ(StatOf("DeathFails"), 2);
   Heal(4);
-  CHECK_EQ(RealHP(), 4);
+  CHECK_EQ(StatOf("HP"), 4);
   CHECK_EQ(StatOf("Dying"), 0);
   CHECK_EQ(StatOf("DeathFails"), 0);
-  CHECK_EQ(Count("Unconscious"), 0);
 }
 
 // leftover damage of at least max HP kills outright
@@ -168,7 +169,7 @@ TEST(relentless_endurance)
   Feature *orc = Grant("Orc");
   Answer(1);  // use it
   TakeDamage(25, 0, 0);
-  CHECK_EQ(RealHP(), 1);
+  CHECK_EQ(StatOf("HP"), 1);
   CHECK_EQ(StatOf("Dying"), 0);
   CHECK_EQ(EvalAs(orc, "\"relentlessEndurance\" ^Remaining"), 0);
   TakeDamage(5, 0, 0);  // spent: down
@@ -198,7 +199,7 @@ TEST(death_saves)
   CHECK(Transcript("Death Save: 1d20 | 12"));
   RollAs(20);
   RollDeathSave();
-  CHECK_EQ(RealHP(), 1);
+  CHECK_EQ(StatOf("HP"), 1);
   CHECK_EQ(StatOf("Dying"), 0);
 }
 
@@ -217,8 +218,8 @@ TEST(heal_caps_at_max)
 {
   Healthy();
   GainTempHP(3);
-  UpdateStat(GetStat("HP"), 10 + StatOf("TmpHP"));
+  UpdateStat(GetStat("HP"), 10);
   Heal(50);
-  CHECK_EQ(RealHP(), 20);
+  CHECK_EQ(StatOf("HP"), 20);
   CHECK_EQ(StatOf("TmpHP"), 3);
 }

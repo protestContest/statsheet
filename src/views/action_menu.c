@@ -264,7 +264,7 @@ void RunLongRest(void)
   CollectOffers("longrest.rows");
   if (!RunOfferChecklist("Long Rest")) return;
 
-  UpdateStat(GetStat("TmpHP"), 0);  // first: HP's calc depends on TmpHP
+  UpdateStat(GetStat("TmpHP"), 0);
   UpdateStat(GetStat("HP"), StatValue("MaxHP"));
   Stat *hitDice = GetStat("NumHitDie");
   if (hitDice->adj < 0) UpdateStat(hitDice, hitDice->value);

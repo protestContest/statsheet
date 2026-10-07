@@ -561,7 +561,7 @@ the spell otherwise.
 ### G.6 Damage and healing (to you)
 
 The damage pipeline: enter → `damage.before` → `damage.absorb` → apply → `damage.zero`
-→ consequences (Unconscious, death saves) → `damage.after`.
+→ consequences (Concentration ends, death saves) → `damage.after`.
 
 | Hook | Contract | For |
 |---|---|---|
@@ -749,9 +749,10 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `n name ^RemoveItem` | remove up to n of an item |
 | `amount ^Pay` | `-- 1/0`: spend Gold after a confirm; alerts when short |
 
-### H.12 Loops
+### H.12 Loops and math
 | Trap | Effect |
 |---|---|
+| `a b ^Min` / `^Max` | `-- the smaller / the larger` |
 | `list quote ^Each` | call quote once per element, with the element pushed (`x --`) |
 | `n quote ^Times` | call quote n times, with the index 0…n−1 pushed (`i --`) |
 | `list quote ^Filter` | `-- list'`: the elements for which quote (`x -- 0/1`) returns nonzero, in order |
@@ -791,7 +792,7 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 | Group | Stats |
 |---|---|
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
-| HP | `HP`, `MaxHP`, `TmpHP`, `NumHitDie` (remaining), `HitDieType` |
+| HP | `HP` (without temporary HP), `MaxHP`, `TmpHP`, `NumHitDie` (remaining), `HitDieType` |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA`; `ModSTR` … `ModCHA` |
 | Saves | `SaveSTR` … `SaveCHA`; flags `SaveSTRProf` …, `SaveSTRExp` … |
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; flags `<Skill>Prof`, `<Skill>Exp` |

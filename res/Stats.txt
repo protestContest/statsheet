@@ -1,7 +1,7 @@
 Level = 6
 
 MaxHP = ModCON 4 + Level * 2 +
-HP = TmpHP
+HP = 0
 TmpHP = 0
 NumHitDie = Level
 HitDieType = 0

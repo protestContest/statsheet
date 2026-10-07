@@ -173,7 +173,7 @@ which riders use to decide whether they apply.
 | **Attack** | test | attack name; melee or ranged; weapon, spell or unarmed; the weapon and its properties; ability used | Bless, Poisoned, Magic Weapon, Tavern Brawler |
 | **Damage** | pool | damage type per group; crit; the attack it follows; spell, cast level, cantrip or not | Elemental Adept, Empowered Evocation, Overchannel, Piercer |
 | **Heal** | pool | source (spell, item, Hit Die, feat); target | Beacon of Hope, Healer, Chef, Durable |
-| **Death save** | test | current successes and failures | Durable, Bless |
+| **Death save** | test | the tallies so far (the `DeathPasses` and `DeathFails` stats) | Durable, Bless |
 | **Generic** | pool | the initiator only | — |
 
 ### The roll
@@ -538,7 +538,8 @@ healing is a shorter pipeline.
 
 ### Taking damage
 
-Each damage instance goes through these stages, in order:
+Each damage instance opens a context frame holding its `DamageType` and the
+Resist, Vulnerable and Immune marks, and goes through these stages, in order:
 
 | Stage | What happens | Hook |
 |---|---|---|
@@ -569,11 +570,14 @@ Last Stand.
 
 **Consequences at 0 HP:**
 - **Dropping to 0:** if the leftover damage is at least your max HP, **instant
-  death**. Otherwise you gain **Unconscious** (which ends Concentration through
-  Incapacitated), and death saves begin.
+  death**. Otherwise Concentration ends and death saves begin. The death-save screen
+  stands in for Unconscious, so the app doesn't add the condition.
 - **Taking damage while already at 0:** one death-save failure, or two if it was a
   critical hit (the app asks, only in this case). Instant death if the damage is at
   least your max HP.
+- **The death-save screen** opens once the damage is done. Damage taken inside
+  another flow (a cast, a roll, another damage's `damage.after`) opens it when the
+  outermost damage finishes.
 
 **`damage.after`** runs last, so it sees the final state:
 - **Concentration:** CON save, DC max(10, half the amount taken), capped at 30. If
@@ -601,7 +605,7 @@ Wish), and the Start menu's Heal.
 |---|---|---|
 | **1. Adjust** | cards adjust the amount or block it | `heal.before` |
 | **2. Apply** | HP goes up, capped at max HP | — |
-| **3. From 0 HP** | you regain consciousness: Unconscious is removed and the death-save tallies reset | — |
+| **3. From 0 HP** | you regain consciousness: the dying state ends and the death-save tallies reset | — |
 | **4. After** | receives the amount healed | `heal.after` |
 
 `heal.before` cards: Boon of Fortitude (+CON mod), Chill Touch ("can't regain HP", as a
@@ -611,6 +615,7 @@ maximum dice, Healer's reroll 1s); `heal.before` sees the final amount.
 ### Temporary HP
 
 `amount ^GainTempHP`, or the Start menu's Temp HP.
+- They're their own stat (`TmpHP`), separate from `HP`; the status bar shows the sum.
 - Temporary HP don't stack: the app keeps the larger amount, with no prompt.
 - They're lost on a long rest.
 - Per-turn sources (Heroism) use `turn.start`.

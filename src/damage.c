@@ -2,7 +2,6 @@
 #include "context.h"
 #include "effect.h"
 #include "hooks.h"
-#include "instance.h"
 #include "kit.h"
 #include "roll.h"
 #include "stats.h"
@@ -10,8 +9,6 @@
 
 #define Pop(state) ((state)->stack[--(state)->top])
 
-static i32 RealHP(void) { return StatValue("HP") - StatValue("TmpHP"); }
-static void SetRealHP(i32 hp) { UpdateStat(GetStat("HP"), hp + StatValue("TmpHP")); }
 static void SetStatTo(char *name, i32 value) { UpdateStat(GetStat(name), value); }
 
 // the death-save screen opens once the outermost damage is done (or at
@@ -31,17 +28,18 @@ static void StartDying(void)
 
 void Die(void)
 {
-  SetRealHP(0);
+  SetStatTo("HP", 0);
   SetStatTo("DeathFails", 3);
   StartDying();
 }
 
 // dropping to 0: killed outright when the leftover reaches max HP; otherwise
-// Unconscious (the engine's own, source 0) and the death saves begin
+// Concentration ends and the death saves begin (the death-save screen stands
+// in for Unconscious)
 static void DropToZero(i32 leftover)
 {
   if (leftover >= StatValue("MaxHP")) { Die(); return; }
-  AddEffect(HashStr("Unconscious"), 0, 0);
+  RemoveEffectNamed(HashStr("Concentration"));
   SetStatTo("DeathFails", 0);
   SetStatTo("DeathPasses", 0);
   StartDying();
@@ -81,14 +79,14 @@ void TakeDamage(i32 amount, u32 type, u32 flags)
     if (temp > 0) SetStatTo("TmpHP", StatValue("TmpHP") - temp);
     left -= temp;
 
-    i32 hp = RealHP();
+    i32 hp = StatValue("HP");
     if (left > 0 && hp <= 0) {
       DamageAtZero(left);
     } else if (left >= hp && left > 0) {
-      if (FireSaves("damage.zero", left - hp)) SetRealHP(1);
-      else { SetRealHP(0); DropToZero(left - hp); }
+      if (FireSaves("damage.zero", left - hp)) SetStatTo("HP", 1);
+      else { SetStatTo("HP", 0); DropToZero(left - hp); }
     } else if (left > 0) {
-      SetRealHP(hp - left);
+      SetStatTo("HP", hp - left);
     }
     FireHook1("damage.after", amount);
   }
@@ -100,14 +98,9 @@ void TakeDamage(i32 amount, u32 type, u32 flags)
   }
 }
 
-// regaining HP from 0 ends the dying state: the engine's Unconscious goes,
-// and the tallies reset
+// regaining HP from 0 ends the dying state
 static void Revive(void)
 {
-  for (u32 n = NumActiveEffects(); n-- > 0;) {
-    Effect *e = ActiveEffectAt(n);
-    if (e->def->id == HashStr("Unconscious") && e->source == 0) RemoveInstance(e);
-  }
   SetStatTo("DeathFails", 0);
   SetStatTo("DeathPasses", 0);
   SetStatTo("Dying", 0);
@@ -120,9 +113,9 @@ void Heal(i32 amount)
   i32 args[1] = {amount};
   amount += FireDeltas("heal.before", args, 1);
   if (EndVeto(outer) || amount <= 0) return;
-  i32 hp = RealHP();
+  i32 hp = StatValue("HP");
   i32 healed = Max(0, Min(amount, StatValue("MaxHP") - hp));
-  SetRealHP(hp + healed);
+  SetStatTo("HP", hp + healed);
   if (hp <= 0 && healed > 0) Revive();
   FireHook1("heal.after", healed);
 }

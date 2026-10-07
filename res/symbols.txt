@@ -79,6 +79,8 @@ trap AddItem
 trap PutItemIn
 trap RemoveItem
 trap Pay
+trap Min
+trap Max
 trap Times
 trap Alert
 trap Confirm

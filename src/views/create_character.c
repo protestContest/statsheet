@@ -289,8 +289,7 @@ static bool RunRow(CreateView *cv, u32 row)
     if (cv->klass) gold += CardInt(cv->klass, hGold, 0);
     if (cv->background) gold += CardInt(cv->background, hGold, 0);
     UpdateStat(GetStat("Gold"), gold);
-    // a fresh character starts whole (HP's calc is TmpHP; the max lands
-    // in the adjustment, like healing does)
+    // a fresh character starts whole
     UpdateStat(GetStat("HP"), StatValue("MaxHP"));
     CreateSave(cv->name);
     cv->created = true;

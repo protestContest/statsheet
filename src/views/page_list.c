@@ -80,6 +80,7 @@ void InitPageList(void)
 
   // the page list is the root and always showing, so it observes permanently
   ObserveStat(HashStr("HP"), ShellStatChanged, &pageList);
+  ObserveStat(HashStr("TmpHP"), ShellStatChanged, &pageList);
   ObserveStat(HashStr("MaxHP"), ShellStatChanged, &pageList);
   ObserveStat(HashStr("AC"), ShellStatChanged, &pageList);
 
@@ -144,7 +145,7 @@ void DrawPageShell(char *title)
   Print(title);
 
   char numStr[16] = {0};
-  i32 hp = StatValue("HP");
+  i32 hp = StatValue("HP") + StatValue("TmpHP");  // temporary HP on top
   i32 maxHP = StatValue("MaxHP");
 
   i32 hpLen = NumDigits(hp, 10);

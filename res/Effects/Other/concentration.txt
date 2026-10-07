@@ -1,6 +1,6 @@
 =E Concentration
 category: Other
-damage.after: 2 / : 10 > \ 10 - * 10 + : : 30 > \ 30 - * -
+damage.after: 2 / 10 ^Max 30 ^Min
   "CON" \ : "Concentration: CON save DC %d on damage" ^Format
   ^SaveRoll
   : 0 < [_] ?
