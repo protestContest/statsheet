@@ -381,7 +381,8 @@ a fifth field, the **slots** the row remembers its answer in:
 | `^RollPool` | a list of `{num die mod}` |
 
 - `num` 0 is a **flat modifier** (`0 0 0 2 - 0 ^AddDice` subtracts 2). A negative `num`
-  subtracts dice (`0 1 - 4 0 0 ^AddDice` is −1d4). `type` is a damage type hash, or 0.
+  subtracts dice (`0 1 - 4 0 0 ^AddDice` is −1d4; a roll's own dice, as ^DamageRoll's
+  `num`, are never fewer than 0). `type` is a damage type hash, or 0.
 - **Damage types are per group:** one damage roll can mix them, and the roll itself
   has none. A spell of several types opens one roll with a group per type
   (`^DamageRolls`).
@@ -733,11 +734,11 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | `key ^Context` | `-- value` |
 | `^Self` | `-- instance` |
 | `key ^SetApplied` | set a mark on the innermost open roll or cast |
-| `value key ^SetContext` | set a field on the innermost cast's frame, for the effects it adds (§F.3). A value is a number or a string; a list doesn't outlive the code that built it, so pass two keys |
+| `value key ^SetContext` | set a field on the innermost cast's frame, for the effects it adds (§F.3). A value is a number or a string; a list doesn't outlive the code that built it, so pass two keys. Outside a cast it does nothing |
 | `key ^Applied` | `-- 0/1`, looking through the enclosing rolls and casts too (a smite cast from an attack's damage roll sees the attack's marks) |
-| `key ^Ask` | `-- answer` (a shared question, asked once per roll) |
+| `key ^Ask` | `-- answer` (a shared question, asked once per roll); an answer already set up the chain, 0 included, is returned without asking |
 | `^CaptureContext` | `-- {key value …}`: the enclosing cast's fields |
-| `context quote ^WithContext` | run quote with the captured frame (`{key value …}`) pushed; shares the stack. A context of 0 pushes nothing |
+| `context quote ^WithContext` | run quote with the captured frame (`{key value …}`) pushed; shares the stack. A context of 0 pushes no fields (the quote still gets its own frame for marks) |
 
 ### H.2 Stats
 | Trap | Effect |
@@ -751,7 +752,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | Trap | Effect |
 |---|---|
 | `name ^GetState` | `-- value` (§D.1 for typed slots) |
-| `value name ^SetState` | plain slots only (a number or a list) |
+| `value name ^SetState` | plain slots only (a number or a list); 0 empties a list slot |
 | `^Variant` | `-- variant` |
 | `variant ^SetVariant` | re-variant Self (refused with an alert if that (name, variant) exists) |
 | `^Equipped` / `^Attuned` | `-- 0/1` (items) |
@@ -780,16 +781,16 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | Trap | Effect |
 |---|---|
 | `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none); an unknown name alerts |
-| `^RevokeGrants` | revoke every feature Self granted |
+| `^RevokeGrants` | revoke everything Self granted: features, the effects it added and the spells it learned |
 | `variant name ^Granted` | `-- 0/1` |
-| `title category current ^ChooseFeat` | `-- feat`: a picker over feat cards (category 0 = all; dims feats whose `prereq` fails and held non-repeatable feats); 0 when dismissed |
+| `title category current ^ChooseFeat` | `-- feat`: a picker over feat cards (category 0 = every feat category; dims feats whose `prereq` fails and held non-repeatable feats); 0 when dismissed |
 
 ### H.7 Spells
 | Trap | Effect |
 |---|---|
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
 | `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn |
-| `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list |
+| `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list; spells you don't know are skipped |
 | `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; cantrips always) |
 
 Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
@@ -799,9 +800,12 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ```
 
 ### H.8 Rolls
+With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs (^AddDice,
+^SetDie, …) alert and do nothing.
+
 | Trap | Effect |
 |---|---|
-| `ability dc info ^SaveRoll` | `-- verdict` (1 pass, 0 fail, -1 dismissed). `info` is a string or 0 |
+| `ability dc info ^SaveRoll` | `-- verdict` (1 pass, 0 fail, -1 dismissed). `info` is a string or 0. With dc 0 the roll isn't judged: `-- total` (also ^CheckRoll) |
 | `skill dc info ^CheckRoll` | `-- verdict`. `skill` a skill stat name or an ability (`"STR"`) |
 | `num die mod type ^DamageRoll` | `-- total` (-1 dismissed): a damage roll of one type |
 | `{ {num die mod type} … } ^DamageRolls` | `-- total` (-1 dismissed): one damage roll of several types, a group per record (Ice Storm) |
@@ -811,7 +815,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `record ^Attack` | `-- verdict` |
 | `"weapon" ^PickAttack` | `-- record` or 0 |
 | `num die mod type ^AddDice` | add a group to the open roll (§E.4); its dice start unrolled |
-| `die value ^SetDie` | set a die's value |
+| `die value ^SetDie` | set a die's value, clamped to 1..size |
 | `die ^UnrollDie` | mark a die unrolled |
 | `flag ^SetFlag` | `"Advantage"`, `"Disadvantage"`, `"Crit"` (set-only) |
 | `^RollDice` | roll every unrolled die |
@@ -825,6 +829,8 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `n ^Rand` | `-- 1..n` |
 
 ### H.9 Casting
+An unknown spell name alerts; ^Cast, ^CastAt and ^Prepay give -1.
+
 | Trap | Effect |
 |---|---|
 | `spell ^Cast` | the full cast; `-- level` (-1 cancelled) |
@@ -832,12 +838,12 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `spell maxLevel ^Prepay` | choose, gate, pay, announce; `-- level` (-1 cancelled). Store it, resolve later |
 | `spell level ^Resolve` | resolve only (stored spells: Contingency, Glyph); `--`. Wish's duplicate is a `^CastAt` at the spell's level |
 | `level ^ExpendSlot` | `-- 1/0`: spend a slot without casting |
-| `rows budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog. `rows` a list of `{label total used cost}`; rows with no slots (total 0) are left out. It changes nothing: the card applies the returned counts (Arcane Recovery sets the `L1SlotsUsed`… stats) |
+| `rows budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog. `rows` a list of `{label total used cost}`; rows with no slots (total 0) aren't shown. It changes nothing: `counts` has one entry per row in `rows` order (0 for rows not shown), the slots recovered from each, which the card applies (Arcane Recovery lowers the `L1SlotsUsed`… stats) |
 
 ### H.10 Damage and HP (to you)
 | Trap | Effect |
 |---|---|
-| `amount type flags ^Damage` | take damage through the pipeline (§G.6). Flags: 1 can't be reduced or prevented (skips `damage.before`, absorbers and temporary HP), 2 ignores resistance (skips Resist and Immune) |
+| `amount type flags ^Damage` | take damage through the pipeline (§G.6). Flags: 1 can't be reduced or prevented (skips `damage.before`, absorbers and temporary HP), 2 ignores resistance and immunity (skips Resist and Immune; Vulnerable still applies) |
 | `amount ^Heal` | regain HP through the pipeline |
 | `amount ^GainTempHP` | temporary HP; keeps the larger. When temporary HP a card gave vanish (Polymorph ending), it sets `TmpHP` to 0 directly |
 | `^SpendHitDie` | `-- healed` (-1 when none are left or dismissed): spend a Hit Die and roll it, as a short rest does (Durable) |
@@ -847,7 +853,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ### H.11 Items
 | Trap | Effect |
 |---|---|
-| `variant n name ^AddItem` | `-- entry` (0 if unknown, with an alert); variant 0 for none (`"Arrows" 1 "Ammunition" ^AddItem`: one bundle) |
+| `variant n name ^AddItem` | `-- entry` (0 if unknown, with an alert); variant 0 for none (`"Arrows" 1 "Ammunition" ^AddItem`: one bundle). A pack (`contains:` and not a container) adds its contents and gives 0 |
 | `name ^HasItem` | `-- count`: how many of the item you carry, any variant ("if you have a Poisoner's Kit") |
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |
 | `variant n name ^RemoveItem` | remove up to n of an item (variant 0: any, the plain copies first). Self's own instance goes first when it's that item (a thrown flask), then the newest; removing the last unit is safe |
