@@ -374,8 +374,8 @@ a fifth field, the **slots** the row remembers its answer in:
 | `^AddDice` | `num die mod type` on the stack |
 | `^RollPool` | a list of `{num die mod}` |
 
-- `num` 0 is a **flat modifier** (`0 0 -2 0 ^AddDice` subtracts 2). A negative `num`
-  subtracts dice (`-1 4 0 0 ^AddDice` is −1d4). `type` is a damage type hash, or 0.
+- `num` 0 is a **flat modifier** (`0 0 0 2 - 0 ^AddDice` subtracts 2). A negative `num`
+  subtracts dice (`0 1 - 4 0 0 ^AddDice` is −1d4). `type` is a damage type hash, or 0.
 - **Damage types are per group:** one damage roll can mix them, and the roll itself
   has none. A spell of several types opens one roll with a group per type
   (`^DamageRolls`).
