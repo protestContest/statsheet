@@ -75,6 +75,7 @@ struct RollView {
   Rect groupsBox;
   bool inGroups;
   i16 gRow, gCol;
+  i16 typeW, colW[3];  // the type column and the fields, fit to the rows
 };
 
 static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
@@ -187,24 +188,56 @@ static void BuildGroups(RollView *d);
 // layout ----------------------------------------------------------------
 
 #define removeW 9
-
-static i16 RowWidth(void)
-{
-  return (i16)TextWidth("00") + 6 + 12 + (i16)TextWidth("d100") + 6 + 12
-       + (i16)TextWidth("+00") + 6 + 12 + removeW;
-}
+#define fieldGap 8  // the cursor's room before a field
 
 static i16 CheckSize(void) { return LineHeight() - 2; }
 
-// a damage roll's rows lead with their damage type, in a column "Poison"
-// wide; a longer name ends in an ellipsis
-static bool IsDamage(RollView *d);
-static void FieldRect(RollView *d, i16 group, i16 col, Rect *out);
-static i16 TypeW(RollView *d) { return IsDamage(d) ? (i16)TextWidth("Poison") + 4 : 0; }
+// a field's text, 2px in from either edge
+static i16 FieldW(char *text) { return (i16)TextWidth(text) + 4; }
 
-static i16 RowsLeft(RollView *d)
+static void FieldText(RollGroup *g, i16 col, char *out)
 {
-  return d->asView.bounds.right - 12 - RowWidth() - TypeW(d);
+  if (col == colDie) *out++ = 'd';
+  else if (col == colMod && g->num != 0 && g->mod >= 0) *out++ = '+';
+  NumToString(col == colCount ? g->num : col == colDie ? g->die : g->mod, out);
+}
+
+// the widest each field can get while it's edited
+static char *const widest[] = {"-00", "d100", "-00"};
+
+// the columns fit what the rows hold now; a damage roll's rows lead with
+// their damage type, in whatever room the fields leave (at least "Poison"),
+// and a longer name ends in an ellipsis
+static void SizeColumns(RollView *d)
+{
+  static char *const narrowest[] = {"0", "d00", "+0"};
+  char text[8];
+  for (i16 col = colCount; col <= colMod; col++) {
+    d->colW[col] = FieldW(narrowest[col]);
+    for (u32 i = 0; i < NumGroups(d); i++) {
+      if (col != colMod && Group(d, i)->num == 0) continue;
+      FieldText(Group(d, i), col, text);
+      d->colW[col] = (i16)Max(d->colW[col], FieldW(text));
+    }
+  }
+  i16 room = d->groupsList.bounds.right - 4 - removeW - 4 - fieldGap;
+  for (i16 col = colCount; col <= colMod; col++) room -= fieldGap + d->colW[col];
+  d->typeW = 0;
+  for (u32 i = 0; IsDamage(d) && i < NumGroups(d); i++) {
+    if (!Group(d, i)->type) continue;
+    d->typeW = (i16)Max(d->typeW, (i16)TextWidth(GetString(Group(d, i)->type)));
+  }
+  d->typeW = (i16)Min(d->typeW, room);
+}
+
+// the box holds the widest row any edit can make
+static i16 BoxLeft(RollView *d)
+{
+  i16 row = 4 + (IsDamage(d) ? (i16)TextWidth("Poison") : 0) + removeW + 4;
+  for (i16 col = colCount; col <= colRemove; col++) {
+    row += fieldGap + (col == colRemove ? 0 : FieldW(widest[col]));
+  }
+  return d->asView.bounds.right - 8 - row - 2 - SCROLL_BAR_WIDTH;
 }
 
 static void DrawType(RollView *d, u32 i, i16 baseline)
@@ -212,23 +245,19 @@ static void DrawType(RollView *d, u32 i, i16 baseline)
   RollGroup *g = Group(d, i);
   if (!g->type) return;
   char *name = GetString(g->type);
-  Rect count;
-  FieldRect(d, (i16)i, colCount, &count);
-  i16 left = count.left - 12 - TypeW(d);
-  i16 avail = TypeW(d) - 2;
   char buf[24];
   u32 n = 0;
   while (name[n] && n < sizeof buf - 2) { buf[n] = name[n]; n++; }
   buf[n] = 0;
-  if ((i16)TextWidth(buf) > avail) {
+  if ((i16)TextWidth(buf) > d->typeW) {
     while (n > 0) {  // drop letters until the text and its ellipsis fit
       buf[--n] = (char)0xC9;
       buf[n + 1] = 0;
-      if ((i16)TextWidth(buf) <= avail) break;
+      if ((i16)TextWidth(buf) <= d->typeW) break;
     }
   }
   SetColor(BLACK);
-  MoveTo(left, baseline);
+  MoveTo(4, baseline);
   Print(buf);
 }
 
@@ -240,18 +269,16 @@ static void AddRowRect(RollView *d, Rect *out)
   SetRect(out, x, top, x + w, top + LineHeight());
 }
 
-// content coordinates within the groups scroll child
+// content coordinates within the groups scroll child: the type, then the
+// fields packed after it, and the X at the right edge
 static void FieldRect(RollView *d, i16 group, i16 col, Rect *out)
 {
   i16 top = group*fieldPitch + 1;
-  i16 countW = (i16)TextWidth("00") + 6;
-  i16 dieW = (i16)TextWidth("d100") + 6;
-  i16 modW = (i16)TextWidth("+00") + 6;
-  i16 x = d->groupsList.bounds.right - 4 - RowWidth();
-  if (col >= colDie) x += countW + 12;
-  if (col >= colMod) x += dieW + 12;
-  if (col >= colRemove) x += modW + 12;  // room for the cursor before the X
-  i16 w = col == colCount ? countW : col == colDie ? dieW : col == colMod ? modW : removeW;
+  i16 x = 4 + d->typeW;
+  for (i16 c = colCount; c < col && c < colRemove; c++) x += fieldGap + d->colW[c];
+  x += fieldGap;
+  i16 w = col == colRemove ? removeW : d->colW[col];
+  if (col == colRemove) x = d->groupsList.bounds.right - 4 - removeW;
   SetRect(out, x, top, x + w, top + LineHeight());
 }
 
@@ -261,7 +288,7 @@ static bool Removable(RollView *d) { return !Locked(d) && NumGroups(d) > 1; }
 static void CheckRect(RollView *d, i16 check, Rect *out)
 {
   i16 top = d->checksTop;
-  i16 left = RowsLeft(d) - 3;
+  i16 left = BoxLeft(d) + 17;
   if (d->roll->test) {
     i16 pairW = CheckSize() + labelGap + (i16)TextWidth("Adv") + 14;
     left += check*pairW;
@@ -310,7 +337,7 @@ static void GroupsListDraw(View *view)
       DrawView((View*)&d->dies[i]);
     }
     DrawView((View*)&d->mods[i]);
-    if (IsDamage(d)) DrawType(d, i, d->counts[i].asView.bounds.top + info.ascent);
+    DrawType(d, i, d->counts[i].asView.bounds.top + info.ascent);
     if (d->inGroups && Removable(d)) {
       Rect x;
       FieldRect(d, (i16)i, colRemove, &x);
@@ -685,7 +712,7 @@ static void PlaceCursor(RollView *d)
     else AddRowRect(d, &r);
     Rect *sb = &d->groupsScroll.asView.bounds;
     OffsetRect(&r, sb->left, sb->top - d->groupsScroll.offset);
-    x = r.left - 11;
+    x = r.left - 9;
     y = (r.top + r.bottom)/2 - 4;
   } else {
     x = d->groupsBox.left - 11;
@@ -761,6 +788,8 @@ static void RunFieldControl(RollView *d)
   Rect *sb = &d->groupsScroll.asView.bounds;
   Rect saved = field->bounds;
   OffsetRect(&field->bounds, sb->left, sb->top - d->groupsScroll.offset);
+  // room to grow into while editing, from the gap before it
+  field->bounds.left = (i16)Min(field->bounds.left, field->bounds.right - FieldW(widest[d->gCol]));
   d->inlineEdit = true;
   Run(field);
   d->inlineEdit = false;
@@ -1091,9 +1120,9 @@ static void LayoutDialog(RollView *d)
   d->checksTop = b.top + oChecksTop;
   d->resultsTop = b.top + oResultsTop;
   d->buttonTop = b.top + oButtonTop;
-  d->colCenter = (b.left + 10 + RowsLeft(d) - 8)/2;
+  d->colCenter = (b.left + 10 + BoxLeft(d) + 12)/2;
 
-  d->groupsBox.left = RowsLeft(d) - 20;
+  d->groupsBox.left = BoxLeft(d);
   d->groupsBox.top = d->rowsTop - 1;
   d->groupsBox.right = b.right - 8;
   d->groupsBox.bottom = d->rowsTop + maxVisibleGroups*fieldPitch + 1;
@@ -1113,6 +1142,7 @@ static void BuildGroups(RollView *d)
   Rect listBounds = {0, 0, contentW, (i16)(GridRows(d)*fieldPitch + 2)};
   d->groupsList.bounds = listBounds;
   d->groupsScroll.contentHeight = listBounds.bottom;
+  SizeColumns(d);
   ScrollTo(&d->groupsScroll, d->groupsScroll.offset);
   for (u32 i = 0; i < d->numFields; i++) {
     FieldRect(d, (i16)i, colCount, &d->counts[i].asView.bounds);

@@ -555,10 +555,7 @@ i32 DamageRoll(char *title, i16 num, i16 die, i16 mod, u32 type, bool crit)
 {
   Roll *roll = OpenRoll(HashStr("Damage"), title);
   if (!roll) return -1;
-  if (type) {
-    SetRollField(roll, "DamageType", (i32)type);
-    roll->info = Interned(GetString(type), " damage");
-  }
+  if (type) SetRollField(roll, "DamageType", (i32)type);
   if (crit) roll->flags |= ROLL_CRIT;
   AddRollGroup(roll, (i16)Max(0, num), die, mod, type);
   return Pooled(roll);
