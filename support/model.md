@@ -108,7 +108,7 @@ from, and under what circumstances?" the same way everywhere.
 **Saving a context is the card's job.** Instances don't snapshot anything
 automatically. A card that needs creation-time facts saves them itself:
 - **`^CaptureContext`** returns the **enclosing cast's** scalar fields (Spell,
-  CastLevel, Source), never a roll's or an attack's: a smite cast inside a weapon
+  CastLevel, Ability, Source), never a roll's or an attack's: a smite cast inside a weapon
   damage roll must not make its later damage look like a weapon hit. It returns a
   list `{key value …}` for a plain slot: `onadd: ^CaptureContext "origin" ^SetState`.
 - **`context quote ^WithContext`** pushes the saved frame onto the current chain
@@ -365,7 +365,8 @@ offer button.
 Card-local confirms or offers instead of shared questions:
 - **confirms:** Truesight (against an illusion?), Blanket / Bedroll (extreme cold?),
   Frightened (source in sight?), Grappled (attacking your grappler?);
-- **offer buttons:** Grappler, Mounted Combatant, Actor, and gear like the Crowbar and Map.
+- **offer buttons:** Grappler, Mounted Combatant, Actor, gear like the Crowbar and Map,
+  and riders on a creature you marked (Hex, Hunter's Mark).
 
 Attack and damage rolls have no shared questions. Range, cover and visibility are
 handled by the player ticking Adv/Disadv. The damage questions are about damage
@@ -479,7 +480,8 @@ that cards add through `turn.rows` (below):
   can be toggled by hand.
 - **Any flow marks its cost, wherever it starts.** In combat mode, an attack (from
   the Combat menu or the turn), an Action-time spell (from the spellbook or the
-  Magic action) or an item Use takes the Action; a Bonus Action spell takes the Bonus
+  Magic action) or an item Use takes the Action (an item's `time` says otherwise: a
+  potion is a Bonus Action); a Bonus Action spell takes the Bonus
   Action; a Reaction spell takes the reaction. Spending an already-used slot warns
   but never blocks.
 
@@ -494,8 +496,8 @@ that cards add through `turn.rows` (below):
 - **Card offers:** cards add entries through the `action.list` hook (see "Offers").
 
 **The Bonus Action list:**
-- **Magic:** spells whose casting time is a Bonus Action (Misty Step), found
-  automatically from each spell's `time:`.
+- **Magic:** spells whose casting time is a Bonus Action (Misty Step), and item Uses
+  with `time: Bonus Action` (Potion of Healing), found automatically from `time:`.
 - **Card offers** through a `bonusaction.list` attribute (Spiritual Weapon's attack,
   Arcane Ward's slot recharge).
 
@@ -549,6 +551,12 @@ slot is spent before the attack rolls.
 Off-hand (Light weapon) attacks have no entry of their own: the player removes the
 ability modifier in the damage roll.
 
+**Riders on a creature you marked** (Hex, Hunter's Mark, Bestow Curse, Faerie Fire,
+Guiding Bolt): the app doesn't track targets. The spell's effect offers its rider on
+your attack or damage rolls ("Hunter's Mark +1d6"), and the player picks it when the
+roll is against that creature. A mark keeps it to once per roll. Moving the mark is the
+effect's Use.
+
 ### Turn events
 
 Starting and ending a turn are events, run automatically for every live instance,
@@ -557,6 +565,12 @@ like the rest events:
 - **`turn.start`:** expiry at the start of your turn (Dodging ends).
 - **`turn.end`:** repeated saves (Hold Person, Hideous Laughter), per-turn rolls
   (Blink's d6), end-of-turn expiry.
+
+**Other creatures' turns** have no events. An effect that acts on them (Cloudkill,
+Spirit Guardians, Moonbeam, Wall of Fire) does it in its Use, which the effect's row
+menu labels **Trigger**; the player presses it when a creature enters the area or ends
+its turn there. What the effect does on your own turn is an `action.list` or
+`bonusaction.list` offer.
 
 They turn a whole category of "no trigger, no reminder" rules into automated ones.
 The 2024 rule that a turn can spend only one spell slot can be reminded from the
@@ -741,10 +755,17 @@ one adds it in `onuse`. Nothing is matched by name. **Buffs that can target an a
 ask "Cast on yourself?": on You the spell's effect card is added; on Other the
 generic row is, so a lasting spell cast on someone else still leaves a row.
 
-**The cast opens a context** holding Spell and CastLevel. `cast.after` hooks, the
+**The cast opens a context** holding Spell, CastLevel and Ability. `cast.after` hooks, the
 spell's `onuse` and any roll it starts see them, and so does the `onadd` of any
 instance it creates. An effect that needs them later (Cloudkill's turn damage, Magic
 Weapon's bonus) captures them there (see "Context").
+
+**Spellcasting ability.** A learned spell's variant is its spellcasting ability, set
+by the card that learned it (`ability ability list ^LearnSpells`; 0 = the class's). A feature
+that grants a spell learns it, so the spellbook shows "Fire Bolt (CHA)". The cast's
+Ability field holds that ability (the class's for a spell with no instance: a scroll,
+Wish's duplicate). Inside a cast, including a replayed one, `SpellAttackMod`,
+`SpellSaveDC` and `SpellMod` use it, and a spell attack's Ability is the cast's.
 
 **Concentration** is installed at Resolve for spells with the C flag, unless the
 `NoConcentration` mark is set somewhere up the context chain. The built-in "breaks
@@ -794,7 +815,7 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 | **Ritual** | a cast offer for ritual spells in the book, prepared or not |
 | **Spell scroll** | the item's `onuse`: if the spell is above your castable level, a spellcasting-ability check vs DC 10 + spell level first; then `^CastAt` the scroll's level |
 | **Prepare / unprepare** | the user list plus always-prepared spells from features (`spells.prepared`), with a swap when full. Allowed anytime, since the DM decides |
-| **Learn** | level-up picks, scans, `^LearnSpells` |
+| **Learn** | level-up picks, scans, `^LearnSpells`, with the learner's spellcasting ability as the variant |
 | **Forget** | a spell's actions menu offers Forget (behind a confirm), cantrips included, to correct mistakes. A learned spell is an instance whose Source is the Level or feature that learned it, so forgetting removes the instance and that level's learn row shows one pick fewer |
 | **Slots** | spent by casts and `^ExpendSlot`; recovered by a long rest and the slot-recovery dialog (Arcane Recovery, Natural Recovery) |
 | **Counterspelled** | the 2024 rules refund the slot; the player fixes the slot count by hand |
@@ -814,7 +835,7 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 | Group | Verbs |
 |---|---|
 | Casting | `^Cast`, `^CastAt`, `^Prepay`, `^Resolve`, `level ^ExpendSlot`, `^PickSlots` (slot recovery). Slot offers are built in; Concentration is installed at Resolve |
-| Spellbook | `^Spells` (every spell, for `^Filter`), `list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells` |
+| Spellbook | `^Spells` (every spell, for `^Filter`), `ability list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells` |
 | Pickers | none: `^Choose` over a filtered `^Spells` list |
 | Facts | `spell field ^SpellInfo`: level, school, time, flags, known, prepared, castable |
 
@@ -919,6 +940,7 @@ row's menu.
 | **Buffs and states** | Bless, Dodging, Hidden | automatic `roll.before` (mandatory text); Dodging ends at `turn.start`; Hidden ends after an attack |
 | **Concentration** | | policy `unique`; the `damage.after` save; removed at a long rest |
 | **Cover** | one **Cover** card with variants Half / Three-Quarters | AC delta (+2 / +5) and a DEX-save bonus in `roll.before`; adding one variant replaces the other |
+| **Speeds** | Fly, Spider Climb, Athlete, Aasimar, Dragonborn | the stats `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none): a card raises one to its value while it works, and two sources keep the larger |
 | **Senses** | Blindsight, Darkvision, Tremorsense, Truesight | Track rows; the variant carries the range ("Darkvision (150 ft)"); Truesight's auto-succeed vs illusions is a confirm that ends the roll as Pass |
 | **Resistance, Immunity, Vulnerability** | one card each, with damage-type variants | `damage.before` marks (see "Instances") |
 | **Reminder rows** | Greater Comprehension, the generic Spell row (`many`) | Track |
@@ -954,7 +976,7 @@ children of the Concentration instance.
 | **AC** | a formula: `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)` (a floor like Barkskin's applies to the final AC, so a Shield doesn't stack on it). Armor sets ArmorBase and ArmorDexCap while worn; Shield and items like the Ring of Protection add to ACBonus; Barkskin sets ACFloor; Mage Armor adds 3 to ArmorBase while unarmored. Order doesn't matter, and DEX changes apply live |
 | **Armor training** | training stats (Light, Medium, Heavy, Shield) set by the class and feats. Wearing untrained armor adds an effect: Disadvantage on STR/DEX D20 tests (`roll.before`), plus the built-in casting gate |
 | **STR requirement, Stealth** | armor data (`str 15`, `stealth`): Speed −10 under the STR score, and Stealth Disadvantage, while equipped |
-| **Attunement** | max 3, during a short rest |
+| **Attunement** | max 3, during a short rest. A wearable or holdable item works only while it's equipped, so its attuned window is open while it's both attuned and equipped: `onattune` / `onunattune` fire as that window opens and closes, and `attuned:` hooks run inside it |
 | **Ability floors** | each ability is the larger of its base score and its floor (`STR` = max(`STRBase`, `STRFloor`)). Creation and increases add to the base; an item that sets a score ("your Constitution is 19", the Amulet of Health) raises the floor to that number while it works and lowers it after. Everything else (modifiers, prerequisites, armor's STR requirement) reads `STR` |
 | **Charges** | pools: `charges: pool [10] long [6 ^Rand 4 +]` |
 | **Consumables** | potions are heal rolls (the Target question covers feeding someone else); thrown flasks are attacks |
@@ -1152,8 +1174,8 @@ file is a separate card that happens to share the file.
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the variants a picker offers; code may add any), `variant` (the variant an instance takes when this card itself is assigned: a "Resistance (Fire)" tag is the Resistance card with `variant: Fire`) |
 | **Policy** | `policy`: `unique` (default) / `many`, on every kind (on items it means stacking: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
 | **Membership** (features) | `class`, `subclass`, `level` (a number or a list: `level: 4 8 12 16`). A feature with a `level` and no membership axis belongs to everyone (Heroic Inspiration) |
-| **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (a costly component's text) |
-| **Item data** | `price`, `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `tool` (ability, Utilize entries with DCs) |
+| **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (a costly component's text), `classes` (the class spell lists it's on) |
+| **Item data** | `price`, `time` (when its Use happens; default Action), `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `tool` (ability, Utilize entries with DCs) |
 | **Class data** | `abilities` (the standard-array seed) |
 | **Lifecycle code** | `onadd`, `onremove`, `onequip`, `onunequip`, `onattune`, `onunattune` |
 | **Verbs** | `onuse`, `onedit` |
@@ -1285,14 +1307,14 @@ provisional.
 
 | Group | Verbs |
 |---|---|
-| **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'`; `a b ^Min`, `a b ^Max` |
+| **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'`; `a b ^Min`, `a b ^Max`, `x list ^Contains` |
 | **Context** | `key ^Context`; `value key ^SetContext` (a spell's own fields, for its effects); marks `key ^SetApplied`, `key ^Applied` (context fields); `^Self` → the current instance; `^CaptureContext -- {key value …}`, `context quote ^WithContext` |
 | **Stats** | `^SetStat`, `^GetStat` |
 | **Roll builders** | `groups title ^RollPool` (generic); `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `^SpellAttack` → hit / miss / crit; `record ^Attack` (weapon records carry item and ability); `type ^PickAttack` |
 | **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `^PickDie` |
 | **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) |
 | **Casting** | `spell ^Cast`; `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot`; `^PickSlots`. Slot offers are built in; the `NoConcentration` mark skips Concentration |
-| **Spellbook** | `^Spells`, `list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells`; `spell field ^SpellInfo`. Pickers are `^Choose` |
+| **Spellbook** | `^Spells`, `ability list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells`; `spell field ^SpellInfo`. Pickers are `^Choose` |
 | **Damage and HP** | `amount type flags ^Damage`; `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP`; `^Die`; in `damage.before`: `type ^Resist`, `type ^Vulnerable`, `type ^Immune` (0 = any type) |
 | **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count; `^AddDependent`, `^RemoveDependent`; `^RemoveEffect`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before` and `equip.before`) |
 | **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^ApplyStats`, `^RevertStats` |
@@ -1328,20 +1350,6 @@ card code unable to crash the game.
    notification (see "Character building").
 5. **Callbacks run in instance id order** (oldest first) within one hook:
    deterministic, and stable across save and load.
-
-## Open items
-
-Gaps a card authoring test (2026-10-05) found that the model doesn't
-cover yet (`plan.md` schedules them).
-
-| Gap | Cards |
-|---|---|
-| Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 |
-| Behavior that needs an item both worn and attuned | 6 |
-| "Is the target your marked creature?" (Hex, Hunter's Mark, Faerie Fire) | ~6 |
-| Items in the action lists (a potion as a Bonus Action) | ~8 |
-| A label for an effect's Use when it fires on other creatures' turns (Cloudkill) | ~25 |
-| Smaller: Fly and Climb speeds and senses as stats; `^SpellInfo` class list; a list-contains test | — |
 
 ## Deferred
 

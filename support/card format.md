@@ -285,12 +285,13 @@ non-hook key is a packer error.
 | 17 | `pinned` | F | 0 | |
 | 18 | `abilities` | F | 3 | the six seed scores |
 | 19 | `school` | S | 1 | |
-| 20 | `time` | S | 1 | |
+| 20 | `time` | S, I | 1 | an item's: when its Use happens (absent = Action) |
 | 21 | `range` | S | 1 | |
 | 22 | `duration` | S | 1 | |
 | 23 | `material` | S | 1 | the costly component, as the gate shows it |
 | 24 | `flags` | S, I | 0 | bitmask, below |
 | 25 | `price` | I | 0 | whole GP |
+| 26 | `classes` | S | 3 | list of class names (the class spell lists it's on) |
 | 27 | `contains` | I, F | 5 | the manifest |
 | 28 | `weapon` | I | 5 | guide §E.6 |
 | 29 | `armor` | I | 5 | guide §E.7 |

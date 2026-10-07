@@ -42,7 +42,9 @@ spell with nothing to remember meets Track by itself.
 Leave these as prose, a reminder, or the table's call:
 
 - **Other creatures:** enemies, allies, summons, familiars. For effects on others, the
-  app shows your DC, rolls your attack and damage, and reminds.
+  app shows your DC, rolls your attack and damage, and reminds. A rider on a creature
+  you marked (Hex, Hunter's Mark) is an offer on your rolls, which the player picks
+  when the roll is against it.
 - **Time and durations:** rows last until removed (by hand, a rest, a turn event, or
   Concentration ending). See the expiry idioms (§K.2).
 - **Positioning, movement, range, line of sight, area of effect.**
@@ -199,11 +201,11 @@ adds 1d4 only on saves.
 | `onuse` | the card's verb (Use) | feature, effect: `--`. Item: `-- consumed` (1 = one unit used up). Spell: `level --`, the cast resolving at its effective level |
 | `onedit` | the player corrects the card (Edit) | `--` |
 | `onequip` / `onunequip` | an item is equipped / unequipped | `--` |
-| `onattune` / `onunattune` | an item is attuned / unattuned | `--` |
+| `onattune` / `onunattune` | the attuned window opens / closes (§G.1) | `--` |
 | `prereq` | feats: may the character take it? (pickers dim feats that fail) | `-- 0/1` |
 
 - `onuse` gives the card a **Use** entry: on a feature's row, an effect's row menu
-  ("Use"), an item's menu, and for a spell it is the cast. An effect's Use is the place
+  (labelled **Trigger**), an item's menu, and for a spell it is the cast. An effect's Use is the place
   for anything the player triggers later: recurring damage on other creatures' turns,
   "detonate", "roll the save".
 - `onedit` gives an **Edit** entry. Pools and `setup` rows appear in Edit
@@ -217,6 +219,7 @@ adds 1d4 only on saves.
 | `level` | 0–9 (0 = cantrip) |
 | `school` | `Abjuration` `Conjuration` `Divination` `Enchantment` `Evocation` `Illusion` `Necromancy` `Transmutation` |
 | `time` | `Action`, `Bonus Action`, `Reaction`, or a duration: `1 min`, `10 min`, `1 hr`, `8 hr`, `12 hr`, `24 hr` |
+| `classes` | class names: `Cleric Wizard` (the class spell lists it's on) |
 | `range` | `Self`, `Touch`, `Sight`, `Unlimited`, `Special`, or a distance: `30 ft`, `1 mile` |
 | `duration` | `Inst`, `1 round`, `6 rounds`, `1 min`, `10 min`, `1 hr`, `2 hr`, `8 hr`, `24 hr`, `7 days`, `10 days`, `30 days`, `Until dispelled`, `Until dispelled or triggered`, `Special` |
 | `flags` | letters: `V` verbal, `S` somatic, `M` material, `C` concentration, `R` ritual, `E` leaves the generic Spell row |
@@ -251,6 +254,7 @@ traits are code on that card, or features/effects it grants.
 | Key | Value |
 |---|---|
 | `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2) |
+| `time` | `Action` (default), `Bonus Action`, `Reaction`: which turn list shows the item's Use, and what it spends |
 | `price` | whole Gold. Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
 | `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items. A count before a name is a quantity (default 1). `"Gold" n` adds Gold. Names must be existing item card names |
 | `weapon` | §E.6 |
@@ -386,8 +390,8 @@ a fifth field, the **slots** the row remembers its answer in:
   `"melee"` or `"ranged"`; damage groups list the weapon's dice (the ability modifier
   and the magic bonus are added by the engine for weapon records).
 - To change a weapon attack (True Strike, Shillelagh), copy the record into a new list
-  with the fields you change (True Strike cast by a wizard):
-  `{ "weapon" item "INT" kind {1 8 "Radiant"} }`. Never
+  with the fields you change (True Strike):
+  `{ "weapon" item "Ability" ^Context kind {1 8 "Radiant"} }`. Never
   modify the record `^PickAttack` returned.
 - Hit/Miss is the player's verdict; a nat 20 suggests Hit and Crit.
 
@@ -463,7 +467,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 | Key | Set by | Values |
 |---|---|---|
 | `Kind` | rolls | `"Check"` `"Save"` `"Attack"` `"Damage"` `"Heal"` `"DeathSave"` `"Generic"` |
-| `Ability` | checks, saves, attacks | `"STR"` `"DEX"` `"CON"` `"INT"` `"WIS"` `"CHA"` |
+| `Ability` | checks, saves, attacks; casts (the spell's spellcasting ability) | `"STR"` `"DEX"` `"CON"` `"INT"` `"WIS"` `"CHA"` |
 | `Skill` | checks | the skill's stat name (`"SleightOfHand"`), `"Initiative"`, a tool's name, or 0 (a plain check) |
 | `DC` | rolls with a DC | number (10 on a `DeathSave`) |
 | `Attack` | attacks and their damage rolls | the attack's name hash |
@@ -488,7 +492,7 @@ Cards don't write the flows' fields. They can:
   as the innermost open roll or cast frame (including one pushed by `^WithContext`);
 - answer **shared questions** (`"ReliesOn" ^Ask`);
 - **capture and replay a cast:** `^CaptureContext` (in `onadd`) returns the
-  **enclosing cast's** fields as a list `{key value …}` (Spell, CastLevel, Source;
+  **enclosing cast's** fields as a list `{key value …}` (Spell, CastLevel, Ability, Source;
   never roll or attack fields), stored in a plain slot. `"origin" ^GetState [ … ]
   ^WithContext` runs the quote with that frame pushed, sharing the data stack. Use it when an effect makes rolls later that must
   still count as the spell (so Elemental Adept applies to Cloudkill's later damage).
@@ -513,7 +517,7 @@ context. Every `before` stage has an `after`; every `start` an `end`.
 |---|---|---|
 | `assigned` | the whole time the instance exists | features, effects, items |
 | `equipped` | item equipped | — |
-| `attuned` | item attuned | — |
+| `attuned` | item attuned (and equipped, if `wearable` or `holdable`) | — |
 | `prepared` | spell prepared (cantrips always count as prepared) | — |
 
 **Spell hooks almost always need `prepared`.** A spell's own `cast.before` gate
@@ -631,8 +635,8 @@ of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
 | `turn.rows` | `-- rows`, each `{label {allowed}}`; `allowed` lists standard action names (`"Attack"` `"Dash"` `"Disengage"` `"Dodge"` `"Help"` `"Hide"` `"Influence"` `"Magic"` `"Ready"` `"Search"` `"Study"` `"Utilize"`) | extra actions (Haste) |
 
 Turn hooks only fire when the player uses Take Turn in combat mode. **Things that
-happen on other creatures' turns** belong in the effect's Use (`onuse`), which the
-player presses when it happens.
+happen on other creatures' turns** belong in the effect's Use (`onuse`), labelled
+**Trigger**, which the player presses when it happens.
 
 ### G.9 Rests, levels and setup
 
@@ -723,9 +727,9 @@ player presses when it happens.
 | Trap | Effect |
 |---|---|
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
-| `list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self) / forget; known spells are no-ops to learn |
+| `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's — as each spell's variant) / forget; known spells are no-ops to learn |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list |
-| `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"known"`, `"prepared"` (in your prepared list), `"castable"` (0/1) |
+| `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"known"`, `"prepared"` (in your prepared list), `"castable"` (0/1) |
 
 Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ```
@@ -791,6 +795,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | Trap | Effect |
 |---|---|
 | `a b ^Min` / `^Max` | `-- the smaller / the larger` |
+| `x list ^Contains` | `-- 0/1`: is `x` an element of `list` |
 | `list quote ^Each` | call quote once per element, with the element pushed (`x --`) |
 | `n quote ^Times` | call quote n times, with the index 0…n−1 pushed (`i --`) |
 | `list quote ^Filter` | `-- list'`: the elements for which quote (`x -- 0/1`) returns nonzero, in order |
@@ -837,9 +842,9 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 | Tools | `<Tool>Prof`: the tool's name with spaces, apostrophes and hyphens removed (`ThievesToolsProf`, `ThreeDragonAnteSetProf`) |
 | Weapons, armor | `SimpleWeaponProf`, `MartialWeaponProf`, `LightArmorTraining`, `MediumArmorTraining`, `HeavyArmorTraining`, `ShieldTraining` |
 | AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
-| Movement | `Speed`; counter `CantWalk` (only the Can't Move effect changes it) |
+| Movement | `Speed`; `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it) |
 | Combat | `Initiative`, `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod` |
-| Spellcasting | `SpellAttackMod`, `SpellSaveDC`, `SpellMod`, `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel`, `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
+| Spellcasting | `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (inside a cast, these use the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel`, `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk`, `WieldingShield` (positive = imposed) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
 | Languages | `LangCommon` `LangCommonSign` `LangDraconic` `LangDwarvish` `LangElvish` `LangGiant` `LangGnomish` `LangGoblin` `LangHalfling` `LangOrc` |
@@ -853,6 +858,9 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
   Armor adds 3 to `ArmorBase` while `ArmorType` is 0. A rule that holds while wearing
   some armor (Defense, Speedy) applies in `onadd`, re-checks in `equip.after` and
   reverts in `onremove`.
+- **Fly, climb and swim speeds** don't add up: a card raises one to its value while it
+  works and lowers it after, as with an ability floor ("equal to your Speed" raises it
+  to `Speed`).
 - **Ability scores:** increases go on the base (`^AbilityBumps` does it). An item that
   sets a score ("your Constitution is 19") raises the floor to N while it works:
   `onattune: 19 CONFloor - 0 ^Max : "d" ^SetState CONFloor + "CONFloor" ^SetStat`, and

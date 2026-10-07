@@ -265,8 +265,10 @@ your turn waits for stage 11.
 
 **Closes:** `CollectPrepared` re-entering itself.
 
-**Decides** (model.md "Open items"): passing data from a spell to the effect it adds;
-spellcasting ability per spell.
+**Also:** `value key ^SetContext` (a spell's fields for the effects it adds); the
+spellcasting ability per spell (`ability list ^LearnSpells`, the cast's Ability, and
+the three spell stats reading it); `classes:` on spells and `^SpellInfo`'s
+`"classes"`; `x list ^Contains`.
 
 **Visible result:**
 - upcasting from the slot menu; a ritual cast;
@@ -326,8 +328,8 @@ granted.
 **Closes:** the 33 weapons with no attack entry; the armor stash-and-overwrite bug;
 `ContainerTrailer` not NUL-terminating; a `contains:` manifest that lists itself.
 
-**Decides** (model.md "Open items"): items both worn and attuned; "is the
-target your marked creature?".
+**Also:** the attuned window of a wearable or holdable item needs it equipped too;
+`FlySpeed`, `ClimbSpeed`, `SwimSpeed`.
 
 **Visible result:**
 - every weapon offers its attacks (two grips for versatile);
@@ -344,8 +346,8 @@ target your marked creature?".
 
 **Cards:** every card using the expiry idioms (guide §K.2).
 
-**Decides** (model.md "Open items"): items in the action lists; a label for an effect's
-Use on other creatures' turns.
+**Also:** an item's `time:` puts its Use in the matching turn list; the effect row
+menu labels an effect's Use **Trigger**.
 
 **Also:** the damage questions (`DamageType`, `DamageSource`, `DamageAttack`; model.md
 "Shared questions"), and the cards that ask them. `damage.before` loses its type input

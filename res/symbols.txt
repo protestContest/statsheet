@@ -84,6 +84,7 @@ trap Pay
 trap ItemInfo
 trap Min
 trap Max
+trap Contains
 trap Times
 trap Alert
 trap Confirm
@@ -222,6 +223,9 @@ stat ACBonus
 stat ACFloor
 stat ArmorType
 stat Speed
+stat FlySpeed
+stat ClimbSpeed
+stat SwimSpeed
 stat CantWalk
 stat Initiative
 stat PasvPercep

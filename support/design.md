@@ -307,7 +307,8 @@ above; [A] on a level header reopens that level's checklist.
 
 **Effects page.** One row per (name, variant) group, with a count when the group has
 several instances ("Exhaustion ×3"). The row's widgets bind to the group's oldest
-instance. [A] opens the row menu: Use and Edit when declared, and **Remove**, which
+instance. [A] opens the row menu: **Trigger** (the effect's Use) and Edit when declared, and
+**Remove**, which
 removes one instance. **Add Effect** (the page's Start-menu extra) adds any defined
 effect; if it is already active, it opens that row's menu instead.
 
