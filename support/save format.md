@@ -46,9 +46,9 @@ them after the ROM's (a card the ROM already has stays the ROM's).
 |---|---|
 | 4 | block count n; when 0, the pool ends here |
 | 4 | raw length |
-| 4 | compressed length |
-| 4 | checksum: the hash of the compressed bytes |
-| compressed length | the LZSS stream of the raw bytes |
+| 4 | compressed length: the whole stream, its 4-byte header included |
+| 4 | checksum: the hash of those compressed-length bytes |
+| compressed length | the LZSS stream of the raw bytes; its header's size is the raw length |
 
 The raw bytes are the n blocks back to back, each a u32 length and a card
 payload ("card format.md": version byte, card count, the cards), unwrapped.
