@@ -3,23 +3,25 @@ category: Magical
 variants: {"Cantrip" "Level 1" "Level 2" "Level 3" "Level 4" "Level 5" "Level 6" "Level 7"
   "Level 8" "Level 9"}
 price: 30 50 200 200 2000 2000 20000 20000 20000 100000
+state: { spell: 0 }
+viewdef: "spell" ^GetState [ : 0 = [ _ "No spell" ] ? ] . ^Label
 setup: { { "Scroll's spell" [ "Scroll's spell"
       0 1 - ( 10 [ : {"Cantrip" "Level 1" "Level 2" "Level 3" "Level 4" "Level 5" "Level 6"
         "Level 7" "Level 8" "Level 9"} \ @ ^Variant = [ ) _ ( ] ? _ ] ^Times
       ^Spells [ "level" ^SpellInfo ) : ( = ] ^Filter [ ) 0 < [ _ ^Spells ] ? ] .
       ( { ) [ ( { ) : } ] ^Each } 1 {} ^Choose
-      : # 0 = [ _ 0 ] ? 0 @ ^SetVariant 1 ] [ ^Variant ] 1 {} } }
-onuse: ^Variant ^Spells ^Contains 0 = [ "Choose the scroll's spell first (Edit)" ^Alert 0 ] ?
-  [ Class ^Variant "classes" ^SpellInfo ^Contains [ 1 ] ?
+      : # 0 = [ _ 0 ] ? 0 @ "spell" ^SetState 1 ] [ "spell" ^GetState ] 1 {"spell"} } }
+onuse: "spell" ^GetState 0 = [ "Choose the scroll's spell first (Edit)" ^Alert 0 ] ?
+  [ Class "spell" ^GetState "classes" ^SpellInfo ^Contains [ 1 ] ?
     "Not on your class's spell list: the scroll is unintelligible. Read it anyway?"
     "Read" "Stop" ^Confirm ] . 0 = [ 0 ] ?
-  [ ^Variant "level" ^SpellInfo MaxSpellLevel > 0 = [ 1 ] ?
-    SpellAbility 10 ^Variant "level" ^SpellInfo + "Spell Scroll above your level" ^CheckRoll ] .
+  [ "spell" ^GetState "level" ^SpellInfo MaxSpellLevel > 0 = [ 1 ] ?
+    SpellAbility 10 "spell" ^GetState "level" ^SpellInfo + "Spell Scroll above your level" ^CheckRoll ] .
   : 0 < [ _ 0 ] ?
   0 = [ "The spell disappears from the scroll" ^Alert 1 ] ?
-  { 13 13 13 15 15 17 17 18 18 19 } ^Variant "level" ^SpellInfo @
+  { 13 13 13 15 15 17 17 18 18 19 } "spell" ^GetState "level" ^SpellInfo @
   ( { "SpellSaveDC" ) : 8 - "SpellAttackMod" \ }
-  [ "NoMaterial" ^SetApplied ^Variant : "level" ^SpellInfo ^CastAt ] ^WithContext 0 < 0 =
+  [ "NoMaterial" ^SetApplied "spell" ^GetState : "level" ^SpellInfo ^CastAt ] ^WithContext 0 < 0 =
 
 A Spell Scroll bears the words of a single spell, written in a mystical cipher. If the spell is on your spell list, you can read the scroll and cast its spell without Material components. Otherwise, the scroll is unintelligible. Casting the spell by reading the scroll requires the spell's normal casting time. Once the spell is cast, the scroll crumbles to dust. If the casting is interrupted, the scroll isn't lost.
 If the spell is on your spell list but of a higher level than you can normally cast, you make an ability check using your spellcasting ability to determine whether you cast the spell. The DC equals 10 plus the spell's level. On a failed check, the spell disappears from the scroll with no other effect.
