@@ -11,11 +11,12 @@
 #include <stdio.h>
 
 /*
-How big a played character's save record is: a level 20 Wizard built the
-way the app builds one (creation's origin picks and Features checklist,
-then nineteen level-ups), every checklist filled by AutoPlay, with
-effects, prepared spells and items in various states. Reports the record's
-size raw and LZSS'd; fails only if it no longer fits.
+Played characters, built the way the app builds them (creation's origin
+picks and Features checklist, then the level-ups), every checklist filled
+by AutoPlay, with effects, prepared spells and items in various states:
+how big a level 20 Wizard's save record is (raw and LZSS'd; it fails only
+if it no longer fits), and the starter saves bundled beside the ROM for
+Statpack's Test in mGBA (dist/saves/, one character each).
 */
 
 static Card *Need(u8 kind, char *name)
@@ -26,7 +27,7 @@ static Card *Need(u8 kind, char *name)
 }
 
 // creation's rail without the screens (create_character.c)
-static void Create(void)
+static void Create(char *name)
 {
   UpdateStat(GetStat("Level"), 1);
   UpdateStat(GetStat("Gold"), 0);
@@ -44,7 +45,7 @@ static void Create(void)
   PushLevelTree(LevelInstance(1), false);
   RunOfferChecklist("Features");
   UpdateStat(GetStat("HP"), StatValue("MaxHP"));
-  CreateSave("Test");
+  CreateSave(name);
 }
 
 static u32 ItemNamed(char *name)
@@ -56,13 +57,16 @@ static u32 ItemNamed(char *name)
   return 0;
 }
 
-TEST(level20_save_size)
+// a Wizard of that level; mid-adventure adds effects, a full prepared
+// list and magic items
+static void Played(char *name, i32 level, bool midAdventure)
 {
   EraseSaveMemory();
   AutoPlay(true);
-  Create();
-  for (i32 n = 2; n <= 20; n++) CHECK(RunLevelUp());
-  CHECK_EQ(StatOf("Level"), 20);
+  Create(name);
+  for (i32 n = 2; n <= level; n++) CHECK(RunLevelUp());
+  CHECK_EQ(StatOf("Level"), level);
+  if (!midAdventure) { SaveGame(); return; }
 
   // the prepared list, full
   i32 room = StatOf("PreparedSpells");
@@ -104,6 +108,35 @@ TEST(level20_save_size)
   UpdateStat(GetStat("HP"), StatValue("MaxHP") - 17);
 
   SaveGame();
+}
+
+static void WriteSave(char *file)
+{
+  char path[64];
+  snprintf(path, sizeof path, "dist/saves/%s", file);
+  FILE *f = fopen(path, "wb");
+  if (!f) Fail(__FILE__, __LINE__, "can't write %s", path);
+  for (u32 i = 0; i < 0x8000; i++) fputc(SAVE_DATA[i], f);
+  fclose(f);
+}
+
+TEST(starter_save_level_1)
+{
+  Played("Wizard 1", 1, false);
+  WriteSave("Wizard 1.sav");
+}
+
+TEST(starter_save_level_4)
+{
+  Played("Wizard 4", 4, false);
+  WriteSave("Wizard 4.sav");
+}
+
+// the starter, and the size measured
+TEST(level20_save_size)
+{
+  Played("Wizard 20", 20, true);
+  WriteSave("Wizard 20.sav");
 
   // the record follows the empty pool: magic, numBlocks
   u32 at = 8;

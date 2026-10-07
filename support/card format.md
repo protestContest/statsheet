@@ -374,6 +374,27 @@ those cards are the ROM's, or missing.
 against that pair's table. `tools/sideload.py` writes a block from `rmake
 -c` payloads, for the engine's own checks (`make emu SESSION=sideload`).
 
+## The save file
+
+The cartridge's 32 KB of battery SRAM (src/save.c), as a `.sav` beside the
+ROM: mGBA loads `<rom name>.sav` from the ROM's folder. Outer layout, for
+tools that list or copy saves (a character's payload is the engine's
+business):
+
+- the magic `BSQ3`;
+- the card pool, every scanned card's payload: a u32 block count, and when
+  it isn't 0, u32 raw length, u32 compressed length, u32 checksum, then the
+  LZSS bytes of all blocks together (each a u32 length and the payload);
+- the characters, one record each: u16 record length (the whole record), u8
+  version, char name[16] (NUL-terminated, 15 characters at most), u32
+  checksum, then the payload;
+- a u16 0 (or erased 0xFFFF) after the last record.
+
+All little-endian and unaligned. The current version is 13; the app lists a
+record of another version but won't load it. The build writes starter saves,
+one character each, to `dist/saves/` (`make test`): `Wizard 1.sav`, `Wizard
+4.sav` and `Wizard 20.sav`.
+
 ## Limits
 
 - Cards per payload: 255.

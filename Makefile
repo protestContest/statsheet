@@ -121,6 +121,7 @@ clean:
 TEST_IMAGE := statsheet-test
 test: $(BUILD_DIR)/Resources
 	@mkdir -p $(BUILD_DIR)/test
+	@mkdir -p $(DIST_DIR)/saves  # the starter saves (test/tests/savesize.c)
 	@$(RMAKE) -c res/Features/lucky.txt res/symbols.txt > $(BUILD_DIR)/test/tag-lucky.bin
 	@$(RMAKE) -c test/cards/resistance-fire.txt res/symbols.txt > $(BUILD_DIR)/test/tag-resistance-fire.bin
 	@$(RMAKE) -c test/cards/list-state.txt res/symbols.txt > $(BUILD_DIR)/test/tag-list-state.bin
@@ -139,7 +140,8 @@ test: $(BUILD_DIR)/Resources
 	@python3 tools/cardcheck.py
 
 # a scripted emulator session: mGBA's headless frontend (test/emu/Dockerfile)
-# runs the ROM under test/emu/sessions/$(SESSION).lua, with fresh save memory,
+# runs the ROM under test/emu/sessions/$(SESSION).lua, with fresh save memory
+# (the starter session loads a starter save; the sideload one sideloads),
 # and writes its screenshots, log and a contact sheet of the screenshots
 # (sheet.png) to build/emu/$(SESSION)/
 EMU_IMAGE := statsheet-emu
@@ -152,6 +154,7 @@ emu: $(ROM)
 		$(RMAKE) -c test/cards/sideload.txt res/symbols.txt > $(BUILD_DIR)/emu/sideload/cards.bin && \
 		python3 tools/sideload.py $(ROM) $(BUILD_DIR)/emu/sideload/statsheet.gba $(BUILD_DIR)/emu/sideload/cards.bin; \
 	else cp $(ROM) $(BUILD_DIR)/emu/$(SESSION)/statsheet.gba; fi
+	@if [ "$(SESSION)" = starter ]; then cp "$(DIST_DIR)/saves/Wizard 20.sav" $(BUILD_DIR)/emu/starter/statsheet.sav; fi
 	@docker run --rm -e EMU_OUT=/src/$(BUILD_DIR)/emu/$(SESSION) -v "$(CURDIR)":/src -w /src \
 		$(EMU_IMAGE) timeout 120 mgba-headless -l 15 \
 		--script test/emu/session.lua --script test/emu/sessions/$(SESSION).lua \
