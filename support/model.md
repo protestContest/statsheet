@@ -178,7 +178,7 @@ which riders use to decide whether they apply.
 
 | Kind | Mechanics | The app knows | Riders that use it |
 |---|---|---|---|
-| **Check** | test | ability; skill or tool (or none: a plain ability check); whether it's initiative | Exhaustion, Poisoned, Enhance Ability, Pass without Trace, Alert, Skulker |
+| **Check** | test | ability; skill or tool (or none: a plain ability check); whether it's initiative | Exhaustion, Poisoned, Enhance Ability, Pass without Trace, Skulker |
 | **Save** | test | ability; DC; initiator (e.g. Concentration) | Bless, Gnomish Cunning, War Caster, Restrained |
 | **Attack** | test | attack name; melee or ranged; weapon, spell or unarmed; the weapon and its properties; ability used | Bless, Poisoned, Magic Weapon, Tavern Brawler |
 | **Damage** | pool | damage type per group; crit; the attack it follows; spell, cast level, cantrip or not | Elemental Adept, Empowered Evocation, Overchannel, Piercer |
@@ -437,9 +437,10 @@ The character is either in combat or not.
 
 **React** lists the `reaction.list` offers from cards, spells whose casting time is a
 Reaction (Shield, Counterspell, Feather Fall), and Opportunity Attack. In combat mode
-the turn state tracks one **reaction per round**: React (or a reaction offered
-elsewhere, like Hellish Rebuke in the `damage.after` hook) spends it, and Take Turn resets
-it. A second reaction warns but doesn't block, since the player judges.
+one **reaction per round** is the `ReactionUsed` stat: React (or a reaction offered
+elsewhere, like Hellish Rebuke in the `damage.after` hook) sets it, a card that spends a
+reaction from a hook sets it too, and the start of your turn clears it. A second
+reaction warns but doesn't block, since the player judges.
 
 **Being attacked.** The DM asks "does a 14 hit?" before any damage. Reactions that
 can change the answer are React entries, and the player answers the DM from what they
@@ -482,8 +483,10 @@ that cards add through `turn.rows` (below):
   the Combat menu or the turn), an Action-time spell (from the spellbook or the
   Magic action) or an item Use takes the Action (an item's `time` says otherwise: a
   potion is a Bonus Action); a Bonus Action spell takes the Bonus
-  Action; a Reaction spell takes the reaction. Spending an already-used slot warns
-  but never blocks.
+  Action; a Reaction spell takes the reaction. An entry chosen from a list spends
+  what that list spends, whatever it does (a Bonus Action offer that casts an
+  Action spell spends the Bonus Action). Spending an already-used slot warns but
+  never blocks.
 
 **The Action list:**
 - **Attack:** the attack list (below), the same as Combat → Attack.
@@ -1119,7 +1122,7 @@ Level 3
 
 ### Deferred PHB gaps
 
-Ability-score point buy and rolling; rolled HP on level up; the level-19 Epic Boon (no class card grants it yet).
+Ability-score point buy and rolling; rolled HP on level up.
 
 ## The Start menu
 

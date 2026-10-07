@@ -452,6 +452,10 @@ tool: DEX {"Write text with impressive flourishes" 15} {"Forge a document" 20}
 
 The ability, then Utilize entries `{label DC}`. The engine gives the item a Use that
 offers the entries and rolls the check (PB if the character has the tool's `…Prof`).
+A tool with variants (Gaming Set: Dice, Dragonchess Set, Playing Cards, Three-Dragon
+Ante Set; Musical Instrument: Lute, …) reads the `…Prof` of its variant's name
+(`LuteProf`). Ammunition is one card with variants (Arrows, Bolts, Firearm Bullets,
+Needles, Sling Bullets), `policy: many`, so each kind stacks.
 
 ### E.9 Spell references
 
@@ -639,6 +643,13 @@ of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
 | `reaction.list` | `-- offers`; action `--` | reactions not triggered by a hook, including those to being attacked (Parry: show the new AC; Uncanny Dodge: add a one-off effect that halves the next damage) |
 | `turn.rows` | `-- rows`, each `{label {allowed}}`; `allowed` lists standard action names (`"Attack"` `"Dash"` `"Disengage"` `"Dodge"` `"Help"` `"Hide"` `"Influence"` `"Magic"` `"Ready"` `"Search"` `"Study"` `"Utilize"`) | extra actions (Haste) |
 
+**What an entry spends is the list it's chosen from:** an Action-list entry spends the
+Action, a Bonus Action entry the Bonus Action, a React entry the reaction, whatever
+the entry does (a Bonus Action offer that casts an Action spell spends the Bonus
+Action). A feature's own Use, from its row, spends nothing: put things that take an
+action in the lists. The lists are part of combat mode; outside it, use the card's
+Use or the spellbook.
+
 Turn hooks only fire when the player uses Take Turn in combat mode. **Things that
 happen on other creatures' turns** belong in the effect's Use (`onuse`), labelled
 **Trigger**, which the player presses when it happens.
@@ -790,11 +801,12 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ### H.11 Items
 | Trap | Effect |
 |---|---|
-| `n name ^AddItem` | `-- entry` (0 if unknown, with an alert) |
+| `variant n name ^AddItem` | `-- entry` (0 if unknown, with an alert); variant 0 for none (`"Arrows" 20 "Ammunition" ^AddItem`) |
+| `name ^HasItem` | `-- count`: how many of the item you carry, any variant ("if you have a Poisoner's Kit") |
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |
 | `n name ^RemoveItem` | remove up to n of an item |
 | `amount ^Pay` | `-- 1/0`: spend Gold after a confirm; alerts when short |
-| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range). Item 0 reads 0 |
+| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"ac"` (armor's base AC, a shield's bonus). Item 0 reads 0 |
 
 ### H.12 Loops and math
 | Trap | Effect |
@@ -840,18 +852,19 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 | Group | Stats |
 |---|---|
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
-| HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level` and `ModCON`), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
+| HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON` and `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
 | Saves | `SaveSTR` … `SaveCHA`; flags `SaveSTRProf` …, `SaveSTRExp` … |
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; flags `<Skill>Prof`, `<Skill>Exp` |
 | Tools | one per tool: its name with spaces, apostrophes and hyphens removed, plus `Prof`: `AlchemistsSuppliesProf`, `BagpipesProf`, `BrewersSuppliesProf`, `CalligraphersSuppliesProf`, `CarpentersToolsProf`, `CartographersToolsProf`, `CobblersToolsProf`, `CooksUtensilsProf`, `DiceProf`, `DisguiseKitProf`, `DragonchessSetProf`, `DrumProf`, `DulcimerProf`, `FluteProf`, `ForgeryKitProf`, `GlassblowersToolsProf`, `HerbalismKitProf`, `HornProf`, `JewelersToolsProf`, `LeatherworkersToolsProf`, `LuteProf`, `LyreProf`, `MasonsToolsProf`, `NavigatorsToolsProf`, `PaintersSuppliesProf`, `PanFluteProf`, `PlayingCardsProf`, `PoisonersKitProf`, `PottersToolsProf`, `ShawmProf`, `SmithsToolsProf`, `ThievesToolsProf`, `ThreeDragonAnteSetProf`, `TinkersToolsProf`, `ViolProf`, `WeaversToolsProf`, `WoodcarversToolsProf` |
-| Weapons, armor | `SimpleWeaponProf`, `MartialWeaponProf`, `LightArmorTraining`, `MediumArmorTraining`, `HeavyArmorTraining`, `ShieldTraining` |
+| Weapons, armor | `SimpleWeaponProf`, `MartialWeaponProf`, `ImprovisedWeaponProf`, `LightArmorTraining`, `MediumArmorTraining`, `HeavyArmorTraining`, `ShieldTraining` |
 | AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
 | Movement | `Speed`; `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it) |
 | Combat | `Initiative`, `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod` |
-| Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel`, `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
+| Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk`, `WieldingShield` (positive = imposed) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
+| Turn | `ReactionUsed` (1 once your reaction is spent: React sets it, a card spending a reaction from a hook sets it, and your turn's start clears it) |
 | Languages | `LangCommon` `LangCommonSign` `LangDraconic` `LangDwarvish` `LangElvish` `LangGiant` `LangGnomish` `LangGoblin` `LangHalfling` `LangOrc` |
 | Death | `DeathFails`, `DeathPasses` (the tallies, which death-save riders read), `Dying` |
 
@@ -885,7 +898,7 @@ These exist ROM-wide. Add them by name; never define a card with the same name.
 | Card | Variant | Notes |
 |---|---|---|
 | Conditions: `Blinded`, `Charmed`, `Deafened`, `Frightened`, `Grappled`, `Incapacitated`, `Invisible`, `Paralyzed`, `Petrified`, `Poisoned`, `Prone`, `Restrained`, `Stunned`, `Unconscious` | — | `many`; add with `^AddDependent` when your card imposes them |
-| `Can't Move`, `Can't Speak`, `Can't Cast` | — | `many`; add with `^AddDependent`. Can't Move keeps Speed at 0; Can't Speak confirms a Verbal spell, Can't Cast any spell (each can be cast anyway) |
+| `Can't Move`, `Can't Speak`, `Can't Cast` | — | `many`; add with `^AddDependent`. Can't Move keeps Speed at 0; Can't Speak confirms a Verbal spell (unless the cast carries the `NoVerbal` mark: a card's `cast.before` sets it for a cast without Verbal, Subtle Spell), Can't Cast any spell (each can be cast anyway) |
 | `Exhaustion` | — | `many`: add it once per level; `"Exhaustion" ^HasEffect` is the level |
 | `Concentration` | the spell | installed by the engine |
 | `Spell` | the spell | `many`; the generic "Spell (Name)" row |

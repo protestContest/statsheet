@@ -78,6 +78,7 @@ trap Vulnerable
 trap Immune
 trap Die
 trap AddItem
+trap HasItem
 trap PutItemIn
 trap RemoveItem
 trap Pay
@@ -111,6 +112,7 @@ stat HP
 stat MaxHP
 stat HitDieType
 stat ModCON
+stat MaxHPPerLevel
 stat TmpHP
 stat NumHitDie
 stat STR
@@ -248,6 +250,7 @@ stat WeaversToolsProf
 stat WoodcarversToolsProf
 stat SimpleWeaponProf
 stat MartialWeaponProf
+stat ImprovisedWeaponProf
 stat LightArmorTraining
 stat MediumArmorTraining
 stat HeavyArmorTraining
@@ -301,6 +304,7 @@ stat WieldingShield
 stat Gold
 stat MaxAttuned
 stat HeroicInspiration
+stat ReactionUsed
 stat LangCommon
 stat LangCommonSign
 stat LangDraconic

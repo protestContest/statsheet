@@ -53,3 +53,24 @@ Decisions made while you were away, for you to check. Newest last.
   - starting equipment option B is no longer deferred: a `setup` row offers the
     choices;
   - `^ForgetSpells` forgets only spells the calling card learned (engine changed).
+- **Statpack wave 2 (features), ~70 questions.** Design calls I made:
+  - `variant n name ^AddItem` (an arity change), so a background can add "Gaming
+    Set (Dice)" or Ammunition as Arrows. A tool with variants reads its variant's
+    `…Prof` (`LuteProf`). Ammunition is one card with variants.
+  - `name ^HasItem -- count` (new trap), `"ac"` in `^ItemInfo` (armor base / shield
+    bonus), and new stats `ImprovisedWeaponProf`, `MaxHPPerLevel` (per-level HP
+    bonus: Dwarven Toughness, Tough; it makes lowering the level correct with no
+    level-down hook) and **`ReactionUsed`** (cards spend a reaction from a hook;
+    React sets it; your turn's start clears it). This revisits the earlier "no
+    ReactionUsed" decision: non-spell reactions triggered from hooks need it.
+  - **An entry spends what its list spends** (a Bonus Action offer casting an Action
+    spell spends the Bonus Action); a feature's row Use spends nothing.
+  - **`NoVerbal` mark**: a card's `cast.before` sets it for a cast without Verbal
+    (Subtle Spell, Telekinetic's Mage Hand); Can't Speak honors it.
+  - Alert's +PB is a delta on the `Initiative` stat (shows on the sheet), not a roll
+    rider.
+  - **Open for you:** who sets spell slots, `PreparedSpells` and `KnownCantrips` for
+    classes other than full casters. Today they're Stats.txt formulas with the
+    full-caster tables. A clean answer is probably a class stat (caster type, and
+    the class's prepared/cantrip counts per level) that the formulas read; I didn't
+    design it.
