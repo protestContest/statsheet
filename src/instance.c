@@ -109,8 +109,25 @@ Instance *InstanceForEntity(void *entity)
   return nil;
 }
 
+static SourceOverride sourceOverride;
+
+SourceOverride OverrideSource(void *entity, u32 source)
+{
+  SourceOverride prev = sourceOverride;
+  sourceOverride = (SourceOverride){entity, source};
+  return prev;
+}
+
+void RestoreSource(SourceOverride prev)
+{
+  sourceOverride = prev;
+}
+
 u32 CurrentSourceId(void)
 {
+  if (sourceOverride.entity && sourceOverride.entity == CurrentEntity()) {
+    return sourceOverride.source;
+  }
   Instance *inst = InstanceForEntity(CurrentEntity());
   return inst ? inst->id : 0;
 }

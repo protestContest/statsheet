@@ -6,17 +6,8 @@ viewdef: "Spellcasting" ^Label
 # no onuse: casting lives on the spellbook page; [A] here opens the
 # EDIT MENU of the setup rows (Cantrips / Spellbook / Prepared Spells)
 preparedspells: ^PreparedList
-# the standard slot economy, system-built: the ready gate (prepared/
-# claimed or in the book — an unprepared book spell casts behind the
-# confirm gate), a cantrip "Cast" row, and one row per unlocked slot level
-# from the spell's level up, each carrying that level's used/total pool
-# (enabled while a slot remains, disabled when spent). A nonstandard
-# economy authors its own quads; this is the standard answer, not a monopoly.
-castoffers: ^SlotOffers
-# The C and E attributes are the cast flow's own bookkeeping now
-# (CastSpell installs concentration and the ongoing row directly), so
-# this card no longer dispatches them. The long rest resets the slots
-# itself; re-preparing spells is a longrest.rows row, available any time.
+# The cast pipeline offers the slot levels itself; the long rest resets
+# the slots. Re-preparing spells is a longrest.rows row, available any time.
 state: { cant1: 0, cant2: 0, cant3: 0,
   book1: 0, book2: 0, book3: 0, book4: 0, book5: 0, book6: 0 }
 longrest.rows: { {"Change Prepared Spells" {} [ _ ^PrepareSpell 0 0 ] } }

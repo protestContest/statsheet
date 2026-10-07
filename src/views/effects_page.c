@@ -210,7 +210,7 @@ static void RunRowMenu(u32 row)
   if (choice < 0) return;
   if (hasUse && choice-- == 0) { RunEffectUse(first); return; }
   if (hasEdit && choice-- == 0) { RunEffectEdit(first); return; }
-  RemoveEffectInstance(newest);
+  RemoveEffectByHand(newest);
 }
 
 static bool EffectsPageInput(View *view, u16 input)

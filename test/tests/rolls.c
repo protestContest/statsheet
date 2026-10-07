@@ -41,8 +41,7 @@ static i32 EvalAs(Instance *inst, char *code)
 TEST(magic_missile_casts)
 {
   Lenient(true);
-  Answer(1);  // cast it though it isn't prepared
-  EvalCode("\"Magic Missile\" 1 ^ExpendCast");
+  EvalCode("\"Magic Missile\" 1 ^CastAt");
   CHECK(Transcript("Magic Missile: 3d4+3 |"));
 }
 
@@ -197,7 +196,6 @@ TEST(dice_report_their_type)
 TEST(ice_storm_is_one_roll)
 {
   Lenient(true);
-  Answer(1);  // cast it though it isn't prepared
-  EvalCode("\"Ice Storm\" 5 ^FreeCast");
+  EvalCode("\"Ice Storm\" 5 ^CastAt");
   CHECK(Transcript("Ice Storm: 3d10 4d6 |"));
 }

@@ -39,7 +39,7 @@ Option records under the actions keys (`setup:`, `levelupactions:`,
 `shortrest.rows:`, `longrest.rows:`) are recognized in
 the built list and their `[action]`/`[value]` quotes linted as their own
 contracts (action `choices -- label choices' | 0`: seed 1, exits net {0,1};
-value `-- v`: seed 0, net 1). `castoffers` quad actions (`spellId -- level`:
+value `-- v`: seed 0, net 1). cast.methods offer actions (`spell -- level`:
 seed 1, net 0) and roll.actions offer actions (`--`: seed 0, net 0) are
 linted likewise.
 
@@ -72,10 +72,10 @@ TRAPS = {
     'SpellLevel': (1, 1), 'SpellPrepared': (1, 1),
     'LearnSpell': (1, 0), 'PrepareSpell': (0, 0), 'SwapSpell': (0, 0),
     'PreparedList': (0, 1),
-    'ExpendCast': (2, 1), 'FreeCast': (2, 1), 'SlotOffers': (1, 1),
-    'Cast': (1, 1),
+    'Cast': (1, 1), 'CastAt': (2, 1), 'Prepay': (2, 1), 'Resolve': (2, 0),
+    'ExpendSlot': (1, 1), 'SetContext': (2, 0), 'CaptureContext': (0, 1),
     'PickSpell': (2, 1), 'PickLevel': (2, 1),
-    'Castable': (1, 1), 'SpellFlags': (1, 1), 'SpellSchool': (1, 1),
+    'SpellFlags': (1, 1), 'SpellSchool': (1, 1),
     'SpellKnown': (1, 1), 'SpellDuration': (1, 1), 'PickSlots': (3, 2),
     'PickDie': (0, 1),
     'Attack': (1, 0), 'SpellAttack': (5, 1), 'PickAttack': (1, 1),
@@ -90,8 +90,8 @@ TRAPS = {
     'Resist': (1, 0), 'Vulnerable': (1, 0), 'Immune': (1, 0),
     'AddDependent': (2, 0), 'RemoveDependent': (1, 0),
     'HasEffect': (1, 1), 'RemoveSelf': (0, 0),
-    'RemoveEffect': (1, 0), 'AddSpellEffect': (1, 0), 'Prevent': (0, 0),
-    'AddEffect': (2, 0), 'Concentrate': (1, 0), 'NoConcentration': (0, 0),
+    'RemoveEffect': (1, 0), 'Prevent': (0, 0),
+    'AddEffect': (2, 0),
     'Variant': (0, 1), 'Rand': (1, 1), 'Min': (2, 1), 'Max': (2, 1),
     'ToggleFlags': (1, 0),
     # widget traps (view expressions): each pops binding args, pushes a view
@@ -134,9 +134,11 @@ CONTRACTS = {
     ('*', 'roll.actions'): (0, {1}),
     # (record, label, description), or the bare 0 no-offer answer
     ('*', 'listattacks'): (0, {1, 3}),
-    ('*', 'castoffers'): (1, {0}),
+    # cast.methods `spell -- offers`, each action `spell -- level`;
+    # cast.before `spell level --`; cast.after `spell slotLevel --`
+    ('*', 'cast.methods'): (1, {0}),
+    ('*', 'cast.before'): (2, {-2}), ('*', 'cast.after'): (2, {-2}),
     ('*', 'preparedspells'): (0, {1}),
-    ('*', 'spellcast'): (2, {-2}),
     # damage.before `amount type -- delta`, damage.absorb `amount --
     # absorbed`, damage.zero `leftover -- saved`, damage.after `taken --`,
     # heal.before `amount -- delta`, heal.after `healed --`
@@ -464,7 +466,7 @@ ACTIONS_KEYS = {'setup', 'levelupactions', 'shortrest.rows', 'longrest.rows'}
 
 def sub_quotes(C, key):
     """Yield (lo, hi, seed, allowed, tag) for each action/value quote to
-    lint under an actions/castoffers/preroll key, found structurally in the
+    lint under an actions/offers key, found structurally in the
     token stream (the outer contract skips `{ }` bodies, so these run here).
     """
     toks, match = C.toks, C.match
@@ -483,27 +485,22 @@ def sub_quotes(C, key):
                 depth += 1
             elif kind == 'brk' and tok == ']':
                 depth -= 1
-    elif key == 'castoffers':
-        # a quad `{[action] label used total}`: the action quote opens the
-        # quad, so its `[` follows a `{`
-        for j, (kind, tok) in enumerate(toks):
-            if kind == 'brk' and tok == '[' and j > 0 \
-               and toks[j-1] == ('brk', '{'):
-                yield (j + 1, match[j], 1, {0}, 'castoffer action')
-    elif key == 'roll.actions':
+    elif key in ('roll.actions', 'cast.methods'):
         # an offer is `{ "Label" [action] … }`: the action quote follows the
-        # label string just inside the offer's `{`
+        # label string just inside the offer's `{`. A cast method's action
+        # is `spell -- level`
+        seed = 1 if key == 'cast.methods' else 0
         for j, (kind, tok) in enumerate(toks):
             if kind == 'brk' and tok == '[' and j > 1 and toks[j-1][0] == 'str' \
                and toks[j-2] == ('brk', '{'):
-                yield (j + 1, match[j], 0, {0}, 'offer action')
+                yield (j + 1, match[j], seed, {0}, 'offer action')
 
 KEYLINE = re.compile(
     r'^(setup|levelupactions|shortrest\.rows|longrest\.rows'
     r'|shortrest\.start|shortrest\.end|longrest\.start|longrest\.end'
     r'|onlevelup|onadd|onremove|onuse|onedit|onequip'
-    r'|onunequip|onattune|onunattune|onunconcentrate'
-    r'|roll\.before|roll\.after|roll\.actions|listattacks|castoffers|spellcast'
+    r'|onunequip|onattune|onunattune'
+    r'|roll\.before|roll\.after|roll\.actions|listattacks|cast\.methods|cast\.before|cast\.after'
     r'|damage\.before|damage\.absorb|damage\.zero|damage\.after'
     r'|heal\.before|heal\.after|effect\.before|effect\.after|preparedspells|viewdef|featoffers|state)'
     r'(,\s*\w+)?:')

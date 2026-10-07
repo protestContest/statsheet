@@ -37,16 +37,10 @@ onedit: {"Lineage" "Keen Senses"} ^Menu
 preparedspells: {"Cant" ^GetState
   "S3" ^GetState Level 2 > *
   "S5" ^GetState Level 4 > *}
-castoffers: : "S3" ^GetState = Level 2 > & 0 = [_ {}] ?
-  _ "spell3" ^Remaining
-  [{[1 "spell3" ^Spend _ 0 ^FreeCast : 0 < [1 "spell3" ^Restore] ?]
-    "Elven Lineage" 0 1}] ?
-  {0 "Elven Lineage" 1 1}
-castoffers: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
-  _ "spell5" ^Remaining
-  [{[1 "spell5" ^Spend _ 0 ^FreeCast : 0 < [1 "spell5" ^Restore] ?]
-    "Elven Lineage" 0 1}] ?
-  {0 "Elven Lineage" 1 1}
+cast.methods: : "S3" ^GetState = Level 2 > & 0 = [_ {}] ?
+  _ { { "Elven Lineage" [ 1 "spell3" ^Spend _ ^SpellLevel ] 0 "spell3" ^Remaining 0 > } }
+cast.methods: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
+  _ { { "Elven Lineage" [ 1 "spell5" ^Spend _ ^SpellLevel ] 0 "spell5" ^Remaining 0 > } }
 roll.before: "Kind" ^Context "Save" =
   [ "SaveCondition" ^Ask "Charmed" = [ "Advantage" ^SetFlag ] ? ] ?
 

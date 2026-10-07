@@ -117,8 +117,8 @@ TEST(concentration_is_unique)
 {
   Lenient(true);
   u32 conc = HashStr("Concentration");
-  Concentrate(HashStr("Bless"));
-  Concentrate(HashStr("Fly"));
+  AddEffect(HashStr("Concentration"), HashStr("Bless"), 0);
+  AddEffect(HashStr("Concentration"), HashStr("Fly"), 0);
   CHECK_EQ(EffectCount(conc), 1);
   CHECK_EQ(ConcentratingOn(), HashStr("Fly"));
 }

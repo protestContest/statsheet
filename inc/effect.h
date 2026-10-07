@@ -25,6 +25,7 @@ Effect *AddEffect(u32 nameHash, u32 variant, u32 source);
 void RestoreEffect(Effect *effect);  // a restored instance (save.c)
 void RebuildEffectView(Effect *effect);  // ^SetState: viewdef follows state
 void RemoveEffectInstance(Effect *effect);  // the kind's remover (instance.h)
+void RemoveEffectByHand(Effect *effect);    // a Concentration's child ends it
 void RemoveEffectAt(u32 n);
 void RemoveEffectNamed(u32 nameHash);  // every instance of the name
 u32 EffectCount(u32 nameHash);  // live instances of the name, any variant
@@ -57,16 +58,8 @@ void RunEffectDefDetail(Card *def);
 // button; true when the button closed it
 bool RunEffectDefDetailButton(Card *def, char *button);
 
-// the E/C attribute behaviors, called by the cast flow (spells.c) and
-// exposed to card code as ^AddSpellEffect / ^Concentrate
-void ApplySpellEffect(u32 spellId, i32 level);
-void Concentrate(u32 spellId);
-
 void TrapAddEffect(CalcState *state);
 void TrapAddDependent(CalcState *state);
 void TrapRemoveDependent(CalcState *state);
 void TrapHasEffect(CalcState *state);
 void TrapRemoveEffect(CalcState *state);
-void TrapConcentrate(CalcState *state);
-void TrapNoConcentration(CalcState *state);
-void TrapAddSpellEffect(CalcState *state);

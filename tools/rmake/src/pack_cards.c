@@ -926,12 +926,53 @@ static int ComparePayloads(const void *a, const void *b)
   return strcmp(pa->cards[0].name, pb->cards[0].name);
 }
 
+/*
+The packed subset: while the card set is being replaced, Cards.txt (next to
+the card folders) lists the card files the ROM packs, one path per line
+relative to it (`Spells/1/shield.txt`; `#` starts a comment). Without it,
+every card file is packed.
+*/
+static char **packedList;
+static bool packedListRead;
+
+static void ReadPackedList(const char *dirPath)
+{
+  packedListRead = true;
+  char path[512];
+  const char *slash = strrchr(dirPath, '/');
+  int len = slash ? (int)(slash - dirPath) : 0;
+  snprintf(path, sizeof(path), "%.*s%sCards.txt", len, dirPath, len ? "/" : "");
+  FILE *f = fopen(path, "r");
+  if (!f) return;
+  char line[512];
+  while (fgets(line, sizeof line, f)) {
+    char *end = line + strcspn(line, "#\r\n");
+    while (end > line && end[-1] == ' ') end--;
+    *end = 0;
+    if (*line) VecPush(packedList, strdup(line));
+  }
+  fclose(f);
+  if (!packedList) VecPush(packedList, strdup(""));  // an empty list packs nothing
+}
+
+static bool Packed(const char *path)
+{
+  if (!packedList) return true;
+  size_t n = strlen(path);
+  for (u32 i = 0; i < VecCount(packedList); i++) {
+    size_t m = strlen(packedList[i]);
+    if (m && m < n && path[n - m - 1] == '/' && !strcmp(path + n - m, packedList[i])) return true;
+  }
+  return false;
+}
+
 // collect every card file under dirPath, recursing into category subfolders
 // (res/Items/Weapons, res/Spells/3, …) — the folder tree is source-side
 // organization only; the packed order is the (level, name) sort below, so it
 // is independent of how the files are foldered
 static void CollectCards(const char *dirPath, PayloadSrc **payloads)
 {
+  if (!packedListRead) ReadPackedList(dirPath);
   DIR *dir = opendir(dirPath);
   if (!dir) {
     fprintf(stderr, "PackCards: can't open folder %s\n", dirPath);
@@ -948,6 +989,7 @@ static void CollectCards(const char *dirPath, PayloadSrc **payloads)
       CollectCards(path, payloads);
       continue;
     }
+    if (!Packed(path)) continue;
     PayloadSrc p = {0};
     p.path = strdup(path);
     p.cards = ParseCardFile(path);

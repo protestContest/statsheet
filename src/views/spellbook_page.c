@@ -1,3 +1,4 @@
+#include "cast.h"
 #include "kit.h"
 #include "sprite.h"
 #include "spells.h"
@@ -253,11 +254,9 @@ static void PlaceCursor(SpellbookPage *page)
 
 // detail ----------------------------------------------------------------
 
-// Cast from the detail collects offers like any other entry point — an
-// unprepared ritual spell offers just "Ritual".
 static void CastFromDetail(Card *spell)
 {
-  if (RunCastOffers(spell) == -2) Alert("Not castable");
+  Cast(spell);
 }
 
 /*

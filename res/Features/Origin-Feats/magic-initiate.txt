@@ -5,8 +5,8 @@ policy: many
 # "Cleric") - the §5 consolidation. Slots are instance-scoped, so both
 # instances share slot names with separate values; the viewdef picks its
 # label off ^Variant. The claims edit through the setup rows (the edit
-# menu re-opens them); the 1st-level spell's free cast is a castoffers
-# offer gated on the per-instance Used toggle, cleared on a long rest.
+# menu re-opens them); the 1st-level spell's free cast is a cast.methods
+# offer spending its pool, refilled on a long rest.
 viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
   [^Variant "Cleric" = ^Variant "Druid" = 2 * +] ^Options
   ^Spacing ["freeCast" ^Remaining 0 =] ^Check
@@ -60,11 +60,8 @@ state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, freeCast: pool [1] long, List: 0 }
 # the edit menu's extra row (never in first-run setup): correct the
 # free-cast toggle at the table; the value column reads Used/Ready
 preparedspells: {"Cantrip1" ^GetState "Cantrip2" ^GetState "Spell" ^GetState}
-castoffers: : "Spell" ^GetState = 0 = [_ {}] ?
-  _ "freeCast" ^Remaining
-  [{[1 "freeCast" ^Spend _ 0 ^FreeCast : 0 < [1 "freeCast" ^Restore] ?]
-    "Magic Initiate" 0 1}] ?
-  {0 "Magic Initiate" 1 1}
+cast.methods: : "Spell" ^GetState = 0 = [_ {}] ?
+  _ { { "Magic Initiate" [ 1 "freeCast" ^Spend _ ^SpellLevel ] 0 "freeCast" ^Remaining 0 > } }
 
 You gain the following benefits.
 Two Cantrips. You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).

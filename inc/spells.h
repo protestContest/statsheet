@@ -79,19 +79,9 @@ i32 SlotsAvailable(i16 level);
 i32 SlotsTotal(i16 level);
 i32 SlotsUsed(i16 level);
 i16 MaxSlotLevel(void);
+bool ExpendSlot(i16 level);  // spend one (alerts and returns false when none is left)
 
 // whether any slot can cast it (cantrips always can, if prepared)
 bool SpellCastable(Card *spell);
 
-// a slot cast: expends a slot of slotLevel (>= 1, >= the spell's own level)
-// and fires "spellcast". A free cast (FreeCast) expends nothing — a cantrip,
-// a ritual, a feature's own slot, a scroll's written level. Both return the
-// effective level cast, or -1 when declined at a confirm gate (a Verbal
-// spell while CantSpeak is up) before anything expends.
-i16 CastSpell(Card *spell, i16 slotLevel);
-i16 FreeCast(Card *spell, i16 level);  // 0 = the spell's own level
-i16 LastCastLevel(void);        // the most recent cast's effective level
 
-// concentration on the spell ended: runs its onunconcentrate cleanup,
-// called from the Concentration effect's removal (any path)
-void SpellUnconcentrated(u32 spellId);

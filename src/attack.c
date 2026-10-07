@@ -1,3 +1,4 @@
+#include "cast.h"
 #include "attack.h"
 #include "hooks.h"
 #include "kit.h"
@@ -143,7 +144,7 @@ static void RunAttackOffer(AttackOffer *offer)
     RunWeaponOffer(offer);
   } else if (offer->type == hSpell) {
     // the cast pays and fires the spell's onuse — the attack lives there
-    RunCastOffers(GetSpell(offer->spell));
+    Cast(GetSpell(offer->spell));
   } else {
     st.pc = offer->action;
     Eval(&st);

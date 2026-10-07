@@ -122,7 +122,7 @@ TEST(concentration_save_on_damage)
   Lenient(true);
   UpdateStat(GetStat("MaxHP"), 40);
   UpdateStat(GetStat("HP"), 40);
-  Concentrate(HashStr("Bless"));
+  AddEffect(HashStr("Concentration"), HashStr("Bless"), 0);
   CHECK(ConcentratingOn() != 0);
   RollAs(1);
   TakeDamage(30, HashStr("Fire"), 0);
@@ -137,7 +137,7 @@ TEST(drop_to_zero_and_heal)
 {
   Lenient(true);
   Healthy();
-  Concentrate(HashStr("Bless"));
+  AddEffect(HashStr("Concentration"), HashStr("Bless"), 0);
   TakeDamage(25, 0, 0);
   CHECK_EQ(StatOf("HP"), 0);
   CHECK_EQ(StatOf("Dying"), 1);

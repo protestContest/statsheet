@@ -160,3 +160,67 @@ void TrapAsk(CalcState *state)
   if (f && pick >= 0) SetField(f, key, answer);
   Push(state, answer);
 }
+
+/*
+A spell's own fields (model.md "Context"): the innermost cast's frame, the
+innermost frame that holds Spell itself. ^SetContext writes a field there for
+the effects the spell adds; it can't overwrite a flow's key. ^CaptureContext
+returns that frame's Spell, CastLevel, Ability and Source as {key value …}
+(a spell's own fields end with the cast), and ^WithContext runs a quote with a
+captured frame pushed, sharing the stack.
+*/
+static Frame *CastFrame(void)
+{
+  i32 value;
+  u32 spell = HashStr("Spell");
+  for (Frame *f = current; f; f = f->parent) {
+    if (FrameField(f, spell, &value)) return f;
+  }
+  return nil;
+}
+
+static const char *flowKeys[] = {
+  "Kind", "Skill", "Ability", "Attack", "AttackKind", "AttackType", "Weapon",
+  "DamageType", "DC", "Target", "HealSource", "Spell", "CastLevel", "Stored",
+  "Source", "Rest", "Combat", "ReliesOn", "SaveSource", "SaveCondition",
+  "DamageSource", "DamageAttack",
+};
+
+void TrapSetContext(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 key = (u32)Pop(state);
+  i32 value = Pop(state);
+  for (u32 i = 0; i < ArrayCount(flowKeys); i++) {
+    AssertMsg(key != HashStr((char*)flowKeys[i]), "^SetContext can't set a flow's key");
+  }
+  Frame *f = CastFrame();
+  if (f) SetField(f, key, value);
+}
+
+static const char *capturedKeys[] = {"Spell", "CastLevel", "Ability", "Source"};
+
+void TrapCaptureContext(CalcState *state)
+{
+  Frame *f = CastFrame();
+  i32 *list = 0;
+  VecMakeRoom(list, 2*ArrayCount(capturedKeys));
+  for (u32 i = 0; f && i < ArrayCount(capturedKeys); i++) {
+    u32 key = HashStr((char*)capturedKeys[i]);
+    i32 value;
+    if (FrameField(f, key, &value)) { VecPush(list, (i32)key); VecPush(list, value); }
+  }
+  Push(state, (i32)AddList(state, list));
+}
+
+void TrapWithContext(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u8 *quote = (u8*)Pop(state);
+  u32 id = (u32)Pop(state);
+  Frame *frame = OpenFrame(true);
+  i32 *fields = id ? GetList(state, id) : nil;
+  for (u32 i = 0; i + 1 < VecCount(fields); i += 2) SetField(frame, (u32)fields[i], fields[i + 1]);
+  CallQuote(state, quote);
+  CloseFrame(frame);
+}

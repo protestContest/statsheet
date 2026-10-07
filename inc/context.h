@@ -32,3 +32,6 @@ void TrapContext(CalcState *state);     // key ^Context -- value
 void TrapSetApplied(CalcState *state);  // key ^SetApplied
 void TrapApplied(CalcState *state);     // key ^Applied -- 0/1
 void TrapAsk(CalcState *state);         // key ^Ask -- answer
+void TrapSetContext(CalcState *state);      // value key ^SetContext
+void TrapCaptureContext(CalcState *state);  // ^CaptureContext -- {key value …}
+void TrapWithContext(CalcState *state);     // context quote ^WithContext

@@ -4,8 +4,8 @@ school: Abjuration
 time: Reaction
 range: Self
 duration: 1 round
-flags: VSE
-# the reaction is player-initiated: cast it when the trigger happens
+flags: VS
+onuse: _ 0 "Shield" ^AddDependent
 
 An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from Magic Missile.
 

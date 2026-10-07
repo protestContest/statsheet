@@ -7,13 +7,14 @@
 #include "hooks.h"
 #include "kit.h"
 #include "stats.h"
+#include "ui.h"
 #include "save.h"
 #include "views.h"
 
 // spell records are 'S' cards in the resident card layer (card.c); the
 // attribute-name hashes below are what the accessors read by
 static u32 hLevel, hFlags, hSchool, hTime, hRange, hDuration;
-static u32 hOnAdd, hOnRemove, hOnUnconcentrate, hOnUse;
+static u32 hOnAdd, hOnRemove, hOnUse;
 
 Card *FindSpell(u32 id)  // as GetSpell, nil for ids not in the DB
 {
@@ -45,37 +46,6 @@ u32 SpellTime(Card *spell)     { return CardStringHash(spell, hTime); }
 u32 SpellRange(Card *spell)    { return CardStringHash(spell, hRange); }
 u32 SpellDuration(Card *spell) { return CardStringHash(spell, hDuration); }
 
-// lifecycle expressions run with the spell card as the current entity
-static void RunSpellCode(Card *spell, char *code)
-{
-  if (!code) return;
-  void *prev = SetCurrentEntity(spell);
-  CalcState st;
-  InitCalcState(&st);
-  st.pc = (u8*)code;
-  Eval(&st);
-  Assert(st.top == 0);
-  Assert(st.auxTop == 0);
-  FreeContext(&st);
-  SetCurrentEntity(prev);
-}
-
-// as RunSpellCode, with one input pushed (onUse takes the cast level)
-static void RunSpellCode1(Card *spell, char *code, i32 arg)
-{
-  if (!code) return;
-  void *prev = SetCurrentEntity(spell);
-  CalcState st;
-  InitCalcState(&st);
-  st.stack[st.top++] = arg;
-  st.pc = (u8*)code;
-  Eval(&st);
-  Assert(st.top == 0);
-  Assert(st.auxTop == 0);
-  FreeContext(&st);
-  SetCurrentEntity(prev);
-}
-
 void InitSpells(void)
 {
   hLevel = HashStr("level");
@@ -86,7 +56,6 @@ void InitSpells(void)
   hDuration = HashStr("duration");
   hOnAdd = HashStr("onadd");
   hOnRemove = HashStr("onremove");
-  hOnUnconcentrate = HashStr("onunconcentrate");
   hOnUse = HashStr("onuse");
 
 }
@@ -127,14 +96,6 @@ u32 SpellLearnedBy(u32 id)
 {
   Instance *inst = KnownInstance(id);
   return inst ? inst->source : 0;
-}
-
-// concentration on the spell ended (any path — the effect-removal
-// chokepoint calls this); the spell removes whatever its cast added
-void SpellUnconcentrated(u32 spellId)
-{
-  Card *spell = FindSpell(spellId);
-  if (spell) RunSpellCode(spell, CardCode(spell, hOnUnconcentrate));
 }
 
 // Learning is the spell's assignment: assigned-scope hooks register,
@@ -485,107 +446,13 @@ bool SpellCastable(Card *spell)
   return false;
 }
 
-static i16 lastCastLevel = 0;
-
-// the effective level the most recent cast fired at — the seed a manual
-// ^AddSpellEffect reads (an onuse adding its own row). The cast traps return
-// this level to their offer action directly, so the flow reports the outcome
-// with no ambient cancellation flag.
-i16 LastCastLevel(void)
+bool ExpendSlot(i16 level)
 {
-  return lastCastLevel;
-}
-
-// The core cast. slotLevel > 0 expends that slot (>= the spell's own level,
-// a slot remaining) and reports it to "spellcast"; slotLevel 0 is a free
-// cast — expends nothing and reports slot 0, so slot-triggered riders
-// (Expert Divination, Arcane Recovery gates) never fire on it. castLevel is
-// the effective level: the slot for a slot cast, the requested level
-// (floored at the spell's own) for a free cast. Returns the effective level
-// cast, or -1 when a confirm gate declined — nothing expended.
-static i16 DoCast(Card *spell, i16 slotLevel, i16 castLevel)
-{
-  i32 level = SpellLevel(spell);
-
-  // a Verbal component against a stopped tongue: confirm before anything
-  // expends — the gate sits ahead of the slot, the "spellcast" hook, and
-  // onuse, so declining cancels the whole cast (design.md "The
-  // Spellbook"). Mute conditions delta the CantSpeak counter.
-  if ((SpellAttrs(spell) & SPELL_V) && StatValue("CantSpeak") > 0) {
-    if (!RunConfirm("Verbal component - you can't speak!", "Cast", "Don't Cast")) {
-      return -1;
-    }
+  if (level < 1 || level > 9 || SlotsAvailable(level) <= 0) {
+    Alert("No spell slot of that level left");
+    return false;
   }
-
-  // a Concentration cast replaces any concentration in force — the classic
-  // table loss, so it confirms at the same gate, naming what breaks
-  // (design.md "Concentration"). ^NoConcentration upcasts still replace,
-  // so the confirm is right for them too.
-  u32 concSpell = (SpellAttrs(spell) & SPELL_CONC) ? ConcentratingOn() : 0;
-  if (concSpell) {
-    static char msg[64];
-    char *end = msg + sizeof msg - 1;
-    char *cur = StrAppend(msg, end, "Breaks concentration on ");
-    StrAppend(cur, end, GetString(concSpell));
-    if (!RunConfirm(msg, "Cast", "Don't Cast")) return -1;
-  }
-  // An UNPREPARED leveled spell cast from a slot confirms first — the
-  // table judgment call (a scroll copied mid-rest, a DM allowance) is
-  // allowed, not silently blocked. Free casts are ready: rituals are
-  // legitimately unprepared, cantrips and free casts arrive ready.
-  if (level > 0 && slotLevel > 0 && !SpellPrepared(spell->id)) {
-    static char msg[64];
-    char *end = msg + sizeof msg - 1;
-    char *cur = StrAppend(msg, end, GetString(spell->id));
-    StrAppend(cur, end, " isn't prepared!");
-    if (!RunConfirm(msg, "Cast", "Don't Cast")) return -1;
-  }
-
-  // a free cast (slotLevel 0) expends nothing
-  if (slotLevel > 0) {
-    Assert(slotLevel >= (i16)level && SlotsAvailable(slotLevel) > 0);
-    Stat *usedStat = GetStat(SlotStatName(slotLevel, true));
-    UpdateStat(usedStat, usedStat->value + usedStat->adj + 1);
-  }
-  lastCastLevel = castLevel;
-  // the cast's frame (model.md "Context"): rolls inside it see the spell
-  Frame *frame = OpenFrame(true);
-  SetField(frame, HashStr("Spell"), (i32)spell->id);
-  SetField(frame, HashStr("CastLevel"), castLevel);
-  SetField(frame, HashStr("Source"), (i32)CurrentSourceId());
-  FireHook2("spellcast", spell->id, slotLevel > 0 ? slotLevel : 0);
-
-  // the C and E attributes' automatic bookkeeping, before onuse so the
-  // spell's code can react to it — ^NoConcentration drops the row just
-  // installed here, a differently-named row omits E and adds its own.
-  // Concentration installs first (replacing any in force, already
-  // confirmed above); then the ongoing-spell row.
-  if (SpellAttrs(spell) & SPELL_CONC) Concentrate(spell->id);
-  if (SpellAttrs(spell) & SPELL_EFFECT) ApplySpellEffect(spell->id, castLevel);
-
-  // the spell's own behavior: onuse runs on every cast, from any entry
-  // point, with the effective level (a free cast is cast at spell level,
-  // or a scroll's written level)
-  char *onUse = CardCode(spell, hOnUse);
-  if (onUse) {
-    RunSpellCode1(spell, onUse, castLevel);
-  }
-  CloseFrame(frame);
-  return castLevel;
-}
-
-// a slot cast: slotLevel >= 1, >= the spell's own level. Returns the level
-// cast, or -1 when declined at a confirm gate.
-i16 CastSpell(Card *spell, i16 slotLevel)
-{
-  Assert(slotLevel >= 1);
-  return DoCast(spell, slotLevel, slotLevel);
-}
-
-// a free cast, at the greater of `level` and the spell's own (0 = the
-// spell's own — a cantrip's 0, a free-cast offer, a scroll's written level).
-// Expends nothing. Returns the effective level cast, or -1 when declined.
-i16 FreeCast(Card *spell, i16 level)
-{
-  return DoCast(spell, 0, (i16)Max((i32)level, SpellLevel(spell)));
+  Stat *used = GetStat(SlotStatName(level, true));
+  UpdateStat(used, StatEffective(used) + 1);
+  return true;
 }

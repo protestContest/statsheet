@@ -201,13 +201,8 @@ i32 RunDiePicker(struct Roll *roll);  // a rolled die's index, -1 cancelled
 void TrapPrepareSpell(CalcState *state);
 void TrapSwapSpell(CalcState *state);
 void TrapPreparedList(CalcState *state);
-void TrapExpendCast(CalcState *state);   // <spellId> <slotLevel> -- level
-void TrapFreeCast(CalcState *state);     // <spellId> <level> -- level' (spell_picker.c)
-void TrapSlotOffers(CalcState *state);   // <spellId> -- offers (spell_picker.c)
 void TrapPickSpell(CalcState *state);   // <title> <current> -- id (spell_picker.c)
 void TrapPickLevel(CalcState *state);   // <spellId> <current> -- level (spell_picker.c)
-void TrapCast(CalcState *state);
-void TrapCastable(CalcState *state);
 void TrapSpellFlags(CalcState *state);
 void TrapSpellSchool(CalcState *state);
 void TrapSpellKnown(CalcState *state);
@@ -558,7 +553,6 @@ void PrepareWithSwap(struct Card *spell);
 // Runs the cast-offer flow for a spell, from any entry point. Returns the
 // offer action's result: the effective level cast (>= 0), -1 when the player
 // backed out, or -2 when there is no offer at all (not castable).
-i32 RunCastOffers(struct Card *spell);
 
 // Spellcasting's Prepare Spell flow: toggle prepared spells across the book.
 void RunPreparePicker(void);

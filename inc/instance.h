@@ -51,6 +51,12 @@ Instance *InstanceById(u32 id);
 Instance *InstanceForEntity(void *entity);
 // the current entity's instance id, 0 when it isn't an instance
 u32 CurrentSourceId(void);
+// while an entity's code runs, the instances it creates can take another
+// Source: a concentration spell's take its Concentration (model.md
+// "Concentration and its spell's effects"). Returns the previous override.
+typedef struct { void *entity; u32 source; } SourceOverride;
+SourceOverride OverrideSource(void *entity, u32 source);
+void RestoreSource(SourceOverride prev);
 
 // a new instance at the end of the store with default state; runs nothing
 Instance *NewInstance(Card *def, u32 variant, u32 source);

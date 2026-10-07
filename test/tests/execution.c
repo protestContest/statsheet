@@ -52,18 +52,18 @@ TEST(arcane_ward_on_abjuration_cast)
   EvalCode("\"Shield\" ^Cast");
 }
 
-// Enlarge's onremove ends Concentration, whose cleanup removes Enlarge again
+// removing Enlarge by hand ends its Concentration, which takes the spell's
+// other effects with it
 TEST(remove_enlarge)
 {
   Lenient(true);
-  Answer(1);  // cast it though it isn't prepared
   Answer(1);  // on yourself
   Answer(0);  // Enlarge
-  EvalCode("\"Enlarge/Reduce\" 2 ^ExpendCast");
+  EvalCode("\"Enlarge/Reduce\" 2 ^CastAt");
   CHECK(NumActiveEffects() > 0);
   for (u32 i = 0; i < NumActiveEffects(); i++) {
     if (ActiveEffectAt(i)->def->id == HashStr("Enlarge")) {
-      RemoveEffectAt(i);
+      RemoveEffectByHand(ActiveEffectAt(i));
       break;
     }
   }

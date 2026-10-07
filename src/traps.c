@@ -1,5 +1,6 @@
 #include "traps.h"
 #include "attack.h"
+#include "cast.h"
 #include "damage.h"
 #include "effect.h"
 #include "feature.h"
@@ -72,8 +73,6 @@ static TrapDef trapDefs[] = {
   {"RemoveEffect", TrapRemoveEffect},
   {"HasEffect", TrapHasEffect},
   {"RemoveSelf", TrapRemoveSelf},
-  {"Concentrate", TrapConcentrate},
-  {"AddSpellEffect", TrapAddSpellEffect},
   {"SpellDuration", TrapSpellDuration},
   {"PickDie", TrapPickDie},
   {"DamageRoll", TrapDamageRoll},
@@ -104,7 +103,6 @@ static TrapDef trapDefs[] = {
   {"Resist", TrapResist},
   {"Vulnerable", TrapVulnerable},
   {"Immune", TrapImmune},
-  {"NoConcentration", TrapNoConcentration},
   {"Label", TrapLabel},
   {"Tile", TrapTile},
   {"Spacing", TrapSpacing},
@@ -121,9 +119,6 @@ static TrapDef trapDefs[] = {
   {"SwapSpell", TrapSwapSpell},
   {"PreparedList", TrapPreparedList},
   {"PickSlots", TrapPickSlots},
-  {"ExpendCast", TrapExpendCast},
-  {"FreeCast", TrapFreeCast},
-  {"SlotOffers", TrapSlotOffers},
   {"PickSpell", TrapPickSpell},
   {"PickLevel", TrapPickLevel},
   {"SpellFlags", TrapSpellFlags},
@@ -163,7 +158,13 @@ static TrapDef trapDefs[] = {
   {"ChooseProfs", TrapChooseProfs},
   {"ChooseFeat", TrapChooseFeat},
   {"Cast", TrapCast},
-  {"Castable", TrapCastable},
+  {"CastAt", TrapCastAt},
+  {"Prepay", TrapPrepay},
+  {"Resolve", TrapResolve},
+  {"ExpendSlot", TrapExpendSlot},
+  {"SetContext", TrapSetContext},
+  {"CaptureContext", TrapCaptureContext},
+  {"WithContext", TrapWithContext},
   {"Damage", TrapDamage},
   {"Heal", TrapHeal},
   {"GainTempHP", TrapGainTempHP},

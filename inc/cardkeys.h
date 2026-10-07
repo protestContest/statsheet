@@ -49,7 +49,6 @@ after that the lists are append-only.
   ATTR(27, "contains", TEXT) \
   ATTR(31, "variant", STRING) \
   ATTR(200, "featoffers", CODE) \
-  ATTR(201, "onunconcentrate", CODE) \
   ATTR(202, "onlevelup", CODE) \
   ATTR(205, "type", STRING) \
   ATTR(206, "gold", INT) \
@@ -96,8 +95,6 @@ after that the lists are append-only.
   HOOK(34, "setup") \
   HOOK(35, "spells.prepared") \
   HOOK(202, "listattacks") \
-  HOOK(203, "castoffers") \
-  HOOK(204, "spellcast") \
   HOOK(208, "preparedspells") \
   HOOK(209, "levelupactions")
 

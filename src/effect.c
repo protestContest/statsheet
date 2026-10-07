@@ -70,29 +70,6 @@ u32 ConcentratingOn(void)
   return conc ? conc->variant : 0;
 }
 
-static bool quietConc = false;  // ^NoConcentration: skip the sync cascade
-
-// the rows a cast added for a spell: the authored def's variant-0 instance
-// (it shares the spell's name), or the generic "Spell" row whose variant
-// is the spell
-static void RemoveSpellRows(u32 spellId)
-{
-  for (bool more = true; more; ) {  // removals cascade; rescan
-    more = false;
-    for (u32 i = 0; i < NumInstances(); i++) {
-      Effect *e = InstanceAt(i);
-      if (e->def->type != 'E' || e->removing) continue;
-      bool authored = e->variant == 0 && e->def->id == spellId;
-      bool generic = e->def == genericSpellDef && e->variant == spellId;
-      if (authored || generic) {
-        RemoveEffectInstance(e);
-        more = true;
-        break;
-      }
-    }
-  }
-}
-
 /*
 Removal is two-phase (model.md "Execution rules"): marked removing, so its
 onremove — and anything that code triggers — can't find it, remove it again
@@ -103,37 +80,21 @@ void RemoveEffectInstance(Effect *effect)
   if (effect->removing) return;
   effect->removing = true;
   Card *def = effect->def;
-  u32 variant = effect->variant;
 
   RunInstanceCode(effect, CardCode(def, hOnRemove));
-  if (quietConc) {
-    // ^NoConcentration: no cleanup and no cascade; children become plain
-    // facts (their Source is gone)
-    u32 id = effect->id;
-    for (u32 i = 0; i < NumInstances(); i++) {
-      if (InstanceAt(i)->source == id) InstanceAt(i)->source = 0;
-    }
-  }
   FinishRemove(effect);
   NotifyEffects();
+}
 
-  /*
-  The concentration pair stays in sync from either direction. Ending
-  concentration first runs the spell's onunconcentrate, then takes the
-  spell's own row with it; removing the spell's own row takes Concentration
-  with it — checked against the spell, so a leftover row never ends an
-  unrelated concentration. ^NoConcentration removes quietly.
-  */
-  if (quietConc) return;
-  if (def == concentrationDef && variant) {
-    SpellUnconcentrated(variant);
-    RemoveSpellRows(variant);
-  } else {
-    u32 spellId = def == genericSpellDef ? variant
-                : variant == 0 ? def->id : 0;
-    Effect *conc = spellId ? ActiveConcentration() : nil;
-    if (conc && conc->variant == spellId) RemoveEffectInstance(conc);
-  }
+// Remove on the Effects page: removing a Concentration's child by hand ends
+// the Concentration, which takes the spell's other effects with it
+// (model.md "Concentration and its spell's effects")
+void RemoveEffectByHand(Effect *effect)
+{
+  Instance *source = InstanceById(effect->source);
+  if (source && source->def == concentrationDef) effect = source;
+  RemoveEffectInstance(effect);
+
 }
 
 void RemoveEffectAt(u32 n)
@@ -373,69 +334,6 @@ void TrapHasEffect(CalcState *state)
   Assert(state->top >= 1);
   u32 nameHash = (u32)state->stack[state->top - 1];
   state->stack[state->top - 1] = (i32)EffectCount(nameHash);
-}
-
-// concentration on a spell (Concentration is unique: the add ends any other)
-void Concentrate(u32 spellId)
-{
-  AddEffect(HashStr("Concentration"), spellId, 0);
-}
-
-void TrapConcentrate(CalcState *state)
-{
-  Assert(state->top >= 1);
-  Concentrate((u32)state->stack[--state->top]);
-}
-
-/*
-^NoConcentration: the per-cast opt-out. A spell whose upcast sheds
-concentration (Bestow Curse at 5+) calls this from onuse to quietly drop the
-just-installed instance — no onunconcentrate, no row cascade; the spell's
-own effect row stays.
-*/
-void TrapNoConcentration(CalcState *state)
-{
-  Card *spell = SpellForEntity(CurrentEntity());
-  Assert(spell);
-  Effect *conc = ActiveConcentration();
-  if (!conc || conc->variant != spell->id) return;
-  bool prevQuiet = quietConc;
-  quietConc = true;
-  RemoveEffectInstance(conc);
-  quietConc = prevQuiet;
-}
-
-// seed the new instance's CastLevel slot, if it declares one, so an
-// upcast-scaling effect can read its cast level (Magic Weapon +2/+3)
-static void SeedCastLevel(Effect *effect, i32 level)
-{
-  i32 *slot = effect ? InstanceSlot(effect, HashStr("CastLevel")) : nil;
-  if (slot) *slot = level;
-}
-
-// the ongoing-spell row for a duration cast: an effect def matching the
-// spell's name wins (authored mechanics apply, seeded with the cast level),
-// else the generic labeled row. No-op for instantaneous. The cast flow
-// calls this for every E-attr cast; ^AddSpellEffect exposes it to card code.
-void ApplySpellEffect(u32 spellId, i32 level)
-{
-  Card *spell = FindSpell(spellId);
-  if (!spell) return;
-  if (SpellDuration(spell) == HashStr("Inst")) return;  // no row for instantaneous
-  if (FindCard('E', spellId)) {
-    // clamp to the spell's own level so a free cast (level 0) seeds right
-    SeedCastLevel(AddEffect(spellId, 0, 0), Max(level, (i32)SpellLevel(spell)));
-  } else {
-    AddEffect(HashStr("Spell"), spellId, 0);
-  }
-}
-
-void TrapAddSpellEffect(CalcState *state)
-{
-  Assert(state->top >= 1);
-  // a manual add almost always runs inside a cast (onuse), where the last
-  // cast level is current; outside one the clamp above floors it anyway
-  ApplySpellEffect((u32)state->stack[--state->top], LastCastLevel());
 }
 
 void InitEffects(void)

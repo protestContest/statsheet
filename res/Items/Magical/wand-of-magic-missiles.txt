@@ -6,7 +6,7 @@ onuse: "charges" ^Remaining 1 < ["No charges" ^Alert 0] ?
   : 0 < [_ 0] ?
   1 +
   : "charges" ^Remaining > [_ "Not enough charges" ^Alert 0] ?
-  : "Magic Missile" \ ^FreeCast
+  : "Magic Missile" \ ^CastAt
   0 < [_ 0] ?
   "charges" ^Spend _
   "charges" ^Remaining 0 = 20 ^Rand 1 = &
