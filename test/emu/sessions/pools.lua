@@ -21,7 +21,6 @@ run(function()
   press("UP") wait(10)                      -- Features: Done
   press("A") wait(30)
   press("A") wait(60)                       -- the rail's Done
-  press("A") wait(60)
   shot("start")
   press("DOWN") press("A") wait(20)         -- Arcane Recovery: Edit
   shot("recovery-prompt")

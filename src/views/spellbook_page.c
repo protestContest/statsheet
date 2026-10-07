@@ -564,7 +564,7 @@ static void LearnSpellAction(void)
   for (;;) {
     i32 level = RunMenu(&menu);
     if (level < 0) return;
-    if (LearnSpellAtLevel(level)) return;
+    if (LearnSpellAtLevel(level)) { SetPendingMenuLeaf(nil); return; }
   }
 }
 

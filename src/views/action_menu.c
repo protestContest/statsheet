@@ -33,10 +33,26 @@ static Menu skillMenu;
 
 static char *modNames[] = {"ModSTR", "ModDEX", "ModCON", "ModINT", "ModWIS", "ModCHA"};
 
+// the menu lists the skills, then the abilities
 static char *CheckStat(u32 i)
 {
-  return i < 6 ? modNames[i] : Skills[i - 6].stat;
+  return i < NUM_SKILLS ? Skills[i].stat : modNames[i - NUM_SKILLS];
 }
+
+static char *CheckLabel(u32 i)
+{
+  return i < NUM_SKILLS ? Skills[i].label : abilityChecks[i - NUM_SKILLS];
+}
+
+static u32 CheckName(u32 i)
+{
+  return HashStr(i < NUM_SKILLS ? Skills[i].stat : abilityNames[i - NUM_SKILLS]);
+}
+
+// the chosen check or save, rolled once the menus have closed
+static u32 chosenRoll;
+static void RunChosenCheck(void) { CheckRoll(chosenRoll, 0, 0); }
+static void RunChosenSave(void) { SaveRoll(chosenRoll, 0, 0); }
 
 static void SkillCheckAction(void)
 {
@@ -53,19 +69,23 @@ static void SkillCheckAction(void)
   InitMenu(&skillMenu, skillItems, ArrayCount(skillItems));
   skillMenu.selected = selected;
   i32 choice = RunMenu(&skillMenu);
-  if (choice < 0) return;
-  CheckRoll(HashStr(choice < 6 ? abilityNames[choice] : Skills[choice - 6].stat), 0, 0);
+  if (choice < 0) return;  // [B]: back to Dice Check
+  chosenRoll = CheckName((u32)choice);
+  SetPendingMenuLeaf(RunChosenCheck);
 }
 
 static void SavingThrowAction(void)
 {
   i32 choice = RunMenu(&saveMenu);
-  if (choice >= 0) SaveRoll(HashStr(abilityNames[choice]), 0, 0);
+  if (choice < 0) return;
+  chosenRoll = HashStr(abilityNames[choice]);
+  SetPendingMenuLeaf(RunChosenSave);
 }
-// the attack list: every "listattacks" offer plus Unarmed Strike
+// the attack list: every "listattacks" offer plus Unarmed Strike; the
+// chosen attack runs once the menus have closed
 static void AttackAction(void)
 {
-  RunAttackList(nil);
+  if (ChooseAttack()) SetPendingMenuLeaf(RunChosenAttack);
 }
 
 
@@ -385,10 +405,8 @@ static void DiceCheckAction(void)
   MenuItem items[3] = {0};
   items[0].label = "Skill Check";
   items[0].handler = SkillCheckAction;
-  items[0].leaf = true;
   items[1].label = "Saving Throw";
   items[1].handler = SavingThrowAction;
-  items[1].leaf = true;
   items[2].label = "Roll Dice";
   items[2].handler = RollDiceAction;
   items[2].leaf = true;
@@ -402,7 +420,6 @@ static void BattleAction(void)
   MenuItem items[2] = {0};
   items[0].label = "Attack";
   items[0].handler = AttackAction;
-  items[0].leaf = true;
   items[1].label = "Initiative";
   items[1].handler = InitiativeAction;
   items[1].leaf = true;
@@ -554,7 +571,7 @@ void InitActionMenu(void)
   InitMenu(&saveMenu, saveItems, ArrayCount(saveItems));
 
   for (u32 i = 0; i < NUM_CHECKS; i++) {
-    skillItems[i].label = i < 6 ? abilityChecks[i] : Skills[i - 6].label;
+    skillItems[i].label = CheckLabel(i);
     skillItems[i].handler = nil;
     skillItems[i].detail = nil;
     skillItems[i].disabled = false;
@@ -572,8 +589,7 @@ void RunActionMenu(void)
   for (u32 i = 0; i < numPageActions; i++) {
     if (!PageIsCurrent(pageActions[i].page)) continue;
     items[count].label = pageActions[i].label;
-    items[count].handler = pageActions[i].handler;
-    items[count].leaf = true;
+    items[count].handler = pageActions[i].handler;  // in place: [B] comes back
     count++;
   }
 

@@ -193,45 +193,65 @@ static void AttackListSelect(Menu *menu, i32 index)
   }
 }
 
+/*
+The attack list's menu: the owner's offers (nil: every offer, plus Unarmed
+Strike). Returns the pick's index (count for Unarmed Strike), or -1. A
+single offer of an item's own picks itself.
+*/
+static i32 PickAttack(AttackOffer *offers, bool unarmed)
+{
+  u32 count = VecCount(offers);
+  if (count == 1 && !unarmed) return 0;
+  if (count == 0 && !unarmed) return -1;
+  MenuItem *items = 0;  // vec
+  for (u32 i = 0; i < count; i++) {
+    MenuItem item = {0};
+    item.label = GetString(offers[i].label);
+    item.detail = offers[i].desc ? GetString(offers[i].desc) : nil;
+    VecPush(items, item);
+  }
+  if (unarmed) {
+    MenuItem item = {0};
+    item.label = "Unarmed Strike";
+    item.detail = UnarmedDesc();
+    VecPush(items, item);
+  }
+  menuOffers = offers;
+  Menu menu;
+  InitMenu(&menu, items, VecCount(items));
+  menu.onSelect = AttackListSelect;
+  i32 choice = RunMenu(&menu);
+  menuOffers = 0;
+  FreeVec(items);
+  return choice;
+}
+
 void RunAttackList(void *owner)
 {
-  OpenFlowContext();  // the chosen action's flow continues in this context
   AttackOffer *offers = CollectAttackOffers(owner);
-  u32 count = VecCount(offers);
-  bool unarmed = owner == nil;  // only the full list carries Unarmed Strike
-
-  if (count == 1 && !unarmed) {
-    RunAttackOffer(&offers[0]);
-  } else if (count > 0 || unarmed) {
-    MenuItem *items = 0;  // vec
-    for (u32 i = 0; i < count; i++) {
-      MenuItem item = {0};
-      item.label = GetString(offers[i].label);
-      item.detail = offers[i].desc ? GetString(offers[i].desc) : nil;
-      VecPush(items, item);
-    }
-    if (unarmed) {
-      MenuItem item = {0};
-      item.label = "Unarmed Strike";
-      item.detail = UnarmedDesc();
-      VecPush(items, item);
-    }
-
-    menuOffers = offers;
-    Menu menu;
-    InitMenu(&menu, items, VecCount(items));
-    menu.onSelect = AttackListSelect;
-    i32 choice = RunMenu(&menu);
-    if (choice >= 0) {
-      if ((u32)choice < count) RunAttackOffer(&offers[choice]);
-      else RunUnarmedStrike();
-    }
-    menuOffers = 0;
-    FreeVec(items);
-  }
-
+  i32 choice = PickAttack(offers, owner == nil);
+  if (choice >= 0 && (u32)choice < VecCount(offers)) RunAttackOffer(&offers[choice]);
+  else if (choice >= 0) RunUnarmedStrike();
   FreeVec(offers);
-  CloseFlowContext();
+}
+
+static AttackOffer chosenAttack;
+static bool chosenUnarmed;
+
+bool ChooseAttack(void)
+{
+  AttackOffer *offers = CollectAttackOffers(nil);
+  i32 choice = PickAttack(offers, true);
+  chosenUnarmed = choice >= 0 && (u32)choice == VecCount(offers);
+  if (choice >= 0 && !chosenUnarmed) chosenAttack = offers[choice];
+  FreeVec(offers);
+  return choice >= 0;
+}
+
+void RunChosenAttack(void)
+{
+  if (chosenUnarmed) RunUnarmedStrike();
+  else RunAttackOffer(&chosenAttack);
 }
 
 /*

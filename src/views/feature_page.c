@@ -360,7 +360,7 @@ static void AddFeatureAction(void)
   for (;;) {
     i32 cat = RunMenu(&menu);
     if (cat < 0) return;
-    if (AddFeatureFromCategory(featureCategories[cat])) return;
+    if (AddFeatureFromCategory(featureCategories[cat])) { SetPendingMenuLeaf(nil); return; }
   }
 }
 

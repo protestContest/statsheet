@@ -17,6 +17,10 @@ table.
 // Strike appended; an item's menu passes the instance to collect only its
 // own offers, and a single offer runs directly.
 void RunAttackList(void *owner);
+// the action menu's list, split so the attack runs once the menus close:
+// ChooseAttack runs the menu (false on [B]); RunChosenAttack runs the pick
+bool ChooseAttack(void);
+void RunChosenAttack(void);
 
 // whether any listattacks entry belongs to the owner (the item menu's test)
 bool OffersAttacks(void *owner);

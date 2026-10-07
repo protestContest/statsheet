@@ -77,6 +77,10 @@ void WidenMenu(Menu *menu, i16 extra);
 void InitMenu(Menu *menu, MenuItem *items, u32 numItems);
 // the leaf action a closing chain carried, cleared on read (menu.c)
 void (*TakePendingMenuLeaf(void))(void);
+// from a hierarchical item: close the whole chain, then run fn (nil: nothing)
+// over the main screen. An item that returns without it leaves its menu
+// open, so [B] in a chooser it opened goes back one level.
+void SetPendingMenuLeaf(void (*fn)(void));
 void InitMenuTitled(Menu *menu, char *title, MenuItem *items, u32 numItems);
 void InitMenuMsg(Menu *menu, char *title, char *info, MenuItem *items,
     u32 numItems);

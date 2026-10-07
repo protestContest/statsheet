@@ -355,7 +355,7 @@ static void AddEffectAction(void)
   for (;;) {
     i32 cat = RunMenu(&menu);
     if (cat < 0) return;
-    if (AddEffectFromCategory(effectCategories[cat])) return;
+    if (AddEffectFromCategory(effectCategories[cat])) { SetPendingMenuLeaf(nil); return; }
   }
 }
 

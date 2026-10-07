@@ -160,7 +160,7 @@ CantWalk = 0
 CantSpeak = 0
 WearingArmor = 0
 WieldingShield = 0
-HeroicInspiration = 0
+HeroicInspiration = 1
 
 LangCommon = 0
 LangCommonSign = 0

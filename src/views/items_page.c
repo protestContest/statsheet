@@ -556,7 +556,7 @@ static void AddItemAction(void)
   for (;;) {
     i32 cat = RunMenu(&menu);
     if (cat < 0) return;
-    if (AddItemFromCategory(itemCategories[cat])) return;
+    if (AddItemFromCategory(itemCategories[cat])) { SetPendingMenuLeaf(nil); return; }
   }
 }
 

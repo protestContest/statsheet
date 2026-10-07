@@ -1,5 +1,5 @@
--- Through creation, then rolls: Bless on the Effects page, a skill check
--- with its d4, an edit, and the result.
+-- Through creation, then the roll dialog: the check menu, [B] going back one
+-- level, an edit, Add Dice and removing a group, Adv, and the roll.
 run(function()
   wait(300)
   press("A")            -- New Game
@@ -20,37 +20,29 @@ run(function()
   press("UP") wait(10)                      -- Features: Done
   press("A") wait(30)
   press("A") wait(60)                       -- the rail's Done
-  press("A") wait(60)
-  press("R") wait(30)                       -- the Effects page
-  press("START") wait(20)
-  press("UP") press("A") wait(20)            -- Add Effect
-  press("DOWN") press("A") wait(20)          -- Other
-  press("A") wait(30)                        -- Bless
+  shot("features")                           -- Heroic Inspiration unspent
   press("START") wait(20)
   press("A") wait(20)                        -- Dice Check
   press("A") wait(20)                        -- Skill Check
-  press("DOWN", 6) press("A") wait(40)       -- Acrobatics
+  press("UP") wait(10)                       -- wraps to the bottom
+  shot("check-menu-bottom")
+  press("B") wait(20)
+  shot("back-to-dice-check")
+  press("A") wait(20)                        -- Skill Check again
+  press("DOWN") press("A") wait(40)          -- Acrobatics
   shot("check-open")
   press("UP", 3) wait(10)                    -- the groups box
   press("A") wait(10)                        -- into the groups
-  press("RIGHT", 2) press("A") wait(10)      -- the 1d20 row's modifier
-  press("RIGHT") press("A") wait(20)         -- +1
-  shot("check-edited")
+  press("DOWN") press("A") wait(20)          -- Add Dice
+  shot("added")
+  press("RIGHT", 3) wait(10)                 -- the new row's X
+  shot("on-x")
+  press("A") wait(20)                        -- remove it
+  shot("removed")
   press("B") wait(10)
-  press("DOWN", 3) wait(10)                  -- the Roll button
-  press("A") wait(90)
-  shot("check-rolled")
-  press("A") wait(30)
-  press("START") wait(20)
-  press("A") wait(20)                        -- Dice Check
-  press("DOWN") press("A") wait(20)          -- Saving Throw
-  press("A") wait(40)                        -- STR
-  shot("save-open")
-  press("A") wait(90)                        -- Roll
-  shot("save-rolled")
-  press("LEFT") press("A") wait(40)          -- Heroic Inspiration
-  shot("save-inspired")
-  press("A") wait(90)                        -- Roll again
-  shot("save-rerolled")
+  press("DOWN") press("A") wait(20)          -- Adv
+  shot("adv")
+  press("DOWN", 2) press("A") wait(90)       -- Roll
+  shot("rolled")
   press("A") wait(30)
 end)

@@ -20,7 +20,6 @@ run(function()
   press("UP") wait(10)                      -- Features: Done
   press("A") wait(30)
   press("A") wait(60)                       -- the rail's Done
-  press("A") wait(60)
   press("R") wait(30)                       -- the Effects page
   shot("start")
   local function addEffect(category, index)

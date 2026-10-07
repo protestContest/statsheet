@@ -9,6 +9,12 @@
 // a leaf item's action, carried while its menu chain unwinds
 static void (*pendingLeaf)(void);
 
+static void NoLeaf(void) {}
+
+// a hierarchical item that finished its work unwinds the chain: with the
+// action to run over the main screen, or with nothing more to do
+void SetPendingMenuLeaf(void (*fn)(void)) { pendingLeaf = fn ? fn : NoLeaf; }
+
 void (*TakePendingMenuLeaf(void))(void)
 {
   void (*fn)(void) = pendingLeaf;

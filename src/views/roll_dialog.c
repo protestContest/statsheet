@@ -22,6 +22,7 @@
 #define colCount    0
 #define colDie      1
 #define colMod      2
+#define colRemove   3   // the X that removes a group, shown inside the box
 
 #define fieldPitch  (LineHeight() + 2)
 #define maxVisibleGroups 3
@@ -180,14 +181,17 @@ static bool OnResults(RollView *d) { return HasResults(d) && d->sel == SelResult
 static bool OnButtons(RollView *d) { return d->sel >= SelButtons(d); }
 
 static void PlaceCursor(RollView *d);
-static void PrepareDialog(RollView *d);
+static void LayoutDialog(RollView *d);
+static void BuildGroups(RollView *d);
 
 // layout ----------------------------------------------------------------
+
+#define removeW 9
 
 static i16 RowWidth(void)
 {
   return (i16)TextWidth("00") + 6 + 12 + (i16)TextWidth("d100") + 6 + 12
-       + (i16)TextWidth("+00") + 6;
+       + (i16)TextWidth("+00") + 6 + 6 + removeW;
 }
 
 static i16 CheckSize(void) { return LineHeight() - 2; }
@@ -203,10 +207,8 @@ static void AddRowRect(RollView *d, Rect *out)
 }
 
 // content coordinates within the groups scroll child
-static void FieldRect(RollView *d, i16 field, Rect *out)
+static void FieldRect(RollView *d, i16 group, i16 col, Rect *out)
 {
-  i16 group = field / 3;
-  i16 col = field % 3;
   i16 top = group*fieldPitch + 1;
   i16 countW = (i16)TextWidth("00") + 6;
   i16 dieW = (i16)TextWidth("d100") + 6;
@@ -214,9 +216,13 @@ static void FieldRect(RollView *d, i16 field, Rect *out)
   i16 x = d->groupsList.bounds.right - 4 - RowWidth();
   if (col >= colDie) x += countW + 12;
   if (col >= colMod) x += dieW + 12;
-  i16 w = col == colCount ? countW : col == colDie ? dieW : modW;
+  if (col >= colRemove) x += modW + 6;
+  i16 w = col == colCount ? countW : col == colDie ? dieW : col == colMod ? modW : removeW;
   SetRect(out, x, top, x + w, top + LineHeight());
 }
+
+// groups can be removed while some die is unrolled and another group stays
+static bool Removable(RollView *d) { return !Locked(d) && NumGroups(d) > 1; }
 
 static void CheckRect(RollView *d, i16 check, Rect *out)
 {
@@ -270,6 +276,19 @@ static void GroupsListDraw(View *view)
       DrawView((View*)&d->dies[i]);
     }
     DrawView((View*)&d->mods[i]);
+    if (d->inGroups && Removable(d)) {
+      Rect x;
+      FieldRect(d, (i16)i, colRemove, &x);
+      i16 top = x.top + (LineHeight() - removeW)/2 + 1;
+      SetColor(BLACK);
+      MoveTo(x.left + 1, top + 1); LineTo(x.right - 2, top + removeW - 2);
+      MoveTo(x.right - 2, top + 1); LineTo(x.left + 1, top + removeW - 2);
+      if (d->gRow == (i16)i && d->gCol == colRemove) {  // selected: framed
+        Rect frame;
+        SetRect(&frame, x.left - 2, top - 2, x.right + 1, top + removeW + 1);
+        FrameRect(&frame);
+      }
+    }
   }
   if (HasAddRow(d)) {
     Rect r;
@@ -630,9 +649,12 @@ static void PlaceCursor(RollView *d)
     CheckRect(d, d->sel - SelChecks(d), &row);
     x = row.left - 11;
     y = row.top + 1 + (LineHeight() - 8)/2;
+  } else if (d->inGroups && d->gCol == colRemove && d->gRow < (i16)NumGroups(d)) {
+    HideSprite(cursor);  // the X itself shows the selection
+    return;
   } else if (d->inGroups) {
     Rect r;
-    if (d->gRow < (i16)NumGroups(d)) FieldRect(d, d->gRow*3 + d->gCol, &r);
+    if (d->gRow < (i16)NumGroups(d)) FieldRect(d, d->gRow, d->gCol, &r);
     else AddRowRect(d, &r);
     Rect *sb = &d->groupsScroll.asView.bounds;
     OffsetRect(&r, sb->left, sb->top - d->groupsScroll.offset);
@@ -657,19 +679,25 @@ static void SelectDefault(RollView *d)
   }
 }
 
-// the roll changed (an edit, an offer, a roll step): collect the offers
-// again and lay the dialog out afresh
-static void Refresh(RollView *d)
+// the groups box follows the groups (an edit, Add Dice, a removal, the lock
+// once every die is rolled); only the box redraws
+static void RedrawGroups(RollView *d)
 {
-  Rect old = d->asView.bounds;
+  BuildGroups(d);
+  InvalRect(&d->groupsBox);
+  if (spritesMade) LoadDie(d);
+}
+
+// what follows the dice: the flags, the NAT badge, the results and the
+// buttons (the offers are collected again)
+static void RedrawState(RollView *d)
+{
   CollectRollOffers(d->roll);
-  PrepareDialog(d);
-  if (spritesMade) {
-    LoadDie(d);
-    PlaceSprite(dieSprite, d->colCenter - dieSize/2, d->dieY);
-  }
-  InvalRect(&old);
-  InvalRect(&d->asView.bounds);
+  if (d->sel > SelButtons(d) + NumButtons(d) - 1) SelectDefault(d);
+  DrawChecks(d);
+  DrawNat(d);
+  DrawResults(d);
+  DrawButtons(d);
   PlaceCursor(d);
 }
 
@@ -697,12 +725,6 @@ static void MoveSel(RollView *d, i16 dir)
   if (newBtn >= 0 && newBtn != oldBtn) { ButtonRect(d, newBtn, &r); DrawButtonSelect(&r, true, WIN_BG); }
 }
 
-// the player's edit: the dice follow the groups and flags
-static void Edited(RollView *d)
-{
-  ReconcileDice(d->roll);
-  Refresh(d);
-}
 
 static void RunFieldControl(RollView *d)
 {
@@ -717,10 +739,8 @@ static void RunFieldControl(RollView *d)
   d->inlineEdit = false;
   field->bounds = saved;
   ReconcileDice(d->roll);
-  CollectRollOffers(d->roll);
-  InvalRect(&d->groupsBox);
-  DrawResults(d);
-  DrawButtons(d);
+  RedrawGroups(d);
+  RedrawState(d);
   UpdateScreen();
 }
 
@@ -738,56 +758,58 @@ static void ShowSource(u32 cardId)
   }
 }
 
+static void RemoveGroup(RollView *d)
+{
+  VecDelete(d->roll->groups, (u32)d->gRow);
+  if (d->gRow >= (i16)NumGroups(d)) d->gRow = (i16)NumGroups(d) - 1;
+  if (!Removable(d)) d->gCol = colMod;
+  ReconcileDice(d->roll);
+  RedrawGroups(d);
+  RedrawState(d);
+}
+
 static void GroupsInput(RollView *d)
 {
   bool moved = false;
   bool onFields = d->gRow < (i16)NumGroups(d);
+  i16 lastCol = Removable(d) ? colRemove : colMod;
   if (KeyFired(BTN_UP) && d->gRow > 0) { d->gRow--; moved = true; }
   if (KeyFired(BTN_DOWN) && d->gRow < GridRows(d) - 1) { d->gRow++; moved = true; }
   if (KeyPressed(BTN_LEFT) && onFields && d->gCol > 0) { d->gCol--; moved = true; }
-  if (KeyPressed(BTN_RIGHT) && onFields && d->gCol < colMod) { d->gCol++; moved = true; }
-  if (d->gRow < (i16)NumGroups(d) && Group(d, d->gRow)->num == 0) d->gCol = colMod;
+  if (KeyPressed(BTN_RIGHT) && onFields && d->gCol < lastCol) { d->gCol++; moved = true; }
+  // a flat row has only its value (and its X)
+  if (d->gRow < (i16)NumGroups(d) && Group(d, d->gRow)->num == 0 && d->gCol < colMod) {
+    d->gCol = colMod;
+  }
   if (moved) {
     Rect row;
     SetRect(&row, 0, d->gRow*fieldPitch, d->groupsList.bounds.right, (d->gRow + 1)*fieldPitch);
     ScrollToVisible(&d->groupsScroll, &row);
+    if (d->gCol >= colMod) InvalRect(&d->groupsBox);  // the X's frame moves
     PlaceCursor(d);
   }
   if (KeyPressed(BTN_A) && !Locked(d)) {
-    if (d->gRow < (i16)NumGroups(d)) {
-      RunFieldControl(d);
-    } else {
+    if (d->gRow >= (i16)NumGroups(d)) {
       RollGroup g = {1, 6, 0, d->roll->nextUid++, 0, 0, 0};
       VecPush(d->roll->groups, g);
-      Edited(d);
-      d->inGroups = true;
+      ReconcileDice(d->roll);
+      RedrawGroups(d);
+      RedrawState(d);
+    } else if (d->gCol == colRemove) {
+      RemoveGroup(d);
+    } else {
+      RunFieldControl(d);
     }
   }
-  if (KeyPressed(BTN_SELECT) && onFields) {
-    // the row's source card ("where did this d4 come from?"), then Remove
-    RollGroup *g = Group(d, d->gRow);
-    bool removable = !Locked(d) && NumGroups(d) > 1;
-    MenuItem items[2] = {0};
-    u32 n = 0;
-    i32 srcItem = -1, removeItem = -1;
-    if (g->sourceCard) { srcItem = (i32)n; items[n++].label = GetString(g->sourceCard); }
-    if (removable) { removeItem = (i32)n; items[n++].label = "Remove"; }
-    if (n > 0) {
-      Menu menu;
-      InitMenu(&menu, items, n);
-      i32 pick = RunMenu(&menu);
-      if (pick >= 0 && pick == srcItem) ShowSource(g->sourceCard);
-      else if (pick >= 0 && pick == removeItem) {
-        VecDelete(d->roll->groups, (u32)d->gRow);
-        if (d->gRow >= GridRows(d)) d->gRow = GridRows(d) - 1;
-        Edited(d);
-        d->inGroups = true;
-      }
-      PlaceCursor(d);
-    }
+  // [Select] on a row: the card it came from ("where did this d4 come from?")
+  if (KeyPressed(BTN_SELECT) && onFields && Group(d, d->gRow)->sourceCard) {
+    ShowSource(Group(d, d->gRow)->sourceCard);
+    PlaceCursor(d);
   }
   if (KeyPressed(BTN_B)) {
     d->inGroups = false;
+    if (d->gCol == colRemove) d->gCol = colMod;
+    InvalRect(&d->groupsBox);  // the X marks go
     PlaceCursor(d);
   }
 }
@@ -815,10 +837,10 @@ static void PickOffer(RollView *d, i16 btn)
   RollOffer offer = roll->offers[choice];  // the action may collect again
   RunRollOffer(roll, &offer);
   if (roll->ended) { d->close = true; return; }
-  Refresh(d);
+  RedrawGroups(d);
+  CollectRollOffers(roll);
   SelectDefault(d);
-  PlaceCursor(d);
-  DrawButtons(d);
+  RedrawState(d);
 }
 
 static void PickVerdict(RollView *d, i16 btn)
@@ -842,10 +864,10 @@ static bool RollViewInput(View *view, u16 input)
       d->pressed = false;
       SetSpriteFrame(dieSprite, 0);
       RollDiceNow(d->roll);
-      Refresh(d);
+      RedrawGroups(d);  // locked now: no Add Dice row
+      CollectRollOffers(d->roll);
       SelectDefault(d);
-      PlaceCursor(d);
-      DrawButtons(d);
+      RedrawState(d);
     }
     return false;
   }
@@ -909,10 +931,12 @@ static bool RollViewInput(View *view, u16 input)
     } else if (OnChecks(d)) {
       if (!Locked(d)) {
         d->roll->flags ^= CheckBit(d, d->sel - SelChecks(d));
-        Edited(d);
+        ReconcileDice(d->roll);
+        RedrawState(d);
       }
     } else {
       d->inGroups = true;
+      InvalRect(&d->groupsBox);  // the X marks show
       Rect row;
       SetRect(&row, 0, d->gRow*fieldPitch, d->groupsList.bounds.right, (d->gRow + 1)*fieldPitch);
       ScrollToVisible(&d->groupsScroll, &row);
@@ -1011,10 +1035,10 @@ static void BuildFields(RollView *d)
   }
 }
 
-static void PrepareDialog(RollView *d)
+// the window's geometry: fixed for the whole roll
+static void LayoutDialog(RollView *d)
 {
   i16 lh = LineHeight();
-  BuildFields(d);
   i16 oInfoTop = 3 + DialogTitleHeight() + 3;
   d->infoLines = d->roll->info ? CountInfoLines(d->roll->info) : 0;
   i16 oTop = 3 + DialogTitleHeight() + 4 + d->infoLines*lh + (d->infoLines ? 2 : 0);
@@ -1049,19 +1073,27 @@ static void PrepareDialog(RollView *d)
   d->groupsBox.bottom = d->rowsTop + maxVisibleGroups*fieldPitch + 1;
   Rect scrollBounds = d->groupsBox;
   InsetRect(&scrollBounds, 1, 1);
-  i16 contentW = scrollBounds.right - scrollBounds.left - SCROLL_BAR_WIDTH;
-  Rect listBounds = {0, 0, contentW, (i16)(GridRows(d)*fieldPitch + 2)};
-  d->groupsList.bounds = listBounds;
-  InitScrollView(&d->groupsScroll, &scrollBounds, &d->groupsList, listBounds.bottom);
-  for (u32 i = 0; i < d->numFields; i++) {
-    FieldRect(d, (i16)i*3 + colCount, &d->counts[i].asView.bounds);
-    FieldRect(d, (i16)i*3 + colDie, &d->dies[i].asView.bounds);
-    FieldRect(d, (i16)i*3 + colMod, &d->mods[i].asView.bounds);
-  }
-  if (d->sel > SelButtons(d) + NumButtons(d) - 1) SelectDefault(d);
-  if (d->gRow >= GridRows(d)) d->gRow = 0;
+  InitScrollView(&d->groupsScroll, &scrollBounds, &d->groupsList, 0);
   d->pressed = false;
   d->inlineEdit = false;
+}
+
+// the group rows: their fields, and the scroll content's height
+static void BuildGroups(RollView *d)
+{
+  BuildFields(d);
+  Rect *sb = &d->groupsScroll.asView.bounds;
+  i16 contentW = sb->right - sb->left - SCROLL_BAR_WIDTH;
+  Rect listBounds = {0, 0, contentW, (i16)(GridRows(d)*fieldPitch + 2)};
+  d->groupsList.bounds = listBounds;
+  d->groupsScroll.contentHeight = listBounds.bottom;
+  ScrollTo(&d->groupsScroll, d->groupsScroll.offset);
+  for (u32 i = 0; i < d->numFields; i++) {
+    FieldRect(d, (i16)i, colCount, &d->counts[i].asView.bounds);
+    FieldRect(d, (i16)i, colDie, &d->dies[i].asView.bounds);
+    FieldRect(d, (i16)i, colMod, &d->mods[i].asView.bounds);
+  }
+  if (d->gRow >= GridRows(d)) d->gRow = GridRows(d) - 1;
 }
 
 void RunRollDialog(Roll *roll)
@@ -1074,7 +1106,8 @@ void RunRollDialog(Roll *roll)
   InitView((View*)d, &z, RollViewDraw, RollViewInput, RollViewActivate, nil);
   InitView(&d->groupsList, &z, GroupsListDraw, nil, nil, nil);
   CollectRollOffers(roll);
-  PrepareDialog(d);
+  LayoutDialog(d);
+  BuildGroups(d);
   SelectDefault(d);
   Run((View*)d);
   if (spritesMade) { HideSprite(dieSprite); HideSprite(cursor); }
