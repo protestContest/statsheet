@@ -118,14 +118,14 @@ as needed.
   Concentration and its row. War Caster gives Advantage.
 - [ ] **Ward absorbs everything.** The Concentration save still prompts and can be
   dismissed.
-- [ ] **Dropping to 0.** Leftover below max HP: Unconscious (Incapacitated, Prone),
-  Concentration ends with no save prompt, and the death-save screen opens.
+- [ ] **Dropping to 0.** Leftover below max HP: Concentration ends with no save
+  prompt, no Unconscious row is added, and the death-save screen opens.
 - [ ] **Instant death.** Leftover at least max HP: the screen opens dead.
 - [ ] **Damage at 0.** One failure; answer the crit question yes: two failures.
 - [ ] **`damage.zero`.** An Orc drops to 1 HP instead, once per long rest; not on
   instant death.
 - [ ] **Death saves.** Each is a roll dialog (DC 10) where Bless, Portent and Lucky
-  apply. A nat 20 heals 1 HP and clears Unconscious; a nat 1 counts two failures; three
+  apply. A nat 20 heals 1 HP and closes the screen; a nat 1 counts two failures; three
   successes stabilize; three failures show dead; Stabilize and Exit work.
 - [ ] **Dying in combat.** Take Turn while at 0 prompts the death save.
 - [ ] **Healing.** Start → Heal 10 at 0 HP: conscious again, tallies reset; healing caps

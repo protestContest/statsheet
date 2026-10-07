@@ -42,6 +42,13 @@ make test VERBOSE=1                # list every result, print transcripts of fai
 |---|---|
 | tests/baseline.c | every card loads; adding and removing every feature, effect, item and spell restores every stat (with a list of known exceptions) |
 | tests/saves.c | a character saved by one process loads identically in another |
+| tests/data.c | untrusted data: scanned card payloads and save memory |
+| tests/execution.c | code runs as its own instance; two-phase removal |
+| tests/instances.c | the instance store, `unique`/`many`, variants |
+| tests/pools.c | pools, rests, list slots |
+| tests/rolls.c | the roll flow, riders, damage types per die |
+| tests/damage.c | damage and healing to you, temporary HP, death saves |
+| tests/statlang.c, tests/kit.c | language and kit edge cases |
 | tests/bugs.c | reproductions of BUGS.md items |
 | tests/smoke.c | the engine boots |
 

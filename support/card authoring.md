@@ -827,7 +827,7 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 | Counters | `CantWalk`, `CantSpeak`, `WearingArmor`, `WieldingShield` (positive = imposed) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
 | Languages | `LangCommon` `LangCommonSign` `LangDraconic` `LangDwarvish` `LangElvish` `LangGiant` `LangGnomish` `LangGoblin` `LangHalfling` `LangOrc` |
-| Death | `DeathFails`, `DeathPasses` (the tallies, for `DeathSave` riders), `Dying` |
+| Death | `DeathFails`, `DeathPasses` (the tallies, which death-save riders read), `Dying` |
 
 - **Deltas, not sets.** `onadd` adds, `onremove` subtracts the same amount.
 - **Counters** for binary states several sources can impose: `CantWalk +1` in `onadd`,

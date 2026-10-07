@@ -307,8 +307,7 @@ The current code still differs from the above:
 - **Context.** Rolls, attacks and casts open frames (`src/context.c`), and
   `^Context`, marks and `^Ask` work on them. A cast's frame holds only Spell,
   CastLevel and Source until stage 8, and there's no `^CaptureContext` or
-  `^WithContext` yet. The damage flow's marks (`^Resist` and friends) still use the
-  evaluation context's mark set (`IsMarked`/`SetMark` in `inc/calc.h`) until stage 7.
+  `^WithContext` yet.
 - **Self** is two globals: the current entity (state traps, `^AddDependent`, roll
   sources) and the hook owner (`curOwner` in `src/hooks.c`).
 - **Linter:** its contracts and arity table still use today's names for the hooks and
