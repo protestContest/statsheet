@@ -220,8 +220,7 @@ of truth is **`res/symbols.txt`**, which external tools read: one entry per
 line, `trap Name`, `stat Name` or `string text` (UTF-8; `#` lines are
 comments), an entry's number being its position among the entries, from 0.
 `tools/gensymbols.py` generates it; the packer only reads it, and packs it
-into the ROM resource `Symbols`. Until the migration ends ("plan.md" stage
-13) the table is regenerated as the cards change; after that it is fixed.
+into the ROM resource `Symbols`.
 
 | Entry kind | Number | Holds | Taken from |
 |---|---|---|---|
@@ -245,9 +244,8 @@ unknown strings inline (the write tool packs against the table it was given).
 
 Keys and hook names are closed vocabularies with fixed numbers. Their source
 of truth is **`inc/cardkeys.h`** (shared by the packer, the loader and external
-tools); the tables below are the target vocabularies. During the migration
-the header also lists today's keys and hooks at numbers 200 and up, and it
-leaves out the target keys no card uses yet (`weapon`, `armor`, `tool`). 0 is reserved, and an unknown key is a packer error.
+tools); the tables below are the vocabularies. 0 is reserved, and an unknown key is a
+packer error.
 
 **Hooks** (model.md "Hook index"):
 
@@ -311,17 +309,6 @@ non-hook key is a packer error.
 
 An item with `policy: many` stacks: it declares no `state` (the packer rejects
 it), and its count is the instance's count field (model.md "Instances").
-
-**Removed keys** are packer errors, with a message naming the replacement:
-`viewpriority`, `editactions`, `repeatable` (`policy: many`), `universal`,
-`repeatlevels` (`level` takes a list), `onunconcentrate`, `onrefresh`, `type`
-(`category`), `gold` (`price`; an origin card's gold is a `"Gold" n` entry in
-`contains`), `featoffers` (`prereq`), `attrs` (`flags`), the flag word
-`countable` (`policy: many`), `onlevelup`, `onshortrest`, `onlongrest` (the
-`levelup.*`, `shortrest.*`, `longrest.*` hooks), and the old hook names
-(`preroll`, `postroll`, `listattacks`, `castoffers`, `spellcast`, `damage`,
-`predamage`, `preadd`, `preparedspells`, `levelupactions`,
-`shortrestactions`, `longrestactions`).
 
 ## Hashing
 

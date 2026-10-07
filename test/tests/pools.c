@@ -10,7 +10,7 @@
 #include <stdio.h>
 
 /*
-Stage 5: pools (state that counts uses and recharges on rests), the rests
+Pools (state that counts uses and recharges on rests), the rests
 that refill them, and list slots (support/model.md "Resting", "State type:
 pool").
 */

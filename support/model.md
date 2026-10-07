@@ -94,8 +94,8 @@ from, and under what circumstances?" the same way everywhere.
   running, chained to whatever flow is open. `key ^Context` → value, or 0 if unset.
 - **Self.** When the engine runs code on behalf of an instance (a hook, an offer's
   action, a lifecycle edge, a Use, a turn event), it opens a frame with **Self =
-  that instance**. `^Self` reads it. Everything that used to need a "current
-  entity" or an "owner" derives from Self:
+  that instance**. `^Self` reads it. Everything that needs the current instance
+  or an owner derives from Self:
   - `^GetState`, `^SetState`, `^Variant`, `^Equipped`, `^Attuned` and the pool verbs act
     on Self;
   - grants and `^AddDependent` stamp Source = Self, and `^AddDice` stamps the
@@ -104,9 +104,6 @@ from, and under what circumstances?" the same way everywhere.
     the Concentration instance for instances whose Source would be the spell;
   - an offer's owner is the Self of the hook that answered, recorded by the engine;
   - a roll's initiator is Self when the roll opens.
-
-  This replaces the two globals (`curEntity`, `curOwner`) that disagreed, about 20
-  set/restore pairs in C, and the owner fields on offers.
 
 **Saving a context is the card's job.** Instances don't snapshot anything
 automatically. A card that needs creation-time facts saves them itself:
@@ -131,15 +128,6 @@ automatically. A card that needs creation-time facts saves them itself:
   write only **marks** (set-only flags: `key ^SetApplied`, read with `key ^Applied`)
   and **question answers**, and replay frames the engine built (`^WithContext`).
 - **Captured contexts hold scalar values only,** so they can be saved.
-
-**What it replaces:**
-- `^CurSkill`, `^CurSave`, `^CurAttack`, `^RollSource` become context fields;
-- `^CurDamageType` becomes each die's type (`"type" ^DieInfo`);
-- the current entity and hook owner become Self;
-- applied marks are set-only context fields;
-- shared-question answers are context fields;
-- the engine's `CastLevel` seeding goes away (cards copy what they need);
-- the flow context's list and string arena is the same object.
 
 ## Flow inventory
 
@@ -316,9 +304,7 @@ the roll flow needs marks.
 top of the current one and returns to it. That's only for a **separate test** the
 rules call for (the Gulthias Staff's WIS save after Vampiric Strike). Anything that
 **changes this roll's outcome** (a reroll, extra dice, a replaced die, Advantage after
-the fact) uses the roll verbs on the current roll, never a new roll. The old
-`^Reroll` / `^Reopen` broke this rule: they changed the current roll by starting new
-ones.
+the fact) uses the roll verbs on the current roll, never a new roll.
 - Verbs and readers act on the innermost open roll.
 - A small depth cap refuses (with an alert) past a few levels, so a card bug can't
   recurse forever.
@@ -402,7 +388,7 @@ the sheet applies damage dealt: the total is read to the table.
 ## Combat
 
 Combat is mostly composition: nearly everything reuses the roll flow or adds an
-effect. What's new is help with the **action economy**, and turn boundaries as
+effect. The rest is help with the **action economy**, and turn boundaries as
 events.
 
 ### Combat mode
@@ -539,8 +525,7 @@ Turn events only fire when the player uses Take Turn. Anything that depends on t
 ### Cover
 
 One Cover effect with Half and Three-Quarters variants applies the AC bonus (+2 /
-+5) and a DEX-save bonus through `roll.before` (see "Conditions and effects"). Today's two
-cover cards have no code.
++5) and a DEX-save bonus through `roll.before` (see "Conditions and effects").
 
 ## Damage and healing
 
@@ -776,7 +761,7 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 
 **Hooks:**
 - `cast.methods`
-- `cast.before` (new)
+- `cast.before`
 - `cast.after`
 - `onuse`
 - `spells.prepared`
@@ -791,24 +776,18 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 | Pickers | none: `^Choose` over a filtered `^Spells` list |
 | Facts | `spell field ^SpellInfo`: level, school, time, flags, known, prepared, castable |
 
-**Removed:**
-- `^ExpendCast`, `^FreeCast`: replaced by the entry points and `^ExpendSlot`.
-- The seven spell-fact readers, folded into `^SpellInfo`.
-- `^AddSpellEffect` becomes internal to Resolve. Spells that add effects
-  conditionally use `^AddEffect`.
-- `^NoConcentration`: replaced by the `NoConcentration` mark.
-- The engine's `CastLevel` seeding: cards copy `"CastLevel" ^Context` into state, or
-  capture the context, in `onadd`.
+Spells that add effects conditionally use `^AddEffect`. The engine doesn't seed
+`CastLevel` into an instance: cards copy `"CastLevel" ^Context` into state, or capture
+the context, in `onadd`.
 
 The roll builders `^SpellAttack`, `^DamageRoll`, `^SaveRoll` and `^HealRoll` belong
 to the roll flow.
 
-### Small additions from the spell survey
+### More spell verbs
 
 - `num die mod type ^AddDice`: dice groups carry a damage type.
 - `title min max ^AskNumber` → n: a card asks for a number (Mass Heal's share,
-  Power Word Fortify, temporary HP equal to a new form's HP). The number prompt
-  already exists in C.
+  Power Word Fortify, temporary HP equal to a new form's HP).
 - `{ {num die mod type} … } ^DamageRolls`: one damage roll of several types (Ice
   Storm, Meteor Swarm, Flame Strike, Storm of Radiance).
 - `amount type flags ^Damage`: the unpreventable and ignores-resistance flags.
@@ -865,10 +844,9 @@ gets its correction affordance for free.
 Card verbs: `"luck" ^Remaining` → n; `n "luck" ^Spend` → 1/0 (refused with an alert
 when fewer remain); `n "luck" ^Restore`.
 
-It replaces the hand-written counter, its rest reset and its editor on about 30 cards
-(Lucky, Breath Weapon, Relentless Endurance, Arcane Recovery's "used" flag, Signature
-Spells…). Not pools: Portent's dice (values, not counts), Arcane Ward's HP (it has
-creation rules), and spell slots and Hit Dice (already core stats; they could be
+Use counters are pools (Lucky, Breath Weapon, Relentless Endurance, Arcane Recovery,
+Signature Spells…). Not pools: Portent's dice (values, not counts), Arcane Ward's HP
+(it has creation rules), and spell slots and Hit Dice (already core stats; they could be
 unified later).
 
 ## Conditions and effects
@@ -881,7 +859,7 @@ unified later).
 | **End an effect** (Remove on the effects page, `^RemoveEffect`, self-removal, cascade) | mark → `onremove` → unregister → cascade by Source → delete |
 
 Adding an effect that's already active from the Add Effect menu opens the existing
-row's menu, as today.
+row's menu.
 
 ### How the effects map
 
@@ -909,8 +887,8 @@ too.
 **Concentration and its spell's effects.** Effects added while resolving a
 concentration spell take the **Concentration instance as their Source**, so ending
 Concentration (a failed save, a new concentration spell, a long rest, removal by
-hand) cascades them away. That replaces `onunconcentrate`: Enlarge's variant rows and
-Witch Bolt's arc are simply children of the Concentration instance.
+hand) cascades them away. Enlarge's variant rows and Witch Bolt's arc are simply
+children of the Concentration instance.
 
 - **Concentration's variant is the spell,** so the Effects page shows
   "Concentration (Bless)".
@@ -933,10 +911,10 @@ Witch Bolt's arc are simply children of the Concentration instance.
 | **AC** | a formula: `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)` (a floor like Barkskin's applies to the final AC, so a Shield doesn't stack on it). Armor sets ArmorBase and ArmorDexCap while worn; Shield and items like the Ring of Protection add to ACBonus; Barkskin sets ACFloor; Mage Armor adds 3 to ArmorBase while unarmored. Order doesn't matter, and DEX changes apply live |
 | **Armor training** | training stats (Light, Medium, Heavy, Shield) set by the class and feats. Wearing untrained armor adds an effect: Disadvantage on STR/DEX D20 tests (`roll.before`), plus the built-in casting gate |
 | **STR requirement, Stealth** | armor data (`str 15`, `stealth`): Speed −10 under the STR score, and Stealth Disadvantage, while equipped |
-| **Attunement** | max 3, during a short rest (exists) |
+| **Attunement** | max 3, during a short rest |
 | **Charges** | pools: `charges: pool [10] long [6 ^Rand 4 +]` |
 | **Consumables** | potions are heal rolls (the Target question covers feeding someone else); thrown flasks are attacks |
-| **Containers, packs** | exist |
+| **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items |
 | **Gold** | one whole-number **Gold** stat; no other coins, no fractions. `amount ^Pay` confirms and alerts when short (costly components, scribing). Adding an item from the Add Item menu can ask "Pay X Gold?" using its `price:` |
 | **Equip changes** | `equip.before` fires before an equip or unequip and can confirm or veto ("You're not trained with Plate. Equip anyway?"); `equip.after` fires once it's done. Mage Armor checks `WearingArmor` there and removes itself |
 
@@ -1004,7 +982,7 @@ and later rows read earlier results (a feat's prerequisite sees the ability bump
 chosen).
 - **Cancel:** Level Up saves a checkpoint before it starts; "Cancel level up" restores
   it, rolling back everything including the Level stat. Creation writes nothing until
-  Done, as today.
+  Done.
 - **Unfinished rows** are picked up later from the Features page: [A] on the level's
   header reopens its checklist. There's no separate "continue" state.
 
@@ -1021,8 +999,7 @@ the player can see it:
 ### Choices and variants
 
 **Choices live in `setup` rows, never in `onadd`.** A grant stays silent; anything to
-decide is a row. Six species cards (Elf, Dragonborn, Gnome, Goliath, Tiefling,
-Aasimar) currently open menus from `onadd` and duplicate the logic in `onedit`.
+decide is a row.
 
 **Picks.** A pick is a `setup` row: a dialog returns values, a plain slot stores them
 as a list, and stat changes are applied from that list.
@@ -1037,9 +1014,6 @@ as a list, and stat changes are applied from that list.
   become pairs with `{ picks [1] ^Each }`.
 - Both dialogs pre-check `current`, and cancel returns it, so a re-pick is
   revert, ask, store, apply. `onremove` reverts.
-
-This replaces `^ChooseProfs`, `^ApplyBumps`, `^RevertBumps` and about 40 lines of
-hand-written code on a single class card (Wizard).
 
 **Sub-options are variants.** Elf (Drow / High / Wood), the Dragonborn and Goliath
 ancestries, the Tiefling legacies, Magic Initiate (Wizard), Elemental Adept (Fire),
@@ -1131,23 +1105,16 @@ file is a separate card that happens to share the file.
 | Group | Keys |
 |---|---|
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the variants a picker offers; code may add any), `variant` (the variant an instance takes when this card itself is assigned: a "Resistance (Fire)" tag is the Resistance card with `variant: Fire`) |
-| **Policy** | `policy`: `unique` (default) / `many`, on every kind (replaces `repeatable`; on items it means stacking, replacing `countable`: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
+| **Policy** | `policy`: `unique` (default) / `many`, on every kind (on items it means stacking: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
 | **Membership** (features) | `class`, `subclass`, `level` (a number or a list: `level: 4 8 12 16`). A feature with a `level` and no membership axis belongs to everyone (Heroic Inspiration) |
 | **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (a costly component's text) |
-| **Item data** | `price` (renamed from `gold`), `contains` (a manifest; a `Gold` entry adds starting gold, replacing the origin cards' `gold`), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `bonus` (magic +N), `tool` (ability, Utilize entries with DCs) |
+| **Item data** | `price`, `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `bonus` (magic +N), `tool` (ability, Utilize entries with DCs) |
 | **Class data** | `abilities` (the standard-array seed) |
 | **Lifecycle code** | `onadd`, `onremove`, `onequip`, `onunequip`, `onattune`, `onunattune` |
 | **Verbs** | `onuse`, `onedit` |
-| **Qualification** | `prereq` (feats: `-- 0/1`, renamed from `featoffers`) |
+| **Qualification** | `prereq` (feats: `-- 0/1`) |
 | **Hooks** | every key in the hook index, each optionally scoped: `key, equipped: …` (scopes: assigned, equipped, attuned, prepared; default assigned). Events (`longrest.end`, `levelup.after`, `turn.start`…) are hooks too, so they can be scoped like anything else |
 | **State** | `state: { name: type … }`, the typed slots below |
-
-**Removed keys:** `viewpriority` (the Features page derives its order), `type` (merged
-into `category`), `repeatable` (now `policy: many`), `universal` (derived),
-`repeatlevels` (`level` takes a list), `editactions` (pools and choices put
-themselves in the Edit menu), `featoffers` (renamed `prereq`), `gold` (renamed
-`price` on items; starting gold moves into `contains`), `onunconcentrate`
-(Concentration is its effects' Source).
 
 **Raised, not decided:** whether spell flag **E** can be derived from `duration`;
 effect tags (curse, ability reduction, max-HP reduction) for Greater Restoration.
@@ -1165,7 +1132,7 @@ effect tags (curse, ability reduction, max-HP reduction) for Greater Restoration
 |---|---|---|
 | **id** | ✓ | one per-character counter shared by all kinds; never reused; 0 = none |
 | **def** | ✓ | (kind, name hash) |
-| **variant** | ✓ | a string hash; 0 = none (renamed from Version) |
+| **variant** | ✓ | a string hash; 0 = none |
 | **source** | ✓ | the parent instance id: the grantor, the Level instance, the Concentration instance, or (for items) the container |
 | **flags** | ✓ | equipped, attuned, open, prepared, pinned |
 | **count** | ✓ | stacking items (policy `many`) only: how many |
@@ -1178,7 +1145,7 @@ its variant.
 
 ### The save
 
-One **unified instance list** per character, replacing the four per-kind sections:
+One **unified instance list** per character:
 
 ```
 record: length, version, name
@@ -1197,11 +1164,10 @@ record: length, version, name
   `onadd` runs.
 - **Slots match by name hash,** so a slot added to a card gets its default and a
   removed slot is dropped.
-- **An instance whose definition is gone is skipped, with its subtree.** That fixes
-  the "saved spell with no card crashes every load" bug.
-- **The scanned-card pool** stays a separate global section, as today, with the size
-  bound and checksum fixes from BUGS.md.
-- The format bump refuses older saves, as before.
+- **An instance whose definition is gone is skipped, with its subtree.**
+- **The scanned-card pool** is a separate global section, with a size bound and
+  checksum.
+- A format bump refuses older saves.
 
 ## Offers
 
@@ -1270,37 +1236,25 @@ Not hooks, but code attributes on the card:
 
 Every trap the model uses, in one place. Exact stack effects and data formats are in
 the authoring guide's reference (support/card authoring.md, Part II). Names are
-provisional. **New** = added by the
-model; **changed** = existing trap with a new contract; unmarked = kept as is.
+provisional.
 
 | Group | Verbs |
 |---|---|
-| **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'` (**new**); `a b ^Min`, `a b ^Max` (**new**) |
-| **Context** | `key ^Context` (**new**); marks `key ^SetApplied`, `key ^Applied` (now context fields); `^Self` → the current instance (**new**); `^CaptureContext -- {key value …}`, `context quote ^WithContext` (**new**) |
+| **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'`; `a b ^Min`, `a b ^Max` |
+| **Context** | `key ^Context`; marks `key ^SetApplied`, `key ^Applied` (context fields); `^Self` → the current instance; `^CaptureContext -- {key value …}`, `context quote ^WithContext` |
 | **Stats** | `^SetStat`, `^GetStat` |
-| **Roll builders** | `groups title ^RollPool` (generic, **changed** from `^Roll`); `^SaveRoll`; `skill dc info ^CheckRoll` (**renamed** from `^SkillRoll`); `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (**new**: several types in one roll); `^HealRoll` with a target (**new**); `^SpellAttack` → hit / miss / crit (**changed**); `record ^Attack` (weapon records carry item and ability: **changed**); `type ^PickAttack` |
-| **Roll actions** | `num die mod type ^AddDice` (**new**, replaces `^AddGroup`); `die value ^SetDie` (**new**); `die ^UnrollDie` (**new**); `flag ^SetFlag` (**new**, replaces `^SetAdv` / `^SetDisadv` / `^SetCrit`); `^RollDice` (**new**); `verdict ^EndRoll` (**new**); `^PickDie` |
-| **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) (all **new**) |
-| **Casting** | `spell ^Cast` (**changed**); `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot` (**new**); `^PickSlots`. Gone: `^SlotOffers` (slot offers are built in), `^Concentrate` (the `NoConcentration` mark covers it) |
-| **Spellbook** | `^Spells` (**new**), `list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells` (**new**); `spell field ^SpellInfo` (**new**, replaces seven readers). `^LearnSpell`, `^ChooseSpells`, `^PrepareSpell`, `^SwapSpell`, `^PreparedList`, `^PickSpell` and `^PickLevel` are gone: pickers are `^Choose` |
-| **Damage and HP** | `amount type flags ^Damage` (**changed**: flags); `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP` (**new**); `^Die` (**new**); in `damage.before`: `type ^Resist`, `type ^Vulnerable`, `type ^Immune` (0 = any type) |
-| **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count (**new**); `^AddDependent`, `^RemoveDependent`; `^RemoveEffect`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before` and `equip.before`) |
-| **Instance state** | `^GetState`, `^SetState`, `^Variant` (renamed from `^Version`); pools: `^Remaining`, `n slot ^Spend`, `^Restore` (**new**); `^RemoveSelf` (**new**); `^ApplyStats`, `^RevertStats` (**new**) |
-| **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `n name ^RemoveItem` (**new**) |
-| **Features** | `variant name ^GrantFeature` (**changed**: takes a variant, 0 for none), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant` (renamed from `^SetVersion`), `^ChooseFeat`. Gone: `^GrantFeatureVersion` and `^RevokeFeatureVersion` (folded into the variant), `^ToggleFlags` (old Portent; state does it), and `^ChooseProfs`, `^ApplyBumps`, `^RevertBumps` (Picks) |
-| **UI** | `^Alert`, `^Confirm`, `^Menu`, `^Choose` (multi-pick, values; **changed**), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber` (**new**); `question ^Ask` → the answer to a shared question, asked once per roll (**new**) |
+| **Roll builders** | `groups title ^RollPool` (generic); `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `^SpellAttack` → hit / miss / crit; `record ^Attack` (weapon records carry item and ability); `type ^PickAttack` |
+| **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `^PickDie` |
+| **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) |
+| **Casting** | `spell ^Cast`; `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot`; `^PickSlots`. Slot offers are built in; the `NoConcentration` mark skips Concentration |
+| **Spellbook** | `^Spells`, `list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells`; `spell field ^SpellInfo`. Pickers are `^Choose` |
+| **Damage and HP** | `amount type flags ^Damage`; `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP`; `^Die`; in `damage.before`: `type ^Resist`, `type ^Vulnerable`, `type ^Immune` (0 = any type) |
+| **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count; `^AddDependent`, `^RemoveDependent`; `^RemoveEffect`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before` and `equip.before`) |
+| **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^ApplyStats`, `^RevertStats` |
+| **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `n name ^RemoveItem` |
+| **Features** | `variant name ^GrantFeature` (0 for no variant), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant`, `^ChooseFeat` |
+| **UI** | `^Alert`, `^Confirm`, `^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
 | **Widgets** | `^Label`, `^Tile`, `^Spacing`, `^Check`, `^Spent`, `^Charges`, `^Value`, `^Fraction`, `^Options` |
-
-**Removed:**
-- **Rolls:** `^Reroll`, `^Reopen` (continuations become verbs on the current roll);
-  `^AddGroup`; `^SetAdv`, `^SetDisadv`, `^SetCrit`; `^RollSpec`, `^RollResults` (the
-  raw-slot hatch); `^RollTotal` (now `^RollValue`).
-- **Context:** `^CurSkill`, `^CurSave`, `^CurAttack`, `^CurDamageType`, `^RollSource`.
-- **Casting:** `^ExpendCast`, `^FreeCast`, `^NoConcentration`; `^AddSpellEffect`
-  (internal to Resolve); `^SpellLevel`, `^SpellSchool`, `^SpellFlags`,
-  `^SpellDuration`, `^SpellKnown`, `^SpellPrepared`, `^Castable`.
-- **Under review:** `^DismissModal`, whose roll uses are replaced by `^EndRoll`; check
-  whether anything else still needs it.
 
 ## Execution rules
 
@@ -1308,8 +1262,8 @@ Engine invariants, from the crash review (BUGS.md). Cards never see them; they m
 card code unable to crash the game.
 
 1. **Code knows who it is.** Code run on behalf of an instance runs in a frame with
-   Self = that instance (see "Context"). Arcane Ward's `cast.after` hook can no longer
-   read Spellcasting's state.
+   Self = that instance (see "Context"). Arcane Ward's `cast.after` hook can't read
+   Spellcasting's state.
 2. **Removal is two-phase:**
    1. mark the instance *removing* (lookups no longer see it);
    2. run its `onremove`;
@@ -1318,13 +1272,13 @@ card code unable to crash the game.
    5. delete it by identity, never by a saved index.
 
    Removing Enlarge (whose `onremove` ends Concentration, which removes Enlarge
-   again) can no longer free it twice.
+   again) can't free it twice.
 3. **No callbacks for instances that are leaving.** A hook fire snapshots its
    callbacks; before each one runs, the engine checks that its owner is still live
    and not marked *removing*, and skips it otherwise. So **`onremove` is an
    instance's last word**: anything a card must do when it leaves belongs there,
    not in an event hook. A long rest that ends Concentration, which removes the
-   spell's row, no longer runs that row's `longrest.end` against freed memory.
+   spell's row, doesn't run that row's `longrest.end` against freed memory.
 4. **The grant sweep runs only at flow boundaries,** never inside a stat
    notification (see "Character building").
 5. **Callbacks run in instance id order** (oldest first) within one hook:

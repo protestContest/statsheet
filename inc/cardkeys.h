@@ -14,9 +14,9 @@ per-kind word list folded to a bitmask), POLICY (`unique` 0 or `many` 1),
 LIST (a braced list of integers and strings), TEXT (text the engine
 parses), and SHAPE (an integer when it looks like one, else a string).
 
-Numbers 200 and up are today's keys and hooks that later stages replace
-("plan.md"); they go when no card uses them. Numbers may change until the
-migration ends (plan stage 13); after that the lists are append-only.
+Numbers 200 and up are old keys and hooks the migration replaces ("plan.md");
+they go when no card uses them. Numbers may change until the migration ends;
+after that the lists are append-only.
 */
 
 #define CARD_ATTRS(ATTR) \

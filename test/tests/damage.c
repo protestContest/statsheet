@@ -9,7 +9,7 @@
 #include <stdio.h>
 
 /*
-Stage 7: damage and healing to you (support/model.md "Damage and healing").
+Damage and healing to you (support/model.md "Damage and healing").
 The death-save screen is a modal view, so the harness dismisses it at once;
 the tests read the dying state from the stats.
 */

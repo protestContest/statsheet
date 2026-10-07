@@ -299,18 +299,3 @@ linted against their own contracts. It flags underflow, leaked or missing values
 inconsistent branch depths and growing loops. Code with an unknown trap, a dynamic
 `.`, or `^Alert`/`^Format` without a literal format string is skipped, not guessed. The
 trap arity table lives in the script; keep it current when adding traps.
-
-## Implementation status
-
-The current code still differs from the above:
-
-- **Context.** Rolls, attacks and casts open frames (`src/context.c`), and
-  `^Context`, marks and `^Ask` work on them. A cast's frame holds only Spell,
-  CastLevel and Source until stage 8, and there's no `^CaptureContext` or
-  `^WithContext` yet.
-- **Self** is two globals: the current entity (state traps, `^AddDependent`, roll
-  sources) and the hook owner (`curOwner` in `src/hooks.c`).
-- **Linter:** its contracts and arity table still use today's names for the hooks and
-  traps later stages replace.
-- **Comments** in `inc/calc.h`, `src/calc.c`, `src/traps.c` and `tools/lintcards.py`
-  still point to design.md and to this document's old "Flow contexts" section.

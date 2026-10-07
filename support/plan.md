@@ -70,7 +70,7 @@ The crashes in normal play, fixed where the model says they should be.
 - **Packer:** card identity is (kind, name) across the whole ROM; rename the duplicate
   `=E Resistance`.
 
-**Closes:** every BUGS.md item tagged *(stage 2)*.
+**Closes:** the crash review's crash and hardening fixes in BUGS.md.
 
 **Visible result:**
 - the BUGS scenarios no longer crash, in the harness and in mGBA: Arcane Ward on an
@@ -91,9 +91,11 @@ The binary format and packed code from `card format.md`.
 - **Interpreter:** the `'xx` reference token; `ScanSymbols` reports stat references.
 - **Tools:** a disassembler that prints packed code as source; the write station packs
   against the ROM's symbol table.
-- **Migration:** the key and hook enums include today's names until the stages that
-  replace them. Enum numbers and the symbol table (`tools/gensymbols.py`) are free to
-  change until stage 13; they freeze when the migration ends.
+- **Migration:** the key and hook enums (`inc/cardkeys.h`) list today's names at
+  numbers 200 and up until the stages that replace them, and leave out the target keys
+  no card uses yet (`weapon`, `armor`, `tool`). Enum numbers and the symbol table
+  (`tools/gensymbols.py`) are free to change, regenerated as the cards change, until
+  stage 13; they freeze when the migration ends.
 
 **Cards:** none change.
 
@@ -246,12 +248,17 @@ your turn waits for stage 11.
   slots.
 - **Check:** two Magic Initiate instances offering the same spell both show their free
   cast (same-label offers collapse today).
-- **Deleted:** `castoffers`, `spellcast`, `preparedspells`, `^ExpendCast`, `^FreeCast`,
-  `^SlotOffers`, `^Concentrate`, `^NoConcentration`, `^AddSpellEffect`, the seven spell
-  readers, `^Castable`, `^PickSpell`, `^PickLevel`, `^ChooseSpells`, `^PrepareSpell`,
-  `^SwapSpell`, `^PreparedList`.
+- **Deleted:** `castoffers`, `spellcast`, `preparedspells`, `onunconcentrate`,
+  `^ExpendCast`, `^FreeCast`, `^SlotOffers`, `^Concentrate`, `^NoConcentration`,
+  `^AddSpellEffect` (internal to Resolve), the seven spell readers (`^SpellLevel`,
+  `^SpellSchool`, `^SpellFlags`, `^SpellDuration`, `^SpellKnown`, `^SpellPrepared`,
+  `^Castable`; folded into `^SpellInfo`), `^LearnSpell`, `^PickSpell`, `^PickLevel`,
+  `^ChooseSpells`, `^PrepareSpell`, `^SwapSpell`, `^PreparedList`, and the engine's
+  `CastLevel` seeding (cards copy what they need).
 
 **Cards:** all spells and spell-related features, rewritten to the guide.
+
+**Closes:** `CollectPrepared` re-entering itself.
 
 **Decides** (model.md "Open items"): passing data from a spell to the effect it adds;
 spellcasting ability per spell.
@@ -280,7 +287,13 @@ spellcasting ability per spell.
   `^GrantFeatureVersion`, `^RevokeFeatureVersion`, `^ToggleFlags`, `levelupactions`.
 
 **Cards:** backgrounds, species, feats, the Wizard and its subclass features, rewritten
-to the guide.
+to the guide. The six species cards that open menus from `onadd` and repeat the logic
+in `onedit` (Elf, Dragonborn, Gnome, Goliath, Tiefling, Aasimar) move those choices to
+`setup` rows.
+
+**Closes:** backgrounds setting skill proficiencies absolutely; a stat observer running
+full grants mid-notify; abandoning character creation leaving Heroic Inspiration
+granted.
 
 **Visible result:**
 - a level-1 character created from scratch;
@@ -302,7 +315,8 @@ to the guide.
 
 **Cards:** all items, rewritten to the guide.
 
-**Closes:** the 33 weapons with no attack entry, and the armor stash-and-overwrite bug.
+**Closes:** the 33 weapons with no attack entry; the armor stash-and-overwrite bug;
+`ContainerTrailer` not NUL-terminating; a `contains:` manifest that lists itself.
 
 **Decides** (model.md "Open items"): reading the attack's weapon properties and the
 worn armor's category; ability-score floors; items both worn and attuned; "is the
@@ -352,8 +366,35 @@ Armor Master drop their own confirms.
 - **Cards:** every `res/` card not yet rewritten is rewritten to the guide.
 - **Freeze:** drop the legacy keys and hooks, regenerate the symbol table from the final
   cards, and fix both for format version 1.
+- **Packer:** removed keys are errors, with a message naming the replacement:
+  `viewpriority` (the Features page derives its order), `editactions` (pools and
+  choices put themselves in the Edit menu), `repeatable` (`policy: many`), `universal`
+  (derived), `repeatlevels` (`level` takes a list), `onunconcentrate` (Concentration is
+  its effects' Source), `onrefresh`, `type` (`category`), `gold` (`price`; an origin
+  card's gold is a `"Gold" n` entry in `contains`), `featoffers` (`prereq`), `attrs`
+  (`flags`), the flag word `countable` (`policy: many`), `onlevelup`, `onshortrest`,
+  `onlongrest` (the `levelup.*`, `shortrest.*`, `longrest.*` hooks), and the old hook
+  names (`preroll`, `postroll`, `listattacks`, `castoffers`, `spellcast`, `damage`,
+  `predamage`, `preadd`, `preparedspells`, `levelupactions`, `shortrestactions`,
+  `longrestactions`).
 
 **Visible result:** the add/remove round trip passes for every card; the lint is clean.
+
+## Where the code differs from the docs
+
+Besides what the remaining stages do:
+
+- **Context.** Rolls, attacks and casts open frames (`src/context.c`), and `^Context`,
+  marks and `^Ask` work on them. A cast's frame holds only Spell, CastLevel and Source
+  until stage 8, and there's no `^CaptureContext` or `^WithContext` yet.
+- **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and
+  restored around each runner, not a context frame.
+- **Linter:** its contracts and arity table use today's names for the hooks and traps
+  later stages replace.
+- **Comments** in `inc/calc.h`, `src/calc.c`, `src/traps.c` and `tools/lintcards.py`
+  point to design.md and to statlang.md's old "Flow contexts" section.
+- **Unscheduled verbs:** `^AskNumber`, `^Pay` and `^RemoveItem` are in the model's verb
+  index but in no stage.
 
 ## Open questions
 

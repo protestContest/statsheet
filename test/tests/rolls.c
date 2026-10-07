@@ -10,7 +10,7 @@
 #include <stdio.h>
 
 /*
-Stage 6: the roll flow (support/model.md "The roll flow"). The harness
+The roll flow (support/model.md "The roll flow"). The harness
 answers the dialog: by default it rolls, then takes the suggested verdict;
 each state goes to the transcript as "roll <title>: <groups> | <dice> |
 <flags>", and each button row as "<title> buttons: [..] [..]".
@@ -37,7 +37,7 @@ static i32 EvalAs(Instance *inst, char *code)
   return v;
 }
 
-// formerly a known failure: ^AddGroup outside a roll (BUGS.md, stage 6)
+// formerly a known failure: ^AddGroup outside a roll (BUGS.md)
 TEST(magic_missile_casts)
 {
   Lenient(true);

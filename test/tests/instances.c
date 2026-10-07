@@ -10,7 +10,7 @@
 #include "hooks.h"
 
 /*
-Stage 4: one instance store, the unique/many policy, and the save's one
+One instance store, the unique/many policy, and the save's one
 instance list (support/model.md "Instances", "The save").
 */
 

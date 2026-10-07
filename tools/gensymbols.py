@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate res/symbols.txt ("card format.md", "The symbol table").
 
-Run it while the cards are still changing ("plan.md", until stage 13); after
-that the table is fixed for the card format version. It holds:
+Run it while the cards are still changing during the migration ("plan.md");
+after that the table is fixed for the card format version. It holds:
 
   - every trap in the model ("card authoring.md" Part II, section H);
   - every stat in the model (section I);

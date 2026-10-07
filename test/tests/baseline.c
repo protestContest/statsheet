@@ -160,7 +160,7 @@ passes is reported, so the list shrinks as stages fix them.
 */
 static char *knownRoundTrip[][2] = {
   // a background's skill pick clears a proficiency the character already
-  // had when the background is removed (BUGS.md, stage 10)
+  // had when the background is removed (BUGS.md)
   {"Artisan", "picks clear existing proficiencies"},
   {"Noble", "picks clear existing proficiencies"},
   {"Sage", "picks clear existing proficiencies"},
