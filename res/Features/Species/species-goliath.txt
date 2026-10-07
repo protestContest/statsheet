@@ -1,7 +1,6 @@
 =F Goliath
 category: Species
 viewpriority: -1000
-type: species
 state: { anc: {}, giant: 0, giantAncestry: pool [PB] long }
 viewdef: "Giant Ancestry" ^Label ^Spacing [PB PB "giantAncestry" ^Remaining -] ^Fraction
 onadd: {"SpeedBonus" 5} ^ApplyStats

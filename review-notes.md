@@ -192,3 +192,23 @@ Answered in the docs (2ce41c4, 9251411). Calls that set policy:
   arguments.
 - **Creation starts Gold at 0**; the class's and background's `"Gold" n` add to it.
 - The Wizard card applies `SimpleWeaponProf`.
+
+## Stage 11 (combat and turns)
+
+- **The action menu's "Battle" is now "Combat"**: Begin Combat / Take Turn, Attack,
+  React, End Combat. Initiative is rolled by Begin Combat (no separate entry).
+- **A used turn row** ([A] on Action or Bonus Action after it's spent) offers "Take
+  another" (the DM granted one) or "Mark unused".
+- **What an entry pays for:** a cast made directly by a turn-list entry is covered by
+  the entry; a cast nested in a roll inside it (a smite on an attack's damage) spends
+  its own time. Out of combat nothing is spent.
+- **Turn state** (Action used, Movement) isn't saved; the used stats are.
+- **The generic Spell row's expiry lives in the shared `Spell` card** (statlang over
+  `"duration" ^SpellInfo`), not in C.
+- **Origins are marked by `category`** (Class, Background, Species), like Statpack's
+  cards; the `type` key is gone, and our background cards say `Background` (they said
+  `Backgrounds`).
+- **`damage.before` is `amount -- delta`** and Take Damage no longer asks the type:
+  `^Resist` asks it (the DamageType question) only when a typed rule is in play.
+- More test-subset cards are now Statpack's (Shield, Dodging, Hidden, Misty Step,
+  Healing Word, the damage.before cards, Aasimar, Dwarf, Tiefling, Mage Armor).

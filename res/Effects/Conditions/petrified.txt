@@ -1,15 +1,14 @@
 =E Petrified
 category: Conditions
 policy: many
-onadd: 0 "Incapacitated" ^AddDependent  0 "Can't Move" ^AddDependent
-effect.before: _ "Poisoned" =
-  ["Petrified: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
-  1 < [^Prevent] ?] ?
+onadd: 0 "Incapacitated" ^AddDependent 0 "Can't Move" ^AddDependent
+  0 "Resistance" ^AddDependent "Poisoned" ^HasEffect "Poisoned" ^RemoveEffect
 roll.before: "Kind" ^Context "Save" =
   "Ability" ^Context : "STR" = \ "DEX" = | &
   [ "Petrified: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
     0 = [ 0 ^EndRoll ] ? ] ?
-damage.before: _ _ 0 ^Resist 0
+effect.before: _ "Poisoned" = [ "Petrified: immune to Poisoned. Add anyway?" "Add"
+  "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
 
 While you have the Petrified condition, you experience the following effects.
 Turned to Inanimate Substance. You are transformed, along with any nonmagical objects you are wearing and carrying, into a solid inanimate substance (usually stone). Your weight increases by a factor of ten, and you cease aging.

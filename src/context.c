@@ -1,4 +1,5 @@
 #include "context.h"
+#include "combat.h"
 #include "kit.h"
 #include "ui.h"
 #include "views.h"
@@ -49,6 +50,7 @@ static bool FrameField(Frame *frame, u32 key, i32 *value)
 i32 ContextField(u32 key)
 {
   i32 value;
+  if (key == HashStr("Combat")) return CombatField();  // always there
   for (Frame *f = current; f; f = f->parent) {
     if (FrameField(f, key, &value)) return value;
   }
@@ -143,20 +145,29 @@ static const Question questions[] = {
     {nil, "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened",
      "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned",
      "Prone", "Restrained", "Stunned", "Unconscious"} },
+  { "DamageType", "The damage type is...",
+    {"Untyped", "Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic",
+     "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"},
+    {nil, "Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic",
+     "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"} },
+  { "DamageSource", "The damage is from...",
+    {"A spell", "Other magic", "Nothing magical"},
+    {"Spell", "Magic", "Nonmagical"} },
+  { "DamageAttack", "The damage is from...",
+    {"A melee attack", "A ranged attack", "Not an attack"},
+    {"Melee", "Ranged", nil} },
 };
 
 // key ^Ask -- answer: the stored answer, or the question now (a dismissed
 // question answers 0 and asks again next time)
-void TrapAsk(CalcState *state)
+i32 AskShared(u32 key)
 {
-  Assert(state->top >= 1);
-  u32 key = (u32)Pop(state);
   Frame *f = MarksFrame();
   i32 stored;
   // an answer anywhere up the chain counts: a caller that knows it sets it
   // (the Concentration save's `{"SaveCondition" 0} [ … ] ^WithContext`)
   for (Frame *g = current; g; g = g->parent) {
-    if (FrameField(g, key, &stored)) { Push(state, stored); return; }
+    if (FrameField(g, key, &stored)) return stored;
   }
 
   const Question *q = nil;
@@ -172,7 +183,14 @@ void TrapAsk(CalcState *state)
   i32 pick = RunMenu(&menu);
   i32 answer = pick >= 0 && q->values[pick] ? (i32)HashStr(q->values[pick]) : 0;
   if (f && pick >= 0) SetField(f, key, answer);
-  Push(state, answer);
+  return answer;
+}
+
+void TrapAsk(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 key = (u32)Pop(state);
+  Push(state, AskShared(key));
 }
 
 /*
@@ -201,6 +219,10 @@ bool ChainField(u32 key, i32 *value)
   }
   return false;
 }
+
+// the innermost frame, and its parent, as opaque marks (combat.c's entries)
+void *FrameMark(void) { return current; }
+void *ParentFrameMark(void) { return current ? current->parent : nil; }
 
 i32 CastField(u32 key)
 {

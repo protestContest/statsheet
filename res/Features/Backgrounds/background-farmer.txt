@@ -1,7 +1,6 @@
 =F Farmer
-category: Backgrounds
+category: Background
 viewpriority: -1000
-type: background
 contains: {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes" "Gold" 30}
 state: { asi: {} }
 onadd: {"AnimalHandlingProf" 1 "NatureProf" 1} ^ApplyStats  0 "Tough" ^GrantFeature

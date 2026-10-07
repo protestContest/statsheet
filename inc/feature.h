@@ -22,6 +22,7 @@ void InitFeatures(void);
 // character's origin stats — quiet, idempotent, level <= Level. Driven by
 // origin-stat changes (creation picks, subclass pick), and called
 // explicitly at level-up and once on load. The creation rail calls it too.
+bool IsOriginCard(Card *def);  // category Class, Background or Species
 void RunGrantSweep(void);
 void RunPendingSweep(void);  // the sweep, when an origin stat or Level changed
 // the Level instance for level n (made when missing): the Source of what

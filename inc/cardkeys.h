@@ -52,7 +52,6 @@ after that the lists are append-only.
   ATTR(29, "armor", TEXT) \
   ATTR(30, "tool", TEXT) \
   ATTR(31, "variant", STRING) \
-  ATTR(205, "type", STRING) \
   ATTR(207, "viewpriority", INT) \
   ATTR(211, "background", STRING) \
   ATTR(212, "species", STRING)

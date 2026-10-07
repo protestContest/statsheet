@@ -137,7 +137,7 @@ CONTRACTS = {
     # damage.before `amount type -- delta`, damage.absorb `amount --
     # absorbed`, damage.zero `leftover -- saved`, damage.after `taken --`,
     # heal.before `amount -- delta`, heal.after `healed --`
-    ('*', 'damage.before'): (2, {-1}), ('*', 'damage.absorb'): (1, {0}),
+    ('*', 'damage.before'): (1, {0}), ('*', 'damage.absorb'): (1, {0}),
     ('*', 'damage.zero'): (1, {0}), ('*', 'damage.after'): (1, {-1}),
     ('*', 'heal.before'): (1, {0}), ('*', 'heal.after'): (1, {-1}),
     ('*', 'effect.before'): (2, {-2}), ('*', 'effect.after'): (2, {-2}),

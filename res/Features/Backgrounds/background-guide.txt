@@ -1,7 +1,6 @@
 =F Guide
-category: Backgrounds
+category: Background
 viewpriority: -1000
-type: background
 contains: {"Shortbow" "Arrows" 20 "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes" "Gold" 3}
 state: { asi: {} }
 onadd: {"StealthProf" 1 "SurvivalProf" 1} ^ApplyStats  "Druid" "Magic Initiate" ^GrantFeature

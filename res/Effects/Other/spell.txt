@@ -1,5 +1,13 @@
 =E Spell
 category: Other
 policy: many
+turn.start: ^Variant "duration" ^SpellInfo "1 round" = [ ^RemoveSelf ] ?
+combat.end: ^Variant "duration" ^SpellInfo : "1 round" = [ _ ^RemoveSelf ] ?
+  "1 min" = 0 = [] ?
+  ^Variant "Remove %s?" ^Format "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+shortrest.end: ^Variant "duration" ^SpellInfo : "10 min" = \ : "1 hr" = \ "2 hr" = | |
+  [ ^RemoveSelf ] ?
+longrest.end: ^Variant "duration" ^SpellInfo : "10 min" = \ : "1 hr" = \ : "2 hr" = \
+  : "8 hr" = \ "24 hr" = | | | | [ ^RemoveSelf ] ?
 
-An ongoing spell
+An ongoing spell. It ends by itself after its duration: at the start of your turn (1 round), when combat ends (1 minute, if you say so), at the next rest (10 minutes to 2 hours) or long rest (8 or 24 hours). Remove it by hand when it ends sooner, or later.

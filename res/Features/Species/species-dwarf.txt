@@ -1,19 +1,25 @@
 =F Dwarf
 category: Species
-viewpriority: -1000
-type: species
-state: { stonecunning: pool [PB] long }
-viewdef: "Stonecunning" ^Label ^Spacing [PB PB "stonecunning" ^Remaining -] ^Fraction
-onadd: "120 ft" "Darkvision" ^AddDependent  {"MaxHPPerLevel" 1} ^ApplyStats
-onremove: "Darkvision" ^RemoveDependent  {"MaxHPPerLevel" 1} ^RevertStats
-onuse: 1 "stonecunning" ^Spend 0 = [] ?
-  "Stonecunning: Tremorsense 60 ft for 10 min (on or touching stone)" ^Alert
-damage.before: _ _ "Poison" ^Resist 0
-roll.before: "Kind" ^Context "Save" =
-  [ "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ? ] ?
+state: { stone: pool [PB] long }
+onadd: "120 ft" "Darkvision" ^AddDependent  "Poison" "Resistance" ^AddDependent
+  MaxHPPerLevel 1 + "MaxHPPerLevel" ^SetStat
+onremove: MaxHPPerLevel 1 - "MaxHPPerLevel" ^SetStat
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ?
+onuse: 1 "stone" ^Spend 0 = [] ? 0 "Stonecunning" ^AddDependent
+bonusaction.list: { { "Stonecunning" [ ^UseSelf ]
+    "stone" ^Remaining "%d left" ^Format "stone" ^Remaining 0 > } }
 
 Darkvision. You have Darkvision with a range of 120 feet.
 Dwarven Resilience. You have Resistance to Poison damage. You also have Advantage on saving throws you make to avoid or end the Poisoned condition.
 Dwarven Toughness. Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level.
 Stonecunning. As a Bonus Action, you gain Tremorsense with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked.
 You can use this Bonus Action a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.
+
+=E Stonecunning
+category: Feature Effects
+onadd: "60 ft" "Tremorsense" ^AddDependent
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+
+You have Tremorsense with a range of 60 feet for 10 minutes. You must be on or touching a stone surface (natural or worked) to use it.

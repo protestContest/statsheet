@@ -81,6 +81,7 @@ void (*TakePendingMenuLeaf(void))(void);
 // over the main screen. An item that returns without it leaves its menu
 // open, so [B] in a chooser it opened goes back one level.
 void SetPendingMenuLeaf(void (*fn)(void));
+void RunCombatMenu(void);  // the Combat menu (combat_menu.c)
 void InitMenuTitled(Menu *menu, char *title, MenuItem *items, u32 numItems);
 void InitMenuMsg(Menu *menu, char *title, char *info, MenuItem *items,
     u32 numItems);

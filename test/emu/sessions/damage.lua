@@ -30,7 +30,7 @@ run(function()
   health(0)                                 -- Take Damage
   press("UP", 2) press("A") wait(30)        -- 10
   press("DOWN", 7) wait(10)
-  shot("damage-type")
+  shot("damage-type")                       -- asked: Aasimar resists two types
   press("A") wait(30)                       -- Necrotic: halved
   shot("resisted")
   health(2)                                 -- Temp HP

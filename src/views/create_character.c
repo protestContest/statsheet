@@ -125,8 +125,8 @@ static void DrawCreate(View *view)
 }
 
 /*
-Pick one origin from the `type:`-marked cards of a kind (type: class /
-background / species) — the creation menus. [Select] reads the card;
+Pick one origin from the cards of a category (Class, Background, Species) —
+the creation menus. [Select] reads the card;
 `current` (the standing pick, or nil) opens preselected. Returns the
 picked def, or nil on [B].
 */
@@ -137,16 +137,16 @@ static void PickFeatureSelect(Menu *menu, i32 index)
   if (pickFeatureDefs) RunFeatureDefDetail(pickFeatureDefs[index]);
 }
 
-static Card *PickTypeFeature(char *title, char *typeStr, Card *current)
+static Card *PickTypeFeature(char *title, char *category, Card *current)
 {
-  u32 hType = HashStr("type");
-  u32 want = HashStr(typeStr);
+  u32 hCategory = HashStr("category");
+  u32 want = HashStr(category);
   Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
   MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *def = CardOfTypeAt('F', i);
-    if (CardStringHash(def, hType) != want) continue;
+    if (CardStringHash(def, hCategory) != want) continue;
     defs[count] = def;
     items[count].label = GetString(def->id);
     items[count].handler = nil;
@@ -198,16 +198,16 @@ rows surface later in Details — never a nested dialog here). Re-picking a
 DIFFERENT card unwinds the old one: its cascade (RevokeFeature) plus the
 stale sweep members (RevokeMembersOf); the new stat re-sweeps.
 */
-static bool RunPickStep(char *title, char *typeStr, char *originStat,
+static bool RunPickStep(char *title, char *category, char *axis, char *originStat,
     Card **slot)
 {
-  Card *pick = PickTypeFeature(title, typeStr, *slot);
+  Card *pick = PickTypeFeature(title, category, *slot);
   if (!pick) return false;
   if (pick == *slot) return true;  // re-picked the same card: nothing changes
   if (*slot) {
     u32 old = (*slot)->id;
     RevokeFeature(*slot);
-    RevokeMembersOf(HashStr(typeStr), old);
+    RevokeMembersOf(HashStr(axis), old);
   }
   *slot = pick;
   UpdateStat(GetStat(originStat), (i32)pick->id);
@@ -256,12 +256,12 @@ static bool RunRow(CreateView *cv, u32 row)
   case ROW_NAME:
     return RunKeyboard("Character Name", cv->name, 15) && cv->name[0];
   case ROW_CLASS:
-    return RunPickStep("Class", "class", "Class", &cv->klass);
+    return RunPickStep("Class", "Class", "class", "Class", &cv->klass);
   case ROW_BG:
-    return RunPickStep("Background", "background", "Background",
+    return RunPickStep("Background", "Background", "background", "Background",
         &cv->background);
   case ROW_SPECIES:
-    return RunPickStep("Species", "species", "Species", &cv->species);
+    return RunPickStep("Species", "Species", "species", "Species", &cv->species);
   case ROW_LANG:
     return RunLanguages(cv);
   case ROW_ABILITIES:

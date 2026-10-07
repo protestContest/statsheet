@@ -1,7 +1,6 @@
 =F Gnome
 category: Species
 viewpriority: -1000
-type: species
 state: { lin: {}, Cant1: 0, Cant2: 0, Spell: 0, speakWithAnimals: pool [PB] long }
 viewdef: "Gnomish Lineage" ^Label ^Spacing [PB PB "speakWithAnimals" ^Remaining -] ^Fraction
 onadd: "60 ft" "Darkvision" ^AddDependent

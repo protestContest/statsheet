@@ -366,9 +366,10 @@ string Armor
 string Athletics
 string AthleticsProf
 string Attack
-string Backgrounds
+string Background
 string Bludgeoning
 string Bonus
+string Bonus Action
 string CHA
 string CON
 string Can't Move
@@ -385,6 +386,7 @@ string Containers
 string DEX
 string DEXBase
 string Damage
+string DamageType
 string Darkness
 string Darkvision
 string Deception
@@ -397,6 +399,7 @@ string Epic Boons
 string Evocation
 string Evoker
 string Fail
+string Feature Effects
 string Fighting Styles
 string Fire
 string Force
@@ -415,11 +418,8 @@ string Inst
 string IntimidationProf
 string Investigation
 string InvestigationProf
+string Keep
 string Kind
-string L2SlotsUsed
-string L3SlotsUsed
-string L4SlotsUsed
-string L5SlotsUsed
 string Level 3
 string Lightning
 string Lucky
@@ -448,6 +448,7 @@ string Radiant
 string Reaction
 string Religion
 string ReligionProf
+string Remove
 string Resistance
 string Roll anyway
 string STR
@@ -464,6 +465,7 @@ string SleightOfHandProf
 string Species
 string SpeedBonus
 string Spell
+string Spell Effects
 string Stealth
 string StealthProf
 string Survival
@@ -479,18 +481,16 @@ string Wizard
 string Yes
 string You
 string asi
-string background
 string classes
-string dtype
 string known
 string level
 string melee
+string origin
 string picks
 string prepared
 string ranged
 string school
 string skills
-string species
 string spell
 string type
 string value

@@ -1,0 +1,4 @@
+=F Turn Pool
+state: { used: pool [1] turn }
+
+A test feature with a once-per-turn pool.

@@ -82,26 +82,14 @@ static void SavingThrowAction(void)
   chosenRoll = HashStr(abilityNames[choice]);
   SetPendingMenuLeaf(RunChosenSave);
 }
-// the attack list: every "listattacks" offer plus Unarmed Strike; the
-// chosen attack runs once the menus have closed
-static void AttackAction(void)
-{
-  if (ChooseAttack()) SetPendingMenuLeaf(RunChosenAttack);
-}
 
-
-// the amount, then its type (None is untyped), through the pipeline
+// the amount, through the pipeline; the type is asked only when a typed
+// rule needs it (a Resistance), as the DamageType question
 static void DamageAction(void)
 {
   i32 amount = RunNumberPrompt("Damage", 0, 0, 999);
   if (amount <= 0) return;
-  MenuItem items[NUM_DAMAGE_TYPES] = {0};
-  for (u32 i = 0; i < NUM_DAMAGE_TYPES; i++) items[i].label = damageTypes[i];
-  Menu menu;
-  InitMenuTitled(&menu, "Damage Type", items, NUM_DAMAGE_TYPES);
-  i32 choice = RunMenu(&menu);
-  if (choice < 0) return;
-  TakeDamage(amount, choice ? HashStr(damageTypes[choice]) : 0, 0);
+  TakeDamage(amount, 0, 0);
 }
 
 static void HealAction(void)
@@ -142,11 +130,6 @@ static void HealthAction(void)
 
 static void RollDiceAction(void)    { RunGenericRoll(); }
 // initiative is a Dexterity check (2024)
-static void InitiativeAction(void)
-{
-  CheckRoll(HashStr("Initiative"), 0, 0);
-}
-
 static bool HasUnattuned(void)
 {
   for (u32 n = 0; n < NumItems(); n++) {
@@ -267,15 +250,7 @@ static void DiceCheckAction(void)
 
 static void BattleAction(void)
 {
-  MenuItem items[2] = {0};
-  items[0].label = "Attack";
-  items[0].handler = AttackAction;
-  items[1].label = "Initiative";
-  items[1].handler = InitiativeAction;
-  items[1].leaf = true;
-  Menu menu;
-  InitMenu(&menu, items, 2);
-  RunMenu(&menu);
+  RunCombatMenu();
 }
 
 static void SaveAction(void)
@@ -381,7 +356,7 @@ static void LevelUpAction(void)
 static MenuItem actionItems[] = {
   {"Dice Check", DiceCheckAction, nil, false, false},
   {"Health", HealthAction, nil, false, false},
-  {"Battle", BattleAction, nil, false, false},
+  {"Combat", BattleAction, nil, false, false},
   {"System", SystemAction, nil, false, false},
 };
 

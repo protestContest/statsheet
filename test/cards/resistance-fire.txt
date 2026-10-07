@@ -3,6 +3,6 @@ category: Other
 policy: many
 variant: Fire
 variants: {"Acid" "Bludgeoning" "Cold" "Fire" "Force" "Lightning" "Necrotic" "Piercing" "Poison" "Psychic" "Radiant" "Slashing" "Thunder"}
-damage.before: _ _ ^Variant ^Resist 0
+damage.before: _ ^Variant ^Resist 0
 
 If you have Resistance to a damage type, damage of that type is halved against you (round down). Resistance is applied only once to an instance of damage.

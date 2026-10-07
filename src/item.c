@@ -2,6 +2,7 @@
 #include "instance.h"
 #include "save.h"
 #include "hooks.h"
+#include "combat.h"
 #include "gear.h"
 #include "stats.h"
 #include "kit.h"
@@ -615,7 +616,10 @@ void UseItemAt(u32 n)
     return;
   }
   if (!ItemOnUse(item->def)) return;
-  if (RunItemUse(item)) {
+  BeginEntry(CardStringHash(item->def, HashStr("time")));  // the Use's time, Action by default
+  bool consumed = RunItemUse(item);
+  EndEntry();
+  if (consumed) {
     DropItemAt(n);
   } else {
     NotifyItems();  // state likely changed (charges)

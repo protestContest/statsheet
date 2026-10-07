@@ -200,7 +200,7 @@ static void RunRowMenu(u32 row)
   bool hasEdit = EffectHasEdit(def);
   MenuItem items[3] = {0};
   u32 num = 0;
-  if (hasUse) items[num++].label = "Use";
+  if (hasUse) items[num++].label = "Trigger";  // it happened (on another creature's turn)
   if (hasEdit) items[num++].label = "Edit";
   items[num++].label = "Remove Effect";
 

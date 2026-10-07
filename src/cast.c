@@ -1,4 +1,5 @@
 #include "cast.h"
+#include "combat.h"
 #include "context.h"
 #include "effect.h"
 #include "hooks.h"
@@ -326,6 +327,7 @@ static i16 RunCast(Card *spell, i16 maxLevel, bool resolve)
   if (ChooseMethod(spell, maxLevel, &m)
       && Gate(spell, m.action ? (i16)SpellLevel(spell) : m.level, m.slot)) {
     level = Pay(spell, &m);
+    if (level >= 0) SpendTime(SpellTime(spell));  // unless an entry paid already
     if (level >= 0) {
       Announce(c.frame, spell, (i16)level, m.slot ? (i16)level : 0);
       if (resolve) ResolveIn(spell, c.self, (i16)level);
@@ -351,6 +353,7 @@ i16 CastAt(Card *spell, i16 level)
   CastScope c = OpenCast(spell);
   bool ok = Gate(spell, level, false);
   if (ok) {
+    SpendTime(SpellTime(spell));
     Announce(c.frame, spell, level, 0);
     ResolveIn(spell, c.self, level);
   }

@@ -1,7 +1,8 @@
 =S Misty Step
 level: 2
 school: Conjuration
-time: Bonus
+time: Bonus Action
+classes: Sorcerer Warlock Wizard
 range: Self
 duration: Inst
 flags: V

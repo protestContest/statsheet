@@ -2,33 +2,27 @@
 level: 0
 school: Abjuration
 time: Action
+classes: Cleric Druid
 range: Touch
 duration: 1 min
 flags: VSC
-# the buff can land on an ally: tracking applies only on a self-cast
-# (design.md "Effects" - the targeting gate)
-# the companion has its own name: "Resistance" is the shared effect card
-onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
-  0 "Resistance (Cantrip)" ^AddEffect
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
+  0 = [ "Resistance" "Spell" ^AddDependent ] ?
+  {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic" "Piercing" "Poison"
+  "Radiant" "Slashing" "Thunder"} : ^Menu
+  : 0 < [ _ _ ] ?
+  @ "Resistance (Cantrip)" ^AddDependent
 
 You touch a willing creature and choose a damage type: Acid, Bludgeoning, Cold, Fire, Lightning, Necrotic, Piercing, Poison, Radiant, Slashing, or Thunder. When the creature takes damage of the chosen type before the spell ends, the creature reduces the total damage taken by 1d4. A creature can benefit from this spell only once per turn.
 
 =E Resistance (Cantrip)
-viewdef: ^Spacing "1min" ^Label
-# the 2024 mechanic: pick the type when the row lands; damage of that
-# type is reduced by 1d4, floored at 0. Once per turn is the table's
-# count - the hook fires on every matching event.
-state: { dtype: 0 }
-onadd: {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic"
-  "Piercing" "Poison" "Radiant" "Slashing" "Thunder"} ^Menu
-  : 0 < [_] ?
-  {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic"
-  "Piercing" "Poison" "Radiant" "Slashing" "Thunder"} \ @ "dtype" ^SetState
-onedit: {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic"
-  "Piercing" "Poison" "Radiant" "Slashing" "Thunder"} ^Menu
-  : 0 < [_] ?
-  {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic"
-  "Piercing" "Poison" "Radiant" "Slashing" "Thunder"} \ @ "dtype" ^SetState
-damage.before: "dtype" ^GetState = [_ 0 4 ^Rand -] ? _ 0
+category: Spell Effects
+policy: many
+variants: {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic" "Piercing" "Poison" "Radiant" "Slashing" "Thunder"}
+state: { used: pool [1] turn }
+damage.before: "DamageType" ^Ask ^Variant = 0 = [ _ 0 ] ?
+  "used" ^Remaining 1 < [ _ 0 ] ?
+  { { 1 4 0 } } "Resistance: less damage" ^RollPool : 1 < [ _ _ 0 ] ?
+  1 "used" ^Spend _ ^Min 0 \ -
 
-Damage of the chosen type is reduced by 1d4 (once per turn).
+Damage of the chosen type is reduced by 1d4, once per turn.

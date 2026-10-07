@@ -399,7 +399,7 @@ are Statpack's. **Moved to stage 12:** showing every speed as 0 under `CantWalk`
 - Mage Armor ends when armor goes on;
 - a magic weapon's offer appears only for attacks with that weapon.
 
-## Stage 11. Combat mode and turns
+## Stage 11. Combat mode and turns *(done)*
 
 - **Combat mode:** `combat.start` / `combat.end` and turn state.
 - **Turns:** `turn.start` / `turn.end`; `turn` pools refill.
@@ -419,6 +419,16 @@ rest's end.
 "Shared questions"), and the cards that ask them. `damage.before` loses its type input
 (`amount -- delta`), Take Damage stops asking the type, and Spell Resistance and Heavy
 Armor Master drop their own confirms.
+
+**Done:** `src/combat.c` (combat mode, the fresh turn, costs by time with turn-list
+entries paying for the casts they make directly) and `src/views/combat_menu.c` (the
+Combat menu, the turn checklist with `turn.rows` extras, the Action, Bonus Action and
+React lists with Magic and the hooks' offers), the `Combat` context field, the
+generic Spell row's expiry in the shared `Spell` card, the damage questions with
+`damage.before` as `amount -- delta`, Take Damage without a type menu, an effect's Use
+labelled Trigger, tests in `test/tests/combat.c`, and session `combat`. Origins are
+now marked by `category` (Class, Background, Species), as the end-state cards do; the
+`type` key is gone.
 
 **Visible result:**
 - Shield ends at the start of your next turn;

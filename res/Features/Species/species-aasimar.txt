@@ -1,15 +1,21 @@
 =F Aasimar
 category: Species
-viewpriority: -1000
-type: species
-state: { healingHands: pool [1] long }
-viewdef: "Healing Hands" ^Label ^Spacing ["healingHands" ^Remaining 0 =] ^Check
+state: { hands: pool [1] long, rev: pool [Level 2 >] long }
 onadd: "60 ft" "Darkvision" ^AddDependent
-onremove: "Darkvision" ^RemoveDependent
-onuse: 1 "healingHands" ^Spend 0 = [] ?
-  PB 4 0 0 ^HealRoll _
-spells.prepared: {"Light"}
-damage.before: _ _ "Necrotic" ^Resist "Radiant" ^Resist 0
+  "Necrotic" "Resistance" ^AddDependent  "Radiant" "Resistance" ^AddDependent
+  "CHA" {"Light"} ^LearnSpells
+onuse: {"Healing Hands" "Celestial Revelation"} ^Menu : 0 < [ _ ] ?
+  1 = [ Level 3 < [ "Celestial Revelation starts at character level 3" ^Alert ] ?
+    {"Heavenly Wings" "Inner Radiance" "Necrotic Shroud"} : ^Menu : 0 < [ _ _ ] ?
+    @ 1 "rev" ^Spend 0 = [ _ ] ? "Celestial Revelation" ^AddDependent ] ?
+  1 "hands" ^Spend 0 = [] ? PB 4 0 0 ^HealRoll _
+action.list: { { "Healing Hands" [ 1 "hands" ^Spend 0 = [] ? PB 4 0 0 ^HealRoll _ ]
+    0 "hands" ^Remaining 0 > } }
+bonusaction.list: Level 3 < [ {} ] ?
+  { { "Celestial Revelation" [
+      {"Heavenly Wings" "Inner Radiance" "Necrotic Shroud"} : ^Menu : 0 < [ _ _ ] ?
+      @ 1 "rev" ^Spend 0 = [ _ ] ? "Celestial Revelation" ^AddDependent ]
+    0 "rev" ^Remaining 0 > } }
 
 Celestial Resistance. You have Resistance to Necrotic damage and Radiant damage.
 Darkvision. You have Darkvision with a range of 60 feet.
@@ -21,3 +27,27 @@ Here are the transformation options:
 Heavenly Wings. Two spectral wings sprout from your back temporarily. Until the transformation ends, you have a Fly Speed equal to your Speed.
 Inner Radiance. Searing light temporarily radiates from your eyes and mouth. For the duration, you shed Bright Light in a 10-foot radius and Dim Light for an additional 10 feet, and at the end of each of your turns, each creature within 10 feet of you takes Radiant damage equal to your Proficiency Bonus.
 Necrotic Shroud. Your eyes briefly become pools of darkness, and flightless wings sprout from your back temporarily. Creatures other than your allies within 10 feet of you must succeed on a Charisma saving throw (DC 8 plus your Charisma modifier and Proficiency Bonus) or have the Frightened condition until the end of your next turn.
+
+=E Celestial Revelation
+category: Feature Effects
+variants: {"Heavenly Wings" "Inner Radiance" "Necrotic Shroud"}
+state: { fly: 0, extra: pool [1] turn }
+onadd: ^Variant "Heavenly Wings" = [ Speed FlySpeed - 0 ^Max : "fly" ^SetState
+    FlySpeed + "FlySpeed" ^SetStat ] ?
+  ^Variant "Necrotic Shroud" = [ PB ModCHA 8 + +
+    "Necrotic Shroud: creatures other than your allies within 10 ft make a CHA save (DC %d) or are Frightened until the end of your next turn"
+    ^Alert ] ?
+onremove: FlySpeed "fly" ^GetState - "FlySpeed" ^SetStat
+roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
+  "Attack" ^Context 0 = "Spell" ^Context 0 = & [ {} ] ?
+  { { "Celestial Revelation" [ 1 "extra" ^Spend 0 = [] ?
+      0 0 PB [ ^Variant "Necrotic Shroud" = [ "Necrotic" ] ? "Radiant" ] . ^AddDice ]
+    PB "+%d, once per turn" ^Format "extra" ^Remaining 0 > } }
+turn.end: ^Variant "Inner Radiance" = [ PB
+  "Inner Radiance: each creature within 10 ft of you takes %d Radiant damage" ^Alert ] ?
+combat.end: "End Celestial Revelation?" "End" "Keep" ^Confirm [ ^RemoveSelf ] ?
+
+Your Aasimar transformation, for 1 minute or until you end it. Once on each of your turns, when you deal damage to a target with an attack or a spell, you can deal extra damage equal to your Proficiency Bonus (Necrotic for Necrotic Shroud, Radiant otherwise).
+Heavenly Wings: you have a Fly Speed equal to your Speed.
+Inner Radiance: you shed Bright Light in a 10-foot radius and Dim Light for another 10 feet; at the end of each of your turns, each creature within 10 feet of you takes Radiant damage equal to your Proficiency Bonus.
+Necrotic Shroud: creatures other than your allies within 10 feet make a Charisma save (DC 8 + your Charisma modifier + Proficiency Bonus) or have the Frightened condition until the end of your next turn.

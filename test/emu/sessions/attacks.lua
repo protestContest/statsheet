@@ -1,4 +1,4 @@
--- Through creation, then attacks from the Battle menu: the list, an attack
+-- Through creation, then attacks from the Combat menu: the list, an attack
 -- roll, and its damage roll with the damage type on the row.
 run(function()
   wait(300)
@@ -21,8 +21,8 @@ run(function()
   press("A") wait(30)
   press("A") wait(60)                       -- the rail's Done
   press("START") wait(20)
-  press("DOWN", 2) press("A") wait(20)       -- Battle
-  press("A") wait(20)                        -- Attack
+  press("DOWN", 2) press("A") wait(20)       -- Combat
+  press("DOWN") press("A") wait(20)          -- Attack
   shot("attack-list")
   press("A") wait(40)                        -- the first attack
   shot("attack-roll")

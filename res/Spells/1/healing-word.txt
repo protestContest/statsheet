@@ -1,11 +1,12 @@
 =S Healing Word
 level: 1
 school: Abjuration
-time: Bonus
+time: Bonus Action
+classes: Bard Cleric Druid
 range: 60 ft
 duration: Inst
 flags: V
-onuse: 1 - 2 * 2 + 4 SpellSaveDC 8 - PB - 0 ^HealRoll _
+onuse: 2 * 4 SpellMod 0 ^HealRoll _
 
 A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.
 Using a Higher-Level Spell Slot. The healing increases by 2d4 for each spell slot level above 1.

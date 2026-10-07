@@ -1,5 +1,6 @@
 #include "cast.h"
 #include "attack.h"
+#include "combat.h"
 #include "gear.h"
 #include "hooks.h"
 #include "item.h"
@@ -416,9 +417,12 @@ bool ChooseAttack(void)
   return choice >= 0;
 }
 
+// an attack outside the turn takes the Action (in combat mode)
 void RunChosenAttack(void)
 {
+  BeginEntry(HashStr("Action"));
   RunAttackOffer(&chosenAttack);
+  EndEntry();
 }
 
 // record ^Attack -- verdict

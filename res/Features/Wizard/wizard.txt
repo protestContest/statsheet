@@ -1,5 +1,5 @@
 =F Wizard
-type: class
+category: Class
 level: 1
 viewpriority: -1000
 contains: {"Dagger" 2 "Quarterstaff" "Robe" "Spellbook" "Scholar's Pack" "Gold" 5}

@@ -1,32 +1,42 @@
 =F Tiefling
 category: Species
-viewpriority: -1000
-type: species
-state: { leg: {}, dtype: 0, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
-viewdef: "Fiendish Legacy" ^Label ^Spacing ["spell3" ^Remaining 0 =] ^Check ["spell5" ^Remaining 0 =] ^Check
+variants: {"Abyssal" "Chthonic" "Infernal"}
+state: { spells: {}, ability: 0, learned: {}, free3: pool [Level 2 >] long, free5: pool [Level 4 >] long }
 onadd: "60 ft" "Darkvision" ^AddDependent
-onremove: "Darkvision" ^RemoveDependent
 setup: {
   { "Fiendish Legacy" [
-      "Fiendish Legacy" {{"Abyssal" "Abyssal (Poison)"} {"Chthonic" "Chthonic (Necrotic)"}
-        {"Infernal" "Infernal (Fire)"}} 1 "leg" ^GetState ^Choose
-      : # 0 = [ _ 0 ] ?
-      : "leg" ^SetState 0 @
-      : ^SetVariant
-      : "Chthonic" = \ "Infernal" = 2 * + (
-      {"Poison" "Necrotic" "Fire"} ) : ( @ "dtype" ^SetState
-      {"Poison Spray" "Chill Touch" "Fire Bolt"} ) : ( @ "Cant" ^SetState
-      {"Ray of Sickness" "False Life" "Hellish Rebuke"} ) : ( @ "S3" ^SetState
-      {"Hold Person" "Ray of Enfeeblement" "Darkness"} ) @ "S5" ^SetState 1
-    ] [ ^Variant ] 1 {"leg"} } }
-damage.before: _ _ "dtype" ^GetState : 0 = [_ 0] ? ^Resist 0
-spells.prepared: {"Cant" ^GetState "Thaumaturgy"
-  "S3" ^GetState Level 2 > *
-  "S5" ^GetState Level 4 > *}
-cast.methods: : "S3" ^GetState = Level 2 > & 0 = [_ {}] ?
-  _ { { "Fiendish Legacy" [ 1 "spell3" ^Spend _ "level" ^SpellInfo ] 0 "spell3" ^Remaining 0 > } }
-cast.methods: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
-  _ { { "Fiendish Legacy" [ 1 "spell5" ^Spend _ "level" ^SpellInfo ] 0 "spell5" ^Remaining 0 > } }
+      [ ^Variant 0 = "spells" ^GetState # | [ {"Abyssal" "Chthonic" "Infernal"} ^Menu ] ?
+        0 3 [ : {"Abyssal" "Chthonic" "Infernal"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] . : 0 < [ _ 0 ] ?
+      {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
+      {"INT" "WIS" "CHA"} \ @ "ability" ^SetState
+      "learned" ^GetState ^ForgetSpells  {} "learned" ^SetState
+      "Resistance" ^RemoveDependent
+      : {"Abyssal" "Chthonic" "Infernal"} \ @ [ : ^Variant = [ _ ] ? ^SetVariant ] .
+      : {"Poison" "Necrotic" "Fire"} \ @ "Resistance" ^AddDependent
+      { {"Poison Spray" "Ray of Sickness" "Hold Person"}
+        {"Chill Touch" "False Life" "Ray of Enfeeblement"}
+        {"Fire Bolt" "Hellish Rebuke" "Darkness"} } \ @ "spells" ^SetState
+      { "Thaumaturgy" Level 2 > Level 4 > + 1 + [ "spells" ^GetState \ @ ] ^Times }
+      [ "known" ^SpellInfo 0 = ] ^Filter
+      : "ability" ^GetState \ ^LearnSpells
+      ( { "learned" ^GetState [] ^Each ) [] ^Each } "learned" ^SetState 1
+    ] [ "ability" ^GetState 0 = [ 0 ] ? ^Variant "ability" ^GetState "%s, %s" ^Format ]
+    1 {"spells" "ability"} } }
+levelup.after: "spells" ^GetState # 0 = [] ?
+  { Level 2 > Level 4 > + 1 + [ "spells" ^GetState \ @ ] ^Times }
+  [ "known" ^SpellInfo 0 = ] ^Filter
+  : "ability" ^GetState \ ^LearnSpells
+  ( { "learned" ^GetState [] ^Each ) [] ^Each } "learned" ^SetState
+spells.prepared: "spells" ^GetState # 0 = [ {} ] ?
+  { Level 2 > Level 4 > + [ 1 + "spells" ^GetState \ @ ] ^Times }
+cast.methods: "spells" ^GetState # 0 = [ _ {} ] ?
+  : "spells" ^GetState 1 @ = Level 2 > & [ _
+    { { "Fiendish Legacy: free" [ 1 "free3" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
+      0 "free3" ^Remaining 0 > } } ] ?
+  "spells" ^GetState 2 @ = Level 4 > & [
+    { { "Fiendish Legacy: free" [ 1 "free5" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
+      0 "free5" ^Remaining 0 > } } ] ?
+  {}
 
 Darkvision. You have Darkvision with a range of 60 feet.
 Fiendish Legacy. You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy.

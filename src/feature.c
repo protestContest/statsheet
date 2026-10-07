@@ -27,7 +27,7 @@ u32 NumFeatures(void) { return NumOfKind('F'); }
 Feature *FeatureAt(u32 n) { return NthOfKind('F', n); }
 
 static u32 hViewdef, hOnUse, hOnEdit, hOnAdd, hOnRemove;
-static u32 hType, hClass, hSubclass, hSpecies, hBackground, hLevel;
+static u32 hClass, hSubclass, hSpecies, hBackground, hLevel;
 
 // the OnFeatureChange observer: the open checklist, notified as grants and
 // revokes reshape the granted set mid-sitting (offers.c)
@@ -212,6 +212,13 @@ static bool SweepMatches(Card *def, u32 cls, u32 sub, u32 spc, u32 bg)
   return false;
 }
 
+// the creation picks: a class, background or species card (its category)
+bool IsOriginCard(Card *def)
+{
+  u32 c = CardStringHash(def, HashStr("category"));
+  return c == HashStr("Class") || c == HashStr("Background") || c == HashStr("Species");
+}
+
 static bool sweepHeld;  // true across a save restore: grants come from the record
 static bool sweepPending;  // an origin stat or Level changed since the last sweep
 
@@ -297,7 +304,7 @@ void RunGrantSweep(void)
   u32 bg = (u32)StatValue("Background");
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *def = CardOfTypeAt('F', i);
-    if (CardStringHash(def, hType)) continue;  // a pickable, not a member
+    if (IsOriginCard(def)) continue;  // a pickable, not a member
     if (!SweepMatches(def, cls, sub, spc, bg)) continue;
     u32 n;
     i32 *levels = CardList(def, hLevel, &n);
@@ -441,7 +448,6 @@ void InitFeatures(void)
   hOnEdit = HashStr("onedit");
   hOnAdd = HashStr("onadd");
   hOnRemove = HashStr("onremove");
-  hType = HashStr("type");
   hClass = HashStr("class");
   hSubclass = HashStr("subclass");
   hSpecies = HashStr("species");

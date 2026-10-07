@@ -61,11 +61,13 @@ void TakeDamage(i32 amount, u32 type, u32 flags)
   if (amount <= 0) return;
   damageDepth++;
   Frame *frame = OpenFrame(true);
-  SetField(frame, HashStr("DamageType"), (i32)type);
+  // a known type answers the DamageType question; 0 leaves it to be asked
+  // when a typed rule is in play
+  if (type) SetField(frame, HashStr("DamageType"), (i32)type);
 
   if (!(flags & DAMAGE_UNPREVENTABLE)) {
-    i32 args[2] = {amount, (i32)type};
-    i32 delta = FireDeltas("damage.before", args, 2);
+    i32 args[1] = {amount};
+    i32 delta = FireDeltas("damage.before", args, 1);
     amount = Max(0, amount + delta);
     bool resists = !(flags & DAMAGE_IGNORES_RESISTANCE);
     if (resists && HasMark(HashStr("Immune"))) amount = 0;
@@ -189,7 +191,7 @@ static void MarkDamage(CalcState *state, char *mark)
 {
   Assert(state->top >= 1);
   u32 type = (u32)Pop(state);
-  if (type == 0 || type == (u32)ContextField(HashStr("DamageType"))) SetMark(HashStr(mark));
+  if (type == 0 || type == (u32)AskShared(HashStr("DamageType"))) SetMark(HashStr(mark));
 }
 
 void TrapResist(CalcState *state)     { MarkDamage(state, "Resist"); }

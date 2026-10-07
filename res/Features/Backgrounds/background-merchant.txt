@@ -1,7 +1,6 @@
 =F Merchant
-category: Backgrounds
+category: Background
 viewpriority: -1000
-type: background
 contains: {"Navigator's Tools" "Pouch" 2 "Traveler's Clothes" "Gold" 22}
 state: { asi: {} }
 onadd: {"AnimalHandlingProf" 1 "PersuasionProf" 1} ^ApplyStats  0 "Lucky" ^GrantFeature

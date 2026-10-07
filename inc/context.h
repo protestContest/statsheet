@@ -26,7 +26,10 @@ void SetField(Frame *frame, u32 key, i32 value);
 i32 ContextField(u32 key);  // the innermost value, 0 when unset
 // a field of the innermost cast's frame (0 when unset or outside a cast)
 i32 CastField(u32 key);
-bool ChainField(u32 key, i32 *value);  // the innermost value of key up the chain
+void *FrameMark(void);        // the innermost frame, opaque
+void *ParentFrameMark(void);  // its parent
+bool ChainField(u32 key, i32 *value);
+i32 AskShared(u32 key);  // a shared question's answer: up the chain, or asked now  // the innermost value of key up the chain
 // the marks of the innermost roll or cast frame (none outside one)
 void SetMark(u32 key);
 bool HasMark(u32 key);

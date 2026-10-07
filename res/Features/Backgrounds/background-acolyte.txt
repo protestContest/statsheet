@@ -1,7 +1,6 @@
 =F Acolyte
-category: Backgrounds
+category: Background
 viewpriority: -1000
-type: background
 contains: {"Calligrapher's Supplies" "Book" "Holy Symbol" "Parchment" 10 "Robe" "Gold" 8}
 state: { asi: {} }
 onadd: {"InsightProf" 1 "ReligionProf" 1} ^ApplyStats  "Cleric" "Magic Initiate" ^GrantFeature

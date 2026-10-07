@@ -1,10 +1,10 @@
 =F Spell Resistance
+category: Wizard
 class: Wizard
-viewpriority: -100
-level: 14
 subclass: Abjurer
-roll.before: "Kind" ^Context "Save" = [ "SaveSource" ^Ask "Spell" = [ "Advantage" ^SetFlag ] ? ] ?
-damage.before: _ _ "Spell Resistance: is this spell damage?" "Resist" "Not a spell" ^Confirm
-  1 = [0 ^Resist 0] ? 0
+level: 14
+roll.before: "Kind" ^Context "Save" = 0 = [] ?
+  "SaveSource" ^Ask "Spell" = [ "Advantage" ^SetFlag ] ?
+damage.before: _ "DamageSource" ^Ask "Spell" = [ 0 ^Resist 0 ] ? 0
 
 You have Advantage on saving throws against spells, and you have Resistance to the damage of spells.

@@ -1,7 +1,6 @@
 =F Hermit
-category: Backgrounds
+category: Background
 viewpriority: -1000
-type: background
 contains: {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Oil" 3 "Traveler's Clothes" "Gold" 16}
 state: { asi: {} }
 onadd: {"MedicineProf" 1 "ReligionProf" 1} ^ApplyStats  0 "Healer" ^GrantFeature
