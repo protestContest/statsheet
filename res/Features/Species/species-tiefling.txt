@@ -2,29 +2,24 @@
 category: Species
 viewpriority: -1000
 type: species
-# Species card (type: species marks it for the creation picker).
-# Darkvision (60 ft) rides as the shared effect, source-scoped. The
-# fiendish legacy picks at grant and drives the resistance type
-# (Abyssal: Poison, Chthonic: Necrotic, Infernal: Fire); onedit re-picks.
-state: { dtype: 0, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
+state: { leg: {}, dtype: 0, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
 viewdef: "Fiendish Legacy" ^Label ^Spacing ["spell3" ^Remaining 0 =] ^Check ["spell5" ^Remaining 0 =] ^Check
 onadd: "60 ft" "Darkvision" ^AddDependent
-  {"Abyssal (Poison)" "Chthonic (Necrotic)" "Infernal (Fire)"} ^Menu
-  : 0 < [_] ?
-  : {"Poison" "Necrotic" "Fire"} \ @ "dtype" ^SetState
-  : 0 = [_ "Poison Spray" "Cant" ^SetState "Ray of Sickness" "S3" ^SetState "Hold Person" "S5" ^SetState] ?
-  : 1 = [_ "Chill Touch" "Cant" ^SetState "False Life" "S3" ^SetState "Ray of Enfeeblement" "S5" ^SetState] ?
-  _ "Fire Bolt" "Cant" ^SetState "Hellish Rebuke" "S3" ^SetState "Darkness" "S5" ^SetState
 onremove: "Darkvision" ^RemoveDependent
-onedit: {"Abyssal (Poison)" "Chthonic (Necrotic)" "Infernal (Fire)"} ^Menu
-  : 0 < [_] ?
-  : {"Poison" "Necrotic" "Fire"} \ @ "dtype" ^SetState
-  : 0 = [_ "Poison Spray" "Cant" ^SetState "Ray of Sickness" "S3" ^SetState "Hold Person" "S5" ^SetState] ?
-  : 1 = [_ "Chill Touch" "Cant" ^SetState "False Life" "S3" ^SetState "Ray of Enfeeblement" "S5" ^SetState] ?
-  _ "Fire Bolt" "Cant" ^SetState "Hellish Rebuke" "S3" ^SetState "Darkness" "S5" ^SetState
+setup: {
+  { "Fiendish Legacy" [
+      "Fiendish Legacy" {{"Abyssal" "Abyssal (Poison)"} {"Chthonic" "Chthonic (Necrotic)"}
+        {"Infernal" "Infernal (Fire)"}} 1 "leg" ^GetState ^Choose
+      : # 0 = [ _ 0 ] ?
+      : "leg" ^SetState 0 @
+      : ^SetVariant
+      : "Chthonic" = \ "Infernal" = 2 * + (
+      {"Poison" "Necrotic" "Fire"} ) : ( @ "dtype" ^SetState
+      {"Poison Spray" "Chill Touch" "Fire Bolt"} ) : ( @ "Cant" ^SetState
+      {"Ray of Sickness" "False Life" "Hellish Rebuke"} ) : ( @ "S3" ^SetState
+      {"Hold Person" "Ray of Enfeeblement" "Darkness"} ) @ "S5" ^SetState 1
+    ] [ ^Variant ] 1 {"leg"} } }
 damage.before: _ _ "dtype" ^GetState : 0 = [_ 0] ? ^Resist 0
-# the legacy cantrip and Thaumaturgy always ready; the level 3/5 spells
-# claim once the level arrives, each with one free cast per Long Rest
 spells.prepared: {"Cant" ^GetState "Thaumaturgy"
   "S3" ^GetState Level 2 > *
   "S5" ^GetState Level 4 > *}

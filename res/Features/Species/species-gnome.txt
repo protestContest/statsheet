@@ -2,21 +2,22 @@
 category: Species
 viewpriority: -1000
 type: species
-state: { lin: 0, Cant1: 0, Cant2: 0, Spell: 0, speakWithAnimals: pool [PB] long }
+state: { lin: {}, Cant1: 0, Cant2: 0, Spell: 0, speakWithAnimals: pool [PB] long }
 viewdef: "Gnomish Lineage" ^Label ^Spacing [PB PB "speakWithAnimals" ^Remaining -] ^Fraction
 onadd: "60 ft" "Darkvision" ^AddDependent
-  [{"Forest Gnome" "Rock Gnome"} ^Menu
-  : 0 < [_] ?
-  : "lin" ^SetState
-  : 0 = [_ "Minor Illusion" "Cant1" ^SetState "Speak with Animals" "Spell" ^SetState] ?
-  _ "Mending" "Cant1" ^SetState "Prestidigitation" "Cant2" ^SetState] .
 onremove: "Darkvision" ^RemoveDependent
-onedit: [{"Forest Gnome" "Rock Gnome"} ^Menu
-  : 0 < [_] ?
-  : "lin" ^SetState
-  0 "Cant1" ^SetState 0 "Cant2" ^SetState 0 "Spell" ^SetState
-  : 0 = [_ "Minor Illusion" "Cant1" ^SetState "Speak with Animals" "Spell" ^SetState] ?
-  _ "Mending" "Cant1" ^SetState "Prestidigitation" "Cant2" ^SetState] .
+setup: {
+  { "Gnomish Lineage" [
+      "Gnomish Lineage" {{"Forest Gnome" "Forest Gnome"} {"Rock Gnome" "Rock Gnome"}}
+      1 "lin" ^GetState ^Choose
+      : # 0 = [ _ 0 ] ?
+      : "lin" ^SetState 0 @
+      : ^SetVariant
+      "Rock Gnome" = (
+      {"Minor Illusion" "Mending"} ) : ( @ "Cant1" ^SetState
+      {0 "Prestidigitation"} ) : ( @ "Cant2" ^SetState
+      {"Speak with Animals" 0} ) @ "Spell" ^SetState 1
+    ] [ ^Variant ] 1 {"lin"} } }
 spells.prepared: {"Cant1" ^GetState "Cant2" ^GetState "Spell" ^GetState}
 cast.methods: "Spell" ^GetState = 0 = [ {} ] ?
   { { "Gnomish Lineage" [ 1 "speakWithAnimals" ^Spend _ "level" ^SpellInfo ] 0

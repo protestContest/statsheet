@@ -2,26 +2,18 @@
 category: Species
 viewpriority: -1000
 type: species
-# Species card (type: species marks it for the creation picker).
-# Speed 35: +5 over the base 30 applied on the sheet, but the
-# description below (matching the other species' prose) never states a
-# Speed line — no sibling species card carries one either, so there's
-# no established format to add it to. Flagging the discrepancy here
-# rather than inventing prose. Giant Ancestry picks its boon at grant
-# (onedit re-picks) and tracks PB uses per Long Rest; using it shows the
-# boon's rule. Large Form and Powerful Build stay prose.
-state: { giant: 0, giantAncestry: pool [PB] long }
+state: { anc: {}, giant: 0, giantAncestry: pool [PB] long }
 viewdef: "Giant Ancestry" ^Label ^Spacing [PB PB "giantAncestry" ^Remaining -] ^Fraction
-onadd: Speed 5 + "Speed" ^SetStat
-  [{"Cloud's Jaunt" "Fire's Burn" "Frost's Chill"
-  "Hill's Tumble" "Stone's Endurance" "Storm's Thunder"} ^Menu
-  : 0 < [_] ?
-  "giant" ^SetState] .
-onremove: Speed 5 - "Speed" ^SetStat
-onedit: [{"Cloud's Jaunt" "Fire's Burn" "Frost's Chill"
-  "Hill's Tumble" "Stone's Endurance" "Storm's Thunder"} ^Menu
-  : 0 < [_] ?
-  "giant" ^SetState] .
+onadd: {"SpeedBonus" 5} ^ApplyStats
+onremove: {"SpeedBonus" 5} ^RevertStats
+setup: {
+  { "Giant Ancestry" [
+      "Giant Ancestry" {{0 "Cloud's Jaunt"} {1 "Fire's Burn"} {2 "Frost's Chill"}
+        {3 "Hill's Tumble"} {4 "Stone's Endurance"} {5 "Storm's Thunder"}}
+      1 "anc" ^GetState ^Choose
+      : # 0 = [ _ 0 ] ?
+      : "anc" ^SetState 0 @ "giant" ^SetState 1
+    ] 0 1 {"anc"} } }
 onuse: 1 "giantAncestry" ^Spend 0 = [] ?
   {"Cloud's Jaunt: teleport up to 30 ft (Bonus Action)"
   "Fire's Burn: +1d10 Fire damage on a hit"

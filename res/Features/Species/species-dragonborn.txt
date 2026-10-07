@@ -2,24 +2,17 @@
 category: Species
 viewpriority: -1000
 type: species
-# Species card (type: species marks it for the creation picker).
-# Darkvision (60 ft) rides as the shared effect, source-scoped. The
-# ancestry picks at grant: it drives Damage Resistance and the Breath
-# Weapon's type. The breath is a listattacks offer — save alert (DC 8 +
-# CON mod + PB) and a damage roll scaling 1d10/2d10/3d10/4d10 at levels
-# 5/11/17 — with PB uses per rest tracked in state; onedit re-picks the
-# ancestry. Shape (Cone vs Line) is the table's call. Draconic Flight
-# (level 5, once per Long Rest, temporary Fly Speed) stays prose.
-state: { dtype: 0, breath: pool [PB] long }
+state: { anc: {}, dtype: 0, breath: pool [PB] long }
 viewdef: "Breath Weapon" ^Label ^Spacing [PB PB "breath" ^Remaining -] ^Fraction
 onadd: "60 ft" "Darkvision" ^AddDependent
-  {"Acid" "Cold" "Fire" "Lightning" "Poison"} ^Menu
-  : 0 < [_] ?
-  {"Acid" "Cold" "Fire" "Lightning" "Poison"} \ @ "dtype" ^SetState
 onremove: "Darkvision" ^RemoveDependent
-onedit: {"Acid" "Cold" "Fire" "Lightning" "Poison"} ^Menu
-  : 0 < [_] ?
-  {"Acid" "Cold" "Fire" "Lightning" "Poison"} \ @ "dtype" ^SetState
+setup: {
+  { "Draconic Ancestry" [
+      "Draconic Ancestry" {{"Acid" "Acid"} {"Cold" "Cold"} {"Fire" "Fire"} {"Lightning" "Lightning"}
+        {"Poison" "Poison"}} 1 "anc" ^GetState ^Choose
+      : # 0 = [ _ 0 ] ?
+      : "anc" ^SetState 0 @ : ^SetVariant "dtype" ^SetState 1
+    ] [ ^Variant ] 1 {"anc"} } }
 damage.before: _ _ "dtype" ^GetState : 0 = [_ 0] ? ^Resist 0
 listattacks: {"other" [1 "breath" ^Spend 0 = [] ?
   8 ModCON + PB + "Breath Weapon: DEX save DC %d, half on save" ^Alert

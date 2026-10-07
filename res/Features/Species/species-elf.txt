@@ -2,38 +2,30 @@
 category: Species
 viewpriority: -1000
 type: species
-state: { lin: 0, keen: 0, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
+state: { lin: {}, keen: {}, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
 viewdef: "Elven Lineage" ^Label ^Spacing ["spell3" ^Remaining 0 =] ^Check ["spell5" ^Remaining 0 =] ^Check
 onadd: "60 ft" "Darkvision" ^AddDependent
-  [{"Insight" "Perception" "Survival"} ^Menu
-  : 0 < [_] ?
-  {"InsightProf" "PerceptionProf" "SurvivalProf"} \ @
-  : "keen" ^SetState  1 \ ^SetStat] .
-  [{"Drow" "High Elf" "Wood Elf"} ^Menu
-  : 0 < [_] ?
-  : "lin" ^SetState
-  : 0 = [_ "Dancing Lights" "Cant" ^SetState "Faerie Fire" "S3" ^SetState "Darkness" "S5" ^SetState] ?
-  : 1 = [_ "Prestidigitation" "Cant" ^SetState "Detect Magic" "S3" ^SetState "Misty Step" "S5" ^SetState] ?
-  _ "Druidcraft" "Cant" ^SetState "Longstrider" "S3" ^SetState "Pass without Trace" "S5" ^SetState
-  Speed 5 + "Speed" ^SetStat] .
-onremove: "Darkvision" ^RemoveDependent
-  ["lin" ^GetState 2 = [Speed 5 - "Speed" ^SetStat] ?] .
-  ["keen" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
-onedit: {"Lineage" "Keen Senses"} ^Menu
-  : 0 < [_] ?
-  : 0 = [_ {"Drow" "High Elf" "Wood Elf"} ^Menu
-  : 0 < [_] ?
-  ["lin" ^GetState 2 = [Speed 5 - "Speed" ^SetStat] ?] .
-  : "lin" ^SetState
-  : 0 = [_ "Dancing Lights" "Cant" ^SetState "Faerie Fire" "S3" ^SetState "Darkness" "S5" ^SetState] ?
-  : 1 = [_ "Prestidigitation" "Cant" ^SetState "Detect Magic" "S3" ^SetState "Misty Step" "S5" ^SetState] ?
-  _ "Druidcraft" "Cant" ^SetState "Longstrider" "S3" ^SetState "Pass without Trace" "S5" ^SetState
-  Speed 5 + "Speed" ^SetStat] ?
-  _ [{"Insight" "Perception" "Survival"} ^Menu
-  : 0 < [_] ?
-  ["keen" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
-  {"InsightProf" "PerceptionProf" "SurvivalProf"} \ @
-  : "keen" ^SetState  1 \ ^SetStat] .
+onremove: "Darkvision" ^RemoveDependent  { "keen" ^GetState [1] ^Each } ^RevertStats
+  ^Variant "Wood Elf" = [ {"SpeedBonus" 5} ^RevertStats ] ?
+setup: {
+  { "Elven Lineage" [
+      "Elven Lineage" {{"Drow" "Drow"} {"High Elf" "High Elf"} {"Wood Elf" "Wood Elf"}}
+      1 "lin" ^GetState ^Choose
+      : # 0 = [ _ 0 ] ?
+      : "lin" ^SetState 0 @
+      [ ^Variant "Wood Elf" = [ {"SpeedBonus" 5} ^RevertStats ] ? ] .
+      : ^SetVariant
+      : "High Elf" = \ "Wood Elf" = 2 * + (
+      {"Dancing Lights" "Prestidigitation" "Druidcraft"} ) : ( @ "Cant" ^SetState
+      {"Faerie Fire" "Detect Magic" "Longstrider"} ) : ( @ "S3" ^SetState
+      {"Darkness" "Misty Step" "Pass without Trace"} ) @ "S5" ^SetState
+      [ ^Variant "Wood Elf" = [ {"SpeedBonus" 5} ^ApplyStats ] ? ] . 1
+    ] [ ^Variant ] 1 {"lin"} }
+  { "Keen Senses" [
+      { "keen" ^GetState [1] ^Each } ^RevertStats
+      { "Keen Senses" {{"InsightProf" "Insight"} {"PerceptionProf" "Perception"} {"SurvivalProf" "Survival"}}
+        1 "keen" ^GetState ^Choose : "keen" ^SetState [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"keen"} } }
 spells.prepared: {"Cant" ^GetState
   "S3" ^GetState Level 2 > *
   "S5" ^GetState Level 4 > *}

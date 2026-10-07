@@ -3,6 +3,7 @@
 #include "feature.h"
 #include "instance.h"
 #include "stats.h"
+#include "spells.h"
 #include "views.h"
 
 /*
@@ -143,4 +144,25 @@ TEST(lowering_the_level_takes_its_grants)
   CHECK(!LevelInstance(5));
   CHECK_EQ(Instances("Feat"), 1);
   CHECK_EQ(Instances("Wizard Spells"), 3);
+}
+
+// a species' sub-option is a variant picked in a setup row; re-picking
+// undoes the old one's stats
+TEST(elf_lineage_is_a_variant)
+{
+  Lenient(true);
+  Feature *elf = Grant("Elf");
+  i32 speed = StatOf("Speed");
+  Answer(0);  // Elven Lineage
+  Answer(4);  // Wood Elf (the third option)
+  RunFeatureSetup(elf, "Elf");
+  CHECK(elf->variant == HashStr("Wood Elf"));
+  CHECK_EQ(StatOf("Speed"), speed + 5);
+  CHECK(SpellPrepared(HashStr("Druidcraft")));
+  Answer(0);
+  Answer(1);  // Drow
+  RunFeatureSetup(elf, "Elf");
+  CHECK(elf->variant == HashStr("Drow"));
+  CHECK_EQ(StatOf("Speed"), speed);
+  CHECK(SpellPrepared(HashStr("Dancing Lights")));
 }
