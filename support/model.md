@@ -920,6 +920,8 @@ Lucky has PB points back on a long rest; Magic Initiate one free cast; the Wand 
 Magic Missiles regains 1d6+1.
 
 - **max:** a quote, evaluated live, so it grows with level (PB, `Level 2 * ModINT +`).
+  The pool keeps the uses spent, so a max that rises brings its new uses at once (a
+  use unlocked at level 3, a point more of Lucky when PB rises).
 - **reset:** `turn` (refilled at each turn start and at combat end: "once per
   turn"), `short` (refilled by short and long rests), `long`, or `never`.
 - **regain (optional):** a quote returning how much comes back. The default is all of it.

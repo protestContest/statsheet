@@ -140,7 +140,7 @@ static void RunScanPreview(void)
 
   // the preview presents the kind's own detail dialog, footer added — a
   // spell shows the spell header, an item its category and flags, a
-  // feature its category or class membership, an effect no header; the
+  // feature its category or class membership, an effect its category; the
   // generic fallback covers an unexpected kind byte
   bool add;
   if (type == 'S') {

@@ -323,19 +323,25 @@ bool RunFeatureDefDetailButton(Card *def, char *button)
       nil, nil, DefDescription(def), button);
 }
 
-// effects show no metadata header: category is their only display
-// attribute and it says nothing the title and prose don't
+// the effect header: its category (Conditions, Senses…), as the other
+// kinds show theirs
+static char *EffectMeta(Card *def)
+{
+  u32 category = CardStringHash(def, HashStr("category"));
+  return category ? GetString(category) : nil;
+}
+
 void RunEffectDefDetail(Card *def)
 {
-  RunCardDetail(VariantLabel(def->id, CardVariant(def)), nil, nil, nil,
+  RunCardDetail(VariantLabel(def->id, CardVariant(def)), EffectMeta(def), nil, nil,
       DefDescription(def), nil, nil);
 }
 
 // the scan preview's presentation: the effect detail with a footer button
 bool RunEffectDefDetailButton(Card *def, char *button)
 {
-  return RunCardDetailButton(VariantLabel(def->id, CardVariant(def)), nil, nil, nil,
-      DefDescription(def), button);
+  return RunCardDetailButton(VariantLabel(def->id, CardVariant(def)), EffectMeta(def),
+      nil, nil, DefDescription(def), button);
 }
 
 // The generic "Spell" tracker routes to its spell's card — the def has no
@@ -350,7 +356,7 @@ void RunEffectDetail(Effect *effect)
       return;
     }
   }
-  RunCardDetail(InstanceLabel(effect), nil, nil, nil,
+  RunCardDetail(InstanceLabel(effect), EffectMeta(effect->def), nil, nil,
       DefDescription(effect->def), nil, nil);
 }
 

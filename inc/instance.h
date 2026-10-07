@@ -89,7 +89,7 @@ i32 SlotIndex(Instance *inst, u32 nameHash);      // -1 when absent
 /*
 Typed state (model.md "Typed state"): a plain slot holds a number or a
 string hash; a list slot holds its elements as a vec (nil when empty),
-owned by the instance; a pool slot holds the uses left, refilled by rests.
+owned by the instance; a pool slot holds the uses spent (left = max - spent), cleared by rests.
 */
 i32 *SlotList(Instance *inst, u32 slot);
 void SetSlotList(Instance *inst, u32 slot, i32 *list);  // takes the vec

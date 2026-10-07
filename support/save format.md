@@ -65,7 +65,7 @@ One per character, in the order they were created:
 | Size | Field |
 |---|---|
 | 2 | record length, header included |
-| 1 | version: 13 |
+| 1 | version: 14 |
 | 16 | name: up to 15 bytes, NUL-padded |
 | 4 | checksum: the hash of the payload (the record's bytes after this field) |
 | … | payload |
@@ -132,7 +132,8 @@ page's Pinned list). Other bits are 0.
 
 Slots are the card's `state` slots, by name. A list slot stores its
 elements (at most 255); every other slot stores n = 1: a number, a string's
-hash, or for a pool the uses left. Load matches slots by name: a slot the
+hash, or for a pool the uses spent (left is the max less these, so a max that
+rises brings its uses at once). Load matches slots by name: a slot the
 card no longer has is dropped, one the save lacks keeps the card's initial
 value. At most 32 slots load.
 
@@ -165,7 +166,7 @@ save must be consistent with itself:
 
 ## Versions
 
-The record version (13) covers the payload's layout and meaning. A change
+The record version (14) covers the payload's layout and meaning. A change
 to either bumps it, and the app then refuses older records: there's no
 migration. The magic covers the image's outer layout (the pool and the
 record header) and changes with it, and the app then reads the chip as

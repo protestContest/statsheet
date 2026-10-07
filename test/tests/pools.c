@@ -202,3 +202,18 @@ TEST(rests_set_the_rest_field)
   RunShortRest();
   CHECK_EQ(StatOf("Gold"), (i32)HashStr("Short"));
 }
+
+// a max that rises brings its uses at once: Lucky gains a point with PB
+TEST(pool_max_rising_brings_its_uses)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Level"), 4);
+  GrantFeature(FindCard('F', HashStr("Lucky")));
+  Feature *lucky = FeatureAt(NumFeatures() - 1);
+  void *prev = SetCurrentEntity(lucky);
+  EvalCode("1 \"luck\" ^Spend _");
+  CHECK_EQ(EvalCode("\"luck\" ^Remaining"), 1);  // PB 2, one spent
+  UpdateStat(GetStat("Level"), 5);
+  CHECK_EQ(EvalCode("\"luck\" ^Remaining"), 2);  // PB 3, still one spent
+  SetCurrentEntity(prev);
+}

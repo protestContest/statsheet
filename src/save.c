@@ -38,7 +38,8 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '3'      // 3: checksums
-#define SAVE_VERSION 13  // 13: ability bases and floors, class numbers
+#define SAVE_VERSION 14  // 14: a pool slot holds the uses spent
+                         // 13: ability bases and floors, class numbers
                          // 11: one instance list for every kind
                          // 10: record checksums. 3: multi-record + pool
 #define NAME_BYTES 16    // 15 chars + NUL

@@ -182,6 +182,11 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
     StrAppend(StrAppend(msg, end, "Breaks concentration on "), end, GetString(conc));
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
   }
+  // one spell slot per turn (2024): the table may allow more (Action Surge)
+  if (fromSlot && level > 0 && SlotSpentThisTurn()
+      && !RunConfirm("You've already spent a spell slot this turn", "Cast", "Don't Cast")) {
+    return false;
+  }
   if (fromSlot && level > 0 && !SpellPrepared(spell->id)) {
     StrAppend(StrAppend(msg, end, GetString(spell->id)), end, " isn't prepared!");
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
@@ -202,6 +207,7 @@ static i32 Pay(Card *spell, Method *m)
 {
   if (!m->action) {
     if (m->slot && !ExpendSlot(m->level)) return -1;
+    if (m->slot) NoteSlotSpent();
     return m->level;
   }
   void *prev = SetCurrentEntity(m->owner);

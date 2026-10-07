@@ -23,6 +23,7 @@ an already-used action warns but never blocks.
 static bool inCombat;
 static bool turnOpen;   // the current turn has started (turn.start fired)
 static bool actionUsed, moved;
+static bool slotSpent;  // a spell slot cast on your turn (one per turn, 2024)
 // the running turn-list entries' frames: a cast made directly by one (its
 // frame's parent is the entry's) was paid for by the entry; one nested in a
 // roll inside it (a smite during an attack) spends its own time
@@ -30,6 +31,8 @@ static void *entryFrames[8];
 static u32 entryDepth;
 
 bool InCombat(void) { return inCombat; }
+bool SlotSpentThisTurn(void) { return inCombat && turnOpen && slotSpent; }
+void NoteSlotSpent(void) { if (inCombat && turnOpen) slotSpent = true; }
 bool ActionUsed(void) { return actionUsed; }
 bool Moved(void) { return moved; }
 void SetMoved(bool on) { moved = on; }
@@ -45,7 +48,7 @@ void BeginCombat(void)
 
 static void ClearTurn(void)
 {
-  actionUsed = moved = false;
+  actionUsed = moved = slotSpent = false;
   turnOpen = false;
 }
 
@@ -63,7 +66,7 @@ bool StartTurnIfFresh(void)
 {
   if (turnOpen) return false;
   turnOpen = true;
-  actionUsed = moved = false;
+  actionUsed = moved = slotSpent = false;
   UpdateStat(GetStat("ReactionUsed"), 0);
   UpdateStat(GetStat("BonusActionUsed"), 0);
   RefillPools(1u << POOL_TURN);

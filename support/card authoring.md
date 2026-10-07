@@ -276,11 +276,12 @@ traits are code on that card, or features/effects it grants.
 | Type | Syntax | Holds | `^GetState` returns |
 |---|---|---|---|
 | plain | `ward: 0` (an initial number, `"string"` or list `{}`) | one integer or a list | the value |
-| pool | `luck: pool [max] reset [regain]` | uses remaining | remaining |
+| pool | `luck: pool [max] reset [regain]` | uses spent | remaining (max less spent) |
 
 - **pool:** `max` is a quote evaluated live (`[PB]`, `[1]`, `[ModCHA 1 ^Max]`). The
-  slot stores what remains, capped at the max: when the max grows, the extra comes
-  back at the next refill (or by Edit). A new instance's pools fill after its `onadd`,
+  slot stores the uses spent, so what remains follows the max: when the max grows (a
+  use unlocked at level 3, PB rising), the new uses are there at once; when it shrinks,
+  so do they. A new instance's pools fill after its `onadd`,
   so a max can read state `onadd` set (a cast's `SpellMod` copied in). `regain` runs as
   the instance, at the rest.
   `reset` is `turn` (refilled at each `turn.start` and `combat.end`), `short`

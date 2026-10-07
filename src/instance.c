@@ -166,12 +166,13 @@ static Instance *MakeInstance(Card *def, u32 id, u32 variant, u32 source)
   return inst;
 }
 
-// a pool starts full: filled at placement (a restore overwrites it) and again
-// after onadd, so a max can read state onadd set
+// a pool slot holds the uses SPENT, so the uses left follow the max: one
+// that rises (a use unlocked at level 3, PB going up) brings its uses at
+// once. A pool starts full: nothing spent
 void FillPools(Instance *inst)
 {
   for (u32 i = 0; i < inst->def->numSlots; i++) {
-    if (CardSlots(inst->def)[i].vtype == VALUE_POOL) inst->state[i] = PoolMax(inst, i);
+    if (CardSlots(inst->def)[i].vtype == VALUE_POOL) inst->state[i] = 0;
   }
 }
 
@@ -329,15 +330,16 @@ i32 PoolMax(Instance *inst, u32 slot)
   return max < 0 ? 0 : max;
 }
 
-// the uses left, never above the current max (a max that shrank)
+// the uses left: the max less the uses spent
 i32 PoolRemaining(Instance *inst, u32 slot)
 {
-  return Min(inst->state[slot], PoolMax(inst, slot));
+  return Max(0, PoolMax(inst, slot) - inst->state[slot]);
 }
 
 void SetPoolRemaining(Instance *inst, u32 slot, i32 n)
 {
-  inst->state[slot] = Max(0, Min(n, PoolMax(inst, slot)));
+  i32 max = PoolMax(inst, slot);
+  inst->state[slot] = max - Max(0, Min(n, max));
   InstanceChanged(inst);
 }
 
@@ -356,7 +358,7 @@ void RefillPools(u32 resets)
       if (s->vtype != VALUE_POOL || !(resets & (1u << s->reset))) continue;
       i32 max = PoolMax(inst, n);
       i32 regain = s->value ? EvalAs(inst, (u8*)inst->def + s->value) : max;
-      i32 left = Min(inst->state[n], max);
+      i32 left = PoolRemaining(inst, n);
       if (left < max) SetPoolRemaining(inst, n, left + Max(0, regain));
     }
   }

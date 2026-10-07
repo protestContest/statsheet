@@ -6,6 +6,7 @@
 #include "feature.h"
 #include "hooks.h"
 #include "instance.h"
+#include "spells.h"
 #include "stats.h"
 
 /*
@@ -95,4 +96,20 @@ TEST(spell_row_expires_by_duration)
   CHECK_EQ(EffectCount(HashStr("Spell")), 1);
   FireHook("longrest.end");
   CHECK_EQ(EffectCount(HashStr("Spell")), 0);
+}
+
+// one spell slot per turn: a second slot cast on the same turn asks first
+TEST(second_slot_in_a_turn_confirms)
+{
+  Lenient(true);
+  LearnSpell(HashStr("Magic Missile"), 0);
+  PrepareSpell(HashStr("Magic Missile"));
+  BeginCombat();
+  StartTurnIfFresh();
+  EvalCode("\"Magic Missile\" 1 ^Prepay _");
+  CHECK(!Transcript("already spent a spell slot"));
+  EvalCode("\"Magic Missile\" 1 ^Prepay _");
+  CHECK(Transcript("already spent a spell slot"));
+  EndTurn();
+  EndCombat();
 }
