@@ -191,7 +191,7 @@ static void BuildGroups(RollView *d);
 static i16 RowWidth(void)
 {
   return (i16)TextWidth("00") + 6 + 12 + (i16)TextWidth("d100") + 6 + 12
-       + (i16)TextWidth("+00") + 6 + 6 + removeW;
+       + (i16)TextWidth("+00") + 6 + 12 + removeW;
 }
 
 static i16 CheckSize(void) { return LineHeight() - 2; }
@@ -216,7 +216,7 @@ static void FieldRect(RollView *d, i16 group, i16 col, Rect *out)
   i16 x = d->groupsList.bounds.right - 4 - RowWidth();
   if (col >= colDie) x += countW + 12;
   if (col >= colMod) x += dieW + 12;
-  if (col >= colRemove) x += modW + 6;
+  if (col >= colRemove) x += modW + 12;  // room for the cursor before the X
   i16 w = col == colCount ? countW : col == colDie ? dieW : col == colMod ? modW : removeW;
   SetRect(out, x, top, x + w, top + LineHeight());
 }
@@ -283,11 +283,6 @@ static void GroupsListDraw(View *view)
       SetColor(BLACK);
       MoveTo(x.left + 1, top + 1); LineTo(x.right - 2, top + removeW - 2);
       MoveTo(x.right - 2, top + 1); LineTo(x.left + 1, top + removeW - 2);
-      if (d->gRow == (i16)i && d->gCol == colRemove) {  // selected: framed
-        Rect frame;
-        SetRect(&frame, x.left - 2, top - 2, x.right + 1, top + removeW + 1);
-        FrameRect(&frame);
-      }
     }
   }
   if (HasAddRow(d)) {
@@ -649,9 +644,6 @@ static void PlaceCursor(RollView *d)
     CheckRect(d, d->sel - SelChecks(d), &row);
     x = row.left - 11;
     y = row.top + 1 + (LineHeight() - 8)/2;
-  } else if (d->inGroups && d->gCol == colRemove && d->gRow < (i16)NumGroups(d)) {
-    HideSprite(cursor);  // the X itself shows the selection
-    return;
   } else if (d->inGroups) {
     Rect r;
     if (d->gRow < (i16)NumGroups(d)) FieldRect(d, d->gRow, d->gCol, &r);
@@ -785,7 +777,6 @@ static void GroupsInput(RollView *d)
     Rect row;
     SetRect(&row, 0, d->gRow*fieldPitch, d->groupsList.bounds.right, (d->gRow + 1)*fieldPitch);
     ScrollToVisible(&d->groupsScroll, &row);
-    if (d->gCol >= colMod) InvalRect(&d->groupsBox);  // the X's frame moves
     PlaceCursor(d);
   }
   if (KeyPressed(BTN_A) && !Locked(d)) {
