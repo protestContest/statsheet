@@ -41,7 +41,9 @@ void Fail(char *file, u32 line, char *fmt, ...);
 // Scripted answers, consumed in order by the dialogs:
 //   RunConfirm: nonzero = yes; RunMenu: the item index (-1 = cancel);
 //   RunNumberPrompt: the number; RunMultiChoose: a bitmask of checked rows
-//   (-1 = cancel); RunKeyboard: ignored (the text is "Test").
+//   (-1 = cancel); RunKeyboard: ignored (the text is "Test");
+//   RunAbilityBumps: one answer per ability, its points (-1 first = cancel);
+//   a checklist: the row to select (-1 = [B]), Done by default.
 void Answer(i32 value);
 // With no answer queued, a dialog fails the test (strict, the default) or
 // takes its safe default (lenient: no, cancel, the initial number).

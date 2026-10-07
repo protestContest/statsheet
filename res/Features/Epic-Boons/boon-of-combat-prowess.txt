@@ -1,6 +1,6 @@
 =F Boon of Combat Prowess
 category: Epic Boons
-featoffers: Level 18 >
+prereq: Level 18 >
 
 Epic Boon feat (Prerequisite: Level 19+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.

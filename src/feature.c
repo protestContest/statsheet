@@ -28,7 +28,6 @@ Feature *FeatureAt(u32 n) { return NthOfKind('F', n); }
 
 static u32 hViewdef, hOnUse, hOnEdit, hOnAdd, hOnRemove;
 static u32 hType, hClass, hSubclass, hSpecies, hBackground, hLevel;
-static u32 hUniversal, hRepeatLevels;
 
 // the OnFeatureChange observer: the open checklist, notified as grants and
 // revokes reshape the granted set mid-sitting (offers.c)
@@ -193,13 +192,13 @@ setups.
 */
 static bool SweepMatches(Card *def, u32 cls, u32 sub, u32 spc, u32 bg)
 {
-  // a universal card belongs to every character (Heroic Inspiration)
-  if (CardInt(def, hUniversal, 0)) return true;
   u32 s = CardStringHash(def, hSpecies);
-  if (s && s == spc) return true;
   u32 b = CardStringHash(def, hBackground);
-  if (b && b == bg) return true;
   u32 c = CardStringHash(def, hClass);
+  // a level and no membership axis: every character's (Heroic Inspiration)
+  if (!s && !b && !c) return CardInt(def, hLevel, -1) >= 0 || CardList(def, hLevel, &(u32){0});
+  if (s && s == spc) return true;
+  if (b && b == bg) return true;
   if (c && c == cls) {
     u32 sc = CardStringHash(def, hSubclass);
     return !sc || sc == sub;  // no subclass = base class; else must match
@@ -212,24 +211,17 @@ static bool sweepHeld;  // true across a save restore: grants come from the reco
 void HoldGrantSweep(bool held) { sweepHeld = held; }
 
 /*
-The `repeatlevels:` axis (design.md "The Feat slot"): a card lists the
-levels it grants a NEW instance at (the Feat slot's `4 8 12 16`),
-replacing `level:`. Each listed level <= Level grants an instance
-its variant that level's display string ("Level N"), so the row reads
-"Feat (Level 4)" and several coexist (the card is `policy: many`). A
-level already granted is skipped, so re-runs are idempotent.
-The level list is a space-separated attribute string, parsed here.
+A `level:` list (the Feat slot's `4 8 12 16`) grants a new instance at each
+listed level <= Level, its variant that level's display string ("Level N"),
+so the row reads "Feat (Level 4)" and several coexist (the card is `policy:
+many`). A level already granted is skipped, so re-runs are idempotent.
 */
-static void GrantRepeatLevels(Card *def, char *text, i32 level)
+static void GrantListedLevels(Card *def, i32 *levels, u32 n, i32 level)
 {
-  for (char *p = text; *p; ) {
-    while (*p == ' ') p++;
-    if (*p < '0' || *p > '9') { if (*p) p++; continue; }
-    i32 n = 0;
-    while (*p >= '0' && *p <= '9') { n = n * 10 + (*p - '0'); p++; }
-    if (n > level) continue;
+  for (u32 i = 0; i < n; i++) {
+    if (levels[i] > level) continue;
     char buf[20] = "Level ";  // + up to 11 digits
-    char *e = NumToString(n, buf + 6);
+    char *e = NumToString(levels[i], buf + 6);
     u32 variant = InternString(buf, (u32)(e - buf));
     if (!GrantedVariant(def, variant)) GrantFeatureQuiet(def, variant);
   }
@@ -246,14 +238,14 @@ void RunGrantSweep(void)
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *def = CardOfTypeAt('F', i);
     if (CardStringHash(def, hType)) continue;  // a pickable, not a member
-    u32 rl = CardStringHash(def, hRepeatLevels);
-    if (rl) {  // a per-listed-level grant, not the grant-once path
-      if (!SweepMatches(def, cls, sub, spc, bg)) continue;
-      GrantRepeatLevels(def, GetString(rl), level);
+    if (!SweepMatches(def, cls, sub, spc, bg)) continue;
+    u32 n;
+    i32 *levels = CardList(def, hLevel, &n);
+    if (levels) {
+      GrantListedLevels(def, levels, n, level);
       continue;
     }
     if (CardInt(def, hLevel, 0) > level) continue;
-    if (!SweepMatches(def, cls, sub, spc, bg)) continue;
     if (FeatureGranted(def)) continue;
     GrantFeatureQuiet(def, 0);
   }
@@ -261,132 +253,11 @@ void RunGrantSweep(void)
 
 static void SweepOnOriginChange(void *ctx) { RunGrantSweep(); }
 
-/*
-The claimed-flag multi-select (a class's skill proficiencies): choose up
-to numSlots of the labels; each chosen sets its `flags[i]` stat to 1 and
-records the flag in a claim slot, so a later edit preselects the current
-picks and clears only what THIS feature set (never another source's
-proficiency). Used both from the creation rail (direct call) and the
-card's setup via ^ChooseProfs.
-*/
-#define MAX_PROF 32
-void RunChooseProfs(void *entity, char *title, char *noun,
-    char **labels, char **flags, u32 num, char **slots, u32 numSlots)
-{
-  Assert(num <= MAX_PROF && numSlots <= MAX_PROF);
-  i32 *slotPtr[MAX_PROF];
-  for (u32 k = 0; k < numSlots; k++) {
-    Feature *feat = FeatureForEntity(entity);
-    slotPtr[k] = feat ? InstanceSlot(feat, HashStr(slots[k])) : nil;
-    Assert(slotPtr[k]);
-  }
-  bool checked[MAX_PROF + 1];
-  for (u32 i = 0; i <= num; i++) checked[i] = false;
-  for (u32 i = 0; i < num; i++) {
-    u32 fh = HashStr(flags[i]);
-    for (u32 k = 0; k < numSlots; k++) {
-      if ((u32)*slotPtr[k] == fh) checked[i] = true;
-    }
-  }
-
-  // [B] cancels: keep the standing claims untouched
-  if (!RunMultiChoose(title, noun, labels, num, numSlots, checked, nil)) {
-    return;
-  }
-
-  // clear the old claims (only flags this feature set), then set the new
-  for (u32 k = 0; k < numSlots; k++) {
-    if (*slotPtr[k]) {
-      UpdateStat(GetStatByID((u32)*slotPtr[k]), 0);
-      *slotPtr[k] = 0;
-    }
-  }
-  u32 s = 0;
-  for (u32 i = 0; i < num && s < numSlots; i++) {
-    if (!checked[i]) continue;
-    UpdateStat(GetStat(flags[i]), 1);
-    *slotPtr[s++] = (i32)HashStr(flags[i]);
-  }
-}
-
-/*
-<title> <noun> <labels> <flags> <prechecked> <count> ^ChooseProfs: the
-PURE Choose-N multi-select over label hashes (the Wizard's Skills).
-`flags` is the parallel list of the labels' flag-stat name hashes: a row
-whose flag is already set but ISN'T among the prechecked picks lists
-DISABLED — proficiency from another source (a background's onadd) can't
-be picked again. Pre-checked from prechecked (a list id, 0 = none),
-capped at count; the info line reads "Choose N noun". Returns the picked
-label hashes as a list, or 0 when there are no labels. NO flag stats set
-— the action maps picks to its flag stats (clear old, set new).
-*/
-void TrapChooseProfs(CalcState *state)
-{
-  Assert(state->top >= 6);
-  u32 count = (u32)state->stack[--state->top];
-  u32 preId = (u32)state->stack[--state->top];
-  // borrowed, not claimed: the action's choices input doubles as
-  // prechecked and is read again after the dialog (the clear-old pass)
-  i32 *flags = GetList(state, (u32)state->stack[--state->top]);
-  i32 *labels = GetList(state, (u32)state->stack[--state->top]);
-  u32 noun = (u32)state->stack[--state->top];
-  u32 title = (u32)state->stack[--state->top];
-  i32 *prechecked = preId ? GetList(state, preId) : 0;  // 0 = none
-  u32 num = VecCount(labels);
-  Assert(num <= MAX_PROF && VecCount(flags) == num);
-
-  if (num == 0) {
-    state->stack[state->top++] = 0;
-    return;
-  }
-
-  char *labelStrs[MAX_PROF];
-  bool checked[MAX_PROF + 1];
-  bool disabled[MAX_PROF];
-  for (u32 i = 0; i < num; i++) {
-    labelStrs[i] = GetString((u32)labels[i]);
-    checked[i] = false;
-    for (u32 k = 0; k < VecCount(prechecked); k++) {
-      if (prechecked[k] == labels[i]) checked[i] = true;
-    }
-    Stat *flag = GetStatByID((u32)flags[i]);
-    disabled[i] = !checked[i] && flag && StatEffective(flag) > 0;
-  }
-
-  bool committed = RunMultiChoose(GetString(title), GetString(noun),
-      labelStrs, num, count, checked, disabled);
-
-  if (!committed) {  // [B] cancels: the action's lone-0 path
-    state->stack[state->top++] = 0;
-    return;
-  }
-  i32 *picks = 0;
-  VecMakeRoom(picks, 1);  // a committed empty selection is still a list
-  for (u32 i = 0; i < num; i++) {
-    if (checked[i]) VecPush(picks, labels[i]);
-  }
-  state->stack[state->top++] = AddList(state, picks);
-}
-
-// <name> ^GrantFeature: grant a defined feature by name, variant 0 (a
-// unique feature already granted is replaced) — a background's origin
-// feat. An undefined name alerts rather than silently dropping the gain.
+// <variant> <name> ^GrantFeature: grant a defined feature by name, with a
+// variant (0 for none): a background's origin feat, Sage's Magic Initiate
+// (Wizard). A unique feature already granted is replaced; an undefined
+// name alerts rather than silently dropping the gain.
 void TrapGrantFeature(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 name = (u32)state->stack[--state->top];
-  Card *def = FindCard('F', name);
-  if (!def) {
-    Alert("That feat isn't in the app yet - track it at the table");
-    return;
-  }
-  GrantFeatureVersion(def, 0);
-}
-
-// <variant> <name> ^GrantFeatureVersion: grant an instance with a variant
-// — a background granting Magic Initiate (Cleric), where the variant is
-// the class name's hash; the same alert covers an undefined name.
-void TrapGrantFeatureVersion(CalcState *state)
 {
   Assert(state->top >= 2);
   u32 name = (u32)state->stack[--state->top];
@@ -419,17 +290,6 @@ void TrapGranted(CalcState *state)
   state->stack[state->top++] = def && GrantedVariant(def, variant) ? 1 : 0;
 }
 
-// <variant> <name> ^RevokeFeatureVersion: revoke a specific instance —
-// Versatile re-picking its origin feat removes the one it granted
-void TrapRevokeFeatureVersion(CalcState *state)
-{
-  Assert(state->top >= 2);
-  u32 name = (u32)state->stack[--state->top];
-  u32 variant = (u32)state->stack[--state->top];
-  Card *def = FindCard('F', name);
-  if (!def) return;
-  RevokeFeatureVersion(def, variant);
-}
 
 // removes a specific instance of the def, running its onremove
 void RevokeFeatureVersion(Card *def, u32 variant)
@@ -517,8 +377,6 @@ void InitFeatures(void)
   hSpecies = HashStr("species");
   hBackground = HashStr("background");
   hLevel = HashStr("level");
-  hUniversal = HashStr("universal");
-  hRepeatLevels = HashStr("repeatlevels");
 
   // the sweep is driven by its origin stats: a pick just sets one, the
   // change grants what it now owes (design.md "Leveling Up"). Level is

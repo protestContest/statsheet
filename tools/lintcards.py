@@ -35,11 +35,10 @@ Contracts, per (card kind, key):
   - underflow: an exit path pops below the stack floor
   - net effect + aux balance: every exit's net is allowed and aux is 0
 
-Option records under the actions keys (`setup:`, `levelupactions:`,
-`shortrest.rows:`, `longrest.rows:`) are recognized in
-the built list and their `[action]`/`[value]` quotes linted as their own
-contracts (action `choices -- label choices' | 0`: seed 1, exits net {0,1};
-value `-- v`: seed 0, net 1). cast.methods offer actions (`spell -- level`:
+Rows under the row keys (`setup:`, `shortrest.rows:`, `longrest.rows:`),
+`{label [action] detail enabled {slots}}`, are recognized in the built list
+and their `[action]`/`[detail]` quotes linted as their own contracts (action
+`-- done`: seed 0, net 1; detail `-- text`: seed 0, net 1). cast.methods offer actions (`spell -- level`:
 seed 1, net 0) and roll.actions offer actions (`--`: seed 0, net 0) are
 linted likewise.
 
@@ -62,20 +61,16 @@ TRAPS = {
     'Confirm': (3, 1), 'Menu': (1, 1),
     'Applied': (1, 1), 'SetApplied': (1, 0),
     'Context': (1, 1), 'Ask': (1, 1),
-    'Choose': (5, 1), 'Granted': (2, 1), 'SetVariant': (1, 0),
-    'RevokeGrants': (0, 0), 'GrantFeature': (1, 0),
-    'AddItem': (2, 1), 'PutItemIn': (2, 0), 'ChooseProfs': (6, 1),
-    'GrantFeatureVersion': (2, 0), 'RevokeFeatureVersion': (2, 0),
-    'ChooseFeat': (3, 1),
-    'RevertBumps': (2, 0), 'AbilityBumps': (4, 1), 'ApplyBumps': (2, 0),
-    'ChooseSpells': (9, 1), 'LearnSpells': (2, 0), 'ForgetSpells': (1, 0),
+    'Choose': (4, 1), 'Granted': (2, 1), 'SetVariant': (1, 0),
+    'RevokeGrants': (0, 0), 'GrantFeature': (2, 0),
+    'AddItem': (2, 1), 'PutItemIn': (2, 0),
+    'ChooseFeat': (3, 1), 'AskNumber': (3, 1),
+    'AbilityBumps': (5, 1), 'ApplyStats': (1, 0), 'RevertStats': (1, 0),
+    'LearnSpells': (2, 0), 'ForgetSpells': (1, 0),
     'Spells': (0, 1), 'SpellInfo': (2, 1), 'PrepareSpells': (1, 0),
     'UnprepareSpells': (1, 0),
-    'PrepareSpell': (0, 0), 'SwapSpell': (0, 0),
-    'PreparedList': (0, 1),
     'Cast': (1, 1), 'CastAt': (2, 1), 'Prepay': (2, 1), 'Resolve': (2, 0),
     'ExpendSlot': (1, 1), 'SetContext': (2, 0), 'CaptureContext': (0, 1),
-    'PickSpell': (2, 1), 'PickLevel': (2, 1),
     'PickSlots': (3, 2),
     'PickDie': (0, 1),
     'Attack': (1, 0), 'SpellAttack': (5, 1), 'PickAttack': (1, 1),
@@ -93,9 +88,8 @@ TRAPS = {
     'RemoveEffect': (1, 0), 'Prevent': (0, 0),
     'AddEffect': (2, 0),
     'Variant': (0, 1), 'Rand': (1, 1), 'Min': (2, 1), 'Max': (2, 1), 'Contains': (2, 1),
-    'ToggleFlags': (1, 0),
     # widget traps (view expressions): each pops binding args, pushes a view
-    'Label': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),
+    'Label': (1, 1), 'Tile': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),
     'Spent': (1, 1), 'Charges': (1, 1), 'Fraction': (1, 1), 'Options': (2, 1),
 }
 VARIADIC = {'Alert': 0, 'Format': 1}  # extra outputs beyond consuming fmt+args
@@ -117,7 +111,7 @@ OPS = {
 CONTRACTS = {
     ('*', 'onadd'): (0, {0}), ('*', 'onremove'): (0, {0}),
     ('*', 'onedit'): (0, {0}),
-    ('*', 'onlevelup'): (0, {0}),
+    ('*', 'levelup.before'): (0, {0}), ('*', 'levelup.after'): (0, {0}),
     ('*', 'shortrest.start'): (0, {0}), ('*', 'shortrest.end'): (0, {0}),
     ('*', 'longrest.start'): (0, {0}), ('*', 'longrest.end'): (0, {0}),
     ('F', 'onuse'): (0, {0}), ('E', 'onuse'): (0, {0}),
@@ -125,7 +119,6 @@ CONTRACTS = {
     # every actions callback answers exactly one list of option records
     # ({} for none)
     ('*', 'setup'): (0, {1}),
-    ('*', 'levelupactions'): (0, {1}),
     ('*', 'shortrest.rows'): (0, {1}),
     ('*', 'longrest.rows'): (0, {1}),
     # `type -- action label | 0`: an exit leaves 0 (a declined offer, net 0)
@@ -146,9 +139,8 @@ CONTRACTS = {
     ('*', 'damage.zero'): (1, {0}), ('*', 'damage.after'): (1, {-1}),
     ('*', 'heal.before'): (1, {0}), ('*', 'heal.after'): (1, {-1}),
     ('*', 'effect.before'): (2, {-2}), ('*', 'effect.after'): (2, {-2}),
-    # a feat's def-level qualification predicate, evaluated over the inert
-    # definition at ^ChooseFeat collection: pushes 0/1
-    ('*', 'featoffers'): (0, {1}),
+    # a feat's qualification check over the definition: pushes 0/1
+    ('*', 'prereq'): (0, {1}),
 }
 
 def tokenize(code):
@@ -461,8 +453,8 @@ def run_contract(C, lo, hi, seed, allowed, where, problems):
                         % (where, bad if len(bad) > 1 else bad[0],
                            sorted(allowed)))
 
-# actions keys whose built list holds `{label {slots} [action] [value]}`
-ACTIONS_KEYS = {'setup', 'levelupactions', 'shortrest.rows', 'longrest.rows'}
+# row keys whose built list holds `{label [action] detail enabled {slots}}`
+ACTIONS_KEYS = {'setup', 'shortrest.rows', 'longrest.rows'}
 
 def sub_quotes(C, key):
     """Yield (lo, hi, seed, allowed, tag) for each action/value quote to
@@ -471,17 +463,18 @@ def sub_quotes(C, key):
     """
     toks, match = C.toks, C.match
     if key in ACTIONS_KEYS:
-        # a record's action quote is a `[` at bracket depth 0 (inside `{ }`
-        # only, never another `[ ]`) whose preceding token closes the
-        # `{slots}` list; a `[value]` may follow the action's `]`
+        # a row's action quote is a `[` at bracket depth 0 (inside `{ }`
+        # only, never another `[ ]`) right after the row's label string; a
+        # `[detail]` may follow the action's `]`
         depth = 0
         for j, (kind, tok) in enumerate(toks):
             if kind == 'brk' and tok == '[':
-                if depth == 0 and j > 0 and toks[j-1] == ('brk', '}'):
-                    yield (j + 1, match[j], 1, {0, 1}, 'action')
+                if depth == 0 and j > 1 and toks[j-1][0] == 'str' \
+                   and toks[j-2] == ('brk', '{'):
+                    yield (j + 1, match[j], 0, {1}, 'action')
                     k = match[j] + 1
                     if k < len(toks) and toks[k] == ('brk', '['):
-                        yield (k + 1, match[k], 0, {1}, 'value')
+                        yield (k + 1, match[k], 0, {1}, 'detail')
                 depth += 1
             elif kind == 'brk' and tok == ']':
                 depth -= 1
@@ -496,13 +489,13 @@ def sub_quotes(C, key):
                 yield (j + 1, match[j], seed, {0}, 'offer action')
 
 KEYLINE = re.compile(
-    r'^(setup|levelupactions|shortrest\.rows|longrest\.rows'
+    r'^(setup|shortrest\.rows|longrest\.rows|levelup\.before|levelup\.after'
     r'|shortrest\.start|shortrest\.end|longrest\.start|longrest\.end'
-    r'|onlevelup|onadd|onremove|onuse|onedit|onequip'
+    r'|onadd|onremove|onuse|onedit|onequip'
     r'|onunequip|onattune|onunattune'
     r'|roll\.before|roll\.after|roll\.actions|listattacks|cast\.methods|cast\.before|cast\.after'
     r'|damage\.before|damage\.absorb|damage\.zero|damage\.after'
-    r'|heal\.before|heal\.after|effect\.before|effect\.after|spells\.prepared|viewdef|featoffers|state)'
+    r'|heal\.before|heal\.after|effect\.before|effect\.after|spells\.prepared|viewdef|prereq|state)'
     r'(,\s*\w+)?:')
 
 def lint_file(path):

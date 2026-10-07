@@ -1,6 +1,6 @@
 =F Heroic Inspiration
 viewpriority: 1
-universal: 1
+level: 1
 viewdef: "Heroic Inspiration" ^Label ^Spacing [HeroicInspiration 0 =] ^Check
 onuse: 1 HeroicInspiration - "HeroicInspiration" ^SetStat
 roll.actions: HeroicInspiration 0 > ^Dice [ "value" ^DieInfo 0 = 0 = ] ^Filter # 0 > &

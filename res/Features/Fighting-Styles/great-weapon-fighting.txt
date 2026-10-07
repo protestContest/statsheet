@@ -1,6 +1,6 @@
 =F Great Weapon Fighting
 category: Fighting Styles
-featoffers: 0
+prereq: 0
 # No wizard path grants a Fighting Style and no FightingStyle flag
 # stat exists, so this feat is never offered (featoffers: 0).
 

@@ -267,6 +267,7 @@ stat ClimbSpeed
 stat SwimSpeed
 stat CantWalk
 stat Initiative
+stat InitiativeProf
 stat PasvPercep
 stat GrappleDC
 stat ShoveDC
@@ -318,7 +319,6 @@ stat LangOrc
 stat DeathFails
 stat DeathPasses
 stat Dying
-string +1 to all
 string 1 hr
 string 1 mi
 string 1 min
@@ -358,10 +358,7 @@ string Backgrounds
 string Bludgeoning
 string Bonus
 string CHA
-string CHA +2
 string CON
-string CON +1
-string CON +2
 string Can't Move
 string Cast on yourself?
 string CastLevel
@@ -373,8 +370,7 @@ string Conjuration
 string Consumable
 string Containers
 string DEX
-string DEX +1
-string DEX +2
+string DEXBase
 string Damage
 string Darkness
 string Darkvision
@@ -395,8 +391,6 @@ string General Feats
 string History
 string HistoryProf
 string INT
-string INT +1
-string INT +2
 string Illusion
 string Illusionist
 string Incapacitated
@@ -413,6 +407,7 @@ string L2SlotsUsed
 string L3SlotsUsed
 string L4SlotsUsed
 string L5SlotsUsed
+string Level 3
 string Lightning
 string Lucky
 string Magic Initiate
@@ -443,9 +438,7 @@ string Religion
 string ReligionProf
 string Roll anyway
 string STR
-string STR +1
-string STR +2
-string Savant Spell
+string STRBase
 string Savant Spells
 string Save
 string SaveCondition
@@ -468,33 +461,25 @@ string Touch
 string Transmutation
 string Unimplemented - resolve from the text
 string WIS
-string WIS +1
-string WIS +2
 string Weapons
 string WearingArmor
 string Wizard
 string Yes
 string You
-string applied
 string asi
-string b1
-string b2
-string b3
 string background
-string bc
-string bd
-string bs
-string bw
+string classes
 string dtype
 string flags
 string known
 string level
 string melee
 string oldac
+string picks
+string prepared
 string ranged
-string sav1
-string sav2
-string skillName
+string school
+string skills
 string species
 string spell
 string type

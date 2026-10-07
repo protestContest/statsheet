@@ -1,6 +1,6 @@
 =F Interception
 category: Fighting Styles
-featoffers: 0
+prereq: 0
 # No wizard path grants a Fighting Style and no FightingStyle flag
 # stat exists, so this feat is never offered (featoffers: 0).
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc

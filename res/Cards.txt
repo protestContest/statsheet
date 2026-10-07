@@ -147,6 +147,8 @@ Features/Wizard/ritual-adept.txt
 Features/Wizard/scholar.txt
 Features/Wizard/spell-resistance.txt
 Features/Wizard/spellcasting.txt
+Features/Wizard/wizard-cantrip.txt
+Features/Wizard/wizard-spells.txt
 Features/Wizard/wizard-subclass.txt
 Features/Wizard/wizard.txt
 Features/heroic-inspiration.txt

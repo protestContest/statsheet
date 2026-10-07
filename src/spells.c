@@ -145,7 +145,8 @@ Card *GetSpell(u32 id)
 // prepared spells -------------------------------------------------------
 
 /*
-The prepared set is the union of every answer to the "spells.prepared" hook
+The prepared set is your own prepared list, the cantrips you know, and every
+answer to the "spells.prepared" hook
 (see spells.h). The union is cached; InvalidatePrepared drops it when a
 contributor changes — the user list here, a granted or revoked feature, or
 an edited claim stat. Before Spellcasting is granted no callback answers,
@@ -251,6 +252,15 @@ static void CollectOnce(void)
   FreeVec(unionDeps);
   unionDeps = 0;
 
+  // your own prepared list and the cantrips you know (known, not prepared),
+  // then the features' always-prepared spells
+  for (u32 i = 0; i < VecCount(prepared); i++) {
+    if (!InUnion(prepared[i])) VecPush(unionIds, prepared[i]);
+  }
+  for (u32 i = 0; i < NumKnown(); i++) {
+    u32 id = KnownSpellAt(i);
+    if (SpellLevel(GetSpell(id)) == 0 && !InUnion(id)) VecPush(unionIds, id);
+  }
   // snapshot, like every firing: a callback may register or unregister
   u32 hookId = HashStr("spells.prepared");
   HookSnap *snap = SnapshotHookVec(hookId);
@@ -530,7 +540,7 @@ void TrapSpellInfo(CalcState *state)
   } else if (field == HashStr("known")) {
     v = SpellKnown(id);
   } else if (field == HashStr("prepared")) {
-    v = SpellPrepared(id);
+    v = InUserList(id);  // your own list; SpellPrepared is the union
   } else if (field == HashStr("castable")) {
     v = SpellCastable(spell);
   } else {

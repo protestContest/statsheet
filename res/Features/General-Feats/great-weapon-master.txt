@@ -1,13 +1,9 @@
 =F Great Weapon Master
 category: General Feats
-featoffers: Level 3 > STR 12 > &
-state: { asi: 0 }
-onadd: "STR"
-  : ^GetStat 19 > [_] ?
-  : "asi" ^SetState
-  : ^GetStat 1 + \ ^SetStat
-onremove: "asi" ^GetState : 0 = [_] ?
-  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
+prereq: Level 3 > STR 12 > &
+state: { asi: {} }
+onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+onremove: "asi" ^GetState ^RevertStats
 roll.actions: "Kind" ^Context "Damage" = "Great Weapon Master" ^Applied 0 = &
   [ { { "Great Weapon Master" [ 0 0 PB 0 ^AddDice "Great Weapon Master" ^SetApplied ] } } ] ? {}
 

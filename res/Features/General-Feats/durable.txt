@@ -1,13 +1,9 @@
 =F Durable
 category: General Feats
-featoffers: Level 3 >
-state: { asi: 0 }
-onadd: "CON"
-  : ^GetStat 19 > [_] ?
-  : "asi" ^SetState
-  : ^GetStat 1 + \ ^SetStat
-onremove: "asi" ^GetState : 0 = [_] ?
-  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
+prereq: Level 3 >
+state: { asi: {} }
+onadd: CONBase 20 < [ {"CONBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+onremove: "asi" ^GetState ^RevertStats
 roll.before: "Kind" ^Context "DeathSave" = [ "Advantage" ^SetFlag ] ?
 onuse: NumHitDie 1 < [ "No Hit Dice remaining" ^Alert ] ?
   1 HitDieType 0 "You" ^HealRoll 0 < [ ] ?

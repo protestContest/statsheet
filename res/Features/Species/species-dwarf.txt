@@ -2,14 +2,13 @@
 category: Species
 viewpriority: -1000
 type: species
-state: { hp: 0, stonecunning: pool [PB] long }
+state: { stonecunning: pool [PB] long }
 viewdef: "Stonecunning" ^Label ^Spacing [PB PB "stonecunning" ^Remaining -] ^Fraction
-onadd: "120 ft" "Darkvision" ^AddDependent  Level : "hp" ^SetState  MaxHP + "MaxHP" ^SetStat
-onremove: "Darkvision" ^RemoveDependent  MaxHP "hp" ^GetState - "MaxHP" ^SetStat  0 "hp" ^SetState
+onadd: "120 ft" "Darkvision" ^AddDependent  {"MaxHPPerLevel" 1} ^ApplyStats
+onremove: "Darkvision" ^RemoveDependent  {"MaxHPPerLevel" 1} ^RevertStats
 onuse: 1 "stonecunning" ^Spend 0 = [] ?
   "Stonecunning: Tremorsense 60 ft for 10 min (on or touching stone)" ^Alert
 damage.before: _ _ "Poison" ^Resist 0
-onlevelup: MaxHP 1 + "MaxHP" ^SetStat  "hp" ^GetState 1 + "hp" ^SetState
 roll.before: "Kind" ^Context "Save" =
   [ "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ? ] ?
 

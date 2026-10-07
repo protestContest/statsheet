@@ -195,6 +195,19 @@ bool __wrap_RunMultiChoose(char *title, char *noun, char **labels, u32 num,
   return true;
 }
 
+// one answer per ability: the points it gets (-1 first = cancel)
+bool __wrap_RunAbilityBumps(u32 *abilities, i16 *lo, i16 *start, u32 n, i16 points,
+    i16 perAbility, i16 cap, i16 *out)
+{
+  HarnessLog("bumps", "Ability Scores");
+  for (u32 i = 0; i < n; i++) {
+    i32 v = NextAnswer(GetString(abilities[i]), i ? 0 : -1);
+    if (v < 0) return false;
+    out[i] = (i16)v;
+  }
+  return true;
+}
+
 void __wrap_Alert(char *text)
 {
   HarnessLog("alert", text);

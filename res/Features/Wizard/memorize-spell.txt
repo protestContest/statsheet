@@ -2,6 +2,14 @@
 class: Wizard
 level: 5
 viewdef: "Memorize Spell" ^Label
-shortrest.rows: { {"Memorize Spell" {} [ _ ^SwapSpell 0 0 ] } }
+shortrest.rows: { { "Memorize Spell" [
+      "Unprepare" { ^Spells [ : "prepared" ^SpellInfo \ "level" ^SpellInfo 0 > & ]
+        ^Filter [ ( { ) : } ] ^Each } 1 0 ^Choose
+      : # 0 = [ _ 0 ] ?
+      "Prepare" { ^Spells [ : "known" ^SpellInfo \ : "prepared" ^SpellInfo 0 = \
+          "level" ^SpellInfo 0 > & & ] ^Filter [ ( { ) : } ] ^Each } 1 0 ^Choose
+      : # 0 = [ _ _ 0 ] ?
+      ^PrepareSpells ^UnprepareSpells 1
+    ] 0 1 } }
 
 Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared for your Spellcasting feature with another level 1+ spell from the book.

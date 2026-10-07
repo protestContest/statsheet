@@ -1,13 +1,9 @@
 =F Actor
 category: General Feats
-featoffers: Level 3 > CHA 12 > &
-state: { asi: 0 }
-onadd: "CHA"
-  : ^GetStat 19 > [_] ?
-  : "asi" ^SetState
-  : ^GetStat 1 + \ ^SetStat
-onremove: "asi" ^GetState : 0 = [_] ?
-  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
+prereq: Level 3 > CHA 12 > &
+state: { asi: {} }
+onadd: CHABase 20 < [ {"CHABase" 1} : "asi" ^SetState ^ApplyStats ] ?
+onremove: "asi" ^GetState ^RevertStats
 roll.actions: "Skill" ^Context : "Deception" = \ "Performance" = |
   "Advantage" ^HasFlag 0 = &
   [ { { "Actor" [ "Advantage" ^SetFlag ] } } ] ? {}

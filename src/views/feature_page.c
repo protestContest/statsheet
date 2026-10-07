@@ -392,7 +392,7 @@ static bool IsFeatCategory(u32 cat)
 // and ability scores only). Absent predicate = qualified.
 static bool FeatQualifies(Card *def)
 {
-  char *pred = CardCode(def, HashStr("featoffers"));
+  char *pred = CardCode(def, HashStr("prereq"));
   if (!pred) return true;
   CalcState st;
   InitCalcState(&st);
@@ -487,89 +487,7 @@ returning the cursor to the row. flags is a list of the feature's state
 slot names, paired with the row's Spent widgets in order.
 */
 
-#define maxToggles 8
 
-typedef struct {
-  View asView;
-  Feature *feat;
-  View *widgets[maxToggles];
-  u32 flags[maxToggles];  // state slot name hashes
-  i16 num;
-  i16 sel;
-} TogglePicker;
-
-static void PlaceToggleCursor(TogglePicker *tp)
-{
-  FeaturePage *page = featurePage;
-  Rect r = tp->widgets[tp->sel]->bounds;
-  Rect *sb = &page->scroll.asView.bounds;
-  OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
-  PlaceSprite(page->cursorSprite, r.left - 2, (r.top + r.bottom)/2 - 4);
-}
-
-static void ToggleDraw(View *view) {}
-
-static bool ToggleInput(View *view, u16 input)
-{
-  TogglePicker *tp = (TogglePicker*)view;
-
-  if (KeyFired(BTN_LEFT) && tp->sel > 0) {
-    tp->sel--;
-    PlaceToggleCursor(tp);
-  }
-  if (KeyFired(BTN_RIGHT) && tp->sel < tp->num - 1) {
-    tp->sel++;
-    PlaceToggleCursor(tp);
-  }
-  if (KeyPressed(BTN_A)) {
-    i32 *slot = InstanceSlot(tp->feat, tp->flags[tp->sel]);
-    Assert(slot);
-    *slot = *slot ? 0 : 1;
-    InvalFeatureRow(tp->feat->view);
-  }
-  if (KeyPressed(BTN_B)) return true;
-  return false;
-}
-
-static void ToggleActivate(View *view, bool active)
-{
-  TogglePicker *tp = (TogglePicker*)view;
-  if (active) {
-    // Run deactivated the page below, which hid the shared cursor sprite
-    PlaceToggleCursor(tp);
-    ShowSprite(featurePage->cursorSprite);
-  }
-  // on deactivate the page reactivates and reclaims the cursor itself
-}
-
-void TrapToggleFlags(CalcState *state)
-{
-  Assert(state->top >= 1);
-  i32 *flags = GetList(state, state->stack[--state->top]);
-
-  FeaturePage *page = featurePage;
-  if (!page || page->selected >= VecCount(page->rows)) return;
-  Feature *feat = page->rows[page->selected];
-  HStack *row = (HStack*)feat->view;
-
-  TogglePicker tp;
-  tp.feat = feat;
-  tp.num = 0;
-  u32 next = 0;
-  for (u32 i = 0; i < VecCount(row->children) && tp.num < maxToggles; i++) {
-    if (!IsSpentView(row->children[i])) continue;
-    if (next >= VecCount(flags)) break;
-    tp.widgets[tp.num] = row->children[i];
-    tp.flags[tp.num] = (u32)flags[next++];
-    tp.num++;
-  }
-  if (tp.num == 0) return;
-
-  Rect bounds = {0, 0, 0, 0};  // input and cursor only; widgets draw themselves
-  InitView(&tp.asView, &bounds, ToggleDraw, ToggleInput, ToggleActivate, nil);
-  tp.sel = 0;
-  Run(&tp.asView);
-}
 
 void InitFeaturePage(FeaturePage *page)
 {

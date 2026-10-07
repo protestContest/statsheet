@@ -1,31 +1,22 @@
 =F Elemental Adept
 category: General Feats
-featoffers: Level 3 >
+prereq: Level 3 >
 policy: many
-state: { dtype: 0, asi: 0 }
+state: { dtype: 0, asi: {} }
 viewdef: "Elemental Adept" ^Label
-onremove: "asi" ^GetState : 0 = [_] ?
-  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
+onremove: "asi" ^GetState ^RevertStats
 setup: {
-  {"Ability Score" {"asi"}
-    [ _
-      "Elemental Adept" "Choose an ability to increase"
-      {"INT" "WIS" "CHA"} 0 "asi" ^GetState ^Choose
-      : 0 < [_ 0] ?
-      ["asi" ^GetState : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
-      0 "asi" ^SetState
-      {"INT" "WIS" "CHA"} \ @
-      : ^GetStat 19 > [_ "Elemental Adept" {"asi" ^GetState}] ?
-      : "asi" ^SetState
-      : ^GetStat 1 + \ ^SetStat
-      "Elemental Adept" {"asi" ^GetState} ]
-    [ "asi" ^GetState ] }
-  {"Energy Mastery" {"dtype"}
-    [ _ {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu
-      : 0 < [ _ 0 ] ?
-      {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "dtype" ^SetState
-      "Energy Mastery" {"dtype" ^GetState} ] }
-  }
+  { "Ability Score" [
+      "asi" ^GetState ^RevertStats
+      {"INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Energy Mastery" [
+      "Energy Mastery" {{"Acid" "Acid"} {"Cold" "Cold"} {"Fire" "Fire"} {"Lightning" "Lightning"}
+        {"Thunder" "Thunder"}} 1 { "dtype" ^GetState } ^Choose
+      : # 0 = [ _ 0 ] ?
+      0 @ "dtype" ^SetState 1
+    ] [ "dtype" ^GetState ] 1 {"dtype"} } }
 roll.before: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
   ^Dice [ "type" ^DieInfo "dtype" ^GetState = ] ^Filter # 0 > &
   [ "Elemental Adept: this damage ignores Resistance" ^Alert ] ?

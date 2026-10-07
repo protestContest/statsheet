@@ -1,10 +1,9 @@
 =F Shield Master
 category: General Feats
-featoffers: Level 3 >
-state: { applied: 0 }
-onadd: STR 20 < [STR 1 + "STR" ^SetStat  1 "applied" ^SetState] ?
-onremove: "applied" ^GetState 1 < [] ?
-  STR 1 - "STR" ^SetStat  0 "applied" ^SetState
+prereq: Level 3 >
+state: { asi: {} }
+onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+onremove: "asi" ^GetState ^RevertStats
 roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
   WieldingShield 0 > & "Shield Master" ^Applied 0 = &
   [ { { "Shield Master (+2)" [ 0 0 2 0 ^AddDice "Shield Master" ^SetApplied ] } } ] ? {}

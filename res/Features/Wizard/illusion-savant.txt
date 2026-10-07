@@ -1,29 +1,19 @@
 =F Illusion Savant
 class: Wizard
-viewpriority: -100
-level: 3
 subclass: Illusionist
-# The two-spell grant is a "setup" learn row (it lands on level 3's own
-# checklist and the row's Edit); its two picks are remembered in the slots
-# so a re-edit forgets the dropped ones (^ForgetSpells) and learns the new
-# (^LearnSpells). The per-slot-level growth is a RECURRING levelupactions
-# offer, fired at the levels a new slot level unlocks; its pick caps at the
-# highest castable level and is learned additively (slotless). The
-# half-cost copying has no app event (no learn hook yet) and stays prose.
-state: { sav1: 0, sav2: 0 }
-setup: { {"Savant Spells" {"sav1" "sav2"}
-  [ (
-    "Savant Spells" 1 2 "Illusion" 0 "Wizard" 0 ) : ( 2 ^ChooseSpells
-    : 0 = [_ ) _ 0] ?
-    ) [ : 0 = [_] ? ^ForgetSpells ] .
-    : 0 \ ^LearnSpells
-    "Savant Spells" \ ] } }
-levelupactions: Level 5 = Level 7 = | Level 9 = | Level 11 = | Level 13 = | Level 15 = | Level 17 = |
-  [ { {"Savant Spell" {}
-    [ _ "Savant Spell" 1 Level 1 + 2 / "Illusion" 0 "Wizard" 0 0 1 ^ChooseSpells
-      : 0 = [_ 0] ?
-      0 \ ^LearnSpells "Savant Spell" 0 ] } } ] ?
-  {}
+level: 3 5 7 9 11 13 15 17
+policy: many
+viewpriority: -100
+state: { picks: {} }
+onremove: "picks" ^GetState ^ForgetSpells
+setup: {
+  { "Savant Spells" [
+      "picks" ^GetState ^ForgetSpells
+      "Illusion Savant" { ^Spells [ : "school" ^SpellInfo "Illusion" = \
+          : "level" ^SpellInfo : 0 > \ MaxSpellLevel 1 + < & \ "known" ^SpellInfo 0 = & & ]
+        ^Filter [ ( { ) : } ] ^Each }
+      ^Variant "Level 3" = 1 + "picks" ^GetState ^Choose : "picks" ^SetState 0 \ ^LearnSpells 1
+    ] 0 1 {"picks"} } }
 
 Choose two Wizard spells from the Illusion school, each of which must be no higher than level 2, and add them to your spellbook for free.
 In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Illusion school to your spellbook for free. The chosen spell must be of a level for which you have spell slots.

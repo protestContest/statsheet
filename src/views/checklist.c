@@ -44,11 +44,12 @@ static bool EnsureVisible(Checklist *cl)
 }
 
 // next not-done item after `from` (wrapping); `from` itself if all are done
+// the next row still to do: unchecked and selectable
 static u32 NextUndone(Checklist *cl, u32 from)
 {
   for (u32 step = 1; step <= cl->numItems; step++) {
     u32 i = (from + step) % cl->numItems;
-    if (!cl->done[i]) return i;
+    if (!cl->done[i] && !cl->items[i].disabled) return i;
   }
   return from;
 }

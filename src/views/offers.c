@@ -21,25 +21,17 @@ and the choice sheet"): every checklist — a rest's, a level-up's, a card's
 setup — is built and run here. A flow resets the build, pushes its own
 built-in steps, collects a hook's OPTION RECORDS, and runs the result.
 
-An interactive hook (setup / levelupactions / shortrest.rows /
-longrest.rows) evaluates, per callback, to a LIST of
-records:
+A row hook (setup, shortrest.rows, longrest.rows) evaluates, per callback,
+to a LIST of rows (card authoring.md §E.3):
 
-    {label {slotNames} action}     optional 4th element: a value quote
+    {label action detail enabled {slots}}
 
-label is a string hash; {slotNames} is the row's MEMORY — the owning
-card's state slots the checklist reads into the action and writes back;
-action is a quote `choices -- label choices'` (a single 0 return =
-CANCEL); the value quote computes the dimmed column (default: the first
-nonzero slot as a string hash). A row is CHECKED iff its slots hold a
-choice, so the picks live in ordinary card state and save for free.
-
-Slot mediation: before a row's action runs, its slots are read into
-`choices` (all-zero / slotless passes 0); on completion the returned
-choices are written back, zero-filling unused slots. Cancel writes
-nothing and neither checks nor advances; completing an unchecked row
-checks it and advances; completing an already-checked row leaves the
-cursor put.
+The action (`-- done`) runs as the owning card and writes its slots itself
+with ^SetState. A row is CHECKED when all its slots are set (nonzero, or a
+non-empty list); a slotless row checks once its action returns 1 in the
+sitting. detail is the row's right column: a string, or a quote `-- text`.
+Rest rows' slots are cleared when the rest starts. Completing an unchecked
+row checks it and advances; a cancel (0) changes nothing.
 
 Mid-sitting grants and revokes are the OnFeatureChange observer's: a
 newcomer's setup rows join ahead of Done, a revoked card's rows leave.
@@ -56,6 +48,8 @@ typedef struct {
   u8 *action;             // the row's action quote; nil for a built-in step
   void (*builtin)(void);  // a flow's built-in step (Spend Hit Dice)
   u32 *slots;             // vec of slot-name hashes (owned); nil/empty slotless
+  i32 detail;             // the row's detail: a string hash, a quote, or 0
+  bool disabled;
   u32 label;              // label hash, for same-label collapse
   bool isDone;            // the closing row
   i32 pool;               // an Edit menu pool entry: its slot + 1, or 0
@@ -118,6 +112,37 @@ void OfferPushStep(char *label, void (*fn)(void))
   VecPush(run->entries, e);
 }
 
+// a row's slots: set when nonzero (a list slot holds its vec, nil when empty)
+static bool AllSlotsSet(OfferEntry *e)
+{
+  if (!VecCount(e->slots)) return false;
+  for (u32 s = 0; s < VecCount(e->slots); s++) {
+    i32 *sp = OwnerSlot(e->owner, e->slots[s]);
+    if (!sp || !*sp) return false;
+  }
+  return true;
+}
+
+// a rest row's slot, cleared as the rest starts
+static void ClearSlot(void *owner, u32 slot)
+{
+  Instance *inst = InstanceForEntity(owner);
+  i32 index = inst ? SlotIndex(inst, slot) : -1;
+  if (index < 0) return;
+  if (CardSlots(inst->def)[index].vtype == VALUE_LIST) SetSlotList(inst, (u32)index, nil);
+  else inst->state[index] = 0;
+}
+
+static char *EvalValue(void *owner, u8 *quote);
+
+// the row's detail: a string, or a quote evaluated as its owner
+static char *DetailText(void *owner, i32 detail)
+{
+  if (!detail) return nil;
+  if (LookupString((u32)detail)) return GetString((u32)detail);
+  return IsQuote(detail) ? EvalValue(owner, (u8*)detail) : nil;
+}
+
 // evaluate a value quote in the owner's context; its display hash -> a
 // GetString result (nil for 0/1, a bare check with no text)
 static char *EvalValue(void *owner, u8 *quote)
@@ -146,7 +171,7 @@ recurring-offers rule. The row seeds CHECKED (and its value column)
 from the owner's current slot values: a nonzero slot is a remembered
 choice.
 */
-static void CollectRecords(char *hook, void *only, bool collapse)
+static void CollectRecords(char *hook, void *only, bool collapse, bool clear)
 {
   u32 hookId = HashStr(hook);
   HookSnap *snap = SnapshotHookVec(hookId);
@@ -176,29 +201,20 @@ static void CollectRecords(char *hook, void *only, bool collapse)
           }
           if (dup) continue;
         }
-        i32 *slotList = GetList(&st, (u32)rec[1]);
         OfferEntry e = {0};
         e.owner = snap[n].owner;
-        e.action = VecCount(rec) >= 3 ? (u8*)rec[2] : nil;
+        e.action = rec[1] ? (u8*)rec[1] : nil;
+        e.detail = VecCount(rec) >= 3 ? rec[2] : 0;
+        e.disabled = VecCount(rec) >= 4 && !rec[3];
         e.label = label;
         SetEntryText(&e, GetString(label));
+        i32 *slotList = VecCount(rec) >= 5 && rec[4] ? GetList(&st, (u32)rec[4]) : nil;
         for (u32 s = 0; s < VecCount(slotList); s++) {
           VecPush(e.slots, (u32)slotList[s]);
+          if (clear) ClearSlot(e.owner, (u32)slotList[s]);
         }
-        // checked iff a slot holds a choice; the value is the first such
-        // slot (a string hash) unless the record authors a value quote
-        u32 seed = 0;
-        for (u32 s = 0; s < VecCount(e.slots); s++) {
-          i32 *sp = OwnerSlot(snap[n].owner, e.slots[s]);
-          i32 v = sp ? *sp : 0;
-          if (v && !seed) seed = (u32)v;
-        }
-        e.checked = seed != 0;
-        if (e.checked) {
-          e.value = (VecCount(rec) >= 4 && rec[3])
-              ? EvalValue(snap[n].owner, (u8*)rec[3])
-              : (seed > 1 ? GetString(seed) : nil);
-        }
+        e.checked = AllSlotsSet(&e);
+        e.value = DetailText(e.owner, e.detail);
         VecPush(run->entries, e);
       }
     } else {
@@ -213,7 +229,8 @@ static void CollectRecords(char *hook, void *only, bool collapse)
 
 void CollectOffers(char *hook)
 {
-  CollectRecords(hook, nil, true);
+  bool rest = HashStr(hook) == HashStr("shortrest.rows") || HashStr(hook) == HashStr("longrest.rows");
+  CollectRecords(hook, nil, true, rest);
 }
 
 /*
@@ -240,7 +257,7 @@ void PushPendingSetup(u32 firstId)
   OfferEntry *recurring = run->entries;
   run->entries = 0;
   for (u32 i = 0; i < VecCount(pend); i++) {
-    CollectRecords("setup", pend[i], false);
+    CollectRecords("setup", pend[i], false, false);
   }
   for (u32 i = 0; i < VecCount(recurring); i++) {
     VecPush(run->entries, recurring[i]);
@@ -249,58 +266,20 @@ void PushPendingSetup(u32 firstId)
   FreeVec(pend);
 }
 
-/*
-Run a row's action under its owning instance (slot mediation). The named
-slots are read into the action's `choices` input — all-zero or slotless
-passes 0 (never completed) — and the return applied. Contract:
-`choices -- label choices'`; a single 0 return is CANCEL. On completion
-the returned choices are written back (zero-filling unused slots) and
-*value takes the returned label's string (nil for a bare 0). Returns
-true on completion, false on cancel.
-*/
-static bool RunRecordAction(void *owner, u32 *slots, u8 *action, char **value)
+// run a row's action as its owning card: `-- done` (1 completed, 0 cancelled)
+static bool RunRecordAction(void *owner, u8 *action)
 {
-  u32 ns = VecCount(slots);
   void *prev = SetCurrentEntity(owner);
   CalcState st;
   InitCalcState(&st);
-
-  i32 *vals = 0;  // vec
-  bool any = false;
-  for (u32 s = 0; s < ns; s++) {
-    i32 *sp = OwnerSlot(owner, slots[s]);
-    i32 v = sp ? *sp : 0;
-    VecPush(vals, v);
-    if (v) any = true;
-  }
-  if (ns && any) st.stack[st.top++] = AddList(&st, vals);
-  else { FreeVec(vals); st.stack[st.top++] = 0; }
-
   st.pc = action;
   Eval(&st);
-  Assert(st.auxTop == 0);
-
-  bool completed;
-  if (st.top == 1 && st.stack[0] == 0) {
-    completed = false;  // cancel: no writeback, no check, no advance
-  } else {
-    Assert(st.top == 2);
-    u32 choicesID = (u32)st.stack[--st.top];  // choices' on top
-    u32 label = (u32)st.stack[--st.top];
-    i32 *choices = choicesID ? ClaimList(&st, choicesID) : 0;
-    for (u32 s = 0; s < ns; s++) {
-      i32 *sp = OwnerSlot(owner, slots[s]);
-      if (sp) *sp = s < VecCount(choices) ? choices[s] : 0;  // zero-fill
-    }
-    FreeVec(choices);
-    if (value) *value = label > 1 ? GetString(label) : nil;
-    completed = true;
-  }
-
+  Assert(st.top == 1 && st.auxTop == 0);
+  bool done = st.stack[0] != 0;
   st.top = 0;
   FreeContext(&st);
   SetCurrentEntity(prev);
-  return completed;
+  return done;
 }
 
 static bool InstanceGranted(Feature *feat)
@@ -365,7 +344,7 @@ static void ApplyFeatureChanges(void)
     Feature *feat = run->added[a];
     if (!InstanceGranted(feat)) continue;  // granted then revoked: skip
     if (OwnerHasRows(feat)) continue;      // already present
-    CollectRecords("setup", feat, false);  // appends past Done
+    CollectRecords("setup", feat, false, false);  // appends past Done
     MoveDoneToEnd();
   }
   FreeVec(run->added);   run->added = 0;
@@ -385,7 +364,7 @@ static void RebuildAndGrow(void)
     run->items[i].label = run->entries[i].text;
     run->items[i].handler = nil;
     run->items[i].detail = EntryDetail(&run->entries[i]);
-    run->items[i].disabled = false;
+    run->items[i].disabled = run->entries[i].disabled;
     run->done[i] = run->entries[i].checked;
   }
   ChecklistGrow(&run->cl, run->items, run->done, n);
@@ -411,15 +390,13 @@ static void RunEntry(u32 i)
 
   bool wasChecked = run->entries[i].checked;
   bool builtin = run->entries[i].builtin != nil;
-  char *newValue = run->entries[i].value;
   bool completed = true;
 
   run->activeRow = (i32)i;
   if (builtin) {
     run->entries[i].builtin();
   } else if (run->entries[i].action) {
-    completed = RunRecordAction(run->entries[i].owner, run->entries[i].slots,
-        run->entries[i].action, &newValue);
+    completed = RunRecordAction(run->entries[i].owner, run->entries[i].action);
   }
 
   // fold in this action's mid-sitting grants/revokes; the running row's
@@ -434,21 +411,12 @@ static void RunEntry(u32 i)
   run->activeRow = -1;
   OfferEntry *e = &run->entries[j];
 
-  // check state is the ground truth "the slots hold a choice"; a slotless
-  // or built-in row checks within the sitting on completion
+  // a row with slots is checked when they're all set; a slotless or
+  // built-in row checks within the sitting on completion
   bool nowChecked;
-  if (!completed) {
-    nowChecked = wasChecked;  // cancel changes nothing
-  } else if (builtin || VecCount(e->slots) == 0) {
-    nowChecked = true;
-  } else {
-    nowChecked = false;
-    for (u32 s = 0; s < VecCount(e->slots); s++) {
-      i32 *sp = OwnerSlot(e->owner, e->slots[s]);
-      if (sp && *sp) nowChecked = true;
-    }
-  }
-  if (completed && !builtin) e->value = newValue;
+  if (VecCount(e->slots)) nowChecked = AllSlotsSet(e);
+  else nowChecked = completed ? true : wasChecked;
+  if (!builtin) e->value = DetailText(e->owner, e->detail);
   e->checked = nowChecked;
 
   RebuildAndGrow();
@@ -601,7 +569,7 @@ static void RunEditEntry(Instance *inst, OfferEntry *e)
     RunInstanceCode(inst, CardCode(inst->def, hOnEdit));
     if (InstanceById(id)) InstanceChanged(inst);
   } else if (e->action) {
-    RunRecordAction(e->owner, e->slots, e->action, nil);
+    RunRecordAction(e->owner, e->action);
   }
 }
 
@@ -616,7 +584,7 @@ void RunInstanceEdit(Instance *inst)
     build.activeRow = -1;
     OfferRun *prev = run;
     run = &build;
-    CollectRecords("setup", inst, true);
+    CollectRecords("setup", inst, true, false);
     for (u32 s = 0; s < inst->def->numSlots; s++) {
       if (CardSlots(inst->def)[s].vtype != VALUE_POOL) continue;
       OfferEntry e = {0};
@@ -681,11 +649,11 @@ bool RunFeatureSetup(void *owner, char *title)
   OfferRun *prev = run;
   run = &nested;
 
-  CollectRecords("setup", owner, false);
+  CollectRecords("setup", owner, false, false);
   u32 src = FeatureSourceId((Feature*)owner);
   for (u32 i = 0; i < NumFeatures(); i++) {
     if (FeatureAt(i)->source != src) continue;
-    CollectRecords("setup", FeatureAt(i), false);
+    CollectRecords("setup", FeatureAt(i), false, false);
   }
   bool completed = RunEntries(title);
 

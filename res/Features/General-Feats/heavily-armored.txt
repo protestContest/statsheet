@@ -1,19 +1,15 @@
 =F Heavily Armored
 category: General Feats
-featoffers: Level 3 >
+prereq: Level 3 >
 # Prerequisite also requires Medium armor proficiency; no armor/shield proficiency-flag
 # stat exists, so only Level 4+ is enforced here.
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
 # +1 STR (fixed); asi stashes it. Training with Heavy Armor grants Heavy
 # armor proficiency - no armor-proficiency stat exists (same gap the prereq
 # note flags), so it's exempt (unenforceable, no roll event).
-state: { asi: 0 }
-onadd: "STR"
-  : ^GetStat 19 > [_] ?
-  : "asi" ^SetState
-  : ^GetStat 1 + \ ^SetStat
-onremove: "asi" ^GetState : 0 = [_] ?
-  : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
+state: { asi: {} }
+onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+onremove: "asi" ^GetState ^RevertStats
 
 General feat (Prerequisite: Level 4+, proficiency with Medium armor).
 Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.

@@ -1,14 +1,13 @@
 =F Keen Mind
 category: General Feats
-featoffers: Level 3 > INT 12 > &
-state: { applied: 0, memory: 0 }
-onadd: INT 20 < [INT 1 + "INT" ^SetStat  1 "applied" ^SetState] ?
-onremove: "applied" ^GetState 1 < [] ?
-  INT 1 - "INT" ^SetStat  0 "applied" ^SetState
+prereq: Level 3 > INT 12 > &
+state: { asi: {}, memory: 0 }
+onadd: INTBase 20 < [ {"INTBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+onremove: "asi" ^GetState ^RevertStats
 shortrest.start: 0 "memory" ^SetState
 longrest.start: 0 "memory" ^SetState
-shortrest.rows: { {"Memory: INT Advantage" {} [_ 1 "memory" ^SetState 0 0]} }
-longrest.rows: { {"Memory: INT Advantage" {} [_ 1 "memory" ^SetState 0 0]} }
+shortrest.rows: { {"Memory: INT Advantage" [1 "memory" ^SetState 1] 0 1} }
+longrest.rows: { {"Memory: INT Advantage" [1 "memory" ^SetState 1] 0 1} }
 roll.actions: "Kind" ^Context "Check" = "Ability" ^Context "INT" = &
   "memory" ^GetState & "Advantage" ^HasFlag 0 = &
   [ { { "Memory (INT)" [ "Advantage" ^SetFlag ] } } ] ? {}

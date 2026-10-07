@@ -150,10 +150,6 @@ void RunChecklist(Checklist *cl);
 // false on [B], a CANCEL — the caller discards checked[]
 bool RunMultiChoose(char *title, char *noun, char **labels, u32 num,
     u32 cap, bool *checked, bool *disabled);
-// the claimed-flag multi-select (a class's skill proficiencies) — chosen
-// labels set their flag stats and record claims in the entity's slots
-void RunChooseProfs(void *entity, char *title, char *noun, char **labels,
-    char **flags, u32 num, char **slots, u32 numSlots);
 // swap in a grown item set mid-run (an item's value widened its row)
 void ChecklistGrow(Checklist *cl, MenuItem *items, bool *done, u32 numItems);
 /*
@@ -198,24 +194,18 @@ void RunRollDialog(struct Roll *roll);
 i32 RunDiePicker(struct Roll *roll);  // a rolled die's index, -1 cancelled
 
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
-void TrapPrepareSpell(CalcState *state);
-void TrapSwapSpell(CalcState *state);
-void TrapPreparedList(CalcState *state);
-void TrapPickSpell(CalcState *state);   // <title> <current> -- id (spell_picker.c)
-void TrapPickLevel(CalcState *state);   // <spellId> <current> -- level (spell_picker.c)
-void TrapChooseSpells(CalcState *state); // pure Choose-N spell dialog (spell_picker.c)
 void TrapGrantFeature(CalcState *state); // <name> ^GrantFeature (feature.c)
-void TrapChooseProfs(CalcState *state);  // skill-proficiency multi-select (feature.c)
-void TrapGrantFeatureVersion(CalcState *state); // <version> <name> (feature.c)
-void TrapRevokeFeatureVersion(CalcState *state); // <version> <name> (feature.c)
 void TrapRevokeGrants(CalcState *state); // cascade the entity's grants (feature.c)
 void TrapGranted(CalcState *state);      // <variant> <name> -- 0/1 (feature.c)
-void TrapRevertBumps(CalcState *state); // reverse a bump distribution (ability_picker.c)
-void TrapApplyBumps(CalcState *state);  // apply a bump distribution (ability_picker.c)
-void TrapAbilityBumps(CalcState *state); // pure bump distribution dialog (ability_picker.c)
 void TrapMenu(CalcState *state);
-void TrapChoose(CalcState *state);  // titled ^Menu with a message (menu.c)
-void TrapToggleFlags(CalcState *state);  // feature_page.c
+// the pick traps (picks.c)
+void TrapChoose(CalcState *state);        // title options max current -- values
+void TrapAbilityBumps(CalcState *state);  // abilities points perAbility cap current -- pairs
+void TrapApplyStats(CalcState *state);    // pairs ^ApplyStats
+void TrapRevertStats(CalcState *state);   // pairs ^RevertStats
+void TrapAskNumber(CalcState *state);     // title min max -- n
+bool RunAbilityBumps(u32 *abilities, i16 *lo, i16 *start, u32 n, i16 points,
+    i16 perAbility, i16 cap, i16 *out);
 void TrapChooseFeat(CalcState *state);   // pure feat picker (feature_page.c)
 
 /*
@@ -546,4 +536,3 @@ void PrepareWithSwap(struct Card *spell);
 // backed out, or -2 when there is no offer at all (not castable).
 
 // Spellcasting's Prepare Spell flow: toggle prepared spells across the book.
-void RunPreparePicker(void);

@@ -490,7 +490,9 @@ def known_names(res_dir: "str | None" = None) -> dict:
                         text = f.read()
                 except OSError:
                     continue
-                for m in re.finditer(r"state:\s*{([^}]*)}", text):
+                # the state line runs to its closing brace; list slots
+                # (`picks: {}`) nest one level
+                for m in re.finditer(r"state:\s*{((?:[^{}]|{[^{}]*})*)}", text):
                     for mm in re.finditer(r"([A-Za-z_]\w*)\s*:", m.group(1)):
                         names.setdefault(hash_str(mm.group(1)), mm.group(1))
     return names

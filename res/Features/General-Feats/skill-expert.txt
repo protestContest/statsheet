@@ -1,73 +1,37 @@
 =F Skill Expert
 category: General Feats
-featoffers: Level 3 >
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
-state: { b1: 0, b2: 0, b3: 0, b4: 0, b5: 0, b6: 0,
-  ProfFlag: 0, profName: 0, ExpFlag: 0, expName: 0 }
-# Three setup rows: the ASI (+1 to any one ability, a bump row), a Skill
-# Proficiency claim, and an Expertise claim - both the Scholar pattern (a
-# titled ^Choose that clears the old flag before setting the new). The
-# proficiency/expertise flags fold into each skill's formula (design.md
-# "Stats"). Eligibility ("proficiency but lacks Expertise") is left to the
-# player, as Scholar does. onremove clears both claimed flags and the bumps.
+prereq: Level 3 >
+state: { asi: {}, prof: {}, exp: {} }
 setup: {
-  {"Ability Score" {"b1" "b2" "b3" "b4" "b5" "b6"}
-    [ : ( {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ 1 1 ^AbilityBumps
-      : 0 = [ _ ) _ 0 ] ?
-      )
-      : 0 = [ _ : {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^ApplyBumps "Ability Score" \ ] ?
-      {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^RevertBumps
-      : {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "b1" ^GetState 1 = ["STR +1"] ? "b2" ^GetState 1 = ["DEX +1"] ?
-      "b3" ^GetState 1 = ["CON +1"] ? "b4" ^GetState 1 = ["INT +1"] ?
-      "b5" ^GetState 1 = ["WIS +1"] ? "b6" ^GetState 1 = ["CHA +1"] ? 0 ] }
-  {"Skill Proficiency" {"profName"}
-    [ _
-      "Skill Proficiency" "Choose a skill"
-      {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
-      "History" "Insight" "Intimidation" "Investigation" "Medicine"
-      "Nature" "Perception" "Performance" "Persuasion" "Religion"
-      "Sleight of Hand" "Stealth" "Survival"} 0 "profName" ^GetState ^Choose
-      : 0 < [_ 0] ?
-      ["ProfFlag" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
-      : {"AcrobaticsProf" "AnimalHandlingProf" "ArcanaProf" "AthleticsProf"
-      "DeceptionProf" "HistoryProf" "InsightProf" "IntimidationProf"
-      "InvestigationProf" "MedicineProf" "NatureProf" "PerceptionProf"
-      "PerformanceProf" "PersuasionProf" "ReligionProf" "SleightOfHandProf"
-      "StealthProf" "SurvivalProf"} \ @
-      : "ProfFlag" ^SetState 1 \ ^SetStat
-      {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
-      "History" "Insight" "Intimidation" "Investigation" "Medicine"
-      "Nature" "Perception" "Performance" "Persuasion" "Religion"
-      "Sleight of Hand" "Stealth" "Survival"} \ @
-      "profName" ^SetState
-      "Skill Proficiency" {"profName" ^GetState} ] }
-  {"Expertise" {"expName"}
-    [ _
-      "Expertise" "Choose a skill"
-      {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
-      "History" "Insight" "Intimidation" "Investigation" "Medicine"
-      "Nature" "Perception" "Performance" "Persuasion" "Religion"
-      "Sleight of Hand" "Stealth" "Survival"} 0 "expName" ^GetState ^Choose
-      : 0 < [_ 0] ?
-      ["ExpFlag" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
-      : {"AcrobaticsExp" "AnimalHandlingExp" "ArcanaExp" "AthleticsExp"
-      "DeceptionExp" "HistoryExp" "InsightExp" "IntimidationExp"
-      "InvestigationExp" "MedicineExp" "NatureExp" "PerceptionExp"
-      "PerformanceExp" "PersuasionExp" "ReligionExp" "SleightOfHandExp"
-      "StealthExp" "SurvivalExp"} \ @
-      : "ExpFlag" ^SetState 1 \ ^SetStat
-      {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
-      "History" "Insight" "Intimidation" "Investigation" "Medicine"
-      "Nature" "Perception" "Performance" "Persuasion" "Religion"
-      "Sleight of Hand" "Stealth" "Survival"} \ @
-      "expName" ^SetState
-      "Expertise" {"expName" ^GetState} ] }
-  }
-onremove: ["ProfFlag" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
-  ["ExpFlag" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
-  {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
-  {"b1" ^GetState "b2" ^GetState "b3" ^GetState "b4" ^GetState "b5" ^GetState "b6" ^GetState} ^RevertBumps
+  { "Ability Score" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
+  { "Skill Proficiency" [
+      { "prof" ^GetState [1] ^Each } ^RevertStats
+      { "Skill Proficiency"
+        {{"AcrobaticsProf" "Acrobatics"} {"AnimalHandlingProf" "Animal Handling"} {"ArcanaProf" "Arcana"}
+        {"AthleticsProf" "Athletics"} {"DeceptionProf" "Deception"} {"HistoryProf" "History"}
+        {"InsightProf" "Insight"} {"IntimidationProf" "Intimidation"} {"InvestigationProf" "Investigation"}
+        {"MedicineProf" "Medicine"} {"NatureProf" "Nature"} {"PerceptionProf" "Perception"}
+        {"PerformanceProf" "Performance"} {"PersuasionProf" "Persuasion"} {"ReligionProf" "Religion"}
+        {"SleightOfHandProf" "Sleight of Hand"} {"StealthProf" "Stealth"} {"SurvivalProf" "Survival"}}
+        1 "prof" ^GetState ^Choose : "prof" ^SetState [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"prof"} }
+  { "Expertise" [
+      { "exp" ^GetState [1] ^Each } ^RevertStats
+      { "Expertise"
+        {{"AcrobaticsExp" "Acrobatics"} {"AnimalHandlingExp" "Animal Handling"} {"ArcanaExp" "Arcana"}
+        {"AthleticsExp" "Athletics"} {"DeceptionExp" "Deception"} {"HistoryExp" "History"}
+        {"InsightExp" "Insight"} {"IntimidationExp" "Intimidation"} {"InvestigationExp" "Investigation"}
+        {"MedicineExp" "Medicine"} {"NatureExp" "Nature"} {"PerceptionExp" "Perception"}
+        {"PerformanceExp" "Performance"} {"PersuasionExp" "Persuasion"} {"ReligionExp" "Religion"}
+        {"SleightOfHandExp" "Sleight of Hand"} {"StealthExp" "Stealth"} {"SurvivalExp" "Survival"}}
+        1 "exp" ^GetState ^Choose : "exp" ^SetState [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"exp"} } }
+onremove: "asi" ^GetState ^RevertStats  { "prof" ^GetState [1] ^Each } ^RevertStats
+  { "exp" ^GetState [1] ^Each } ^RevertStats
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 20.

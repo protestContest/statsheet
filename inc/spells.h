@@ -56,9 +56,9 @@ void LearnSpell(u32 id, u32 ability);  // ability: the variant, 0 = the class's
 u32 KnownVersion(void);  // bumps on learn
 
 /*
-The prepared set is the union of every answer to the "preparedspells" hook:
-Spellcasting answers with the user-edited list, and features with always-
-prepared spells answer with lists built from their claim stats. A spell in
+The prepared set is the union of the user-edited list, the cantrips you know,
+and every answer to the "spells.prepared" hook (features' always-prepared
+spells). A spell in
 the union but not the user list is locked — it can't be unprepared (it was
 never in the editable list) and doesn't count against the maximums (the
 PreparedCantrips and PreparedSpells stats — cantrips count separately),

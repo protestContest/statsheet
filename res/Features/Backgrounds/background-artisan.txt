@@ -4,35 +4,15 @@ viewpriority: -1000
 type: background
 gold: 32
 contains: {"Artisan's Tools" "Pouch" 2 "Traveler's Clothes"}
-# Background card (type: background marks it for the creation picker).
-# Skill proficiencies are set at grant in onadd, and the origin feat
-# (Crafter) is granted there too — source-tagged to this card, so its own
-# setup rows (if any) join the background's setup checklist via the grant
-# observer and revoking the background cascades the feat away. The ability
-# scores are the one real choice, a setup item; the bumps remember through
-# their slots (onremove reverts them). Starting equipment is option A: the
-# contains: manifest expands at creation's Done (names deduped at the max
-# quantity), gold: adds its GP.
-state: { b1: 0, b2: 0, b3: 0 }
-onadd: 1 "InvestigationProf" ^SetStat  1 "PersuasionProf" ^SetStat
-  "Crafter" ^GrantFeature
-onremove: 0 "InvestigationProf" ^SetStat  0 "PersuasionProf" ^SetStat
-  {"STR" "DEX" "INT"} {"b1" ^GetState "b2" ^GetState "b3" ^GetState} ^RevertBumps
-# The +2/+1 row: ^AbilityBumps is pure, so the action reverts the old
-# distribution and applies the new one, then answers the label and the
-# new distribution back into the slots. Cancel is a lone 0.
+state: { asi: {} }
+onadd: {"InvestigationProf" 1 "PersuasionProf" 1} ^ApplyStats  0 "Crafter" ^GrantFeature
+onremove: {"InvestigationProf" 1 "PersuasionProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats
 setup: {
-  {"Ability Scores" {"b1" "b2" "b3"}
-    [ : ( {"STR" "DEX" "INT"} \ 3 2 ^AbilityBumps
-      : 0 = [ _ ) _ 0 ] ?
-      )
-      : 0 = [ _ : {"STR" "DEX" "INT"} \ ^ApplyBumps "Ability Scores" \ ] ?
-      {"STR" "DEX" "INT"} \ ^RevertBumps
-      : {"STR" "DEX" "INT"} \ ^ApplyBumps "Ability Scores" \ ]
-    [ "b1" ^GetState "b2" ^GetState + "b3" ^GetState + 0 = [0] ?
-      "b1" ^GetState 2 = ["STR +2"] ?  "b2" ^GetState 2 = ["DEX +2"] ?
-      "b3" ^GetState 2 = ["INT +2"] ?  "+1 to all" ] }
-  }
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX" "INT"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Strength, Dexterity, Intelligence
 Feat: Crafter

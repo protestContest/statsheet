@@ -433,89 +433,26 @@ static i16 BumpCost(i16 row, i16 value)
   return value - pp->lo[row];
 }
 
-/*
-<abilities> <prechecked> <total> <max> ^AbilityBumps: the PURE picker
-distributing `total` points of ability increases across the listed
-abilities, at most `max` onto any one (a background's improvement is
-`3 2`: exactly the 2024 +2/+1 or +1/+1/+1 shapes). abilities holds stat
-names ("CON"); prechecked (a list id, 0 = none) is the currently applied
-distribution — a parallel list of amounts (0 for none) — so rows run from
-the un-bumped base (the effective score minus its current bump) and the
-20 cap is honored. Returns the NEW distribution as a parallel list, or 0
-on cancel. NO stats changed — the action applies (^RevertBumps old,
-^ApplyBumps new). Done confirms first when points are unspent; [B]
-cancels.
-*/
-void TrapAbilityBumps(CalcState *state)
+// the ability-increase dialog (^AbilityBumps, picks.c): rows run from the
+// score before this pick (lo) up to perAbility more, never past cap,
+// starting at start; out gets each row's increase
+bool RunAbilityBumps(u32 *abilities, i16 *lo, i16 *start, u32 n, i16 points,
+    i16 perAbility, i16 cap, i16 *out)
 {
-  Assert(state->top >= 4);
-  i16 maxPer = (i16)state->stack[--state->top];
-  i16 total = (i16)state->stack[--state->top];
-  u32 preId = (u32)state->stack[--state->top];
-  // borrowed, not claimed: the bump action reuses its choices input (as
-  // prechecked here, then for the revert) — the context frees the lists
-  i32 *list = GetList(state, (u32)state->stack[--state->top]);
-  i32 *prechecked = preId ? GetList(state, preId) : 0;  // 0 = none
-  i16 count = (i16)VecCount(list);
-  Assert(count >= 1 && count <= MAX_ROWS);
-
+  Assert(n >= 1 && n <= MAX_ROWS);
   PointPicker p = {0};
-  Stat *stats[MAX_ROWS];
   p.title = "Ability Scores";
-  p.count = count;
-  p.budget = total;
+  p.count = (i16)n;
+  p.budget = points;
   p.cost = BumpCost;
   p.confirmUnspent = true;
-  for (i16 i = 0; i < count; i++) {
-    u32 hash = (u32)list[i];
-    stats[i] = GetStatByID(hash);
-    i16 cur = (i16)StatEffective(stats[i]);
-    i16 prev = i < (i16)VecCount(prechecked) ? (i16)prechecked[i] : 0;
-    i16 base = (i16)(cur - prev);  // the un-bumped score
-    p.labels[i] = GetString(hash);
-    p.lo[i] = base;
-    p.hi[i] = (i16)Min(20, base + maxPer);
-    p.value[i] = cur;
+  for (u32 i = 0; i < n; i++) {
+    p.labels[i] = GetString(abilities[i]);
+    p.lo[i] = lo[i];
+    p.hi[i] = (i16)Max(lo[i], Min(cap, lo[i] + perAbility));
+    p.value[i] = (i16)Max(lo[i], Min(p.hi[i], start[i]));
   }
-
   RunPointPicker(&p);
-
-  i32 *picks = 0;
-  if (p.confirmed) {
-    VecMakeRoom(picks, 1);  // the committed distribution, a parallel list
-    for (i16 i = 0; i < count; i++) {
-      VecPush(picks, (i32)(p.value[i] - p.lo[i]));
-    }
-  }
-  state->stack[state->top++] = picks ? (i32)AddList(state, picks) : 0;
-}
-
-// <abilities> <amounts> ^ApplyBumps: apply a distribution — each ability
-// += its amount, capped at 20. The choice-sheet action's forward half.
-void TrapApplyBumps(CalcState *state)
-{
-  Assert(state->top >= 2);
-  i32 *amounts = GetList(state, (u32)state->stack[--state->top]);
-  i32 *list = GetList(state, (u32)state->stack[--state->top]);
-  for (u32 i = 0; i < VecCount(list); i++) {
-    i32 amount = i < VecCount(amounts) ? amounts[i] : 0;
-    if (!amount) continue;
-    Stat *stat = GetStatByID((u32)list[i]);
-    UpdateStat(stat, Min(20, stat->value + stat->adj + amount));
-  }
-}
-
-// <abilities> <amounts> ^RevertBumps: reverse a distribution — each
-// ability -= its amount (the re-choose unwind and onremove's)
-void TrapRevertBumps(CalcState *state)
-{
-  Assert(state->top >= 2);
-  i32 *amounts = GetList(state, (u32)state->stack[--state->top]);
-  i32 *list = GetList(state, (u32)state->stack[--state->top]);
-  for (u32 i = 0; i < VecCount(list); i++) {
-    i32 amount = i < VecCount(amounts) ? amounts[i] : 0;
-    if (!amount) continue;
-    Stat *stat = GetStatByID((u32)list[i]);
-    UpdateStat(stat, stat->value + stat->adj - amount);
-  }
+  for (u32 i = 0; i < n; i++) out[i] = p.confirmed ? (i16)(p.value[i] - p.lo[i]) : 0;
+  return p.confirmed;
 }

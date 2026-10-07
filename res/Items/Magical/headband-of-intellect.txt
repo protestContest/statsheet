@@ -1,18 +1,8 @@
 =I Headband of Intellect
 category: Magical
 flags: wearable attunable
-# Worn AND attuned: no compound scope exists, so both windows carry the
-# same guarded apply/unwind, an "applied" toggle keeping it idempotent
-# whichever edge completes or breaks the pair (guide "Items" worked
-# example). Set-with-restore for the absolute "INT becomes 19", guarded
-# by INT 19 < so a character already at 19+ sees no effect; oldint 0
-# marks not-applied (a real stash is >= 1).
-state: { applied: 0, oldint: 0 }
-onequip: ^Attuned "applied" ^GetState 1 < & INT 19 < &
-  [1 "applied" ^SetState INT "oldint" ^SetState 19 "INT" ^SetStat] ?
-onattune: ^Equipped "applied" ^GetState 1 < & INT 19 < &
-  [1 "applied" ^SetState INT "oldint" ^SetState 19 "INT" ^SetStat] ?
-onunequip: "applied" ^GetState [0 "applied" ^SetState "oldint" ^GetState "INT" ^SetStat] ?
-onunattune: "applied" ^GetState [0 "applied" ^SetState "oldint" ^GetState "INT" ^SetStat] ?
+state: { d: 0 }
+onattune: 19 INTFloor - 0 ^Max : "d" ^SetState INTFloor + "INTFloor" ^SetStat
+onunattune: INTFloor "d" ^GetState - "INTFloor" ^SetStat  0 "d" ^SetState
 
 Your Intelligence score is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.

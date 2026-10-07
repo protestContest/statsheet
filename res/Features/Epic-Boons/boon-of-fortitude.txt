@@ -1,6 +1,6 @@
 =F Boon of Fortitude
 category: Epic Boons
-featoffers: Level 18 >
+prereq: Level 18 >
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
 
 Epic Boon feat (Prerequisite: Level 19+).

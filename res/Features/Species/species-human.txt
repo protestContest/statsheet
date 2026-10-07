@@ -2,66 +2,27 @@
 category: Species
 viewpriority: -1000
 type: species
-# Species card (type: species marks it for the creation picker).
-# Resourceful reminds at every long rest. Skillful and Versatile are the
-# card's setup checklist, run from the grant; both picks are REMEMBERED
-# (pre-selected on re-run) and CHANGEABLE: Skillful clears the old
-# proficiency flag; Versatile's grant is SOURCE-tagged to this card, so
-# a different pick revokes the old through ^RevokeGrants and revoking
-# Human cascades it automatically — re-choosing the SAME feat re-opens
-# its setup instead (the grant trap's re-open path).
-state: { skill: 0, skillName: 0, vlabel: 0 }
-onremove: ["skill" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
+state: { skills: {}, feat: 0 }
+onremove: { "skills" ^GetState [1] ^Each } ^RevertStats
 longrest.end: 1 "HeroicInspiration" ^SetStat
-setup: { {"Skillful" {"skillName"}
-  [ ( "Skillful" "skill"
-    {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
-    "History" "Insight" "Intimidation" "Investigation" "Medicine"
-    "Nature" "Perception" "Performance" "Persuasion" "Religion"
-    "Sleight of Hand" "Stealth" "Survival"}
-    {"AcrobaticsProf" "AnimalHandlingProf" "ArcanaProf" "AthleticsProf"
-    "DeceptionProf" "HistoryProf" "InsightProf" "IntimidationProf"
-    "InvestigationProf" "MedicineProf" "NatureProf" "PerceptionProf"
-    "PerformanceProf" "PersuasionProf" "ReligionProf" "SleightOfHandProf"
-    "StealthProf" "SurvivalProf"}
-    ) 1 ^ChooseProfs
-    : 0 = [_ 0] ?
-    ["skill" ^GetState : 0 = [_] ? 0 \ ^SetStat  0 "skill" ^SetState] .
-    : ( [ : # 0 = [_] ? 0 @ : "skillName" ^SetState
-      [ : "Acrobatics" = [_ 1 "AcrobaticsProf" : "skill" ^SetState ^SetStat] ?
-        : "Animal Handling" = [_ 1 "AnimalHandlingProf" : "skill" ^SetState ^SetStat] ?
-        : "Arcana" = [_ 1 "ArcanaProf" : "skill" ^SetState ^SetStat] ?
-        : "Athletics" = [_ 1 "AthleticsProf" : "skill" ^SetState ^SetStat] ?
-        : "Deception" = [_ 1 "DeceptionProf" : "skill" ^SetState ^SetStat] ?
-        : "History" = [_ 1 "HistoryProf" : "skill" ^SetState ^SetStat] ?
-        : "Insight" = [_ 1 "InsightProf" : "skill" ^SetState ^SetStat] ?
-        : "Intimidation" = [_ 1 "IntimidationProf" : "skill" ^SetState ^SetStat] ?
-        : "Investigation" = [_ 1 "InvestigationProf" : "skill" ^SetState ^SetStat] ?
-        : "Medicine" = [_ 1 "MedicineProf" : "skill" ^SetState ^SetStat] ?
-        : "Nature" = [_ 1 "NatureProf" : "skill" ^SetState ^SetStat] ?
-        : "Perception" = [_ 1 "PerceptionProf" : "skill" ^SetState ^SetStat] ?
-        : "Performance" = [_ 1 "PerformanceProf" : "skill" ^SetState ^SetStat] ?
-        : "Persuasion" = [_ 1 "PersuasionProf" : "skill" ^SetState ^SetStat] ?
-        : "Religion" = [_ 1 "ReligionProf" : "skill" ^SetState ^SetStat] ?
-        : "Sleight of Hand" = [_ 1 "SleightOfHandProf" : "skill" ^SetState ^SetStat] ?
-        : "Stealth" = [_ 1 "StealthProf" : "skill" ^SetState ^SetStat] ?
-        "Survival" = [1 "SurvivalProf" : "skill" ^SetState ^SetStat] ? ] . ] .
-    "Skillful" ) ] } }
-# Versatile is now the pure Origin-feat picker (design.md "The Feat slot"):
-# ^ChooseFeat over the Origin Feats category grants the pick PLAIN
-# (^GrantFeature, version 0) - a feat with its own version row (Magic
-# Initiate's Spell List) versions itself in setup, so no version is
-# enumerated here. The grant is source-tagged to this card, so the granted
-# feat's setup rows append via the OnFeatureChange observer, a re-pick
-# revokes the old (^RevokeGrants) only when it CHANGED - re-choosing the
-# same feat re-opens its setup - and revoking Human cascades it.
-setup: { {"Versatile" {"vlabel"}
-  [ _ "Versatile" "Origin Feats" "vlabel" ^GetState ^ChooseFeat
-    : 0 = [ _ 0 ] ?
-    [ : "vlabel" ^GetState = [ ] ? ^RevokeGrants ] .
-    : ^GrantFeature
-    : "vlabel" ^SetState
-    { "vlabel" ^GetState } ] } }
+setup: {
+  { "Skillful" [
+      { "skills" ^GetState [1] ^Each } ^RevertStats
+      { "Skillful"
+        {{"AcrobaticsProf" "Acrobatics"} {"AnimalHandlingProf" "Animal Handling"} {"ArcanaProf" "Arcana"}
+        {"AthleticsProf" "Athletics"} {"DeceptionProf" "Deception"} {"HistoryProf" "History"}
+        {"InsightProf" "Insight"} {"IntimidationProf" "Intimidation"} {"InvestigationProf" "Investigation"}
+        {"MedicineProf" "Medicine"} {"NatureProf" "Nature"} {"PerceptionProf" "Perception"}
+        {"PerformanceProf" "Performance"} {"PersuasionProf" "Persuasion"} {"ReligionProf" "Religion"}
+        {"SleightOfHandProf" "Sleight of Hand"} {"StealthProf" "Stealth"} {"SurvivalProf" "Survival"}}
+        1 "skills" ^GetState ^Choose : "skills" ^SetState [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"skills"} }
+  { "Versatile" [
+      "Versatile" "Origin Feats" "feat" ^GetState ^ChooseFeat
+      : 0 = [ _ 0 ] ?
+      : "feat" ^GetState = [ _ 1 ] ?
+      ^RevokeGrants  : "feat" ^SetState  0 \ ^GrantFeature 1
+    ] [ "feat" ^GetState ] 1 {"feat"} } }
 
 Resourceful. You gain Heroic Inspiration whenever you finish a Long Rest.
 Skillful. You gain proficiency in one skill of your choice.

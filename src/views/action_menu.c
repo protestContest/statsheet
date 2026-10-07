@@ -199,30 +199,6 @@ static void AttuneOne(void)
   Free(idx);
 }
 
-/*
-The automatic half of a rest or level event (design.md "The rest and level
-events"): run the named code attribute — onshortrest/onlongrest/onlevelup —
-on every live instance, each as the current entity. These are unscoped code
-attributes read by name, not registered hooks, but they follow the same
-single-reactor rule: an inert instance doesn't run them. A nil attr is a
-no-op.
-*/
-// The reactors are snapshotted by id first, like a hook fire: an
-// instance's code may remove others (or itself), so each one is looked up
-// again before it runs, and one that has gone doesn't hand its turn on.
-static void RunEventCode(char *key)
-{
-  u32 name = HashStr(key);
-  u32 *ids = 0;
-  for (u32 i = 0; i < NumInstances(); i++) {
-    if (!InstanceInert(InstanceAt(i))) VecPush(ids, InstanceAt(i)->id);
-  }
-  for (u32 i = 0; i < VecCount(ids); i++) {
-    Instance *inst = InstanceById(ids[i]);
-    if (inst) RunInstanceCode(inst, CardCode(inst->def, name));
-  }
-  FreeVec(ids);
-}
 
 /*
 A rest (model.md "Resting") is a checklist bracketed by events:
@@ -333,12 +309,11 @@ static void SystemAction(void)
 }
 
 /*
-Level Up (design.md "Leveling Up"): raise the Level stat (Level-derived stats
-recompute through the DAG), then run the level's event split (design.md "The
-rest and level events") — every assigned card's onlevelup runs the automatic
-per-level work (Tough's +2), then the levelupactions rows cards already held
-make collect into a checklist, joined at the front by the pending setup rows
-of features granted at the new level.
+Level Up (model.md "Levels as instances"): levelup.before, raise the Level
+stat (Level-derived stats recompute), the grant sweep, levelup.after (per-
+level automatic work), then the level's checklist: the setup rows of the
+features the level brought, recurring choices included (a feature with a
+level list grants a new instance at each listed level).
 */
 bool RunLevelUp(void)
 {
@@ -352,27 +327,16 @@ bool RunLevelUp(void)
   *cur = 0;
 
   i32 maxBefore = StatValue("MaxHP");
+  FireHook("levelup.before");
+  u32 before = PeekNextInstanceId();  // features granted from here are new
   UpdateStat(level, newLevel);
 
-  /*
-  The automatic half runs first — every live instance's onlevelup — then
-  the RECURRING per-level offers collect from levelupactions. A feature
-  granted while this runs surfaces its first-assignment choices below as
-  pending setups, pushed to the checklist's front (design.md "Leveling Up").
-  */
-  u32 before = PeekNextInstanceId();  // features granted from here are new
-  RunEventCode("onlevelup");
-
-  // grant this level's newly-owed features (design.md "Leveling Up"):
-  // AFTER onlevelup, so a same-level grant's arrival is its onadd's job,
-  // never an onlevelup for the level it arrived at. Their pending setups
-  // surface below via PushPendingSetup; the mid-checklist subclass pick
-  // sweeps again on its own (the Subclass observer) into the open list.
+  // the sweep grants what the new level owes; a mid-checklist subclass pick
+  // sweeps again on its own (the Subclass observer) into the open list
   RunGrantSweep();
+  FireHook("levelup.after");
 
   OfferReset();
-  CollectOffers("levelupactions");
-
   PushPendingSetup(before);
   // a checklist item that widens the grants mid-run (the level-3
   // subclass pick) grows the open checklist in place (offers.c's

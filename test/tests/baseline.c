@@ -159,18 +159,13 @@ Cards known to fail their round trip, with the bug. A known card that
 passes is reported, so the list shrinks as stages fix them.
 */
 static char *knownRoundTrip[][2] = {
-  // a background's skill pick clears a proficiency the character already
-  // had when the background is removed (BUGS.md)
-  {"Artisan", "picks clear existing proficiencies"},
-  {"Noble", "picks clear existing proficiencies"},
-  {"Sage", "picks clear existing proficiencies"},
-  {"Scribe", "picks clear existing proficiencies"},
+  {0, 0},  // none known
 };
 
 static char *KnownRoundTrip(char *name)
 {
   for (u32 i = 0; i < ArrayCount(knownRoundTrip); i++) {
-    if (strcmp(knownRoundTrip[i][0], name) == 0) return knownRoundTrip[i][1];
+    if (knownRoundTrip[i][0] && strcmp(knownRoundTrip[i][0], name) == 0) return knownRoundTrip[i][1];
   }
   return 0;
 }

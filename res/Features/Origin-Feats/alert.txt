@@ -1,11 +1,8 @@
 =F Alert
 category: Origin Feats
 viewpriority: -100
-state: { pb: 0 }
-onadd: PB "pb" ^SetState  Initiative PB + "Initiative" ^SetStat
-onremove: Initiative "pb" ^GetState - "Initiative" ^SetStat  0 "pb" ^SetState
-onlevelup: PB "pb" ^GetState - : 1 < [_] ?
-  Initiative + "Initiative" ^SetStat  PB "pb" ^SetState
+onadd: {"InitiativeProf" 1} ^ApplyStats
+onremove: {"InitiativeProf" 1} ^RevertStats
 roll.after: "Skill" ^Context "Initiative" =
   [ "Alert: you may swap Initiative with a willing ally (neither of you Incapacitated)" ^Alert ] ?
 

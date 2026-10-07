@@ -1,66 +1,29 @@
 =F Magic Initiate
 category: Origin Feats
 policy: many
-# One definition, instances versioned by class-name hash ("Wizard",
-# "Cleric") - the §5 consolidation. Slots are instance-scoped, so both
-# instances share slot names with separate values; the viewdef picks its
-# label off ^Variant. The claims edit through the setup rows (the edit
-# menu re-opens them); the 1st-level spell's free cast is a cast.methods
-# offer spending its pool, refilled on a long rest.
-viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
-  [^Variant "Cleric" = ^Variant "Druid" = 2 * +] ^Options
-  ^Spacing ["freeCast" ^Remaining 0 =] ^Check
-# The choices are "setup" rows named for the feat's benefits — each picker
-# filtered to the instance's CLASS list (^Variant is the class name's
-# hash, exactly what ^ChooseSpells's class argument wants). These are
-# CLAIM rows: the action returns the picks and the checklist writes them
-# into the slots (nothing is learned); preparedspells reads those slots.
-# A re-grant (Sage's row re-selected) re-opens the checklist with the
-# remembered picks pre-checked, since choices is passed as prechecked.
-# The FIRST row versions the instance — and only a provisional version
-# (0 from a picker grant, "Level N" from a Feat slot) emits it. A version
-# already one of the three classes is SETTLED - fixed by the grantor
-# (Sage's Wizard) or by the one prior pick - and the row is DROPPED (the
-# 0-record rule): "choose when you select this feat" makes the list part
-# of TAKING the feat, so changing a picked list means re-picking the feat
-# (the grantor row's re-pick grants a fresh provisional instance; the
-# cascade takes stale claims). The action's settled shortcut remains for
-# a re-tap after the sitting's own pick versioned the instance. The
-# choice lists a sibling instance's class disabled. The List slot
-# mirrors the version so the row shows checked with its name.
+viewdef: "Magic Initiate" ^Label ^Spacing ["freeCast" ^Remaining 0 =] ^Check
+state: { cantrips: {}, spell: {}, freeCast: pool [1] long }
+onremove: "cantrips" ^GetState ^ForgetSpells  "spell" ^GetState ^ForgetSpells
 setup: {
-  ^Variant "Cleric" = ^Variant "Druid" = | ^Variant "Wizard" = | 0 =
-  {"Spell List" {"List"}
-    [ _
-      ^Variant "Cleric" = ^Variant "Druid" = | ^Variant "Wizard" = |
-      [ ^Variant "List" ^SetState "Spell List" { "List" ^GetState } ] ?
-      "Spell List" 0
-      {"Cleric" "Druid" "Wizard"}
-      { "Cleric" "Magic Initiate" ^Granted
-        "Druid" "Magic Initiate" ^Granted
-        "Wizard" "Magic Initiate" ^Granted }
-      0
-      ^Choose
-      : 0 < [ _ 0 ] ?
-      {"Cleric" "Druid" "Wizard"} \ @
-      : ^SetVariant
-      "List" ^SetState
-      "Spell List" { "List" ^GetState } ]
-    [ "List" ^GetState ] } *
-  {"Two Cantrips" {"Cantrip1" "Cantrip2"}
-    [ ( "Learn Cantrips" 0 0 0 0 ^Variant 0 ) 2 ^ChooseSpells
-      : 0 = [ _ 0 ] ?
-      "Two Cantrips" \ ] }
-  {"Level 1 Spell" {"Spell"}
-    [ ( "Learn Spells" 1 1 0 0 ^Variant 0 ) 1 ^ChooseSpells
-      : 0 = [ _ 0 ] ?
-      "Level 1 Spell" \ ] }
-  }
-state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, freeCast: pool [1] long, List: 0 }
-# the edit menu's extra row (never in first-run setup): correct the
-# free-cast toggle at the table; the value column reads Used/Ready
-spells.prepared: {"Cantrip1" ^GetState "Cantrip2" ^GetState "Spell" ^GetState}
-cast.methods: : "Spell" ^GetState = 0 = [_ {}] ?
+  { "Spell List" [
+      "Spell List" {{"Cleric" "Cleric"} {"Druid" "Druid"} {"Wizard" "Wizard"}} 1 0 ^Choose
+      : # 0 = [ _ 0 ] ?
+      0 @ ^SetVariant 1
+    ] [ ^Variant ] ^Variant 0 = }
+  { "Two Cantrips" [
+      "cantrips" ^GetState ^ForgetSpells
+      "Two Cantrips" { ^Spells [ : "level" ^SpellInfo 0 = \ "classes" ^SpellInfo ^Variant \ ^Contains & ]
+        ^Filter [ ( { ) : } ] ^Each }
+      2 "cantrips" ^GetState ^Choose : "cantrips" ^SetState 0 \ ^LearnSpells 1
+    ] 0 1 {"cantrips"} }
+  { "Level 1 Spell" [
+      "spell" ^GetState ^ForgetSpells
+      "Level 1 Spell" { ^Spells [ : "level" ^SpellInfo 1 = \ "classes" ^SpellInfo ^Variant \ ^Contains & ]
+        ^Filter [ ( { ) : } ] ^Each }
+      1 "spell" ^GetState ^Choose : "spell" ^SetState 0 \ ^LearnSpells 1
+    ] 0 1 {"spell"} } }
+spells.prepared: { "cantrips" ^GetState [] ^Each "spell" ^GetState [] ^Each }
+cast.methods: : "spell" ^GetState ^Contains 0 = [_ {}] ?
   _ { { "Magic Initiate" [ 1 "freeCast" ^Spend _ "level" ^SpellInfo ] 0 "freeCast" ^Remaining 0 > } }
 
 You gain the following benefits.

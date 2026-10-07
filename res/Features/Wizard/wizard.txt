@@ -4,46 +4,20 @@ level: 1
 viewpriority: -1000
 gold: 5
 contains: {"Dagger" 2 "Quarterstaff" "Robe" "Spellbook" "Scholar's Pack"}
-# the PHB's Standard Array by Class row (STR DEX CON INT WIS CHA) —
-# creation's ability step pre-seeds these, still fully editable there
 abilities: {8 12 13 15 14 10}
-# The class card, a pickable origin (type: class): the creation picker
-# sets the Class stat from its name, and the SYSTEM grant sweep pulls in
-# the level-1 class features and each later level's — no card fires grants
-# (design.md "Leveling Up"). Save proficiencies and the hit die are the
-# card's own imperative onadd work (Stats.txt seeds them 0). The two skill
-# picks are a "setup" row over the pure ^ChooseProfs: the slots remember
-# the picked skill labels, so a re-edit clears the dropped flags and sets
-# the new; the rules want two DIFFERENT skills — the table enforces that.
-# Option-A starting equipment is the contains: manifest plus the gold:
-# attribute, expanded at creation's Done. Simple-weapon proficiency stays
-# prose (the attack mods already assume proficiency).
-state: { skill1: 0, skill2: 0 }
-onadd: 1 "SaveINTProf" ^SetStat  1 "SaveWISProf" ^SetStat  6 "HitDieType" ^SetStat
-onremove: 0 "SaveINTProf" ^SetStat  0 "SaveWISProf" ^SetStat  0 "HitDieType" ^SetStat
-  [ : "Arcana" = [_ 0 "ArcanaProf" ^SetStat] ?
-    : "History" = [_ 0 "HistoryProf" ^SetStat] ?
-    : "Insight" = [_ 0 "InsightProf" ^SetStat] ?
-    : "Investigation" = [_ 0 "InvestigationProf" ^SetStat] ?
-    : "Medicine" = [_ 0 "MedicineProf" ^SetStat] ?
-    : "Nature" = [_ 0 "NatureProf" ^SetStat] ?
-    "Religion" = [0 "ReligionProf" ^SetStat] ? ]
-  : "skill1" ^GetState \ .
-  "skill2" ^GetState \ .
-setup: { {"Skills" {"skill1" "skill2"}
-  [ ( "Skills" "skill proficiencies"
-    {"Arcana" "History" "Insight" "Investigation"
-    "Medicine" "Nature" "Religion"}
-    {"ArcanaProf" "HistoryProf" "InsightProf" "InvestigationProf"
-    "MedicineProf" "NatureProf" "ReligionProf"}
-    ) : ( 2 ^ChooseProfs
-    : 0 = [_ ) _ 0] ?
-    ) [ : 0 = [_] ?
-      : 0 @ 0 [ \ : "Arcana" = [_ "ArcanaProf" ^SetStat] ? : "History" = [_ "HistoryProf" ^SetStat] ? : "Insight" = [_ "InsightProf" ^SetStat] ? : "Investigation" = [_ "InvestigationProf" ^SetStat] ? : "Medicine" = [_ "MedicineProf" ^SetStat] ? : "Nature" = [_ "NatureProf" ^SetStat] ? "Religion" = [ "ReligionProf" ^SetStat ] ? _ ] .
-      1 @ 0 [ \ : "Arcana" = [_ "ArcanaProf" ^SetStat] ? : "History" = [_ "HistoryProf" ^SetStat] ? : "Insight" = [_ "InsightProf" ^SetStat] ? : "Investigation" = [_ "InvestigationProf" ^SetStat] ? : "Medicine" = [_ "MedicineProf" ^SetStat] ? : "Nature" = [_ "NatureProf" ^SetStat] ? "Religion" = [ "ReligionProf" ^SetStat ] ? _ ] . ] .
-    : ( [ : # 0 = [_] ? 0 @ 1 [ \ : "Arcana" = [_ "ArcanaProf" ^SetStat] ? : "History" = [_ "HistoryProf" ^SetStat] ? : "Insight" = [_ "InsightProf" ^SetStat] ? : "Investigation" = [_ "InvestigationProf" ^SetStat] ? : "Medicine" = [_ "MedicineProf" ^SetStat] ? : "Nature" = [_ "NatureProf" ^SetStat] ? "Religion" = [ "ReligionProf" ^SetStat ] ? _ ] . ] .
-    ) : ( [ : # 2 < [_] ? 1 @ 1 [ \ : "Arcana" = [_ "ArcanaProf" ^SetStat] ? : "History" = [_ "HistoryProf" ^SetStat] ? : "Insight" = [_ "InsightProf" ^SetStat] ? : "Investigation" = [_ "InvestigationProf" ^SetStat] ? : "Medicine" = [_ "MedicineProf" ^SetStat] ? : "Nature" = [_ "NatureProf" ^SetStat] ? "Religion" = [ "ReligionProf" ^SetStat ] ? _ ] . ] .
-    "Skills" ) ] } }
+state: { skills: {} }
+onadd: {"SaveINTProf" 1 "SaveWISProf" 1 "HitDieType" 6 "SpellAbility" "INT"} ^ApplyStats
+onremove: {"SaveINTProf" 1 "SaveWISProf" 1 "HitDieType" 6 "SpellAbility" "INT"} ^RevertStats
+  { "skills" ^GetState [1] ^Each } ^RevertStats
+setup: {
+  { "Skills" [
+      { "skills" ^GetState [1] ^Each } ^RevertStats
+      { "Skill Proficiencies"
+        {{"ArcanaProf" "Arcana"} {"HistoryProf" "History"} {"InsightProf" "Insight"}
+        {"InvestigationProf" "Investigation"} {"MedicineProf" "Medicine"}
+        {"NatureProf" "Nature"} {"ReligionProf" "Religion"}}
+        2 "skills" ^GetState ^Choose : "skills" ^SetState [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"skills"} } }
 
 Primary Ability: Intelligence
 Hit Point Die: D6 per Wizard level

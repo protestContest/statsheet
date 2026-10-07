@@ -74,3 +74,35 @@ Decisions made while you were away, for you to check. Newest last.
     full-caster tables. A clean answer is probably a class stat (caster type, and
     the class's prepared/cantrip counts per level) that the formulas read; I didn't
     design it.
+
+## Stage 9 (picks), first half
+
+- **Proficiency stats are counters.** `^ApplyStats` adds, so two sources of Arcana
+  make `ArcanaProf` 2; the skill formulas read `ArcanaProf 0 >`. Removing one source
+  keeps the other's proficiency. This closed the "backgrounds set skills absolutely"
+  bug (four known round-trip failures now pass). Documented in the guide's §I.
+- **Alert** now adds 1 to a new counter, `InitiativeProf`, and `Initiative` adds PB
+  while it's above 0 (same idea as a skill). This replaces "a delta on Initiative",
+  which couldn't follow PB as it grows without a level-up hook.
+- **`level` lists:** one level packs as an integer, a list (`4 8 12 16`) as a list;
+  each listed level ≤ Level grants an instance with variant "Level N". A feature with a
+  level and no class, subclass, species or background belongs to everyone (Heroic
+  Inspiration is `level: 1`). `universal` and `repeatlevels` are gone.
+- **`"prepared" ^SpellInfo` reads your own prepared list,** not the union with
+  cantrips and feature answers, so a prepare picker can revert and re-apply it. This
+  matches the guide's wording.
+- **`^Choose` reuses the existing multi-select dialog** (the Languages one), so its
+  info line reads "Choose N".
+- **Recurring spell learning** is two new Wizard cards: Wizard Spells (`level: 2 3 …
+  20`, two spells of a level you have slots for) and Wizard Cantrip (`level: 4 10`).
+  The Savants are `level: 3 5 7 … 17`, two picks at level 3, one after. Their filter
+  checks the school but not "classes contains Wizard" (test subset only).
+- **Magic Initiate (test copy)** learns its spells with ability 0 (the class's), not
+  its own INT/WIS/CHA pick; its Spell List row only enables with no variant (Human's
+  Versatile). Statpack's final card can do the ability row.
+- **Amulet of Health, Headband of Intellect** use the guide's floor pattern on attune
+  only (not equip).
+- **Checklists skip disabled rows** when the cursor advances after a completed row.
+- **`res/Cards.txt` packs 677 cards.** Excluded now: cards with old-format rows or
+  removed traps that I didn't rewrite.
+

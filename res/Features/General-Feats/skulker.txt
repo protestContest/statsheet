@@ -1,10 +1,9 @@
 =F Skulker
 category: General Feats
-featoffers: Level 3 > DEX 12 > &
-state: { applied: 0 }
-onadd: DEX 20 < [DEX 1 + "DEX" ^SetStat  1 "applied" ^SetState] ?
-onremove: "applied" ^GetState 1 < [] ?
-  DEX 1 - "DEX" ^SetStat  0 "applied" ^SetState
+prereq: Level 3 > DEX 12 > &
+state: { asi: {} }
+onadd: DEXBase 20 < [ {"DEXBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+onremove: "asi" ^GetState ^RevertStats
 roll.before: "Skill" ^Context "Initiative" = [ "Advantage" ^SetFlag ] ?
 roll.actions: "Kind" ^Context "Attack" = "Advantage" ^HasFlag 0 = &
   [ { { "Skulker Ambush" [ "Advantage" ^SetFlag ] } } ] ? {}

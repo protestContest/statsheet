@@ -1,22 +1,19 @@
 =F Martial Weapon Training
 category: General Feats
-featoffers: Level 3 >
+prereq: Level 3 >
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
-state: { bs: 0, bd: 0 }
+state: { asi: {} }
 # ASI: +1 STR or DEX (half-feat bump idiom). Martial weapon proficiency has no
 # proficiency-flag stat, so it can't be implemented or reminded (a passive
 # capability, no event) - prose.
 setup: {
-  {"Ability Score" {"bs" "bd"}
-    [ : ( {"STR" "DEX"} \ 1 1 ^AbilityBumps
-      : 0 = [_ ) _ 0] ?
-      )
-      : 0 = [_ : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \] ?
-      {"STR" "DEX"} \ ^RevertBumps
-      : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bs" ^GetState 1 = ["STR +1"] ? "bd" ^GetState 1 = ["DEX +1"] ? 0 ] }
+  { "Ability Score" [
+      "asi" ^GetState ^RevertStats
+      {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
   }
-onremove: {"STR" "DEX"} {"bs" ^GetState "bd" ^GetState} ^RevertBumps
+onremove: "asi" ^GetState ^RevertStats
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.

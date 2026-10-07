@@ -318,6 +318,17 @@ in `onedit` (Elf, Dragonborn, Gnome, Goliath, Tiefling, Aasimar) move those choi
 full grants mid-notify; abandoning character creation leaving Heroic Inspiration
 granted.
 
+**Done so far** (the data half): the dialogs, `^ApplyStats`/`^RevertStats`,
+`^AskNumber`, base and floor scores, class numbers, the new rows, `level` lists (the
+packer takes one level or a list; `universal` and `repeatlevels` are gone), `prereq`,
+`^GrantFeature`'s variant, `levelup.before`/`levelup.after`, the deletions, and the test
+cards (every packed background and feat, Human, Dwarf, the Wizard features, the new
+Wizard Spells and Wizard Cantrip, Heroic Inspiration, Amulet of Health, Headband of
+Intellect). Proficiency stats became counters, which closed the background bug.
+Session `picks` shows creation's rows. **Left:** levels as instances and the checklist
+tree, the sweep after a level-up pick, the six species cards' `setup` rows, the other
+two bugs, and the level-up sessions.
+
 **Visible result:**
 - a level-1 character created from scratch;
 - level 4 with Ability Score Improvement;

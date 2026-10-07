@@ -4,35 +4,15 @@ viewpriority: -1000
 type: background
 gold: 16
 contains: {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Oil" 3 "Traveler's Clothes"}
-# Background card (type: background marks it for the creation picker).
-# Skill proficiencies are set at grant in onadd, and the origin feat
-# (Healer) is granted there too — source-tagged to this card, so its own
-# setup rows (if any) join the background's setup checklist via the grant
-# observer and revoking the background cascades the feat away. The ability
-# scores are the one real choice, a setup item; the bumps remember through
-# their slots (onremove reverts them). Starting equipment is option A: the
-# contains: manifest expands at creation's Done (names deduped at the max
-# quantity), gold: adds its GP.
-state: { b1: 0, b2: 0, b3: 0 }
-onadd: 1 "MedicineProf" ^SetStat  1 "ReligionProf" ^SetStat
-  "Healer" ^GrantFeature
-onremove: 0 "MedicineProf" ^SetStat  0 "ReligionProf" ^SetStat
-  {"CON" "WIS" "CHA"} {"b1" ^GetState "b2" ^GetState "b3" ^GetState} ^RevertBumps
-# The +2/+1 row: ^AbilityBumps is pure, so the action reverts the old
-# distribution and applies the new one, then answers the label and the
-# new distribution back into the slots. Cancel is a lone 0.
+state: { asi: {} }
+onadd: {"MedicineProf" 1 "ReligionProf" 1} ^ApplyStats  0 "Healer" ^GrantFeature
+onremove: {"MedicineProf" 1 "ReligionProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats
 setup: {
-  {"Ability Scores" {"b1" "b2" "b3"}
-    [ : ( {"CON" "WIS" "CHA"} \ 3 2 ^AbilityBumps
-      : 0 = [ _ ) _ 0 ] ?
-      )
-      : 0 = [ _ : {"CON" "WIS" "CHA"} \ ^ApplyBumps "Ability Scores" \ ] ?
-      {"CON" "WIS" "CHA"} \ ^RevertBumps
-      : {"CON" "WIS" "CHA"} \ ^ApplyBumps "Ability Scores" \ ]
-    [ "b1" ^GetState "b2" ^GetState + "b3" ^GetState + 0 = [0] ?
-      "b1" ^GetState 2 = ["CON +2"] ?  "b2" ^GetState 2 = ["WIS +2"] ?
-      "b3" ^GetState 2 = ["CHA +2"] ?  "+1 to all" ] }
-  }
+  { "Ability Scores" [
+      "asi" ^GetState ^RevertStats
+      {"CON" "WIS" "CHA"} 3 2 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Constitution, Wisdom, Charisma
 Feat: Healer

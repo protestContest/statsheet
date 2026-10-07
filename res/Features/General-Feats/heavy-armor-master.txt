@@ -1,18 +1,17 @@
 =F Heavy Armor Master
 category: General Feats
-featoffers: Level 3 >
+prereq: Level 3 >
 # Prerequisite also requires Heavy armor proficiency; no armor/shield proficiency-flag
 # stat exists, so only Level 4+ is enforced here.
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
-state: { applied: 0 }
+state: { asi: {} }
 # ASI: +1 STR (fixed) as an applied-marker delta - reversed only if the bump
 # landed (STR under 20 at grant), like Resilient. Damage Reduction: a predamage
 # confirm-delta of -PB on B/P/S. "Heavy armor" (no heavy-vs-other-armor stat)
 # and "nonmagical weapon" (table judgment) aren't machine-checkable, so the
 # reduction is gated by ^Confirm at the damage event, narrowed to WearingArmor>0.
-onadd: STR 20 < [STR 1 + "STR" ^SetStat  1 "applied" ^SetState] ?
-onremove: "applied" ^GetState 1 < [] ?
-  STR 1 - "STR" ^SetStat  0 "applied" ^SetState
+onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
+onremove: "asi" ^GetState ^RevertStats
 damage.before: \ _
   : "Bludgeoning" = \ : "Piercing" = \ "Slashing" = | |
   WearingArmor 0 > &

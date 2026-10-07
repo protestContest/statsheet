@@ -71,6 +71,7 @@ void Eval(CalcState *state);
 // (the resolver maps it to a Card.attr); nil when no card code is running
 u8 *CurrentEvalCode(void);
 i32 EvalQuote(u8 *quote);
+bool IsQuote(i32 value);  // a quote's address (check strings first: a hash can look like one)
 void CallQuote(CalcState *state, u8 *quote);  // run a quote on state's stacks
 void EvalQuote2(u8 *quote, i32 *a, i32 *b);
 

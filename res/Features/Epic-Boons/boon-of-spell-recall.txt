@@ -1,6 +1,6 @@
 =F Boon of Spell Recall
 category: Epic Boons
-featoffers: Level 18 >
+prereq: Level 18 >
 # Prerequisite also requires a Spellcasting feature; no such flag
 # stat exists, so only Level 19+ is enforced here.
 

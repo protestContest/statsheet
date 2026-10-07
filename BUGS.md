@@ -198,10 +198,11 @@ Tags:
 
 ## 4. Gameplay bugs (no crash)
 
-- [ ] **Backgrounds set skill proficiencies absolutely** [verified by
+- [x] **Backgrounds set skill proficiencies absolutely** [verified by
   `make test`]: Artisan, Noble, Sage and Scribe `^SetStat` their skills to 1 in `onadd`
   and to 0 in `onremove`, so removing one clears a proficiency the character already
-  had from another source. The model's fix: picks are `^ApplyStats` deltas.
+  had from another source. Fixed: proficiencies are counters each source adds 1 to with
+  `^ApplyStats`.
 - [ ] **Armor AC by stash-and-overwrite** [verified] (`res/Items/Armor/plate-armor.txt`
   and the medium/heavy armor cards): equip saves the current AC and sets a flat
   value. Shield then Plate gives AC 18, not 20; unequipping restores a stale AC; medium

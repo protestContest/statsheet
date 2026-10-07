@@ -78,6 +78,12 @@ static u8 *QuoteAt(i32 value)
   return quote;
 }
 
+bool IsQuote(i32 value)
+{
+  u8 *quote = (u8*)value;
+  return CodeAddress(quote) && quote[-1] == opQuote;
+}
+
 static u8 *FindHalt(u8 *pc)
 {
   while (*pc != opHalt) pc++;

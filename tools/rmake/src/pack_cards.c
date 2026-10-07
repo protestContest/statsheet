@@ -34,7 +34,7 @@ payload, zero-padded to 4-byte alignment.
 */
 
 // the key and hook vocabularies (inc/cardkeys.h)
-enum { CODE, STRING, INT, FLAGS, POLICY, LIST, TEXT, SHAPE };
+enum { CODE, STRING, INT, FLAGS, POLICY, LIST, TEXT, SHAPE, LEVELS };
 typedef struct { u32 number; const char *name; u32 type; } KeyDef;
 #define ATTR_DEF(n, name, type) {n, name, type},
 #define HOOK_DEF(n, name) {n, name, 0},
@@ -697,6 +697,15 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     AttrOut a = {AttrKey(f->key), f, 0, 0, NULL, {0, 0}};
     u32 kt = a.key->type;
     if (kt == SHAPE) kt = IsInteger(f->value) ? INT : STRING;
+    // `level`: one integer, or a feature's list of levels (`4 8 12 16`)
+    char wrapped[256];
+    if (kt == LEVELS) {
+      kt = IsInteger(f->value) ? INT : LIST;
+      if (kt == LIST && f->value[0] != '{') {
+        snprintf(wrapped, sizeof wrapped, "{%s}", f->value);
+        f->value = strdup(wrapped);
+      }
+    }
     switch (kt) {
     case CODE:
       a.type = VALUE_CODE;

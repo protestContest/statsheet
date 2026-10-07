@@ -1,25 +1,22 @@
 =F Poisoner
 category: General Feats
-featoffers: Level 3 >
-state: { bd: 0, bi: 0, doses: 0 }
+prereq: Level 3 >
+state: { doses: 0, asi: {} }
 viewdef: "Poison Doses" ^Label ^Spacing [PB PB "doses" ^GetState -] ^Charges
 setup: {
-  {"Ability Score" {"bd" "bi"}
-    [ : ( {"DEX" "INT"} \ 1 1 ^AbilityBumps
-      : 0 = [_ ) _ 0] ?
-      )
-      : 0 = [_ : {"DEX" "INT"} \ ^ApplyBumps "Ability Score" \] ?
-      {"DEX" "INT"} \ ^RevertBumps
-      : {"DEX" "INT"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bd" ^GetState 1 = ["DEX +1"] ? "bi" ^GetState 1 = ["INT +1"] ? 0 ] }
+  { "Ability Score" [
+      "asi" ^GetState ^RevertStats
+      {"DEX" "INT"} 1 1 20 "asi" ^GetState ^AbilityBumps
+      : "asi" ^SetState ^ApplyStats 1
+    ] 0 1 {"asi"} }
   }
-onremove: {"DEX" "INT"} {"bd" ^GetState "bi" ^GetState} ^RevertBumps
-shortrest.rows: { {"Prepare Poison" {} [_ PB "doses" ^SetState 0 0]} }
-longrest.rows: { {"Prepare Poison" {} [_ PB "doses" ^SetState 0 0]} }
+onremove: "asi" ^GetState ^RevertStats
+shortrest.rows: { {"Prepare Poison" [PB "doses" ^SetState 1] 0 1} }
+longrest.rows: { {"Prepare Poison" [PB "doses" ^SetState 1] 0 1} }
 roll.actions: "Kind" ^Context "Damage" = "doses" ^GetState 0 > & "Poisoner" ^Applied 0 = &
   [ { { "Apply Poison (2d8)" [ "doses" ^GetState 1 - "doses" ^SetState
      2 8 0 "Poison" ^AddDice
-     8 PB + [ "bd" ^GetState 1 = [ ModDEX + ] ? "bi" ^GetState 1 = [ ModINT + ] ? ] .
+     8 PB + [ "asi" ^GetState "DEXBase" \ ^Contains [ ModDEX + ] ? ModINT + ] .
      "Potent Poison: target CON save DC %d ends the poison" ^Alert
      "Poisoner" ^SetApplied ] } } ] ? {}
 

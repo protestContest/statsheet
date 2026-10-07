@@ -1,6 +1,6 @@
 =F Boon of Dimensional Travel
 category: Epic Boons
-featoffers: Level 18 >
+prereq: Level 18 >
 
 Epic Boon feat (Prerequisite: Level 19+).
 You gain the following benefits.
