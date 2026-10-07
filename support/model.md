@@ -939,7 +939,8 @@ children of the Concentration instance.
 | **Consumables** | potions are heal rolls (the Target question covers feeding someone else); thrown flasks are attacks |
 | **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items |
 | **Gold** | one whole-number **Gold** stat; no other coins, no fractions. `amount ^Pay` confirms and alerts when short (costly components, scribing). Adding an item from the Add Item menu can ask "Pay X Gold?" using its `price:` |
-| **Equip changes** | `equip.before` fires before an equip or unequip and can confirm or veto ("You're not trained with Plate. Equip anyway?"); `equip.after` fires once it's done. Mage Armor checks `WearingArmor` there and removes itself |
+| **Equip changes** | `equip.before` fires before an equip or unequip and can confirm or veto ("You're not trained with Plate. Equip anyway?"); `equip.after` fires once it's done. Mage Armor checks `ArmorType` there and removes itself |
+| **Weapon and armor facts** | `item field ^ItemInfo` reads an item's card data: name, category and each `weapon:` property; an attack's weapon is `"Weapon" ^Context` (Great Weapon Master: `"Weapon" ^Context "heavy" ^ItemInfo`). The worn armor is the `ArmorType` stat (0 none, 1 light, 2 medium, 3 heavy), kept by the engine. A rule that holds while wearing some armor (Defense, Speedy, Heavy Armor Master) re-checks in `equip.after` |
 
 **Special weapons** are weapon data plus ordinary hooks, gated on "this attack is made
 with me": `"Weapon" ^Context ^Self =`, where `^Self` is the current instance. The
@@ -1274,7 +1275,7 @@ provisional.
 | **Damage and HP** | `amount type flags ^Damage`; `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP`; `^Die`; in `damage.before`: `type ^Resist`, `type ^Vulnerable`, `type ^Immune` (0 = any type) |
 | **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count; `^AddDependent`, `^RemoveDependent`; `^RemoveEffect`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before` and `equip.before`) |
 | **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^ApplyStats`, `^RevertStats` |
-| **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `n name ^RemoveItem` |
+| **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `n name ^RemoveItem`; `item field ^ItemInfo` |
 | **Features** | `variant name ^GrantFeature` (0 for no variant), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant`, `^ChooseFeat` |
 | **UI** | `^Alert`, `^Confirm`, `^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
 | **Widgets** | `^Label`, `^Tile`, `^Spacing`, `^Check`, `^Spent`, `^Charges`, `^Value`, `^Fraction`, `^Options` |
@@ -1315,7 +1316,6 @@ cover yet (`plan.md` schedules them).
 | Gap | Cards |
 |---|---|
 | Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 |
-| Reading the attack's weapon properties and the worn armor's category | ~12 |
 | Ability-score floors ("your Strength becomes 19") | 2 |
 | Behavior that needs an item both worn and attuned | 6 |
 | "Is the target your marked creature?" (Hex, Hunter's Mark, Faerie Fire) | ~6 |

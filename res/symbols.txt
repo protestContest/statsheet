@@ -81,6 +81,7 @@ trap AddItem
 trap PutItemIn
 trap RemoveItem
 trap Pay
+trap ItemInfo
 trap Min
 trap Max
 trap Times
@@ -207,6 +208,7 @@ stat ArmorBase
 stat ArmorDexCap
 stat ACBonus
 stat ACFloor
+stat ArmorType
 stat Speed
 stat CantWalk
 stat Initiative
@@ -242,7 +244,6 @@ stat L6SlotsUsed
 stat L7SlotsUsed
 stat L8SlotsUsed
 stat L9SlotsUsed
-stat WearingArmor
 stat WieldingShield
 stat Gold
 stat MaxAttuned

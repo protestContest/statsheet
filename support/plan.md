@@ -311,8 +311,8 @@ granted.
 ## Stage 10. Equipment and attacks
 
 - **Item data:** weapons as data (the `weapon:` grammar and what the engine does with
-  each property); `armor:` maintaining `ArmorBase`, `ArmorDexCap`, `WearingArmor` and
-  `WieldingShield`; the AC formula.
+  each property); `armor:` maintaining `ArmorBase`, `ArmorDexCap`, `ArmorType` (replacing
+  `WearingArmor`) and `WieldingShield`; the AC formula; `^ItemInfo`.
 - **Keys:** `price` (was `gold`).
 - **Hooks:** `equip.before` / `equip.after`; equipped and attuned scopes.
 - **Attacks:** attack records, `^Attack`, `^PickAttack`, and `attack.list` (was
@@ -323,8 +323,7 @@ granted.
 **Closes:** the 33 weapons with no attack entry; the armor stash-and-overwrite bug;
 `ContainerTrailer` not NUL-terminating; a `contains:` manifest that lists itself.
 
-**Decides** (model.md "Open items"): reading the attack's weapon properties and the
-worn armor's category; ability-score floors; items both worn and attuned; "is the
+**Decides** (model.md "Open items"): ability-score floors; items both worn and attuned; "is the
 target your marked creature?".
 
 **Visible result:**

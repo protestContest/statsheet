@@ -412,7 +412,9 @@ The engine builds the attack-list entries (one per grip for `versatile`, a range
 entry for `thrown`) and applies: proficiency (PB only if proficient), the default
 ability (STR melee, thrown melee weapons too; DEX ranged; the better for finesse), `heavy`
 (Disadvantage with STR or DEX under 13), `bonus`, and the attack context fields.
-Mastery, `light`'s bonus attack, `loading`, `reach` and ammunition stay prose.
+Mastery, `light`'s bonus attack, `loading`, `reach` and ammunition stay prose. Cards
+read a weapon's data with `item field ^ItemInfo` (§H.11); an attack's weapon is
+`"Weapon" ^Context`.
 
 ### E.7 `armor:` grammar
 
@@ -425,7 +427,7 @@ armor: shield 2
 
 Light adds full DEX, medium caps DEX at 2, heavy adds none. While the item is
 equipped, the engine maintains `ArmorBase`, `ArmorDexCap` (or `ACBonus` for shields),
-`WearingArmor` / `WieldingShield`, Stealth Disadvantage, the Speed −10 under the STR
+`ArmorType` (0 none, 1 light, 2 medium, 3 heavy) / `WieldingShield`, Stealth Disadvantage, the Speed −10 under the STR
 score, and the untrained-armor effect. Armor and shields also take `flags: wearable`.
 
 ### E.8 `tool:` grammar
@@ -778,6 +780,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |
 | `n name ^RemoveItem` | remove up to n of an item |
 | `amount ^Pay` | `-- 1/0`: spend Gold after a confirm; alerts when short |
+| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range). Item 0 reads 0 |
 
 ### H.12 Loops and math
 | Trap | Effect |
@@ -828,11 +831,11 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; flags `<Skill>Prof`, `<Skill>Exp` |
 | Tools | `<Tool>Prof`: the tool's name with spaces, apostrophes and hyphens removed (`ThievesToolsProf`, `ThreeDragonAnteSetProf`) |
 | Weapons, armor | `SimpleWeaponProf`, `MartialWeaponProf`, `LightArmorTraining`, `MediumArmorTraining`, `HeavyArmorTraining`, `ShieldTraining` |
-| AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor` |
+| AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
 | Movement | `Speed`; counter `CantWalk` (only the Can't Move effect changes it) |
 | Combat | `Initiative`, `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod` |
 | Spellcasting | `SpellAttackMod`, `SpellSaveDC`, `SpellMod`, `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel`, `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
-| Counters | `CantWalk`, `WearingArmor`, `WieldingShield` (positive = imposed) |
+| Counters | `CantWalk`, `WieldingShield` (positive = imposed) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
 | Languages | `LangCommon` `LangCommonSign` `LangDraconic` `LangDwarvish` `LangElvish` `LangGiant` `LangGnomish` `LangGoblin` `LangHalfling` `LangOrc` |
 | Death | `DeathFails`, `DeathPasses` (the tallies, which death-save riders read), `Dying` |
@@ -842,7 +845,9 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
   `Can't Speak` or `Can't Cast` with `^AddDependent`, and they go when your card does.
 - **AC:** flat bonuses (Shield spell, Ring of Protection) add to `ACBonus`; "AC can't
   be less than N" raises `ACFloor` (remember the old value in state, restore it); Mage
-  Armor adds 3 to `ArmorBase` while `WearingArmor` is 0.
+  Armor adds 3 to `ArmorBase` while `ArmorType` is 0. A rule that holds while wearing
+  some armor (Defense, Speedy) applies in `onadd`, re-checks in `equip.after` and
+  reverts in `onremove`.
 - **Resources** (`HeroicInspiration`, `Gold`) are values the player spends: set them
   directly. Cards change `HP` and `TmpHP` only through `^Damage`, `^Heal` and
   `^GainTempHP` (§H.10).
@@ -961,9 +966,9 @@ onuse: _ "Cast on yourself?" "You" "Other" ^Confirm
 
 =E Mage Armor
 state: { on: 0 }
-onadd: WearingArmor 0 = [ ArmorBase 3 + "ArmorBase" ^SetStat 1 "on" ^SetState ] ?
+onadd: ArmorType 0 = [ ArmorBase 3 + "ArmorBase" ^SetStat 1 "on" ^SetState ] ?
 onremove: "on" ^GetState [ ArmorBase 3 - "ArmorBase" ^SetStat ] ?
-equip.after: _ _ WearingArmor 0 > [ ^RemoveSelf ] ?
+equip.after: _ _ ArmorType 0 > [ ^RemoveSelf ] ?
 ```
 
 **Mandatory roll buff (Bless):**
