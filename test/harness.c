@@ -118,7 +118,7 @@ static u32 transcriptLen = 0;
 
 void HarnessLog(char *kind, char *msg)
 {
-  char line[400];
+  char line[2100];
   snprintf(line, sizeof line, "%s: %s", kind, msg ? msg : "");
   for (char *c = line; *c; c++) if (*c == '\n') *c = ' ';
   if (transcriptLen < ArrayCount(transcript)) {
@@ -296,7 +296,7 @@ static void AnswerChecklist(Checklist *cl)
 {
   if (autoPlay && !Scripted()) { AutoChecklist(cl); return; }
   for (u32 guard = 0; guard < 64; guard++) {
-    char prompt[300];
+    char prompt[2048];
     int n = snprintf(prompt, sizeof prompt, "%s:", cl->title ? cl->title : "checklist");
     for (u32 i = 0; i < cl->numItems && n < (int)sizeof prompt - 1; i++) {
       n += snprintf(prompt + n, sizeof prompt - n, " [%s%s]",
@@ -315,7 +315,7 @@ void __wrap_Run(View *view)
 {
   if (view->draw && view->draw == menuDraw) {
     Menu *menu = (Menu*)view;
-    char prompt[300];
+    char prompt[2048];
     int n = snprintf(prompt, sizeof prompt, "%s:", menu->title ? menu->title : "menu");
     for (u32 i = 0; i < menu->numItems && n < (int)sizeof prompt - 1; i++) {
       n += snprintf(prompt + n, sizeof prompt - n, " [%s]",
@@ -387,7 +387,7 @@ void __wrap_RunRollDialog(Roll *roll)
     LogRoll(roll);
     bool rolled = AllRolled(roll) && VecCount(roll->dice);
     u32 offers = VecCount(roll->offers);
-    char prompt[300];
+    char prompt[2048];
     int n = snprintf(prompt, sizeof prompt, "%s buttons:", roll->title ? roll->title : "Roll");
     for (u32 i = 0; i < offers && n < (int)sizeof prompt - 1; i++) {
       n += snprintf(prompt + n, sizeof prompt - n, " [%s]", GetString(roll->offers[i].label));

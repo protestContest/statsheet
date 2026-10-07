@@ -304,7 +304,7 @@ TEST(choosefeat_dims_held_feats)
 }
 
 // a repeatable feat (policy: many, §D.2) stays selectable while held
-KNOWN_FAIL(choosefeat_held_repeatable_feat_selectable, "trap-ChooseFeat", "pick == 0")
+TEST(choosefeat_held_repeatable_feat_selectable)
 {
   Lenient(true);
   Grant("Skilled");
@@ -314,7 +314,7 @@ KNOWN_FAIL(choosefeat_held_repeatable_feat_selectable, "trap-ChooseFeat", "pick 
 }
 
 // a feat whose prereq fails is listed dimmed (Durable needs Level 4)
-KNOWN_FAIL(choosefeat_dims_failed_prereq, "trap-ChooseFeat", "[Durable]")
+TEST(choosefeat_dims_failed_prereq)
 {
   UpdateStat(GetStat("Level"), 1);
   Answer(-1);
@@ -378,7 +378,7 @@ TEST(spellinfo_castable)
 }
 
 // an unprepared spell isn't castable, slots or not
-KNOWN_FAIL(spellinfo_castable_needs_prepared, "trap-SpellInfo", "castable == 1, expected 0")
+TEST(spellinfo_castable_needs_prepared)
 {
   Lenient(true);
   OnlyL2Slots(1);

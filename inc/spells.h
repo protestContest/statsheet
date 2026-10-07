@@ -82,7 +82,8 @@ i32 SlotsUsed(i16 level);
 i16 MaxSlotLevel(void);
 bool ExpendSlot(i16 level);  // spend one (alerts and returns false when none is left)
 
-// whether any slot can cast it (cantrips always can, if prepared)
+// prepared (or always prepared) with an unspent slot of its level or
+// higher; cantrips always
 bool SpellCastable(Card *spell);
 
 

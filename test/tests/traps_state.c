@@ -86,7 +86,7 @@ TEST(applied_unset_reads_zero)
 }
 
 // §H.1: ^Applied looks through the enclosing rolls and casts too
-KNOWN_FAIL(applied_sees_enclosing_frames, "trap-Applied", "== 0, expected 1")
+TEST(applied_sees_enclosing_frames)
 {
   CHECK_EQ(EvalCode("{} [ \"m\" ^SetApplied {} [ \"m\" ^Applied ] ^WithContext ] ^WithContext"), 1);
 }

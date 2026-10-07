@@ -465,6 +465,7 @@ bool SpellCastable(Card *spell)
 {
   i32 level = SpellLevel(spell);
   if (level == 0) return true;
+  if (!SpellPrepared(spell->id)) return false;
   for (i16 n = (i16)level; n <= MaxSlotLevel(); n++) {
     if (SlotsAvailable(n) > 0) return true;
   }

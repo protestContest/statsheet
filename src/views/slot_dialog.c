@@ -13,10 +13,10 @@ one, refunding the budget. Used never rises above where it started: the
 dialog only restores. [A] confirms, [B] cancels. A footer shows the
 remaining budget live.
 
-The ^PickSlots trap runs it over rows of (label, total, used, cost) and
-pushes the resulting used counts plus a confirmed flag; the caller applies
-the counts with ^SetStat. Rows with no slots are accepted but not shown, and
-return their counts unchanged.
+The ^PickSlots trap runs it over {label total used cost} rows and pushes
+the slots recovered per row plus a confirmed flag; the caller applies them
+with ^SetStat. Rows with no slots are accepted but not shown, and recover
+none.
 */
 
 #define cursorTile 512
@@ -202,8 +202,8 @@ static void RunSlotDialog(SlotDialog *d)
 }
 
 // <rows> <budget> <info> ^PickSlots: runs the dialog; pushes (counts,
-// confirmed). rows is a flat list of (label, total, used, cost); counts
-// parallels it. info is a string (a ^Format result; 0 for none), shown at
+// confirmed). rows is a list of {label total used cost}; counts parallels
+// it, the slots each row recovered. info is a string (a ^Format result; 0 for none), shown at
 // the top — provenance for unprompted appearances.
 void TrapPickSlots(CalcState *state)
 {
@@ -212,8 +212,7 @@ void TrapPickSlots(CalcState *state)
   char *infoStr = infoHash ? GetString(infoHash) : nil;
   i16 budget = (i16)state->stack[--state->top];
   i32 *rows = GetList(state, state->stack[--state->top]);
-  Assert(VecCount(rows) % 4 == 0);
-  u32 numIn = VecCount(rows)/4;
+  u32 numIn = VecCount(rows);
 
   SlotDialog d;
   i16 map[maxRows];  // dialog row -> input row
@@ -221,13 +220,15 @@ void TrapPickSlots(CalcState *state)
   d.budget = budget;
   d.info = infoStr;
   for (u32 i = 0; i < numIn && d.numRows < maxRows; i++) {
-    i16 total = (i16)rows[i*4 + 1];
+    i32 *rec = GetList(state, rows[i]);
+    Assert(VecCount(rec) == 4);
+    i16 total = (i16)rec[1];
     if (total <= 0) continue;
     SlotRow *row = &d.rows[d.numRows];
-    row->label = (u32)rows[i*4];
+    row->label = (u32)rec[0];
     row->total = total;
-    row->used = row->initUsed = (i16)rows[i*4 + 2];
-    row->cost = (i16)rows[i*4 + 3];
+    row->used = row->initUsed = (i16)rec[2];
+    row->cost = (i16)rec[3];
     map[d.numRows++] = i;
   }
 
@@ -239,11 +240,9 @@ void TrapPickSlots(CalcState *state)
 
   i32 *counts = 0;
   VecMakeRoom(counts, 1);  // allocate even when empty (see calc list table)
-  for (u32 i = 0; i < numIn; i++) {
-    VecPush(counts, rows[i*4 + 2]);
-  }
+  for (u32 i = 0; i < numIn; i++) VecPush(counts, 0);
   for (i16 j = 0; j < d.numRows; j++) {
-    counts[map[j]] = d.rows[j].used;
+    counts[map[j]] = d.rows[j].initUsed - d.rows[j].used;
   }
 
   state->stack[state->top++] = AddList(state, counts);

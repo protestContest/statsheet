@@ -442,7 +442,8 @@ title category current -- pick/0
 over feat DEFINITIONS whose `featoffers:` predicate passes. `category` is
 a category-name hash filter (0 = every feat category — the four below);
 `current` (a name hash, 0 = none) preselects the standing pick. A held
-feat lists DISABLED unless it is `repeatable:` or the current pick. [Select]
+feat lists DISABLED unless it is `policy: many` or the current pick, and so
+does one whose `prereq` fails. [Select]
 reads the card. Returns the picked def's name hash, 0 on cancel — the
 caller applies (^RevokeGrants the old, grant the new versioned).
 */
@@ -491,7 +492,6 @@ void TrapChooseFeat(CalcState *state)
   u32 title = (u32)state->stack[--state->top];
 
   u32 hCategory = HashStr("category");
-  u32 hRepeatable = HashStr("repeatable");
   // sized to the whole kind — the menu scrolls, so no cap
   Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
   MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
@@ -501,15 +501,14 @@ void TrapChooseFeat(CalcState *state)
     Card *def = CardOfTypeAt('F', i);
     u32 cat = CardStringHash(def, hCategory);
     if (category ? cat != category : !IsFeatCategory(cat)) continue;
-    if (!FeatQualifies(def)) continue;
+    // dimmed: a failed prereq, or held and not repeatable (`policy: many`)
     bool held = FeatureGranted(def);
-    bool repeatable = CardInt(def, hRepeatable, 0) != 0;
     bool isCurrent = def->id == current;
     defs[count] = def;
     items[count].label = GetString(def->id);
     items[count].handler = nil;
     items[count].detail = nil;
-    items[count].disabled = held && !repeatable && !isCurrent;
+    items[count].disabled = !isCurrent && (!FeatQualifies(def) || (held && !PolicyMany(def)));
     items[count].leaf = false;
     if (isCurrent) selected = count;
     count++;

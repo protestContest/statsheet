@@ -114,7 +114,7 @@ void TrapSetApplied(CalcState *state)
 void TrapApplied(CalcState *state)
 {
   Assert(state->top >= 1);
-  bool yes = HasMark((u32)Pop(state));
+  bool yes = MarkedUpChain((u32)Pop(state));
   Push(state, yes);
 }
 

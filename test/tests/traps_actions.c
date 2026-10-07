@@ -130,9 +130,9 @@ TEST(pickslots_no_rows)
 }
 
 // rows as §H.9 gives them, {label total used cost} each (Arcane Recovery's
-// form). The harness dismisses the dialog: the counts come back unchanged,
-// not confirmed, the empty Level 2 row included
-KNOWN_FAIL(pickslots_rows_of_records, "trap-PickSlots", "% 4")
+// form). The harness dismisses the dialog: not confirmed, and one count per
+// row, the empty Level 2 row included, each 0 recovered
+TEST(pickslots_rows_of_records)
 {
   char *rows = "{ {\"Level 1\" 2 1 1} {\"Level 2\" 0 0 2} {\"Level 3\" 2 2 3} } 3 0 ^PickSlots";
   char code[160];
@@ -141,9 +141,9 @@ KNOWN_FAIL(pickslots_rows_of_records, "trap-PickSlots", "% 4")
   snprintf(code, sizeof code, "%s _ #", rows);
   CHECK_EQ(EvalCode(code), 3);
   snprintf(code, sizeof code, "%s _ 0 @", rows);
-  CHECK_EQ(EvalCode(code), 1);
+  CHECK_EQ(EvalCode(code), 0);
   snprintf(code, sizeof code, "%s _ 2 @", rows);
-  CHECK_EQ(EvalCode(code), 2);
+  CHECK_EQ(EvalCode(code), 0);
 }
 
 /* §H.10 Damage and HP */
