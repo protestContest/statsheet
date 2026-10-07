@@ -492,12 +492,14 @@ that cards add through `turn.rows` (below):
 
 **The Action list:**
 - **Attack:** the attack list (below), the same as Combat → Attack.
-- **Magic:** cast a spell whose casting time is an Action, or use a magic item.
+- **Magic:** cast a spell whose casting time is an Action, or use a magic item (a
+  `Magical` one, or one that takes attunement).
 - **The standard actions:**
   - Dash, Disengage, Help, Ready: only marked as used;
   - Dodge: adds the Dodging effect;
   - Hide: a Stealth check, DC 15, adding Hidden on a Pass;
-  - Search, Study, Influence, Utilize: the matching ability check.
+  - Search, Study, Influence: the matching ability check (WIS, INT, CHA);
+  - Utilize: a nonmagical item's Use (a Healer's Kit) or a tool's check.
 - **Card offers:** cards add entries through the `action.list` hook (see "Offers").
 
 **The Bonus Action list:**
@@ -1009,7 +1011,7 @@ children of the Concentration instance.
 | **Charges** | pools: `charges: pool [10] long [6 ^Rand 4 +]` |
 | **Consumables** | potions are heal rolls (the Target question covers feeding someone else); thrown flasks are attacks |
 | **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items. A pack is replaced by its items when added, the rest going inside the first container it lists (the Backpack). A `container` is never `many` |
-| **Shields** | one at a time: the engine refuses equipping a second |
+| **Armor and shields** | one suit of armor and one shield at a time: the engine refuses equipping a second |
 | **Prices** | `price` per card, or per variant (a list matching `variants`) |
 | **Gold** | one whole-number **Gold** stat; no other coins, no fractions. `amount ^Pay` confirms and alerts when short (costly components, scribing). Adding an item from the Add Item menu can ask "Pay X Gold?" using its `price:` |
 | **Equip changes** | `equip.before` fires before an equip or unequip and can confirm or veto ("You're not trained with Plate. Equip anyway?"); `equip.after` fires once it's done. Mage Armor checks `ArmorType` there and removes itself |

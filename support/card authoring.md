@@ -429,7 +429,8 @@ entry for `thrown`) and applies: proficiency (PB only if proficient), the defaul
 ability (STR melee, thrown melee weapons too; DEX ranged; the better for finesse), `heavy`
 (Disadvantage with STR or DEX under 13), the magic bonus, and the attack context fields.
 Mastery, `light`'s bonus attack, `two-handed`, `loading`, `reach` and ammunition stay
-prose. One shield at a time is the engine's: equipping a second is refused. Cards
+prose. One suit of armor and one shield at a time are the engine's: equipping a
+second is refused. Cards
 read a weapon's data with `item field ^ItemInfo` (§H.11); an attack's weapon is
 `"Weapon" ^Context`.
 

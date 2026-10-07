@@ -2,6 +2,7 @@
 #include "cast.h"
 #include "combat.h"
 #include "effect.h"
+#include "gear.h"
 #include "hooks.h"
 #include "instance.h"
 #include "item.h"
@@ -99,6 +100,8 @@ static bool MagicPick(u32 time)
     Item *it = ItemAt(i);
     u32 t = CardStringHash(it->def, HashStr("time"));
     if (!ItemOnUse(it->def) || (t ? t : HashStr("Action")) != time) continue;
+    // the Action's Magic is a magic item's; a plain item is Utilize's
+    if (time == HashStr("Action") && !ItemIsMagic(it->def)) continue;
     items[numItems++] = it;
     MenuItem m = {0};
     m.label = GetString(it->def->id);
@@ -119,6 +122,40 @@ static bool MagicPick(u32 time)
     if (ItemAt(i) == items[pick - numSpells]) { UseItemAt(i); return true; }
   }
   return false;
+}
+
+/*
+Utilize: a nonmagical item's Use whose time is an Action (a Healer's Kit,
+Oil), or a tool's check. With nothing to use, the Action is only marked.
+*/
+static void Utilize(void)
+{
+  Item *items[16];
+  u32 n = 0;
+  MenuItem *menuItems = 0;
+  for (u32 i = 0; i < NumItems() && n < ArrayCount(items); i++) {
+    Item *it = ItemAt(i);
+    u32 t = CardStringHash(it->def, HashStr("time"));
+    bool use = ItemOnUse(it->def) && (t ? t : HashStr("Action")) == HashStr("Action")
+        && !ItemIsMagic(it->def);
+    if (!use && !ItemIsTool(it->def)) continue;
+    items[n++] = it;
+    MenuItem m = {0};
+    m.label = GetString(it->def->id);
+    VecPush(menuItems, m);
+  }
+  if (!n) return;
+  Menu menu;
+  InitMenuTitled(&menu, "Utilize", menuItems, n);
+  i32 pick = RunMenu(&menu);
+  FreeVec(menuItems);
+  if (pick < 0) return;
+  for (u32 i = 0; i < NumItems(); i++) {
+    if (ItemAt(i) != items[pick]) continue;
+    if (ItemOnUse(items[pick]->def)) UseItemAt(i);
+    else UseTool(items[pick]);
+    return;
+  }
 }
 
 static void Check(char *ability)
@@ -143,7 +180,8 @@ static void RunStandard(char *name)
   else if (StrEq(name, "Search")) Check("WIS");
   else if (StrEq(name, "Study")) Check("INT");
   else if (StrEq(name, "Influence")) Check("CHA");
-  // Dash, Disengage, Help, Ready, Utilize: only marked as used
+  else if (StrEq(name, "Utilize")) Utilize();
+  // Dash, Disengage, Help, Ready: only marked as used
 }
 
 /*

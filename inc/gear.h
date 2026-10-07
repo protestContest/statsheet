@@ -42,5 +42,6 @@ void ApplyArmor(Instance *item, i32 sign);    // +1 equipped, -1 off
 bool WearingStealthyArmor(void);
 void TrapItemInfo(CalcState *state);          // item field ^ItemInfo -- value
 bool ItemIsTool(Card *def);
+bool ItemIsMagic(Card *def);  // Magical, or attunable
 void UseTool(Instance *item);                 // the Utilize menu and the check
 i32 ItemPrice(Card *def, u32 variant);        // in Gold

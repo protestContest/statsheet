@@ -251,6 +251,14 @@ bool ItemIsTool(Card *def)
   return def && CardCode(def, HashStr("tool")) != nil;
 }
 
+// a magic item: the Magical category, or one that takes attunement (the
+// Action's Magic uses these; the rest are Utilize's)
+bool ItemIsMagic(Card *def)
+{
+  return CardStringHash(def, HashStr("category")) == HashStr("Magical")
+      || (ItemFlags(def) & ITEM_ATTUNABLE);
+}
+
 void UseTool(Instance *item)
 {
   char *p = SkipSpaces(CardCode(item->def, HashStr("tool")));

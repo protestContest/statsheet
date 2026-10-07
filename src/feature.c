@@ -353,7 +353,7 @@ void RunGrantSweep(void)
     i32 at = CardInt(def, hLevel, 0);
     if (at > level || level < 1) continue;
     if (FeatureGranted(def)) continue;
-    GrantFeatureFrom(def, 0, LevelSourceId(Max(at, 1)));
+    GrantFeatureFrom(def, CardVariant(def), LevelSourceId(Max(at, 1)));
   }
 }
 

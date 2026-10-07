@@ -426,7 +426,7 @@ static bool AddFeatureFromCategory(char *category)
   Free(items);
   bool granted = choice >= 0;
   if (granted) {
-    Feature *feat = GrantFeatureVersion(defs[choice], 0);
+    Feature *feat = GrantFeatureVersion(defs[choice], CardVariant(defs[choice]));
     // grants normally happen before the page shows; this one is live, so
     // pick up the new row's stat observation the show pass would have done
     if (featurePage && PageIsCurrent(&featurePage->asView)) ObserveFeature(feat);
