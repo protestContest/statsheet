@@ -412,12 +412,14 @@ Concentration (Suggestion).
 
 *Expected:* the Aberrant Spirit stat block at the slot's level. "Summon Aberration (Mind
 Flayer)" with AC 15 (11 + level), HP 40 (+10 per level above 4). Trigger: Whispering
-Aura, alert "Whispering Aura: WIS save DC n", 2d6 Psychic; then Multiattack, half the
-level in attacks: two "Psychic Slam" melee attacks of 1d8 + 7 Psychic (3 + level). At 6:
-AC 17, HP 60, three attacks of 1d8 + 9. Slaad at 5th: AC 16, HP 50, no aura, two Claws of
-1d10 + 8 Slashing; its stat block also gives Regeneration (5 HP at the start of its
-turn) and a Claw hit stops the target regaining HP until the spirit's next turn, which
-the Trigger should remind. Beholderkin: two ranged Eye Rays, 1d8 + 7 Psychic.
+Aura (start of its turn; each creature other than you within 5 ft), alert "Whispering
+Aura: WIS save DC n", 2d6 Psychic on a failure; then Multiattack, half the level (round
+down) in attacks with your spell attack modifier: two melee "Psychic Slam" attacks of
+1d8 + 7 Psychic (3 + level). At 6: AC 17, HP 60, three attacks of 1d8 + 9. Slaad at 5th:
+AC 16, HP 50, no aura, two melee Claws of 1d10 + 8 Slashing; the Trigger should remind
+its Regeneration (5 HP at the start of its turn if it has at least 1 HP) and that a Claw
+hit stops the target regaining HP until the start of the spirit's next turn. Beholderkin
+at 4th: AC 15, HP 40, two ranged Eye Rays (150 ft), 1d8 + 7 Psychic.
 Dismissed: a row with no kind, Psychic Slams.
 *Covers:* `onuse` (pick, dismissal); =E `onadd`, `onedit`, `viewdef`, `onuse` (each kind).
 
@@ -427,11 +429,14 @@ Dismissed: a row with no kind, Psychic Slams.
 2. Remove the Concentration; cast at 3rd; Land; Trigger. Edit: 4; Trigger.
 3. Cast; dismiss the menu.
 
-*Expected:* the Bestial Spirit at the slot's level: Air at 2nd: AC 13, HP 20; Trigger:
-one Rend (half the level), 1d8 + 6 Piercing. Land at 3rd: AC 14, HP 35; one Rend,
-1d8 + 7. At 4: AC 15, HP 40, two Rends of 1d8 + 8. Dismissed: the spell is still cast
-(slot spent, Concentration up), so a Summon Beast row with no environment should track
-the spirit, as the other Summon spells do.
+*Expected:* the Bestial Spirit at the slot's level; its Multiattack is Rends equal to half
+the level (round down), melee, with your spell attack modifier, 1d8 + 4 + level Piercing.
+Air at 2nd: AC 13, HP 20; Trigger: one Rend, 1d8 + 6 Piercing. Land at 3rd: AC 14, HP 35;
+one Rend, 1d8 + 7; a Land or Water spirit's Pack Tactics (Advantage on an attack roll
+against a creature within 5 ft of one of the spirit's allies that isn't Incapacitated)
+should be reminded. At 4: AC 15, HP 40, two Rends of 1d8 + 8. Dismissed: the spell is
+still cast (slot spent, Concentration up), so a Summon Beast row with no environment
+should track the spirit, as the other Summon spells do.
 *Covers:* `onuse` (pick, dismissal); =E `onadd`, `onedit`, `viewdef` (Air and not), `onuse`.
 
 ### Summon Celestial
@@ -439,11 +444,12 @@ the spirit, as the other Summon spells do.
 1. Cast at 5th (accept the reliquary); Defender; Trigger. Edit: 7; Trigger.
 2. Remove the Concentration; cast at 5th; Avenger; Trigger.
 
-*Expected:* the Celestial Spirit: Defender AC 18 (11 + level + 2), HP 40; two Radiant
-Mace melee attacks, 1d10 + 8 Radiant, each hit letting the spirit give 1d10 temp HP to
-itself or a creature within 10 ft of the target (a reminder). At 7: AC 20, HP 60, three
-of 1d10 + 10. Avenger: AC 16; two ranged Radiant Bows, 2d6 + 7 Radiant. Its once-a-day
-Healing Touch (2d8 + level HP) should be reminded too.
+*Expected:* the Celestial Spirit: Defender AC 18 (11 + level + 2), HP 40; two melee Radiant
+Mace attacks, 1d10 + 8 Radiant, each hit letting the spirit give 1d10 temp HP to itself
+or another creature it can see within 10 ft of the target (a reminder). At 7: AC 20,
+HP 60, three of 1d10 + 10. Avenger: AC 16, HP 40; two ranged Radiant Bows (600 ft),
+2d6 + 7 Radiant. Either form's Healing Touch (an action, 1/day: another creature it
+touches regains 2d8 + level HP) should be reminded too.
 *Covers:* `onuse`; =E `onadd`, `onedit`, `viewdef`, `onuse` (both kinds).
 
 ### Summon Construct
@@ -451,10 +457,10 @@ Healing Touch (2d8 + level HP) should be reminded too.
 1. Cast at 4th (accept the lockbox); Metal; Trigger. Edit: 5; Trigger.
 2. Remove the Concentration; cast; dismiss the menu.
 
-*Expected:* the Construct Spirit: "(Metal)" AC 17, HP 40; two Slams, 1d8 + 8
-Bludgeoning; a Metal spirit's Heated Body (1d10 Fire to a creature that hits it in
-melee or starts its turn grappling it) should be reminded. At 5: AC 18, HP 55, two of
-1d8 + 9. Dismissed: a row with no material.
+*Expected:* the Construct Spirit: "(Metal)" AC 17 (13 + level), HP 40; two melee Slams,
+1d8 + 8 Bludgeoning; a Metal spirit's Heated Body (1d10 Fire to a creature that hits it
+with a melee attack or starts its turn in a grapple with it) should be reminded. At 5:
+AC 18, HP 55, two of 1d8 + 9. Dismissed: a row with no material.
 *Covers:* `onuse` (pick, dismissal); =E `onadd`, `onedit`, `viewdef`, `onuse`.
 
 ### Summon Dragon
@@ -464,20 +470,24 @@ melee or starts its turn grappling it) should be reminded. At 5: AC 18, HP 55, t
 3. Remove the Concentration. Cast; cancel both pickers.
 
 *Expected:* the Draconic Spirit: "Summon Dragon (Cold)" (AC 19, HP 50), and you have
-Resistance to the chosen type while it lasts: "Resistance (Fire)"; Fire damage takes 5.
-Trigger: two Rends of 1d6 + 9 Piercing, then "Breath Weapon: DEX save DC n; half damage
-on a success" and 2d6 Cold. Removing the Concentration takes both rows. Cancelled: no
-Resistance; the breath has no type, so the Trigger should ask it rather than roll an
-untyped 2d6.
+Resistance to the chosen type until the spell ends: "Resistance (Fire)"; Fire damage
+takes 5. Trigger: Multiattack, two Rends (half the level, round down; reach 10 ft) of
+1d6 + 9 Piercing, then the Breath Weapon (30-ft Cone): "Breath Weapon: DEX save DC n;
+half damage on a success" and 2d6 Cold. Removing the Concentration takes both rows.
+Cancelled: the stat block has you choose one of its Resistances and the breath's type,
+so neither is left unset: the Trigger asks the breath's type rather than rolling an
+untyped 2d6, and the Shared Resistance is asked again rather than skipped.
 *Covers:* `onuse` (both pickers, cancel); =E `onadd`, `viewdef`, `onuse`.
 
 ### Summon Elemental
 *Prereq:* Level 11 Wizard; Summon Elemental learned and prepared.
 1. Cast at 4th (accept the vial); Fire; Trigger. Edit: 6; Trigger.
-2. Remove the Concentration; cast; Earth; Trigger. Cast; dismiss the menu.
+2. Remove the Concentration; cast; Earth; Trigger. Again: Air; Trigger. Again: Water; Trigger.
+   Cast; dismiss the menu.
 
-*Expected:* the Elemental Spirit: "(Fire)" AC 15, HP 50; two Slams of 1d10 + 8 Fire. At
-6: AC 17, HP 70, three of 1d10 + 10. Earth: Bludgeoning. Dismissed: a row with no element.
+*Expected:* the Elemental Spirit: "(Fire)" AC 15, HP 50; two melee Slams of 1d10 + 8
+Fire. At 6: AC 17, HP 70, three of 1d10 + 10. The Slam's type follows the element:
+Earth Bludgeoning, Air Lightning, Water Cold. Dismissed: a row with no element.
 *Covers:* `onuse`; =E `onadd`, `onedit`, `viewdef`, `onuse` (Fire and not).
 
 ### Summon Fey
@@ -485,10 +495,13 @@ untyped 2d6.
 1. Cast at 3rd (accept the flower); Mirthful; Trigger. Edit: 4; Trigger.
 2. Remove the Concentration; cast; dismiss the menu.
 
-*Expected:* the Fey Spirit: AC 15, HP 30; one Fey Blade, 2d6 + 6 Force. At 4: AC 16, HP
-40, two of 2d6 + 7. Its Fey Step (Bonus Action, 30-ft teleport) carries the mood's
-rider; Mirthful's is a WIS save against your DC or Charmed, which should be reminded
-with the DC. Dismissed: a row with no mood.
+*Expected:* the Fey Spirit: AC 15, HP 30; one melee Fey Blade, 2d6 + 6 Force. At 4: AC 16,
+HP 40, two of 2d6 + 7. Its Fey Step (Bonus Action: teleport up to 30 ft to an unoccupied
+space it can see) carries the mood's rider, which should be reminded: Mirthful, one
+creature it can see within 10 ft makes a WIS save against your DC (shown) or is Charmed
+by you and the spirit for 1 minute or until it takes any damage; Fuming, Advantage on
+the spirit's next attack roll this turn; Tricksy, magical Darkness in a 10-ft Cube within
+5 ft of it until the end of its next turn. Dismissed: a row with no mood.
 *Covers:* `onuse`; =E `onadd`, `onedit`, `viewdef`, `onuse`.
 
 ### Summon Fiend
@@ -496,12 +509,14 @@ with the DC. Dismissed: a row with no mood.
 1. Cast at 6th (accept the vial); Demon; Trigger. Remove the Concentration.
 2. Add Effect → Summon Fiend → Devil; Trigger. Add Effect → Summon Fiend → Yugoloth; Trigger; Edit: 7.
 
-*Expected:* the Fiendish Spirit: Demon AC 18, HP 50, three Bites of 1d12 + 9 Necrotic.
-When the spell ends, a Demon's Death Throes explode (DEX save against your DC, 2d10 + 6
-Fire, half on a success): removing the Concentration should remind it. Devil: HP 40,
-three ranged Fiery Strikes of 2d6 + 9 Fire. Yugoloth replaces it (one Summon Fiend at a
-time): HP 60, Claws 1d8 + 9 Slashing (each followed by an optional 30-ft teleport); at 7:
-AC 19, HP 75. (Hand-added rows start at level 6.)
+*Expected:* the Fiendish Spirit: Demon AC 18, HP 50, three melee Bites of 1d12 + 9
+Necrotic. When it drops to 0 HP or the spell ends, a Demon's Death Throes explode
+(10-ft Emanation, DEX save against your DC, 2d10 + 6 Fire, half on a success): removing
+the Concentration should remind it. Devil: AC 18, HP 40, three Fiery Strikes (melee
+5 ft or ranged 150 ft) of 2d6 + 9 Fire. Yugoloth replaces it (one Summon Fiend at a
+time): AC 18, HP 60, three melee Claws of 1d8 + 9 Slashing, each followed, hit or miss,
+by an optional teleport of up to 30 ft (a reminder); at 7: AC 19, HP 75. (Hand-added
+rows start at level 6.)
 *Covers:* `onuse`; =E `onadd` (cast, fallback), `onedit`, `viewdef` (each HP), `onuse` (each kind).
 
 ### Summon Undead
@@ -509,11 +524,13 @@ AC 19, HP 75. (Hand-added rows start at level 6.)
 1. Cast at 3rd (accept the skull); Skeletal; Trigger.
 2. Remove the Concentration; cast; Putrid; Trigger. Again: Ghostly; Trigger; Edit: 4.
 
-*Expected:* the Undead Spirit: Skeletal AC 14, HP 20, one ranged Grave Bolt of 2d4 + 6
-Necrotic. Putrid: HP 30, Rotting Claw 1d6 + 6 Slashing; its Festering Aura (CON save
-against your DC or Poisoned) and the Claw's Paralyzed rider on a Poisoned target should
-be reminded. Ghostly: Deathly Touch 1d8 + 6 Necrotic (the target Frightened until the
-end of its next turn); at 4: AC 15, HP 40, two attacks.
+*Expected:* the Undead Spirit: Skeletal AC 14, HP 20, one ranged Grave Bolt (150 ft) of
+2d4 + 6 Necrotic. Putrid: AC 14, HP 30, one melee Rotting Claw of 1d6 + 6 Slashing; its
+Festering Aura (a creature other than you that starts its turn within 5 ft: CON save
+against your DC or Poisoned until the start of its next turn) and the Claw's rider (a
+Poisoned target is Paralyzed until the end of its next turn) should be reminded.
+Ghostly: AC 14, HP 30, one melee Deathly Touch of 1d8 + 6 Necrotic, the target
+Frightened until the end of its next turn (a reminder); at 4: AC 15, HP 40, two attacks.
 *Covers:* `onuse`; =E `onadd`, `onedit`, `viewdef`, `onuse` (each form).
 
 ### Sunbeam
@@ -982,7 +999,37 @@ one cast.
 - **True Polymorph**, =E `onuse` ("Keep the form"): the description makes the spell last until dispelled once Concentration is held for the full hour, so Concentration no longer matters. The code replaces the row with an unsourced one but leaves Concentration (True Polymorph) up with nothing under it, so damage still prompts Concentration saves and the next Concentration spell asks to break it. End the Concentration as part of keeping the form.
 - **Slow** (=E `turn.end`) and **Muddled Thoughts** (`turn.end`): the repeated save is against the caster's DC, but if the setup row is dismissed, dc stays 0 and `^SaveRoll` isn't judged (src/roll.c:435): it returns the total, so `1 =` removes the effect only on a total of exactly 1, and otherwise keeps it whatever the roll. Skip the save, or ask for the DC, when dc is 0.
 - **Storm of Vengeance**, =E `onuse` and `turn.start`: the spell lasts 1 minute (turns 1–10). Past turn 10 `turn.start` goes silent (`10 > [ _ ] ?`) but the row and Concentration stay, and Trigger still rolls 1d6 Cold. End the spell (`^EndSpell`) when the turn passes 10.
-- **Summon Beast**, `onuse` (`: 0 < [ _ ] ?`): dismissing the environment menu adds no Summon Beast row, though the slot is spent and Concentration is up, so the spirit's AC, HP and Trigger are missing. Every other Summon spell adds a row with no variant there.
-- **Summon Dragon**, `onuse`: cancelling the Breath Weapon picker adds variant 0, so the Trigger rolls an untyped 2d6 breath; the stat block's breath is always one of the five types (your choice at casting). Re-ask, or fall back to the first type.
-- **Summon spells**, =E `onuse` (Trigger): the spirits' stat blocks have riders the Trigger neither rolls nor reminds, though they use your numbers or matter to you: Aberration (Slaad) Regeneration 5 HP and the Claw's no-regaining-HP rider; Celestial (Defender) Radiant Mace's 1d10 temp HP and the 1/day Healing Touch (2d8 + level); Construct (Metal) Heated Body's 1d10 Fire, (Stone) Stony Lethargy's WIS save against your DC (the row text names it, the Trigger doesn't show the DC), (Clay) Berserk Lashing; Fey Step's mood riders (Mirthful: WIS save against your DC or Charmed); Fiend (Demon) Death Throes when it drops or the spell ends (DEX save against your DC, 2d10 + level Fire), (Yugoloth) the Claws' teleport; Undead (Putrid) Festering Aura's CON save against your DC and the Rotting Claw's Paralyzed rider, (Ghostly) Deathly Touch's Frightened.
+- **Summon spells** (all nine), =E `viewdef` and `onuse`: the row shows the spirit's AC and HP and the Trigger rolls its Multiattack with your spell attack modifier; the rest of each stat block (Speed, ability scores and saves, Resistances, Immunities, senses, an attack's reach or range) is not shown. Against the stat blocks (Sources, below), the code also gets these wrong or neither rolls nor reminds them:
+  - **Summon Aberration**: AC, HP and the three attacks match, and the Mind Flayer's Whispering Aura alerts your DC and rolls 2d6 Psychic. Not reminded: the Slaad's Regeneration (5 HP at the start of its turn if it has at least 1 HP) and its Claw's rider (the target can't regain HP until the start of the spirit's next turn).
+  - **Summon Beast**: AC, HP and Rend match. Not reminded: Pack Tactics (Land and Water: Advantage on an attack roll against a creature within 5 ft of one of the spirit's allies that isn't Incapacitated), which changes the Rends the Trigger rolls. Flyby (Air) and Water Breathing (Water) are movement only.
+  - **Summon Celestial**: AC, HP and both attacks match. Not rolled or reminded: the Radiant Mace's rider (on a hit, 1d10 temp HP to the spirit or another creature it can see within 10 ft of the target) and Healing Touch (1/day action, either form: another creature it touches regains 2d8 + the spell's level HP).
+  - **Summon Construct**: AC, HP and Slam match. Not reminded: Heated Body (Metal: 1d10 Fire to a creature that hits it with a melee attack or starts its turn in a grapple with it); Stony Lethargy (Stone: a creature it can see that starts its turn within 10 ft makes a WIS save against your DC or, until the start of its next turn, can't make Opportunity Attacks and has its Speed halved), which the row's text mentions but nothing shows with the DC; Berserk Lashing (Clay: a Reaction Slam against a creature that damages it, or a move of half its Speed toward it), which the Trigger can't make as one Slam.
+  - **Summon Dragon**: AC, HP, Rend and the Breath Weapon (DEX save against your DC, 2d6 of the type chosen at casting, half on a success) match, and the chosen Shared Resistance is added. Wrong: cancelling the Shared Resistance picker gives you no Resistance, though the stat block has you choose one of the spirit's.
+  - **Summon Elemental**: AC, HP and the Slam's dice match. Wrong: the Slam is Bludgeoning for every element but Fire; the stat block makes it Bludgeoning for Earth only, Lightning for Air and Cold for Water.
+  - **Summon Fey**: AC, HP and Fey Blade match. Not reminded: Fey Step (Bonus Action, teleport up to 30 ft) and its mood's rider: Fuming, Advantage on the spirit's next attack roll this turn (a Fey Blade the Trigger rolls); Mirthful, one creature it can see within 10 ft makes a WIS save against your DC or is Charmed by you and the spirit for 1 minute or until it takes damage; Tricksy, magical Darkness in a 10-ft Cube within 5 ft until the end of its next turn.
+  - **Summon Fiend**: AC, HP, Bite and Claws match. Wrong: the Devil's Fiery Strike is rolled as a ranged attack only; the stat block makes it a melee (5 ft) or ranged (150 ft) attack. Not reminded: Death Throes (Demon: when it drops to 0 HP or the spell ends, each creature in a 10-ft Emanation makes a DEX save against your DC, 2d10 + the spell's level Fire, half on a success), which ending the Concentration doesn't mention; the Yugoloth's optional 30-ft teleport after each Claws attack, hit or miss; Magic Resistance (all three: Advantage on saves against spells and other magical effects).
+  - **Summon Undead**: AC, HP and the three attacks match. Not reminded: Festering Aura (Putrid: a creature other than you that starts its turn within 5 ft makes a CON save against your DC or is Poisoned until the start of its next turn); the Rotting Claw's rider (a Poisoned target is Paralyzed until the end of its next turn); Deathly Touch's (Ghostly: the target is Frightened until the end of its next turn).
 - **Swift Quiver**, `onuse` and =E `onuse` (`"weapon" ^PickAttack … ^Attack _ ^Attack _`): the description limits the attacks to a weapon that fires Arrows or Bolts, but any weapon is accepted (two Quarterstaff attacks), with no alert. Check the weapon's `ammunition` property with `^ItemInfo` and alert otherwise, as Shillelagh checks its weapon.
+
+## Sources (summon stat blocks)
+
+AideDD's Player's Handbook 2024 pages, fetched 2026-10-07. Spells:
+https://www.aidedd.org/spell/summon-aberration,
+https://www.aidedd.org/spell/summon-beast,
+https://www.aidedd.org/spell/summon-celestial,
+https://www.aidedd.org/spell/summon-construct,
+https://www.aidedd.org/spell/summon-dragon,
+https://www.aidedd.org/spell/summon-elemental,
+https://www.aidedd.org/spell/summon-fey,
+https://www.aidedd.org/spell/summon-fiend,
+https://www.aidedd.org/spell/summon-undead.
+Stat blocks:
+https://www.aidedd.org/monster/aberrant-spirit,
+https://www.aidedd.org/monster/bestial-spirit,
+https://www.aidedd.org/monster/celestial-spirit,
+https://www.aidedd.org/monster/construct-spirit,
+https://www.aidedd.org/monster/draconic-spirit,
+https://www.aidedd.org/monster/elemental-spirit,
+https://www.aidedd.org/monster/fey-spirit,
+https://www.aidedd.org/monster/fiendish-spirit,
+https://www.aidedd.org/monster/undead-spirit.
