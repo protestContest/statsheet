@@ -238,7 +238,10 @@ static CastScope OpenCast(Card *spell)
   SetField(c.frame, HashStr("Spell"), (i32)spell->id);
   SetField(c.frame, HashStr("Source"), (i32)CurrentSourceId());
   c.self = InstanceById(SpellInstance(spell->id));
-  if (c.self && c.self->variant) SetField(c.frame, HashStr("Ability"), (i32)c.self->variant);
+  // the learned spell's ability, else the class's (model.md "Spellcasting
+  // ability")
+  u32 ability = c.self && c.self->variant ? c.self->variant : (u32)StatValue("SpellAbility");
+  if (ability) SetField(c.frame, HashStr("Ability"), (i32)ability);
   if (!c.self) {
     c.self = OpenTempInstance(spell);
     c.temp = true;

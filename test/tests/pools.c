@@ -2,6 +2,7 @@
 #include "card.h"
 #include "stats.h"
 #include "instance.h"
+#include "effect.h"
 #include "feature.h"
 #include "item.h"
 #include "save.h"
@@ -186,4 +187,18 @@ TEST(list_slots_save)
   if (msg) Fail(__FILE__, __LINE__, "saving: %s", msg);
   msg = Isolated(LoadLists, 0);
   if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
+}
+
+// a rest's hooks see its Rest field ("Rest" ^Context)
+TEST(rests_set_the_rest_field)
+{
+  Lenient(true);
+  LoadTestCard("context-probe");
+  AddEffect(HashStr("Rest Probe"), 0, 0);
+  CreateSave("Test");  // a rest ends in a save
+  Answer(1);  // Take a Long Rest?
+  RunLongRest();
+  CHECK_EQ(StatOf("Gold"), (i32)HashStr("Long"));
+  RunShortRest();
+  CHECK_EQ(StatOf("Gold"), (i32)HashStr("Short"));
 }

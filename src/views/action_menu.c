@@ -185,7 +185,7 @@ and every card's rows — and, once the player finishes it with Done, the
 standard effects, the pool refills and shortrest.end / longrest.end.
 Backing out of the checklist interrupts the rest: no recharges.
 */
-void RunShortRest(void)
+static void ShortRest(void)
 {
   FireHook("shortrest.start");
   OfferReset();
@@ -202,12 +202,24 @@ void RunShortRest(void)
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
 
+// the rest's flow frame: its Rest field tells what a rest ends ("Rest"
+// ^Context; Haste skips Lethargic)
+static void InRest(char *kind, void (*rest)(void))
+{
+  Frame *frame = OpenFrame(false);
+  SetField(frame, HashStr("Rest"), (i32)HashStr(kind));
+  rest();
+  CloseFrame(frame);
+}
+
+void RunShortRest(void) { InRest("Short", ShortRest); }
+
 /*
 2024 Long Rest: all lost HP and spent Hit Dice back, temporary HP ends,
 spell slots reset (applied here in C), short and long pools refill, then
 longrest.end (Exhaustion losing a level, overnight effects ending).
 */
-void RunLongRest(void)
+static void LongRest(void)
 {
   // confirmed: the completed rest applies every recharge and overwrites the
   // save checkpoint — the most destructive single press in the app
@@ -231,6 +243,8 @@ void RunLongRest(void)
   FireHook("longrest.end");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
+
+void RunLongRest(void) { InRest("Long", LongRest); }
 
 // the related-roll and rest groups, one submenu each
 static void DiceCheckAction(void)

@@ -194,3 +194,17 @@ TEST(contains)
   CHECK_EQ(EvalCode("2 {1 2 3} ^Contains"), 1);
   CHECK_EQ(EvalCode("4 {1 2 3} ^Contains"), 0);
 }
+
+// a spell learned with no ability casts with the class's (model.md
+// "Spellcasting ability"); one learned with an ability, with that
+TEST(cast_ability_defaults_to_the_class)
+{
+  Lenient(true);
+  LoadTestCard("context-probe");
+  UpdateStat(GetStat("SpellAbility"), (i32)HashStr("INT"));
+  EvalCode("\"Ability Probe\" 0 ^CastAt _");
+  CHECK_EQ(StatOf("Gold"), (i32)HashStr("INT"));
+  LearnSpell(HashStr("Ability Probe"), HashStr("CHA"));
+  EvalCode("\"Ability Probe\" 0 ^CastAt _");
+  CHECK_EQ(StatOf("Gold"), (i32)HashStr("CHA"));
+}
