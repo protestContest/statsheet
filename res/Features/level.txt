@@ -1,4 +1,4 @@
 =F Level
 policy: many
 
-One of your character levels. Everything you gained at this level comes from it, so lowering your level takes it all back.
+A character level. Whatever this level gave you comes from it, so taking the level away takes those back too.

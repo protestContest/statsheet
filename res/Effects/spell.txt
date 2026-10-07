@@ -10,4 +10,4 @@ shortrest.end: ^Variant "duration" ^SpellInfo : "10 min" = \ : "1 hr" = \ "2 hr"
 longrest.end: ^Variant "duration" ^SpellInfo : "10 min" = \ : "1 hr" = \ : "2 hr" = \
   : "8 hr" = \ "24 hr" = | | | | [ ^RemoveSelf ] ?
 
-An ongoing spell. It ends by itself after its duration: at the start of your turn (1 round), when combat ends (1 minute, if you say so), at the next rest (10 minutes to 2 hours) or long rest (8 or 24 hours). Remove it by hand when it ends sooner, or later.
+An ongoing spell. The row ends by itself when the spell's duration runs out: a 1-round spell at your next turn, a 1-minute one when combat ends (if you confirm), a 10-minute to 2-hour one at your next rest, an 8- or 24-hour one at your next long rest. Longer spells are removed by hand.
