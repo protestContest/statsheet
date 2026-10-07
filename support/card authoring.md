@@ -713,6 +713,9 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
   one; cards don't run rests.
 - Long rests already restore HP, Hit Dice and slots, end Exhaustion levels via the
   Exhaustion card, and refill pools; don't write rest code for those.
+- **Rest order:** `…rest.start`, the rest's rows, then the rest's own work (a long rest
+  clears temporary HP, restores HP, Hit Dice and slots, and refills pools), then
+  `…rest.end`. Temporary HP a card grants in `longrest.end` (Inspiring Leader) stay.
 
 ### G.10 Spells prepared
 
