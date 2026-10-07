@@ -12,7 +12,7 @@ preroll: 71 & 0 > "Exhaustion" ^Applied 0 = &
   ["Exhaustion" ^SetApplied
   ^RollSpec 1 @ : 2 @ "Exhaustion" ^HasEffect 2 * - 2 \ ! 0] ?
   0
-onlongrest: ^RemoveSelf
+longrest.end: ^RemoveSelf
 
 While you have the Exhaustion condition, you experience the following effects.
 Exhaustion Levels. This condition is cumulative. Each time you receive it, you gain 1 Exhaustion level. You die if your Exhaustion level is 6.

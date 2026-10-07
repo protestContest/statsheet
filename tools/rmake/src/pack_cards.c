@@ -314,67 +314,144 @@ static void WStr(u8 **out, char *s)
 }
 
 /*
-The state entry: `{ slot: value, … }`, each value a constant — an integer,
-or a quoted string stored as its hash (interned into the ROM strings blob so
-the hash stays displayable). Parsed into (name hash, value) pairs for the
-slot table.
+The state entry: `{ slot: value, … }` (guide §D.1). A value is an integer, a
+quoted string (stored as its hash, its text unless the symbol table holds
+it), a list `{ … }` of constants, or a pool `pool [max] reset [regain]`
+(the quotes packed as code). Parsed into slot records.
 */
-typedef struct { u32 name; u32 value; u8 type; char *text; } SlotPair;
+typedef struct { i32 *elems; char **texts; } ListOut;
+static ListOut ParseList(char *s, char *file, char *card);
+static char *PackCode(char *src, char *file, char *card);
+static bool IsAlnum(char c);
+
+typedef struct {
+  u32 name;
+  u32 value;
+  u8 type;       // VALUE_INT, _STRING, _LIST or _POOL
+  u8 reset;      // a pool's: 0 turn, 1 short, 2 long, 3 never
+  char *text;    // a string's text, or nil
+  ListOut list;  // a list's elements
+  char *max;     // a pool's quotes, packed
+  char *regain;
+} SlotPair;
+
+static char *SkipSpace(char *s)
+{
+  while (*s == ' ' || *s == '\t' || *s == '\n' || *s == '\r') s++;
+  return s;
+}
+
+// the end of a top-level item: the next comma outside brackets and strings
+static char *ItemEnd(char *s)
+{
+  i32 depth = 0;
+  for (; *s; s++) {
+    if (*s == '"') {
+      for (s++; *s && *s != '"'; s++) {}
+      if (!*s) return s;
+    } else if (*s == '[' || *s == '{') depth++;
+    else if (*s == ']' || *s == '}') depth--;
+    else if (*s == ',' && depth == 0) return s;
+  }
+  return s;
+}
+
+// a bracketed quote's body, NUL-terminated in place; *s moves past it
+static char *TakeQuote(char **s, char *file, char *card, char *name)
+{
+  char *p = SkipSpace(*s);
+  if (*p != '[') goto bad;
+  char *body = ++p;
+  for (i32 depth = 1; *p; p++) {
+    if (*p == '"') { for (p++; *p && *p != '"'; p++) {} if (!*p) break; }
+    else if (*p == '[') depth++;
+    else if (*p == ']' && --depth == 0) { *p = 0; *s = p + 1; return body; }
+  }
+bad:
+  fprintf(stderr, "%s: pool \"%s\" needs a quote in \"%s\"\n", file, name, card);
+  exit(99);
+}
+
+static SlotPair ParsePool(char *s, char *file, char *card, char *name)
+{
+  SlotPair pair = {0};
+  pair.type = VALUE_POOL;
+  pair.max = PackCode(TakeQuote(&s, file, card, name), file, card);
+  s = SkipSpace(s);
+  static const char *resets[] = {"turn", "short", "long", "never"};
+  u32 r = 0;
+  for (; r < 4; r++) {
+    u32 n = strlen(resets[r]);
+    if (strncmp(s, resets[r], n) == 0 && !IsAlnum(s[n])) { s += n; break; }
+  }
+  if (r == 4) {
+    fprintf(stderr, "%s: pool \"%s\" needs a reset (turn, short, long, never) "
+            "in \"%s\"\n", file, name, card);
+    exit(99);
+  }
+  pair.reset = (u8)r;
+  s = SkipSpace(s);
+  if (*s == '[') pair.regain = PackCode(TakeQuote(&s, file, card, name), file, card);
+  if (*SkipSpace(s)) {
+    fprintf(stderr, "%s: pool \"%s\" has extra text in \"%s\"\n", file, name, card);
+    exit(99);
+  }
+  return pair;
+}
 
 static SlotPair *ParseState(char *value, char *file, char *card)  // vec
 {
-  char *s = value;
-  while (*s == ' ' || *s == '\t' || *s == '\n') s++;
-  if (*s != '{') {
+  char *s = SkipSpace(value);
+  char *close = strrchr(s, '}');
+  if (*s != '{' || !close) {
     fprintf(stderr, "%s: state must be { slot: value, ... } in \"%s\"\n",
             file, card);
     exit(99);
   }
-  s++;
-  char *close = strrchr(s, '}');
-  if (!close) {
-    fprintf(stderr, "%s: unterminated state list in \"%s\"\n", file, card);
-    exit(99);
-  }
   *close = 0;
+  s++;
 
   SlotPair *pairs = 0;
-  char *item = s;
-  while (item) {
-    char *comma = strchr(item, ',');
-    char *itemEnd = comma ? comma : item + strlen(item);
-    char *colon = memchr(item, ':', itemEnd - item);
+  for (char *item = SkipSpace(s); *item; ) {
+    char *end = ItemEnd(item);
+    bool last = *end == 0;
+    *end = 0;
+    char *colon = strchr(item, ':');
     char *name = colon ? TrimDup(item, colon) : NULL;
     if (!name || !name[0]) {
       fprintf(stderr, "%s: bad state slot in \"%s\"\n", file, card);
       exit(99);
     }
-    char *val = TrimDup(colon + 1, itemEnd);
-    i32 num;
-    u8 type = VALUE_INT;
-    char *text = NULL;
+    char *val = TrimDup(colon + 1, end);
+    SlotPair pair = {0};
     if (IsInteger(val)) {
-      num = atoi(val);
-    } else if (val[0] == '"' && val[strlen(val)-1] == '"' && strlen(val) >= 2) {
+      pair.type = VALUE_INT;
+      pair.value = (u32)atoi(val);
+    } else if (val[0] == '"' && strlen(val) >= 2 && val[strlen(val)-1] == '"') {
       val[strlen(val)-1] = 0;
-      num = (i32)Hash(val + 1, strlen(val + 1));
-      type = VALUE_STRING;
+      pair.type = VALUE_STRING;
+      pair.value = Hash(val + 1, strlen(val + 1));
       // a known string needs no text in the card
       if (SymbolIndex(SYMBOL_STRING, val + 1, strlen(val + 1)) < 0) {
-        text = strdup(val + 1);
+        pair.text = strdup(val + 1);
       }
+    } else if (val[0] == '{') {
+      pair.type = VALUE_LIST;
+      pair.list = ParseList(val, file, card);
+      pair.value = VecCount(pair.list.elems);
+    } else if (strncmp(val, "pool", 4) == 0 && !IsAlnum(val[4])) {
+      pair = ParsePool(val + 4, file, card, name);
     } else {
-      fprintf(stderr, "%s: state value for \"%s\" must be an integer or "
-              "quoted string in \"%s\"\n", file, name, card);
+      fprintf(stderr, "%s: state value for \"%s\" must be a number, a string, "
+              "a list or a pool in \"%s\"\n", file, name, card);
       exit(99);
     }
-    SlotPair pair = { Hash(name, strlen(name)), (u32)num, type, text };
+    pair.name = Hash(name, strlen(name));
     VecPush(pairs, pair);
     free(name);
     free(val);
-    item = comma ? comma + 1 : NULL;
-    if (item) { while (*item == ' ' || *item == '\t' || *item == '\n') item++; }
-    if (item && !*item) break;  // trailing comma
+    if (last) break;
+    item = SkipSpace(end + 1);
   }
 
   if (VecCount(pairs) > 255) {
@@ -562,8 +639,6 @@ A list value: `{ "a" "b" 3 }`, constants only — integers, and strings as
 their hashes. In the pool it's a 4-aligned array of the elements, then the
 texts of the strings the symbol table doesn't hold.
 */
-typedef struct { i32 *elems; char **texts; } ListOut;
-
 static ListOut ParseList(char *s, char *file, char *card)
 {
   ListOut list = {0, 0};
@@ -722,7 +797,7 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     W32(out, slots[i].value);
     W16(out, 0);  // pool offset
     W8(out, slots[i].type);
-    W8(out, 0);
+    W8(out, slots[i].reset);
   }
 
   // the pool: the title first (the loader's CardTitle), then each attr's
@@ -746,9 +821,25 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     FreeVec(code);
   }
   for (u32 i = 0; i < numSlots; i++) {
-    if (!slots[i].text) continue;
-    P16(*out, slotsAt + i*12 + 8, PoolOffset(out, cardAt, file, card->name));
-    WStr(out, slots[i].text);
+    SlotPair *sl = &slots[i];
+    if (sl->type == VALUE_LIST && sl->value) {
+      while ((VecCount(*out) - cardAt) % 4) W8(out, 0);
+      P16(*out, slotsAt + i*12 + 8, PoolOffset(out, cardAt, file, card->name));
+      for (u32 e = 0; e < VecCount(sl->list.elems); e++) W32(out, (u32)sl->list.elems[e]);
+      for (u32 e = 0; e < VecCount(sl->list.texts); e++) WStr(out, sl->list.texts[e]);
+    } else if (sl->type == VALUE_POOL) {
+      // offset: the max quote; value: the regain quote's offset, 0 = all
+      P16(*out, slotsAt + i*12 + 8, PoolOffset(out, cardAt, file, card->name));
+      WStr(out, sl->max);
+      if (sl->regain) {
+        u32 at = PoolOffset(out, cardAt, file, card->name);
+        P16(*out, slotsAt + i*12 + 4, at);
+        WStr(out, sl->regain);
+      }
+    } else if (sl->text) {
+      P16(*out, slotsAt + i*12 + 8, PoolOffset(out, cardAt, file, card->name));
+      WStr(out, sl->text);
+    }
   }
 
   // pad so the description's header is 4-aligned (the card start is)

@@ -11,7 +11,7 @@ state: { applied: 0 }
 # and "nonmagical weapon" (table judgment) aren't machine-checkable, so the
 # reduction is gated by ^Confirm at the damage event, narrowed to WearingArmor>0.
 onadd: STR 20 < [STR 1 + "STR" ^SetStat  1 "applied" ^SetState] ?
-onremove: "applied" ^State 1 < [] ?
+onremove: "applied" ^GetState 1 < [] ?
   STR 1 - "STR" ^SetStat  0 "applied" ^SetState
 predamage: \ _
   : "Bludgeoning" = \ : "Piercing" = \ "Slashing" = | |

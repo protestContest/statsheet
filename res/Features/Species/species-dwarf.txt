@@ -8,16 +8,14 @@ type: species
 # Dwarven Resilience's Advantage on saves to avoid/end Poisoned stays
 # prose (the Poison resistance half is wired via predamage) — same as
 # Elf's Fey Ancestry, which save applies isn't knowable to the app.
-state: { hp: 0, stone: 0 }
-viewdef: "Stonecunning" ^Label ^Spacing [PB "stone" ^State] ^Fraction
+state: { hp: 0, stonecunning: pool [PB] long }
+viewdef: "Stonecunning" ^Label ^Spacing [PB PB "stonecunning" ^Remaining -] ^Fraction
 onadd: "120 ft" "Darkvision" ^AddDependent  Level : "hp" ^SetState  MaxHP + "MaxHP" ^SetStat
-onremove: "Darkvision" ^RemoveDependent  MaxHP "hp" ^State - "MaxHP" ^SetStat  0 "hp" ^SetState
-onuse: "stone" ^State PB 1 - > ["No uses left - Long Rest to recharge" ^Alert] ?
-  "stone" ^State 1 + "stone" ^SetState
+onremove: "Darkvision" ^RemoveDependent  MaxHP "hp" ^GetState - "MaxHP" ^SetStat  0 "hp" ^SetState
+onuse: 1 "stonecunning" ^Spend 0 = [] ?
   "Stonecunning: Tremorsense 60 ft for 10 min (on or touching stone)" ^Alert
 predamage: "Poison" ^Resist 0
-onlevelup: MaxHP 1 + "MaxHP" ^SetStat  "hp" ^State 1 + "hp" ^SetState
-onlongrest: 0 "stone" ^SetState
+onlevelup: MaxHP 1 + "MaxHP" ^SetStat  "hp" ^GetState 1 + "hp" ^SetState
 
 Darkvision. You have Darkvision with a range of 120 feet.
 Dwarven Resilience. You have Resistance to Poison damage. You also have Advantage on saving throws you make to avoid or end the Poisoned condition.

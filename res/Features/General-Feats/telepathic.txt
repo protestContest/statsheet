@@ -2,8 +2,8 @@
 category: General Feats
 featoffers: Level 3 >
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
-viewdef: "Telepathic" ^Label ^Spacing ["Used" ^State] ^Check
-state: { asi: 0, Used: 0 }
+viewdef: "Telepathic" ^Label ^Spacing ["detectThoughts" ^Remaining 0 =] ^Check
+state: { asi: 0, detectThoughts: pool [1] long }
 # Detect Thoughts is a fixed always-prepared claim with one free cast per
 # Long Rest (castoffers gated on the toggle, cleared on a Long Rest).
 # Telepathy (at-will communication, no app event) is left as prose. REPORT:
@@ -15,26 +15,25 @@ setup: {
   {"Ability Score" {"asi"}
     [ _
       "Telepathic" "Choose an ability to increase"
-      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      {"INT" "WIS" "CHA"} 0 "asi" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      ["asi" ^GetState : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
       0 "asi" ^SetState
       {"INT" "WIS" "CHA"} \ @
-      : ^GetStat 19 > [_ "Telepathic" {"asi" ^State}] ?
+      : ^GetStat 19 > [_ "Telepathic" {"asi" ^GetState}] ?
       : "asi" ^SetState
       : ^GetStat 1 + \ ^SetStat
-      "Telepathic" {"asi" ^State} ]
-    [ "asi" ^State ] }
+      "Telepathic" {"asi" ^GetState} ]
+    [ "asi" ^GetState ] }
   }
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 preparedspells: {"Detect Thoughts"}
 castoffers: : "Detect Thoughts" = 0 = [_ {}] ?
-  _ "Used" ^State 0 =
-  [{[1 "Used" ^SetState 0 ^FreeCast : 0 < [0 "Used" ^SetState] ?]
+  _ "detectThoughts" ^Remaining
+  [{[1 "detectThoughts" ^Spend _ 0 ^FreeCast : 0 < [1 "detectThoughts" ^Restore] ?]
     "Telepathic" 0 1}] ?
   {0 "Telepathic" 1 1}
-onlongrest: 0 "Used" ^SetState
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.

@@ -95,6 +95,10 @@ bool RunAbilityPicker(bool resume);
 // step and reads false ([B]) as a step back (design.md "Character
 // Creation").
 bool RunLevelUp(void);
+// the rests (model.md "Resting"): start hooks, the checklist, then on Done
+// the standard effects, pool refills and end hooks (action_menu.c)
+void RunShortRest(void);
+void RunLongRest(void);
 
 // the create-character container view (create_character.c): drives the
 // creation dialog sequence over its own field; true when a character was
@@ -169,7 +173,11 @@ bool RunOfferChecklist(char *title);
 bool RunFeatureSetup(void *owner, char *title);
 // the EDIT presentation: setup rows ∪ "editactions" extras as a plain
 // menu — random access, remembered values, no Done row (design.md "Cards")
-void RunFeatureEditMenu(void *owner, char *title);
+// the Edit menu of any instance: setup rows, pools, onedit (offers.c)
+struct Instance;
+struct Card;
+void RunInstanceEdit(struct Instance *inst);
+bool InstanceHasEdit(struct Card *def);
 void CloseRunningChecklist(void);  // finish from an item handler (Done)
 Checklist *RunningChecklist(void); // the open checklist, for its handlers
 
@@ -439,13 +447,19 @@ SpentView *NewSpentView(u8 *binding);
 bool IsSpentView(View *view);
 
 // a row of pips showing a used count against a total;
-// the binding pushes (total, used)
+// the binding pushes (total, used), or the view shows a pool's uses
 typedef struct {
   View asView;
   u8 *binding;
+  struct Instance *pool;  // without a binding: the pool's instance and slot
+  u32 slot;
 } ChargesView;
 
 ChargesView *NewChargesView(u8 *binding);
+ChargesView *NewPoolChargesView(struct Instance *inst, u32 slot);
+// the row a card with pools and no viewdef gets: an optional label, then
+// one charges strip per pool (instance.c)
+View *PoolRow(struct Instance *inst, char *label);
 
 // a bare number reflecting a quoted expression, re-evaluated per draw
 typedef struct {

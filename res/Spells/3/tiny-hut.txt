@@ -13,6 +13,6 @@ The spell ends early if you leave the Emanation or if you cast it again.
 
 =E Tiny Hut
 viewdef: ^Spacing "Tiny Hut" ^SpellDuration ^Label
-onlongrest: "Tiny Hut" ^RemoveEffect
+longrest.end: "Tiny Hut" ^RemoveEffect
 
 10-ft opaque dome; ends if you leave it or cast it again.

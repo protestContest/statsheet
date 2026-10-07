@@ -29,6 +29,6 @@ onedit: {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic"
   : 0 < [_] ?
   {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic"
   "Piercing" "Poison" "Radiant" "Slashing" "Thunder"} \ @ "dtype" ^SetState
-predamage: "dtype" ^State = [_ 0 4 ^Rand -] ? _ 0
+predamage: "dtype" ^GetState = [_ 0 4 ^Rand -] ? _ 0
 
 Damage of the chosen type is reduced by 1d4 (once per turn).

@@ -13,28 +13,28 @@ state: { asi: 0, SSCantrip: 0 }
 # filter, so that eligibility is left to the player. Bypass Cover (spell
 # cover) has no app event - prose. REPORT: the spellcasting-ability override
 # isn't modeled (the cantrip uses the sheet's spell mod).
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 setup: {
   {"Ability Score" {"asi"}
     [ _
       "Spell Sniper" "Choose an ability to increase"
-      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      {"INT" "WIS" "CHA"} 0 "asi" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      ["asi" ^GetState : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
       0 "asi" ^SetState
       {"INT" "WIS" "CHA"} \ @
-      : ^GetStat 19 > [_ "Spell Sniper" {"asi" ^State}] ?
+      : ^GetStat 19 > [_ "Spell Sniper" {"asi" ^GetState}] ?
       : "asi" ^SetState
       : ^GetStat 1 + \ ^SetStat
-      "Spell Sniper" {"asi" ^State} ]
-    [ "asi" ^State ] }
+      "Spell Sniper" {"asi" ^GetState} ]
+    [ "asi" ^GetState ] }
   {"Cantrip" {"SSCantrip"}
     [ ( "Learn a Cantrip" 0 0 0 0 0 0 ) 1 ^ChooseSpells
       : 0 = [ _ 0 ] ?
       "Cantrip" \ ] }
   }
-preparedspells: {"SSCantrip" ^State}
+preparedspells: {"SSCantrip" ^GetState}
 
 General feat (Prerequisite: Level 4+, spellcasting or Pact Magic feature).
 Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1 (the ability you use for spellcasting), to a maximum of 20.

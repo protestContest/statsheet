@@ -229,8 +229,23 @@ static bool ValidCard(Card *c, u32 avail)
   }
   CardSlot *slots = CardSlots(c);
   for (u32 i = 0; i < c->numSlots; i++) {
-    if (slots[i].vtype != VALUE_INT && slots[i].vtype != VALUE_STRING) return false;
-    if (slots[i].offset && !ValidText(c, slots[i].offset)) return false;
+    CardSlot *s = &slots[i];
+    switch (s->vtype) {
+    case VALUE_INT: if (s->offset) return false; break;
+    case VALUE_STRING:
+      if (s->offset && !ValidText(c, s->offset)) return false;
+      break;
+    case VALUE_LIST:
+      if (s->value == 0) { if (s->offset) return false; break; }
+      if ((u32)s->value > 255 || s->offset < sizeof(Card) || s->offset % 4) return false;
+      if ((u32)s->offset + 4 * (u32)s->value > c->length) return false;
+      break;
+    case VALUE_POOL:
+      if (s->reset > POOL_NEVER || !ValidCode(c, s->offset)) return false;
+      if (s->value && ((u32)s->value > 0xFFFF || !ValidCode(c, (u32)s->value))) return false;
+      break;
+    default: return false;
+    }
   }
   if (c->descOffset) {
     if (c->descOffset % 4 || (u32)c->descOffset + 4 > c->length) return false;
@@ -299,6 +314,21 @@ static void RegisterBlockString(char *s, u32 **added)
   if (RegisterString(s) && added) VecPush(*added, HashStr(s));
 }
 
+// after a list's elements: the texts of the strings the table lacks, in
+// element order; a text belongs to the element whose hash it has
+static void RegisterListStrings(Card *c, u32 offset, u32 n, u32 **added)
+{
+  if (!n) return;
+  i32 *elems = (i32*)((u8*)c + offset);
+  u32 next = offset + 4 * n;
+  for (u32 e = 0; e < n && next < c->length; e++) {
+    char *text = (char*)c + next;
+    if (!ValidText(c, next) || HashStr(text) != (u32)elems[e]) continue;
+    RegisterBlockString(text, added);
+    next += StrLen(text) + 1;
+  }
+}
+
 static void RegisterCardStrings(Card *c, u32 **added)
 {
   RegisterBlockString(CardTitle(c), added);
@@ -310,18 +340,8 @@ static void RegisterCardStrings(Card *c, u32 **added)
     if (attrs[i].vtype == VALUE_CODE || attrs[i].vtype == VALUE_TEXT) {
       RegisterCodeStrings((char*)c + attrs[i].offset);
     }
-    if (attrs[i].vtype == VALUE_LIST && attrs[i].value) {
-      // after the elements: the texts of the strings the table lacks, in
-      // element order; a text belongs to the element whose hash it has
-      i32 *elems = (i32*)((u8*)c + attrs[i].offset);
-      u32 n = (u32)attrs[i].value;
-      u32 next = attrs[i].offset + 4 * n;
-      for (u32 e = 0; e < n && next < c->length; e++) {
-        char *text = (char*)c + next;
-        if (!ValidText(c, next) || HashStr(text) != (u32)elems[e]) continue;
-        RegisterBlockString(text, added);
-        next += StrLen(text) + 1;
-      }
+    if (attrs[i].vtype == VALUE_LIST) {
+      RegisterListStrings(c, attrs[i].offset, (u32)attrs[i].value, added);
     }
   }
   CardHook *hooks = CardHooks(c);
@@ -330,7 +350,13 @@ static void RegisterCardStrings(Card *c, u32 **added)
   }
   CardSlot *slots = CardSlots(c);
   for (u32 i = 0; i < c->numSlots; i++) {
-    if (slots[i].offset) RegisterBlockString((char*)c + slots[i].offset, added);
+    CardSlot *s = &slots[i];
+    if (s->vtype == VALUE_STRING && s->offset) RegisterBlockString((char*)c + s->offset, added);
+    if (s->vtype == VALUE_LIST) RegisterListStrings(c, s->offset, (u32)s->value, added);
+    if (s->vtype == VALUE_POOL) {
+      RegisterCodeStrings((char*)c + s->offset);
+      if (s->value) RegisterCodeStrings((char*)c + s->value);
+    }
   }
 }
 

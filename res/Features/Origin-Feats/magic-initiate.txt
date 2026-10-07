@@ -9,7 +9,7 @@ policy: many
 # offer gated on the per-instance Used toggle, cleared on a long rest.
 viewdef: {"Magic Initiate (Wiz)" "Magic Initiate (Clr)" "Magic Initiate (Drd)"}
   [^Variant "Cleric" = ^Variant "Druid" = 2 * +] ^Options
-  ^Spacing ["Used" ^State] ^Check
+  ^Spacing ["freeCast" ^Remaining 0 =] ^Check
 # The choices are "setup" rows named for the feat's benefits — each picker
 # filtered to the instance's CLASS list (^Variant is the class name's
 # hash, exactly what ^ChooseSpells's class argument wants). These are
@@ -33,7 +33,7 @@ setup: {
   {"Spell List" {"List"}
     [ _
       ^Variant "Cleric" = ^Variant "Druid" = | ^Variant "Wizard" = |
-      [ ^Variant "List" ^SetState "Spell List" { "List" ^State } ] ?
+      [ ^Variant "List" ^SetState "Spell List" { "List" ^GetState } ] ?
       "Spell List" 0
       {"Cleric" "Druid" "Wizard"}
       { "Cleric" "Magic Initiate" ^Granted
@@ -45,8 +45,8 @@ setup: {
       {"Cleric" "Druid" "Wizard"} \ @
       : ^SetVariant
       "List" ^SetState
-      "Spell List" { "List" ^State } ]
-    [ "List" ^State ] } *
+      "Spell List" { "List" ^GetState } ]
+    [ "List" ^GetState ] } *
   {"Two Cantrips" {"Cantrip1" "Cantrip2"}
     [ ( "Learn Cantrips" 0 0 0 0 ^Variant 0 ) 2 ^ChooseSpells
       : 0 = [ _ 0 ] ?
@@ -56,22 +56,15 @@ setup: {
       : 0 = [ _ 0 ] ?
       "Level 1 Spell" \ ] }
   }
-state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, Used: 0, List: 0 }
+state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, freeCast: pool [1] long, List: 0 }
 # the edit menu's extra row (never in first-run setup): correct the
 # free-cast toggle at the table; the value column reads Used/Ready
-editactions: {
-  {"Free Cast" {"Used"}
-    [ _ "Used" ^State 0 = "Used" ^SetState
-      "Free Cast" {"Used" ^State} ]
-    [ "Used" ^State [ "Used" ] ? "Ready" ] }
-  }
-preparedspells: {"Cantrip1" ^State "Cantrip2" ^State "Spell" ^State}
-castoffers: : "Spell" ^State = 0 = [_ {}] ?
-  _ "Used" ^State 0 =
-  [{[1 "Used" ^SetState 0 ^FreeCast : 0 < [0 "Used" ^SetState] ?]
+preparedspells: {"Cantrip1" ^GetState "Cantrip2" ^GetState "Spell" ^GetState}
+castoffers: : "Spell" ^GetState = 0 = [_ {}] ?
+  _ "freeCast" ^Remaining
+  [{[1 "freeCast" ^Spend _ 0 ^FreeCast : 0 < [1 "freeCast" ^Restore] ?]
     "Magic Initiate" 0 1}] ?
   {0 "Magic Initiate" 1 1}
-onlongrest: 0 "Used" ^SetState
 
 You gain the following benefits.
 Two Cantrips. You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).

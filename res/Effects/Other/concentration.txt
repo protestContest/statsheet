@@ -5,6 +5,6 @@ damage: "CON" \ 2 / : 10 > \ 10 - * 10 +
   ^SaveRoll
   : 0 < [_] ?
   0 = [^RemoveSelf "Concentration broken" ^Alert] ?
-onlongrest: ^RemoveSelf
+longrest.end: ^RemoveSelf
 
 Maintaining a spell; ends on damage (CON save), incapacitation, or sleep

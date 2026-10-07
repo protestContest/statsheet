@@ -29,6 +29,7 @@ SCOPE_WORDS = ["assigned", "equipped", "attuned", "prepared"]
 ATTR_LETTERS = {"V": 1, "S": 2, "C": 4, "R": 8, "E": 16, "M": 32}
 FLAG_WORDS = {"wearable": 1, "attunable": 2, "container": 4, "holdable": 16}
 POLICY_WORDS = ["unique", "many"]
+POOL_RESETS = ["turn", "short", "long", "never"]
 
 # value types (inc/cardkeys.h VALUE_*)
 TYPE_INT, TYPE_STRING, TYPE_CODE, TYPE_LIST, TYPE_POOL, TYPE_TEXT = range(6)
@@ -392,6 +393,21 @@ def decode_cards(blob: bytes, symbols: "list | None" = None,
 
     cards = []
     pos = 4
+
+    def read_list(off, n):
+        """a list's elements, then the texts of the strings the table lacks"""
+        elems = [u32(pos + off + 4 * i) for i in range(n)]
+        texts, nxt = {}, pos + off + 4 * n
+        for e in elems:
+            if e in string_of:
+                continue
+            nul = blob.find(0, nxt)
+            text = blob[nxt:nul].decode("mac_roman") if nul >= 0 else ""
+            if nul >= 0 and hash_str(text) == e:
+                texts[e] = text
+                nxt = nul + 1
+        return [string_of.get(e) or texts.get(e) or _signed(e) for e in elems]
+
     for _ in range(blob[1]):
         length = u32(pos)
         cid = u32(pos + 4)
@@ -413,18 +429,7 @@ def decode_cards(blob: bytes, symbols: "list | None" = None,
             elif vtype == TYPE_CODE:
                 v = disassemble(cstr(pos + off), symbols)
             elif vtype == TYPE_LIST:
-                # the elements, then the texts of the strings the table lacks
-                elems = [u32(pos + off + 4 * i) for i in range(value)]
-                texts, nxt = {}, pos + off + 4 * value
-                for e in elems:
-                    if e in string_of or nxt >= pos + length:
-                        continue
-                    nul = blob.find(0, nxt)
-                    text = blob[nxt:nul].decode("mac_roman") if nul >= 0 else ""
-                    if nul >= 0 and hash_str(text) == e:
-                        texts[e] = text
-                        nxt = nul + 1
-                v = [string_of.get(e) or texts.get(e) or _signed(e) for e in elems]
+                v = read_list(off, value)
             else:
                 v = cstr(pos + off)
             attrs.append((name, vtype, v))
@@ -437,6 +442,11 @@ def decode_cards(blob: bytes, symbols: "list | None" = None,
             name, value, off, vtype = u32(p), u32(p + 4), u16(p + 8), blob[p + 10]
             if vtype == TYPE_STRING:
                 value = cstr(pos + off) if off else string_of[value]
+            elif vtype == TYPE_LIST:
+                value = read_list(off, value) if value else []
+            elif vtype == TYPE_POOL:
+                value = (disassemble(cstr(pos + off), symbols), POOL_RESETS[blob[p + 11]],
+                         disassemble(cstr(pos + value), symbols) if value else None)
             slots.append((name, vtype, value))
             p += 12
 
@@ -496,6 +506,10 @@ def _flags_text(kind: str, value: int) -> str:
     return ("" if kind == "S" else " ").join(parts)
 
 
+def _list_text(elems) -> str:
+    return "{" + " ".join(f'"{e}"' if isinstance(e, str) else str(e) for e in elems) + "}"
+
+
 def card_to_text(card: Card, names: "dict | None" = None) -> str:
     """Render a decoded Card back to the authoring text format, which packs
     back to the same bytes. Slot names travel as hashes; `names` maps them
@@ -514,14 +528,20 @@ def card_to_text(card: Card, names: "dict | None" = None) -> str:
             lines.append(f"policy: {POLICY_WORDS[value]}")
             continue
         if vtype == TYPE_LIST:
-            shown = (f'"{e}"' if isinstance(e, str) else str(e) for e in value)
-            lines.append(f"{name}: {{{' '.join(shown)}}}")
+            lines.append(f"{name}: {_list_text(value)}")
             continue
         val = _signed(value) if vtype == TYPE_INT else cont(value)
         lines.append(f"{name}: {val}")
     if card.slots:
         def slot(h, vtype, v):
-            shown = f'"{v}"' if vtype == TYPE_STRING else _signed(v)
+            if vtype == TYPE_STRING:
+                shown = f'"{v}"'
+            elif vtype == TYPE_LIST:
+                shown = _list_text(v)
+            elif vtype == TYPE_POOL:
+                shown = f"pool [{v[0]}] {v[1]}" + (f" [{v[2]}]" if v[2] else "")
+            else:
+                shown = _signed(v)
             return f"{names.get(h, f'#{h:08x}')}: {shown}"
         lines.append("state: { " + ", ".join(slot(*s) for s in card.slots) + " }")
     for name, scope, code in card.hooks:

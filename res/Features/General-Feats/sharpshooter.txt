@@ -8,7 +8,7 @@ state: { applied: 0 }
 # Accuracy are cover / long-range positioning rules the app has no event
 # for - left as prose (design.md "Design Boundaries").
 onadd: DEX 20 < [DEX 1 + "DEX" ^SetStat  1 "applied" ^SetState] ?
-onremove: "applied" ^State 1 < [] ?
+onremove: "applied" ^GetState 1 < [] ?
   DEX 1 - "DEX" ^SetStat  0 "applied" ^SetState
 
 General feat (Prerequisite: Level 4+, Dexterity 13+).

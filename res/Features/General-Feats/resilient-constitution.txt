@@ -10,7 +10,7 @@ state: { applied: 0 }
 onadd: CON 20 < [CON 1 + "CON" ^SetStat  1 "applied" ^SetState] ?
   1 "SaveCONProf" ^SetStat
 onremove: 0 "SaveCONProf" ^SetStat
-  "applied" ^State 1 < [] ?
+  "applied" ^GetState 1 < [] ?
   CON 1 - "CON" ^SetStat  0 "applied" ^SetState
 
 Prerequisite: Level 4+

@@ -15,10 +15,10 @@ setup: { {"L1 Spell" {"SM1"}
 setup: { {"L2 Spell" {"SM2"}
   [ ( "Mastery: L2 Spell" 2 2 0 0 0 1 ) 1 ^ChooseSpells
     : 0 = [_ 0] ? "L2 Spell" \ ] } }
-preparedspells: {"SM1" ^State "SM2" ^State}
-castoffers: : "SM1" ^State =
+preparedspells: {"SM1" ^GetState "SM2" ^GetState}
+castoffers: : "SM1" ^GetState =
   [_ {[0 ^FreeCast] "Spell Mastery" 0 0}] ?
-  : "SM2" ^State =
+  : "SM2" ^GetState =
   [_ {[0 ^FreeCast] "Spell Mastery" 0 0}] ?
   _ {}
 

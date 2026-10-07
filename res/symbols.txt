@@ -351,10 +351,6 @@ string L2SlotsUsed
 string L3SlotsUsed
 string L4SlotsUsed
 string L5SlotsUsed
-string L6SlotsUsed
-string L7SlotsUsed
-string L8SlotsUsed
-string L9SlotsUsed
 string Lightning
 string Longstrider
 string Lucky
@@ -408,7 +404,6 @@ string Tools
 string Touch
 string Transmutation
 string Unimplemented - resolve from the text
-string Used
 string WIS
 string WIS +1
 string WIS +2
@@ -436,5 +431,4 @@ string sav2
 string skillName
 string species
 string spell
-string used
 string weapon

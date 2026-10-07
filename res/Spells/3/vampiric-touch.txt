@@ -19,8 +19,8 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 =E Vampiric Touch
 viewdef: ^Spacing "Vampiric Touch" ^SpellDuration ^Label
 state: { CastLevel: 3 }
-listattacks: {"other" ["Vampiric Touch" "CastLevel" ^State 6 0 "Necrotic" ^SpellAttack]}
-  "Vampiric Touch (repeat)" "CastLevel" ^State "%dd6 Necrotic, heal half" ^Format
+listattacks: {"other" ["Vampiric Touch" "CastLevel" ^GetState 6 0 "Necrotic" ^SpellAttack]}
+  "Vampiric Touch (repeat)" "CastLevel" ^GetState "%dd6 Necrotic, heal half" ^Format
 postroll: 8 & 0 >
   ^CurAttack "Vampiric Touch" = &
   "Vampiric Touch" ^Applied 0 = &

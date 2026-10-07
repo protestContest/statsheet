@@ -11,8 +11,8 @@ type: species
 # Human cascades it automatically — re-choosing the SAME feat re-opens
 # its setup instead (the grant trap's re-open path).
 state: { skill: 0, skillName: 0, vlabel: 0 }
-onremove: ["skill" ^State : 0 = [_] ? 0 \ ^SetStat] .
-onlongrest: 1 "HeroicInspiration" ^SetStat
+onremove: ["skill" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
+longrest.end: 1 "HeroicInspiration" ^SetStat
 setup: { {"Skillful" {"skillName"}
   [ ( "Skillful" "skill"
     {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
@@ -26,7 +26,7 @@ setup: { {"Skillful" {"skillName"}
     "StealthProf" "SurvivalProf"}
     ) 1 ^ChooseProfs
     : 0 = [_ 0] ?
-    ["skill" ^State : 0 = [_] ? 0 \ ^SetStat  0 "skill" ^SetState] .
+    ["skill" ^GetState : 0 = [_] ? 0 \ ^SetStat  0 "skill" ^SetState] .
     : ( [ : # 0 = [_] ? 0 @ : "skillName" ^SetState
       [ : "Acrobatics" = [_ 1 "AcrobaticsProf" : "skill" ^SetState ^SetStat] ?
         : "Animal Handling" = [_ 1 "AnimalHandlingProf" : "skill" ^SetState ^SetStat] ?
@@ -56,12 +56,12 @@ setup: { {"Skillful" {"skillName"}
 # revokes the old (^RevokeGrants) only when it CHANGED - re-choosing the
 # same feat re-opens its setup - and revoking Human cascades it.
 setup: { {"Versatile" {"vlabel"}
-  [ _ "Versatile" "Origin Feats" "vlabel" ^State ^ChooseFeat
+  [ _ "Versatile" "Origin Feats" "vlabel" ^GetState ^ChooseFeat
     : 0 = [ _ 0 ] ?
-    [ : "vlabel" ^State = [ ] ? ^RevokeGrants ] .
+    [ : "vlabel" ^GetState = [ ] ? ^RevokeGrants ] .
     : ^GrantFeature
     : "vlabel" ^SetState
-    { "vlabel" ^State } ] } }
+    { "vlabel" ^GetState } ] } }
 
 Resourceful. You gain Heroic Inspiration whenever you finish a Long Rest.
 Skillful. You gain proficiency in one skill of your choice.

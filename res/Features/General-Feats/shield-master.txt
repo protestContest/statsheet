@@ -11,7 +11,7 @@ state: { applied: 0 }
 # to the save. REPORT: +2 assumes a standard Shield. Shield Bash shoves /
 # knocks prone another creature on a hit with no on-hit app event - prose.
 onadd: STR 20 < [STR 1 + "STR" ^SetStat  1 "applied" ^SetState] ?
-onremove: "applied" ^State 1 < [] ?
+onremove: "applied" ^GetState 1 < [] ?
   STR 1 - "STR" ^SetStat  0 "applied" ^SetState
 preroll: 2 & 0 > ^CurSave "DEX" = & WieldingShield 0 > &
   "Shield Master" ^Applied 0 = &

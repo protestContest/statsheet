@@ -62,6 +62,7 @@ void RunInstanceCode(Instance *inst, char *code);
 // the card's policy (model.md "Instances"): many = every add is a new
 // instance (stacking with a count, for items); unique = one per name
 bool PolicyMany(Card *def);
+bool HasPools(Card *def);  // any pool slot (the row and Edit menu show them)
 // "Name", or "Name (Variant)"; permanent (interned), never freed
 char *InstanceLabel(Instance *inst);
 char *VariantLabel(u32 nameHash, u32 variantHash);
@@ -69,6 +70,22 @@ char *VariantLabel(u32 nameHash, u32 variantHash);
 // is assigned (a scanned "Resistance (Fire)"); 0 when it has none
 u32 CardVariant(Card *def);
 i32 *InstanceSlot(Instance *inst, u32 nameHash);  // nil when absent
+i32 SlotIndex(Instance *inst, u32 nameHash);      // -1 when absent
+
+/*
+Typed state (model.md "Typed state"): a plain slot holds a number or a
+string hash; a list slot holds its elements as a vec (nil when empty),
+owned by the instance; a pool slot holds the uses left, refilled by rests.
+*/
+i32 *SlotList(Instance *inst, u32 slot);
+void SetSlotList(Instance *inst, u32 slot, i32 *list);  // takes the vec
+i32 PoolMax(Instance *inst, u32 slot);        // the max quote, live
+i32 PoolRemaining(Instance *inst, u32 slot);  // capped at the max
+void SetPoolRemaining(Instance *inst, u32 slot, i32 n);  // clamped, repaints
+// refill every pool whose reset is in the mask (1 << POOL_SHORT, ...)
+void RefillPools(u32 resets);
+// state or variant changed: rebuild the instance's row and repaint it
+void InstanceChanged(Instance *inst);
 // the single-reactor rule: a leaving instance, or one that isn't the oldest
 // live instance of its (name, variant) group, doesn't react to hooks
 bool InstanceInert(Instance *inst);

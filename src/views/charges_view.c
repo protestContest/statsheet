@@ -1,5 +1,6 @@
 #include "kit.h"
 #include "views.h"
+#include "instance.h"
 
 /*
 Charge slots against a total (e.g. spell slots): a rectangle divided into
@@ -47,11 +48,21 @@ void DrawCharges(i16 left, i16 top, i32 total, i32 used)
   }
 }
 
+static void ChargesValues(ChargesView *charges, i32 *total, i32 *used)
+{
+  if (charges->binding) {
+    EvalQuote2(charges->binding, total, used);
+    return;
+  }
+  *total = PoolMax(charges->pool, charges->slot);
+  *used = *total - PoolRemaining(charges->pool, charges->slot);
+}
+
 static void ChargesDraw(View *view)
 {
   ChargesView *charges = (ChargesView*)view;
   i32 total, used;
-  EvalQuote2(charges->binding, &total, &used);
+  ChargesValues(charges, &total, &used);
 
   i16 top = view->bounds.top
       + (view->bounds.bottom - view->bounds.top - ChargeCellSize())/2;
@@ -61,15 +72,42 @@ static void ChargesDraw(View *view)
 
 static void ChargesDestroy(View *view) { Free(view); }
 
-ChargesView *NewChargesView(u8 *binding)
+static ChargesView *NewCharges(u8 *binding, Instance *pool, u32 slot)
 {
   ChargesView *charges = Alloc(sizeof(ChargesView));
+  charges->binding = binding;
+  charges->pool = pool;
+  charges->slot = slot;
   i32 total, used;
-  EvalQuote2(binding, &total, &used);
+  ChargesValues(charges, &total, &used);
 
   Rect bounds;
   SetRect(&bounds, 0, 0, ChargesWidth(total), LineHeight());
   InitView((View*)charges, &bounds, ChargesDraw, nil, nil, ChargesDestroy);
-  charges->binding = binding;
   return charges;
+}
+
+ChargesView *NewChargesView(u8 *binding)
+{
+  return NewCharges(binding, nil, 0);
+}
+
+ChargesView *NewPoolChargesView(Instance *inst, u32 slot)
+{
+  return NewCharges(nil, inst, slot);
+}
+
+View *PoolRow(Instance *inst, char *label)
+{
+  HStack *row = NewHStack(0);
+  if (label) HStackAdd(row, (View*)NewLabelView(label));
+  HStackAdd(row, NewSpacer());
+  bool any = false;
+  for (u32 s = 0; s < inst->def->numSlots; s++) {
+    if (CardSlots(inst->def)[s].vtype != VALUE_POOL) continue;
+    if (any) HStackAdd(row, NewSpacer());
+    HStackAdd(row, (View*)NewPoolChargesView(inst, s));
+    any = true;
+  }
+  return (View*)row;
 }

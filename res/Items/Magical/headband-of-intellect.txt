@@ -8,11 +8,11 @@ flags: wearable attunable
 # by INT 19 < so a character already at 19+ sees no effect; oldint 0
 # marks not-applied (a real stash is >= 1).
 state: { applied: 0, oldint: 0 }
-onequip: ^Attuned "applied" ^State 1 < & INT 19 < &
+onequip: ^Attuned "applied" ^GetState 1 < & INT 19 < &
   [1 "applied" ^SetState INT "oldint" ^SetState 19 "INT" ^SetStat] ?
-onattune: ^Equipped "applied" ^State 1 < & INT 19 < &
+onattune: ^Equipped "applied" ^GetState 1 < & INT 19 < &
   [1 "applied" ^SetState INT "oldint" ^SetState 19 "INT" ^SetStat] ?
-onunequip: "applied" ^State [0 "applied" ^SetState "oldint" ^State "INT" ^SetStat] ?
-onunattune: "applied" ^State [0 "applied" ^SetState "oldint" ^State "INT" ^SetStat] ?
+onunequip: "applied" ^GetState [0 "applied" ^SetState "oldint" ^GetState "INT" ^SetStat] ?
+onunattune: "applied" ^GetState [0 "applied" ^SetState "oldint" ^GetState "INT" ^SetStat] ?
 
 Your Intelligence score is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.

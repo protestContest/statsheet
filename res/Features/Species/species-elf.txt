@@ -14,8 +14,8 @@ type: species
 # safe because preparedspells reads them live each time, so there's no
 # separate cantrip to "unlearn". Drow Darkvision range and the
 # Trance/Fey Ancestry rules stay prose.
-state: { lin: 0, keen: 0, Cant: 0, S3: 0, S5: 0, U3: 0, U5: 0 }
-viewdef: "Elven Lineage" ^Label ^Spacing ["U3" ^State] ^Check ["U5" ^State] ^Check
+state: { lin: 0, keen: 0, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
+viewdef: "Elven Lineage" ^Label ^Spacing ["spell3" ^Remaining 0 =] ^Check ["spell5" ^Remaining 0 =] ^Check
 onadd: "60 ft" "Darkvision" ^AddDependent
   [{"Insight" "Perception" "Survival"} ^Menu
   : 0 < [_] ?
@@ -29,13 +29,13 @@ onadd: "60 ft" "Darkvision" ^AddDependent
   _ "Druidcraft" "Cant" ^SetState "Longstrider" "S3" ^SetState "Pass without Trace" "S5" ^SetState
   Speed 5 + "Speed" ^SetStat] .
 onremove: "Darkvision" ^RemoveDependent
-  ["lin" ^State 2 = [Speed 5 - "Speed" ^SetStat] ?] .
-  ["keen" ^State : 0 = [_] ? 0 \ ^SetStat] .
+  ["lin" ^GetState 2 = [Speed 5 - "Speed" ^SetStat] ?] .
+  ["keen" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
 onedit: {"Lineage" "Keen Senses"} ^Menu
   : 0 < [_] ?
   : 0 = [_ {"Drow" "High Elf" "Wood Elf"} ^Menu
   : 0 < [_] ?
-  ["lin" ^State 2 = [Speed 5 - "Speed" ^SetStat] ?] .
+  ["lin" ^GetState 2 = [Speed 5 - "Speed" ^SetStat] ?] .
   : "lin" ^SetState
   : 0 = [_ "Dancing Lights" "Cant" ^SetState "Faerie Fire" "S3" ^SetState "Darkness" "S5" ^SetState] ?
   : 1 = [_ "Prestidigitation" "Cant" ^SetState "Detect Magic" "S3" ^SetState "Misty Step" "S5" ^SetState] ?
@@ -43,23 +43,22 @@ onedit: {"Lineage" "Keen Senses"} ^Menu
   Speed 5 + "Speed" ^SetStat] ?
   _ [{"Insight" "Perception" "Survival"} ^Menu
   : 0 < [_] ?
-  ["keen" ^State : 0 = [_] ? 0 \ ^SetStat] .
+  ["keen" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
   {"InsightProf" "PerceptionProf" "SurvivalProf"} \ @
   : "keen" ^SetState  1 \ ^SetStat] .
-preparedspells: {"Cant" ^State
-  "S3" ^State Level 2 > *
-  "S5" ^State Level 4 > *}
-castoffers: : "S3" ^State = Level 2 > & 0 = [_ {}] ?
-  _ "U3" ^State 0 =
-  [{[1 "U3" ^SetState 0 ^FreeCast : 0 < [0 "U3" ^SetState] ?]
+preparedspells: {"Cant" ^GetState
+  "S3" ^GetState Level 2 > *
+  "S5" ^GetState Level 4 > *}
+castoffers: : "S3" ^GetState = Level 2 > & 0 = [_ {}] ?
+  _ "spell3" ^Remaining
+  [{[1 "spell3" ^Spend _ 0 ^FreeCast : 0 < [1 "spell3" ^Restore] ?]
     "Elven Lineage" 0 1}] ?
   {0 "Elven Lineage" 1 1}
-castoffers: : "S5" ^State = Level 4 > & 0 = [_ {}] ?
-  _ "U5" ^State 0 =
-  [{[1 "U5" ^SetState 0 ^FreeCast : 0 < [0 "U5" ^SetState] ?]
+castoffers: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
+  _ "spell5" ^Remaining
+  [{[1 "spell5" ^Spend _ 0 ^FreeCast : 0 < [1 "spell5" ^Restore] ?]
     "Elven Lineage" 0 1}] ?
   {0 "Elven Lineage" 1 1}
-onlongrest: 0 "U3" ^SetState  0 "U5" ^SetState
 
 Darkvision. You have Darkvision with a range of 60 feet.
 Elven Lineage. You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.

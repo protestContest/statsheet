@@ -7,19 +7,16 @@ type: species
 # Relentless Endurance reminds at the moment HP hits 0, once per long
 # rest (the used toggle). Adrenaline Rush tracks its PB uses and applies
 # the Temp HP (take-the-higher, as Temp HP do); the Dash is the table's.
-state: { used: 0, adren: 0 }
-viewdef: "Adrenaline Rush" ^Label ^Spacing [PB "adren" ^State] ^Fraction
+state: { relentlessEndurance: pool [1] long, adrenalineRush: pool [PB] short }
+viewdef: "Adrenaline Rush" ^Label ^Spacing [PB PB "adrenalineRush" ^Remaining -] ^Fraction
 onadd: "120 ft" "Darkvision" ^AddDependent
 onremove: "Darkvision" ^RemoveDependent
-onuse: "adren" ^State PB 1 - > ["No uses left - rest to recharge" ^Alert] ?
-  "adren" ^State 1 + "adren" ^SetState
+onuse: 1 "adrenalineRush" ^Spend 0 = [] ?
   PB "Adrenaline Rush: Dash as a Bonus Action; %d Temp HP" ^Alert
   TmpHP PB < [PB "TmpHP" ^SetStat] ?
-onshortrest: 0 "adren" ^SetState
-damage: _ HP 1 < "used" ^State 1 < &
+damage: _ HP 1 < "relentlessEndurance" ^Remaining 0 > &
   ["Relentless Endurance: drop to 1 HP instead? (once per Long Rest; set HP to 1)" ^Alert
-  1 "used" ^SetState] ?
-onlongrest: 0 "used" ^SetState  0 "adren" ^SetState
+  1 "relentlessEndurance" ^Spend _] ?
 
 Adrenaline Rush. You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency Bonus.
 You can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest.

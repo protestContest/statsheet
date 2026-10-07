@@ -41,6 +41,9 @@ void InitInstances(void)
 static void FreeInstance(Instance *inst)
 {
   if (inst->view) DestroyView(inst->view);
+  for (u32 i = 0; i < inst->def->numSlots; i++) {
+    if (CardSlots(inst->def)[i].vtype == VALUE_LIST) FreeVec(SlotList(inst, i));
+  }
   FreeVec(inst->state);
   Free(inst);
 }
@@ -125,10 +128,20 @@ Instance *PlaceInstance(Card *def, u32 id, u32 variant, u32 source)
   inst->view = nil;
   inst->removing = false;
   for (u32 i = 0; i < def->numSlots; i++) {
-    VecPush(inst->state, CardSlots(def)[i].value);
+    CardSlot *s = &CardSlots(def)[i];
+    i32 *list = 0;  // a list slot holds its own copy of the elements
+    if (s->vtype == VALUE_LIST) {
+      for (i32 e = 0; e < s->value; e++) VecPush(list, ((i32*)((u8*)def + s->offset))[e]);
+    }
+    VecPush(inst->state, s->vtype == VALUE_LIST ? (i32)list
+                       : s->vtype == VALUE_POOL ? 0 : s->value);
   }
   // in the store first: state and entity lookups treat membership as existence
   VecPush(store, inst);
+  // a pool starts full (a restore overwrites it)
+  for (u32 i = 0; i < def->numSlots; i++) {
+    if (CardSlots(def)[i].vtype == VALUE_POOL) inst->state[i] = PoolMax(inst, i);
+  }
   return inst;
 }
 
@@ -149,6 +162,14 @@ void RunInstanceCode(Instance *inst, char *code)
   Assert(st.auxTop == 0);
   FreeContext(&st);
   SetCurrentEntity(prev);
+}
+
+bool HasPools(Card *def)
+{
+  for (u32 i = 0; i < def->numSlots; i++) {
+    if (CardSlots(def)[i].vtype == VALUE_POOL) return true;
+  }
+  return false;
 }
 
 bool PolicyMany(Card *def)
@@ -179,6 +200,99 @@ char *VariantLabel(u32 nameHash, u32 variantHash)
   for (char *p = variant; *p && e < buf + sizeof(buf) - 2; p++) *e++ = *p;
   *e++ = ')';
   return GetString(InternString(buf, (u32)(e - buf)));
+}
+
+// a quote's single result, run as the instance
+static i32 EvalAs(Instance *inst, u8 *code)
+{
+  void *prev = SetCurrentEntity(inst);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = code;
+  Eval(&st);
+  Assert(st.top == 1 && st.auxTop == 0);
+  i32 v = st.stack[0];
+  st.top = 0;
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+  return v;
+}
+
+i32 *SlotList(Instance *inst, u32 slot)
+{
+  Assert(CardSlots(inst->def)[slot].vtype == VALUE_LIST);
+  return (i32*)inst->state[slot];
+}
+
+void SetSlotList(Instance *inst, u32 slot, i32 *list)
+{
+  FreeVec(SlotList(inst, slot));
+  inst->state[slot] = (i32)(VecCount(list) ? list : 0);
+  if (!VecCount(list)) FreeVec(list);
+}
+
+i32 SlotIndex(Instance *inst, u32 nameHash)
+{
+  for (u32 n = 0; n < inst->def->numSlots; n++) {
+    if (CardSlots(inst->def)[n].name == nameHash) return (i32)n;
+  }
+  return -1;
+}
+
+i32 PoolMax(Instance *inst, u32 slot)
+{
+  CardSlot *s = &CardSlots(inst->def)[slot];
+  Assert(s->vtype == VALUE_POOL);
+  i32 max = EvalAs(inst, (u8*)inst->def + s->offset);
+  return max < 0 ? 0 : max;
+}
+
+// the uses left, never above the current max (a max that shrank)
+i32 PoolRemaining(Instance *inst, u32 slot)
+{
+  return Min(inst->state[slot], PoolMax(inst, slot));
+}
+
+void SetPoolRemaining(Instance *inst, u32 slot, i32 n)
+{
+  inst->state[slot] = Max(0, Min(n, PoolMax(inst, slot)));
+  InstanceChanged(inst);
+}
+
+/*
+Rests refill pools (model.md "State type: pool"): every pool whose reset is
+in the mask regains its regain quote's amount (all of it without one),
+capped at its max, each evaluated as its instance.
+*/
+void RefillPools(u32 resets)
+{
+  for (u32 i = 0; i < VecCount(store); i++) {
+    Instance *inst = store[i];
+    if (inst->removing) continue;
+    for (u32 n = 0; n < inst->def->numSlots; n++) {
+      CardSlot *s = &CardSlots(inst->def)[n];
+      if (s->vtype != VALUE_POOL || !(resets & (1u << s->reset))) continue;
+      i32 max = PoolMax(inst, n);
+      i32 regain = s->value ? EvalAs(inst, (u8*)inst->def + s->value) : max;
+      i32 left = Min(inst->state[n], max);
+      if (left < max) SetPoolRemaining(inst, n, left + Max(0, regain));
+    }
+  }
+}
+
+/*
+A card's row is a pure function of its state and variant, so a change
+rebuilds the row before the page relayouts and repaints — this is what lets
+a state-bound ^Label (a Spell Scroll's spell name) refresh on edit.
+*/
+void InstanceChanged(Instance *inst)
+{
+  switch (inst->def->type) {
+  case 'I': RebuildItemView(inst); NotifyItemState(); break;
+  case 'F': RebuildFeatureView(inst); RefreshFeatureRow(inst); break;
+  case 'E': RebuildEffectView(inst); NotifyEffectState(); break;
+  }
+  InvalidatePrepared();
 }
 
 i32 *InstanceSlot(Instance *inst, u32 nameHash)

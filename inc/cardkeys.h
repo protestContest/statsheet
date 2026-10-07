@@ -51,8 +51,6 @@ migration ends (plan stage 13); after that the lists are append-only.
   ATTR(200, "featoffers", CODE) \
   ATTR(201, "onunconcentrate", CODE) \
   ATTR(202, "onlevelup", CODE) \
-  ATTR(203, "onshortrest", CODE) \
-  ATTR(204, "onlongrest", CODE) \
   ATTR(205, "type", STRING) \
   ATTR(206, "gold", INT) \
   ATTR(207, "viewpriority", INT) \
@@ -105,10 +103,8 @@ migration ends (plan stage 13); after that the lists are append-only.
   HOOK(205, "damage") \
   HOOK(206, "predamage") \
   HOOK(208, "preparedspells") \
-  HOOK(209, "levelupactions") \
-  HOOK(210, "editactions") \
-  HOOK(211, "shortrestactions") \
-  HOOK(212, "longrestactions")
+  HOOK(209, "levelupactions")
+
 
 // attribute and slot value types (the record's type byte)
 enum {

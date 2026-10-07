@@ -8,7 +8,7 @@ state: { bi: 0, bw: 0, skillName: 0, ObsSkill: 0 }
 # setup row (Scholar's claim idiom): ^Choose over the three skills, storing the
 # chosen "<Skill>Prof" flag name in ObsSkill and setting it; a re-pick clears
 # the old flag first, never expertise, never another source's proficiency.
-viewdef: "Observant" ^Label ^Spacing "skillName" ^State ^Label
+viewdef: "Observant" ^Label ^Spacing "skillName" ^GetState ^Label
 setup: {
   {"Ability Score" {"bi" "bw"}
     [ : ( {"INT" "WIS"} \ 1 1 ^AbilityBumps
@@ -17,21 +17,21 @@ setup: {
       : 0 = [_ : {"INT" "WIS"} \ ^ApplyBumps "Ability Score" \] ?
       {"INT" "WIS"} \ ^RevertBumps
       : {"INT" "WIS"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bi" ^State 1 = ["INT +1"] ? "bw" ^State 1 = ["WIS +1"] ? 0 ] }
+    [ "bi" ^GetState 1 = ["INT +1"] ? "bw" ^GetState 1 = ["WIS +1"] ? 0 ] }
   {"Skill Proficiency" {"skillName"}
     [ _
       "Observant" "Choose a skill proficiency"
-      {"Insight" "Investigation" "Perception"} 0 "skillName" ^State ^Choose
+      {"Insight" "Investigation" "Perception"} 0 "skillName" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["ObsSkill" ^State : 0 = [_] ? 0 \ ^SetStat] .
+      ["ObsSkill" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
       : {"InsightProf" "InvestigationProf" "PerceptionProf"} \ @
       : "ObsSkill" ^SetState 1 \ ^SetStat
       {"Insight" "Investigation" "Perception"} \ @
       "skillName" ^SetState
-      "Skill Proficiency" {"skillName" ^State} ] }
+      "Skill Proficiency" {"skillName" ^GetState} ] }
   }
-onremove: {"INT" "WIS"} {"bi" ^State "bw" ^State} ^RevertBumps
-  ["ObsSkill" ^State : 0 = [_] ? 0 \ ^SetStat] .
+onremove: {"INT" "WIS"} {"bi" ^GetState "bw" ^GetState} ^RevertBumps
+  ["ObsSkill" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
 
 General feat (Prerequisite: Level 4+, Intelligence or Wisdom 13+).
 Ability Score Increase. Increase your Intelligence or Wisdom score by 1, to a maximum of 20.

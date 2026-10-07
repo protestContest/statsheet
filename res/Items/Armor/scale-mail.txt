@@ -12,7 +12,7 @@ onequip: AC "oldac" ^SetState
   ModDEX 2 < (
   14 ModDEX ) : ( * 2 1 ) - * + + "AC" ^SetStat
   WearingArmor 1 + "WearingArmor" ^SetStat
-onunequip: "oldac" ^State "AC" ^SetStat  0 "oldac" ^SetState
+onunequip: "oldac" ^GetState "AC" ^SetStat  0 "oldac" ^SetState
   WearingArmor 1 - "WearingArmor" ^SetStat
 
 Medium armor. Base Armor Class 14 + your Dexterity modifier (max 2). You have Disadvantage on Dexterity (Stealth) checks while wearing it.

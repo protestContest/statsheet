@@ -89,7 +89,8 @@ void UnobserveFeature(Feature *feat)
 static void BuildFeatureView(Feature *feat)
 {
   if (!FeatViewDef(feat->def)) {
-    feat->view = (View*)NewLabelView(InstanceLabel(feat));
+    feat->view = HasPools(feat->def) ? PoolRow(feat, InstanceLabel(feat))
+                                     : (View*)NewLabelView(InstanceLabel(feat));
     return;
   }
   void *prev = SetCurrentEntity(feat);  // bindings may read state at build
@@ -492,33 +493,16 @@ void UseFeature(Feature *feat)
   RunInstanceCode(feat, CardCode(feat->def, hOnUse));
 }
 
-static bool CardHasSetup(Card *def)
-{
-  for (u32 i = 0; i < def->numHooks; i++) {
-    if (CardHookId(def, i) == HashStr("setup")) return true;
-  }
-  return false;
-}
-
-// The correction affordance: a card with "setup" records opens its EDIT
-// MENU — the setup rows plus any "editactions" extras, random access, no
-// Done (editing is revisiting, not completing); otherwise onedit runs.
-// [A] dispatches between use and edit.
+// [A] dispatches between Use and Edit: the Edit menu holds the card's
+// setup rows, its pools and its onedit
 void EditFeature(Feature *feat)
 {
-  if (CardHasSetup(feat->def)) {
-    RunFeatureEditMenu(feat, GetString(feat->def->id));
-    return;
-  }
-  RunInstanceCode(feat, CardCode(feat->def, hOnEdit));
+  RunInstanceEdit(feat);
 }
 
 bool FeatureHasUse(Card *def)  { return CardCode(def, hOnUse) != nil; }
 
-bool FeatureHasEdit(Card *def)
-{
-  return CardCode(def, hOnEdit) != nil || CardHasSetup(def);
-}
+bool FeatureHasEdit(Card *def) { return InstanceHasEdit(def); }
 
 void InitFeatures(void)
 {

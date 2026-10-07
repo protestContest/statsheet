@@ -16,9 +16,9 @@ setup: {
       : 0 = [_ : {"STR" "CON"} \ ^ApplyBumps "Ability Score" \] ?
       {"STR" "CON"} \ ^RevertBumps
       : {"STR" "CON"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bs" ^State 1 = ["STR +1"] ? "bc" ^State 1 = ["CON +1"] ? 0 ] }
+    [ "bs" ^GetState 1 = ["STR +1"] ? "bc" ^GetState 1 = ["CON +1"] ? 0 ] }
   }
-onremove: {"STR" "CON"} {"bs" ^State "bc" ^State} ^RevertBumps
+onremove: {"STR" "CON"} {"bs" ^GetState "bc" ^GetState} ^RevertBumps
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Strength or Constitution score by 1, to a maximum of 20.

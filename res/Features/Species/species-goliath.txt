@@ -10,8 +10,8 @@ type: species
 # rather than inventing prose. Giant Ancestry picks its boon at grant
 # (onedit re-picks) and tracks PB uses per Long Rest; using it shows the
 # boon's rule. Large Form and Powerful Build stay prose.
-state: { giant: 0, uses: 0 }
-viewdef: "Giant Ancestry" ^Label ^Spacing [PB "uses" ^State] ^Fraction
+state: { giant: 0, giantAncestry: pool [PB] long }
+viewdef: "Giant Ancestry" ^Label ^Spacing [PB PB "giantAncestry" ^Remaining -] ^Fraction
 onadd: Speed 5 + "Speed" ^SetStat
   [{"Cloud's Jaunt" "Fire's Burn" "Frost's Chill"
   "Hill's Tumble" "Stone's Endurance" "Storm's Thunder"} ^Menu
@@ -22,16 +22,14 @@ onedit: [{"Cloud's Jaunt" "Fire's Burn" "Frost's Chill"
   "Hill's Tumble" "Stone's Endurance" "Storm's Thunder"} ^Menu
   : 0 < [_] ?
   "giant" ^SetState] .
-onuse: "uses" ^State PB 1 - > ["No uses left - Long Rest to recharge" ^Alert] ?
-  "uses" ^State 1 + "uses" ^SetState
+onuse: 1 "giantAncestry" ^Spend 0 = [] ?
   {"Cloud's Jaunt: teleport up to 30 ft (Bonus Action)"
   "Fire's Burn: +1d10 Fire damage on a hit"
   "Frost's Chill: +1d6 Cold on a hit; target -10 ft Speed for a turn"
   "Hill's Tumble: the Large-or-smaller target falls Prone"
   "Stone's Endurance: Reaction; reduce the damage by 1d12 + CON mod"
   "Storm's Thunder: Reaction; 1d8 Thunder to the attacker (60 ft)"}
-  "giant" ^State @ ^Alert
-onlongrest: 0 "uses" ^SetState
+  "giant" ^GetState @ ^Alert
 
 Giant Ancestry. You are descended from Giants. Choose one of the following benefits—a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:
 Cloud's Jaunt (Cloud Giant). As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.

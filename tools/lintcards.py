@@ -36,7 +36,7 @@ Contracts, per (card kind, key):
   - net effect + aux balance: every exit's net is allowed and aux is 0
 
 Option records under the actions keys (`setup:`, `levelupactions:`,
-`editactions:`, `shortrestactions:`, `longrestactions:`) are recognized in
+`shortrest.rows:`, `longrest.rows:`) are recognized in
 the built list and their `[action]`/`[value]` quotes linted as their own
 contracts (action `choices -- label choices' | 0`: seed 1, exits net {0,1};
 value `-- v`: seed 0, net 1). `castoffers` quad actions (`spellId -- level`:
@@ -57,7 +57,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # trap name -> (inputs, outputs); variadics handled specially
 TRAPS = {
-    'State': (1, 1), 'Self': (0, 1), 'SetState': (2, 0), 'SetStat': (2, 0), 'GetStat': (1, 1),
+    'GetState': (1, 1), 'Remaining': (1, 1), 'Spend': (2, 1), 'Restore': (2, 0),
+    'Self': (0, 1), 'SetState': (2, 0), 'SetStat': (2, 0), 'GetStat': (1, 1),
     'Confirm': (3, 1), 'Menu': (1, 1),
     'Applied': (1, 1), 'SetApplied': (1, 0),
     'CurSkill': (0, 1), 'CurSave': (0, 1), 'CurAttack': (0, 1),
@@ -115,17 +116,17 @@ OPS = {
 CONTRACTS = {
     ('*', 'onadd'): (0, {0}), ('*', 'onremove'): (0, {0}),
     ('*', 'onedit'): (0, {0}),
-    ('*', 'onlevelup'): (0, {0}), ('*', 'onshortrest'): (0, {0}),
-    ('*', 'onlongrest'): (0, {0}),
+    ('*', 'onlevelup'): (0, {0}),
+    ('*', 'shortrest.start'): (0, {0}), ('*', 'shortrest.end'): (0, {0}),
+    ('*', 'longrest.start'): (0, {0}), ('*', 'longrest.end'): (0, {0}),
     ('F', 'onuse'): (0, {0}), ('E', 'onuse'): (0, {0}),
     ('S', 'onuse'): (1, {-1}),
     # every actions callback answers exactly one list of option records
     # ({} for none)
     ('*', 'setup'): (0, {1}),
-    ('*', 'editactions'): (0, {1}),
     ('*', 'levelupactions'): (0, {1}),
-    ('*', 'shortrestactions'): (0, {1}),
-    ('*', 'longrestactions'): (0, {1}),
+    ('*', 'shortrest.rows'): (0, {1}),
+    ('*', 'longrest.rows'): (0, {1}),
     # `type -- action label | 0`: an exit leaves 0 (a declined offer, net 0)
     # or `action label` (net +1) — the latter now reached as a guard abandon
     ('*', 'preroll'): (1, {0, 1}), ('*', 'postroll'): (1, {0, 1}),
@@ -453,8 +454,7 @@ def run_contract(C, lo, hi, seed, allowed, where, problems):
                            sorted(allowed)))
 
 # actions keys whose built list holds `{label {slots} [action] [value]}`
-ACTIONS_KEYS = {'setup', 'levelupactions', 'editactions',
-                'shortrestactions', 'longrestactions'}
+ACTIONS_KEYS = {'setup', 'levelupactions', 'shortrest.rows', 'longrest.rows'}
 
 def sub_quotes(C, key):
     """Yield (lo, hi, seed, allowed, tag) for each action/value quote to
@@ -495,8 +495,9 @@ def sub_quotes(C, key):
                     yield (j + 1, c, 0, {0}, 'offer action')
 
 KEYLINE = re.compile(
-    r'^(setup|editactions|levelupactions|shortrestactions|longrestactions'
-    r'|onlevelup|onshortrest|onlongrest|onadd|onremove|onuse|onedit|onequip'
+    r'^(setup|levelupactions|shortrest\.rows|longrest\.rows'
+    r'|shortrest\.start|shortrest\.end|longrest\.start|longrest\.end'
+    r'|onlevelup|onadd|onremove|onuse|onedit|onequip'
     r'|onunequip|onattune|onunattune|onunconcentrate'
     r'|preroll|postroll|listattacks|castoffers|spellcast'
     r'|damage|predamage|effect\.before|effect\.after|preparedspells|viewdef|featoffers|state)'

@@ -11,7 +11,7 @@ onadd: "STR"
   : ^GetStat 19 > [_] ?
   : "asi" ^SetState
   : ^GetStat 1 + \ ^SetStat
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 preroll: 8 & 0 > "Great Weapon Master" ^Applied 0 = &
   [[0 4 PB ^AddGroup "Great Weapon Master" ^SetApplied ^DismissModal ^Reopen] "Great Weapon Master"] ? 0

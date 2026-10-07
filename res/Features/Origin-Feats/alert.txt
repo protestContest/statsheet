@@ -7,8 +7,8 @@ viewpriority: -100
 # carrying CurSkill "Initiative").
 state: { pb: 0 }
 onadd: PB "pb" ^SetState  Initiative PB + "Initiative" ^SetStat
-onremove: Initiative "pb" ^State - "Initiative" ^SetStat  0 "pb" ^SetState
-onlevelup: PB "pb" ^State - : 1 < [_] ?
+onremove: Initiative "pb" ^GetState - "Initiative" ^SetStat  0 "pb" ^SetState
+onlevelup: PB "pb" ^GetState - : 1 < [_] ?
   Initiative + "Initiative" ^SetStat  PB "pb" ^SetState
 postroll: 1 & 0 > ^CurSkill "Initiative" = &
   ["Alert: you may swap Initiative with a willing ally (neither of you Incapacitated)" ^Alert 0] ? 0

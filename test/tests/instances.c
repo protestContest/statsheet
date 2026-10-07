@@ -53,14 +53,7 @@ TEST(long_rest_removes_one_exhaustion_level)
   Lenient(true);
   u32 exhaustion = HashStr("Exhaustion");
   for (u32 i = 0; i < 3; i++) AddEffect(exhaustion, 0, 0);
-  u32 *ids = 0;
-  for (u32 i = 0; i < NumInstances(); i++) {
-    if (!InstanceInert(InstanceAt(i))) VecPush(ids, InstanceAt(i)->id);
-  }
-  for (u32 i = 0; i < VecCount(ids); i++) {
-    Instance *inst = InstanceById(ids[i]);
-    if (inst) RunInstanceCode(inst, CardCode(inst->def, HashStr("onlongrest")));
-  }
+  FireHook("longrest.end");
   CHECK_EQ(EffectCount(exhaustion), 2);
 }
 

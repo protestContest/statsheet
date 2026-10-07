@@ -31,7 +31,10 @@ static void TrapCurSave(CalcState *state);
 static void TrapCurAttack(CalcState *state);
 static void TrapCurDamageType(CalcState *state);
 static void TrapRollSource(CalcState *state);
-static void TrapState(CalcState *state);
+static void TrapGetState(CalcState *state);
+static void TrapRemaining(CalcState *state);
+static void TrapSpend(CalcState *state);
+static void TrapRestore(CalcState *state);
 static void TrapSetState(CalcState *state);
 static void TrapSelf(CalcState *state);
 static void TrapVariant(CalcState *state);
@@ -133,7 +136,10 @@ static TrapDef trapDefs[] = {
   {"Menu", TrapMenu},
   {"Choose", TrapChoose},
   {"ToggleFlags", TrapToggleFlags},
-  {"State", TrapState},
+  {"GetState", TrapGetState},
+  {"Remaining", TrapRemaining},
+  {"Spend", TrapSpend},
+  {"Restore", TrapRestore},
   {"Self", TrapSelf},
   {"SetState", TrapSetState},
   {"Variant", TrapVariant},
@@ -488,45 +494,106 @@ rows and invalidate the prepared-spell cache (claim slots feed it; a
 redundant invalidation just recollects lazily).
 */
 
-// the running instance's slot; asserts on a missing slot (an authoring bug)
-static i32 *SelfSlot(u32 nameHash)
+// the running instance and its slot's index; asserts on a missing slot
+// (an authoring bug)
+static Instance *SelfSlot(u32 nameHash, u32 *slot)
 {
   Instance *inst = InstanceForEntity(CurrentEntity());
   Assert(inst);
-  i32 *slot = InstanceSlot(inst, nameHash);
-  Assert(slot);
-  return slot;
+  i32 n = SlotIndex(inst, nameHash);
+  Assert(n >= 0);
+  *slot = (u32)n;
+  return inst;
 }
 
-// a card's row is a pure function of its state and variant, so a change
-// rebuilds the row before the page relayouts and repaints — this is what
-// lets a state-bound ^Label (a Spell Scroll's spell name) refresh on edit
-static void SelfChanged(Instance *inst)
+static u8 SlotType(Instance *inst, u32 slot)
 {
-  switch (inst->def->type) {
-  case 'I': RebuildItemView(inst); NotifyItemState(); break;
-  case 'F': RebuildFeatureView(inst); RefreshFeatureRow(inst); break;
-  case 'E': RebuildEffectView(inst); NotifyEffectState(); break;
-  }
-  InvalidatePrepared();
+  return CardSlots(inst->def)[slot].vtype;
 }
 
-// <"name"> ^State -- value
-static void TrapState(CalcState *state)
+// name ^GetState -- value: a plain slot's value, a copy of a list slot's
+// elements, or a pool's uses left
+static void TrapGetState(CalcState *state)
 {
   RequireArgs(state, 1);
-  i32 value = *SelfSlot((u32)Pop(state));
+  u32 slot;
+  Instance *inst = SelfSlot((u32)Pop(state), &slot);
+  i32 value;
+  if (SlotType(inst, slot) == VALUE_LIST) {
+    i32 *copy = 0;
+    i32 *list = SlotList(inst, slot);
+    for (u32 i = 0; i < VecCount(list); i++) VecPush(copy, list[i]);
+    VecMakeRoom(copy, 1);  // an empty list is still a list
+    value = (i32)AddList(state, copy);
+  } else if (SlotType(inst, slot) == VALUE_POOL) {
+    value = PoolRemaining(inst, slot);
+  } else {
+    value = inst->state[slot];
+  }
   Push(state, value);
 }
 
-// <value> <"name"> ^SetState
+// value name ^SetState: plain slots only; a list slot stores a copy of a
+// list's values (0 empties it)
 static void TrapSetState(CalcState *state)
 {
   RequireArgs(state, 2);
-  u32 nameHash = (u32)Pop(state);
+  u32 slot;
+  Instance *inst = SelfSlot((u32)Pop(state), &slot);
   i32 value = Pop(state);
-  *SelfSlot(nameHash) = value;
-  SelfChanged(InstanceForEntity(CurrentEntity()));
+  Assert(SlotType(inst, slot) != VALUE_POOL);  // pools change by ^Spend/^Restore
+  if (SlotType(inst, slot) == VALUE_LIST) {
+    i32 *copy = 0;
+    i32 *list = value ? GetList(state, value) : 0;
+    for (u32 i = 0; i < VecCount(list); i++) VecPush(copy, list[i]);
+    SetSlotList(inst, slot, copy);
+  } else {
+    inst->state[slot] = value;
+  }
+  InstanceChanged(inst);
+}
+
+static Instance *SelfPool(u32 nameHash, u32 *slot)
+{
+  Instance *inst = SelfSlot(nameHash, slot);
+  Assert(SlotType(inst, *slot) == VALUE_POOL);
+  return inst;
+}
+
+// name ^Remaining -- n
+static void TrapRemaining(CalcState *state)
+{
+  RequireArgs(state, 1);
+  u32 slot;
+  Instance *inst = SelfPool((u32)Pop(state), &slot);
+  Push(state, PoolRemaining(inst, slot));
+}
+
+// n name ^Spend -- 1/0: refused, with an alert, when fewer remain
+static void TrapSpend(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u32 slot;
+  Instance *inst = SelfPool((u32)Pop(state), &slot);
+  i32 n = Pop(state);
+  i32 left = PoolRemaining(inst, slot);
+  if (n > left) {
+    Alert(left ? "Not enough uses left" : "No uses left");
+    Push(state, 0);
+    return;
+  }
+  SetPoolRemaining(inst, slot, left - n);
+  Push(state, 1);
+}
+
+// n name ^Restore: add n back, capped at the max
+static void TrapRestore(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u32 slot;
+  Instance *inst = SelfPool((u32)Pop(state), &slot);
+  i32 n = Pop(state);
+  SetPoolRemaining(inst, slot, PoolRemaining(inst, slot) + n);
 }
 
 // ^Variant -- variant: the running instance's variant (0 for none)
@@ -560,7 +627,7 @@ static void TrapSetVariant(CalcState *state)
     }
   }
   inst->variant = variant;
-  SelfChanged(inst);
+  InstanceChanged(inst);
 }
 
 // ^RemoveSelf: remove the running instance (and its children)

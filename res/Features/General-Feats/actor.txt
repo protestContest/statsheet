@@ -12,7 +12,7 @@ onadd: "CHA"
   : ^GetStat 19 > [_] ?
   : "asi" ^SetState
   : ^GetStat 1 + \ ^SetStat
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 preroll: 1 & 0 > ^CurSkill "Deception" = ^CurSkill "Performance" = | &
   "Actor" ^Applied 0 = &

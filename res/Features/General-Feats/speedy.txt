@@ -16,11 +16,11 @@ setup: {
       : 0 = [ _ : {"DEX" "CON"} \ ^ApplyBumps "Ability Score" \ ] ?
       {"DEX" "CON"} \ ^RevertBumps
       : {"DEX" "CON"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "b1" ^State 1 = ["DEX +1"] ? "b2" ^State 1 = ["CON +1"] ? 0 ] }
+    [ "b1" ^GetState 1 = ["DEX +1"] ? "b2" ^GetState 1 = ["CON +1"] ? 0 ] }
   }
 onadd: Speed 10 + "Speed" ^SetStat
 onremove: Speed 10 - "Speed" ^SetStat
-  {"DEX" "CON"} {"b1" ^State "b2" ^State} ^RevertBumps
+  {"DEX" "CON"} {"b1" ^GetState "b2" ^GetState} ^RevertBumps
 
 General feat (Prerequisite: Level 4+, Dexterity 13+).
 Ability Score Increase. Increase your Dexterity or Constitution score by 1, to a maximum of 20.

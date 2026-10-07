@@ -18,18 +18,18 @@ setup: {
       : 0 = [ _ : {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^ApplyBumps "Ability Score" \ ] ?
       {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^RevertBumps
       : {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "b1" ^State 1 = ["STR +1"] ? "b2" ^State 1 = ["DEX +1"] ?
-      "b3" ^State 1 = ["CON +1"] ? "b4" ^State 1 = ["INT +1"] ?
-      "b5" ^State 1 = ["WIS +1"] ? "b6" ^State 1 = ["CHA +1"] ? 0 ] }
+    [ "b1" ^GetState 1 = ["STR +1"] ? "b2" ^GetState 1 = ["DEX +1"] ?
+      "b3" ^GetState 1 = ["CON +1"] ? "b4" ^GetState 1 = ["INT +1"] ?
+      "b5" ^GetState 1 = ["WIS +1"] ? "b6" ^GetState 1 = ["CHA +1"] ? 0 ] }
   {"Skill Proficiency" {"profName"}
     [ _
       "Skill Proficiency" "Choose a skill"
       {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
       "History" "Insight" "Intimidation" "Investigation" "Medicine"
       "Nature" "Perception" "Performance" "Persuasion" "Religion"
-      "Sleight of Hand" "Stealth" "Survival"} 0 "profName" ^State ^Choose
+      "Sleight of Hand" "Stealth" "Survival"} 0 "profName" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["ProfFlag" ^State : 0 = [_] ? 0 \ ^SetStat] .
+      ["ProfFlag" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
       : {"AcrobaticsProf" "AnimalHandlingProf" "ArcanaProf" "AthleticsProf"
       "DeceptionProf" "HistoryProf" "InsightProf" "IntimidationProf"
       "InvestigationProf" "MedicineProf" "NatureProf" "PerceptionProf"
@@ -41,16 +41,16 @@ setup: {
       "Nature" "Perception" "Performance" "Persuasion" "Religion"
       "Sleight of Hand" "Stealth" "Survival"} \ @
       "profName" ^SetState
-      "Skill Proficiency" {"profName" ^State} ] }
+      "Skill Proficiency" {"profName" ^GetState} ] }
   {"Expertise" {"expName"}
     [ _
       "Expertise" "Choose a skill"
       {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
       "History" "Insight" "Intimidation" "Investigation" "Medicine"
       "Nature" "Perception" "Performance" "Persuasion" "Religion"
-      "Sleight of Hand" "Stealth" "Survival"} 0 "expName" ^State ^Choose
+      "Sleight of Hand" "Stealth" "Survival"} 0 "expName" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["ExpFlag" ^State : 0 = [_] ? 0 \ ^SetStat] .
+      ["ExpFlag" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
       : {"AcrobaticsExp" "AnimalHandlingExp" "ArcanaExp" "AthleticsExp"
       "DeceptionExp" "HistoryExp" "InsightExp" "IntimidationExp"
       "InvestigationExp" "MedicineExp" "NatureExp" "PerceptionExp"
@@ -62,12 +62,12 @@ setup: {
       "Nature" "Perception" "Performance" "Persuasion" "Religion"
       "Sleight of Hand" "Stealth" "Survival"} \ @
       "expName" ^SetState
-      "Expertise" {"expName" ^State} ] }
+      "Expertise" {"expName" ^GetState} ] }
   }
-onremove: ["ProfFlag" ^State : 0 = [_] ? 0 \ ^SetStat] .
-  ["ExpFlag" ^State : 0 = [_] ? 0 \ ^SetStat] .
+onremove: ["ProfFlag" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
+  ["ExpFlag" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
   {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
-  {"b1" ^State "b2" ^State "b3" ^State "b4" ^State "b5" ^State "b6" ^State} ^RevertBumps
+  {"b1" ^GetState "b2" ^GetState "b3" ^GetState "b4" ^GetState "b5" ^GetState "b6" ^GetState} ^RevertBumps
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 20.

@@ -1,14 +1,8 @@
 =F Lucky
 category: Origin Feats
-# Luck points = PB, refreshed on a long rest. On any d20 test (mask 0x47),
-# spend one for post-hoc Advantage: ^SetAdv then ^Reroll inserts and rolls
-# the extra die, keeping the higher. postroll so it's a reaction to the die.
-state: { luck: 0 }
-viewdef: "Lucky" ^Label ^Spacing [PB PB "luck" ^State -] ^Charges
-onadd: PB "luck" ^SetState
-onlongrest: PB "luck" ^SetState
-postroll: 71 & 0 > "luck" ^State 0 > & "Lucky" ^Applied 0 = &
-  [[^SetAdv "luck" ^State 1 - "luck" ^SetState "Lucky" ^SetApplied ^DismissModal ^Reroll] "Lucky"] ? 0
+state: { luck: pool [PB] long }
+postroll: 71 & 0 > "luck" ^Remaining 0 > & "Lucky" ^Applied 0 = &
+  [[^SetAdv 1 "luck" ^Spend _ "Lucky" ^SetApplied ^DismissModal ^Reroll] "Lucky"] ? 0
 
 You gain the following benefits.
 Luck Points. You have a number of Luck Points equal to your Proficiency Bonus and can spend the points on the benefits below. You regain your expended Luck Points when you finish a Long Rest.

@@ -21,8 +21,8 @@ and the choice sheet"): every checklist — a rest's, a level-up's, a card's
 setup — is built and run here. A flow resets the build, pushes its own
 built-in steps, collects a hook's OPTION RECORDS, and runs the result.
 
-An interactive hook (setup / levelupactions / editactions /
-shortrestactions / longrestactions) evaluates, per callback, to a LIST of
+An interactive hook (setup / levelupactions / shortrest.rows /
+longrest.rows) evaluates, per callback, to a LIST of
 records:
 
     {label {slotNames} action}     optional 4th element: a value quote
@@ -58,6 +58,8 @@ typedef struct {
   u32 *slots;             // vec of slot-name hashes (owned); nil/empty slotless
   u32 label;              // label hash, for same-label collapse
   bool isDone;            // the closing row
+  i32 pool;               // an Edit menu pool entry: its slot + 1, or 0
+  bool onedit;            // an Edit menu entry that runs the card's onedit
   char text[28];          // the row label (owned)
   char *value;            // the remembered-value column, or nil (the
                           // sitting's dimmed right column and the Edit menu)
@@ -523,74 +525,144 @@ bool RunOfferChecklist(char *title)
 }
 
 /*
-The EDIT presentation (design.md "Cards"): the card's setup rows plus its
-"editactions" extras as a PLAIN MENU — random access, remembered values
-in the dimmed column, no check state, no Done row, [B] leaves. Editing is
-revisiting, so nothing advances or completes; each run rebuilds the rows
-(an action may change a remembered value) with the selection kept. The
-rows still mediate their slots, so an edit persists like any pick.
+The EDIT presentation (card authoring.md §C.2): the instance's setup rows,
+one entry per pool (set the uses left), and its onedit, as a PLAIN MENU —
+random access, remembered values in the dimmed column, no check state, no
+Done row, [B] leaves. Editing is revisiting, so nothing advances or
+completes; each run rebuilds the rows (an action may change a remembered
+value) with the selection kept. A single entry runs directly.
 */
 static void *editMenuOwner;
+static u32 hOnEdit, hSetup;
 
 static void EditMenuSelect(Menu *menu, i32 index)
 {
   if (editMenuOwner) ShowCardDetail(editMenuOwner);
 }
 
-void RunFeatureEditMenu(void *owner, char *title)
+static void InitEditHashes(void)
 {
+  if (!hOnEdit) { hOnEdit = HashStr("onedit"); hSetup = HashStr("setup"); }
+}
+
+bool InstanceHasEdit(Card *def)
+{
+  InitEditHashes();
+  if (CardCode(def, hOnEdit)) return true;
+  for (u32 i = 0; i < def->numHooks; i++) {
+    if (CardHookId(def, i) == hSetup) return true;
+  }
+  for (u32 i = 0; i < def->numSlots; i++) {
+    if (CardSlots(def)[i].vtype == VALUE_POOL) return true;
+  }
+  return false;
+}
+
+// a slot name as words: "relentlessEndurance" -> "Relentless Endurance",
+// "spell3" -> "Spell 3"
+static void SlotWords(char *name, char *out, u32 size)
+{
+  u32 n = 0;
+  for (char *c = name; *c && n + 2 < size; c++) {
+    bool upper = *c >= 'A' && *c <= 'Z', digit = *c >= '0' && *c <= '9';
+    char prev = c > name ? c[-1] : 0;
+    bool prevLower = prev >= 'a' && prev <= 'z';
+    if ((upper && prevLower) || (digit && prev && !(prev >= '0' && prev <= '9'))) out[n++] = ' ';
+    out[n++] = (c == name && *c >= 'a' && *c <= 'z') ? *c - ('a' - 'A') : *c;
+  }
+  out[n] = 0;
+}
+
+// a pool's entry: its slot name as words when the card's code names it,
+// else the card's name; the uses left over the max on the right
+static void PoolEntry(OfferEntry *e, Instance *inst, u32 slot)
+{
+  char *name = LookupString(CardSlots(inst->def)[slot].name);
+  char words[28];
+  if (name) SlotWords(name, words, sizeof words);
+  SetEntryText(e, name ? words : GetString(inst->def->id));
+  char buf[24];
+  char *end = NumToString(PoolRemaining(inst, slot), buf);
+  *end++ = '/';
+  end = NumToString(PoolMax(inst, slot), end);
+  e->value = GetString(InternString(buf, (u32)(end - buf)));
+  e->owner = inst;
+  e->pool = (i32)slot + 1;
+}
+
+static void RunEditEntry(Instance *inst, OfferEntry *e)
+{
+  if (e->pool) {
+    u32 slot = (u32)e->pool - 1;
+    i32 n = RunNumberPrompt(e->text, PoolRemaining(inst, slot), 0, PoolMax(inst, slot));
+    if (n >= 0) SetPoolRemaining(inst, slot, n);
+  } else if (e->onedit) {
+    u32 id = inst->id;
+    RunInstanceCode(inst, CardCode(inst->def, hOnEdit));
+    if (InstanceById(id)) InstanceChanged(inst);
+  } else if (e->action) {
+    RunRecordAction(e->owner, e->slots, e->action, nil);
+  }
+}
+
+void RunInstanceEdit(Instance *inst)
+{
+  InitEditHashes();
+  u32 id = inst->id;
   u32 sel = 0;
   for (;;) {
+    if (!InstanceById(id)) return;  // an edit removed it (Exhaustion's last level)
     OfferRun build = {0};
     build.activeRow = -1;
     OfferRun *prev = run;
     run = &build;
-    CollectRecords("setup", owner, true);
-    CollectRecords("editactions", owner, true);
+    CollectRecords("setup", inst, true);
+    for (u32 s = 0; s < inst->def->numSlots; s++) {
+      if (CardSlots(inst->def)[s].vtype != VALUE_POOL) continue;
+      OfferEntry e = {0};
+      PoolEntry(&e, inst, s);
+      VecPush(run->entries, e);
+    }
+    if (CardCode(inst->def, hOnEdit)) {
+      OfferEntry e = {0};
+      e.owner = inst;
+      e.onedit = true;
+      SetEntryText(&e, GetString(inst->def->id));
+      VecPush(run->entries, e);
+    }
     run = prev;
     OfferEntry *entries = build.entries;
     u32 num = VecCount(entries);
     if (num == 0) return;
 
-    // a single row is no menu: run it directly (the subclass card's one
-    // setup opens its own titled chooser)
-    if (num == 1) {
-      if (entries[0].action) {
-        RunRecordAction(entries[0].owner, entries[0].slots,
-            entries[0].action, nil);
+    i32 choice = 0;
+    MenuItem *items = nil;
+    if (num > 1) {
+      items = Alloc(num * sizeof(MenuItem));
+      for (u32 i = 0; i < num; i++) {
+        items[i].label = entries[i].text;
+        items[i].handler = nil;
+        items[i].detail = entries[i].value;
+        items[i].disabled = false;
+        items[i].leaf = false;
       }
-      FreeVec(entries[0].slots);
-      FreeVec(entries);
-      return;
+      Menu menu;
+      InitMenuTitled(&menu, InstanceLabel(inst), items, num);
+      menu.onSelect = EditMenuSelect;
+      if (sel >= num) sel = num - 1;
+      menu.selected = sel;
+      editMenuOwner = inst;
+      choice = RunMenu(&menu);
+      editMenuOwner = nil;
     }
-
-    MenuItem *items = Alloc(num * sizeof(MenuItem));
-    for (u32 i = 0; i < num; i++) {
-      items[i].label = entries[i].text;
-      items[i].handler = nil;
-      items[i].detail = entries[i].value;
-      items[i].disabled = false;
-      items[i].leaf = false;
-    }
-    Menu menu;
-    InitMenuTitled(&menu, title, items, num);
-    menu.onSelect = EditMenuSelect;
-    if (sel >= num) sel = num - 1;
-    menu.selected = sel;
-    editMenuOwner = owner;
-    i32 choice = RunMenu(&menu);
-    editMenuOwner = nil;
     if (choice >= 0) {
       sel = (u32)choice;
-      if (entries[choice].action) {
-        RunRecordAction(entries[choice].owner, entries[choice].slots,
-            entries[choice].action, nil);
-      }
+      RunEditEntry(inst, &entries[choice]);
     }
-    Free(items);
+    if (items) Free(items);
     for (u32 i = 0; i < num; i++) FreeVec(entries[i].slots);
     FreeVec(entries);
-    if (choice < 0) return;
+    if (choice < 0 || num == 1) return;
   }
 }
 

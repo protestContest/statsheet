@@ -14,7 +14,7 @@ policy: many
 # one reminder.
 state: { dtype: 0, asi: 0 }
 viewdef: "Elemental Adept" ^Label
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 # ASI (+1 INT/WIS/CHA) is a setup ^Choose row (first on the checklist), the
 # chosen stat's name stashed in asi for exact revoke.
@@ -22,25 +22,25 @@ setup: {
   {"Ability Score" {"asi"}
     [ _
       "Elemental Adept" "Choose an ability to increase"
-      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      {"INT" "WIS" "CHA"} 0 "asi" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      ["asi" ^GetState : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
       0 "asi" ^SetState
       {"INT" "WIS" "CHA"} \ @
-      : ^GetStat 19 > [_ "Elemental Adept" {"asi" ^State}] ?
+      : ^GetStat 19 > [_ "Elemental Adept" {"asi" ^GetState}] ?
       : "asi" ^SetState
       : ^GetStat 1 + \ ^SetStat
-      "Elemental Adept" {"asi" ^State} ]
-    [ "asi" ^State ] }
+      "Elemental Adept" {"asi" ^GetState} ]
+    [ "asi" ^GetState ] }
   {"Energy Mastery" {"dtype"}
     [ _ {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu
       : 0 < [ _ 0 ] ?
       {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "dtype" ^SetState
-      "Energy Mastery" {"dtype" ^State} ] }
+      "Energy Mastery" {"dtype" ^GetState} ] }
   }
 preroll: 8 & 0 >
-  "dtype" ^State 0 > &
-  ^CurDamageType "dtype" ^State = &
+  "dtype" ^GetState 0 > &
+  ^CurDamageType "dtype" ^GetState = &
   ["Elemental Adept: treat 1s as 2s; this damage ignores Resistance" ^Alert 0] ? 0
 
 Prerequisite: Level 4+, Spellcasting or Pact Magic Feature

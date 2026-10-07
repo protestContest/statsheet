@@ -807,7 +807,7 @@ field (Short or Long).
   Lethargic when a rest ends it, so a Haste row left over from combat doesn't make
   you Lethargic after a long rest.
 - **Interruption** is the table's call: the player picks Short instead of Long, or
-  backs out.
+  backs out of the checklist, which ends the rest with no recharges.
 - **"At dawn"** recharges (magic items) happen on a long rest, since the app doesn't
   track days.
 

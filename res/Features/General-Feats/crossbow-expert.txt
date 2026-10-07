@@ -11,7 +11,7 @@ onadd: "DEX"
   : ^GetStat 19 > [_] ?
   : "asi" ^SetState
   : ^GetStat 1 + \ ^SetStat
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 
 General feat (Prerequisite: Level 4+, Dexterity 13+).

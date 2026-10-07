@@ -27,8 +27,8 @@ onedit: {"Acid" "Cold" "Fire" "Lightning" "Poison"} ^Menu
   : 0 < [_] ?
   {"Acid" "Cold" "Fire" "Lightning" "Poison"} \ @ "dtype" ^SetState
 listattacks: {"other" [SpellSaveDC "Exhale: DEX save DC %d, half on save" ^Alert
-  "CastLevel" ^State 1 + 6 0 "dtype" ^State ^DamageRoll _]}
+  "CastLevel" ^GetState 1 + 6 0 "dtype" ^GetState ^DamageRoll _]}
   "Dragon's Breath"
-  "CastLevel" ^State 1 + "dtype" ^State "%dd6 %s Cone" ^Format
+  "CastLevel" ^GetState 1 + "dtype" ^GetState "%dd6 %s Cone" ^Format
 
 Exhale a 15-ft Cone (Magic action): DEX save, (level+1)d6 of the chosen type.

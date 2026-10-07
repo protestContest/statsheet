@@ -99,7 +99,10 @@ static void BuildItemView(Item *item)
 {
   item->view = nil;
   char *viewDef = CardCode(item->def, hViewdef);
-  if (!viewDef) return;
+  if (!viewDef) {
+    if (HasPools(item->def)) item->view = PoolRow(item, nil);
+    return;
+  }
   void *prev = SetCurrentEntity(item);
   item->view = (View*)BuildWidgetRow(viewDef);
   SetCurrentEntity(prev);
@@ -482,9 +485,7 @@ void UseItemAt(u32 n)
 // the correction affordance — onedit; no consumption, unlike Use
 void EditItemAt(u32 n)
 {
-  Item *item = ItemAt(n);
-  if (!ItemOnEdit(item->def)) return;
-  RunInstanceCode(item, ItemOnEdit(item->def));
+  RunInstanceEdit(ItemAt(n));
   NotifyItems();
 }
 

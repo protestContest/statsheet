@@ -9,7 +9,7 @@ flags: wearable
 state: { oldac: 0 }
 onequip: AC "oldac" ^SetState  17 "AC" ^SetStat
   WearingArmor 1 + "WearingArmor" ^SetStat
-onunequip: "oldac" ^State "AC" ^SetStat  0 "oldac" ^SetState
+onunequip: "oldac" ^GetState "AC" ^SetStat  0 "oldac" ^SetState
   WearingArmor 1 - "WearingArmor" ^SetStat
 
 Heavy armor. Base Armor Class 17. If your Strength is less than 15, your Speed is reduced by 10 feet. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

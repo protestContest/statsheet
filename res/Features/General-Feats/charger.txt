@@ -17,9 +17,9 @@ setup: {
       : 0 = [_ : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \] ?
       {"STR" "DEX"} \ ^RevertBumps
       : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bs" ^State 1 = ["STR +1"] ? "bd" ^State 1 = ["DEX +1"] ? 0 ] }
+    [ "bs" ^GetState 1 = ["STR +1"] ? "bd" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
-onremove: {"STR" "DEX"} {"bs" ^State "bd" ^State} ^RevertBumps
+onremove: {"STR" "DEX"} {"bs" ^GetState "bd" ^GetState} ^RevertBumps
 preroll: 8 & 0 > "Charger" ^Applied 0 = &
   [[1 8 0 ^AddGroup "Charger" ^SetApplied ^DismissModal ^Reopen] "Charger +1d8"] ? 0
 

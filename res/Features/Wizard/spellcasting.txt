@@ -15,17 +15,11 @@ preparedspells: ^PreparedList
 castoffers: ^SlotOffers
 # The C and E attributes are the cast flow's own bookkeeping now
 # (CastSpell installs concentration and the ongoing row directly), so
-# this card no longer dispatches them. onlongrest is the recharge home:
-# the nine used-slot counters clear (slot restoration belongs here).
-# The player choice — re-preparing spells — is a longrestactions row (the
-# canonical long-rest checklist item), available any time; the rest just
-# prompts it.
+# this card no longer dispatches them. The long rest resets the slots
+# itself; re-preparing spells is a longrest.rows row, available any time.
 state: { cant1: 0, cant2: 0, cant3: 0,
   book1: 0, book2: 0, book3: 0, book4: 0, book5: 0, book6: 0 }
-onlongrest: 0 "L1SlotsUsed" ^SetStat 0 "L2SlotsUsed" ^SetStat 0 "L3SlotsUsed" ^SetStat
-  0 "L4SlotsUsed" ^SetStat 0 "L5SlotsUsed" ^SetStat 0 "L6SlotsUsed" ^SetStat
-  0 "L7SlotsUsed" ^SetStat 0 "L8SlotsUsed" ^SetStat 0 "L9SlotsUsed" ^SetStat
-longrestactions: { {"Change Prepared Spells" {} [ _ ^PrepareSpell 0 0 ] } }
+longrest.rows: { {"Change Prepared Spells" {} [ _ ^PrepareSpell 0 0 ] } }
 # First-assignment choices are "setup" learn rows, named for the feature's
 # benefit headings; the grant opens them as this card's own checklist
 # (design.md "Character Creation"). Each learn row remembers its picks in

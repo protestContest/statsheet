@@ -11,9 +11,9 @@ level: 3
 # corrected state) so the sweep sees it.
 state: { pick: 0 }
 viewdef: "Subclass" ^Label ^Spacing
-  {"-" "Abjurer" "Diviner" "Evoker" "Illusionist"} ["pick" ^State] ^Options
-onadd: "pick" ^State 0 >
-  [{"Abjurer" "Diviner" "Evoker" "Illusionist"} "pick" ^State 1 - @
+  {"-" "Abjurer" "Diviner" "Evoker" "Illusionist"} ["pick" ^GetState] ^Options
+onadd: "pick" ^GetState 0 >
+  [{"Abjurer" "Diviner" "Evoker" "Illusionist"} "pick" ^GetState 1 - @
   "Subclass" ^SetStat] ?
 onremove: 0 "Subclass" ^SetStat
 setup: { {"Subclass" {"pick"}
@@ -21,14 +21,14 @@ setup: { {"Subclass" {"pick"}
     "Wizard Subclass" 0
     {"Abjurer" "Diviner" "Evoker" "Illusionist"}
     0
-    ["pick" ^State : 0 = [_ 0] ?
+    ["pick" ^GetState : 0 = [_ 0] ?
     1 - {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @] .
     ^Choose
     : 0 < [_ 0] ?
     : 1 + "pick" ^SetState
     {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @ "Subclass" ^SetStat
-    "Subclass" {"pick" ^State} ]
-  [ "pick" ^State : 0 = [_ 0] ?
+    "Subclass" {"pick" ^GetState} ]
+  [ "pick" ^GetState : 0 = [_ 0] ?
     1 - {"Abjurer" "Diviner" "Evoker" "Illusionist"} \ @ ] } }
 
 You gain a Wizard subclass of your choice. A subclass is a specialization that grants you features at certain Wizard levels. For the rest of your career, you gain each of your subclass's features that are of your Wizard level or lower.

@@ -10,7 +10,7 @@ state: { bd: 0, bi: 0, doses: 0 }
 # application adding 2d8 Poison on a hit - a preroll offer on damage rolls that
 # spends a dose, adds 2d8, and alerts the target's CON save DC (8 + PB + the
 # ability chosen for the ASI). The Poisoned condition/save resolves on the target.
-viewdef: "Poison Doses" ^Label ^Spacing [PB PB "doses" ^State -] ^Charges
+viewdef: "Poison Doses" ^Label ^Spacing [PB PB "doses" ^GetState -] ^Charges
 setup: {
   {"Ability Score" {"bd" "bi"}
     [ : ( {"DEX" "INT"} \ 1 1 ^AbilityBumps
@@ -19,15 +19,15 @@ setup: {
       : 0 = [_ : {"DEX" "INT"} \ ^ApplyBumps "Ability Score" \] ?
       {"DEX" "INT"} \ ^RevertBumps
       : {"DEX" "INT"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bd" ^State 1 = ["DEX +1"] ? "bi" ^State 1 = ["INT +1"] ? 0 ] }
+    [ "bd" ^GetState 1 = ["DEX +1"] ? "bi" ^GetState 1 = ["INT +1"] ? 0 ] }
   }
-onremove: {"DEX" "INT"} {"bd" ^State "bi" ^State} ^RevertBumps
-shortrestactions: { {"Prepare Poison" {} [_ PB "doses" ^SetState 0 0]} }
-longrestactions: { {"Prepare Poison" {} [_ PB "doses" ^SetState 0 0]} }
-preroll: 8 & 0 > "doses" ^State 0 > & "Poisoner" ^Applied 0 = &
-  [[ "doses" ^State 1 - "doses" ^SetState
+onremove: {"DEX" "INT"} {"bd" ^GetState "bi" ^GetState} ^RevertBumps
+shortrest.rows: { {"Prepare Poison" {} [_ PB "doses" ^SetState 0 0]} }
+longrest.rows: { {"Prepare Poison" {} [_ PB "doses" ^SetState 0 0]} }
+preroll: 8 & 0 > "doses" ^GetState 0 > & "Poisoner" ^Applied 0 = &
+  [[ "doses" ^GetState 1 - "doses" ^SetState
      2 8 0 ^AddGroup
-     8 PB + ["bd" ^State 1 = [ModDEX +] ? "bi" ^State 1 = [ModINT +] ?] .
+     8 PB + ["bd" ^GetState 1 = [ModDEX +] ? "bi" ^GetState 1 = [ModINT +] ?] .
      "Potent Poison: +2d8 Poison; target CON save DC %d ends the poison" ^Alert
      "Poisoner" ^SetApplied ^DismissModal ^Reopen ] "Apply Poison (2d8)"] ? 0
 

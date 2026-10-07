@@ -313,8 +313,7 @@ The current code still differs from the above:
 - **Marks** live in that one set and last until the outermost flow closes, not the
   innermost roll or cast.
 - **Self** is two globals: the current entity (state traps, `^AddDependent`, roll
-  sources) and the hook owner (`curOwner` in `src/hooks.c`). State traps are still
-  `^State` and `^Variant`.
+  sources) and the hook owner (`curOwner` in `src/hooks.c`).
 - **Loops:** `^Each`, `^Times` and `^Filter` aren't implemented.
 - **`^Format`** still pushes the text's address rather than a hash, so a formatted
   offer label doesn't work yet (`src/views/offers.c` reads labels as hashes).

@@ -16,9 +16,9 @@ setup: {
       : 0 = [_ : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \] ?
       {"STR" "DEX"} \ ^RevertBumps
       : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bs" ^State 1 = ["STR +1"] ? "bd" ^State 1 = ["DEX +1"] ? 0 ] }
+    [ "bs" ^GetState 1 = ["STR +1"] ? "bd" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
-onremove: {"STR" "DEX"} {"bs" ^State "bd" ^State} ^RevertBumps
+onremove: {"STR" "DEX"} {"bs" ^GetState "bd" ^GetState} ^RevertBumps
 # mask 1032 = damage bit (8) | crit bit (1024); == 1032 requires both set
 preroll: 1032 & 1032 = ^CurDamageType "Piercing" = & "PiercerCrit" ^Applied 0 = &
   [[^RollSpec 1 @ 1 @ 1 \ 0 ^AddGroup "PiercerCrit" ^SetApplied ^DismissModal ^Reopen] "Piercer: +1 Crit Die"] ? 0

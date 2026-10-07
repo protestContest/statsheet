@@ -11,29 +11,29 @@ state: { asi: 0, R1: 0, R2: 0 }
 # grow past two slots, off-list rituals absent from the spell DB can't be
 # picked, and surfacing via preparedspells also lets Spellcasting offer
 # slot-casts of them.
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 setup: {
   {"Ability Score" {"asi"}
     [ _
       "Ritual Caster" "Choose an ability to increase"
-      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      {"INT" "WIS" "CHA"} 0 "asi" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      ["asi" ^GetState : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
       0 "asi" ^SetState
       {"INT" "WIS" "CHA"} \ @
-      : ^GetStat 19 > [_ "Ritual Caster" {"asi" ^State}] ?
+      : ^GetStat 19 > [_ "Ritual Caster" {"asi" ^GetState}] ?
       : "asi" ^SetState
       : ^GetStat 1 + \ ^SetStat
-      "Ritual Caster" {"asi" ^State} ]
-    [ "asi" ^State ] }
+      "Ritual Caster" {"asi" ^GetState} ]
+    [ "asi" ^GetState ] }
   {"Ritual Book" {"R1" "R2"}
     [ ( "Two level 1 rituals" 1 1 0 8 0 0 ) 2 ^ChooseSpells
       : 0 = [ _ 0 ] ?
       "Ritual Book" \ ] }
   }
-preparedspells: {"R1" ^State "R2" ^State}
-castoffers: : : "R1" ^State = \ "R2" ^State = |
+preparedspells: {"R1" ^GetState "R2" ^GetState}
+castoffers: : : "R1" ^GetState = \ "R2" ^GetState = |
   0 = [_ {}] ?
   _ {[0 ^FreeCast] "Ritual" 0 0}
 

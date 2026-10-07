@@ -11,11 +11,11 @@ flags: wearable attunable
 # this card's hooks; unequip and re-equip (or unattune/re-attune) the
 # bracers to re-evaluate.
 state: { applied: 0 }
-onequip: ^Attuned "applied" ^State 1 < & WearingArmor 1 < & WieldingShield 1 < &
+onequip: ^Attuned "applied" ^GetState 1 < & WearingArmor 1 < & WieldingShield 1 < &
   [1 "applied" ^SetState AC 2 + "AC" ^SetStat] ?
-onattune: ^Equipped "applied" ^State 1 < & WearingArmor 1 < & WieldingShield 1 < &
+onattune: ^Equipped "applied" ^GetState 1 < & WearingArmor 1 < & WieldingShield 1 < &
   [1 "applied" ^SetState AC 2 + "AC" ^SetStat] ?
-onunequip: "applied" ^State [0 "applied" ^SetState AC 2 - "AC" ^SetStat] ?
-onunattune: "applied" ^State [0 "applied" ^SetState AC 2 - "AC" ^SetStat] ?
+onunequip: "applied" ^GetState [0 "applied" ^SetState AC 2 - "AC" ^SetStat] ?
+onunattune: "applied" ^GetState [0 "applied" ^SetState AC 2 - "AC" ^SetStat] ?
 
 While wearing these bracers, you gain a +2 bonus to Armor Class if you are wearing no armor and using no Shield.

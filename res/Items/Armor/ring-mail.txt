@@ -9,7 +9,7 @@ flags: wearable
 state: { oldac: 0 }
 onequip: AC "oldac" ^SetState  14 "AC" ^SetStat
   WearingArmor 1 + "WearingArmor" ^SetStat
-onunequip: "oldac" ^State "AC" ^SetStat  0 "oldac" ^SetState
+onunequip: "oldac" ^GetState "AC" ^SetStat  0 "oldac" ^SetState
   WearingArmor 1 - "WearingArmor" ^SetStat
 
 Heavy armor. Base Armor Class 14. You have Disadvantage on Dexterity (Stealth) checks while wearing it.

@@ -54,11 +54,15 @@ typedef struct {
 
 typedef struct {
   u32 name;    // slot name hash
-  i32 value;   // initial value (a string slot holds the string's hash)
-  u16 offset;  // a string's text in the pool, or 0
-  u8  vtype;   // VALUE_INT or VALUE_STRING
-  u8  pad;
+  i32 value;   // the initial value: an integer, a string's hash, a list's
+               // length, or a pool's regain quote offset (0 = regain all)
+  u16 offset;  // a string's text, a list's elements, a pool's max quote;
+               // or 0
+  u8  vtype;   // VALUE_INT, _STRING, _LIST or _POOL
+  u8  reset;   // a pool's: POOL_TURN, _SHORT, _LONG or _NEVER
 } CardSlot;
+
+enum { POOL_TURN = 0, POOL_SHORT = 1, POOL_LONG = 2, POOL_NEVER = 3 };
 
 #define CARD_COMPANION 1  // flags bit 0: an embedded companion (payload
                           // position > 0): it belongs to its primary (a

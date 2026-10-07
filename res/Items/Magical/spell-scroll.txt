@@ -4,10 +4,10 @@ state: { ScrollSpell: 0, ScrollLevel: 0 }
 # the level is drawn as a numeral tile: tiles 4..12 are digits 1..9 (level L
 # maps to tile L+3), tile 13 is "C" for a cantrip. A blank scroll (no spell)
 # draws no tile; a cantrip (spell set, level 0) draws the C.
-viewdef: ^Spacing "ScrollSpell" ^State ^Label " " ^Label
-  "ScrollSpell" ^State 0 = [] ?
-  "ScrollLevel" ^State 0 = [13 ^Tile] ?
-  "ScrollLevel" ^State 3 + ^Tile
+viewdef: ^Spacing "ScrollSpell" ^GetState ^Label " " ^Label
+  "ScrollSpell" ^GetState 0 = [] ?
+  "ScrollLevel" ^GetState 0 = [13 ^Tile] ?
+  "ScrollLevel" ^GetState 3 + ^Tile
 # one generic scroll: the spell and its written level live in state (set by
 # Edit; an unset ScrollSpell is a blank scroll), so ~400 spells cost one
 # card. Use free-casts the stored spell at its written level through the
@@ -18,24 +18,24 @@ viewdef: ^Spacing "ScrollSpell" ^State ^Label " " ^Label
 # (DC 10 + written level, spellcasting ability): a Fail consumes the
 # scroll with no cast; dismissing the check keeps it, like an
 # interrupted cast. The guarded branch carries its own copy of the cast.
-onuse: "ScrollSpell" ^State 0 = ["A blank scroll — edit it to inscribe a spell" ^Alert 0] ?
-  "ScrollLevel" ^State MaxSpellLevel >
+onuse: "ScrollSpell" ^GetState 0 = ["A blank scroll — edit it to inscribe a spell" ^Alert 0] ?
+  "ScrollLevel" ^GetState MaxSpellLevel >
   [{1 {1 20 SpellSaveDC 8 - PB -}} {0}
-  "ScrollLevel" ^State 10 +  "Spell Scroll"
-  "ScrollLevel" ^State 10 + "Above your slots — spellcasting check DC %d" ^Format
+  "ScrollLevel" ^GetState 10 +  "Spell Scroll"
+  "ScrollLevel" ^GetState 10 + "Above your slots — spellcasting check DC %d" ^Format
   ^Roll
   : 0 < [_ 0] ?
   0 = ["The magic fizzles - the scroll crumbles to dust" ^Alert 1] ?
-  "ScrollSpell" ^State  "ScrollLevel" ^State  ^FreeCast
+  "ScrollSpell" ^GetState  "ScrollLevel" ^GetState  ^FreeCast
   0 < [0] ?
   1] ?
-  "ScrollSpell" ^State  "ScrollLevel" ^State  ^FreeCast
+  "ScrollSpell" ^GetState  "ScrollLevel" ^GetState  ^FreeCast
   0 < [0] ?
   1
-onedit: "Choose Spell" "ScrollSpell" ^State ^PickSpell
+onedit: "Choose Spell" "ScrollSpell" ^GetState ^PickSpell
   : 0 = [_] ?
   : "ScrollSpell" ^SetState
-  "ScrollLevel" ^State ^PickLevel "ScrollLevel" ^SetState
+  "ScrollLevel" ^GetState ^PickLevel "ScrollLevel" ^SetState
 
 A Spell Scroll bears the words of a single spell, written in a mystical cipher. If the spell is on your spell list, you can read the scroll and cast its spell without providing any Material components. Otherwise, the scroll is unintelligible. Casting the spell by reading the scroll requires its normal casting time. Once the spell is cast, the words vanish, and the scroll crumbles to dust. If the casting is interrupted, the scroll isn't lost.
 If the spell is on your spell list but of a higher level than you can normally cast, you must make an ability check using your spellcasting ability (DC 10 plus the spell's level). On a failed check, the spell disappears from the scroll with no other effect.

@@ -28,8 +28,8 @@ onremove: 0 "SaveINTProf" ^SetStat  0 "SaveWISProf" ^SetStat  0 "HitDieType" ^Se
     : "Medicine" = [_ 0 "MedicineProf" ^SetStat] ?
     : "Nature" = [_ 0 "NatureProf" ^SetStat] ?
     "Religion" = [0 "ReligionProf" ^SetStat] ? ]
-  : "skill1" ^State \ .
-  "skill2" ^State \ .
+  : "skill1" ^GetState \ .
+  "skill2" ^GetState \ .
 setup: { {"Skills" {"skill1" "skill2"}
   [ ( "Skills" "skill proficiencies"
     {"Arcana" "History" "Insight" "Investigation"

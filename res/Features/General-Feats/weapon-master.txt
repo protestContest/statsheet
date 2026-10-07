@@ -15,10 +15,10 @@ setup: {
       : 0 = [ _ : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \ ] ?
       {"STR" "DEX"} \ ^RevertBumps
       : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "b1" ^State 1 = ["STR +1"] ? "b2" ^State 1 = ["DEX +1"] ? 0 ] }
+    [ "b1" ^GetState 1 = ["STR +1"] ? "b2" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
-onremove: {"STR" "DEX"} {"b1" ^State "b2" ^State} ^RevertBumps
-longrestactions: {
+onremove: {"STR" "DEX"} {"b1" ^GetState "b2" ^GetState} ^RevertBumps
+longrest.rows: {
   {"Weapon Master" {}
     [ _ "Weapon Master: you may change your two mastery weapons" ^Alert
       "Weapon Master" 0 ] }

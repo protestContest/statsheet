@@ -1,0 +1,4 @@
+=F List State
+state: { picks: {"Acid" 3}, uses: pool [2] long }
+
+A test card with a list slot and a pool.

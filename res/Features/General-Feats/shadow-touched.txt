@@ -3,15 +3,15 @@ category: General Feats
 featoffers: Level 3 >
 # 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
 viewdef: "Shadow-Touched" ^Label ^Spacing
-  ["S1Used" ^State] ^Check ["S2Used" ^State] ^Check
-state: { STSpell: 0, S1Used: 0, S2Used: 0, asi: 0 }
+  ["invisibility" ^Remaining 0 =] ^Check ["shadowSpell" ^Remaining 0 =] ^Check
+state: { STSpell: 0, invisibility: pool [1] long, shadowSpell: pool [1] long, asi: 0 }
 # Invisibility is a fixed always-prepared claim; the level-1 Illusion-or-
 # Necromancy spell is a setup pick claimed beside it (two schools, so the
 # school choice stays with the player, as Fey Touched does). Each gets one
 # free cast per Long Rest (castoffers gated on its own toggle, cleared on a
 # Long Rest). REPORT: "spellcasting ability is the ability increased by this
 # feat" can't retarget the DC - free casts use the sheet's spell mod.
-preparedspells: {"Invisibility" "STSpell" ^State}
+preparedspells: {"Invisibility" "STSpell" ^GetState}
 # the ASI is a setup ^Choose row (first on the checklist): +1 INT/WIS/CHA
 # capped at 20; the chosen stat's name is stashed in asi so revoke reverses
 # exactly. Cancel keeps the current pick; a capped score skips the increase.
@@ -19,34 +19,33 @@ setup: {
   {"Ability Score" {"asi"}
     [ _
       "Shadow-Touched" "Choose an ability to increase"
-      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      {"INT" "WIS" "CHA"} 0 "asi" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      ["asi" ^GetState : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
       0 "asi" ^SetState
       {"INT" "WIS" "CHA"} \ @
-      : ^GetStat 19 > [_ "Shadow-Touched" {"asi" ^State}] ?
+      : ^GetStat 19 > [_ "Shadow-Touched" {"asi" ^GetState}] ?
       : "asi" ^SetState
       : ^GetStat 1 + \ ^SetStat
-      "Shadow-Touched" {"asi" ^State} ]
-    [ "asi" ^State ] }
+      "Shadow-Touched" {"asi" ^GetState} ]
+    [ "asi" ^GetState ] }
   {"Shadow Magic" {"STSpell"}
     [ ( "Choose a L1 Spell" 1 1 0 0 0 0 ) 1 ^ChooseSpells
       : 0 = [ _ 0 ] ?
       "Shadow Magic" \ ] }
   }
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 castoffers: : "Invisibility" = 0 = [_ {}] ?
-  _ "S1Used" ^State 0 =
-  [{[1 "S1Used" ^SetState 0 ^FreeCast : 0 < [0 "S1Used" ^SetState] ?]
+  _ "invisibility" ^Remaining
+  [{[1 "invisibility" ^Spend _ 0 ^FreeCast : 0 < [1 "invisibility" ^Restore] ?]
     "Shadow-Touched" 0 1}] ?
   {0 "Shadow-Touched" 1 1}
-castoffers: : "STSpell" ^State = 0 = [_ {}] ?
-  _ "S2Used" ^State 0 =
-  [{[1 "S2Used" ^SetState 0 ^FreeCast : 0 < [0 "S2Used" ^SetState] ?]
+castoffers: : "STSpell" ^GetState = 0 = [_ {}] ?
+  _ "shadowSpell" ^Remaining
+  [{[1 "shadowSpell" ^Spend _ 0 ^FreeCast : 0 < [1 "shadowSpell" ^Restore] ?]
     "Shadow-Touched" 0 1}] ?
   {0 "Shadow-Touched" 1 1}
-onlongrest: 0 "S1Used" ^SetState  0 "S2Used" ^SetState
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.

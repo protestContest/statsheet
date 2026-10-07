@@ -2,6 +2,7 @@
 #include "traps.h"
 #include "attack.h"
 #include "kit.h"
+#include "instance.h"
 #include "ui.h"
 #include "stats.h"
 #include "hooks.h"
@@ -226,8 +227,8 @@ static void HealAction(void)
   ApplyHeal(RunNumberPrompt("Heal", 0, 0, 999));
 }
 
-static void ShortRestAction(void);
-static void LongRestAction(void);
+void RunShortRest(void);
+void RunLongRest(void);
 
 static void HealthAction(void)
 {
@@ -239,10 +240,10 @@ static void HealthAction(void)
   items[1].handler = HealAction;
   items[1].leaf = true;
   items[2].label = "Short Rest";
-  items[2].handler = ShortRestAction;
+  items[2].handler = RunShortRest;
   items[2].leaf = true;
   items[3].label = "Long Rest";
-  items[3].handler = LongRestAction;
+  items[3].handler = RunLongRest;
   items[3].leaf = true;
   Menu menu;
   InitMenu(&menu, items, 4);
@@ -337,17 +338,15 @@ static void RunEventCode(char *key)
 }
 
 /*
-A short rest runs the automatic half first — every live instance's
-onshortrest (The Third Eye ending its benefit) — then builds its checklist:
-its built-in steps (Spend Hit Dice, present with Hit Dice left and HP below
-max; Attune, present with an unattuned attunable item and a free slot) and
-every card's shortrestactions rows (Arcane Recovery, Memorize Spell). See
-design.md "The rest and level events".
+A rest (model.md "Resting") is a checklist bracketed by events:
+shortrest.start / longrest.start, then the checklist — its built-in steps
+and every card's rows — and, once the player finishes it with Done, the
+standard effects, the pool refills and shortrest.end / longrest.end.
+Backing out of the checklist interrupts the rest: no recharges.
 */
-static void ShortRestAction(void)
+void RunShortRest(void)
 {
-  RunEventCode("onshortrest");
-
+  FireHook("shortrest.start");
   OfferReset();
   if (StatValue("NumHitDie") > 0 && StatValue("HP") < StatValue("MaxHP")) {
     OfferPushStep("Spend Hit Dice", SpendHitDie);
@@ -355,39 +354,40 @@ static void ShortRestAction(void)
   if (NumAttuned() < (u32)StatValue("MaxAttuned") && HasUnattuned()) {
     OfferPushStep("Attune", AttuneOne);
   }
-  CollectOffers("shortrestactions");
-  RunOfferChecklist("Short Rest");
+  CollectOffers("shortrest.rows");
+  if (!RunOfferChecklist("Short Rest")) return;
+  RefillPools(1u << POOL_SHORT);
+  FireHook("shortrest.end");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
 
 /*
-2024 Long Rest: regain all lost HP and spent Hit Dice, temporary HP ends
-(applied here in C). The event splits (design.md "The rest and level
-events"): every live instance's onlongrest runs the automatic recharges
-(Spellcasting clearing its used-slot counters, Portent rerolling its dice,
-overnight effects removing themselves), then the longrestactions rows
-(Change Prepared Spells) collect into the checklist. Ability-score and
-HP-maximum restoration wait for the effects system, since reductions will
-be modeled as effects.
+2024 Long Rest: all lost HP and spent Hit Dice back, temporary HP ends,
+spell slots reset (applied here in C), short and long pools refill, then
+longrest.end (Exhaustion losing a level, overnight effects ending).
 */
-static void LongRestAction(void)
+void RunLongRest(void)
 {
-  // confirmed: selecting it applies restoration and every recharge at once,
-  // and the completed rest overwrites the save checkpoint — the most
-  // destructive single press in the app
+  // confirmed: the completed rest applies every recharge and overwrites the
+  // save checkpoint — the most destructive single press in the app
   if (!RunConfirm("Take a Long Rest?", "Rest", "Cancel")) return;
+
+  FireHook("longrest.start");
+  OfferReset();
+  CollectOffers("longrest.rows");
+  if (!RunOfferChecklist("Long Rest")) return;
 
   UpdateStat(GetStat("TmpHP"), 0);  // first: HP's calc depends on TmpHP
   UpdateStat(GetStat("HP"), StatValue("MaxHP"));
-
   Stat *hitDice = GetStat("NumHitDie");
   if (hitDice->adj < 0) UpdateStat(hitDice, hitDice->value);
-
-  RunEventCode("onlongrest");
-
-  OfferReset();
-  CollectOffers("longrestactions");
-  RunOfferChecklist("Long Rest");
+  for (i16 level = 1; level <= 9; level++) {
+    char name[] = "L0SlotsUsed";
+    name[1] = (char)('0' + level);
+    UpdateStat(GetStat(name), 0);
+  }
+  RefillPools((1u << POOL_SHORT) | (1u << POOL_LONG));
+  FireHook("longrest.end");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
 

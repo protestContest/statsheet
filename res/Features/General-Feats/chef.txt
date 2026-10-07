@@ -17,14 +17,14 @@ setup: {
       : 0 = [_ : {"CON" "WIS"} \ ^ApplyBumps "Ability Score" \] ?
       {"CON" "WIS"} \ ^RevertBumps
       : {"CON" "WIS"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bc" ^State 1 = ["CON +1"] ? "bw" ^State 1 = ["WIS +1"] ? 0 ] }
+    [ "bc" ^GetState 1 = ["CON +1"] ? "bw" ^GetState 1 = ["WIS +1"] ? 0 ] }
   }
-onremove: {"CON" "WIS"} {"bc" ^State "bw" ^State} ^RevertBumps
-shortrestactions: {
+onremove: {"CON" "WIS"} {"bc" ^GetState "bw" ^GetState} ^RevertBumps
+shortrest.rows: {
   {"Replenishing Meal" {}
     [ _ "Replenishing Meal: up to 4+PB eaters can each spend one Hit Die for an extra 1d8 HP" ^Alert 0 0 ] }
   }
-longrestactions: {
+longrest.rows: {
   {"Bolstering Treats" {}
     [ _ "Bolstering Treats: make PB treats; eating one (Bonus Action) grants PB Temp HP until your next Long Rest" ^Alert 0 0 ] }
   }

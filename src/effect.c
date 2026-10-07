@@ -206,7 +206,10 @@ static void BuildEffectView(Effect *effect)
     return;
   }
   char *viewDef = CardCode(effect->def, hViewdef);
-  if (!viewDef) return;
+  if (!viewDef) {
+    if (HasPools(effect->def)) effect->view = PoolRow(effect, nil);
+    return;
+  }
   void *prev = SetCurrentEntity(effect);
   effect->view = (View*)BuildWidgetRow(viewDef);
   SetCurrentEntity(prev);
@@ -314,15 +317,15 @@ bool EffectHasUse(Card *def)
   return CardCode(def, hOnUse) != nil;
 }
 
-// the correction affordance — onedit; surfaced as Edit on the row's menu
+// the row menu's Edit: setup rows, pools and onedit
 void RunEffectEdit(Effect *effect)
 {
-  RunInstanceCode(effect, CardCode(effect->def, hOnEdit));
+  RunInstanceEdit(effect);
 }
 
 bool EffectHasEdit(Card *def)
 {
-  return CardCode(def, hOnEdit) != nil;
+  return InstanceHasEdit(def);
 }
 
 // traps -------------------------------------------------------------------

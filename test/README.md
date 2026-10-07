@@ -21,9 +21,10 @@ make test VERBOSE=1                # list every result, print transcripts of fai
   a failed assert ends only that test. `Isolated(fn, arg)` does the same inside a
   test (the round-trip tests run each card that way).
 - **Dialogs are scripted.** `RunConfirm`, `RunMenu` (any menu, recognized by its
-  view), `RunMultiChoose`, `RunNumberPrompt` and `RunKeyboard` take their answers
-  from `Answer(n)`, in order. With nothing queued a dialog fails the test, unless
-  the test called `Lenient(true)` (then: no, the first item, cancel). Any other
+  view), checklists (each answer runs a row, until one closes it), `RunMultiChoose`,
+  `RunNumberPrompt` and `RunKeyboard` take their answers from `Answer(n)`, in order;
+  -1 is [B]. With nothing queued a dialog fails the test, unless the test called
+  `Lenient(true)` (then: no, the first item, a checklist's Done, cancel). Any other
   modal view is dismissed at once. Every prompt and alert goes to a transcript
   (`Transcript("text")`, `PrintTranscript()`).
 - **Known bugs** are `KNOWN_FAIL(name, "bug", "expected message")` tests: they pass

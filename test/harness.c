@@ -202,6 +202,27 @@ void __wrap_Alert(char *text)
 // A view the engine runs modally. Menus are answered from the script (their
 // type is recognized by draw function); any other view is dismissed at once.
 static ViewDrawFn menuDraw = 0;
+static ViewDrawFn checklistDraw = 0;
+
+// a checklist runs the answered rows until one closes it; the default answer
+// is its last row (Done)
+static void AnswerChecklist(Checklist *cl)
+{
+  for (u32 guard = 0; guard < 64; guard++) {
+    char prompt[300];
+    int n = snprintf(prompt, sizeof prompt, "%s:", cl->title ? cl->title : "checklist");
+    for (u32 i = 0; i < cl->numItems && n < (int)sizeof prompt - 1; i++) {
+      n += snprintf(prompt + n, sizeof prompt - n, " [%s%s]",
+          cl->done[i] ? "x " : "", cl->items[i].label ? cl->items[i].label : "");
+    }
+    HarnessLog("checklist", prompt);
+    i32 idx = NextAnswer(prompt, (i32)cl->numItems - 1);
+    if (idx < 0 || (u32)idx >= cl->numItems) return;  // dismissed with [B]
+    cl->run((u32)idx);
+    if (cl->close) return;
+  }
+  Fail(__FILE__, __LINE__, "a checklist never closed");
+}
 
 void __wrap_Run(View *view)
 {
@@ -222,6 +243,10 @@ void __wrap_Run(View *view)
     } else {
       menu->chosen = false;
     }
+    return;
+  }
+  if (view->draw && view->draw == checklistDraw) {
+    AnswerChecklist((Checklist*)view);
     return;
   }
   HarnessLog("view", "dismissed");
@@ -270,6 +295,10 @@ static void Boot(void)
   MenuItem item = {"probe", 0, 0, false, false};
   InitMenu(&probe, &item, 1);
   menuDraw = probe.asView.draw;
+  Checklist cprobe;
+  bool cdone[1];
+  InitChecklist(&cprobe, "probe", &item, cdone, 1, nil);
+  checklistDraw = cprobe.asView.draw;
 }
 
 static void RunTest(void *arg)

@@ -13,12 +13,12 @@ policy: many
 state: { pick: 0 }
 setup: {
   {"Feat" {"pick"}
-    [ _ "Feat" 0 "pick" ^State ^ChooseFeat
+    [ _ "Feat" 0 "pick" ^GetState ^ChooseFeat
       : 0 = [ _ 0 ] ?
       ^RevokeGrants
       : ^Variant \ ^GrantFeatureVersion
       : "pick" ^SetState
-      { "pick" ^State } ] }
+      { "pick" ^GetState } ] }
   }
 
 You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify (see chapter 1).

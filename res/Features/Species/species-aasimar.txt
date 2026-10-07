@@ -8,21 +8,15 @@ type: species
 # Light Bearer is a constant claim; Healing Hands rolls PB d4s through
 # the healing dialog, once per Long Rest (the toggle); Celestial
 # Revelation stays prose (a transform at the table).
-state: { hhused: 0 }
-viewdef: "Healing Hands" ^Label ^Spacing ["hhused" ^State] ^Check
+state: { healingHands: pool [1] long }
+viewdef: "Healing Hands" ^Label ^Spacing ["healingHands" ^Remaining 0 =] ^Check
 onadd: "60 ft" "Darkvision" ^AddDependent
 onremove: "Darkvision" ^RemoveDependent
-onuse: "hhused" ^State 0 > ["Healing Hands is used - Long Rest to recharge" ^Alert] ?
-  1 "hhused" ^SetState
+onuse: 1 "healingHands" ^Spend 0 = [] ?
   {16 {PB 4 0}} {0} 0 "Healing Hands" 0 ^Roll _
-onedit: {"Mark Healing Hands available" "Mark used"} ^Menu
-  : 0 < [_] ?
-  0 = [0 "hhused" ^SetState] ?
-  1 "hhused" ^SetState
 preparedspells: {"Light"}
 predamage: "Necrotic" ^Resist 0
 predamage: "Radiant" ^Resist 0
-onlongrest: 0 "hhused" ^SetState
 
 Celestial Resistance. You have Resistance to Necrotic damage and Radiant damage.
 Darkvision. You have Darkvision with a range of 60 feet.

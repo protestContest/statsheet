@@ -16,18 +16,18 @@ setup: {
   {"Ability Score" {"asi"}
     [ _
       "War Caster" "Choose an ability to increase"
-      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      {"INT" "WIS" "CHA"} 0 "asi" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      ["asi" ^GetState : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
       0 "asi" ^SetState
       {"INT" "WIS" "CHA"} \ @
-      : ^GetStat 19 > [_ "War Caster" {"asi" ^State}] ?
+      : ^GetStat 19 > [_ "War Caster" {"asi" ^GetState}] ?
       : "asi" ^SetState
       : ^GetStat 1 + \ ^SetStat
-      "War Caster" {"asi" ^State} ]
-    [ "asi" ^State ] }
+      "War Caster" {"asi" ^GetState} ]
+    [ "asi" ^GetState ] }
   }
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
 preroll: 2 & 0 > "War Caster" ^Applied 0 = & ^RollSource "Concentration" = &
   [[^SetAdv "War Caster" ^SetApplied ^DismissModal ^Reopen] "War Caster (Conc.)"] ? 0

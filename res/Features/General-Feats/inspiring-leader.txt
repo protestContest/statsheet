@@ -16,10 +16,10 @@ setup: {
       : 0 = [_ : {"WIS" "CHA"} \ ^ApplyBumps "Ability Score" \] ?
       {"WIS" "CHA"} \ ^RevertBumps
       : {"WIS" "CHA"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "bw" ^State 1 = ["WIS +1"] ? "bc" ^State 1 = ["CHA +1"] ? 0 ] }
+    [ "bw" ^GetState 1 = ["WIS +1"] ? "bc" ^GetState 1 = ["CHA +1"] ? 0 ] }
   }
-onremove: {"WIS" "CHA"} {"bw" ^State "bc" ^State} ^RevertBumps
-onuse: Level ["bw" ^State 1 = [ModWIS +] ? "bc" ^State 1 = [ModCHA +] ?] .
+onremove: {"WIS" "CHA"} {"bw" ^GetState "bc" ^GetState} ^RevertBumps
+onuse: Level ["bw" ^GetState 1 = [ModWIS +] ? "bc" ^GetState 1 = [ModCHA +] ?] .
   PB \ "Inspiring Speech: %d creatures each gain %d Temp HP (once per Short/Long Rest per creature)" ^Alert
 
 General feat (Prerequisite: Level 4+).

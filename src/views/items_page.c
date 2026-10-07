@@ -372,7 +372,7 @@ static void RunItemMenu(ItemsPage *page)
     items[count].label = "Use";
     acts[count++] = actUse;
   }
-  if (ItemOnEdit(def)) {
+  if (InstanceHasEdit(def)) {
     items[count].label = "Edit";
     acts[count++] = actEdit;
   }

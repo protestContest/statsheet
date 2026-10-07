@@ -16,9 +16,9 @@ setup: {
       : 0 = [ _ : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \ ] ?
       {"STR" "DEX"} \ ^RevertBumps
       : {"STR" "DEX"} \ ^ApplyBumps "Ability Score" \ ]
-    [ "b1" ^State 1 = ["STR +1"] ? "b2" ^State 1 = ["DEX +1"] ? 0 ] }
+    [ "b1" ^GetState 1 = ["STR +1"] ? "b2" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
-onremove: {"STR" "DEX"} {"b1" ^State "b2" ^State} ^RevertBumps
+onremove: {"STR" "DEX"} {"b1" ^GetState "b2" ^GetState} ^RevertBumps
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.

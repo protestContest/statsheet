@@ -1,22 +1,15 @@
 =F Keen Mind
 category: General Feats
 featoffers: Level 3 > INT 12 > &
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
 state: { applied: 0, memory: 0 }
-# ASI: +1 INT (fixed) applied-marker delta. Quick Study (Study as a Bonus
-# Action) is action-economy - no event, prose. Memory: activated at a rest
-# (the "memory" toggle, cleared and re-offered each rest), granting Advantage
-# on INT checks until the next rest; the preroll offers Advantage on ability
-# checks (mask 1) - the player applies it on INT checks (which check is INT is
-# table judgment). "Always know north / hours to sunrise" is flavor, no event.
 onadd: INT 20 < [INT 1 + "INT" ^SetStat  1 "applied" ^SetState] ?
-onremove: "applied" ^State 1 < [] ?
+onremove: "applied" ^GetState 1 < [] ?
   INT 1 - "INT" ^SetStat  0 "applied" ^SetState
-onshortrest: 0 "memory" ^SetState
-onlongrest: 0 "memory" ^SetState
-shortrestactions: { {"Memory: INT Advantage" {} [_ 1 "memory" ^SetState 0 0]} }
-longrestactions: { {"Memory: INT Advantage" {} [_ 1 "memory" ^SetState 0 0]} }
-preroll: 1 & 0 > "memory" ^State 0 > & "Keen Mind" ^Applied 0 = &
+shortrest.start: 0 "memory" ^SetState
+longrest.start: 0 "memory" ^SetState
+shortrest.rows: { {"Memory: INT Advantage" {} [_ 1 "memory" ^SetState 0 0]} }
+longrest.rows: { {"Memory: INT Advantage" {} [_ 1 "memory" ^SetState 0 0]} }
+preroll: 1 & 0 > "memory" ^GetState 0 > & "Keen Mind" ^Applied 0 = &
   [[^SetAdv "Keen Mind" ^SetApplied ^DismissModal ^Reopen] "Memory (INT)"] ? 0
 
 General feat (Prerequisite: Level 4+, Intelligence 13+).

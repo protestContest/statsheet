@@ -135,18 +135,22 @@ One instance store, the two instance policies, and the Effects page that shows t
 - Cover (Half) replaces Cover (Three-Quarters);
 - a save referencing a missing card loads without it.
 
-## Stage 5. Pools and rests
+## Stage 5. Pools and rests *(done)*
 
 - **Pool state type:** `pool [max] reset [regain]`, with `^Remaining`, `n slot ^Spend`
   and `n slot ^Restore`. Pools get a charges widget and an Edit entry automatically.
-- **Rests:** the short- and long-rest flows refill pools by reset type. Their hooks take
-  the model's names: `shortrest.end`, `longrest.end`, `shortrest.rows`,
-  `longrest.rows`.
+- **Rests:** `.start`, the checklist, then on Done the standard effects (the long rest
+  resets spell slots in C), the pool refills and `.end`; backing out of the checklist
+  recharges nothing. The hooks take the model's names: `shortrest.start`/`.end`,
+  `longrest.start`/`.end`, `shortrest.rows`, `longrest.rows`; `editactions` goes (pools
+  and `onedit` fill the Edit menu).
 - **Statlang:** lists in state slots (`^SetState` takes a list; the save stores one word
   per element), and `^State` becomes `^GetState`.
 
-**Cards:** every hand-rolled "used" counter becomes a pool: Arcane Ward, Portent,
-feature uses, item charges.
+**Cards:** every hand-rolled "used" counter becomes a pool: feature uses (Lucky,
+Arcane Recovery, Illusory Self, the species' traits, the feats' free casts), item charges
+(the Wand of Magic Missiles). Portent's dice need no flags: a used die reads 0. Arcane
+Ward's HP stays plain state (it isn't a count of uses).
 
 **Visible result:**
 - spending a use dims a pip; an empty pool refuses with an alert;

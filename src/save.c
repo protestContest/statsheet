@@ -38,7 +38,8 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '3'      // 3: checksums
-#define SAVE_VERSION 11  // 11: one instance list for every kind
+#define SAVE_VERSION 12  // 12: list slots and pools
+                         // 11: one instance list for every kind
                          // 10: record checksums. 3: multi-record + pool
 #define NAME_BYTES 16    // 15 chars + NUL
 #define RECORD_HEAD (2 + 1 + NAME_BYTES + 4)  // length, version, name, checksum
@@ -157,7 +158,14 @@ static void SaveStrings(void)
   char **strs = 0;  // interned pointers, not owned
   for (u32 i = 0; i < NumInstances(); i++) {
     Instance *inst = InstanceAt(i);
-    ScanStateStrings(inst->state, inst->def->numSlots, &seen, &strs);
+    for (u32 s = 0; s < inst->def->numSlots; s++) {
+      if (CardSlots(inst->def)[s].vtype == VALUE_LIST) {
+        i32 *list = SlotList(inst, s);
+        ScanStateStrings(list, VecCount(list), &seen, &strs);
+      } else {
+        ScanStateStrings(&inst->state[s], 1, &seen, &strs);
+      }
+    }
     // a variant can be a runtime-interned string ("Level 4" from the level
     // sweep) — it must resolve after a fresh boot's load
     ScanStateStrings((i32*)&inst->variant, 1, &seen, &strs);
@@ -219,8 +227,15 @@ static void SaveInstances(void)
     PutByte(def->numSlots);
     for (u32 s = 0; s < def->numSlots; s++) {
       PutU32(CardSlots(def)[s].name);
-      PutByte(1);
-      PutU32((u32)inst->state[s]);
+      if (CardSlots(def)[s].vtype == VALUE_LIST) {  // one word per element
+        i32 *list = SlotList(inst, s);
+        u32 n = VecCount(list) < 255 ? VecCount(list) : 255;
+        PutByte((u8)n);
+        for (u32 e = 0; e < n; e++) PutU32((u32)list[e]);
+      } else {
+        PutByte(1);
+        PutU32((u32)inst->state[s]);
+      }
     }
   }
 }
@@ -231,7 +246,7 @@ typedef struct {
   u16 flags, count;
   u8 numSlots;
   u32 names[MAX_STATE];
-  i32 values[MAX_STATE];
+  i32 *values[MAX_STATE];  // vecs: one word, or a list's elements
   bool skip;
 } SavedInstance;
 
@@ -259,12 +274,13 @@ static void LoadInstances(void)
     for (u8 k = 0; k < slots; k++) {
       u32 name = GetU32();
       u8 len = GetByte();
-      for (u8 v = 0; v < len; v++) {
-        i32 value = (i32)GetU32();
-        if (v == 0 && s->numSlots < MAX_STATE) {
-          s->names[s->numSlots] = name;
-          s->values[s->numSlots++] = value;
-        }
+      i32 *values = 0;
+      for (u8 v = 0; v < len; v++) VecPush(values, (i32)GetU32());
+      if (s->numSlots < MAX_STATE) {
+        s->names[s->numSlots] = name;
+        s->values[s->numSlots++] = values;
+      } else {
+        FreeVec(values);
       }
     }
     s->skip = FindCard(s->kind, s->def) == nil;
@@ -289,9 +305,18 @@ static void LoadInstances(void)
     inst->flags = s->flags;
     inst->count = s->count ? s->count : 1;
     for (u8 k = 0; k < s->numSlots; k++) {
-      i32 *slot = InstanceSlot(inst, s->names[k]);
-      if (slot) *slot = s->values[k];
+      i32 slot = SlotIndex(inst, s->names[k]);
+      if (slot < 0) continue;  // a slot the card dropped
+      if (CardSlots(def)[slot].vtype == VALUE_LIST) {
+        SetSlotList(inst, (u32)slot, s->values[k]);
+        s->values[k] = 0;
+      } else if (VecCount(s->values[k])) {
+        inst->state[slot] = s->values[k][0];
+      }
     }
+  }
+  for (u16 i = 0; i < n; i++) {
+    for (u8 k = 0; k < saved[i].numSlots; k++) FreeVec(saved[i].values[k]);
   }
   Free(saved);
   for (u32 i = 0; i < NumInstances(); i++) {

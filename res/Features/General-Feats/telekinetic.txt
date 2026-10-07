@@ -14,22 +14,22 @@ setup: {
   {"Ability Score" {"asi"}
     [ _
       "Telekinetic" "Choose an ability to increase"
-      {"INT" "WIS" "CHA"} 0 "asi" ^State ^Choose
+      {"INT" "WIS" "CHA"} 0 "asi" ^GetState ^Choose
       : 0 < [_ 0] ?
-      ["asi" ^State : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
+      ["asi" ^GetState : 0 = [_] ? : ^GetStat 1 - \ ^SetStat] .
       0 "asi" ^SetState
       : {"ModINT" "ModWIS" "ModCHA"} \ @ "asimod" ^SetState
       {"INT" "WIS" "CHA"} \ @
-      : ^GetStat 19 > [_ "Telekinetic" {"asi" ^State}] ?
+      : ^GetStat 19 > [_ "Telekinetic" {"asi" ^GetState}] ?
       : "asi" ^SetState
       : ^GetStat 1 + \ ^SetStat
-      "Telekinetic" {"asi" ^State} ]
-    [ "asi" ^State ] }
+      "Telekinetic" {"asi" ^GetState} ]
+    [ "asi" ^GetState ] }
   }
-onremove: "asi" ^State : 0 = [_] ?
+onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState  0 "asimod" ^SetState
 preparedspells: {"Mage Hand"}
-onuse: 8 PB + ["asimod" ^State : 0 = [_ 0] ? ^GetStat] . +
+onuse: 8 PB + ["asimod" ^GetState : 0 = [_ 0] ? ^GetStat] . +
   "Telekinetic Shove: STR save DC %d or target moved 5 ft toward/away" ^Alert
 
 General feat (Prerequisite: Level 4+).

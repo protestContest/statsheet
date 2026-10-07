@@ -6,8 +6,8 @@ type: species
 # Darkvision (60 ft) rides as the shared effect, source-scoped. The
 # fiendish legacy picks at grant and drives the resistance type
 # (Abyssal: Poison, Chthonic: Necrotic, Infernal: Fire); onedit re-picks.
-state: { dtype: 0, Cant: 0, S3: 0, S5: 0, U3: 0, U5: 0 }
-viewdef: "Fiendish Legacy" ^Label ^Spacing ["U3" ^State] ^Check ["U5" ^State] ^Check
+state: { dtype: 0, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
+viewdef: "Fiendish Legacy" ^Label ^Spacing ["spell3" ^Remaining 0 =] ^Check ["spell5" ^Remaining 0 =] ^Check
 onadd: "60 ft" "Darkvision" ^AddDependent
   {"Abyssal (Poison)" "Chthonic (Necrotic)" "Infernal (Fire)"} ^Menu
   : 0 < [_] ?
@@ -22,23 +22,22 @@ onedit: {"Abyssal (Poison)" "Chthonic (Necrotic)" "Infernal (Fire)"} ^Menu
   : 0 = [_ "Poison Spray" "Cant" ^SetState "Ray of Sickness" "S3" ^SetState "Hold Person" "S5" ^SetState] ?
   : 1 = [_ "Chill Touch" "Cant" ^SetState "False Life" "S3" ^SetState "Ray of Enfeeblement" "S5" ^SetState] ?
   _ "Fire Bolt" "Cant" ^SetState "Hellish Rebuke" "S3" ^SetState "Darkness" "S5" ^SetState
-predamage: "dtype" ^State : 0 = [_ _ _ 0] ? ^Resist 0
+predamage: "dtype" ^GetState : 0 = [_ _ _ 0] ? ^Resist 0
 # the legacy cantrip and Thaumaturgy always ready; the level 3/5 spells
 # claim once the level arrives, each with one free cast per Long Rest
-preparedspells: {"Cant" ^State "Thaumaturgy"
-  "S3" ^State Level 2 > *
-  "S5" ^State Level 4 > *}
-castoffers: : "S3" ^State = Level 2 > & 0 = [_ {}] ?
-  _ "U3" ^State 0 =
-  [{[1 "U3" ^SetState 0 ^FreeCast : 0 < [0 "U3" ^SetState] ?]
+preparedspells: {"Cant" ^GetState "Thaumaturgy"
+  "S3" ^GetState Level 2 > *
+  "S5" ^GetState Level 4 > *}
+castoffers: : "S3" ^GetState = Level 2 > & 0 = [_ {}] ?
+  _ "spell3" ^Remaining
+  [{[1 "spell3" ^Spend _ 0 ^FreeCast : 0 < [1 "spell3" ^Restore] ?]
     "Fiendish Legacy" 0 1}] ?
   {0 "Fiendish Legacy" 1 1}
-castoffers: : "S5" ^State = Level 4 > & 0 = [_ {}] ?
-  _ "U5" ^State 0 =
-  [{[1 "U5" ^SetState 0 ^FreeCast : 0 < [0 "U5" ^SetState] ?]
+castoffers: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
+  _ "spell5" ^Remaining
+  [{[1 "spell5" ^Spend _ 0 ^FreeCast : 0 < [1 "spell5" ^Restore] ?]
     "Fiendish Legacy" 0 1}] ?
   {0 "Fiendish Legacy" 1 1}
-onlongrest: 0 "U3" ^SetState  0 "U5" ^SetState
 
 Darkvision. You have Darkvision with a range of 60 feet.
 Fiendish Legacy. You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy.

@@ -17,7 +17,7 @@ state: { b1: 0, b2: 0, b3: 0 }
 onadd: 1 "DeceptionProf" ^SetStat  1 "SleightOfHandProf" ^SetStat
   "Skilled" ^GrantFeature
 onremove: 0 "DeceptionProf" ^SetStat  0 "SleightOfHandProf" ^SetStat
-  {"DEX" "CON" "CHA"} {"b1" ^State "b2" ^State "b3" ^State} ^RevertBumps
+  {"DEX" "CON" "CHA"} {"b1" ^GetState "b2" ^GetState "b3" ^GetState} ^RevertBumps
 # The +2/+1 row: ^AbilityBumps is pure, so the action reverts the old
 # distribution and applies the new one, then answers the label and the
 # new distribution back into the slots. Cancel is a lone 0.
@@ -29,9 +29,9 @@ setup: {
       : 0 = [ _ : {"DEX" "CON" "CHA"} \ ^ApplyBumps "Ability Scores" \ ] ?
       {"DEX" "CON" "CHA"} \ ^RevertBumps
       : {"DEX" "CON" "CHA"} \ ^ApplyBumps "Ability Scores" \ ]
-    [ "b1" ^State "b2" ^State + "b3" ^State + 0 = [0] ?
-      "b1" ^State 2 = ["DEX +2"] ?  "b2" ^State 2 = ["CON +2"] ?
-      "b3" ^State 2 = ["CHA +2"] ?  "+1 to all" ] }
+    [ "b1" ^GetState "b2" ^GetState + "b3" ^GetState + 0 = [0] ?
+      "b1" ^GetState 2 = ["DEX +2"] ?  "b2" ^GetState 2 = ["CON +2"] ?
+      "b3" ^GetState 2 = ["CHA +2"] ?  "+1 to all" ] }
   }
 
 Ability Scores: Dexterity, Constitution, Charisma
