@@ -241,9 +241,7 @@ adds 1d4 only on saves.
 
 | Key | Value |
 |---|---|
-| `class` | the class's name (`Wizard`): membership |
-| `subclass` | the subclass's name (`Abjurer`) |
-| `level` | the level it's granted at, or a list for repeated grants (`level: 4 8 12 16`): one instance per listed level, its variant the level, so the card is `policy: many`. A feature with `level` and no `class`/`subclass` belongs to every character |
+| `levels` | the levels it's granted at: one number (`levels: 2`), or a list for a choice that recurs (`levels: 4 8 12 16`). Granting it gives one instance per listed level the character has reached, each recording that level, so a list card is `policy: many`. Whether the character has it at all is up to the card that grants it (§H.6 `^GrantFeature`). Without `levels`, a feature is granted once, at the current level |
 | `pinned` | `1`: pinned to the top of the Features page by default (features used outright) |
 | `abilities` | class cards: the standard-array seed `{STR DEX CON INT WIS CHA}` |
 | `prereq` | §C.2 |
@@ -703,14 +701,20 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | `shortrest.start` / `longrest.start` | `--` | rarely needed |
 | `shortrest.end` / `longrest.end` | `--` | "until you finish a long rest" expiry; resets that aren't pools |
 | `shortrest.rows` / `longrest.rows` | `-- rows` (§E.3) | rest choices (Arcane Recovery) |
-| `levelup.before` / `levelup.after` | `--` | per-level automatic work (Tough's +2 HP) |
+| `levelup.before` / `levelup.after` | `--` | per-level automatic work (Tough's +2 HP); a parent granting what the new level brings (`^GrantFeature` again) |
 | `setup` | `-- rows` | a card's first-grant choices (Magic Initiate's list and picks) |
 
-- **Level-up order:** `levelup.before` → Level +1 → the grant sweep → `levelup.after` →
-  the level's checklist (the `setup` rows of newly granted cards).
+- **Level-up order:** `levelup.before` → Level +1 → `levelup.after` (parents grant;
+  the engine adds the new level's instance of a `levels` feature no card granted) →
+  the level's checklist (the features granted at that level, with their `setup` rows).
+- **Granting a card's children:** grant the whole list in `onadd` and in
+  `levelup.after`; `^GrantFeature` is idempotent and each child's `levels` decides
+  when it arrives. The Wizard card grants Arcane Recovery, Scholar (`levels: 2`), the
+  Feat slot (`levels: 4 8 12 16`), Wizard Subclass (`levels: 3`) and the rest; Wizard
+  Subclass grants the picked subclass's features (revoking the old pick's first).
 - **Recurring choices** ("at each level, learn two spells") are a feature with a level
-  list and `policy: many` (§C.4): each level grants a new instance with its own `setup`
-  rows and state, and the Level is its Source, so lowering the level removes its picks.
+  `levels` list and `policy: many` (§C.4): each level gets a new instance with its own
+  `setup` rows and state, recording its level, so lowering the level removes its picks.
 - **`setup`** runs at grant (on the creation or level-up checklist), when the player
   adds the card (Add Item, Add Effect, a scan), and again from the card's Edit. A card
   added from code waits on the open flow's checklist. Picks are `setup` rows (§D.1).
@@ -784,7 +788,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 ### H.6 Features
 | Trap | Effect |
 |---|---|
-| `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none); an unknown name alerts |
+| `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none): one instance per level its `levels` lists that the character has reached, or once at the current level without `levels`. Idempotent: what Self already granted (card, variant, level) isn't granted again, so a parent grants its list in both `onadd` and `levelup.after`. An unknown name alerts |
 | `^RevokeGrants` | revoke everything Self granted: features, the effects it added and the spells it learned |
 | `variant name ^Granted` | `-- 0/1` |
 | `title category current ^ChooseFeat` | `-- feat`: a picker over feat cards (category 0 = every feat category; dims feats whose `prereq` fails and held non-repeatable feats); 0 when dismissed |
@@ -961,10 +965,10 @@ any count above 0 means proficient, so two sources of one skill never double it.
 
 These exist ROM-wide. Add them by name; never define a card with the same name.
 
-One shared feature card goes with them: **`Level`** (`=F Level`, `policy: many`, no
-`level` or membership key), whose instances are your character levels, variant the
-number ("4"). The engine grants one per level; everything a level brings has it as
-its Source, and its row is the Features page's level header.
+One shared feature card goes with them: **`Character`** (`=F Character`), the root.
+The engine grants it once at creation, before the Class, Background and Species
+picks; its `onadd` grants what every character has (Heroic Inspiration). It shows no
+row on the Features page.
 
 | Card | Variant | Notes |
 |---|---|---|

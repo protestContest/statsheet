@@ -489,6 +489,30 @@ name followed by the viewdef's widgets. Every card round-trips (resource stats s
 as HP and TmpHP are excluded: a card may heal or spend on purpose), lint and
 cardcheck are clean, all 122 tests and the sessions pass on the final set.
 
+## Stage 14. Cards grant cards
+
+The class/subclass grant sweep goes; parents grant their children (model.md
+"Granting", "Levels").
+- **Keys:** `levels` (key 32) replaces a feature's `level`; `class` and `subclass` retire
+  (packer errors naming the replacement). A spell's `level` stays.
+- **Instances:** each feature records the level it was granted at (save version 15).
+  The checklist tree, the Features page groups and level headers come from it; lowering
+  the Level removes the features above it. The per-level `Level` instances go; the
+  `Character` card is the root, granted at creation.
+- **`^GrantFeature`** is idempotent and per level: one instance for each listed level
+  reached that this parent hasn't granted. Level-up adds the new level's instance of a
+  parentless `levels` feature.
+- **Load** restores only (no sweep); a record with no instances is built from its
+  Class, Background, Species and Level stats.
+- **Cards (Statpack):** Wizard grants its features, Wizard Subclass the picked
+  subclass's, Spellcasting its per-level picks, Ritual Caster its Ritual Caster Spell
+  companion (`levels: 5 9 13 17`); Character grants Heroic Inspiration.
+
+**Visible result:** creation, level-ups to 20, a subclass re-pick and lowering the
+level behave as before in the host tests and sessions; Ritual Caster's extra pick
+shows on levels 5, 9, 13 and 17's checklists; a record with no instances loads as a
+built character.
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and

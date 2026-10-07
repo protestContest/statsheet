@@ -65,7 +65,7 @@ One per character, in the order they were created:
 | Size | Field |
 |---|---|
 | 2 | record length, header included |
-| 1 | version: 14 |
+| 1 | version: 15 |
 | 16 | name: up to 15 bytes, NUL-padded |
 | 4 | checksum: the hash of the payload (the record's bytes after this field) |
 | … | payload |
@@ -122,6 +122,7 @@ Each instance:
 | 4 | variant: a name hash, 0 for none |
 | 2 | flags |
 | 2 | count: a stack's size (items, stacked effects); 0 reads as 1 |
+| 1 | level: the character level a feature was granted at (the Features page groups by it, and lowering the level removes the features above it); 0 for the other kinds |
 | 1 | slot count |
 | … | each slot: u32 slot name hash, u8 n, then n u32 values |
 
@@ -138,7 +139,7 @@ card no longer has is dropped, one the save lacks keeps the card's initial
 value. At most 32 slots load.
 
 The variant is what the instance was added as: an effect's variant
-(`"Fire"`), a Level instance's number (`"4"`), a learned spell's
+(`"Fire"`), a learned spell's
 spellcasting ability (`"INT"`, or 0 for the class's), a magic item's
 `"+1"`.
 
@@ -157,16 +158,29 @@ save must be consistent with itself:
 - **One instance per card for `policy: unique` cards** (per card and variant
   for features). Load doesn't check.
 - **Derived on load, not stored:** formula stats; the prepared set beyond
-  the player's list (always-prepared spells); every row, view and hook. The
-  level sweep also runs once: a feature the character's Class, Subclass
-  and Level owe but lacks is granted again (with its setup unfilled).
+  the player's list (always-prepared spells); every row, view and hook.
+  Nothing else is added: load restores exactly what was saved.
+- **Every feature has a parent or is a root.** A feature's source is the card
+  that granted it; the roots (source 0) are `Character`, the Class,
+  Background and Species cards, and anything added by hand. Its level is at
+  most the Level stat.
+
+## A record built on load
+
+A record with **no instances** is built on its first load, which is how a
+tool makes a test character. Write its name, the stats you want (`Level`,
+`Class`, `Species`, `Background` as the card names' hashes, ability bases,
+Gold…), next id 1 and an instance count of 0. Load then does what creation
+does: it grants `Character` and the cards those three stats name (running
+their `onadd`), and their grants fill in everything up to `Level`, setup rows
+left to fill. HP is set to Max HP, and the next save writes the full record.
 - **Not stored:** combat mode and the turn (a loaded character is out of
   combat; `ReactionUsed` and `BonusActionUsed` are stats and are kept),
   and open dialogs.
 
 ## Versions
 
-The record version (14) covers the payload's layout and meaning. A change
+The record version (15) covers the payload's layout and meaning. A change
 to either bumps it, and the app then refuses older records: there's no
 migration. The magic covers the image's outer layout (the pool and the
 record header) and changes with it, and the app then reads the chip as

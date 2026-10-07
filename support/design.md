@@ -156,9 +156,9 @@ The **card detail view** is the one reader for every kind:
 
 - the title;
 - a metadata header: a left text line plus a right-aligned compact segment (a spell's
-  "Level 3 Evocation" and "1min 10ft Inst VS"; an item's category and "x20"; a
-  feature's category or class membership), and an optional second line (an item's flag
-  words). Effects show no header;
+  "Level 3 Evocation" and "1min 10ft Inst VS"; an item's category; a feature's
+  category and the level it came at), and an optional second line (an item's flag
+  words). An effect shows its category;
 - a rule, then the description as wrapped, scrollable text.
 
 An offer's detail is its owner's, stamped by the engine (model.md "Offers"). A generic
@@ -301,7 +301,8 @@ The root view is the **page list**, which delegates the screen to the selected p
 draws its own title bar through the shared page shell. [Start] opens the Start menu;
 all other input goes to the page. Page rows are one line tall.
 
-**Features page.** Grouped by Level instance, newest first, under a Pinned section;
+**Features page.** Grouped by level (the level each feature came at), newest first,
+under a Pinned section;
 see model.md "The Features page". [A] on a feature row is the Use / Edit dispatch
 above; [A] on a level header reopens that level's checklist.
 
@@ -549,9 +550,8 @@ dialogs run. It mirrors the PHB's Creating a Character chapter.
 - **[B] on the rail** returns to the splash behind an abandon confirm, discarding the
   half-built character.
 - **Picks apply as they commit.** Each pick sets its stat (`Class`, `Background`,
-  `Species`); the grant sweep then pulls in matching features, and the pick's
-  non-interactive effects land through `onadd` (a background's skill proficiencies, a
-  species' speed). Every choice is a `setup` row in Features, including the
+  `Species`) and grants its card, whose `onadd` grants its features and lands its
+  non-interactive effects (a background's skill proficiencies, a species' speed). Every choice is a `setup` row in Features, including the
   background's ability increases.
 - **Starting equipment** is the class and background cards' `contains:` manifests
   (their option-A gear and starting Gold), expanded at Done. Duplicate names are

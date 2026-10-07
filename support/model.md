@@ -99,9 +99,9 @@ from, and under what circumstances?" the same way everywhere.
   - `^GetState`, `^SetState`, `^Variant`, `^Equipped`, `^Attuned` and the pool verbs act
     on Self;
   - grants and `^AddDependent` stamp Source = Self, and `^AddDice` stamps the
-    group's source = Self. Two engine flows override a new instance's Source: the
-    grant sweep uses the Level instance, and Resolve of a concentration spell uses
-    the Concentration instance for instances whose Source would be the spell;
+    group's source = Self. One engine flow overrides a new instance's Source:
+    Resolve of a concentration spell uses the Concentration instance for instances
+    whose Source would be the spell;
   - an offer's owner is the Self of the hook that answered, recorded by the engine;
   - a roll's initiator is Self when the roll opens.
 
@@ -1035,37 +1035,51 @@ for now.
 
 ### Granting
 
-The **grant sweep** grants every feature matching the character's (Level, Class,
-Subclass, Species, Background). `level` can be a list (the Feat slot: `level: 4 8 12
-16`, one instance per listed level, so the card is `policy: many`), and a feature with a `level` but no
-membership axis belongs to everyone (Heroic Inspiration). It's declarative: no card
-fires grants. It runs only at **flow
-boundaries** (after a creation pick commits, on level-up, on load), never from inside
-a stat notification.
+**Cards grant cards.** `variant name ^GrantFeature` grants a feature owned by Self:
+the class card grants the class's features, the subclass card the chosen subclass's,
+a background its origin feat, a feat what it brings. Removing a card removes what it
+granted (the Source cascade). The engine grants only the roots: **`Character`** once
+at creation (it grants what every character has: Heroic Inspiration), and the
+Class, Background and Species picks.
 
-### Levels as instances
+**Every feature records its level:** the character level it was granted at.
+- A feature with **`levels`** (one number, or a list: the Feat slot's `levels: 4 8 12
+  16`) is granted per level: one instance for each listed level the character has
+  reached, each recording that level. A list card is `policy: many`.
+- A feature without `levels` (a feat picked on a row, Magic Initiate from Sage) is
+  granted once, at the current level.
 
-Each level is an instance: creation makes **Level 1**, and each level-up makes the
-next. Everything granted or chosen during a level has that Level instance as its
-Source: the features the sweep grants, the Feat slot, spells learned at that level,
-and the cards those choices grant in turn.
-- **Recurring choices are features with a level list** and `policy: many`: each
-  listed level grants a new instance, whose `setup` rows and state belong to that
-  level. A Wizard's "learn 2 spells" is a `level: 2 3 … 20` feature; a Savant's
-  free spell is `level: 3 5 7 … 17`. The level-4 instance remembers the level-4 picks.
-- **The level-up checklist** is that level's subtree.
-- **Lowering your level** is revoking the Level instance; the cascade removes
-  everything it brought.
-- **Creation** is Level 1's checklist, preceded by its own steps (Name, Class,
+**Granting is idempotent:** `^GrantFeature` gives only what this parent hasn't
+granted yet (per card, variant and level). So a parent grants its whole list in
+`onadd` and again in `levelup.after`, with no level logic: Scholar (`levels: 2`)
+appears at level 2 and the Feat slot at 4, 8, 12 and 16, each on that level's
+checklist. A card granted late back-fills its passed levels at once: re-picking the
+subclass at level 9 grants the new subclass's level 3, 6 and 9 features.
+
+### Levels
+
+- **Level up** fires `levelup.before`, raises the Level stat, fires `levelup.after`
+  (the parents grant what the new level brings; per-level automatic work, like
+  Tough's HP), then opens the level's checklist. A feature with `levels` that no card
+  granted (a scanned card, one added by hand) gets the new level's instance from the
+  engine.
+- **The level-up checklist** is the features granted at that level.
+- **Recurring choices are features with `levels`:** each instance's `setup` rows and
+  state belong to its level. A Wizard's "learn 2 spells" is a `levels: 2 3 … 20`
+  feature; a Savant's free spell is `levels: 3 5 7 … 17`. The level-4 instance
+  remembers the level-4 picks.
+- **Lowering your level** removes every feature granted above it; the cascade removes
+  what they brought.
+- **Creation** is level 1's checklist, preceded by its own steps (Name, Class,
   Background, Species, Languages, Ability Scores).
-- **Level up** fires `levelup.before`, raises the Level stat, runs the grant sweep,
-  fires `levelup.after` (per-level automatic work, like Tough's HP), then opens the
-  level's checklist.
+- **No catch-up:** a load restores exactly what was saved. A card update that adds a
+  feature reaches characters who are granted it from then on.
 
 ### The checklist is a tree
 
-The creation and level-up checklists show rows as a tree built from the Source
-chain:
+The creation and level-up checklists show that level's features as a tree built
+from the Source chain (a feature whose parent came at an earlier level heads its own
+branch):
 - every card is a header with its `setup` rows beneath it;
 - a card granted *by a row* (the Feat row granting Magic Initiate) nests under that
   row; a card granted by another card's `onadd` (Sage → Magic Initiate) nests under
@@ -1136,8 +1150,8 @@ Level 3
   Portent                     14  7
 ```
 
-- **Grouped by Level instance, newest first.** [A] on a level header reopens that
-  level's checklist, with every choice remembered, to fix a forgotten row or change a
+- **Grouped by level (each feature's level), newest first.** [A] on a level header
+  reopens that level's checklist, with every choice remembered, to fix a forgotten row or change a
   pick.
 - **Within a level, the order is derived:** rows with something to do or see (an
   `onuse` or a widget) first, then passive features, then origin cards (class,
@@ -1206,7 +1220,7 @@ file is a separate card that happens to share the file.
 |---|---|
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the variants a picker offers; code may add any), `variant` (the variant an instance takes when this card itself is assigned: a "Resistance (Fire)" tag is the Resistance card with `variant: Fire`) |
 | **Policy** | `policy`: `unique` (default) / `many`, on every kind (on items it means stacking: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
-| **Membership** (features) | `class`, `subclass`, `level` (a number or a list: `level: 4 8 12 16`). A feature with a `level` and no membership axis belongs to everyone (Heroic Inspiration) |
+| **Levels** (features) | `levels` (a number or a list: `levels: 4 8 12 16`): the levels a feature is granted at, by whatever card grants it ("Granting") |
 | **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (the material component's text; it sets the M flag), `classes` (the class spell lists it's on) |
 | **Item data** | `price`, `time` (when its Use happens; default Action), `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `tool` (ability, Utilize entries with DCs) |
 | **Class data** | `abilities` (the standard-array seed) |
@@ -1233,7 +1247,8 @@ effect tags (curse, ability reduction, max-HP reduction) for Greater Restoration
 | **id** | ✓ | one per-character counter shared by all kinds; never reused; 0 = none |
 | **def** | ✓ | (kind, name hash) |
 | **variant** | ✓ | a string hash; 0 = none |
-| **source** | ✓ | the parent instance id: the grantor, the Level instance, the Concentration instance, or (for items) the container |
+| **source** | ✓ | the parent instance id: the grantor, the Concentration instance, or (for items) the container; 0 for a root (Character, the creation picks) or anything added by hand |
+| **level** | ✓ | features: the character level it was granted at; 0 for the other kinds |
 | **flags** | ✓ | equipped, attuned, open, prepared, pinned |
 | **count** | ✓ | stacking items (policy `many`) only: how many |
 | **state** | ✓ | the typed slots, laid out from the definition's slot table: a pool takes one word; a plain slot one word, or one per element when it holds a list |
@@ -1249,13 +1264,12 @@ One **unified instance list** per character:
 
 ```
 record: length, version, name
+  strings     interned strings referenced below (variants, string state)
   stats       sparse adjustments: (stat id, adj)
   next id     the shared instance counter
-  modes       in combat, turn state, reaction used
-  strings     interned strings referenced below (variants, string state)
   instances   u16 count, then each, in id order:
                 u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
-                u16 count (stacking items), u8 slots,
+                u16 count (stacking items), u8 level (features), u8 slots,
                 then per slot: u32 name hash, u8 n, n × u32
 ```
 
@@ -1267,6 +1281,11 @@ record: length, version, name
 - **An instance whose definition is gone is skipped, with its subtree.**
 - **The scanned-card pool** is a separate global section, with a size bound and
   checksum.
+- **A record with no instances is built on its first load** (a test character made by
+  a tool): the engine grants `Character` and the Class, Background and Species cards
+  its stats name, as creation does, and their grants fill in everything up to its
+  Level, with setup rows left to fill and HP set to Max HP.
+- Combat mode and the turn aren't saved: a loaded character is out of combat.
 - A format bump refuses older saves.
 
 ## Offers
@@ -1379,8 +1398,8 @@ card code unable to crash the game.
    instance's last word**: anything a card must do when it leaves belongs there,
    not in an event hook. A long rest that ends Concentration, which removes the
    spell's row, doesn't run that row's `longrest.end` against freed memory.
-4. **The grant sweep runs only at flow boundaries,** never inside a stat
-   notification (see "Character building").
+4. **Grants come from card code and the engine's flows** (creation, level-up,
+   building a hand-made record), never from inside a stat notification.
 5. **Callbacks run in instance id order** (oldest first) within one hook:
    deterministic, and stable across save and load.
 6. **A callback that removes its own instance finishes:** its return value and the

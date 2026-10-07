@@ -279,9 +279,8 @@ non-hook key is a packer error.
 | 11 | `category` | all | 1 | the category (also `Class`, `Background`, `Species`) |
 | 12 | `policy` | all | 0 | 0 `unique`, 1 `many`; absent reads as 0 |
 | 13 | `variants` | all | 3 | list of strings |
-| 14 | `class` | F | 1 | |
-| 15 | `subclass` | F | 1 | |
-| 16 | `level` | F, S | 0 or 3 | one integer, or a feature's list of levels (`level: 4 8 12 16`) |
+| 14–15 | — | | | retired (`class`, `subclass`: features are granted by their parent cards now); the loader refuses them |
+| 16 | `level` | S | 0 | the spell's level, 0–9 |
 | 17 | `pinned` | F | 0 | |
 | 18 | `abilities` | F | 3 | the six seed scores |
 | 19 | `school` | S | 1 | |
@@ -297,6 +296,7 @@ non-hook key is a packer error.
 | 29 | `armor` | I | 5 | guide §E.7 |
 | 30 | `tool` | I | 5 | guide §E.8 |
 | 31 | `variant` | F, E, I | 1 | the variant an instance takes when this card itself is assigned (a scanned "Resistance (Fire)") |
+| 32 | `levels` | F | 0 or 3 | the levels a feature is granted at: one integer, or a list (`levels: 4 8 12 16`) |
 
 **`state`** isn't an attribute: it becomes the slot table.
 
@@ -335,8 +335,8 @@ The ROM card databases use this same payload format. Each source folder
 it, holding one payload per card file: the primary and its companions,
 exactly what that physical card would carry. The resource is a u32 payload
 count, then per payload a u32 byte length and the payload, zero-padded to
-4-byte alignment. Payloads are ordered by the primary's (level, name); a list
-`level` sorts by its first element, and a card with no level sorts as 0.
+4-byte alignment. Payloads are ordered by the primary's (level, name): a spell's
+`level`, a feature's first `levels` element; a card with neither sorts as 0.
 
 The packer loads `res/symbols.txt` and packs every card against it; a
 string, trap or stat the table lacks stays inline.
