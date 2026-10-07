@@ -3,8 +3,8 @@ class: Wizard
 level: 3
 subclass: Abjurer
 # A ward HP pool in state. An Abjuration cast of level 1+ adds 2x its slot
-# level, capped at 2*Level + INT mod. predamage returns -min(ward, amount)
-# and decrements the pool by what it absorbed. min(a,b) = b*(a>b)+a*(a<=b).
+# level, capped at 2*Level + INT mod. damage.absorb takes min(ward, amount)
+# off the ward and returns it.
 # The ward lasts until a Long Rest and can't be re-created until one either
 # - longrest silently empties it (the cap math already stops it building
 # past a fresh ward's max, so there's no separate created/used flag).
@@ -28,12 +28,8 @@ onuse: {"Expend L1" "Expend L2" "Expend L3" "Expend L4" "Expend L5"
 spellcast: ( ^SpellSchool "Abjuration" = ) : ( 0 > &
   [ "ward" ^GetState ) 2 * +
     : Level 2 * ModINT + - 0 > : Level 2 * ModINT + * \ 1 \ - ; * + "ward" ^SetState ] ? ) _
-predamage: _ "ward" ^GetState 0 >
-  [ : "ward" ^GetState - 0 >
-    : "ward" ^GetState * \ 1 \ - ; * +
-    : "ward" ^GetState \ - "ward" ^SetState
-    0 \ - ] ?
-  _ 0
+damage.absorb: : "ward" ^GetState > [ _ "ward" ^GetState 0 "ward" ^SetState ] ?
+  : "ward" ^GetState \ - "ward" ^SetState
 longrest.end: 0 "ward" ^SetState
 
 You can weave magic around yourself for protection. When you cast an Abjuration spell with a spell slot, you can simultaneously use a strand of the spell's magic to create a magical ward on yourself that lasts until you finish a Long Rest. The ward has a Hit Point maximum equal to twice your Wizard level plus your Intelligence modifier. Whenever you take damage, the ward takes the damage instead, and if you have any Resistances or Vulnerabilities, apply them before reducing the ward's Hit Points. If the damage reduces the ward to 0 Hit Points, you take any remaining damage. While the ward has 0 Hit Points, it can't absorb damage, but its magic remains.

@@ -167,6 +167,26 @@ HookSnap *SnapshotHookVec(u32 hookId)
   return snap;
 }
 
+// one snapshot entry, run with args; a callback that answers (result)
+// leaves one value
+static i32 RunEntry(HookEntry *e, i32 *args, u32 numArgs, bool result)
+{
+  CalcState state;
+  InitCalcState(&state);
+  for (u32 i = 0; i < numArgs; i++) {
+    state.stack[state.top++] = args[i];
+  }
+  state.pc = e->code;
+  void *prev = SetCurrentEntity(e->owner);
+  Eval(&state);
+  SetCurrentEntity(prev);
+  Assert(state.top == (result ? 1 : 0));
+  Assert(state.auxTop == 0);
+  i32 value = result ? state.stack[--state.top] : 0;
+  FreeContext(&state);
+  return value;
+}
+
 static void FireArgs(char *name, i32 *args, u32 numArgs)
 {
   u32 hookId = HashStr(name);
@@ -174,18 +194,7 @@ static void FireArgs(char *name, i32 *args, u32 numArgs)
   for (u32 n = 0; n < VecCount(snap); n++) {
     // skips removed owners and inert duplicates (the single reactor)
     if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
-    CalcState state;
-    InitCalcState(&state);
-    for (u32 i = 0; i < numArgs; i++) {
-      state.stack[state.top++] = args[i];
-    }
-    state.pc = snap[n].code;
-    void *prev = SetCurrentEntity(snap[n].owner);
-    Eval(&state);
-    SetCurrentEntity(prev);
-    Assert(state.top == 0);
-    Assert(state.auxTop == 0);
-    FreeContext(&state);
+    RunEntry(&snap[n], args, numArgs, false);
   }
   FreeVec(snap);
 }
@@ -207,29 +216,65 @@ void FireHook2(char *name, i32 a, i32 b)
   FireArgs(name, args, 2);
 }
 
-// each predamage callback leaves one delta, unlike the other hooks; sum them
-i32 FireDeltas(char *name, i32 a, i32 b)
+i32 FireDeltas(char *name, i32 *args, u32 numArgs)
 {
   u32 hookId = HashStr(name);
   HookEntry *snap = SnapshotHooks(hookId);
   i32 sum = 0;
   for (u32 n = 0; n < VecCount(snap); n++) {
     if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
-    CalcState state;
-    InitCalcState(&state);
-    state.stack[state.top++] = a;
-    state.stack[state.top++] = b;
-    state.pc = snap[n].code;
-    void *prev = SetCurrentEntity(snap[n].owner);
-    Eval(&state);
-    SetCurrentEntity(prev);
-    Assert(state.top == 1);
-    Assert(state.auxTop == 0);
-    sum += state.stack[--state.top];
-    FreeContext(&state);
+    sum += RunEntry(&snap[n], args, numArgs, true);
   }
   FreeVec(snap);
   return sum;
+}
+
+i32 FireAbsorb(char *name, i32 amount)
+{
+  u32 hookId = HashStr(name);
+  HookEntry *snap = SnapshotHooks(hookId);
+  for (u32 n = 0; n < VecCount(snap) && amount > 0; n++) {
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
+    i32 took = RunEntry(&snap[n], &amount, 1, true);
+    amount -= Max(0, Min(amount, took));
+  }
+  FreeVec(snap);
+  return amount;
+}
+
+bool FireSaves(char *name, i32 a)
+{
+  u32 hookId = HashStr(name);
+  HookEntry *snap = SnapshotHooks(hookId);
+  bool saved = false;
+  for (u32 n = 0; n < VecCount(snap) && !saved; n++) {
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
+    saved = RunEntry(&snap[n], &a, 1, true) != 0;
+  }
+  FreeVec(snap);
+  return saved;
+}
+
+static bool prevented;
+
+void TrapPrevent(CalcState *state)
+{
+  (void)state;
+  prevented = true;
+}
+
+bool BeginVeto(void)
+{
+  bool saved = prevented;
+  prevented = false;
+  return saved;
+}
+
+bool EndVeto(bool saved)
+{
+  bool vetoed = prevented;
+  prevented = saved;
+  return vetoed;
 }
 
 // precise removal by (hookId, code, owner) — for callers that hold the hash

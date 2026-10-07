@@ -40,9 +40,9 @@ run(function()
     press("DOWN") press("A") wait(20)       -- Health
     press("DOWN", index) press("A") wait(30)
   end
-  health(2)                                 -- Short Rest: nothing to do,
+  health(3)                                 -- Short Rest: nothing to do,
   shot("after-short")                       -- so no checklist
-  health(3)                                 -- Long Rest
+  health(4)                                 -- Long Rest
   shot("long-confirm")
   press("LEFT") press("A") wait(30)         -- Rest
   shot("long-checklist")

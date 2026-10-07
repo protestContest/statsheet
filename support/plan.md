@@ -204,7 +204,7 @@ rest).
 - the player can edit a roll and pick the verdict;
 - Magic Missile casts.
 
-## Stage 7. Damage and healing
+## Stage 7. Damage and healing *(done)*
 
 - **Damage pipeline:** `damage.before` (deltas and the resistance traps) → absorbers →
   `damage.zero` → `damage.after`. `^Damage` takes flags (unpreventable, ignores
@@ -214,6 +214,13 @@ rest).
 - **Deleted:** `predamage`, `damage`.
 
 **Cards:** everything with damage hooks, rewritten to the guide.
+
+**Also:** the shared Immunity and Vulnerability effects; Death Ward (`damage.zero`)
+and Shield's Magic Missile immunity; the Health menu's Temp HP. The death-save
+screen is the dying state's hub: each save is a roll dialog (kind `DeathSave`, so
+Bless and Durable apply), a natural 20 heals 1 HP through the pipeline, a natural 1
+is two failures, and [Start] offers Stabilize. Prompting the save at the start of
+your turn waits for stage 11.
 
 **Visible result:**
 - Resistance halves, Immunity zeroes, both together zero;

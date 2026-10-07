@@ -23,6 +23,6 @@ The stress of casting Wish to produce any effect other than duplicating another 
 longrest.end: "Wish Stress" ^RemoveEffect
 spellcast: \ _ : 1 < [ _ ] ?
   ( { { ) 10 0 } } "Wish Stress" ^RollPool
-  : 0 < [ _ ] ? 0 ^Damage
+  : 0 < [ _ ] ? "Necrotic" 1 ^Damage
 
 Add by hand after a stressed Wish: 1d10 Necrotic per slot level on each cast; STR 3 for 2d4 days.

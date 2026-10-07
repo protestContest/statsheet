@@ -447,17 +447,6 @@ bool RunConfirm(char *text, char *yesLabel, char *noLabel);
 // looping until dismissed (design.md "Data Cards")
 void RunScanDialog(void);
 
-// hit-point changes: the Damage/heal action's implementation, shared with
-// the ^Damage/^Heal traps (action_menu.c)
-void ApplyDamage(i32 amount);
-void ApplyHeal(i32 amount);
-void ApplyTypedDamage(i32 amount, u32 type);  // runs the "predamage" flow
-void TrapDamage(CalcState *state);
-void TrapHeal(CalcState *state);
-void TrapResist(CalcState *state);
-void TrapVulnerable(CalcState *state);
-void TrapImmune(CalcState *state);
-
 struct Instance;
 typedef struct {
   View asView;

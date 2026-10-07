@@ -22,7 +22,7 @@ viewdef: ^Spacing "Feign Death" ^SpellDuration ^Label
 onadd: 0 "Blinded" ^AddDependent  0 "Incapacitated" ^AddDependent
   CantWalk 1 + "CantWalk" ^SetStat
 onremove: CantWalk 1 - "CantWalk" ^SetStat
-predamage: : "Psychic" = [_ _ 0] ? 0 ^Resist 0
+damage.before: \ _ "Psychic" = [0] ? 0 ^Resist 0
 effect.before: _ "Poisoned" =
   ["Feign Death: Immune to Poisoned - add anyway?" "Add" "Immune" ^Confirm
   1 < [^Prevent] ?] ?

@@ -1,7 +1,7 @@
 =E Concentration
 category: Other
-damage: "CON" \ 2 / : 10 > \ 10 - * 10 +
-  : "Concentration: CON save DC %d on damage" ^Format
+damage.after: 2 / : 10 > \ 10 - * 10 + : : 30 > \ 30 - * -
+  "CON" \ : "Concentration: CON save DC %d on damage" ^Format
   ^SaveRoll
   : 0 < [_] ?
   0 = [^RemoveSelf "Concentration broken" ^Alert] ?

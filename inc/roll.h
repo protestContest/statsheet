@@ -97,6 +97,7 @@ i32 DamageRoll(char *title, i16 num, i16 die, i16 mod, u32 type, bool crit);
 i32 RunAttack(char *name, i16 toHit, i16 num, i16 die, i16 mod, u32 type,
     u32 attackType, u32 attackKind);
 i32 SaveRoll(u32 ability, i32 dc, u32 info);
+i32 DeathSaveRoll(i32 *nat);  // the verdict; *nat the kept d20 (0 if dismissed)
 i32 CheckRoll(u32 skill, i32 dc, u32 info);
 i32 HealRoll(i16 num, i16 die, i16 mod, u32 target, u32 source);
 void RunGenericRoll(void);  // the action menu's Roll Dice

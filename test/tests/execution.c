@@ -37,7 +37,7 @@ TEST(hooks_run_as_their_owner)
   Lenient(true);
   GrantFeature(Need('F', "Arcane Ward"));
   void *prev = SetCurrentEntity(Need('S', "Fireball"));
-  EvalCode("5 \"Fire\" ^Damage");
+  EvalCode("5 \"Fire\" 0 ^Damage");
   SetCurrentEntity(prev);
 }
 

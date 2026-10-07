@@ -10,7 +10,7 @@ roll.before: "Kind" ^Context "Save" =
   "Ability" ^Context : "STR" = \ "DEX" = | &
   [ "Petrified: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
     0 = [ 0 ^EndRoll ] ? ] ?
-predamage: 0 ^Resist 0
+damage.before: _ _ 0 ^Resist 0
 
 While you have the Petrified condition, you experience the following effects.
 Turned to Inanimate Substance. You are transformed, along with any nonmagical objects you are wearing and carrying, into a solid inanimate substance (usually stone). Your weight increases by a factor of ten, and you cease aging.

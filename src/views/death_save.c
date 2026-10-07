@@ -1,3 +1,4 @@
+#include "damage.h"
 #include "kit.h"
 #include "save.h"
 #include "sprite.h"
@@ -6,28 +7,25 @@
 #include "views.h"
 
 /*
-The death save screen (design.md "Action Menu"): takes over when Take
-Damage drops HP to 0. One d20 per press of the Roll button — 10+ marks a
-success, 9 or less a failure. Three failures alert "You died!", three
-successes "You live!", and dismissing either alert closes the screen.
-The tallies live in the DeathFails/DeathPasses stats so a mid-death Save
-records them; both reset when the screen resolves. [Start] offers
-Save / Exit — Exit also clears the tallies (the table took over), so a
-later visit starts fresh.
+The death-save screen (model.md "Death saves"): the dying state's hub, up
+while the Dying stat is set (damage.c sets it at 0 HP; a save made here
+resumes here). Roll opens a normal roll dialog over it (damage.c's
+RollDeathSave), so the riders apply; the screen reads the tallies back.
+Three successes show it stable, three failures dead: the screen is the dead
+state, and Exit (the table's correction, for a revival) clears it. Regaining
+HP ends the dying state and closes it. [Start] offers Stabilize (an ally's
+Medicine check, Spare the Dying), Save and Exit.
 */
 
 #define bgColor RGB(168, 40, 40)
 
-// the roll dialog's die tile block, borrowed while this screen is up: the
-// dialog reloads its art on every visit (dieLoaded = -1), so clobbering
-// the tiles here is safe
+// the roll dialog's die tile block, borrowed for the screen's d20: the
+// dialog reloads its art on every visit, so clobbering the tiles is safe
 #define dieBaseTile 576
-#define dieFrames   4
 #define dieTiles    64
-#define animTicks   60
 
 static SpriteDef dieDef = {
-  SpriteSize64x64, 1, 5, dieFrames,
+  SpriteSize64x64, 1, 5, 4,
   {dieBaseTile, dieBaseTile + dieTiles, dieBaseTile + 2*dieTiles,
    dieBaseTile + 3*dieTiles},
 };
@@ -35,15 +33,16 @@ static SpriteDef dieDef = {
 typedef struct {
   View asView;
   bool pressed;
-  bool animating;
-  bool rolled;
-  i32 result;
-  u32 animEnd;
+  i32 result;  // the last natural d20, 0 before the first
 } DeathSave;
 
 static u32 dieSprite;
 static bool spriteMade = false;
-static bool seeded = false;
+static bool screenUp = false;
+
+static bool Stable(void) { return StatValue("DeathPasses") >= 3; }
+static bool Dead(void) { return StatValue("DeathFails") >= 3; }
+static bool CanRoll(void) { return !Stable() && !Dead(); }
 
 // DrawCharges fills from the left; the fail tally grows from the right,
 // so this variant flips which end the filled cells anchor to
@@ -76,26 +75,23 @@ static void DrawTally(i16 left, i16 top, i32 total, i32 used, bool fromRight)
 // the result number's patch, sized for two digits
 static void ResultRect(Rect *r)
 {
-  SetRect(r, 155, 90, 174, 100);
+  SetRect(r, 146, 90, 184, 100);
 }
 
+// the last d20, or the state once it's settled
 static void DrawResult(DeathSave *ds)
 {
-  FontInfo info;
-  GetFontInfo(&info);
-
   Rect r;
   ResultRect(&r);
   SetBackground(bgColor);
   EraseRect(&r);
-  if (ds->rolled) {
-    static char buf[4];
-    *NumToString(ds->result, buf) = 0;
-    u32 w = TextWidth(buf);
-    SetColor(WHITE);
-    MoveTo(165 - w/2, 99);
-    Print(buf);
-  }
+  static char buf[4];
+  char *text = Dead() ? "Dead" : Stable() ? "Stable" : buf;
+  *NumToString(ds->result, buf) = 0;
+  if (!ds->result && CanRoll()) return;
+  SetColor(WHITE);
+  MoveTo(165 - (i16)TextWidth(text)/2, 99);
+  Print(text);
 }
 
 static void RollButtonRect(Rect *r)
@@ -112,6 +108,11 @@ static void DrawRollButton(DeathSave *ds)
 
   Rect r;
   RollButtonRect(&r);
+  if (!CanRoll()) {
+    SetBackground(bgColor);
+    EraseRect(&r);
+    return;
+  }
   DrawButtonFrame(&r, ds->pressed);
   MoveTo((r.left + r.right)/2 - (i16)TextWidth("Roll")/2,
       (r.top + r.bottom)/2 - LineHeight()/2 + info.ascent);
@@ -144,15 +145,9 @@ static void DeathSaveDraw(View *view)
   DrawRollButton(ds);
 }
 
-static void ApplyResult(DeathSave *ds)
-{
-  i32 amt = (ds->result == 1) ? 2 : 1;
-  char *stat = ds->result >= 10 ? "DeathPasses" : "DeathFails";
-  UpdateStat(GetStat(stat), StatValue(stat) + amt);
-}
-
 static void DeathSaveActivate(View *view, bool active)
 {
+  (void)view;
   if (active) {
     SetSpriteTiles(dieSprite, "d20.gif");
     SetSpriteFrame(dieSprite, 0);
@@ -163,98 +158,73 @@ static void DeathSaveActivate(View *view, bool active)
   }
 }
 
+static void RollOnce(DeathSave *ds)
+{
+  i32 nat = RollDeathSave();
+  if (nat < 0) return;
+  ds->result = nat;
+  if (!StatValue("Dying")) {
+    Alert("You regain 1 HP!");
+  } else if (Dead()) {
+    Alert("You died.");
+  } else if (Stable()) {
+    Alert("You're stable.");
+  }
+}
+
 static bool DeathSaveInput(View *view, u16 input)
 {
+  (void)input;
   DeathSave *ds = (DeathSave*)view;
 
-  if (ds->animating) {
-    AdvanceSprite(dieSprite);
-    if (TickCount() >= ds->animEnd) {
-      ds->animating = false;
-      SetSpriteFrame(dieSprite, 0);  // settle on the resting face
-      ds->result = 1 + (i32)(Random() % 20);
-      ds->rolled = true;
-      ApplyResult(ds);
-      // only the result patch and the one tally change — repaint those,
-      // not the whole screen (the images are expensive and don't move)
-      DrawResult(ds);
-      SetBackground(bgColor);
-      if (ds->result >= 10) DrawTally(185, 91, 3, StatValue("DeathPasses"), false);
-      else DrawTally(116, 91, 3, StatValue("DeathFails"), true);
-
-      if (ds->result == 20) {
-        UpdateStat(GetStat("HP"), 1);
-        UpdateStat(GetStat("DeathFails"), 0);
-        UpdateStat(GetStat("DeathPasses"), 0);
-        Alert("You live!");
-        return true;
-      }
-
-      if (StatValue("DeathFails") >= 3 || StatValue("DeathPasses") >= 3) {
-        bool died = StatValue("DeathFails") >= 3;
-        UpdateStat(GetStat("DeathFails"), 0);
-        UpdateStat(GetStat("DeathPasses"), 0);
-        Alert(died ? "You died!" : "You live!");
-        return true;  // the alert's dismissal closes the screen
-      }
-    }
-    return false;  // ignore input mid-roll
-  }
-
-  if (KeyPressed(BTN_A)) {
+  if (KeyPressed(BTN_A) && CanRoll()) {
     ds->pressed = true;
     DrawRollButton(ds);
   }
   if (KeyReleased(BTN_A) && ds->pressed) {
     ds->pressed = false;
-    DrawRollButton(ds);  // lift the button; nothing else repaints it now
-    if (!seeded) {
-      SeedRandom(TickCount());
-      seeded = true;
-    }
-    ds->rolled = false;  // clear the last result during the spin
-    DrawResult(ds);
-    ds->animating = true;
-    ds->animEnd = TickCount() + animTicks;
+    RollOnce(ds);
+    if (!StatValue("Dying")) return true;
+    InvalRect(&view->bounds);
   }
 
   if (KeyPressed(BTN_START)) {
-    MenuItem items[2] = {0};
-    items[0].label = "Save";
-    items[1].label = "Exit";
+    MenuItem items[3] = {0};
+    items[0].label = "Stabilize";
+    items[0].disabled = !CanRoll();
+    items[1].label = "Save";
+    items[2].label = "Exit";
     Menu menu;
-    InitMenu(&menu, items, 2);
+    InitMenu(&menu, items, 3);
     i32 choice = RunMenu(&menu);
-    if (choice == 0) SaveGame();
-    if (choice == 1) {
-      // leaving clears the tallies — an exit is the table taking over
-      // (stabilized, healed, dead by its own ruling), so a later visit
-      // starts fresh
+    if (choice == 0) {
+      Stabilize();
+      InvalRect(&view->bounds);
+    }
+    if (choice == 1) SaveGame();
+    if (choice == 2) {
       UpdateStat(GetStat("DeathFails"), 0);
       UpdateStat(GetStat("DeathPasses"), 0);
+      UpdateStat(GetStat("Dying"), 0);
       return true;
     }
   }
   return false;
 }
 
+// the screen while the Dying stat is set; does nothing while it's up
 void RunDeathSave(void)
 {
+  if (screenUp || !StatValue("Dying")) return;
   if (!spriteMade) {
     dieSprite = NewSprite(&dieDef);
     spriteMade = true;
   }
-
-  // the Dying stat marks the screen as up for the whole visit, so a
-  // mid-death Save checkpoints it and a load resumes here (main.c); any
-  // close — a resolution or Exit — clears it
-  UpdateStat(GetStat("Dying"), 1);
-
+  screenUp = true;
   DeathSave ds = {0};
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
   InitView(&ds.asView, &bounds, DeathSaveDraw, DeathSaveInput,
       DeathSaveActivate, nil);
   Run(&ds.asView);
-
-  UpdateStat(GetStat("Dying"), 0);
+  screenUp = false;
 }

@@ -98,8 +98,6 @@ migration ends (plan stage 13); after that the lists are append-only.
   HOOK(202, "listattacks") \
   HOOK(203, "castoffers") \
   HOOK(204, "spellcast") \
-  HOOK(205, "damage") \
-  HOOK(206, "predamage") \
   HOOK(208, "preparedspells") \
   HOOK(209, "levelupactions")
 

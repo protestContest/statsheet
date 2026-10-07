@@ -65,7 +65,6 @@ void Concentrate(u32 spellId);
 void TrapAddEffect(CalcState *state);
 void TrapAddDependent(CalcState *state);
 void TrapRemoveDependent(CalcState *state);
-void TrapPrevent(CalcState *state);  // veto in effect.before (condition immunity)
 void TrapHasEffect(CalcState *state);
 void TrapRemoveEffect(CalcState *state);
 void TrapConcentrate(CalcState *state);

@@ -5,8 +5,14 @@ time: Action
 range: Touch
 duration: 8 hr
 flags: VS
-# statlang deferred
-onuse: _ "Unimplemented - resolve from the text" ^Alert
+onuse: _ "Cast on yourself?" "You" "Other" ^Confirm
+  0 = [ "Death Ward" "Spell" ^AddDependent ] ?
+  0 "Death Ward" ^AddDependent
 
 You touch a creature and grant it a measure of protection from death. The first time the target would drop to 0 Hit Points before the spell ends, the target instead drops to 1 Hit Point, and the spell ends.
 If the spell is still in effect when the target is subjected to an effect that would kill it instantly without dealing damage, that effect is negated against the target, and the spell ends.
+
+=E Death Ward
+damage.zero: _ "Death Ward: you drop to 1 HP instead, and the spell ends" ^Alert ^RemoveSelf 1
+
+The first time you would drop to 0 Hit Points, you drop to 1 instead, and the spell ends. It also negates an effect that would kill you instantly without dealing damage (remove this row then).

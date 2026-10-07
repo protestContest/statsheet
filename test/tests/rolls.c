@@ -174,3 +174,16 @@ TEST(loops)
   CHECK_EQ(EvalCode("{1 5 2 7} [ 3 > ] ^Filter #"), 2);
   CHECK_EQ(EvalCode("{ {1 2 3} [ : 2 = [ _ ] ? 10 * ] ^Each } #"), 2);
 }
+
+// a damage roll's DamageType is its first group's, through edits
+TEST(damage_type_follows_first_group)
+{
+  Roll *roll = OpenRoll(HashStr("Damage"), "Dagger");
+  AddRollGroup(roll, 1, 4, 0, HashStr("Piercing"));
+  ReconcileDice(roll);
+  CHECK_EQ(ContextField(HashStr("DamageType")), HashStr("Piercing"));
+  roll->groups[0].type = HashStr("Fire");
+  ReconcileDice(roll);
+  CHECK_EQ(ContextField(HashStr("DamageType")), HashStr("Fire"));
+  CloseRoll(roll);
+}

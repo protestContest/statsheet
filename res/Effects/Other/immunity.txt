@@ -1,0 +1,7 @@
+=E Immunity
+category: Other
+policy: many
+variants: {"Acid" "Bludgeoning" "Cold" "Fire" "Force" "Lightning" "Necrotic" "Piercing" "Poison" "Psychic" "Radiant" "Slashing" "Thunder"}
+damage.before: _ _ ^Variant ^Immune 0
+
+If you have Immunity to a damage type, you take no damage of that type.

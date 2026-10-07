@@ -276,10 +276,18 @@ static void LogRoll(Roll *roll)
   }
   n += snprintf(line + n, sizeof line - n, " |%s%s%s", roll->flags & ROLL_ADV ? " Adv" : "",
       roll->flags & ROLL_DISADV ? " Disadv" : "", roll->flags & ROLL_CRIT ? " Crit" : "");
+  if (roll->dc) snprintf(line + n, sizeof line - n, " DC %d", (int)roll->dc);
   HarnessLog("roll", line);
 }
 
 Roll *lastRoll;  // the last roll the harness answered, for tests to read
+
+static i32 rollAs;
+
+void RollAs(i32 value)
+{
+  rollAs = value;
+}
 
 void __wrap_RunRollDialog(Roll *roll)
 {
@@ -310,7 +318,14 @@ void __wrap_RunRollDialog(Roll *roll)
       if (roll->ended) return;
       continue;
     }
-    if (!rolled) { RollDiceNow(roll); continue; }
+    if (!rolled) {
+      for (u32 i = 0; rollAs && i < VecCount(roll->dice); i++) {
+        if (!roll->dice[i].value) roll->dice[i].value = rollAs;
+      }
+      rollAs = 0;
+      RollDiceNow(roll);
+      continue;
+    }
     roll->verdict = !verdicts ? -1 : (u32)pick == offers ? 0
                   : roll->judge == JUDGE_HIT && suggest == 2 ? 2 : 1;
     roll->ended = true;

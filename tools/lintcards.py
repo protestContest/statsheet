@@ -86,8 +86,8 @@ TRAPS = {
     'DamageRoll': (4, 1), 'SaveRoll': (3, 1), 'CheckRoll': (3, 1),
     'HealRoll': (4, 1), 'RollPool': (2, 1),
     'Each': (2, 0), 'Times': (2, 0), 'Filter': (2, 1),
-    'Damage': (2, 0), 'Heal': (1, 0),
-    'Resist': (3, 0), 'Vulnerable': (3, 0), 'Immune': (3, 0),
+    'Damage': (3, 0), 'Heal': (1, 0), 'GainTempHP': (1, 0), 'Die': (0, 0),
+    'Resist': (1, 0), 'Vulnerable': (1, 0), 'Immune': (1, 0),
     'AddDependent': (2, 0), 'RemoveDependent': (1, 0),
     'HasEffect': (1, 1), 'RemoveSelf': (0, 0),
     'RemoveEffect': (1, 0), 'AddSpellEffect': (1, 0), 'Prevent': (0, 0),
@@ -137,8 +137,12 @@ CONTRACTS = {
     ('*', 'castoffers'): (1, {0}),
     ('*', 'preparedspells'): (0, {1}),
     ('*', 'spellcast'): (2, {-2}),
-    ('*', 'damage'): (1, {-1}),
-    ('*', 'predamage'): (2, {-1}),
+    # damage.before `amount type -- delta`, damage.absorb `amount --
+    # absorbed`, damage.zero `leftover -- saved`, damage.after `taken --`,
+    # heal.before `amount -- delta`, heal.after `healed --`
+    ('*', 'damage.before'): (2, {-1}), ('*', 'damage.absorb'): (1, {0}),
+    ('*', 'damage.zero'): (1, {0}), ('*', 'damage.after'): (1, {-1}),
+    ('*', 'heal.before'): (1, {0}), ('*', 'heal.after'): (1, {-1}),
     ('*', 'effect.before'): (2, {-2}), ('*', 'effect.after'): (2, {-2}),
     # a feat's def-level qualification predicate, evaluated over the inert
     # definition at ^ChooseFeat collection: pushes 0/1
@@ -500,7 +504,8 @@ KEYLINE = re.compile(
     r'|onlevelup|onadd|onremove|onuse|onedit|onequip'
     r'|onunequip|onattune|onunattune|onunconcentrate'
     r'|roll\.before|roll\.after|roll\.actions|listattacks|castoffers|spellcast'
-    r'|damage|predamage|effect\.before|effect\.after|preparedspells|viewdef|featoffers|state)'
+    r'|damage\.before|damage\.absorb|damage\.zero|damage\.after'
+    r'|heal\.before|heal\.after|effect\.before|effect\.after|preparedspells|viewdef|featoffers|state)'
     r'(,\s*\w+)?:')
 
 def lint_file(path):

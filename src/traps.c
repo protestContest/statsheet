@@ -1,5 +1,6 @@
 #include "traps.h"
 #include "attack.h"
+#include "damage.h"
 #include "effect.h"
 #include "feature.h"
 #include "hooks.h"
@@ -7,6 +8,7 @@
 #include "item.h"
 #include "roll.h"
 #include "context.h"
+#include "damage.h"
 #include "kit.h"
 #include "spells.h"
 #include "sprite.h"
@@ -159,6 +161,8 @@ static TrapDef trapDefs[] = {
   {"Castable", TrapCastable},
   {"Damage", TrapDamage},
   {"Heal", TrapHeal},
+  {"GainTempHP", TrapGainTempHP},
+  {"Die", TrapDie},
 };
 
 static HashMap trapMap = EmptyHashMap;

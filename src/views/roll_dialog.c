@@ -800,6 +800,7 @@ static void RunTypeMenu(RollView *d)
   if (menu.selected >= menu.maxVisible) menu.offset = menu.selected + 1 - menu.maxVisible;
   i32 choice = RunMenu(&menu);
   if (choice >= 0) g->type = choice ? HashStr(damageTypes[choice]) : 0;
+  ReconcileDice(d->roll);
   RedrawGroups(d);
   RedrawState(d);
   UpdateScreen();

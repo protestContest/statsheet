@@ -36,9 +36,8 @@ typedef enum {
 } OpCode;
 
 /*
-An evaluation context: the list table, the display-string arena, and the
-damage flow's marks (^Resist and friends; model.md's context frames hold
-everything else, context.h). Contexts
+An evaluation context: the list table and the display-string arena
+(model.md's context frames hold everything else, context.h). Contexts
 come in two scopes: eval-private (created and freed with one evaluation —
 the default when no flow is open, and always for widget bindings and stat
 calculations) and flow-shared (a flow such as the roll dialog opens one;
@@ -49,7 +48,6 @@ frees when the outermost flow closes). See statlang.md "Flow contexts".
 typedef struct {
   i32 **lists;        // the list table: vec of vecs, a list's ID is its index
   char **strings;     // arena: display strings owned by the context (^Format)
-  u32 *marks;         // vec: the damage flow's marks (Resisted, Immune, …)
 } Context;
 
 typedef struct {
@@ -81,11 +79,6 @@ void EvalQuote2(u8 *quote, i32 *a, i32 *b);
 // outermost flow closes.
 void OpenFlowContext(void);
 void CloseFlowContext(void);
-
-// The damage flow's marks in a state's context (until stage 7's pipeline):
-// IsMarked reads (false when never set), SetMark marks.
-bool IsMarked(CalcState *state, u32 key);
-void SetMark(CalcState *state, u32 key);
 
 // Calls fn for each symbol an expression references, including inside quotes
 // (strings and trap names are skipped). Used to find an expression's stat

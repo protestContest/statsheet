@@ -87,8 +87,8 @@ static u8 *FindHalt(u8 *pc)
 /*
 The flow context: one per flow chain. A flow opens it; nested flows inherit
 it (depth counts the nesting); it frees when the outermost flow closes.
-While one is open, InitCalcState attaches new evaluations to it — lists,
-strings, and marks then live for the flow, which is what lets a roll's
+While one is open, InitCalcState attaches new evaluations to it — lists
+and strings then live for the flow, which is what lets a roll's
 callbacks share state (see statlang.md).
 */
 static Context *flowCtx = nil;
@@ -99,7 +99,6 @@ static Context *NewContext(void)
   Context *ctx = Alloc(sizeof(Context));
   ctx->lists = 0;
   ctx->strings = 0;
-  ctx->marks = 0;
   // index 0 is reserved, never a list: the protocols read a 0 on the
   // stack as "no list" (a never-completed action's choices, a dialog's
   // cancel), so a real list must never be allocated id 0
@@ -117,7 +116,6 @@ static void DestroyContext(Context *ctx)
     Free(ctx->strings[i]);
   }
   FreeVec(ctx->strings);
-  FreeVec(ctx->marks);
   Free(ctx);
 }
 
@@ -188,20 +186,6 @@ void SetList(CalcState *state, u32 id, i32 *list)
 void OwnString(CalcState *state, char *str)
 {
   VecPush(state->ctx->strings, str);
-}
-
-bool IsMarked(CalcState *state, u32 key)
-{
-  u32 *marks = state->ctx->marks;
-  for (u32 i = 0; i < VecCount(marks); i++) {
-    if (marks[i] == key) return true;
-  }
-  return false;
-}
-
-void SetMark(CalcState *state, u32 key)
-{
-  if (!IsMarked(state, key)) VecPush(state->ctx->marks, key);
 }
 
 void FreeContext(CalcState *state)

@@ -9,8 +9,7 @@ onremove: "Darkvision" ^RemoveDependent
 onuse: 1 "healingHands" ^Spend 0 = [] ?
   PB 4 0 0 ^HealRoll _
 preparedspells: {"Light"}
-predamage: "Necrotic" ^Resist 0
-predamage: "Radiant" ^Resist 0
+damage.before: _ _ "Necrotic" ^Resist "Radiant" ^Resist 0
 
 Celestial Resistance. You have Resistance to Necrotic damage and Radiant damage.
 Darkvision. You have Darkvision with a range of 60 feet.

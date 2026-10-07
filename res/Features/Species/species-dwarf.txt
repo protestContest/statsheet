@@ -8,7 +8,7 @@ onadd: "120 ft" "Darkvision" ^AddDependent  Level : "hp" ^SetState  MaxHP + "Max
 onremove: "Darkvision" ^RemoveDependent  MaxHP "hp" ^GetState - "MaxHP" ^SetStat  0 "hp" ^SetState
 onuse: 1 "stonecunning" ^Spend 0 = [] ?
   "Stonecunning: Tremorsense 60 ft for 10 min (on or touching stone)" ^Alert
-predamage: "Poison" ^Resist 0
+damage.before: _ _ "Poison" ^Resist 0
 onlevelup: MaxHP 1 + "MaxHP" ^SetStat  "hp" ^GetState 1 + "hp" ^SetState
 roll.before: "Kind" ^Context "Save" =
   [ "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ? ] ?

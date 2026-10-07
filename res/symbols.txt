@@ -426,6 +426,7 @@ string WIS +2
 string Weapons
 string WearingArmor
 string Wizard
+string Yes
 string You
 string applied
 string asi

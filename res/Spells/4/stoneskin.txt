@@ -14,7 +14,6 @@ Until the spell ends, one willing creature you touch has Resistance to Bludgeoni
 
 =E Stoneskin
 viewdef: ^Spacing "Stoneskin" ^SpellDuration ^Label
-predamage: : : : "Bludgeoning" = \ "Piercing" = | \ "Slashing" = |
-  [0 ^Resist 0] ? _ _ 0
+damage.before: _ _ "Bludgeoning" ^Resist "Piercing" ^Resist "Slashing" ^Resist 0
 
 Resistance to Bludgeoning, Piercing, and Slashing damage.

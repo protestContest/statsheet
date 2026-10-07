@@ -75,29 +75,34 @@ void TrapContext(CalcState *state)
   Push(state, ContextField(key));
 }
 
+bool HasMark(u32 key)
+{
+  Frame *f = MarksFrame();
+  for (u32 i = 0; f && i < VecCount(f->marks); i++) {
+    if (f->marks[i] == key) return true;
+  }
+  return false;
+}
+
+// set-only: marking twice is marking once
+void SetMark(u32 key)
+{
+  Frame *f = MarksFrame();
+  if (f && !HasMark(key)) VecPush(f->marks, key);
+}
+
 // key ^SetApplied: a set-only mark on the innermost roll or cast; outside
 // one there's nothing to mark
 void TrapSetApplied(CalcState *state)
 {
   Assert(state->top >= 1);
-  u32 key = (u32)Pop(state);
-  Frame *f = MarksFrame();
-  if (!f) return;
-  for (u32 i = 0; i < VecCount(f->marks); i++) {
-    if (f->marks[i] == key) return;
-  }
-  VecPush(f->marks, key);
+  SetMark((u32)Pop(state));
 }
 
 void TrapApplied(CalcState *state)
 {
   Assert(state->top >= 1);
-  u32 key = (u32)Pop(state);
-  i32 yes = 0;
-  Frame *f = MarksFrame();
-  for (u32 i = 0; f && i < VecCount(f->marks); i++) {
-    if (f->marks[i] == key) yes = 1;
-  }
+  bool yes = HasMark((u32)Pop(state));
   Push(state, yes);
 }
 

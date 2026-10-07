@@ -16,7 +16,7 @@ onedit: {"Expend L2" "Expend L3" "Expend L4" "Expend L5"
   "L6SlotsUsed" "L7SlotsUsed" "L8SlotsUsed" "L9SlotsUsed"} ) @
   : ^GetStat 1 + \ ^SetStat
   1 "illusion" ^Restore
-predamage: _ "illusion" ^Remaining
+damage.before: _ "illusion" ^Remaining
   ["Illusory Self: use your Reaction to make the attack miss?" "Use" "No" ^Confirm
   1 = [1 "illusion" ^Spend _ 0 \ -] ? _ 0] ?
   _ 0

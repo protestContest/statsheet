@@ -54,6 +54,8 @@ void PrintTranscript(void);
 void HarnessLog(char *kind, char *msg);
 // the last roll the harness answered (valid while it's open)
 extern struct Roll *lastRoll;
+// the next roll's dice all land on value instead of a random one
+void RollAs(i32 value);
 void HarnessAbort(char *kind, char *msg);
 
 // Isolated runs: fn(arg) in a child process of the current one. Returns 0

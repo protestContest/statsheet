@@ -30,7 +30,7 @@ make test VERBOSE=1                # list every result, print transcripts of fai
   Roll (while a die is unrolled) or the verdicts (Fail/Pass, Miss/Hit) or OK; the
   default rolls, then takes the suggested verdict. Each state of the roll goes to the
   transcript as `roll <title>: <groups> | <dice> | <flags>`, each button row as
-  `<title> buttons: [..] [..]`. Every prompt and alert goes to a transcript
+  `<title> buttons: [..] [..]`; `RollAs(n)` makes the next roll's dice land on n. Every prompt and alert goes to a transcript
   (`Transcript("text")`, `PrintTranscript()`).
 - **Known bugs** are `KNOWN_FAIL(name, "bug", "expected message")` tests: they pass
   while the bug reproduces with that message, and report FIXED once it doesn't;

@@ -13,10 +13,10 @@ state: { applied: 0 }
 onadd: STR 20 < [STR 1 + "STR" ^SetStat  1 "applied" ^SetState] ?
 onremove: "applied" ^GetState 1 < [] ?
   STR 1 - "STR" ^SetStat  0 "applied" ^SetState
-predamage: \ _
+damage.before: \ _
   : "Bludgeoning" = \ : "Piercing" = \ "Slashing" = | |
   WearingArmor 0 > &
-  ["Heavy Armor Master: reduce this damage by your Proficiency Bonus? (Heavy armor, nonmagical weapon)" "Reduce" "No" ^Confirm
+  ["Heavy Armor Master: is this damage from an attack? (reduce it by your Proficiency Bonus)" "Reduce" "No" ^Confirm
    1 = [0 PB -] ? 0] ?
   0
 

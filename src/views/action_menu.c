@@ -1,6 +1,7 @@
 #include "views.h"
 #include "traps.h"
 #include "attack.h"
+#include "damage.h"
 #include "kit.h"
 #include "instance.h"
 #include "ui.h"
@@ -89,147 +90,28 @@ static void AttackAction(void)
 }
 
 
-/*
-Damage applies to temporary hit points first, then real ones (HP's calc
-includes TmpHP, so the displayed total tracks both); the "damage" hook
-fires after, with the full amount taken — Concentration's CON save lives
-there. Healing restores real hit points up to the maximum and fires no
-hook until something listens.
-*/
-void ApplyDamage(i32 amount)
-{
-  if (amount <= 0) return;
-  i32 tmp = StatValue("TmpHP");
-  i32 absorbed = Min(tmp, amount);
-  if (absorbed > 0) UpdateStat(GetStat("TmpHP"), tmp - absorbed);
-  i32 rest = amount - absorbed;
-  if (rest > 0) {
-    i32 hp = StatValue("HP");
-    UpdateStat(GetStat("HP"), Max(0, hp - rest));
-  }
-  // the hook fires inside a flow, so a callback's roll (Concentration's CON
-  // save through ^SaveRoll) joins this flow's context rather than nesting
-  OpenFlowContext();
-  FireHook1("damage", amount);
-  CloseFlowContext();
-}
-
-void ApplyHeal(i32 amount)
-{
-  if (amount <= 0) return;
-  i32 cap = StatValue("MaxHP") + StatValue("TmpHP");
-  UpdateStat(GetStat("HP"), Min(StatValue("HP") + amount, cap));
-}
-
-// <amount> <type> ^Damage / <amount> ^Heal: statlang hit-point changes go
-// through the same path as the action — damage enters the predamage
-// negotiation (type 0 = untyped) so resistances apply no matter who deals
-// it, then temp HP absorb and the "damage" hook; healing respects the caps
-void TrapDamage(CalcState *state)
-{
-  Assert(state->top >= 2);
-  u32 type = (u32)state->stack[--state->top];
-  ApplyTypedDamage(state->stack[--state->top], type);
-}
-
-void TrapHeal(CalcState *state)
-{
-  Assert(state->top >= 1);
-  ApplyHeal(state->stack[--state->top]);
-}
-
-/*
-<amount> <type> <matchType> ^Resist / ^Vulnerable / ^Immune: a set-only
-mark, not arithmetic — consume the hook's inputs and, when the entered type
-matches (matchType 0 marks unconditionally, for a card that tested its own
-condition), mark the flow. The flow computes halve/double/zero once at
-close, in the rules' order. Set-only and idempotent: "multiple instances
-count as only one" needs no per-event guard.
-*/
-static void MarkTypedDamage(CalcState *state, u32 markKey)
-{
-  Assert(state->top >= 3);
-  u32 matchType = (u32)state->stack[--state->top];
-  u32 type = (u32)state->stack[--state->top];
-  state->top--;  // amount
-  if (matchType != 0 && type != matchType) return;
-  SetMark(state, markKey);
-}
-
-void TrapResist(CalcState *state)
-{
-  MarkTypedDamage(state, HashStr("Resisted"));
-}
-
-void TrapVulnerable(CalcState *state)
-{
-  MarkTypedDamage(state, HashStr("Vulnerable"));
-}
-
-void TrapImmune(CalcState *state)
-{
-  MarkTypedDamage(state, HashStr("Immune"));
-}
-
-/*
-The typed damage flow: prompt the amount, then the type (defaulting to
-None), fire "predamage" (each callback returns a signed delta, they sum),
-then compute the result once in the rules' order — max(0, amount + deltas),
-zeroed if immune, else halved if resisted, then doubled if vulnerable. The
-adjusted amount goes through ApplyDamage, which fires the "damage" hook with
-the figure actually taken.
-*/
-void ApplyTypedDamage(i32 amount, u32 type)
-{
-  if (amount <= 0) return;
-
-  OpenFlowContext();
-  i32 delta = FireDeltas("predamage", amount, (i32)type);
-
-  CalcState st;
-  InitCalcState(&st);
-  bool immune = IsMarked(&st, HashStr("Immune"));
-  bool resisted = IsMarked(&st, HashStr("Resisted"));
-  bool vulnerable = IsMarked(&st, HashStr("Vulnerable"));
-  FreeContext(&st);
-  CloseFlowContext();
-
-  i32 final = Max(0, amount + delta);
-  if (immune) final = 0;
-  else {
-    if (resisted) final /= 2;
-    if (vulnerable) final *= 2;
-  }
-
-  ApplyDamage(final);
-}
-
+// the amount, then its type (None is untyped), through the pipeline
 static void DamageAction(void)
 {
   i32 amount = RunNumberPrompt("Damage", 0, 0, 999);
   if (amount <= 0) return;
-
-  MenuItem items[ArrayCount(damageTypes)];
-  for (u32 i = 0; i < ArrayCount(damageTypes); i++) {
-    items[i].label = damageTypes[i];
-    items[i].handler = nil;
-    items[i].detail = nil;
-    items[i].disabled = false;
-  }
+  MenuItem items[NUM_DAMAGE_TYPES] = {0};
+  for (u32 i = 0; i < NUM_DAMAGE_TYPES; i++) items[i].label = damageTypes[i];
   Menu menu;
-  InitMenu(&menu, items, ArrayCount(damageTypes));
+  InitMenuTitled(&menu, "Damage Type", items, NUM_DAMAGE_TYPES);
   i32 choice = RunMenu(&menu);
-  if (choice < 0) choice = 0;  // dismissed: untyped
-
-  ApplyTypedDamage(amount, HashStr(damageTypes[choice]));
-
-  // dropping to 0 hands the screen to the death save flow
-  if (StatValue("HP") <= 0) RunDeathSave();
+  if (choice < 0) return;
+  TakeDamage(amount, choice ? HashStr(damageTypes[choice]) : 0, 0);
 }
 
 static void HealAction(void)
 {
-  ApplyHeal(RunNumberPrompt("Heal", 0, 0, 999));
+  Heal(RunNumberPrompt("Heal", 0, 0, 999));
+}
+
+static void TempHPAction(void)
+{
+  GainTempHP(RunNumberPrompt("Temp HP", 0, 0, 999));
 }
 
 void RunShortRest(void);
@@ -237,21 +119,24 @@ void RunLongRest(void);
 
 static void HealthAction(void)
 {
-  MenuItem items[4] = {0};
+  MenuItem items[5] = {0};
   items[0].label = "Take Damage";
   items[0].handler = DamageAction;
   items[0].leaf = true;
   items[1].label = "Heal";
   items[1].handler = HealAction;
   items[1].leaf = true;
-  items[2].label = "Short Rest";
-  items[2].handler = RunShortRest;
+  items[2].label = "Temp HP";
+  items[2].handler = TempHPAction;
   items[2].leaf = true;
-  items[3].label = "Long Rest";
-  items[3].handler = RunLongRest;
+  items[3].label = "Short Rest";
+  items[3].handler = RunShortRest;
   items[3].leaf = true;
+  items[4].label = "Long Rest";
+  items[4].handler = RunLongRest;
+  items[4].leaf = true;
   Menu menu;
-  InitMenu(&menu, items, 4);
+  InitMenu(&menu, items, 5);
   RunMenu(&menu);
 }
 
@@ -498,7 +383,7 @@ bool RunLevelUp(void)
   // flow gained (the level's own points, a CON bump, Tough's +2) heals
   // by the same amount
   i32 gained = StatValue("MaxHP") - maxBefore;
-  if (gained > 0) ApplyHeal(gained);
+  if (gained > 0) UpdateStat(GetStat("HP"), StatValue("HP") + gained);
   return completed;
 }
 

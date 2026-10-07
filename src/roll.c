@@ -1,4 +1,5 @@
 #include "roll.h"
+#include "damage.h"
 #include "kit.h"
 #include "hooks.h"
 #include "instance.h"
@@ -115,7 +116,8 @@ static i16 GroupDice(Roll *roll, u32 g)
 /*
 The dice derive from the groups and flags. Editing reconciles: a die that
 still exists at the same size (same group, same ordinal) keeps its value
-and fresh bit; new dice are unrolled; the rest are dropped.
+and fresh bit; new dice are unrolled; the rest are dropped. A damage roll's
+DamageType follows its first group's type.
 */
 void ReconcileDice(Roll *roll)
 {
@@ -137,6 +139,9 @@ void ReconcileDice(Roll *roll)
     }
   }
   FreeVec(old);
+  if (roll->kind == HashStr("Damage") && VecCount(roll->groups)) {
+    SetRollField(roll, "DamageType", (i32)roll->groups[0].type);
+  }
 }
 
 bool AllRolled(Roll *roll)
@@ -428,6 +433,23 @@ i32 SaveRoll(u32 ability, i32 dc, u32 info)
   return Judged(roll);
 }
 
+// a death save: a d20 against DC 10 (riders read the tallies from the stats)
+i32 DeathSaveRoll(i32 *nat)
+{
+  *nat = 0;
+  Roll *roll = OpenRoll(HashStr("DeathSave"), "Death Save");
+  if (!roll) return -1;
+  roll->judge = JUDGE_DC;
+  SetRollField(roll, "DC", 10);
+  AddRollGroup(roll, 1, 20, 0, 0);
+  RunRoll(roll);
+  i32 kept = KeptTestDie(roll);
+  if (!roll->dismissed && kept >= 0) *nat = roll->dice[kept].value;
+  i32 verdict = roll->dismissed ? -1 : roll->verdict;
+  CloseRoll(roll);
+  return verdict;
+}
+
 // the skills' abilities, in Skills[] order (stats.c)
 static const char *skillAbility[NUM_SKILLS] = {
   "DEX", "WIS", "INT", "STR", "CHA", "INT", "WIS", "CHA", "INT",
@@ -509,7 +531,7 @@ i32 HealRoll(i16 num, i16 die, i16 mod, u32 target, u32 source)
   SetRollField(roll, "HealSource", (i32)source);
   AddRollGroup(roll, num, die, mod, 0);
   i32 total = Pooled(roll);
-  if (total >= 0 && target != HashStr("Other")) ApplyHeal(total);
+  if (total >= 0 && target != HashStr("Other")) Heal(total);
   return total;
 }
 

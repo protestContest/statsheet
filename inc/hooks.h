@@ -1,4 +1,5 @@
 #pragma once
+#include "calc.h"
 #include "card.h"
 
 /*
@@ -34,7 +35,7 @@ bool HookStillLive(u32 hookId, u8 *code, void *owner);
 // instance store: firing snapshots only the owners that aren't `inert`
 // (leaving, or not the oldest of their (name, variant) group), then skips a
 // snapshot entry whose owner is `leaving` by the time it runs. nil = no
-// filter. Applies to FireHook*, FireDeltas, and the offer/collect snapshots.
+// filter. Applies to every Fire*, and the offer/collect snapshots.
 void SetHookOwnerFilter(bool (*inert)(void *owner), bool (*leaving)(void *owner));
 // how firing orders callbacks: by their owner's instance id
 void SetHookOwnerIdFn(u32 (*fn)(void *owner));
@@ -52,10 +53,23 @@ void *CurrentEntity(void);
 void FireHook(char *name);
 void FireHook1(char *name, i32 a);
 void FireHook2(char *name, i32 a, i32 b);
-// predamage's contract: fire with (amount, type), each callback returns one
-// signed delta, and the deltas sum (design.md "predamage"). The set-only
-// marks callbacks may also fire live in the flow context, read at close.
-i32 FireDeltas(char *name, i32 a, i32 b);
+// Hooks whose callbacks each leave one value (card authoring.md §G.6):
+// FireDeltas hands every callback the inputs and sums what they return
+// (damage.before, heal.before); FireAbsorb hands each callback what's left
+// and takes off what it returns, kept within 0..left (damage.absorb), and
+// returns what's left; FireSaves stops at the first callback answering
+// nonzero (damage.zero).
+i32 FireDeltas(char *name, i32 *args, u32 numArgs);
+i32 FireAbsorb(char *name, i32 amount);
+bool FireSaves(char *name, i32 a);
+
+// ^Prevent vetoes the flow firing the hook (effect.before, heal.before).
+// BeginVeto clears the flag and returns the outer one; EndVeto(outer)
+// returns whether a callback vetoed and restores it, so nested flows
+// don't clobber each other.
+void TrapPrevent(CalcState *state);
+bool BeginVeto(void);
+bool EndVeto(bool saved);
 void UnregisterHook(char *name, char *code);
 u32 NumHooks(u32 hookId);
 u8 *GetHook(u32 hookId, u32 n);

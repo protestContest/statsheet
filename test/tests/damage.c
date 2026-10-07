@@ -1,0 +1,224 @@
+#include "harness.h"
+#include "card.h"
+#include "damage.h"
+#include "effect.h"
+#include "feature.h"
+#include "hooks.h"
+#include "instance.h"
+#include "stats.h"
+#include <stdio.h>
+
+/*
+Stage 7: damage and healing to you (support/model.md "Damage and healing").
+The death-save screen is a modal view, so the harness dismisses it at once;
+the tests read the dying state from the stats.
+*/
+
+static Card *Need(u8 kind, char *name)
+{
+  Card *card = FindCard(kind, HashStr(name));
+  if (!card) Fail(__FILE__, __LINE__, "no %c card %s", kind, name);
+  return card;
+}
+
+static Feature *Grant(char *name)
+{
+  GrantFeature(Need('F', name));
+  return FeatureAt(NumFeatures() - 1);
+}
+
+static i32 EvalAs(Instance *inst, char *code)
+{
+  void *prev = SetCurrentEntity(inst);
+  i32 v = EvalCode(code);
+  SetCurrentEntity(prev);
+  return v;
+}
+
+static i32 RealHP(void) { return StatOf("HP") - StatOf("TmpHP"); }
+
+// max HP 20, at full
+static void Healthy(void)
+{
+  UpdateStat(GetStat("MaxHP"), 20);
+  UpdateStat(GetStat("HP"), 20 + StatOf("TmpHP"));
+}
+
+static u32 Count(char *name) { return EffectCount(HashStr(name)); }
+
+TEST(resistance_halves_immunity_zeroes)
+{
+  Lenient(true);
+  Healthy();
+  AddEffect(HashStr("Resistance"), HashStr("Fire"), 0);
+  TakeDamage(9, HashStr("Fire"), 0);
+  CHECK_EQ(RealHP(), 16);  // 9 halved, rounded down
+  TakeDamage(4, HashStr("Cold"), 0);
+  CHECK_EQ(RealHP(), 12);  // another type: whole
+  AddEffect(HashStr("Immunity"), HashStr("Fire"), 0);
+  TakeDamage(9, HashStr("Fire"), 0);
+  CHECK_EQ(RealHP(), 12);  // Resistance and Immunity together: zero
+}
+
+// two Resistances halve once; Vulnerability doubles after the halving
+TEST(marks_count_once)
+{
+  Lenient(true);
+  Healthy();
+  AddEffect(HashStr("Resistance"), HashStr("Fire"), 0);
+  AddEffect(HashStr("Resistance"), 0, 0);  // all damage
+  TakeDamage(8, HashStr("Fire"), 0);
+  CHECK_EQ(RealHP(), 16);
+  AddEffect(HashStr("Vulnerability"), HashStr("Fire"), 0);
+  TakeDamage(7, HashStr("Fire"), 0);
+  CHECK_EQ(RealHP(), 10);  // 7 / 2 * 2
+}
+
+TEST(damage_flags_skip_stages)
+{
+  Lenient(true);
+  Healthy();
+  AddEffect(HashStr("Immunity"), HashStr("Necrotic"), 0);
+  TakeDamage(5, HashStr("Necrotic"), DAMAGE_IGNORES_RESISTANCE);
+  CHECK_EQ(RealHP(), 15);
+  Feature *ward = Grant("Arcane Ward");
+  EvalAs(ward, "10 \"ward\" ^SetState");
+  TakeDamage(4, HashStr("Necrotic"), DAMAGE_UNPREVENTABLE);
+  CHECK_EQ(RealHP(), 11);
+  CHECK_EQ(EvalAs(ward, "\"ward\" ^GetState"), 10);
+}
+
+// the ward takes damage before temporary HP, after Resistance
+TEST(arcane_ward_absorbs_before_temp_hp)
+{
+  Lenient(true);
+  Healthy();
+  Feature *ward = Grant("Arcane Ward");
+  EvalAs(ward, "5 \"ward\" ^SetState");
+  GainTempHP(4);
+  TakeDamage(8, HashStr("Fire"), 0);
+  CHECK_EQ(EvalAs(ward, "\"ward\" ^GetState"), 0);
+  CHECK_EQ(StatOf("TmpHP"), 1);
+  CHECK_EQ(RealHP(), 20);
+  AddEffect(HashStr("Resistance"), HashStr("Fire"), 0);
+  EvalAs(ward, "5 \"ward\" ^SetState");
+  TakeDamage(8, HashStr("Fire"), 0);  // 4 after Resistance
+  CHECK_EQ(EvalAs(ward, "\"ward\" ^GetState"), 1);
+  CHECK_EQ(StatOf("TmpHP"), 1);
+}
+
+TEST(temp_hp_keeps_the_larger)
+{
+  Healthy();
+  GainTempHP(5);
+  GainTempHP(3);
+  CHECK_EQ(StatOf("TmpHP"), 5);
+  GainTempHP(7);
+  CHECK_EQ(StatOf("TmpHP"), 7);
+  CHECK_EQ(RealHP(), 20);
+}
+
+// damage.after: a CON save, DC max(10, half the damage)
+TEST(concentration_save_on_damage)
+{
+  Lenient(true);
+  UpdateStat(GetStat("MaxHP"), 40);
+  UpdateStat(GetStat("HP"), 40);
+  Concentrate(HashStr("Bless"));
+  CHECK(ConcentratingOn() != 0);
+  RollAs(1);
+  TakeDamage(30, HashStr("Fire"), 0);
+  CHECK(Transcript("CON Save: 1d20") && Transcript("| 1 | DC 15"));
+  CHECK(Transcript("Concentration broken"));
+  CHECK(ConcentratingOn() == 0);
+}
+
+TEST(drop_to_zero_and_heal)
+{
+  Lenient(true);
+  Healthy();
+  TakeDamage(25, 0, 0);
+  CHECK_EQ(RealHP(), 0);
+  CHECK_EQ(StatOf("Dying"), 1);
+  CHECK_EQ(Count("Unconscious"), 1);
+  Answer(1);  // a critical hit: two failures
+  TakeDamage(3, 0, 0);
+  CHECK_EQ(StatOf("DeathFails"), 2);
+  Heal(4);
+  CHECK_EQ(RealHP(), 4);
+  CHECK_EQ(StatOf("Dying"), 0);
+  CHECK_EQ(StatOf("DeathFails"), 0);
+  CHECK_EQ(Count("Unconscious"), 0);
+}
+
+// leftover damage of at least max HP kills outright
+TEST(instant_death)
+{
+  Lenient(true);
+  Healthy();
+  TakeDamage(40, 0, 0);
+  CHECK_EQ(StatOf("DeathFails"), 3);
+  CHECK_EQ(StatOf("Dying"), 1);
+}
+
+TEST(relentless_endurance)
+{
+  Lenient(true);
+  Healthy();
+  Feature *orc = Grant("Orc");
+  Answer(1);  // use it
+  TakeDamage(25, 0, 0);
+  CHECK_EQ(RealHP(), 1);
+  CHECK_EQ(StatOf("Dying"), 0);
+  CHECK_EQ(EvalAs(orc, "\"relentlessEndurance\" ^Remaining"), 0);
+  TakeDamage(5, 0, 0);  // spent: down
+  CHECK_EQ(StatOf("Dying"), 1);
+}
+
+TEST(relentless_endurance_not_when_killed_outright)
+{
+  Lenient(false);
+  Healthy();
+  Grant("Orc");
+  TakeDamage(45, 0, 0);  // no question asked
+  CHECK_EQ(StatOf("DeathFails"), 3);
+}
+
+TEST(death_saves)
+{
+  Lenient(true);
+  Healthy();
+  TakeDamage(20, 0, 0);
+  RollAs(1);
+  CHECK_EQ(RollDeathSave(), 1);
+  CHECK_EQ(StatOf("DeathFails"), 2);
+  RollAs(12);
+  RollDeathSave();
+  CHECK_EQ(StatOf("DeathPasses"), 1);
+  CHECK(Transcript("Death Save: 1d20 | 12"));
+  RollAs(20);
+  RollDeathSave();
+  CHECK_EQ(RealHP(), 1);
+  CHECK_EQ(StatOf("Dying"), 0);
+}
+
+// Durable's Advantage rides the death save
+TEST(death_save_riders)
+{
+  Lenient(true);
+  Healthy();
+  Grant("Durable");
+  TakeDamage(20, 0, 0);
+  RollDeathSave();
+  CHECK(Transcript("Death Save: 1d20 | 0 0 | Adv"));
+}
+
+TEST(heal_caps_at_max)
+{
+  Healthy();
+  GainTempHP(3);
+  UpdateStat(GetStat("HP"), 10 + StatOf("TmpHP"));
+  Heal(50);
+  CHECK_EQ(RealHP(), 20);
+  CHECK_EQ(StatOf("TmpHP"), 3);
+}

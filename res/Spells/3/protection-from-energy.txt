@@ -23,6 +23,6 @@ onadd: {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu
 onedit: {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu
   : 0 < [_] ?
   {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "dtype" ^SetState
-predamage: "dtype" ^GetState : 0 = [_ _ _ 0] ? ^Resist 0
+damage.before: _ _ "dtype" ^GetState : 0 = [_ 0] ? ^Resist 0
 
 Resistance to the chosen type: Acid, Cold, Fire, Lightning, or Thunder.

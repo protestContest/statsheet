@@ -20,7 +20,7 @@ onremove: "Darkvision" ^RemoveDependent
 onedit: {"Acid" "Cold" "Fire" "Lightning" "Poison"} ^Menu
   : 0 < [_] ?
   {"Acid" "Cold" "Fire" "Lightning" "Poison"} \ @ "dtype" ^SetState
-predamage: "dtype" ^GetState : 0 = [_ _ _ 0] ? ^Resist 0
+damage.before: _ _ "dtype" ^GetState : 0 = [_ 0] ? ^Resist 0
 listattacks: {"other" [1 "breath" ^Spend 0 = [] ?
   8 ModCON + PB + "Breath Weapon: DEX save DC %d, half on save" ^Alert
   1 Level 4 > + Level 10 > + Level 16 > + 10 0 "dtype" ^GetState ^DamageRoll _]}

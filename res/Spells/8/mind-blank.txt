@@ -16,7 +16,7 @@ Until the spell ends, one willing creature you touch has Immunity to Psychic dam
 viewdef: ^Spacing "Mind Blank" ^SpellDuration ^Label
 # Psychic immunity zeroes typed damage; Charmed immunity confirms at the
 # add (the effect.before veto). Scry/read/locate protection stays prose.
-predamage: "Psychic" ^Immune 0
+damage.before: _ _ "Psychic" ^Immune 0
 effect.before: _ "Charmed" =
   ["Mind Blank: Immune to Charmed - add anyway?" "Add" "Immune" ^Confirm
   1 < [^Prevent] ?] ?

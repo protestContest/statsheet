@@ -13,5 +13,7 @@ An imperceptible barrier of magical force protects you. Until the start of your 
 viewdef: ^Spacing "Shield" ^SpellDuration ^Label
 onadd: AC 5 + "AC" ^SetStat
 onremove: AC 5 - "AC" ^SetStat
+damage.before: "Force" = [ _ "Shield: is this Magic Missile?" "Yes" "No" ^Confirm
+  [ 0 ^Immune 0 ] ? 0 ] ? _ 0
 
-+5 AC until the start of your next turn - remove this row then.
++5 AC, and no damage from Magic Missile, until the start of your next turn - remove this row then.

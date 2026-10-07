@@ -165,28 +165,18 @@ fire, so a nested add (a handler that adds an effect) can't clobber an outer
 veto. An add that's already running for the same name is refused, so a
 handler adding that same effect can't recurse.
 */
-static bool addPrevented;
 static u32 *adding = 0;  // vec: names whose effect.before is firing
-
-void TrapPrevent(CalcState *state)
-{
-  (void)state;
-  addPrevented = true;
-}
 
 static bool AddVetoed(u32 nameHash, u32 variant)
 {
   for (u32 i = 0; i < VecCount(adding); i++) {
     if (adding[i] == nameHash) return true;
   }
-  bool saved = addPrevented;
-  addPrevented = false;
+  bool saved = BeginVeto();
   VecPush(adding, nameHash);
   FireHook2("effect.before", (i32)nameHash, (i32)variant);
   VecPop(adding);
-  bool vetoed = addPrevented;
-  addPrevented = saved;
-  return vetoed;
+  return EndVeto(saved);
 }
 
 // (re)build the row from the def's viewdef as this instance
