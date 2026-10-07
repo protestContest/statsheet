@@ -258,7 +258,7 @@ traits are code on that card, or features/effects it grants.
 | `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2) |
 | `time` | `Action` (default), `Bonus Action`, `Reaction`: which turn list shows the item's Use, and what it spends |
 | `price` | whole Gold. Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
-| `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items. A count before a name is a quantity (default 1). `"Gold" n` adds Gold. Names must be existing item card names |
+| `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items. A count after a name is its quantity (default 1): `"Oil" 2`. `"Gold" n` adds Gold. Names must be existing item card names |
 | `weapon` | §E.6 |
 | `armor` | §E.7 |
 | `tool` | §E.8 |
