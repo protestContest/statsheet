@@ -255,9 +255,9 @@ traits are code on that card, or features/effects it grants.
 
 | Key | Value |
 |---|---|
-| `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2) |
+| `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2); a `container` is never `many` |
 | `time` | `Action` (default), `Bonus Action`, `Reaction`: which turn list shows the item's Use, and what it spends |
-| `price` | whole Gold. Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
+| `price` | whole Gold, or a list matching `variants` (`price: 2 30 35`) when the variants cost different amounts; leave it out for an item that isn't sold (Goodberry). Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
 | `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items. A count after a name is its quantity (default 1): `"Oil" 2`. `"Gold" n` adds Gold. Names must be existing item card names |
 | `weapon` | §E.6 |
 | `armor` | §E.7 |
@@ -280,7 +280,9 @@ traits are code on that card, or features/effects it grants.
 
 - **pool:** `max` is a quote evaluated live (`[PB]`, `[1]`, `[ModCHA 1 ^Max]`). The
   slot stores what remains, capped at the max: when the max grows, the extra comes
-  back at the next refill (or by Edit).
+  back at the next refill (or by Edit). A new instance's pools fill after its `onadd`,
+  so a max can read state `onadd` set (a cast's `SpellMod` copied in). `regain` runs as
+  the instance, at the rest.
   `reset` is `turn` (refilled at each `turn.start` and `combat.end`), `short`
   (refilled by short and long rests), `long`, or `never`. `regain` (optional) is a
   quote returning how many come back (default all): `[6 ^Rand 1 +]`. "Recharges at
@@ -303,11 +305,15 @@ traits are code on that card, or features/effects it grants.
 
 **Items:** policy is about stacking. A `unique` item (the default) gets its own row
 each time it's added; a `many` item stacks into one row with a count (ammunition,
-torches, potions) and can't declare `state`.
+torches, potions) and can't declare `state`. A stack is one name and variant: Arrows and
+Bolts stack apart.
 
 **Only one instance of a (name, variant) group reacts.** Among several instances of
 the same effect (two Bless casters, Incapacitated from Paralyzed and from Stunned), the
-oldest one's hooks fire; the rest are inert until it goes. Lifecycle code
+oldest one's hooks fire; the rest are inert until it goes. The reacting instance is
+picked once per firing, so when it removes itself (Exhaustion's `longrest.end`), the
+next doesn't also fire in that sweep. Only instances whose scope is open count (the
+oldest *equipped* Shield). Lifecycle code
 (`onadd`/`onremove`) still runs per instance, so stat changes on `many` effects must
 use counters. The Effects page stacks the group into one row with a count
 ("Exhaustion ×3"); `name ^HasEffect` returns the count.
@@ -411,16 +417,17 @@ weapon: 1 Piercing martial ranged(25/100) loading
 
 | Part | Values |
 |---|---|
-| dice | `NdM`, or a flat number (`1`: no die, no ability modifier) |
+| dice | `NdM`, or a flat number (`1`: no die; the ability modifier still adds) |
 | type | a damage type |
 | category | `simple`, `martial`, `improvised` (proficiency never applies) |
-| properties | `finesse`, `light`, `heavy`, `two-handed`, `reach`, `loading`, `ammunition`, `versatile(NdM)`, `thrown(N/M)`, `ranged(N/M)` |
+| properties | `finesse`, `light`, `heavy`, `two-handed`, `reach`, `loading`, `ammunition`, `versatile(NdM)`, `thrown(N/M)`, `ranged(N/M)`. A ranged weapon you throw (Dart) is `ranged(20/60) thrown`: no melee entry, and `"thrown" ^ItemInfo` reads its range |
 
 The engine builds the attack-list entries (one per grip for `versatile`, a ranged
 entry for `thrown`) and applies: proficiency (PB only if proficient), the default
 ability (STR melee, thrown melee weapons too; DEX ranged; the better for finesse), `heavy`
 (Disadvantage with STR or DEX under 13), the magic bonus, and the attack context fields.
-Mastery, `light`'s bonus attack, `loading`, `reach` and ammunition stay prose. Cards
+Mastery, `light`'s bonus attack, `two-handed`, `loading`, `reach` and ammunition stay
+prose. One shield at a time is the engine's: equipping a second is refused. Cards
 read a weapon's data with `item field ^ItemInfo` (§H.11); an attack's weapon is
 `"Weapon" ^Context`.
 
@@ -454,8 +461,11 @@ The ability, then Utilize entries `{label DC}`. The engine gives the item a Use 
 offers the entries and rolls the check (PB if the character has the tool's `…Prof`).
 A tool with variants (Gaming Set: Dice, Dragonchess Set, Playing Cards, Three-Dragon
 Ante Set; Musical Instrument: Lute, …) reads the `…Prof` of its variant's name
-(`LuteProf`). Ammunition is one card with variants (Arrows, Bolts, Firearm Bullets,
-Needles, Sling Bullets), `policy: many`, so each kind stacks.
+(`LuteProf`), and its check's `Skill` field is the variant's name (`"Dice"`). Owning
+the tool is enough to use it; tools aren't `holdable`. Ammunition is one card with variants (Arrows, Bolts, Firearm Bullets,
+Needles, Sling Bullets), `policy: many`, so each kind stacks; one unit is the bundle
+it's sold in. Magic ammunition is its own card with the same variants (Ammunition +1),
+a reminder: the attack doesn't add its bonus.
 
 ### E.9 Spell references
 
@@ -477,15 +487,15 @@ verbs, `^Equipped` and `^Attuned` act on it.
 |---|---|---|
 | `Kind` | rolls | `"Check"` `"Save"` `"Attack"` `"Damage"` `"Heal"` `"DeathSave"` `"Generic"` |
 | `Ability` | checks, saves, attacks; casts (the spell's spellcasting ability) | `"STR"` `"DEX"` `"CON"` `"INT"` `"WIS"` `"CHA"` |
-| `Skill` | checks | the skill's stat name (`"SleightOfHand"`), `"Initiative"`, a tool's name, or 0 (a plain check) |
+| `Skill` | checks | the skill's name (`"Sleight of Hand"`), `"Initiative"`, a tool's name (its variant's, for a tool with variants), or 0 (a plain check) |
 | `DC` | rolls with a DC | number (10 on a `DeathSave`) |
 | `Attack` | attacks and their damage rolls | the attack's name hash |
-| `AttackKind` | attacks and their damage | `"melee"` `"ranged"` |
+| `AttackKind` | attacks and their damage | `"melee"` `"ranged"` (a spell attack's comes from `^SpellAttack`) |
 | `AttackType` | attacks and their damage | `"weapon"` `"spell"` `"unarmed"` `"other"` |
 | `Weapon` | weapon attacks and their damage | the item instance (compare with `^Self`) |
 | `DamageType` | taking damage | type hash, or 0 for untyped; read it with `"DamageType" ^Ask`, which asks when the caller didn't know it (§G.3). A damage roll has no type of its own: its dice do (`"type" ^DieInfo`) |
 | `Target` | heal rolls | `"You"` `"Other"` `"Both"` |
-| `HealSource` | heals | `"Spell"` `"Item"` `"HitDie"` `"Feat"` |
+| `HealSource` | heals | set by what started the heal: a cast `"Spell"`, an item's Use `"Item"`, a Hit Die `"HitDie"` (`^SpendHitDie`, rests), anything else `"Feat"` |
 | `Spell` | casts, and everything inside them | the spell |
 | `CastLevel` | casts | the effective cast level (0 for cantrips) |
 | `Stored` | `^Resolve` | 1 |
@@ -505,6 +515,11 @@ Cards don't write the flows' fields. They can:
   never roll or attack fields), stored in a plain slot. `"origin" ^GetState [ … ]
   ^WithContext` runs the quote with that frame pushed, sharing the data stack. Use it when an effect makes rolls later that must
   still count as the spell (so Elemental Adept applies to Cloudkill's later damage).
+- **cast with an item's own numbers** (a Spell Scroll's DC and attack bonus): wrap the
+  cast in a context holding `SpellSaveDC` and `SpellAttackMod`; inside it those stats
+  read the given values. A scroll consumes no material, so it sets the `NoMaterial`
+  mark first: `{"SpellSaveDC" 13 "SpellAttackMod" 5} [ "NoMaterial" ^SetApplied
+  ^Variant : "level" ^SpellInfo ^CastAt _ ] ^WithContext`.
 - To remember one fact, copy it into plain state: `"CastLevel" ^Context "lvl" ^SetState`.
 - **hand an effect what the spell asked:** the spell asks (effects never ask in
   `onadd`), passes one choice as the variant, and sets anything else on its cast
@@ -527,11 +542,14 @@ context. Every `before` stage has an `after`; every `start` an `end`.
 | `assigned` | the whole time the instance exists | features, effects, items |
 | `equipped` | item equipped | — |
 | `attuned` | item attuned (and equipped, if `wearable` or `holdable`) | — |
-| `prepared` | spell prepared (cantrips always count as prepared) | — |
+| `prepared` | spell prepared (cantrips always count as prepared), and during the spell's own cast however it's cast (a scroll, a wand) | spells |
 
-**Spell hooks almost always need `prepared`.** A spell's own `cast.before` gate
-(Wish: "lost the ability to cast it") is `cast.before, prepared:` and checks the
-`spell` input against its own name.
+A spell's own `cast.before` gate (Wish: "lost the ability to cast it") checks the
+`spell` input against its own name. Bookkeeping that must run while the spell is
+known but not prepared takes `assigned` (Divination's `longrest.end, assigned:`).
+
+A spell you cast without knowing it (a scroll, a wand) runs as a temporary instance:
+its state starts at its defaults, and it's gone when the cast ends.
 
 ### G.2 Rolls
 
@@ -541,12 +559,16 @@ context. Every `before` stage has an `after`; every `start` an `end`.
 | `roll.actions` | collected whenever the dialog changes | `-- offers`; action `--` | **optional** choices: Portent, Lucky, Heroic Inspiration |
 | `roll.after` | after **every** roll step | `--` | automatic fixes on **fresh** dice |
 
-- `roll.before` runs once; no double-application guard is needed.
+- `roll.before` runs once; no double-application guard is needed. `^Prevent` there
+  cancels the roll (as if dismissed); `verdict ^EndRoll` ends it with that verdict
+  before any dice roll.
 - `roll.actions` is pure: build offers, change nothing. **One button per card**: several
   options go in one offer whose action opens a `^Menu`. Gate each offer on the state of
   the dice it touches (`"value" ^DieInfo` 0 = unrolled).
-- `roll.after`: act only on dice whose `"fresh" ^DieInfo` is 1. A reroll inside `roll.after` is
-  private: `size ^Rand`, then `^SetDie`.
+- `roll.after`: act only on dice whose `"fresh" ^DieInfo` is 1 (dice the player typed in
+  are fresh too). A reroll inside `roll.after` is private: `size ^Rand`, then `^SetDie`.
+  Dice it adds and rolls (`^AddDice ^RollDice`) don't fire `roll.after` again, so an
+  exploding die loops in the card.
 - An offer action that **changes this roll** uses roll verbs (§H.8). A **separate test**
   the rules call for may open a nested roll.
 - The roll flow: the roll opens → `roll.before` → the player edits and picks an action
@@ -556,7 +578,8 @@ context. Every `before` stage has an `after`; every `start` an `end`.
 ### G.3 Shared questions
 
 Use these instead of your own confirm when the question is on this list; the player
-answers once per roll, or once per damage you take.
+answers once per roll, or once per damage you take. A caller that knows the answer
+sets it, so nobody asks: the Concentration save answers `SaveCondition` with 0.
 
 | `^Ask` key | Asked in | Answers |
 |---|---|---|
@@ -618,6 +641,9 @@ The damage pipeline: enter → `damage.before` → `damage.absorb` → temporary
   death). The app doesn't add Unconscious: the death-save screen stands in for it.
 - **`damage.after`** receives the amount after Modify, before Absorb. It doesn't fire
   when Modify leaves 0.
+- **Damage that rolls against you** (a trap, Wish's stress): roll it with `^RollPool`,
+  which no rider touches, then take it with `^Damage`.
+- **HP never exceeds `MaxHP`:** when `MaxHP` drops (Aid ending), HP drops with it.
 
 Resistance: `damage.before: _ "Fire" ^Resist 0` (drop the amount, mark, return a delta
 of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
@@ -629,7 +655,7 @@ of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
 |---|---|---|
 | `effect.before` | `name variant --`; `^Prevent` vetoes | condition immunity: confirm first |
 | `effect.after` | `name variant --` | reacting to any effect landing on you |
-| `equip.before` | `item equipping --` (1 equip, 0 unequip); `^Prevent` vetoes | "can't wear two shields" |
+| `equip.before` | `item equipping --` (1 equip, 0 unequip); `^Prevent` vetoes | "You're not trained with Plate. Equip anyway?" |
 | `equip.after` | `item equipped --` | Mage Armor ending when armor is donned |
 
 ### G.8 Combat and turns
@@ -646,9 +672,16 @@ of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
 **What an entry spends is the list it's chosen from:** an Action-list entry spends the
 Action, a Bonus Action entry the Bonus Action, a React entry the reaction, whatever
 the entry does (a Bonus Action offer that casts an Action spell spends the Bonus
-Action). A feature's own Use, from its row, spends nothing: put things that take an
-action in the lists. The lists are part of combat mode; outside it, use the card's
-Use or the spellbook.
+Action). An empty action (`[]`) just spends (moving Hex). A feature's own Use, from its
+row, spends nothing: put things that take an action in the lists. A cast no entry
+started (a hook's `^Cast`, an item's Use that casts, the spellbook in combat mode)
+spends its spell's casting time: a Reaction spell cast from `damage.after` sets
+`ReactionUsed`. Nothing is refused for being spent; the tracker only records it. The
+lists are part of combat mode; outside it, use the card's Use or the spellbook.
+
+At your turn's start the engine clears `ReactionUsed` and `BonusActionUsed`, then runs
+`turn.start` (so a card there can spend them: Slow), then the death save if you're
+dying.
 
 Turn hooks only fire when the player uses Take Turn in combat mode. **Things that
 happen on other creatures' turns** belong in the effect's Use (`onuse`), labelled
@@ -669,8 +702,11 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 - **Recurring choices** ("at each level, learn two spells") are a feature with a level
   list and `policy: many` (§C.4): each level grants a new instance with its own `setup`
   rows and state, and the Level is its Source, so lowering the level removes its picks.
-- **`setup`** runs at grant (on the creation or level-up checklist) and again from the
-  card's Edit. Picks are `setup` rows (§D.1).
+- **`setup`** runs at grant (on the creation or level-up checklist), when the player
+  adds the card (Add Item, Add Effect, a scan), and again from the card's Edit. A card
+  added from code waits on the open flow's checklist. Picks are `setup` rows (§D.1).
+- **A short rest's benefits from a card** (Prayer of Healing): alert the player to take
+  one; cards don't run rests.
 - Long rests already restore HP, Hit Dice and slots, end Exhaustion levels via the
   Exhaustion card, and refill pools; don't write rest code for those.
 
@@ -690,7 +726,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | `key ^Context` | `-- value` |
 | `^Self` | `-- instance` |
 | `key ^SetApplied` | set a mark on the innermost open roll or cast |
-| `value key ^SetContext` | set a field on the innermost cast's frame, for the effects it adds (§F.3) |
+| `value key ^SetContext` | set a field on the innermost cast's frame, for the effects it adds (§F.3). A value is a number or a string; a list doesn't outlive the code that built it, so pass two keys |
 | `key ^Applied` | `-- 0/1` |
 | `key ^Ask` | `-- answer` (a shared question, asked once per roll) |
 | `^CaptureContext` | `-- {key value …}`: the enclosing cast's fields |
@@ -699,7 +735,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 ### H.2 Stats
 | Trap | Effect |
 |---|---|
-| `value name ^SetStat` | set a stat (use deltas: `AC 2 + "AC" ^SetStat`) |
+| `value name ^SetStat` | set a stat (use deltas on an input: `ACBonus 2 + "ACBonus" ^SetStat`; §I) |
 | `name ^GetStat` | `-- value` by computed name |
 | `{stat n …} ^ApplyStats` | add each `n` to its stat (a flat list of stat/count pairs) |
 | `{stat n …} ^RevertStats` | subtract them |
@@ -712,7 +748,8 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | `^Variant` | `-- variant` |
 | `variant ^SetVariant` | re-variant Self (refused with an alert if that (name, variant) exists) |
 | `^Equipped` / `^Attuned` | `-- 0/1` (items) |
-| `^RemoveSelf` | remove Self (and its children) |
+| `^RemoveSelf` | remove Self (and its children). The running callback finishes: its return value and marks still count |
+| `^UseSelf` | run Self's `onuse` (an effect's Trigger, a feature's Use), so an offer can share it |
 
 ### H.4 Pools
 | Trap | Effect |
@@ -726,10 +763,11 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 |---|---|
 | `variant name ^AddEffect` | add an effect as a plain fact (no Source: survives Self) |
 | `variant name ^AddDependent` | add an effect owned by Self (removed with Self) |
-| `name ^RemoveEffect` | remove every instance of the effect |
+| `n name ^RemoveEffect` | remove up to n instances of the effect, newest first (`"Poisoned" ^HasEffect "Poisoned" ^RemoveEffect` ends the condition; `1 "Exhaustion" ^RemoveEffect` one level) |
 | `name ^RemoveDependent` | remove Self's own instance of the effect |
 | `name ^HasEffect` | `-- count` (0 if absent) |
-| `^Prevent` | in `effect.before`, `heal.before`, `cast.before` or `equip.before`: veto the proposed thing |
+| `^EndSpell` | end the spell Self came from: the Concentration that is Self's Source, with everything it added; Self alone when there's none (added by hand). In the spell's own `onuse`, the cast's Concentration ends once `onuse` returns |
+| `^Prevent` | in `effect.before`, `heal.before`, `cast.before`, `equip.before` or `roll.before`: veto the proposed thing |
 
 ### H.6 Features
 | Trap | Effect |
@@ -745,7 +783,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
 | `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list |
-| `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"known"`, `"prepared"` (in your prepared list), `"castable"` (0/1) |
+| `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; cantrips always) |
 
 Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ```
@@ -762,7 +800,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `{ {num die mod type} … } ^DamageRolls` | `-- total` (-1 dismissed): one damage roll of several types, a group per record (Ice Storm) |
 | `num die mod target ^HealRoll` | `-- total` (-1 dismissed). `target` `"You"`, `"Other"`, `"Both"` or 0 to ask; You and Both heal you |
 | `groups title ^RollPool` | `-- total` (-1 dismissed): generic dice, no riders |
-| `name num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll). `name` is the attack's name (the roll's title, the Attack field): usually the spell's, but an effect's own attack names itself (Alter Self's Natural Weapons) |
+| `name kind num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll). `name` is the attack's name (the roll's title, the Attack field): usually the spell's, but an effect's own attack names itself (Alter Self's Natural Weapons). `kind` is `"melee"` or `"ranged"` (`AttackKind`). To act on the damage (Vampiric Touch heals half), offer on the damage roll and read `^RollValue` |
 | `record ^Attack` | `-- verdict` |
 | `"weapon" ^PickAttack` | `-- record` or 0 |
 | `num die mod type ^AddDice` | add a group to the open roll (§E.4); its dice start unrolled |
@@ -792,9 +830,10 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ### H.10 Damage and HP (to you)
 | Trap | Effect |
 |---|---|
-| `amount type flags ^Damage` | take damage through the pipeline (§G.6). Flags: 1 unpreventable (skips `damage.before` and absorbers), 2 ignores resistance (skips Resist and Immune) |
+| `amount type flags ^Damage` | take damage through the pipeline (§G.6). Flags: 1 can't be reduced or prevented (skips `damage.before`, absorbers and temporary HP), 2 ignores resistance (skips Resist and Immune) |
 | `amount ^Heal` | regain HP through the pipeline |
-| `amount ^GainTempHP` | temporary HP; keeps the larger |
+| `amount ^GainTempHP` | temporary HP; keeps the larger. When temporary HP a card gave vanish (Polymorph ending), it sets `TmpHP` to 0 directly |
+| `^SpendHitDie` | `-- healed` (-1 when none are left or dismissed): spend a Hit Die and roll it, as a short rest does (Durable) |
 | `type ^Resist` / `^Vulnerable` / `^Immune` | in `damage.before`: mark, if `type` matches the damage being taken, asking the damage type if it isn't known yet (0 = any type, never asks; so guard a pick that may be unset) |
 | `^Die` | you die: the death-save screen, dead |
 
@@ -804,9 +843,9 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `variant n name ^AddItem` | `-- entry` (0 if unknown, with an alert); variant 0 for none (`"Arrows" 20 "Ammunition" ^AddItem`) |
 | `name ^HasItem` | `-- count`: how many of the item you carry, any variant ("if you have a Poisoner's Kit") |
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |
-| `n name ^RemoveItem` | remove up to n of an item |
+| `variant n name ^RemoveItem` | remove up to n of an item (variant 0: any). Self's own instance goes first when it's that item (a thrown flask), then the newest; removing the last unit is safe |
 | `amount ^Pay` | `-- 1/0`: spend Gold after a confirm; alerts when short |
-| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"ac"` (armor's base AC, a shield's bonus). Item 0 reads 0 |
+| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"damage"` (the weapon's damage type); `"bonus"` (the `+N` of a magic variant, else 0); `"ac"` (armor's base AC, a shield's bonus, with any `+N`). Item 0 reads 0 |
 
 ### H.12 Loops and math
 | Trap | Effect |
@@ -848,6 +887,10 @@ Pools get a charges widget automatically.
 ## I. Stats
 
 Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` reverses.
+A stat computed from others (`AC`, `Speed`, the abilities and their modifiers, saves,
+skills, `Initiative`, `MaxHP`, the spell numbers) takes no deltas: change its inputs
+(`ACBonus`, `SpeedBonus`, `SaveBonus`, a base or floor, a counter). A bonus on only
+some rolls is a `roll.before` group (Pass without Trace's +10 to Stealth checks).
 
 Proficiency, expertise and training stats (`…Prof`, `…Exp`, `…Training`) count their
 sources: each source adds 1 (`{"ArcanaProf" 1} ^ApplyStats`) and takes it back, and
@@ -858,17 +901,17 @@ any count above 0 means proficient, so two sources of one skill never double it.
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
 | HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON` and `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
-| Saves | `SaveSTR` … `SaveCHA`; counters `SaveSTRProf` …, `SaveSTRExp` … |
+| Saves | `SaveSTR` … `SaveCHA`; `SaveBonus` (added to every save: Cloak of Protection); counters `SaveSTRProf` …, `SaveSTRExp` … |
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; counters `<Skill>Prof`, `<Skill>Exp` |
 | Tools | one per tool: its name with spaces, apostrophes and hyphens removed, plus `Prof`: `AlchemistsSuppliesProf`, `BagpipesProf`, `BrewersSuppliesProf`, `CalligraphersSuppliesProf`, `CarpentersToolsProf`, `CartographersToolsProf`, `CobblersToolsProf`, `CooksUtensilsProf`, `DiceProf`, `DisguiseKitProf`, `DragonchessSetProf`, `DrumProf`, `DulcimerProf`, `FluteProf`, `ForgeryKitProf`, `GlassblowersToolsProf`, `HerbalismKitProf`, `HornProf`, `JewelersToolsProf`, `LeatherworkersToolsProf`, `LuteProf`, `LyreProf`, `MasonsToolsProf`, `NavigatorsToolsProf`, `PaintersSuppliesProf`, `PanFluteProf`, `PlayingCardsProf`, `PoisonersKitProf`, `PottersToolsProf`, `ShawmProf`, `SmithsToolsProf`, `ThievesToolsProf`, `ThreeDragonAnteSetProf`, `TinkersToolsProf`, `ViolProf`, `WeaversToolsProf`, `WoodcarversToolsProf` |
 | Weapons, armor | `SimpleWeaponProf`, `MartialWeaponProf`, `ImprovisedWeaponProf`, `LightArmorTraining`, `MediumArmorTraining`, `HeavyArmorTraining`, `ShieldTraining` |
 | AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
-| Movement | `Speed`; `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it) |
+| Movement | `Speed` (30 plus `SpeedBonus`, never below 0); `SpeedBonus` (Exhaustion −5 a level, Speedy +10); `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it; while it's above 0, every speed shows 0) |
 | Combat | `Initiative` (adds PB while the `InitiativeProf` counter is above 0: Alert), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod` |
 | Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk`, `WieldingShield` (positive = imposed) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
-| Turn | `ReactionUsed` (1 once your reaction is spent: React sets it, a card spending a reaction from a hook sets it, and your turn's start clears it) |
+| Turn | `ReactionUsed`, `BonusActionUsed` (1 once spent: the turn tracker sets them, a card spending one from a hook sets it, and your turn's start clears them) |
 | Languages | `LangCommon` `LangCommonSign` `LangDraconic` `LangDwarvish` `LangElvish` `LangGiant` `LangGnomish` `LangGoblin` `LangHalfling` `LangOrc` |
 | Death | `DeathFails`, `DeathPasses` (the tallies, which death-save riders read), `Dying` |
 
@@ -893,7 +936,8 @@ any count above 0 means proficient, so two sources of one skill never double it.
   meanwhile.
 - **Resources** (`HeroicInspiration`, `Gold`) are values the player spends: set them
   directly. Cards change `HP` and `TmpHP` only through `^Damage`, `^Heal` and
-  `^GainTempHP` (§H.10).
+  `^GainTempHP` (§H.10), except that temporary HP a card gave can be set to 0 when
+  they vanish.
 
 ## J. Shared effect cards
 
@@ -902,7 +946,7 @@ These exist ROM-wide. Add them by name; never define a card with the same name.
 | Card | Variant | Notes |
 |---|---|---|
 | Conditions: `Blinded`, `Charmed`, `Deafened`, `Frightened`, `Grappled`, `Incapacitated`, `Invisible`, `Paralyzed`, `Petrified`, `Poisoned`, `Prone`, `Restrained`, `Stunned`, `Unconscious` | — | `many`; add with `^AddDependent` when your card imposes them |
-| `Can't Move`, `Can't Speak`, `Can't Cast` | — | `many`; add with `^AddDependent`. Can't Move keeps Speed at 0; Can't Speak confirms a Verbal spell (unless the cast carries the `NoVerbal` mark: a card's `cast.before` sets it for a cast without Verbal, Subtle Spell), Can't Cast any spell (each can be cast anyway) |
+| `Can't Move`, `Can't Speak`, `Can't Cast` | — | `many`; add with `^AddDependent`. Can't Move keeps every speed at 0. The cast gate reads the other two: with Can't Cast it confirms any spell; otherwise, with Can't Speak, a Verbal spell, unless the cast carries the `NoVerbal` mark (a card's `cast.before` sets it for a cast without Verbal: Subtle Spell). Each can be cast anyway |
 | `Exhaustion` | — | `many`: add it once per level; `"Exhaustion" ^HasEffect` is the level |
 | `Concentration` | the spell | installed by the engine |
 | `Spell` | the spell | `many`; the generic "Spell (Name)" row |
@@ -910,10 +954,17 @@ These exist ROM-wide. Add them by name; never define a card with the same name.
 | `Cover` | `"Half"` / `"Three-Quarters"` | `unique`: one variant replaces the other |
 | `Darkvision`, `Blindsight`, `Tremorsense`, `Truesight` | range (`"60 ft"`) | `many`; `"120 ft" "Darkvision" ^AddDependent` |
 | `Bless` | — | `many` |
-| `Dodging`, `Hidden`, `Greater Comprehension` | — | |
+| `Burning` | — | the hazard: 1d4 Fire at the start of each of your turns until you put it out (Alchemist's Fire, Fire Bolt on objects) |
+| `Dodging`, `Hidden`, `Greater Comprehension` | — | Hidden adds `Invisible` |
 
 A spell's own effect card can have any name (`=E Resistance (Cantrip)`): the spell
-adds it in `onuse`.
+adds it in `onuse`. An item and the effect it causes may share a name (the Caltrops
+item and effect); an effect a hazard or a creature puts on you is named for what it
+does to you (Chained, Netted), and needs nothing that adds it: you add it by hand.
+
+From the Add Effect menu, a card with `variants` asks which, the plain card first
+(Resistance to everything, Manacled without the chain); a `many` effect already active
+gets another instance, a `unique` one opens its row's menu.
 
 ## K. Conventions
 
@@ -923,13 +974,24 @@ adds it in `onuse`.
   for facts that outlast it (Unconscious leaving you Prone).
 - **Buffs that can target an ally** ("a creature you touch"): ask
   `"Cast on yourself?" "You" "Other" ^Confirm`; on You add the spell's effect card, on
-  Other the generic row (`"Name" "Spell" ^AddDependent`). Don't set E.
+  Other the generic row (`"Name" "Spell" ^AddDependent`). Don't set E. Skip the
+  question when `"Stored" ^Context` is set: a stored spell takes effect on you.
 - **Self-only buffs** (range Self): put the mechanics in an effect card and add it in
   `onuse`.
 - **Hand-added effects** (from the Effects page) see `CastLevel` 0: use the fallback
   idiom (§B.4).
-- **Ending a spell from code:** for a concentration spell, `"Concentration" ^RemoveEffect`
-  (from a hook, not from the spell's own `onuse`); for an effect row, `^RemoveSelf`.
+- **Ending a spell from code:** `^EndSpell` ("on a success, the spell ends"). Removing
+  a row from code (`^RemoveSelf`, `^RemoveDependent`, `^RemoveEffect`) never ends the
+  Concentration it came from, so Invisible can end on you alone when you attack; the
+  player removing it by hand does.
+- **The E flag** gives a spell without its own effect card the generic Spell row. A
+  non-Concentration spell's effects take that row as their Source, so a shared effect
+  for a time (Darkvision's 8 hours) goes when the row does. Instantaneous and 1-round
+  spells don't set E, and a Concentration spell needs no row beyond its Concentration
+  (Entangle).
+- **Effects someone else cast on you** (Bane, Heroism from an ally) are hand-added
+  cards. A number they need (the caster's modifier) is a `setup` row with
+  `^AskNumber`: setup rows open when the player adds the card.
 
 ### K.2 Expiry idioms
 
@@ -938,7 +1000,13 @@ adds it in `onuse`.
 | "until the start of your next turn", "1 round" | `turn.start: ^RemoveSelf` |
 | "until the end of your next turn" | a flag set at `turn.start`; `turn.end` removes when the flag is set |
 | "1 minute" (not concentration) | `combat.end` offers removal: `"Remove X?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?` |
-| "1 hour", "8 hours" | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
+| "10 minutes", "1 hour" | removed at the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`), or by hand |
+| "8 hours", "24 hours" | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
+| longer ("Until dispelled", days) | by hand |
+| a `many` group that all ends at once | the oldest removes the group: `"X" ^HasEffect "X" ^RemoveEffect` |
+
+The generic Spell row follows this table by its spell's `duration`, by itself.
+Concentration ends at the long rest's end.
 | "until you finish a long/short rest" | `longrest.end` / `shortrest.end` |
 | "once per turn" | a `turn` pool: `used: pool [1] turn`. It refills when your turn starts and when combat ends; on other creatures' turns, or out of combat, the player corrects it by Edit |
 
@@ -968,7 +1036,7 @@ range: 120 ft
 duration: Inst
 flags: VS
 attack.list, prepared: { { "Fire Bolt" {"spell" "Fire Bolt"} 0 1 } }
-onuse: _ "Fire Bolt" CantripBonus 10 0 "Fire" ^SpellAttack _
+onuse: _ "Fire Bolt" "ranged" CantripBonus 10 0 "Fire" ^SpellAttack _
 ```
 
 **Save-for-half spell (Fireball):** see §A.
@@ -1126,8 +1194,9 @@ onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] .
 **Smite cast after a hit (Searing Smite):**
 ```
 roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
-  0 = [ {} ] ?
-  { { "Searing Smite" [ "Searing Smite" ^Cast _ ] 0 1 } }
+  "Searing Smite" ^Applied 0 = & 0 = [ {} ] ?
+  { { "Searing Smite" [ "Searing Smite" ^Cast 0 < [] ? "Searing Smite" ^SetApplied ]
+    0 1 } }
 onuse: ( "Kind" ^Context "Damage" = [ ) 6 0 "Fire" ^AddDice ] ?
   ) 6 0 "Fire" ^DamageRoll _
 ```

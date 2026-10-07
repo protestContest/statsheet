@@ -363,9 +363,10 @@ offer button.
 | **Damage attack** | taking damage | Melee, Ranged, Not an attack | Heavy Armor Master, Fire Shield, Armor of Agathys |
 
 Card-local confirms or offers instead of shared questions:
-- **confirms:** Truesight (against an illusion?), Blanket / Bedroll (extreme cold?),
+- **confirms:** Blanket / Bedroll (extreme cold?),
   Frightened (source in sight?), Grappled (attacking your grappler?);
-- **offer buttons:** Grappler, Mounted Combatant, Actor, gear like the Crowbar and Map,
+- **offer buttons:** Truesight (against an illusion: Pass), Grappler, Mounted Combatant,
+  Actor, gear like the Crowbar and Map,
   and riders on a creature you marked (Hex, Hunter's Mark).
 
 Attack and damage rolls have no shared questions. Range, cover and visibility are
@@ -483,7 +484,8 @@ that cards add through `turn.rows` (below):
   the Combat menu or the turn), an Action-time spell (from the spellbook or the
   Magic action) or an item Use takes the Action (an item's `time` says otherwise: a
   potion is a Bonus Action); a Bonus Action spell takes the Bonus
-  Action; a Reaction spell takes the reaction. An entry chosen from a list spends
+  Action; a Reaction spell takes the reaction (the `BonusActionUsed` and `ReactionUsed`
+  stats, so cards can gate on them). An entry chosen from a list spends
   what that list spends, whatever it does (a Bonus Action offer that casts an
   Action spell spends the Bonus Action). Spending an already-used slot warns but
   never blocks.
@@ -526,8 +528,9 @@ e.g. {"weapon" <Longsword +1> "STR" "melee" {1 8 "Slashing"}}
   Named magic items with their own rules (Flame Tongue) are their own cards.
 - **To hit:** ability modifier + PB + the item's magic bonus.
 - **Damage:** the dice + ability modifier + the item's magic bonus.
-- **The default ability** comes from the weapon's properties: STR for melee, DEX for
-  ranged (thrown melee weapons too), the better of the two for finesse.
+- **The default ability** comes from the weapon's properties: STR for melee (thrown
+  melee weapons too), DEX for ranged, the better of the two for finesse. A flat damage
+  number (the Blowgun's 1) still adds it.
 - **The attack context** has Weapon (the item) and Ability fields, so riders can
   check "this weapon" (Magic Weapon, Elemental Weapon).
 - **Spells that change an attack build a new record** from the one `^PickAttack`
@@ -737,8 +740,11 @@ level by now, so `cast.before` receives it; `CastLevel` joins the context at Ann
   - replacing Concentration ("Breaks concentration on Witch Bolt");
   - casting an unprepared spell;
   - casting in armor you aren't trained with;
+  - Can't Cast (any spell), or else Can't Speak (a Verbal spell without the
+    `NoVerbal` mark): one confirm, read from the shared effects;
   - a costly material component, one the `material` text prices in GP: "Requires a
-    diamond worth 300+ GP, which the spell consumes";
+    diamond worth 300+ GP, which the spell consumes" (skipped with the `NoMaterial`
+    mark: a scroll);
   - spending a second slot this turn (the 2024 one-slot-per-turn rule, from the turn
     state).
 - **`cast.before`:** card gates and reminders, such as Wish being lost.
@@ -748,15 +754,30 @@ level by now, so `cast.before` receives it; `CastLevel` joins the context at Ann
 **Cast-offer actions only pay.** They spend what they spend and return the level; the
 pipeline itself announces and resolves.
 
-**Self during Resolve** is the learned spell's instance; for a spell you don't know
-(a scroll, Wish's duplicate) there's none, so instances it creates belong to the
-player (or to the Concentration, as above).
+**Self during Resolve** is the learned spell's instance. A spell you don't know (a
+scroll, Wish's duplicate) gets a temporary one: state at its defaults, gone when the
+cast ends. During its own cast a spell's `prepared` hooks run however it's cast, so a
+scroll's Sorcerous Burst still explodes.
+
+**Casting spends the casting time** in combat mode unless a turn-list entry started the
+cast (the entry spends its list's action): a Reaction spell cast from a hook sets
+`ReactionUsed`. The tracker records; it never refuses.
+
+**An item's own numbers:** a cast inside a context holding `SpellSaveDC` and
+`SpellAttackMod` reads those values (a Spell Scroll's DC 13 and +5).
 
 **A spell's effects are added by its code.** The E flag adds only the generic
 "Spell (Name)" row, for a lasting spell with no effect card of its own; a spell with
 one adds it in `onuse`. Nothing is matched by name. **Buffs that can target an ally**
 ask "Cast on yourself?": on You the spell's effect card is added; on Other the
 generic row is, so a lasting spell cast on someone else still leaves a row.
+Instantaneous and 1-round spells leave no row.
+
+**The generic row ends by its spell's `duration`:** at the start of your turn (1
+round), by a removal offer at combat's end (1 minute), at the next rest (10 minutes, 1
+hour), at the next long rest (8 or 24 hours), or by hand (longer). A non-Concentration
+spell's effects take the row as their Source, so they end with it (Darkvision's 8
+hours).
 
 **The cast opens a context** holding Spell, CastLevel and Ability. `cast.after` hooks, the
 spell's `onuse` and any roll it starts see them, and so does the `onadd` of any
@@ -924,8 +945,9 @@ unified later).
 | **Gain an effect** (Add Effect menu, `^AddEffect`, `^AddDependent`, a spell's generic row) | `effect.before` (immunity can veto) → instance policy → `onadd` (deltas, counters, dependents; a card may capture its context here) → hooks register → `effect.after` |
 | **End an effect** (Remove on the effects page, `^RemoveEffect`, self-removal, cascade) | mark → `onremove` → unregister → cascade by Source → delete |
 
-Adding an effect that's already active from the Add Effect menu opens the existing
-row's menu.
+From the Add Effect menu, a card with variants asks which (the plain card first); a
+`many` effect already active gets another instance, and a `unique` one opens its row's
+menu. Setup rows open when the player adds a card.
 
 ### How the effects map
 
@@ -934,7 +956,7 @@ row's menu.
 | **Advantage / Disadvantage** | Blinded, Frightened, Grappled, Invisible, Poisoned, Prone, Restrained | automatic `roll.before` (`^SetFlag`), gated on `^Context` |
 | **Auto-fail** | Paralyzed, Petrified, Stunned, Unconscious | the `roll.before` reminder: [Roll anyway] [Fail] |
 | **Relies on sight / hearing** | Blinded, Deafened | the shared "Relies on" question, then the auto-fail reminder |
-| **Can't move, speak or cast** | Grappled, Restrained, Paralyzed, Incapacitated, Silence, Gaseous Form, Polymorph… | the shared effects **Can't Move**, **Can't Speak** and **Can't Cast**, added as dependents: one card owns each rule, and only the oldest instance reacts, so overlapping sources warn once. Can't Move holds the `CantWalk` counter Speed reads; Can't Speak confirms a Verbal spell in `cast.before` and Can't Cast any spell, each then `^Prevent` |
+| **Can't move, speak or cast** | Grappled, Restrained, Paralyzed, Incapacitated, Silence, Gaseous Form, Polymorph… | the shared effects **Can't Move**, **Can't Speak** and **Can't Cast**, added as dependents: one card owns each rule, and only the oldest instance reacts, so overlapping sources warn once. Can't Move holds the `CantWalk` counter every speed reads; the cast gate reads Can't Cast and Can't Speak (one confirm) |
 | **No Concentration** | Incapacitated | removes Concentration in `onadd` |
 | **Dependents** | Paralyzed / Petrified / Stunned / Unconscious → Incapacitated | `^AddDependent`; Unconscious adds Prone as a plain add, so you stay Prone |
 | **Immunity** | Petrified (Poisoned) | `effect.before` confirm, then `^Prevent` |
@@ -944,7 +966,7 @@ row's menu.
 | **Concentration** | | policy `unique`; the `damage.after` save; removed at a long rest |
 | **Cover** | one **Cover** card with variants Half / Three-Quarters | AC delta (+2 / +5) and a DEX-save bonus in `roll.before`; adding one variant replaces the other |
 | **Speeds** | Fly, Spider Climb, Athlete, Aasimar, Dragonborn | the stats `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none): a card raises one to its value while it works, and two sources keep the larger |
-| **Senses** | Blindsight, Darkvision, Tremorsense, Truesight | Track rows; the variant carries the range ("Darkvision (150 ft)"); Truesight's auto-succeed vs illusions is a confirm that ends the roll as Pass |
+| **Senses** | Blindsight, Darkvision, Tremorsense, Truesight | Track rows; the variant carries the range ("Darkvision (150 ft)"); Truesight's auto-succeed vs illusions is an offer that ends the roll as Pass |
 | **Resistance, Immunity, Vulnerability** | one card each, with damage-type variants | `damage.before` marks (see "Instances") |
 | **Reminder rows** | Greater Comprehension, the generic Spell row (`many`) | Track |
 
@@ -954,8 +976,8 @@ too.
 
 **Concentration and its spell's effects.** Effects added while resolving a
 concentration spell take the **Concentration instance as their Source**, so ending
-Concentration (a failed save, a new concentration spell, a long rest, removal by
-hand) cascades them away. Enlarge's variant rows and Witch Bolt's arc are simply
+Concentration (a failed save, a new concentration spell, the end of a long rest,
+removal by hand, `^EndSpell`) cascades them away. Enlarge's variant rows and Witch Bolt's arc are simply
 children of the Concentration instance.
 
 - **Concentration's variant is the spell,** so the Effects page shows
@@ -965,7 +987,9 @@ children of the Concentration instance.
 - **Removing a Concentration's child by hand ends the Concentration.** Removing
   "Bless" ends "Concentration (Bless)", and ending the Concentration cascades to
   everything else the spell added. This is a rule of Concentration itself: nothing
-  else ends its Source when removed. Two-phase removal keeps the round trip safe:
+  else ends its Source when removed, and removal from code (`^RemoveSelf`,
+  `^RemoveEffect`) doesn't, so Invisible can end on you alone. A card ends its spell
+  on purpose with `^EndSpell` ("on a success, the spell ends"). Two-phase removal keeps the round trip safe:
   whichever goes first is already marked *removing* when the other reaches it.
 
 ## Equipment
@@ -975,15 +999,17 @@ children of the Concentration instance.
 | **Weapons** | weapons carry **data**, not code: `weapon: 1d8 Slashing martial versatile(1d10)`. The engine builds the attack-list entries from it (one per grip for Versatile, a ranged entry for Thrown), and the weapon record computes to-hit and damage (see "Attacks") |
 | **Weapon proficiency** | stats (`SimpleWeaponProf`, `MartialWeaponProf`) set by the class and feats; the attack adds PB only when proficient |
 | **Heavy property** | Disadvantage when STR (melee) or DEX (ranged) is under 13, derived by the attack from the weapon data |
-| **Ammunition** | not tracked |
+| **Ammunition** | counted as items (a unit is the bundle it's sold in); attacks don't spend it |
 | **AC** | a formula: `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)` (a floor like Barkskin's applies to the final AC, so a Shield doesn't stack on it). Armor sets ArmorBase and ArmorDexCap while worn; Shield and items like the Ring of Protection add to ACBonus; Barkskin sets ACFloor; Mage Armor adds 3 to ArmorBase while unarmored. Order doesn't matter, and DEX changes apply live |
 | **Armor training** | training stats (Light, Medium, Heavy, Shield) set by the class and feats. Wearing untrained armor adds an effect: Disadvantage on STR/DEX D20 tests (`roll.before`), plus the built-in casting gate |
 | **STR requirement, Stealth** | armor data (`str 15`, `stealth`): Speed −10 under the STR score, and Stealth Disadvantage, while equipped |
-| **Attunement** | max 3, during a short rest. A wearable or holdable item works only while it's equipped, so its attuned window is open while it's both attuned and equipped: `onattune` / `onunattune` fire as that window opens and closes, and `attuned:` hooks run inside it |
+| **Attunement** | max 3, during a short rest. A wearable or holdable item works only while it's equipped, so its attuned window is open while it's both attuned and equipped: `onattune` / `onunattune` fire as that window opens and closes, and `attuned:` hooks run inside it. Removing an item closes its windows first (`onunattune`, `onunequip`), then runs `onremove` |
 | **Ability floors** | each ability is the larger of its base score and its floor (`STR` = max(`STRBase`, `STRFloor`)). Creation and increases add to the base; an item that sets a score ("your Constitution is 19", the Amulet of Health) raises the floor to that number while it works and lowers it after. Everything else (modifiers, prerequisites, armor's STR requirement) reads `STR` |
 | **Charges** | pools: `charges: pool [10] long [6 ^Rand 4 +]` |
 | **Consumables** | potions are heal rolls (the Target question covers feeding someone else); thrown flasks are attacks |
-| **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items |
+| **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items. A pack is replaced by its items when added, the rest going inside the container among them (the Backpack). A `container` is never `many` |
+| **Shields** | one at a time: the engine refuses equipping a second |
+| **Prices** | `price` per card, or per variant (a list matching `variants`) |
 | **Gold** | one whole-number **Gold** stat; no other coins, no fractions. `amount ^Pay` confirms and alerts when short (costly components, scribing). Adding an item from the Add Item menu can ask "Pay X Gold?" using its `price:` |
 | **Equip changes** | `equip.before` fires before an equip or unequip and can confirm or veto ("You're not trained with Plate. Equip anyway?"); `equip.after` fires once it's done. Mage Armor checks `ArmorType` there and removes itself |
 | **Weapon and armor facts** | `item field ^ItemInfo` reads an item's card data: name, category and each `weapon:` property; an attack's weapon is `"Weapon" ^Context` (Great Weapon Master: `"Weapon" ^Context "heavy" ^ItemInfo`). The worn armor is the `ArmorType` stat (0 none, 1 light, 2 medium, 3 heavy), kept by the engine. A rule that holds while wearing some armor (Defense, Speedy, Heavy Armor Master) re-checks in `equip.after` |
@@ -1312,15 +1338,15 @@ provisional.
 | **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'`; `a b ^Min`, `a b ^Max`, `x list ^Contains` |
 | **Context** | `key ^Context`; `value key ^SetContext` (a spell's own fields, for its effects); marks `key ^SetApplied`, `key ^Applied` (context fields); `^Self` → the current instance; `^CaptureContext -- {key value …}`, `context quote ^WithContext` |
 | **Stats** | `^SetStat`, `^GetStat` |
-| **Roll builders** | `groups title ^RollPool` (generic); `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `^SpellAttack` → hit / miss / crit; `record ^Attack` (weapon records carry item and ability); `type ^PickAttack` |
+| **Roll builders** | `groups title ^RollPool` (generic); `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `name kind num die mod type ^SpellAttack` → hit / miss / crit; `^SpendHitDie`; `record ^Attack` (weapon records carry item and ability); `type ^PickAttack` |
 | **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `^PickDie` |
 | **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) |
 | **Casting** | `spell ^Cast`; `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot`; `^PickSlots`. Slot offers are built in; the `NoConcentration` mark skips Concentration |
 | **Spellbook** | `^Spells`, `ability list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells`; `spell field ^SpellInfo`. Pickers are `^Choose` |
 | **Damage and HP** | `amount type flags ^Damage`; `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP`; `^Die`; in `damage.before`: `type ^Resist`, `type ^Vulnerable`, `type ^Immune` (0 = any type) |
-| **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count; `^AddDependent`, `^RemoveDependent`; `^RemoveEffect`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before` and `equip.before`) |
-| **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^ApplyStats`, `^RevertStats` |
-| **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `n name ^RemoveItem`; `item field ^ItemInfo` |
+| **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count; `^AddDependent`, `^RemoveDependent`; `n name ^RemoveEffect` (newest first); `^EndSpell`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before`, `equip.before` and `roll.before`) |
+| **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^UseSelf` (run Self's `onuse`); `^ApplyStats`, `^RevertStats` |
+| **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `variant n name ^RemoveItem`; `item field ^ItemInfo` |
 | **Features** | `variant name ^GrantFeature` (0 for no variant), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant`, `^ChooseFeat` |
 | **UI** | `^Alert`, `^Confirm`, `^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
 | **Widgets** | `^Label`, `^Tile`, `^Spacing`, `^Check`, `^Spent`, `^Charges`, `^Value`, `^Fraction`, `^Options` |
@@ -1352,6 +1378,14 @@ card code unable to crash the game.
    notification (see "Character building").
 5. **Callbacks run in instance id order** (oldest first) within one hook:
    deterministic, and stable across save and load.
+6. **A callback that removes its own instance finishes:** its return value and the
+   marks it set still count (Feather Fall's `0 ^Immune` before `^RemoveSelf`).
+   An instance removed while its own `onadd` runs (its Source ended mid-add)
+   finishes `onadd`, then goes; its hooks never register.
+7. **The reacting instance of a group is picked once per firing,** so an oldest
+   instance that removes itself doesn't hand the same firing to the next.
+8. **A new instance's pools fill after its `onadd`.**
+9. **HP never exceeds `MaxHP`:** when `MaxHP` drops, HP drops with it.
 
 ## Deferred
 

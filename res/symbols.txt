@@ -20,14 +20,16 @@ trap SetVariant
 trap Equipped
 trap Attuned
 trap RemoveSelf
+trap UseSelf
 trap Remaining
 trap Spend
 trap Restore
 trap AddEffect
 trap AddDependent
 trap RemoveEffect
-trap RemoveDependent
 trap HasEffect
+trap RemoveDependent
+trap EndSpell
 trap Prevent
 trap GrantFeature
 trap RevokeGrants
@@ -49,6 +51,7 @@ trap DamageRolls
 trap HealRoll
 trap RollPool
 trap SpellAttack
+trap RollValue
 trap Attack
 trap PickAttack
 trap AddDice
@@ -62,7 +65,6 @@ trap Dice
 trap DieInfo
 trap TestDice
 trap HasFlag
-trap RollValue
 trap Rand
 trap Cast
 trap CastAt
@@ -73,6 +75,7 @@ trap PickSlots
 trap Damage
 trap Heal
 trap GainTempHP
+trap SpendHitDie
 trap Resist
 trap Vulnerable
 trap Immune
@@ -144,6 +147,7 @@ stat SaveCON
 stat SaveINT
 stat SaveWIS
 stat SaveCHA
+stat SaveBonus
 stat SaveSTRProf
 stat SaveDEXProf
 stat SaveCONProf
@@ -262,6 +266,7 @@ stat ACBonus
 stat ACFloor
 stat ArmorType
 stat Speed
+stat SpeedBonus
 stat FlySpeed
 stat ClimbSpeed
 stat SwimSpeed
@@ -306,6 +311,7 @@ stat Gold
 stat MaxAttuned
 stat HeroicInspiration
 stat ReactionUsed
+stat BonusActionUsed
 stat LangCommon
 stat LangCommonSign
 stat LangDraconic

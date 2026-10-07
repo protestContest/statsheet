@@ -329,6 +329,18 @@ Session `picks` shows creation's rows. **Left:** levels as instances and the che
 tree, the sweep after a level-up pick, the six species cards' `setup` rows, the other
 two bugs, and the level-up sessions.
 
+**Also, for code earlier stages built** (rules the docs settled later): `^EndSpell`;
+`^UseSelf`; `^SpendHitDie`; `n name ^RemoveEffect`; `^SpellAttack`'s kind;
+`^Prevent` in `roll.before`; the cast gate reading Can't Cast and Can't Speak (the
+cards lose their `cast.before`); the `NoMaterial` mark; a cast reading `SpellSaveDC` and
+`SpellAttackMod` from its context; a temporary instance for an unknown spell, and its
+`prepared` hooks live during its own cast; spells' hooks default to `prepared`;
+`^Damage` flag 1 skipping temporary HP; HP following `MaxHP` down; one reacting
+instance per firing; pools filling after `onadd`; Add Effect's variant menu and `many`
+re-adds; `HealSource` set by the flow; the Concentration save answering
+`SaveCondition`; `roll.after` not refiring for dice it rolls; `"castable"` and
+`"duration"` in `^SpellInfo`; the shared Burning effect.
+
 **Visible result:**
 - a level-1 character created from scratch;
 - level 4 with Ability Score Improvement;
@@ -348,7 +360,13 @@ two bugs, and the level-up sessions.
 - **Attacks:** attack records, `^Attack`, `^PickAttack`, and `attack.list` (was
   `listattacks`).
 
-- **Item verbs:** `amount ^Pay`, `n name ^RemoveItem`.
+- **Item verbs:** `amount ^Pay`, `variant n name ^RemoveItem` (Self first, then the
+  newest); `^ItemInfo`'s `"damage"`, `"bonus"`, and `"ac"` with the `+N`.
+- **Item rules:** one shield at a time; a pack replaced by its items (into its
+  Backpack); removal closes the attuned and equipped windows before `onremove`;
+  `price` per variant; flat weapon damage adds the ability; thrown melee uses STR;
+  `ranged(N/M) thrown`; a tool check's `Skill` is the variant's name; setup rows open
+  when the player adds a card.
 
 **Test cards:** the items the tests and sessions use, rewritten to the guide.
 
@@ -356,7 +374,8 @@ two bugs, and the level-up sessions.
 `ContainerTrailer` not NUL-terminating; a `contains:` manifest that lists itself.
 
 **Also:** the attuned window of a wearable or holdable item needs it equipped too;
-`FlySpeed`, `ClimbSpeed`, `SwimSpeed`.
+`FlySpeed`, `ClimbSpeed`, `SwimSpeed` (shown as 0 while `CantWalk`); `SpeedBonus`,
+`SaveBonus`; `Skill` context as the skill's name.
 
 **Visible result:**
 - every weapon offers its attacks (two grips for versatile);
@@ -374,7 +393,11 @@ two bugs, and the level-up sessions.
 **Test cards:** the subset cards using the expiry idioms (guide §K.2).
 
 **Also:** an item's `time:` puts its Use in the matching turn list; the effect row
-menu labels an effect's Use **Trigger**.
+menu labels an effect's Use **Trigger**; `BonusActionUsed`; casts not started from an
+entry spend their casting time; the turn start clears the used stats, runs
+`turn.start`, then the death save; the generic Spell row's expiry by `duration`, and a
+non-Concentration spell's effects sourced to it; Concentration ends at the long
+rest's end.
 
 **Also:** the damage questions (`DamageType`, `DamageSource`, `DamageAttack`; model.md
 "Shared questions"), and the cards that ask them. `damage.before` loses its type input
