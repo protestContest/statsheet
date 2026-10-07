@@ -102,6 +102,7 @@ $(ROM): $(ELF) $(ROMFIX)
 	@$(OBJCOPY) -O binary $< $@
 	@echo "  ROMFIX  $@"
 	@$(ROMFIX) $@ -t $(GAME_TITLE) -c $(GAME_CODE)
+	@cp res/symbols.txt $(DIST_DIR)/$(NAME).symbols  # Statpack packs sideloads against it
 
 $(DUMP): $(ELF)
 	@echo "  OBJDUMP $@"
@@ -128,6 +129,7 @@ test: $(BUILD_DIR)/Resources
 	@$(RMAKE) -c test/cards/use-twice.txt res/symbols.txt > $(BUILD_DIR)/test/tag-use-twice.bin
 	@$(RMAKE) -c test/cards/turn-pool.txt res/symbols.txt > $(BUILD_DIR)/test/tag-turn-pool.bin
 	@$(RMAKE) -c test/cards/remover.txt res/symbols.txt > $(BUILD_DIR)/test/tag-remover.bin
+	@$(RMAKE) -c test/cards/sideload.txt res/symbols.txt > $(BUILD_DIR)/test/tag-sideload.bin
 	@docker image inspect $(TEST_IMAGE) >/dev/null 2>&1 || \
 		docker build -q --platform linux/arm/v7 -t $(TEST_IMAGE) test >/dev/null
 	@docker run --rm --platform linux/arm/v7 -e VERBOSE=$(VERBOSE) \
@@ -146,7 +148,10 @@ emu: $(ROM)
 	@docker image inspect $(EMU_IMAGE) >/dev/null 2>&1 || \
 		docker build -q -t $(EMU_IMAGE) test/emu >/dev/null
 	@rm -rf $(BUILD_DIR)/emu/$(SESSION) && mkdir -p $(BUILD_DIR)/emu/$(SESSION)
-	@cp $(ROM) $(BUILD_DIR)/emu/$(SESSION)/statsheet.gba
+	@if [ "$(SESSION)" = sideload ]; then \
+		$(RMAKE) -c test/cards/sideload.txt res/symbols.txt > $(BUILD_DIR)/emu/sideload/cards.bin && \
+		python3 tools/sideload.py $(ROM) $(BUILD_DIR)/emu/sideload/statsheet.gba $(BUILD_DIR)/emu/sideload/cards.bin; \
+	else cp $(ROM) $(BUILD_DIR)/emu/$(SESSION)/statsheet.gba; fi
 	@docker run --rm -e EMU_OUT=/src/$(BUILD_DIR)/emu/$(SESSION) -v "$(CURDIR)":/src -w /src \
 		$(EMU_IMAGE) timeout 120 mgba-headless -l 15 \
 		--script test/emu/session.lua --script test/emu/sessions/$(SESSION).lua \

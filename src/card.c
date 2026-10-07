@@ -147,6 +147,9 @@ void InitCards(void)
   for (u32 i = 0; i < ArrayCount(romSets); i++) {
     if (HasResource(romSets[i])) LoadRomCardSet(romSets[i]);
   }
+#ifdef __GBA__
+  LoadSideloadBlock(SideloadBlock());
+#endif
 }
 
 /*
@@ -404,6 +407,66 @@ static void LoadRomCardSet(char *name)
   }
 }
 
+/*
+Sideloaded cards (card format.md "Sideloading"): Statpack's Test in mGBA
+appends a block to a copy of the ROM, at the end of the image romfix pads
+to a power of two. Its cards are scans checked as usual, defined after the
+ROM's: one with the kind and name of a ROM card replaces it in place. The
+block stays resident and never joins the save's card pool.
+*/
+#define SIDELOAD_VERSION 1
+
+// cap on a wrapped payload's claimed uncompressed size — the field is
+// foreign input; generous over the worst LZSS ratio of a Classic-4K tag
+#define SCAN_BLOCK_MAX (16 * 1024)
+
+#ifdef __GBA__
+extern u8 __ROM_END__[];
+
+// where the block would start: the padded image's end, 1 MB at least
+u8 *SideloadBlock(void)
+{
+  u32 used = (u32)__ROM_END__ - 0x08000000;
+  u32 size = 1 << 20;
+  while (size < used) size <<= 1;
+  return size < (32 << 20) ? (u8*)(0x08000000 + size) : nil;
+}
+#endif
+
+static void DefineOver(Card *c)
+{
+  Card *old = FindCard(c->type, c->id);
+  if (!old) { IndexCard(c); return; }
+  u32 slot = KindSlot(c->type);
+  HashMapSet(&cardIndex[slot], c->id, (u32)c);
+  for (u32 i = 0; i < VecCount(kindCards[slot]); i++) {
+    if (kindCards[slot][i] == old) kindCards[slot][i] = c;
+  }
+  for (u32 i = 0; i < VecCount(cards); i++) {
+    if (cards[i] == old) cards[i] = c;
+  }
+}
+
+void LoadSideloadBlock(u8 *block)
+{
+  static char magic[] = "SPSIDELD";
+  if (!block) return;
+  for (u32 i = 0; i < 8; i++) if (block[i] != (u8)magic[i]) return;
+  if (*(u32*)(block + 8) != SIDELOAD_VERSION) return;
+  u32 count = *(u32*)(block + 12);
+  u32 off = 16;
+  for (u32 n = 0; n < count && n < 256; n++) {
+    u32 len = *(u32*)(block + off);
+    off += 4;
+    if (len > SCAN_BLOCK_MAX + 4) return;
+    CardPreview p = PreviewCardPayload(block + off, len);
+    for (u32 i = 0; i < VecCount(p.cards); i++) DefineOver(p.cards[i]);
+    FreeVec(p.cards);
+    FreeVec(p.strings);
+    off += Align(len, 4);
+  }
+}
+
 Card *FindCard(u8 type, u32 id)
 {
   u32 v;
@@ -485,9 +548,6 @@ nothing) and, when any were new, adds the block to the save's non-ROM
 list; discarding just frees the card list.
 */
 
-// cap on a wrapped payload's claimed uncompressed size — the field is
-// foreign input; generous over the worst LZSS ratio of a Classic-4K tag
-#define SCAN_BLOCK_MAX (16 * 1024)
 
 CardPreview PreviewCardPayload(u8 *payload, u32 len)
 {

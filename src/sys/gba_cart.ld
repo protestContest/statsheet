@@ -151,6 +151,9 @@ SECTIONS
   __EWRAM_SIZE__ = __EWRAM_END__ - __EWRAM_START__;
   __EWRAM_LMA__ = LOADADDR(.ewram); /* load memory address of .ewram in ROM */
 
+  /* The image's end: a sideload block follows the padding (card.c) */
+  __ROM_END__ = __EWRAM_LMA__ + __EWRAM_SIZE__;
+
   /* The heap uses the rest of EWRAM */
   __HEAP_START__  = __EWRAM_END__;
   __HEAP_END__    = ORIGIN(EWRAM) + LENGTH(EWRAM);

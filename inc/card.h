@@ -146,6 +146,9 @@ typedef struct {
 } CardPreview;
 
 CardPreview PreviewCardPayload(u8 *payload, u32 len);
+// the cards appended for Test in mGBA (card format.md "Sideloading")
+void LoadSideloadBlock(u8 *block);
+u8 *SideloadBlock(void);  // where the ROM looks (GBA only)
 void CommitPreview(CardPreview *p);
 void DiscardPreview(CardPreview *p);
 

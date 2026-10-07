@@ -1,0 +1,28 @@
+=S Shield
+level: 2
+school: Abjuration
+time: Reaction
+classes: Wizard
+range: Self
+duration: 1 round
+flags: VS
+onuse: "Edited Shield" ^Alert
+
+An edited Shield, sideloaded over the ROM's.
+
+=F Sideloaded Feat
+category: Origin Feats
+
+A card the ROM doesn't have.
+
+=S Aardvark Ward
+level: 1
+school: Abjuration
+time: Action
+classes: Wizard
+range: Self
+duration: Inst
+flags: VS
+onuse: "Aardvark Ward: sideloaded" ^Alert
+
+A spell the ROM doesn't have, first in the 1st-level list.

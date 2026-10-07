@@ -347,6 +347,33 @@ a tag holds exactly the bytes the ROM does, and decodes and disassembles
 payloads back to text. `tools/cardcheck.py` (run by `make test`) checks
 both directions for every card.
 
+## Sideloading
+
+Statpack's Test in mGBA runs cards without a tag or a rebuild: it appends
+a block to a copy of the ROM, and boot defines its cards after the ROM's.
+
+**Where:** the build pads the image with 0xFF to a power of two of at least
+1 MB (romfix), so the block starts at the end of that padding: append it to
+the `.gba` file as built. The ROM looks only there (the first power of two
+from 1 MB that holds the image), and a block that isn't there isn't read.
+
+**Layout:** the magic `SPSIDELD` (8 bytes), u32 version 1, u32 card count,
+then per card file a u32 length and that many bytes of a tag payload (the
+resource data block a scan delivers, LZSS or raw), zero-padded to 4 bytes.
+At most 255 payloads.
+
+**Loading:** each payload is checked like a scan (a bad payload is skipped
+whole). A sideloaded card with the kind and name of a ROM card replaces it
+in place; the rest are added after the ROM's, so lists in ROM order show
+them last. The block stays in ROM and never joins the save's card pool. A
+save made with sideloaded cards keeps only the instances; on a plain ROM
+those cards are the ROM's, or missing.
+
+**Symbols:** the build writes `dist/statsheet.symbols`, a copy of
+`res/symbols.txt`, beside `dist/statsheet.gba`. Pack sideloaded cards
+against that pair's table. `tools/sideload.py` writes a block from `rmake
+-c` payloads, for the engine's own checks (`make emu SESSION=sideload`).
+
 ## Limits
 
 - Cards per payload: 255.
