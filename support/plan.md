@@ -421,6 +421,8 @@ Armor Master drop their own confirms.
 - **Start menu:** Combat Mode and the page extras.
 - **Features page:** grouped by level, newest first, with Pinned; `viewpriority` goes.
 - **Spellbook:** the Show Prepared / Show All filter.
+- **Effects page:** Add Effect lists the effect categories (`Conditions`, `Combat`,
+  `Senses`, `Spell Effects`, `Feature Effects`, `Item Effects`, `Other`), not two fixed ones.
 - **Idle sleep:** after 2 minutes with no input, not while an info dialog is open; any
   button wakes. Check the GBA SP backlight.
 

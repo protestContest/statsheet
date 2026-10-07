@@ -187,7 +187,7 @@ adds 1d4 only on saves.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers); a class's features, the class's name (`Wizard`); `Origin Feats`, `General Feats`, `Epic Boons`, `Fighting Styles`. Effects: `Conditions`, `Other`. Spells: none |
+| `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers); a class's features, the class's name (`Wizard`); `Origin Feats`, `General Feats`, `Epic Boons`. Effects: `Conditions`, `Combat` (cover, Dodging, Hidden, Concentration), `Senses` (Darkvision, Blindsight, Tremorsense, Truesight), `Spell Effects`, `Feature Effects`, `Item Effects` (what a spell, feature or item puts on the character; these are companions of that card), `Other`. Spells: none |
 | `policy` | `unique` / `many` | what happens when the card is added while an instance exists; for items, stacking (§D.2) |
 | `variants` | list of strings | the variants a picker offers: `{"Drow" "High Elf" "Wood Elf"}`. Code may add any variant |
 | `variant` | string | a preselected variant, one of the card's `variants`: the instance takes it when this card itself is assigned, with no picker. A tag the DM hands out as "Resistance (Fire)" is the Resistance card with `variant: Fire` |
