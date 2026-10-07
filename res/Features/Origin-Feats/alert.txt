@@ -1,6 +1,5 @@
 =F Alert
 category: Origin Feats
-viewpriority: -100
 onadd: {"InitiativeProf" 1} ^ApplyStats
 onremove: {"InitiativeProf" 1} ^RevertStats
 roll.after: "Skill" ^Context "Initiative" =

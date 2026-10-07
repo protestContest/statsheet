@@ -1,7 +1,6 @@
 =F Spellcasting
 class: Wizard
 level: 1
-viewpriority: -900
 viewdef: "Spellcasting" ^Label
 state: { cantrips: {}, book: {} }
 onremove: "cantrips" ^GetState ^ForgetSpells  "book" ^GetState ^ForgetSpells

@@ -21,7 +21,7 @@ run(function()
   press("A") wait(30)
   press("A") wait(60)                       -- the rail's Done
   press("START") wait(20)
-  press("DOWN", 2) press("A") wait(20)       -- Combat
+  press("DOWN") press("A") wait(20)          -- Combat
   press("DOWN") press("A") wait(20)          -- Attack
   shot("attack-list")
   press("A") wait(40)                        -- the first attack

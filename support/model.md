@@ -1136,8 +1136,8 @@ Level 3
 - **Within a level, the order is derived:** rows with something to do or see (an
   `onuse` or a widget) first, then passive features, then origin cards (class,
   background, species); ties keep grant order. No `viewpriority`.
-- **Pinned** is a per-instance flag, saved, toggled with Pin / Unpin in any feature's
-  menu. A pinned feature appears in the Pinned section at the top *and* in its level;
+- **Pinned** is a per-instance flag, saved, toggled with Pin / Unpin on the feature's
+  card detail ([Select], then [Start]). A pinned feature appears in the Pinned section at the top *and* in its level;
   both rows are the same instance.
 - **Default pins** come from a card attribute (`pinned: 1`) on features used outright
   (Heroic Inspiration, Portent, Arcane Ward, Lucky). Only 13 of 129 feature cards have

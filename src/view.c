@@ -119,6 +119,7 @@ void Run(View *view)
     UpdateScreen();
     VSync();
     input = GetInput();
+    IdleSleep(input);
   } while (!InputView(view, input) && !CheckDismiss());
   dismissMask &= ~(1u << VecCount(runStack));
   // clear the input edge that dismissed this view so a handler resuming

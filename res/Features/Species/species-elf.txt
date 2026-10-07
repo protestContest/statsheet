@@ -1,6 +1,5 @@
 =F Elf
 category: Species
-viewpriority: -1000
 state: { lin: {}, keen: {}, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
 viewdef: "Elven Lineage" ^Label ^Spacing ["spell3" ^Remaining 0 =] ^Check ["spell5" ^Remaining 0 =] ^Check
 onadd: "60 ft" "Darkvision" ^AddDependent

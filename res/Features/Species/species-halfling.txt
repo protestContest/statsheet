@@ -1,6 +1,5 @@
 =F Halfling
 category: Species
-viewpriority: -1000
 roll.after: ^TestDice [ : : "fresh" ^DieInfo \ "value" ^DieInfo 1 = &
   [ 20 ^Rand ^SetDie ] ? _ ] ^Each
 roll.before: "Kind" ^Context "Save" =

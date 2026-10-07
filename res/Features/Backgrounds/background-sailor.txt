@@ -1,6 +1,5 @@
 =F Sailor
 category: Background
-viewpriority: -1000
 contains: {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes" "Gold" 20}
 state: { asi: {} }
 onadd: {"AcrobaticsProf" 1 "PerceptionProf" 1} ^ApplyStats  0 "Tavern Brawler" ^GrantFeature

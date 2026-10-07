@@ -1,6 +1,5 @@
 =F Entertainer
 category: Background
-viewpriority: -1000
 contains: {"Musical Instrument" "Costume" 2 "Mirror" "Perfume" "Traveler's Clothes" "Gold" 11}
 state: { asi: {} }
 onadd: {"AcrobaticsProf" 1 "PerformanceProf" 1} ^ApplyStats  0 "Musician" ^GrantFeature

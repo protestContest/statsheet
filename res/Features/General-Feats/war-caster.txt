@@ -1,7 +1,6 @@
 =F War Caster
 category: General Feats
 prereq: Level 3 >
-viewpriority: -100
 state: { asi: {} }
 setup: {
   { "Ability Score" [

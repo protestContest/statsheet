@@ -1,5 +1,4 @@
 =F Ritual Adept
-viewpriority: -100
 class: Wizard
 level: 1
 viewdef: "Ritual Adept" ^Label

@@ -212,3 +212,18 @@ Answered in the docs (2ce41c4, 9251411). Calls that set policy:
   `^Resist` asks it (the DamageType question) only when a typed rule is in play.
 - More test-subset cards are now Statpack's (Shield, Dodging, Hidden, Misty Step,
   Healing Word, the damage.before cards, Aasimar, Dwarf, Tiefling, Mage Armor).
+
+## Stage 12 (pages)
+
+- **Pin / Unpin is on the card detail** ([Select] on a feature, then [Start]), not in
+  the [A] menu: features with one action keep running it directly on [A]. The model
+  now says so.
+- **A pinned feature shows twice** (Pinned and its level), one view drawn at both rows.
+- **Features from no level** (added by hand) close the list, under no header.
+- **The spellbook filter is [B]** (the title reads "Prepared Spells" while it's on).
+- **Idle sleep** uses the BIOS Stop with the screen blanked; any button wakes it and
+  the waking press is swallowed. **Please check on hardware:** waking, and whether the
+  GBA SP backlight goes off (mGBA stops producing frames in Stop mode, so the sessions
+  can't show the wake).
+- **Not done:** a full manual pass of `support/Testing.md`; fly/climb/swim speeds
+  aren't on the stat page at all.

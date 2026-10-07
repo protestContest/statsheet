@@ -29,6 +29,8 @@ void RunPendingSweep(void);  // the sweep, when an origin stat or Level changed
 // that level brings; LevelInstance finds it, nil when absent
 u32 LevelSourceId(i32 n);
 Feature *LevelInstance(i32 n);
+bool IsLevelInstance(Feature *f);
+Feature *LevelOf(Feature *f);  // the Level it came with, up the Source chain
 // hold the sweep across a save restore: features come from the record
 // (RestoreFeature), so the origin-stat restores must not grant fresh
 void HoldGrantSweep(bool held);

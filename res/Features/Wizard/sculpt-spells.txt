@@ -1,6 +1,5 @@
 =F Sculpt Spells
 class: Wizard
-viewpriority: -100
 level: 6
 subclass: Evoker
 # The auto-succeed lands on other creatures; the player's job is to

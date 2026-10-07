@@ -212,7 +212,9 @@ static bool RunDetail(char *title, char *metaLeft, char *metaRight,
   InitView(&d->content, &contentBounds, ContentDraw, nil, nil, nil);
   InitScrollView(&d->scroll, &scrollBounds, &d->content, contentH);
 
+  HoldIdleSleep(true);  // someone may be reading
   Run((View*)d);
+  HoldIdleSleep(false);
 
   FreeTextView(&d->text);
   Free(d->desc);

@@ -102,6 +102,10 @@ static Card *VisibleSpell(u32 n)
   return GetSpellAt(spellbook->visible[n]);
 }
 
+// [B] toggles the filter: every spell in the book (and the claims), or only
+// the prepared ones
+static bool preparedOnly;
+
 // rebuilds the listed spells for the filter, resizing the scroll content
 static void RebuildVisible(SpellbookPage *page)
 {
@@ -111,6 +115,7 @@ static void RebuildVisible(SpellbookPage *page)
     u32 id = GetSpellAt(i)->id;
     // the book, plus the claims (a claimed spell is in the prepared union)
     if (!SpellKnown(id) && !SpellPrepared(id)) continue;
+    if (preparedOnly && !SpellPrepared(id)) continue;
     VecPush(page->visible, i);
   }
   page->knownSeen = KnownVersion();
@@ -424,7 +429,7 @@ bool RunSpellDetailButton(Card *spell, char *button)
 static void SpellbookPageDraw(View *view)
 {
   SpellbookPage *page = (SpellbookPage*)view;
-  DrawPageShell("Spellbook");
+  DrawPageShell(preparedOnly ? "Prepared Spells" : "Spellbook");
   DrawSlotHeader();
   DrawView((View*)&page->scroll);
 }
@@ -463,6 +468,14 @@ static void PageScroll(SpellbookPage *page, i32 dir)
 static bool SpellbookPageInput(View *view, u16 input)
 {
   SpellbookPage *page = (SpellbookPage*)view;
+
+  if (KeyPressed(BTN_B)) {  // Show Prepared / Show All
+    preparedOnly = !preparedOnly;
+    RebuildVisible(page);
+    RedrawPage();
+    PlaceCursor(page);
+    return false;
+  }
 
   u32 count = VisibleCount();
   if (count == 0) return false;

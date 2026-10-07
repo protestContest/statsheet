@@ -22,7 +22,7 @@ run(function()
   press("A") wait(60)                       -- the rail's Done
   local function combat(index)
     press("START") wait(30)
-    press("DOWN", 2) press("A") wait(20)    -- Combat
+    press("DOWN") press("A") wait(20)       -- Combat
     for _ = 1, index do press("DOWN") wait(5) end
     press("A") wait(60)
   end

@@ -1,6 +1,5 @@
 =F Human
 category: Species
-viewpriority: -1000
 state: { skills: {}, feat: 0 }
 onremove: { "skills" ^GetState [1] ^Each } ^RevertStats
 longrest.end: 1 "HeroicInspiration" ^SetStat

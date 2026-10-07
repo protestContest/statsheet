@@ -437,8 +437,10 @@ typedef struct {
   u32 cursorSprite;
   View list;
   ScrollView scroll;
-  struct Instance **rows;  // vec: display order — descending viewpriority
-                          // (ties keep grant order); rebuilt per layout
+  struct Instance **rows;  // vec: display order (Pinned, then each Level, newest
+                          // first); nil is the Pinned label; rebuilt per layout
+  Rect *rowRects;         // vec, parallel: each row's place (a pinned feature
+                          // shows twice, so its view moves to the row it draws)
   u32 featuresSeen;       // FeaturesVersion() the rows were built at
 } FeaturePage;
 

@@ -150,6 +150,7 @@ Feature *GrantFeatureFrom(Card *def, u32 variant, u32 source)
   }
 
   Feature *feat = NewInstance(def, variant, source);
+  if (CardInt(def, HashStr("pinned"), 0)) feat->flags |= INST_PINNED;  // a default pin
   featuresVersion++;
   BuildFeatureView(feat);
   RegisterCardHooks(def, SCOPE_ASSIGNED, feat);
@@ -247,6 +248,18 @@ u32 LevelSourceId(i32 n)
   Feature *f = GrantedVariant(levelDef, variant);
   if (!f) f = GrantFeatureFrom(levelDef, variant, 0);
   return f->id;
+}
+
+bool IsLevelInstance(Feature *f) { return f && f->def == levelDef; }
+
+// the Level a feature came with: up its Source chain; nil when none
+Feature *LevelOf(Feature *f)
+{
+  for (u32 guard = 0; f && guard < 32; guard++) {
+    if (f->def == levelDef) return f;
+    f = f->source ? InstanceById(f->source) : nil;
+  }
+  return nil;
 }
 
 Feature *LevelInstance(i32 n)

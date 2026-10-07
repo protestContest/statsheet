@@ -1,7 +1,6 @@
 =F Wizard
 category: Class
 level: 1
-viewpriority: -1000
 contains: {"Dagger" 2 "Quarterstaff" "Robe" "Spellbook" "Scholar's Pack" "Gold" 5}
 abilities: {8 12 13 15 14 10}
 state: { skills: {} }

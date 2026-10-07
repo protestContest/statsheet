@@ -1,6 +1,5 @@
 =F Tough
 category: Origin Feats
-viewpriority: -100
 onadd: {"MaxHPPerLevel" 2} ^ApplyStats
 onremove: {"MaxHPPerLevel" 2} ^RevertStats
 

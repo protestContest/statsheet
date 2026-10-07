@@ -1,5 +1,5 @@
 =F Heroic Inspiration
-viewpriority: 1
+pinned: 1
 level: 1
 viewdef: "Heroic Inspiration" ^Label ^Spacing [HeroicInspiration 0 =] ^Check
 onuse: 1 HeroicInspiration - "HeroicInspiration" ^SetStat

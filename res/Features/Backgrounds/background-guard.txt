@@ -1,6 +1,5 @@
 =F Guard
 category: Background
-viewpriority: -1000
 contains: {"Spear" "Light Crossbow" "Bolts" 20 "Gaming Set" "Hooded Lantern" "Manacles" "Quiver" "Traveler's Clothes" "Gold" 12}
 state: { asi: {} }
 onadd: {"AthleticsProf" 1 "PerceptionProf" 1} ^ApplyStats  0 "Alert" ^GrantFeature

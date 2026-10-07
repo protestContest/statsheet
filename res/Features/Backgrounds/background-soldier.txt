@@ -1,6 +1,5 @@
 =F Soldier
 category: Background
-viewpriority: -1000
 contains: {"Spear" "Shortbow" "Arrows" 20 "Gaming Set" "Healer's Kit" "Quiver" "Traveler's Clothes" "Gold" 14}
 state: { asi: {} }
 onadd: {"AthleticsProf" 1 "IntimidationProf" 1} ^ApplyStats  0 "Savage Attacker" ^GrantFeature

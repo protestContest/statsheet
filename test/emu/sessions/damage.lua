@@ -24,7 +24,7 @@ run(function()
   shot("start")
   local function health(index)
     press("START") wait(30)
-    press("DOWN") press("A") wait(20)       -- Health
+    press("DOWN", 2) press("A") wait(20)    -- Health
     press("DOWN", index) press("A") wait(30)
   end
   health(0)                                 -- Take Damage

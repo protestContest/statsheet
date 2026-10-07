@@ -25,13 +25,9 @@ static SpriteDef cursorDef = { SpriteSize8x8, 0, 0, 1, {cursorTile} };
 
 static FeaturePage *featurePage = 0;  // the single instance, for observers
 
-// Observers invalidate a row's on-screen rect; rows are in content
-// coordinates, so translate and clip to the scroll view.
-void InvalFeatureRow(View *row)
+// a content-space rect onto the screen, clipped to the scroll view
+static void InvalContentRect(FeaturePage *page, Rect r)
 {
-  FeaturePage *page = featurePage;
-  if (!page) return;
-  Rect r = row->bounds;
   if (r.right <= r.left || r.bottom <= r.top) return;  // not laid out yet
   Rect *sb = &page->scroll.asView.bounds;
   OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
@@ -41,28 +37,60 @@ void InvalFeatureRow(View *row)
   InvalRect(&r);
 }
 
-// the display order: descending viewpriority (a generic int attr,
-// default 0), ties keeping grant order — a stable insertion sort
+// Observers invalidate a row's on-screen rect: every row that shows its
+// view (a pinned feature shows twice)
+void InvalFeatureRow(View *row)
+{
+  FeaturePage *page = featurePage;
+  if (!page) return;
+  for (u32 i = 0; i < VecCount(page->rows); i++) {
+    if (page->rows[i] && page->rows[i]->view == row) InvalContentRect(page, page->rowRects[i]);
+  }
+}
+
+/*
+The display order (model.md "The Features page"): Pinned (a label, then the
+pinned features), then each Level, newest first: its header (the Level
+instance: [A] reopens its checklist), then the features it brought: rows with
+something to do or see (a Use or a widget) first, then passive ones, then
+origin cards (class, background, species); ties keep grant order. Features
+from no level (added by hand) close the list.
+*/
+static u32 RowRank(Feature *f)
+{
+  if (IsOriginCard(f->def)) return 2;
+  return FeatureHasUse(f->def) || CardCode(f->def, HashStr("viewdef")) ? 0 : 1;
+}
+
+static void PushLevelRows(FeaturePage *page, Feature *level)
+{
+  for (u32 rank = 0; rank < 3; rank++) {
+    for (u32 i = 0; i < NumFeatures(); i++) {
+      Feature *f = FeatureAt(i);
+      if (!IsLevelInstance(f) && LevelOf(f) == level && RowRank(f) == rank) VecPush(page->rows, f);
+    }
+  }
+}
+
 static void RebuildRows(FeaturePage *page)
 {
-  static u32 hViewPriority = 0;
-  if (!hViewPriority) hViewPriority = HashStr("viewpriority");
-
   FreeVec(page->rows);
   page->rows = 0;
+  bool anyPinned = false;
   for (u32 i = 0; i < NumFeatures(); i++) {
-    VecPush(page->rows, FeatureAt(i));
+    Feature *f = FeatureAt(i);
+    if (IsLevelInstance(f) || !(f->flags & INST_PINNED)) continue;
+    if (!anyPinned) VecPush(page->rows, nil);  // the Pinned label
+    anyPinned = true;
+    VecPush(page->rows, f);
   }
-  for (u32 i = 1; i < VecCount(page->rows); i++) {
-    Feature *key = page->rows[i];
-    i32 pri = CardInt(key->def, hViewPriority, 0);
-    u32 j = i;
-    while (j > 0 && CardInt(page->rows[j-1]->def, hViewPriority, 0) < pri) {
-      page->rows[j] = page->rows[j-1];
-      j--;
-    }
-    page->rows[j] = key;
+  for (i32 n = StatValue("Level"); n >= 1; n--) {
+    Feature *level = LevelInstance(n);
+    if (!level) continue;
+    VecPush(page->rows, level);
+    PushLevelRows(page, level);
   }
+  PushLevelRows(page, nil);
 }
 
 static void LayoutRows(FeaturePage *page)
@@ -70,13 +98,19 @@ static void LayoutRows(FeaturePage *page)
   RebuildRows(page);
   Feature **feats = page->rows;
   u32 count = VecCount(feats);
+  FreeVec(page->rowRects);
+  page->rowRects = 0;
   for (u32 i = 0; i < count; i++) {
-    View *row = feats[i]->view;
     Point proposed;
     proposed.h = SCREEN_W - SCROLL_BAR_WIDTH - 2*sideMargin;
     proposed.v = LineHeight();
-    PlaceView(row, sideMargin, topPad + i*rowPitch);
-    LayoutView(row, proposed);
+    Rect rect;
+    SetRect(&rect, sideMargin, topPad + i*rowPitch, sideMargin + proposed.h,
+        topPad + i*rowPitch + LineHeight());
+    VecPush(page->rowRects, rect);
+    if (!feats[i]) continue;
+    PlaceView(feats[i]->view, rect.left, rect.top);
+    LayoutView(feats[i]->view, proposed);
   }
 
   i16 contentHeight = topPad + count*rowPitch + topPad;  // padded both ends
@@ -98,6 +132,7 @@ void RefreshFeatureRow(void *feat)
 {
   FeaturePage *page = featurePage;
   if (!page || !PageIsCurrent(&page->asView)) return;
+  bool found = false;
   for (u32 i = 0; i < VecCount(page->rows); i++) {
     if (page->rows[i] != feat) continue;
     View *row = ((Feature*)feat)->view;
@@ -105,11 +140,12 @@ void RefreshFeatureRow(void *feat)
     // the row's width in .v and laid the row ~10px wide (spacers to 0)
     Point proposed = { .v = LineHeight(),
                        .h = (i16)(SCREEN_W - SCROLL_BAR_WIDTH - 2*sideMargin) };
-    PlaceView(row, sideMargin, topPad + (i16)i*rowPitch);
+    PlaceView(row, page->rowRects[i].left, page->rowRects[i].top);
     LayoutView(row, proposed);
-    InvalFeatureRow(row);
-    return;
+    InvalContentRect(page, page->rowRects[i]);
+    found = true;
   }
+  if (found) return;
   // not in the current row set (a just-granted feature not yet in rows):
   // fall back to a full relayout
   LayoutRows(page);
@@ -124,7 +160,7 @@ static void PlaceCursor(FeaturePage *page)
     HideSprite(page->cursorSprite);
     return;
   }
-  Rect r = feats[page->selected]->view->bounds;
+  Rect r = page->rowRects[page->selected];
   Rect *sb = &page->scroll.asView.bounds;
   OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
   PlaceSprite(page->cursorSprite, r.left - sideMargin, (r.top + r.bottom)/2 - 4);
@@ -136,7 +172,7 @@ static void PlaceCursor(FeaturePage *page)
 // padding and interior rows pull the neighbor's edge into view
 static void ScrollSelectionVisible(FeaturePage *page)
 {
-  Rect r = page->rows[page->selected]->view->bounds;
+  Rect r = page->rowRects[page->selected];
   r.top -= topPad;
   r.bottom += topPad;
   ScrollToVisible(&page->scroll, &r);
@@ -171,8 +207,8 @@ static void PageScroll(FeaturePage *page, i32 dir)
   i16 bottom = (i16)(top + viewH);
   u32 sel = dir < 0 ? 0 : count - 1;
   for (u32 i = 0; i < count; i++) {
-    Rect *r = &page->rows[i]->view->bounds;
-    if (r->top >= top && r->bottom <= bottom) {
+    Rect *r = &page->rowRects[i];
+    if (page->rows[i] && r->top >= top && r->bottom <= bottom) {
       sel = i;
       break;
     }
@@ -189,6 +225,7 @@ static void SyncRows(FeaturePage *page)
   LayoutRows(page);
   u32 count = VecCount(page->rows);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
+  if (count > 1 && !page->rows[page->selected]) page->selected++;
 }
 
 static void FeatureListDraw(View *view)
@@ -196,9 +233,25 @@ static void FeatureListDraw(View *view)
   SyncRows(featurePage);
   Feature **feats = featurePage->rows;
   for (u32 i = 0; i < VecCount(feats); i++) {
-    if (!RectVisible(&feats[i]->view->bounds)) continue;
+    Rect *r = &featurePage->rowRects[i];
+    if (!RectVisible(r)) continue;
+    if (!feats[i]) {  // the Pinned label
+      FontInfo info;
+      GetFontInfo(&info);
+      SetColor(RGB(90, 90, 90));
+      MoveTo(r->left, r->top + info.ascent);
+      Print("Pinned");
+      SetColor(BLACK);
+      continue;
+    }
+    View *row = feats[i]->view;
+    if (row->bounds.top != r->top) {  // a pinned feature shows twice: move it here
+      Point proposed = { .v = LineHeight(), .h = (i16)(r->right - r->left) };
+      PlaceView(row, r->left, r->top);
+      LayoutView(row, proposed);
+    }
     void *prev = SetCurrentEntity(feats[i]);  // bindings read the card's state
-    DrawView(feats[i]->view);
+    DrawView(row);
     SetCurrentEntity(prev);
   }
 }
@@ -219,19 +272,24 @@ static bool FeaturePageInput(View *view, u16 input)
 
   u32 sel = page->selected;
 
-  // autokey stops at the ends; wrapping around takes a fresh press
+  // autokey stops at the ends; wrapping around takes a fresh press. The
+  // Pinned label isn't a stop.
   if (KeyFired(BTN_UP)) {
-    if (sel > 0) MoveSelection(page, sel - 1);
-    else if (KeyPressed(BTN_UP)) MoveSelection(page, count - 1);
+    if (sel > 0) sel--;
+    else if (KeyPressed(BTN_UP)) sel = count - 1;
+    if (!page->rows[sel]) sel = sel > 0 ? sel - 1 : count - 1;
+    if (page->rows[sel]) MoveSelection(page, sel);
   }
   if (KeyFired(BTN_DOWN)) {
-    if (sel + 1 < count) MoveSelection(page, sel + 1);
-    else if (KeyPressed(BTN_DOWN)) MoveSelection(page, 0);
+    if (sel + 1 < count) sel++;
+    else if (KeyPressed(BTN_DOWN)) sel = 0;
+    if (!page->rows[sel]) sel = (sel + 1) % count;
+    if (page->rows[sel]) MoveSelection(page, sel);
   }
   // left/right page the view (see PageScroll)
   if (KeyFired(BTN_LEFT)) PageScroll(page, -1);
   if (KeyFired(BTN_RIGHT)) PageScroll(page, 1);
-  if (KeyPressed(BTN_A)) {
+  if (KeyPressed(BTN_A) && page->rows[page->selected]) {
     // [A] dispatches between the verb (onuse) and the correction (onedit):
     // the sole declared one runs directly, both offer a Use / Edit menu,
     // neither does nothing ([Select] still reads the card). Whatever the
@@ -254,8 +312,21 @@ static bool FeaturePageInput(View *view, u16 input)
     }
   }
   SyncRows(page);  // the activation may have granted or revoked
-  if (KeyPressed(BTN_SELECT) && page->selected < VecCount(page->rows)) {
-    RunFeatureDefDetail(page->rows[page->selected]->def);
+  // [Select] reads the card; its [Start] pins or unpins the feature
+  if (KeyPressed(BTN_SELECT) && page->selected < VecCount(page->rows) && page->rows[page->selected]) {
+    Feature *feat = page->rows[page->selected];
+    if (IsLevelInstance(feat)) {
+      RunFeatureDefDetail(feat->def);
+    } else if (RunFeatureDefDetailButton(feat->def, feat->flags & INST_PINNED ? "Unpin" : "Pin")) {
+      feat->flags ^= INST_PINNED;
+      LayoutRows(page);
+      for (u32 i = 0; i < VecCount(page->rows); i++) {
+        if (page->rows[i] == feat) page->selected = i;  // the first: Pinned's
+      }
+      ScrollSelectionVisible(page);
+      PlaceCursor(page);
+      RedrawPage();
+    }
   }
   return false;
 }
@@ -472,6 +543,7 @@ static void FeaturePageActivate(View *view, bool active)
   LayoutRows(page);
   u32 count = VecCount(page->rows);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
+  if (count > 1 && !page->rows[page->selected]) page->selected++;  // past the Pinned label
   if (count > 0) ScrollSelectionVisible(page);
   PlaceCursor(page);
 }
@@ -498,6 +570,7 @@ void InitFeaturePage(FeaturePage *page)
   page->asView.shown = FeaturePageShown;
   page->selected = 0;
   page->rows = 0;
+  page->rowRects = 0;
   page->cursorSprite = NewSprite(&cursorDef);
   SetPageAction(&page->asView, "Add Feature", AddFeatureAction);
 

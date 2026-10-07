@@ -1,4 +1,5 @@
 =F Portent
+pinned: 1
 class: Wizard
 level: 3
 subclass: Diviner

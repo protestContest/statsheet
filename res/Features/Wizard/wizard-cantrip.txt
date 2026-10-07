@@ -2,7 +2,6 @@
 class: Wizard
 level: 4 10
 policy: many
-viewpriority: -100
 state: { picks: {} }
 onremove: "picks" ^GetState ^ForgetSpells
 setup: {

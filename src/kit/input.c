@@ -22,6 +22,38 @@ void WaitForInput(void)
   IntrWait(true, INT_KEYPAD);
 }
 
+/*
+Idle sleep: after 2 minutes with no input the console sleeps (the screen
+blanked, the CPU stopped) until any button wakes it, which isn't read as a
+press. Not while an info dialog is open: someone may be reading it.
+*/
+#define IDLE_TICKS (2 * 60 * 60)  // vblanks
+
+static u32 lastActive;
+static i32 sleepHolds;
+
+void HoldIdleSleep(bool on)
+{
+  sleepHolds += on ? 1 : -1;
+}
+
+void IdleSleep(u16 input)
+{
+  if ((input & BTN_ANY) || sleepHolds > 0) {
+    lastActive = TickCount();
+    return;
+  }
+  if (TickCount() - lastActive < IDLE_TICKS) return;
+  u16 display = REG_DISPCNT;
+  REG_DISPCNT = display | (1 << 7);  // forced blank before Stop
+  REG_KEYCNT = BTN_ANY | 0x4000;     // any button
+  OnInterrupt(INT_KEYPAD, Wake);
+  Stop();
+  REG_DISPCNT = display;
+  while ((~REG_KEYINPUT) & BTN_ANY) VSync();  // the waking press isn't input
+  lastActive = TickCount();
+}
+
 #define AUTOKEY_DELAY 20  // ticks a key is held before repeating starts
 #define AUTOKEY_RATE  5   // ticks between repeats
 

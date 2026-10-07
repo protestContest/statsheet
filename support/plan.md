@@ -436,7 +436,7 @@ now marked by `category` (Class, Background, Species), as the end-state cards do
 - once-per-turn pools refill each turn;
 - a Bonus Action spell uses up the Bonus Action.
 
-## Stage 12. Pages
+## Stage 12. Pages *(done but hardware checks)*
 
 - **Start menu:** Combat Mode and the page extras.
 - **Features page:** grouped by level, newest first, with Pinned; `viewpriority` goes.
@@ -446,6 +446,16 @@ now marked by `category` (Class, Background, Species), as the end-state cards do
   button wakes. Check the GBA SP backlight.
 
 **Visible result:** each of the above in mGBA; a full pass of `support/Testing.md`.
+
+**Done:** the Start menu's order (Dice Check, Combat, Health, System) and Check; the
+Features page grouped as Pinned then each Level newest first (its header reopens the
+level), rows with something to use or see first and origin cards last, default pins
+from `pinned`, and Pin / Unpin on the card detail's [Start]; `viewpriority` gone; the
+spellbook's [B] filter; idle sleep (2 minutes, held off by a card detail; any button
+wakes without counting). **Left:** waking from sleep and the SP backlight on
+hardware (mGBA stops producing frames in Stop mode); a full pass of `Testing.md`; the
+stat page doesn't show fly, climb or swim speeds at all, so their 0 under `CantWalk`
+has nowhere to show.
 
 ## Stage 13. Final cards
 

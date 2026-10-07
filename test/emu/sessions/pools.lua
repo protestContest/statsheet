@@ -22,22 +22,26 @@ run(function()
   press("A") wait(30)
   press("A") wait(60)                       -- the rail's Done
   shot("start")
-  press("DOWN") press("A") wait(20)         -- Arcane Recovery: Edit
+  for _ = 1, 6 do press("DOWN") wait(5) end -- Arcane Recovery (Level 1's)
+  press("A") wait(20)                       -- its Edit
   shot("recovery-prompt")
   press("LEFT") press("A") wait(20)         -- 0 left
   shot("recovery-spent")
-  press("DOWN", 6) press("A") wait(20)      -- Aasimar (Healing Hands)
+  for _ = 1, 3 do press("DOWN") wait(5) end -- Aasimar (Healing Hands), an origin card
+  press("A") wait(20)
   shot("hands-menu")
-  press("A") wait(30)                       -- Use
+  press("A") wait(30)                       -- Use: its menu
+  press("A") wait(40)                       -- Healing Hands
   shot("hands-roll")
   press("B") wait(30)
   shot("hands-used")
   press("A") wait(20) press("A") wait(30)   -- Use again
+  press("A") wait(30)                       -- Healing Hands
   shot("hands-refused")
   press("A") wait(30)                       -- dismiss the alert
   local function health(index)
     press("START") wait(30)
-    press("DOWN") press("A") wait(20)       -- Health
+    press("DOWN", 2) press("A") wait(20)    -- Health
     press("DOWN", index) press("A") wait(30)
   end
   health(3)                                 -- Short Rest: nothing to do,

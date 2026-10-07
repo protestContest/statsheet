@@ -1,6 +1,5 @@
 =F Improved Illusions
 class: Wizard
-viewpriority: -100
 level: 3
 subclass: Illusionist
 # The cantrip is a claim seeded to Minor Illusion (the usual case), a

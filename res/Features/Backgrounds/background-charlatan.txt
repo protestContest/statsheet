@@ -1,6 +1,5 @@
 =F Charlatan
 category: Background
-viewpriority: -1000
 contains: {"Forgery Kit" "Costume" "Fine Clothes" "Gold" 15}
 state: { asi: {} }
 onadd: {"DeceptionProf" 1 "SleightOfHandProf" 1} ^ApplyStats  0 "Skilled" ^GrantFeature

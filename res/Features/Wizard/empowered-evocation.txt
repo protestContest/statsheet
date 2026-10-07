@@ -1,6 +1,5 @@
 =F Empowered Evocation
 class: Wizard
-viewpriority: -100
 level: 10
 subclass: Evoker
 roll.actions: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &

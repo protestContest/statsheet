@@ -449,6 +449,8 @@ void ScrollRect(Rect *rect, i16 dx, i16 dy);
 void SleepUntil(u16 keys);
 void WaitForInput(void);
 u16 GetInput(void);
+void IdleSleep(u16 input);     // after 2 idle minutes: sleep until a button
+void HoldIdleSleep(bool on);   // an info dialog is open: don't sleep
 
 bool KeyPressed(u16 btn);
 bool KeyReleased(u16 btn);

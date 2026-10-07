@@ -236,7 +236,7 @@ void RunLongRest(void)
 static void DiceCheckAction(void)
 {
   MenuItem items[3] = {0};
-  items[0].label = "Skill Check";
+  items[0].label = "Check";
   items[0].handler = SkillCheckAction;
   items[1].label = "Saving Throw";
   items[1].handler = SavingThrowAction;
@@ -355,8 +355,8 @@ static void LevelUpAction(void)
 // Item/Effect/Feature) append after these on their own pages
 static MenuItem actionItems[] = {
   {"Dice Check", DiceCheckAction, nil, false, false},
-  {"Health", HealthAction, nil, false, false},
   {"Combat", BattleAction, nil, false, false},
+  {"Health", HealthAction, nil, false, false},
   {"System", SystemAction, nil, false, false},
 };
 
