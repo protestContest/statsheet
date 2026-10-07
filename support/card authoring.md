@@ -241,7 +241,7 @@ adds 1d4 only on saves.
 
 | Key | Value |
 |---|---|
-| `levels` | the levels it's granted at: one number (`levels: 2`), or a list for a choice that recurs (`levels: 4 8 12 16`). Granting it gives one instance per listed level the character has reached, each recording that level, so a list card is `policy: many`. Whether the character has it at all is up to the card that grants it (§H.6 `^GrantFeature`). Without `levels`, a feature is granted once, at the current level |
+| `levels` | the levels it's granted at: one number (`levels: 2`), or a list for a choice that recurs (`levels: 4 8 12 16`). Granting it gives one instance per listed level the character has reached, each recording that level, so a list card is `policy: many`. Whether the character has it at all is up to the card that grants it (§H.6 `^GrantFeature`). Without `levels`, a feature is granted once, at its parent's level (a feat on the level-8 Feat row is a level-8 feature) |
 | `pinned` | `1`: pinned to the top of the Features page by default (features used outright) |
 | `abilities` | class cards: the standard-array seed `{STR DEX CON INT WIS CHA}` |
 | `prereq` | §C.2 |
@@ -788,7 +788,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 ### H.6 Features
 | Trap | Effect |
 |---|---|
-| `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none): one instance per level its `levels` lists that the character has reached, or once at the current level without `levels`. Idempotent: what Self already granted (card, variant, level) isn't granted again, so a parent grants its list in both `onadd` and `levelup.after`. An unknown name alerts |
+| `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none): one instance per level its `levels` lists that the character has reached, or once at Self's level without `levels`. Idempotent: what Self already granted (card, variant, level) isn't granted again, so a parent grants its list in both `onadd` and `levelup.after`. An unknown name alerts |
 | `^RevokeGrants` | revoke everything Self granted: features, the effects it added and the spells it learned |
 | `variant name ^Granted` | `-- 0/1` |
 | `title category current ^ChooseFeat` | `-- feat`: a picker over feat cards (category 0 = every feat category; dims feats whose `prereq` fails and held non-repeatable feats); 0 when dismissed |

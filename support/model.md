@@ -1046,8 +1046,10 @@ Class, Background and Species picks.
 - A feature with **`levels`** (one number, or a list: the Feat slot's `levels: 4 8 12
   16`) is granted per level: one instance for each listed level the character has
   reached, each recording that level. A list card is `policy: many`.
-- A feature without `levels` (a feat picked on a row, Magic Initiate from Sage) is
-  granted once, at the current level.
+- A feature without `levels` is granted once, at its parent's level: a feat picked on
+  the level-8 Feat row is a level-8 feature even when re-picked at 12, and Sage's
+  Magic Initiate comes at level 1. A root, or a card added by hand, takes the current
+  level.
 
 **Granting is idempotent:** `^GrantFeature` gives only what this parent hasn't
 granted yet (per card, variant and level). So a parent grants its whole list in
