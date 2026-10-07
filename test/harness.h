@@ -49,6 +49,8 @@ void LoadTestCard(char *name);  // test/cards/<name>.txt, as a scan
 // With no answer queued, a dialog fails the test (strict, the default) or
 // takes its safe default (lenient: no, cancel, the initial number).
 void Lenient(bool on);
+// lenient, with a player's plausible picks instead of the safe defaults
+void AutoPlay(bool on);
 // the transcript: every prompt and alert, one per line
 bool Transcript(char *substring);  // true when any line contains it
 void PrintTranscript(void);

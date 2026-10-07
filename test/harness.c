@@ -146,6 +146,7 @@ void PrintTranscript(void)
 static i32 answers[256];
 static u32 numAnswers = 0, nextAnswer = 0;
 static bool lenient = false;
+static bool autoPlay = false;
 
 // a test card packed by make test (build/test/tag-<name>.bin), committed as a
 // scan so the engine knows it
@@ -172,6 +173,13 @@ void Answer(i32 value)
 
 void Lenient(bool on) { lenient = on; }
 
+// a player's plausible answers in place of the lenient defaults: yes, the
+// first enabled item, the first rows up to the cap, points on the first
+// abilities, and every checklist row in order before Done
+void AutoPlay(bool on) { autoPlay = lenient = on; }
+
+static bool Scripted(void) { return nextAnswer < numAnswers; }
+
 // the next scripted answer, or the default when lenient
 static i32 NextAnswer(char *prompt, i32 fallback)
 {
@@ -186,7 +194,7 @@ static i32 NextAnswer(char *prompt, i32 fallback)
 bool __wrap_RunConfirm(char *text, char *yesLabel, char *noLabel)
 {
   HarnessLog("confirm", text);
-  return NextAnswer(text, 0) != 0;
+  return NextAnswer(text, autoPlay) != 0;
 }
 
 i32 __wrap_RunNumberPrompt(char *title, i32 initial, i32 min, i32 max)
@@ -209,6 +217,16 @@ bool __wrap_RunMultiChoose(char *title, char *noun, char **labels, u32 num,
     u32 cap, bool *checked, bool *disabled)
 {
   HarnessLog("choose", title);
+  if (autoPlay && !Scripted()) {
+    u32 on = 0;
+    for (u32 i = 0; i < num; i++) on += checked[i];
+    for (u32 i = 0; i < num && on < (cap ? cap : 1); i++) {
+      if (checked[i] || (disabled && disabled[i])) continue;
+      checked[i] = true;
+      on++;
+    }
+    return true;
+  }
   i32 mask = NextAnswer(title, -1);
   if (mask == -1) return false;
   for (u32 i = 0; i < num && i < 32; i++) checked[i] = (mask >> i) & 1;
@@ -220,6 +238,16 @@ bool __wrap_RunAbilityBumps(u32 *abilities, i16 *lo, i16 *start, u32 n, i16 poin
     i16 perAbility, i16 cap, i16 *out)
 {
   HarnessLog("bumps", "Ability Scores");
+  if (autoPlay && !Scripted()) {
+    i16 left = points;
+    for (u32 i = 0; i < n; i++) {
+      i16 give = Min(left, perAbility ? perAbility : left);
+      if (cap) give = Min(give, (i16)Max(0, cap - start[i]));
+      out[i] = give;
+      left -= give;
+    }
+    return true;
+  }
   for (u32 i = 0; i < n; i++) {
     i32 v = NextAnswer(GetString(abilities[i]), i ? 0 : -1);
     if (v < 0) return false;
@@ -240,8 +268,33 @@ static ViewDrawFn checklistDraw = 0;
 
 // a checklist runs the answered rows until one closes it; the default answer
 // is its last row (Done)
+static void AutoChecklist(Checklist *cl)
+{
+  // each (row, label) runs once; then Done
+  static char tried[400][48];
+  u32 numTried = 0;
+  for (u32 guard = 0; guard < 400; guard++) {
+    i32 idx = (i32)cl->numItems - 1;
+    for (u32 i = 0; i + 1 < cl->numItems; i++) {
+      if (cl->done[i]) continue;
+      char key[48];
+      snprintf(key, sizeof key, "%u %s", i, cl->items[i].label ? cl->items[i].label : "");
+      bool seen = false;
+      for (u32 k = 0; k < numTried && !seen; k++) seen = !strcmp(tried[k], key);
+      if (seen) continue;
+      if (numTried < ArrayCount(tried)) strcpy(tried[numTried++], key);
+      idx = (i32)i;
+      break;
+    }
+    HarnessLog("checklist", cl->items[idx].label ? cl->items[idx].label : "?");
+    cl->run((u32)idx);
+    if (cl->close || idx == (i32)cl->numItems - 1) return;
+  }
+}
+
 static void AnswerChecklist(Checklist *cl)
 {
+  if (autoPlay && !Scripted()) { AutoChecklist(cl); return; }
   for (u32 guard = 0; guard < 64; guard++) {
     char prompt[300];
     int n = snprintf(prompt, sizeof prompt, "%s:", cl->title ? cl->title : "checklist");
@@ -269,7 +322,11 @@ void __wrap_Run(View *view)
           menu->items[i].label ? menu->items[i].label : "");
     }
     HarnessLog("menu", prompt);
-    i32 idx = NextAnswer(prompt, menu->numItems ? 0 : -1);
+    i32 first = -1;
+    for (u32 i = 0; i < menu->numItems && first < 0; i++) {
+      if (!menu->items[i].disabled) first = (i32)i;
+    }
+    i32 idx = NextAnswer(prompt, autoPlay ? first : menu->numItems ? 0 : -1);
     if (idx >= 0 && (u32)idx < menu->numItems && !menu->items[idx].disabled) {
       menu->selected = (u32)idx;
       menu->chosen = true;
