@@ -955,6 +955,7 @@ children of the Concentration instance.
 | **Armor training** | training stats (Light, Medium, Heavy, Shield) set by the class and feats. Wearing untrained armor adds an effect: Disadvantage on STR/DEX D20 tests (`roll.before`), plus the built-in casting gate |
 | **STR requirement, Stealth** | armor data (`str 15`, `stealth`): Speed −10 under the STR score, and Stealth Disadvantage, while equipped |
 | **Attunement** | max 3, during a short rest |
+| **Ability floors** | each ability is the larger of its base score and its floor (`STR` = max(`STRBase`, `STRFloor`)). Creation and increases add to the base; an item that sets a score ("your Constitution is 19", the Amulet of Health) raises the floor to that number while it works and lowers it after. Everything else (modifiers, prerequisites, armor's STR requirement) reads `STR` |
 | **Charges** | pools: `charges: pool [10] long [6 ^Rand 4 +]` |
 | **Consumables** | potions are heal rolls (the Target question covers feeding someone else); thrown flasks are attacks |
 | **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items |
@@ -1052,7 +1053,7 @@ as a list, and stat changes are applied from that list.
   tools, languages, expertise, damage types). Labels are explicit; options that don't
   apply are left out of the list (`^Filter`).
 - `abilities points perAbility cap current ^AbilityBumps -- {stat n …}`: ability score
-  increases (a background's +2/+1, the Ability Score Improvement feat, the "+1 to STR
+  increases, as pairs on the base scores (`{"STRBase" 1}`) (a background's +2/+1, the Ability Score Improvement feat, the "+1 to STR
   or DEX, max 20" line on about 60 feats), enforcing the distribution rules and caps.
 - `{stat n …} ^ApplyStats` / `^RevertStats`: apply or undo stat/count pairs. Picks
   become pairs with `{ picks [1] ^Each }`.
@@ -1336,7 +1337,6 @@ cover yet (`plan.md` schedules them).
 | Gap | Cards |
 |---|---|
 | Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 |
-| Ability-score floors ("your Strength becomes 19") | 2 |
 | Behavior that needs an item both worn and attuned | 6 |
 | "Is the target your marked creature?" (Hex, Hunter's Mark, Faerie Fire) | ~6 |
 | Items in the action lists (a potion as a Bonus Action) | ~8 |

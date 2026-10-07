@@ -52,10 +52,12 @@ for row in re.findall(r"^\| [^|]+ \| (.+) \|$",
             names = ["Save" + a + t[7:] for a in ABILITIES]
         elif t in ("<Skill>Prof", "<Skill>Exp"):
             names = [s + t[7:] for s in SKILLS]
+        elif t in ("STRBase", "STRFloor"):
+            names = [a + t[3:] for a in ABILITIES]
         elif t in ("L1Slots", "L1SlotsUsed"):
             names = [f"L{n}" + t[2:] for n in range(1, 10)]
         elif re.fullmatch(r"[A-Z][A-Za-z0-9]*", t) and t not in (
-                "ModCHA", "SaveCHA", "L9Slots", "L9SlotsUsed"):
+                "ModCHA", "SaveCHA", "CHABase", "CHAFloor", "L9Slots", "L9SlotsUsed"):
             names = [t]
         else:
             continue  # an expression, a pattern or a range end

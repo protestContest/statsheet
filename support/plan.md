@@ -281,6 +281,8 @@ spellcasting ability per spell.
 - **Dialogs:** the new `^Choose` (`title {{value label} …} max current`) and
   `^AbilityBumps` (`abilities points perAbility cap current`).
 - **Stats from picks:** `^ApplyStats` and `^RevertStats`.
+- **Ability scores:** `STR` = max(`STRBase`, `STRFloor`) for each ability; creation
+  and `^AbilityBumps` work on the base stats.
 - **Rows:** `setup` rows with slots. Recurring per-level choices become features with a
   level list and `policy: many` (Spellcasting's learned spells, the Savants).
 - **Levels as instances** of a hidden `=F Level`; the checklist becomes the checklist
@@ -324,7 +326,7 @@ granted.
 **Closes:** the 33 weapons with no attack entry; the armor stash-and-overwrite bug;
 `ContainerTrailer` not NUL-terminating; a `contains:` manifest that lists itself.
 
-**Decides** (model.md "Open items"): ability-score floors; items both worn and attuned; "is the
+**Decides** (model.md "Open items"): items both worn and attuned; "is the
 target your marked creature?".
 
 **Visible result:**

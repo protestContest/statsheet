@@ -804,7 +804,7 @@ A guard inside the quote exits only that iteration.
 | `args… text yes no ^Confirm` | `-- 1/0`; "no" is the pre-selected safe choice |
 | `labels ^Menu` | `-- index` (-1 dismissed) |
 | `title {{value label} …} max current ^Choose` | `-- {value …}`: pick up to `max` options, with the values in `current` pre-checked. Cancel returns `current`. Leave out options that don't apply (`^Filter`) |
-| `abilities points perAbility cap current ^AbilityBumps` | `-- {stat n …}`: the ability-increase dialog. Distributes `points` among `abilities` (a list of ability stats), at most `perAbility` on one, no score above `cap`, starting from `current` (stat/count pairs). Cancel returns `current` |
+| `abilities points perAbility cap current ^AbilityBumps` | `-- {stat n …}`: the ability-increase dialog. Distributes `points` among `abilities` (`"STR"`…), at most `perAbility` on one, no base score above `cap`, starting from `current` (stat/count pairs). The pairs name the base stats (`{"STRBase" 1}`). Cancel returns `current` |
 | `title min max ^AskNumber` | `-- n` (-1 dismissed) |
 | `args… text ^Format` | `-- string`: the formatted text, usable anywhere a string is |
 
@@ -831,7 +831,7 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 |---|---|
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
 | HP | `HP` (without temporary HP), `MaxHP`, `TmpHP`, `NumHitDie` (remaining), `HitDieType` |
-| Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA`; `ModSTR` … `ModCHA` |
+| Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
 | Saves | `SaveSTR` … `SaveCHA`; flags `SaveSTRProf` …, `SaveSTRExp` … |
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; flags `<Skill>Prof`, `<Skill>Exp` |
 | Tools | `<Tool>Prof`: the tool's name with spaces, apostrophes and hyphens removed (`ThievesToolsProf`, `ThreeDragonAnteSetProf`) |
@@ -853,6 +853,11 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
   Armor adds 3 to `ArmorBase` while `ArmorType` is 0. A rule that holds while wearing
   some armor (Defense, Speedy) applies in `onadd`, re-checks in `equip.after` and
   reverts in `onremove`.
+- **Ability scores:** increases go on the base (`^AbilityBumps` does it). An item that
+  sets a score ("your Constitution is 19") raises the floor to N while it works:
+  `onattune: 19 CONFloor - 0 ^Max : "d" ^SetState CONFloor + "CONFloor" ^SetStat`, and
+  `onunattune` takes `"d"` back off. The score stays right if the base changes
+  meanwhile.
 - **Resources** (`HeroicInspiration`, `Gold`) are values the player spends: set them
   directly. Cards change `HP` and `TmpHP` only through `^Damage`, `^Heal` and
   `^GainTempHP` (§H.10).
