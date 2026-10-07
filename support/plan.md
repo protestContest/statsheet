@@ -285,7 +285,7 @@ stage 11, which sets `Combat`.
 - a smite added to a damage roll; Hellish Rebuke after taking damage;
 - forgetting a spell from its menu.
 
-## Stage 9. Picks and character building
+## Stage 9. Picks and character building *(done)*
 
 - **Dialogs:** the new `^Choose` (`title {{value label} …} max current`) and
   `^AbilityBumps` (`abilities points perAbility cap current`).
@@ -331,8 +331,9 @@ the sweep at flow boundaries (closing the mid-notify and abandoned-creation bugs
 checklist tree with a Stats node, "Cancel level up" through a save checkpoint, a
 Level row's [A] reopening its checklist, START jumping to a checklist's Done, and
 sessions `levelup` and `level4` (the Feat row picking Ability Score Improvement, its
-row nested beneath), and the species cards' sub-options as `setup` rows. **Left:**
-collapsing finished subtrees.
+row nested beneath, and a reopened level showing it collapsed), the species cards'
+sub-options as `setup` rows, and finished subtrees collapsing (when a tree is built;
+[A] opens one again).
 
 **Also, for code earlier stages built** (rules the docs settled later): `^EndSpell`;
 `^UseSelf`; `^SpendHitDie`; `n name ^RemoveEffect`; `^SpellAttack`'s kind;

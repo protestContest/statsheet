@@ -56,6 +56,7 @@ typedef struct {
   i32 pool;               // an Edit menu pool entry: its slot + 1, or 0
   bool onedit;            // an Edit menu entry that runs the card's onedit
   bool info;              // a tree's info row: a card's header, a stat
+  bool collapsed;         // a finished subtree folded into its card's row
   char text[40];          // the row label (owned)
   char *value;            // the remembered-value column, or nil (the
                           // sitting's dimmed right column and the Edit menu)
@@ -76,6 +77,7 @@ typedef struct OfferRun {
 static OfferRun outermost;      // the rests'/level-up's build
 static OfferRun *run = &outermost;
 static Feature *treeRoot;  // the level whose tree is open, or nil (a flat list)
+static Feature **expanded; // vec: finished subtrees the player opened again
 
 static void SetEntryText(OfferEntry *e, char *text)
 {
@@ -105,6 +107,8 @@ void OfferReset(void)
   run->live = false;
   run->activeRow = -1;
   treeRoot = nil;
+  FreeVec(expanded);
+  expanded = 0;
 }
 
 // a flow's own built-in step, ahead of the collected records
@@ -342,6 +346,22 @@ static void PushSubtree(Feature *node, u32 depth)
         }
       }
       PushSubtree(f, depth + 1);
+      // a finished subtree collapses to its card's row, its value the first
+      // row's; [A] opens it again
+      bool done = true, open = false;
+      for (u32 k = header; k < VecCount(run->entries); k++) done = done && run->entries[k].checked;
+      for (u32 k = 0; k < VecCount(expanded); k++) open = open || expanded[k] == f;
+      if (done && !open && VecCount(run->entries) > header + 1) {
+        OfferEntry e = {0};
+        e.owner = f;
+        e.collapsed = true;
+        e.checked = true;
+        for (u32 k = header; k < VecCount(run->entries) && !e.value; k++) e.value = run->entries[k].value;
+        Indent(&e, DisplayName(f), depth);
+        for (u32 k = header; k < VecCount(run->entries); k++) FreeVec(run->entries[k].slots);
+        VecTrunc(run->entries, header);
+        VecPush(run->entries, e);
+      }
     }
   }
 }
@@ -570,6 +590,13 @@ static void RunEntry(u32 i)
     return;
   }
 
+  if (run->entries[i].collapsed) {  // open the finished subtree to edit it
+    VecPush(expanded, (Feature*)run->entries[i].owner);
+    RebuildTree();
+    RebuildAndGrow();
+    run->cl.selected = i;
+    return;
+  }
   if (run->entries[i].info) {  // a header or a stat: read its card
     if (run->entries[i].owner) ShowCardDetail(run->entries[i].owner);
     return;
