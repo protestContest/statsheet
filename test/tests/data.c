@@ -83,7 +83,7 @@ test/tests/saves.c does.
 static void SaveOne(void *name)
 {
   Lenient(true);
-  RunGrantSweep();
+  GrantCharacter();  // a built character (an empty record is built on load)
   CreateSave(name);
 }
 
@@ -122,7 +122,7 @@ TEST(damaged_record_is_refused)
 static void FillSaves(void *arg)
 {
   Lenient(true);
-  RunGrantSweep();
+  GrantCharacter();
   char name[16];
   for (u32 i = 0; i < 1000 && !Transcript("Save memory is full"); i++) {
     *NumToString((i32)i, name) = 0;
@@ -157,7 +157,7 @@ TEST(full_save_memory_refuses)
 static void SaveWithScan(void *arg)
 {
   Lenient(true);
-  RunGrantSweep();
+  GrantCharacter();
   u32 len;
   u8 *w = WrappedRomPayload(&len);
   ((Card*)(w + 8))->id = SCANNED_ID;

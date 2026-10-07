@@ -29,6 +29,7 @@ typedef struct Instance {
   u32 source;     // the parent instance's id; 0 = none
   u16 flags;      // INST_*
   u16 count;      // a stacking item's count (policy many); 1 otherwise
+  u8 level;       // a feature's: the character level it was granted at
   i32 *state;     // vec, parallel to def->slots
   View *view;     // the built row, or nil
   bool removing;  // its removal has begun: lookups and hooks skip it

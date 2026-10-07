@@ -30,6 +30,8 @@ static Card *Need(u8 kind, char *name)
 static void Create(char *name)
 {
   UpdateStat(GetStat("Level"), 1);
+  RunPendingLevelChange();
+  GrantCharacter();
   UpdateStat(GetStat("Gold"), 0);
   UpdateStat(GetStat("LangCommon"), 1);
   UpdateStat(GetStat("LangElvish"), 1);
@@ -38,11 +40,10 @@ static void Create(char *name)
   for (u32 i = 0; i < ArrayCount(origins); i++) {
     Card *pick = Need('F', origins[i][1]);
     UpdateStat(GetStat(origins[i][0]), (i32)pick->id);
-    RunGrantSweep();
-    GrantFeatureFrom(pick, 0, LevelSourceId(1));
+    GrantFeatureFrom(pick, 0, 0);
   }
   OfferReset();
-  PushLevelTree(LevelInstance(1), false);
+  PushLevelTree(1, false);
   RunOfferChecklist("Features");
   UpdateStat(GetStat("HP"), StatValue("MaxHP"));
   CreateSave(name);

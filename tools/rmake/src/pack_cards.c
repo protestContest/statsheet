@@ -197,6 +197,8 @@ static void AddField(CardSrc *card, char *key, char *scope, char *value,
       {"shortrestactions", "shortrest.rows"}, {"longrestactions", "longrest.rows"},
       {"background", "the background card grants its own features"},
       {"species", "the species card grants its own features"},
+      {"class", "the class card grants its features (levels)"},
+      {"subclass", "the subclass card grants its features (levels)"},
     };
     for (u32 i = 0; i < sizeof legacy / sizeof *legacy; i++) {
       if (strcmp(key, legacy[i][0]) == 0) {
@@ -207,6 +209,10 @@ static void AddField(CardSrc *card, char *key, char *scope, char *value,
     }
     fprintf(stderr, "%s: unknown key \"%s\" in \"%s\" (inc/cardkeys.h)\n",
             file, key, card->name);
+    exit(99);
+  } else if (card->kind == 'F' && strcmp(key, "level") == 0) {
+    fprintf(stderr, "%s: \"level\" in \"%s\" is gone: a feature's is levels\n",
+            file, card->name);
     exit(99);
   } else if (scope) {
     fprintf(stderr, "%s: scope on non-hook key \"%s\" in \"%s\"\n",
@@ -1021,7 +1027,8 @@ static void CollectCards(const char *dirPath, PayloadSrc **payloads)
     PayloadSrc p = {0};
     p.path = strdup(path);
     p.cards = ParseCardFile(path);
-    char *level = FieldValue(&p.cards[0], "level");
+    char *level = FieldValue(&p.cards[0], "level");  // a spell's
+    if (!level) level = FieldValue(&p.cards[0], "levels");  // a feature's first
     // a list level ("4 8 12 16") sorts by its first element
     while (level && (*level == '{' || *level == ' ')) level++;
     p.level = level ? atoi(level) : 0;

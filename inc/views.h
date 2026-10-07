@@ -173,9 +173,9 @@ void PushPendingSetup(u32 firstId);  // features with ids from firstId on
 // a level's checklist as a tree from its Level instance; withStats leads
 // with the headline stats changed since LevelStatsBefore
 struct Instance;
-void PushLevelTree(struct Instance *level, bool withStats);
+void PushLevelTree(i32 level, bool withStats);  // the features granted at level
 void LevelStatsBefore(void);
-void RunLevelChecklist(struct Instance *level);  // [A] on a Level row
+void RunLevelChecklist(i32 level);  // [A] on a level header
 bool RunOfferChecklist(char *title);
 bool RunFeatureSetup(void *owner, char *title);
 // the EDIT presentation: setup rows ∪ "editactions" extras as a plain
@@ -437,8 +437,9 @@ typedef struct {
   u32 cursorSprite;
   View list;
   ScrollView scroll;
-  struct Instance **rows;  // vec: display order (Pinned, then each Level, newest
-                          // first); nil is the Pinned label; rebuilt per layout
+  struct Instance **rows;  // vec: display order (Pinned, then each level, newest
+                          // first); nil is a label: Pinned, or a level header
+  i32 *rowLevels;         // vec, parallel: a level header's level, else 0
   Rect *rowRects;         // vec, parallel: each row's place (a pinned feature
                           // shows twice, so its view moves to the row it draws)
   u32 featuresSeen;       // FeaturesVersion() the rows were built at

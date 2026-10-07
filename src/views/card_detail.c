@@ -281,31 +281,22 @@ bool RunItemDefDetailButton(Card *def, char *button)
       DefDescription(def), button);
 }
 
-// the feature header: category left when the card has one (a picked
-// card — feats, backgrounds, species); a class feature composes its
-// membership instead — "Level 3 Illusionist" (subclass over class),
-// mirroring the spell header. Universal features show nothing.
+// the feature header: its category and its first level, "Wizard, Level 3";
+// either alone, or nothing
 static char *FeatureMeta(Card *def, char *buf, u32 size)
 {
   u32 category = CardStringHash(def, HashStr("category"));
-  if (category) return GetString(category);
-  u32 who = CardStringHash(def, HashStr("subclass"));
-  if (!who) who = CardStringHash(def, HashStr("class"));
-  if (!who) return nil;
-  char *cur = buf;
-  i32 level = CardInt(def, HashStr("level"), 0);
-  *cur = 0;
-  if (level > 0) {
-    cur = StrCat(cur, "Level ");
-    cur = NumToString(level, cur);
-    *cur++ = ' ';
-    *cur = 0;
-  }
-  char *name = GetString(who);
+  u32 n = 0;
+  i32 *levels = CardList(def, HashStr("levels"), &n);
+  i32 level = levels ? levels[0] : CardInt(def, HashStr("levels"), 0);
   char *end = buf + size - 1;
-  while (*name && cur < end) *cur++ = *name++;
-  *cur = 0;
-  return buf;
+  char *cur = StrAppend(buf, end, category ? GetString(category) : "");
+  if (level > 0) {
+    if (category) cur = StrAppend(cur, end, ", ");
+    cur = StrAppend(cur, end, "Level ");
+    if (cur + 11 < end) *NumToString(level, cur) = 0;
+  }
+  return buf[0] ? buf : nil;
 }
 
 void RunFeatureDefDetail(Card *def)

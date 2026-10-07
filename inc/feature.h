@@ -11,36 +11,28 @@ feature (a repeatable feat, a level list) grants a new instance each time.
 
 The definition's attributes: `viewdef` (the widget row), `onuse` (run by
 [A] on the features page), `onadd`/`onremove` (the grant/revoke edges),
-`level`/`subclass` (the auto-grant conditions), scoped hooks, and `state`
-slots. Defs are read through the card accessors (CardCode, CardInt, ...).
+`levels` (the levels it's granted at), scoped hooks, and `state` slots.
+Defs are read through the card accessors (CardCode, CardInt, ...). Each
+instance records the level it was granted at (Instance.level).
 */
 typedef Instance Feature;
 
 void InitFeatures(void);
-// The system grant sweep: grant every not-yet-granted feature whose
-// membership axes (class/subclass/species/background + level) match the
-// character's origin stats — quiet, idempotent, level <= Level. Driven by
-// origin-stat changes (creation picks, subclass pick), and called
-// explicitly at level-up and once on load. The creation rail calls it too.
 bool IsOriginCard(Card *def);  // category Class, Background or Species
-void RunGrantSweep(void);
-void RunPendingSweep(void);  // the sweep, when an origin stat or Level changed
-// the Level instance for level n (made when missing): the Source of what
-// that level brings; LevelInstance finds it, nil when absent
-u32 LevelSourceId(i32 n);
-Feature *LevelInstance(i32 n);
-bool IsLevelInstance(Feature *f);
-i32 LevelNumberOf(Feature *level);  // a Level instance's number
-Feature *LevelOf(Feature *f);  // the Level it came with, up the Source chain
-// hold the sweep across a save restore: features come from the record
-// (RestoreFeature), so the origin-stat restores must not grant fresh
-void HoldGrantSweep(bool held);
-void GrantFeature(Card *def);   // grants variant 0, runs onadd
-// grants an instance (replacing a unique feature's existing one) and returns it
+// Granting (model.md "Granting"): idempotent per (card, variant, parent,
+// level); a `levels` card gets an instance per listed level reached, the
+// rest their parent's level. Each returns the last instance granted or
+// already there, nil when none of its levels has come yet.
+void GrantFeature(Card *def);   // variant 0, owned by Self
 Feature *GrantFeatureVersion(Card *def, u32 variant);
-// the grant itself; the setup checklist folds in the new instance's rows
 Feature *GrantFeatureQuiet(Card *def, u32 variant);
 Feature *GrantFeatureFrom(Card *def, u32 variant, u32 source);  // with that Source
+Feature *GrantCharacter(void);  // the root, granted at creation
+bool IsCharacterRoot(Feature *f);
+// Levels: a lowered Level drops the features above it at the flow's next
+// boundary; a level-up gives parentless `levels` features their new level
+void RunPendingLevelChange(void);
+void GrantNewLevel(i32 level);
 // an instance's id as a source — what its own grants, learns, and effects
 // tag their Source with
 u32 FeatureSourceId(Feature *feat);

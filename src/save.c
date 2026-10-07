@@ -38,7 +38,8 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '3'      // 3: checksums
-#define SAVE_VERSION 14  // 14: a pool slot holds the uses spent
+#define SAVE_VERSION 15  // 15: a feature's level
+                         // 14: a pool slot holds the uses spent
                          // 13: ability bases and floors, class numbers
                          // 11: one instance list for every kind
                          // 10: record checksums. 3: multi-record + pool
@@ -196,7 +197,7 @@ static void LoadStrings(void)
 /*
 The instance list (model.md "The save"): u16 count, then each instance in
 id order — u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
-u16 count, u8 slots, then per slot u32 name hash, u8 n, n values. Slots
+u16 count, u8 level, u8 slots, then per slot u32 name hash, u8 n, n values. Slots
 match by name on restore, so a slot added to a card gets its default and a
 removed slot is dropped.
 */
@@ -225,6 +226,7 @@ static void SaveInstances(void)
     PutU32(inst->variant);
     PutU16(flags);
     PutU16(inst->count);
+    PutByte(inst->level);
     PutByte(def->numSlots);
     for (u32 s = 0; s < def->numSlots; s++) {
       PutU32(CardSlots(def)[s].name);
@@ -245,7 +247,7 @@ typedef struct {
   u8 kind;
   u32 def, id, source, variant;
   u16 flags, count;
-  u8 numSlots;
+  u8 level, numSlots;
   u32 names[MAX_STATE];
   i32 *values[MAX_STATE];  // vecs: one word, or a list's elements
   bool skip;
@@ -270,6 +272,7 @@ static void LoadInstances(void)
     s->variant = GetU32();
     s->flags = GetU16();
     s->count = GetU16();
+    s->level = GetByte();
     s->numSlots = 0;
     u8 slots = GetByte();
     for (u8 k = 0; k < slots; k++) {
@@ -307,6 +310,7 @@ static void LoadInstances(void)
     Instance *inst = PlaceInstance(def, s->id, s->variant, s->source);
     inst->flags = s->flags;
     inst->count = s->count ? s->count : 1;
+    inst->level = s->level;
     for (u8 k = 0; k < s->numSlots; k++) {
       i32 slot = SlotIndex(inst, s->names[k]);
       if (slot < 0) continue;  // a slot the card dropped
@@ -581,6 +585,23 @@ void ResetCharacter(void)
   ResetStatAdjustments();
 }
 
+/*
+A record with no instances is built on its first load (save format.md "A
+record built on load"): a tool's test character names its Class,
+Background and Species by stat, and the cards' grants fill in the rest up to
+its Level, as creation does. HP starts full.
+*/
+static void BuildCharacter(void)
+{
+  GrantCharacter();
+  char *origins[] = {"Class", "Background", "Species"};
+  for (u32 i = 0; i < ArrayCount(origins); i++) {
+    Card *def = FindCard('F', (u32)StatValue(origins[i]));
+    if (def) GrantFeatureFrom(def, 0, 0);
+  }
+  UpdateStat(GetStat("HP"), StatValue("MaxHP"));
+}
+
 bool LoadSaveAt(u32 n)
 {
   Assert(n < VecCount(dir));
@@ -589,17 +610,13 @@ bool LoadSaveAt(u32 n)
   u32 checksum = GetU32();
   u32 len = dir[n].length - RECORD_HEAD;
   if (Hash((void*)(SAVE_DATA + pos), len) != checksum) return false;  // damaged
-  // the restore supplies the granted set; hold the grant sweep so resetting
-  // and restoring the origin stats doesn't grant fresh instances over the
-  // ones about to be restored
-  HoldGrantSweep(true);
   ResetCharacter();  // whatever an abandoned creation left behind goes first
   LoadStrings();  // first: state hashes resolve before any view builds
   LoadStatAdjustments();
   LoadInstances();
-  HoldGrantSweep(false);
-  RunGrantSweep();  // once on load: the migration catch-up (design.md)
+  RunPendingLevelChange();  // the restored Level is no change
   current = (i32)n;
+  if (NumInstances() == 0) BuildCharacter();
   return true;
 }
 

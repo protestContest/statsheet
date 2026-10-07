@@ -5,6 +5,7 @@
 #include "stats.h"
 #include "spells.h"
 #include "views.h"
+#include "save.h"
 
 /*
 Choices (support/model.md "Choices and variants"): ^Choose and
@@ -37,14 +38,15 @@ static u32 Instances(char *name)
   return n;
 }
 
-static bool HasVariant(char *name, char *variant)
+static bool AtLevel(char *name, i32 level)
 {
   for (u32 i = 0; i < NumFeatures(); i++) {
     Feature *f = FeatureAt(i);
-    if (f->def->id == HashStr(name) && f->variant == HashStr(variant)) return true;
+    if (f->def->id == HashStr(name) && f->level == level) return true;
   }
   return false;
 }
+
 
 // Done returns the checked values
 TEST(choose_returns_the_checked_values)
@@ -113,37 +115,60 @@ TEST(proficiency_counts_its_sources)
   CHECK_EQ(StatOf("Insight"), plain + StatOf("PB"));
 }
 
-TEST(level_list_grants_one_instance_per_level)
+// the class card grants its features; a `levels` list gives one instance
+// per level reached, each recording its level, and granting is idempotent
+TEST(levels_grant_one_instance_per_level)
 {
   UpdateStat(GetStat("Level"), 8);
-  UpdateStat(GetStat("Class"), (i32)HashStr("Wizard"));
-  RunGrantSweep();
-  RunGrantSweep();  // idempotent
+  GrantCharacter();
+  Feature *wizard = Grant("Wizard");
+  void *prev = SetCurrentEntity(wizard);
+  EvalCode("0 \"Feat\" ^GrantFeature");  // again: nothing new
+  SetCurrentEntity(prev);
   CHECK_EQ(Instances("Feat"), 2);
-  CHECK(HasVariant("Feat", "Level 4"));
-  CHECK(HasVariant("Feat", "Level 8"));
+  CHECK(AtLevel("Feat", 4) && AtLevel("Feat", 8));
   CHECK_EQ(Instances("Spellcasting Spells"), 7);
-  CHECK_EQ(Instances("Heroic Inspiration"), 1);  // a level and no class: everyone's
+  CHECK(AtLevel("Scholar", 2));
+  CHECK_EQ(Instances("Heroic Inspiration"), 1);  // the Character root's
+  CHECK(AtLevel("Heroic Inspiration", 1));
 }
 
-// each level is an instance, and what it brings has it as its Source, so
-// lowering the level takes those back
+// lowering the level removes the features granted above it
 TEST(lowering_the_level_takes_its_grants)
 {
   UpdateStat(GetStat("Level"), 8);
-  UpdateStat(GetStat("Class"), (i32)HashStr("Wizard"));
-  RunGrantSweep();
-  Feature *feat8 = nil;
-  for (u32 i = 0; i < NumFeatures(); i++) {
-    Feature *f = FeatureAt(i);
-    if (f->def->id == HashStr("Feat") && f->variant == HashStr("Level 8")) feat8 = f;
-  }
-  CHECK(feat8 && LevelInstance(8) && feat8->source == LevelInstance(8)->id);
+  Grant("Wizard");
   UpdateStat(GetStat("Level"), 4);
-  RunPendingSweep();
-  CHECK(!LevelInstance(5));
+  RunPendingLevelChange();
   CHECK_EQ(Instances("Feat"), 1);
   CHECK_EQ(Instances("Spellcasting Spells"), 3);
+  CHECK(!Instances("Memorize Spell"));
+}
+
+// a level-up: the parents grant the new level's features in levelup.after
+TEST(level_up_grants_the_new_level)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Level"), 3);
+  Grant("Wizard");
+  CHECK(!Instances("Feat"));
+  CreateSave("Test");  // a level-up starts from a checkpoint
+  CHECK(RunLevelUp());
+  CHECK(AtLevel("Feat", 4));
+  CHECK(AtLevel("Spellcasting Spells", 4));
+}
+
+// a `levels` card with no parent (Add Feature, a scan) gets its new levels
+// from the engine
+TEST(a_parentless_levels_card_grows)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Level"), 4);
+  GrantFeatureFrom(Need('F', "Feat"), 0, 0);
+  CHECK_EQ(Instances("Feat"), 1);
+  CreateSave("Test");
+  for (i32 n = 5; n <= 8; n++) CHECK(RunLevelUp());
+  CHECK(AtLevel("Feat", 8));
 }
 
 // a species' sub-option is a variant picked in a setup row, which applies
@@ -165,19 +190,25 @@ TEST(elf_lineage_is_a_variant)
 }
 
 // re-picking the subclass replaces its features (model.md: "re-picking
-// replaces the subtree in place"): the sweep drops the old subclass's
+// replaces the subtree in place"): Wizard Subclass revokes the old pick's
 TEST(subclass_repick_replaces_its_features)
 {
   Lenient(true);
-  UpdateStat(GetStat("Class"), (i32)HashStr("Wizard"));
   UpdateStat(GetStat("Level"), 3);
-  UpdateStat(GetStat("Subclass"), (i32)HashStr("Abjurer"));
-  RunGrantSweep();
+  Grant("Wizard");
+  Feature *sub = nil;
+  for (u32 i = 0; i < NumFeatures(); i++) {
+    if (FeatureAt(i)->def->id == HashStr("Wizard Subclass")) sub = FeatureAt(i);
+  }
+  CHECK(sub);
+  Answer(0);  // Abjurer
+  RunFeatureSetup(sub, "Wizard Subclass");
   CHECK_EQ(Instances("Arcane Ward"), 1);
-  CHECK_EQ(Instances("Wizard Subclass"), 1);
-  UpdateStat(GetStat("Subclass"), (i32)HashStr("Diviner"));
-  RunGrantSweep();
+  CHECK(AtLevel("Abjuration Savant", 3));
+  Answer(1);  // Diviner
+  RunFeatureSetup(sub, "Wizard Subclass");
   CHECK_EQ(Instances("Arcane Ward"), 0);
+  CHECK_EQ(Instances("Abjuration Savant"), 0);
   CHECK_EQ(Instances("Portent"), 1);
   CHECK_EQ(Instances("Wizard Subclass"), 1);
   CHECK_EQ(Instances("Spellcasting"), 1);

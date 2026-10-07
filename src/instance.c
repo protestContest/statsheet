@@ -149,6 +149,7 @@ static Instance *MakeInstance(Card *def, u32 id, u32 variant, u32 source)
   inst->id = id;
   inst->variant = variant;
   inst->source = source;
+  inst->level = 0;
   inst->flags = 0;
   inst->count = 1;
   inst->state = 0;
@@ -260,8 +261,17 @@ bool PolicyMany(Card *def)
   return CardInt(def, hPolicy, 0) == 1;
 }
 
+// "Name (Variant)"; a feature granted at several levels reads by its level,
+// "Feat (Level 4)"
 char *InstanceLabel(Instance *inst)
 {
+  u32 n = 0;
+  if (!inst->variant && inst->def->type == 'F' && inst->level
+      && CardList(inst->def, HashStr("levels"), &n) && n > 1) {
+    char buf[12] = "Level ";
+    *NumToString(inst->level, buf + 6) = 0;
+    return VariantLabel(inst->def->id, InternString(buf, StrLen(buf)));
+  }
   return VariantLabel(inst->def->id, inst->variant);
 }
 

@@ -171,48 +171,22 @@ static Card *PickTypeFeature(char *title, char *category, Card *current)
   return picked;
 }
 
-// revoke every sweep-granted member of `value` on the membership `axisHash`
-// — the old origin's cascade when a pick is switched (the sweep is
-// grant-only, so a switch unwinds the stale members here)
-static void RevokeMembersOf(u32 axisHash, u32 value)
-{
-  if (!value) return;
-  for (;;) {
-    Card *victim = nil;
-    for (u32 i = 0; i < NumFeatures(); i++) {
-      if (CardStringHash(FeatureAt(i)->def, axisHash) == value) {
-        victim = FeatureAt(i)->def;
-        break;
-      }
-    }
-    if (!victim) break;
-    RevokeFeature(victim);  // cascades; re-scan the (mutated) granted vec
-  }
-}
-
 /*
 An origin pick step (Class / Background / Species) is STICKY: the pick
-sets its origin stat, whose observer sweeps in the matching member
-features, and the origin card is granted itself (its onadd runs, its setup
-rows surface later in Details — never a nested dialog here). Re-picking a
-DIFFERENT card unwinds the old one: its cascade (RevokeFeature) plus the
-stale sweep members (RevokeMembersOf); the new stat re-sweeps.
+sets its origin stat and grants the card, a root (its onadd runs and
+grants its features; their setup rows surface later in Details — never a
+nested dialog here). Re-picking a DIFFERENT card unwinds the old one: its
+cascade takes everything it granted.
 */
-static bool RunPickStep(char *title, char *category, char *axis, char *originStat,
-    Card **slot)
+static bool RunPickStep(char *title, char *category, char *originStat, Card **slot)
 {
   Card *pick = PickTypeFeature(title, category, *slot);
   if (!pick) return false;
   if (pick == *slot) return true;  // re-picked the same card: nothing changes
-  if (*slot) {
-    u32 old = (*slot)->id;
-    RevokeFeature(*slot);
-    RevokeMembersOf(HashStr(axis), old);
-  }
+  if (*slot) RevokeFeature(*slot);
   *slot = pick;
   UpdateStat(GetStat(originStat), (i32)pick->id);
-  RunGrantSweep();  // the pick commits: grant what the origin owes
-  GrantFeatureFrom(pick, 0, LevelSourceId(1));  // the origin card itself, immediate onadd
+  GrantFeatureFrom(pick, 0, 0);  // a root: immediate onadd, its features
   return true;
 }
 
@@ -256,12 +230,11 @@ static bool RunRow(CreateView *cv, u32 row)
   case ROW_NAME:
     return RunKeyboard("Character Name", cv->name, 15) && cv->name[0];
   case ROW_CLASS:
-    return RunPickStep("Class", "Class", "class", "Class", &cv->klass);
+    return RunPickStep("Class", "Class", "Class", &cv->klass);
   case ROW_BG:
-    return RunPickStep("Background", "Background", "background", "Background",
-        &cv->background);
+    return RunPickStep("Background", "Background", "Background", &cv->background);
   case ROW_SPECIES:
-    return RunPickStep("Species", "Species", "species", "Species", &cv->species);
+    return RunPickStep("Species", "Species", "Species", &cv->species);
   case ROW_LANG:
     return RunLanguages(cv);
   case ROW_ABILITIES:
@@ -272,7 +245,7 @@ static bool RunRow(CreateView *cv, u32 row)
     // the consolidated choice sheet: every granted card's pending setup
     // rows, background -> species -> class order (offers.c orders them)
     OfferReset();
-    PushLevelTree(LevelInstance(1), false);
+    PushLevelTree(1, false);
     return RunOfferChecklist("Features");
   case ROW_DONE: {
     if (!cv->name[0]) {
@@ -378,9 +351,11 @@ bool RunCreateCharacter(void)
 {
   CreateView cv = {0};
 
-  // creation is not a level-up: Level goes straight to 1, and each origin
-  // pick's stat write sweeps in its features (no card fires a grant)
+  // creation is not a level-up: Level goes straight to 1; the Character
+  // root comes first, then each origin pick grants its card
   UpdateStat(GetStat("Level"), 1);
+  RunPendingLevelChange();
+  GrantCharacter();
   UpdateStat(GetStat("Gold"), 0);  // the class and background bring their own
   // Common is automatic (a counter delta, reverted on abandon)
   Stat *common = GetStat("LangCommon");
@@ -394,7 +369,7 @@ bool RunCreateCharacter(void)
     // creation abandoned: scrub the half-built character — revokes
     // cascade (bumps, feats, learned spells), the spellbook resets, the
     // origin stats and the languages this rail set return to zero, and
-    // Level returns to 0 (so a re-entry sweeps fresh)
+    // Level returns to 0
     while (NumFeatures() > 0) {
       RemoveFeatureInstance(FeatureAt(NumFeatures() - 1));
     }

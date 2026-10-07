@@ -76,7 +76,7 @@ typedef struct OfferRun {
 
 static OfferRun outermost;      // the rests'/level-up's build
 static OfferRun *run = &outermost;
-static Feature *treeRoot;  // the level whose tree is open, or nil (a flat list)
+static i32 treeLevel;      // the level whose tree is open, or 0 (a flat list)
 static Feature **expanded; // vec: finished subtrees the player opened again
 
 static void SetEntryText(OfferEntry *e, char *text)
@@ -106,7 +106,7 @@ void OfferReset(void)
   FreeVec(run->removed); run->removed = 0;
   run->live = false;
   run->activeRow = -1;
-  treeRoot = nil;
+  treeLevel = 0;
   FreeVec(expanded);
   expanded = 0;
 }
@@ -275,9 +275,11 @@ void PushPendingSetup(u32 firstId)
 }
 
 /*
-A level's checklist is a tree (model.md "The checklist is a tree"): from the
-Level instance down the Source chain, each card is a header (an info row,
-done) with its setup rows beneath and the cards it granted nested under it;
+A level's checklist is a tree (model.md "The checklist is a tree"): the
+features granted at that level, down the Source chain (one whose parent came
+at another level heads its own branch; the Character root shows no node),
+each card a header (an info row, done) with its setup rows beneath and the
+cards it granted at that level nested under it;
 a card with a single row folds its header into the row ("Feat (Level 4)"). A
 Stats node can lead it: the headline stats the level changed.
 */
@@ -320,6 +322,15 @@ static void PushInfo(void *owner, char *text, char *value, u32 depth)
   VecPush(run->entries, e);
 }
 
+// f belongs under node (nil: the tree's top) in the open level's tree
+static bool InTree(Feature *f, Feature *node)
+{
+  if (f->removing || f->level != treeLevel || IsCharacterRoot(f)) return false;
+  if (node) return f->source == node->id;
+  Feature *parent = f->source ? FeatureById(f->source) : nil;
+  return !parent || parent->level != treeLevel || IsCharacterRoot(parent);
+}
+
 static void PushSubtree(Feature *node, u32 depth)
 {
   // the top level reads origin cards first (background, species, class);
@@ -327,7 +338,7 @@ static void PushSubtree(Feature *node, u32 depth)
   for (int ax = 0; ax <= 3; ax++) {
     for (u32 i = 0; i < NumFeatures(); i++) {
       Feature *f = FeatureAt(i);
-      if (f->source != node->id || f->removing) continue;
+      if (!InTree(f, node)) continue;
       if (depth == 0 ? FeatureAxisOrder(f) != ax : ax != 0) continue;
       u32 header = VecCount(run->entries);
       PushInfo(f, DisplayName(f), nil, depth);
@@ -410,23 +421,23 @@ static void NoteChangedStats(void)
 static void BuildTree(void)
 {
   PushStatsNode();
-  PushSubtree(treeRoot, 0);
+  PushSubtree(nil, 0);
 }
 
-void PushLevelTree(Feature *level, bool withStats)
+void PushLevelTree(i32 level, bool withStats)
 {
-  treeRoot = level;
+  treeLevel = level;
   numStatRows = 0;
   if (withStats) NoteChangedStats();
   if (level) BuildTree();
 }
 
-// [A] on a Level's row: its checklist again, every choice remembered
-void RunLevelChecklist(Feature *level)
+// [A] on a level's header: its checklist again, every choice remembered
+void RunLevelChecklist(i32 level)
 {
   static char title[16];
   char *c = StrAppend(title, title + sizeof title - 1, "Level ");
-  StrAppend(c, title + sizeof title - 1, GetString(level->variant));
+  *NumToString(level, c) = 0;
   OfferReset();
   PushLevelTree(level, false);
   RunOfferChecklist(title);
@@ -472,7 +483,7 @@ static bool RunRecordAction(void *owner, u8 *action)
   SetCurrentEntity(prev);
   // a pick commits: a subclass picked at level 3 grants its level-3
   // features now, and their rows join this sitting
-  RunPendingSweep();
+  RunPendingLevelChange();
   return done;
 }
 
@@ -496,7 +507,7 @@ static bool OwnerHasRows(void *owner)
 static char *EntryDetail(OfferEntry *e)
 {
   if (e->value) return e->value;
-  if (treeRoot) return nil;  // a tree's rows sit under their card already
+  if (treeLevel) return nil;  // a tree's rows sit under their card already
   if (e->owner && EntityCardId(e->owner) != e->label) {
     return EntityCardName(e->owner);
   }
@@ -524,7 +535,7 @@ static void MoveDoneToEnd(void)
 // newcomer's setup rows join ahead of Done (design.md's OnFeatureChange)
 static void ApplyFeatureChanges(void)
 {
-  if (treeRoot && (VecCount(run->added) || VecCount(run->removed))) {
+  if (treeLevel && (VecCount(run->added) || VecCount(run->removed))) {
     // the running row is matched by owner and label; a revoked one is gone
     RebuildTree();
     FreeVec(run->added);   run->added = 0;
@@ -702,7 +713,7 @@ static bool RunEntries(char *title)
   FreeEntries();
   FreeVec(run->added);   run->added = 0;
   FreeVec(run->removed); run->removed = 0;
-  treeRoot = nil;
+  treeLevel = 0;
   return completed;
 }
 

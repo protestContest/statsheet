@@ -63,7 +63,7 @@ static Card *Need(u8 kind, char *name)
 static void SaveSide(void *arg)
 {
   Lenient(true);
-  RunGrantSweep();  // what creation does: the universal features (Heroic Inspiration)
+  GrantCharacter();  // what creation does: the root (Heroic Inspiration)
   GrantFeature(Need('F', "Lucky"));
   GrantFeature(Need('F', "Tough"));
   AddEffect(Need('E', "Blinded")->id, 0, 0);
@@ -110,5 +110,52 @@ TEST(save_round_trip)
   char *msg = Isolated(SaveSide, 0);
   if (msg) Fail(__FILE__, __LINE__, "saving: %s", msg);
   msg = Isolated(LoadSide, 0);
+  if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
+}
+
+/*
+A record with no instances is built on its first load (save format.md "A
+record built on load"): its Class, Background and Species stats name the
+cards granted, and their grants fill in everything up to its Level.
+*/
+static void SaveUnbuilt(void *arg)
+{
+  Lenient(true);
+  ClearInstances();
+  UpdateStat(GetStat("Level"), 5);
+  UpdateStat(GetStat("Class"), (i32)HashStr("Wizard"));
+  UpdateStat(GetStat("Background"), (i32)HashStr("Sage"));
+  UpdateStat(GetStat("Species"), (i32)HashStr("Human"));
+  CreateSave("Built");
+  CHECK_EQ(NumInstances(), 0);
+}
+
+static u32 Count(char *name)
+{
+  u32 n = 0;
+  for (u32 i = 0; i < NumFeatures(); i++) n += FeatureAt(i)->def->id == HashStr(name);
+  return n;
+}
+
+static void LoadBuilt(void *arg)
+{
+  Lenient(true);
+  InitSaves();
+  CHECK(LoadSaveAt(0));
+  CHECK_EQ(Count("Wizard"), 1);
+  CHECK_EQ(Count("Sage"), 1);
+  CHECK_EQ(Count("Human"), 1);
+  CHECK_EQ(Count("Heroic Inspiration"), 1);
+  CHECK_EQ(Count("Spellcasting Spells"), 4);  // levels 2 to 5
+  CHECK_EQ(StatOf("HitDieType"), 6);           // the Wizard card's onadd
+  CHECK(StatOf("HP") > 0 && StatOf("HP") == StatOf("MaxHP"));
+}
+
+TEST(an_empty_record_is_built_on_load)
+{
+  EraseSaveMemory();
+  char *msg = Isolated(SaveUnbuilt, 0);
+  if (msg) Fail(__FILE__, __LINE__, "saving: %s", msg);
+  msg = Isolated(LoadBuilt, 0);
   if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
 }

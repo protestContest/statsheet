@@ -63,49 +63,56 @@ static u32 RowRank(Feature *f)
   return FeatureHasUse(f->def) || widget ? 0 : 1;
 }
 
-// one pass over the features: each one's Level and rank found once (a
-// Level is a walk up the Source chain), then the rows bucketed by them
+static void PushRow(FeaturePage *page, Feature *f, i32 level)
+{
+  VecPush(page->rows, f);
+  VecPush(page->rowLevels, level);
+}
+
+// a row the cursor stops on: a feature or a level header (not Pinned's label)
+static bool IsStop(FeaturePage *page, u32 i)
+{
+  return page->rows[i] || page->rowLevels[i];
+}
+
+// the rows in one pass: each feature's rank found once, then bucketed by
+// its level (the Character root shows no row)
 static void RebuildRows(FeaturePage *page)
 {
   FreeVec(page->rows);
+  FreeVec(page->rowLevels);
   page->rows = 0;
+  page->rowLevels = 0;
   u32 n = NumFeatures();
   Feature **fs = Alloc((n ? n : 1) * sizeof(Feature*));
-  i8 *lv = Alloc(n ? n : 1);     // the Level's number, 0 for none, -1 a Level
   u8 *rank = Alloc(n ? n : 1);
-  Feature *levels[64] = {0};    // the Level instances by number
+  i32 top = 0;
   for (u32 i = 0; i < n; i++) {
     Feature *f = fs[i] = FeatureAt(i);
-    if (IsLevelInstance(f)) {
-      lv[i] = -1;
-      i32 num = LevelNumberOf(f);
-      if (num > 0 && num < (i32)ArrayCount(levels)) levels[num] = f;
-      continue;
-    }
-    Feature *level = LevelOf(f);
-    lv[i] = level ? (i8)LevelNumberOf(level) : 0;
     rank[i] = (u8)RowRank(f);
+    top = Max(top, f->level);
   }
 
   bool anyPinned = false;
   for (u32 i = 0; i < n; i++) {
-    if (lv[i] < 0 || !(fs[i]->flags & INST_PINNED)) continue;
-    if (!anyPinned) VecPush(page->rows, nil);  // the Pinned label
+    if (IsCharacterRoot(fs[i]) || !(fs[i]->flags & INST_PINNED)) continue;
+    if (!anyPinned) PushRow(page, nil, 0);  // the Pinned label
     anyPinned = true;
-    VecPush(page->rows, fs[i]);
+    PushRow(page, fs[i], 0);
   }
-  // each Level, newest first, then the features from no level
-  for (i32 l = (i32)ArrayCount(levels) - 1; l >= 0; l--) {
-    if (l > 0 && (!levels[l] || l > StatValue("Level"))) continue;
-    if (l > 0) VecPush(page->rows, levels[l]);
+  // each level, newest first, under its header
+  for (i32 l = top; l >= 0; l--) {
+    bool header = false;
     for (u32 r = 0; r < 3; r++) {
       for (u32 i = 0; i < n; i++) {
-        if (lv[i] == l && rank[i] == r) VecPush(page->rows, fs[i]);
+        if (fs[i]->level != l || rank[i] != r || IsCharacterRoot(fs[i])) continue;
+        if (!header && l > 0) PushRow(page, nil, l);
+        header = true;
+        PushRow(page, fs[i], 0);
       }
     }
   }
   Free(fs);
-  Free(lv);
   Free(rank);
 }
 
@@ -224,7 +231,7 @@ static void PageScroll(FeaturePage *page, i32 dir)
   u32 sel = dir < 0 ? 0 : count - 1;
   for (u32 i = 0; i < count; i++) {
     Rect *r = &page->rowRects[i];
-    if (page->rows[i] && r->top >= top && r->bottom <= bottom) {
+    if (IsStop(page, i) && r->top >= top && r->bottom <= bottom) {
       sel = i;
       break;
     }
@@ -241,7 +248,7 @@ static void SyncRows(FeaturePage *page)
   LayoutRows(page);
   u32 count = VecCount(page->rows);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
-  if (count > 1 && !page->rows[page->selected]) page->selected++;
+  if (count > 1 && !IsStop(page, page->selected)) page->selected++;
 }
 
 static void FeatureListDraw(View *view)
@@ -251,12 +258,15 @@ static void FeatureListDraw(View *view)
   for (u32 i = 0; i < VecCount(feats); i++) {
     Rect *r = &featurePage->rowRects[i];
     if (!RectVisible(r)) continue;
-    if (!feats[i]) {  // the Pinned label
+    if (!feats[i]) {  // a label: Pinned (grey), or a level's header
       FontInfo info;
       GetFontInfo(&info);
-      SetColor(RGB(90, 90, 90));
+      i32 level = featurePage->rowLevels[i];
+      SetColor(level ? BLACK : RGB(90, 90, 90));
       MoveTo(r->left, r->top + info.ascent);
-      Print("Pinned");
+      char text[12] = "Level ";
+      if (level) *NumToString(level, text + 6) = 0;
+      Print(level ? text : "Pinned");
       SetColor(BLACK);
       continue;
     }
@@ -293,19 +303,22 @@ static bool FeaturePageInput(View *view, u16 input)
   if (KeyFired(BTN_UP)) {
     if (sel > 0) sel--;
     else if (KeyPressed(BTN_UP)) sel = count - 1;
-    if (!page->rows[sel]) sel = sel > 0 ? sel - 1 : count - 1;
-    if (page->rows[sel]) MoveSelection(page, sel);
+    if (!IsStop(page, sel)) sel = sel > 0 ? sel - 1 : count - 1;
+    if (IsStop(page, sel)) MoveSelection(page, sel);
   }
   if (KeyFired(BTN_DOWN)) {
     if (sel + 1 < count) sel++;
     else if (KeyPressed(BTN_DOWN)) sel = 0;
-    if (!page->rows[sel]) sel = (sel + 1) % count;
-    if (page->rows[sel]) MoveSelection(page, sel);
+    if (!IsStop(page, sel)) sel = (sel + 1) % count;
+    if (IsStop(page, sel)) MoveSelection(page, sel);
   }
   // left/right page the view (see PageScroll)
   if (KeyFired(BTN_LEFT)) PageScroll(page, -1);
   if (KeyFired(BTN_RIGHT)) PageScroll(page, 1);
-  if (KeyPressed(BTN_A) && page->rows[page->selected]) {
+  if (KeyPressed(BTN_A) && page->rowLevels[page->selected]) {
+    // a level's header reopens its checklist, every choice remembered
+    RunLevelChecklist(page->rowLevels[page->selected]);
+  } else if (KeyPressed(BTN_A) && page->rows[page->selected]) {
     // [A] dispatches between the verb (onuse) and the correction (onedit):
     // the sole declared one runs directly, both offer a Use / Edit menu,
     // neither does nothing ([Select] still reads the card). Whatever the
@@ -331,9 +344,7 @@ static bool FeaturePageInput(View *view, u16 input)
   // [Select] reads the card; its [Start] pins or unpins the feature
   if (KeyPressed(BTN_SELECT) && page->selected < VecCount(page->rows) && page->rows[page->selected]) {
     Feature *feat = page->rows[page->selected];
-    if (IsLevelInstance(feat)) {
-      RunFeatureDefDetail(feat->def);
-    } else if (RunFeatureDefDetailButton(feat->def, feat->flags & INST_PINNED ? "Unpin" : "Pin")) {
+    if (RunFeatureDefDetailButton(feat->def, feat->flags & INST_PINNED ? "Unpin" : "Pin")) {
       feat->flags ^= INST_PINNED;
       LayoutRows(page);
       for (u32 i = 0; i < VecCount(page->rows); i++) {
@@ -429,7 +440,9 @@ static bool AddFeatureFromCategory(char *category)
     Feature *feat = GrantFeatureVersion(defs[choice], CardVariant(defs[choice]));
     // grants normally happen before the page shows; this one is live, so
     // pick up the new row's stat observation the show pass would have done
-    if (featurePage && PageIsCurrent(&featurePage->asView)) ObserveFeature(feat);
+    // nil: none of the card's levels has come yet, so nothing is granted
+    if (!feat) Alert("That feature comes at a higher level: add it then");
+    else if (featurePage && PageIsCurrent(&featurePage->asView)) ObserveFeature(feat);
   }
   Free(defs);
   addFeatureDefs = 0;
@@ -567,7 +580,7 @@ static void FeaturePageActivate(View *view, bool active)
   LayoutRows(page);
   u32 count = VecCount(page->rows);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
-  if (count > 1 && !page->rows[page->selected]) page->selected++;  // past the Pinned label
+  if (count > 1 && !IsStop(page, page->selected)) page->selected++;  // past the Pinned label
   if (count > 0) ScrollSelectionVisible(page);
   PlaceCursor(page);
 }
@@ -594,6 +607,7 @@ void InitFeaturePage(FeaturePage *page)
   page->asView.shown = FeaturePageShown;
   page->selected = 0;
   page->rows = 0;
+  page->rowLevels = 0;
   page->rowRects = 0;
   page->cursorSprite = NewSprite(&cursorDef);
   SetPageAction(&page->asView, "Add Feature", AddFeatureAction);

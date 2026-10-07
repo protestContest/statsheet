@@ -293,11 +293,11 @@ static void SystemAction(void)
 }
 
 /*
-Level Up (model.md "Levels as instances"): levelup.before, raise the Level
-stat (Level-derived stats recompute), the grant sweep, levelup.after (per-
-level automatic work), then the level's checklist: the setup rows of the
-features the level brought, recurring choices included (a feature with a
-level list grants a new instance at each listed level).
+Level Up (model.md "Levels"): levelup.before, raise the Level stat
+(Level-derived stats recompute), levelup.after (the parents grant what the
+level brings; per-level automatic work), the new level's instance of each
+parentless `levels` feature, then the level's checklist: the features
+granted at that level, with their setup rows.
 */
 bool RunLevelUp(void)
 {
@@ -316,10 +316,8 @@ bool RunLevelUp(void)
   FireHook("levelup.before");
   UpdateStat(level, newLevel);
 
-  // the sweep grants what the new level owes; a mid-checklist subclass pick
-  // sweeps again on its own (the Subclass observer) into the open list
-  RunGrantSweep();
   FireHook("levelup.after");
+  GrantNewLevel(newLevel);
 
   // the level's subtree; a row that widens the grants (the level-3
   // subclass pick) grows the open tree in place. [B] asks to cancel, which
@@ -327,7 +325,7 @@ bool RunLevelUp(void)
   bool completed;
   for (;;) {
     OfferReset();
-    PushLevelTree(LevelInstance(newLevel), true);
+    PushLevelTree(newLevel, true);
     completed = RunOfferChecklist(title);
     if (completed) break;
     if (RunConfirm("Cancel level up?", "Cancel Level Up", "Keep Going")) {
