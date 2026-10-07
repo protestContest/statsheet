@@ -23,6 +23,11 @@ void InitFeatures(void);
 // origin-stat changes (creation picks, subclass pick), and called
 // explicitly at level-up and once on load. The creation rail calls it too.
 void RunGrantSweep(void);
+void RunPendingSweep(void);  // the sweep, when an origin stat or Level changed
+// the Level instance for level n (made when missing): the Source of what
+// that level brings; LevelInstance finds it, nil when absent
+u32 LevelSourceId(i32 n);
+Feature *LevelInstance(i32 n);
 // hold the sweep across a save restore: features come from the record
 // (RestoreFeature), so the origin-stat restores must not grant fresh
 void HoldGrantSweep(bool held);
@@ -31,6 +36,7 @@ void GrantFeature(Card *def);   // grants variant 0, runs onadd
 Feature *GrantFeatureVersion(Card *def, u32 variant);
 // the grant itself; the setup checklist folds in the new instance's rows
 Feature *GrantFeatureQuiet(Card *def, u32 variant);
+Feature *GrantFeatureFrom(Card *def, u32 variant, u32 source);  // with that Source
 // an instance's id as a source — what its own grants, learns, and effects
 // tag their Source with
 u32 FeatureSourceId(Feature *feat);

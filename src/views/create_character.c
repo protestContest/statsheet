@@ -28,7 +28,7 @@ and writes the record; nothing persists before it.
 
 Creation is NOT a level-up: Level is set to 1 directly, each pick sets its
 origin stat (Class/Species/Background), and the grant sweep pulls in the
-matching features the MOMENT a stat lands (no onlevelup runs). The picks'
+matching features as the pick commits, under the Level 1 instance. The picks'
 non-interactive work lands immediately through onadd; every choice defers
 to the Details sitting. Abandoning creation scrubs the half-built
 character (RunCreateCharacter's exit).
@@ -210,8 +210,9 @@ static bool RunPickStep(char *title, char *typeStr, char *originStat,
     RevokeMembersOf(HashStr(typeStr), old);
   }
   *slot = pick;
-  UpdateStat(GetStat(originStat), (i32)pick->id);  // observer -> grant sweep
-  GrantFeatureQuiet(pick, 0);  // the origin card itself, immediate onadd
+  UpdateStat(GetStat(originStat), (i32)pick->id);
+  RunGrantSweep();  // the pick commits: grant what the origin owes
+  GrantFeatureFrom(pick, 0, LevelSourceId(1));  // the origin card itself, immediate onadd
   return true;
 }
 

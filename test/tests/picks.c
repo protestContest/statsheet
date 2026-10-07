@@ -124,3 +124,23 @@ TEST(level_list_grants_one_instance_per_level)
   CHECK_EQ(Instances("Wizard Spells"), 7);
   CHECK_EQ(Instances("Heroic Inspiration"), 1);  // a level and no class: everyone's
 }
+
+// each level is an instance, and what it brings has it as its Source, so
+// lowering the level takes those back
+TEST(lowering_the_level_takes_its_grants)
+{
+  UpdateStat(GetStat("Level"), 8);
+  UpdateStat(GetStat("Class"), (i32)HashStr("Wizard"));
+  RunGrantSweep();
+  Feature *feat8 = nil;
+  for (u32 i = 0; i < NumFeatures(); i++) {
+    Feature *f = FeatureAt(i);
+    if (f->def->id == HashStr("Feat") && f->variant == HashStr("Level 8")) feat8 = f;
+  }
+  CHECK(feat8 && LevelInstance(8) && feat8->source == LevelInstance(8)->id);
+  UpdateStat(GetStat("Level"), 4);
+  RunPendingSweep();
+  CHECK(!LevelInstance(5));
+  CHECK_EQ(Instances("Feat"), 1);
+  CHECK_EQ(Instances("Wizard Spells"), 3);
+}

@@ -139,12 +139,17 @@ static Feature *GrantedOf(Card *def)
 // first (model.md "Instances").
 Feature *GrantFeatureQuiet(Card *def, u32 variant)
 {
+  return GrantFeatureFrom(def, variant, CurrentSourceId());
+}
+
+Feature *GrantFeatureFrom(Card *def, u32 variant, u32 source)
+{
   if (!PolicyMany(def)) {
     Feature *old = GrantedOf(def);
     if (old) RemoveFeatureInstance(old);
   }
 
-  Feature *feat = NewInstance(def, variant, CurrentSourceId());
+  Feature *feat = NewInstance(def, variant, source);
   featuresVersion++;
   BuildFeatureView(feat);
   RegisterCardHooks(def, SCOPE_ASSIGNED, feat);
@@ -185,8 +190,8 @@ not yet granted. A card belongs by one axis — `species:`/`background:`/
 pickable ORIGIN, not a grantable member. Catch-up, not exact-level, so
 it's idempotent: it grants level <= Level and re-runs harmlessly. No
 card fires it — a pick just sets its origin stat (Class, Subclass,
-Species, Background) and the change drives the sweep (SweepOnOriginChange
-below); it also runs at every level-up and once on load. Fully
+Species, Background) and the flow that set it runs the sweep at its next
+boundary (RunPendingSweep); it also runs at every level-up and once on load. Fully
 declarative: the C holds no feature lists, only the axes and the origin
 stats. Grants stay silent; the flows surface the newcomers' pending
 setups.
@@ -208,8 +213,59 @@ static bool SweepMatches(Card *def, u32 cls, u32 sub, u32 spc, u32 bg)
 }
 
 static bool sweepHeld;  // true across a save restore: grants come from the record
+static bool sweepPending;  // an origin stat or Level changed since the last sweep
 
 void HoldGrantSweep(bool held) { sweepHeld = held; }
+
+/*
+Levels as instances (model.md "Levels as instances"): each level is an
+instance of the Level card, its variant the number ("4"), and everything the
+level brings has it as its Source, so revoking it takes them along.
+*/
+static Card *levelDef;
+
+static i32 LevelNumber(Feature *f)
+{
+  i32 n = 0;
+  for (char *c = GetString(f->variant); c && *c >= '0' && *c <= '9'; c++) n = n*10 + (*c - '0');
+  return n;
+}
+
+u32 LevelSourceId(i32 n)
+{
+  if (!levelDef || n < 1) return 0;
+  char buf[12];
+  char *e = NumToString(n, buf);
+  u32 variant = InternString(buf, (u32)(e - buf));
+  Feature *f = GrantedVariant(levelDef, variant);
+  if (!f) f = GrantFeatureFrom(levelDef, variant, 0);
+  return f->id;
+}
+
+Feature *LevelInstance(i32 n)
+{
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Feature *f = InstanceAt(i);
+    if (f->def == levelDef && !f->removing && LevelNumber(f) == n) return f;
+  }
+  return nil;
+}
+
+// the levels above Level go, with everything they brought (lowering a level)
+static void DropLevelsAbove(i32 level)
+{
+  for (bool more = true; more; ) {
+    more = false;
+    for (u32 i = 0; i < NumInstances(); i++) {
+      Feature *f = InstanceAt(i);
+      if (f->def == levelDef && !f->removing && LevelNumber(f) > level) {
+        RemoveFeatureInstance(f);
+        more = true;
+        break;
+      }
+    }
+  }
+}
 
 /*
 A `level:` list (the Feat slot's `4 8 12 16`) grants a new instance at each
@@ -224,14 +280,17 @@ static void GrantListedLevels(Card *def, i32 *levels, u32 n, i32 level)
     char buf[20] = "Level ";  // + up to 11 digits
     char *e = NumToString(levels[i], buf + 6);
     u32 variant = InternString(buf, (u32)(e - buf));
-    if (!GrantedVariant(def, variant)) GrantFeatureQuiet(def, variant);
+    if (!GrantedVariant(def, variant)) GrantFeatureFrom(def, variant, LevelSourceId(levels[i]));
   }
 }
 
 void RunGrantSweep(void)
 {
   if (sweepHeld) return;
+  sweepPending = false;
   i32 level = StatValue("Level");
+  DropLevelsAbove(level);
+  for (i32 n = 1; n <= level; n++) LevelSourceId(n);
   u32 cls = (u32)StatValue("Class");
   u32 sub = (u32)StatValue("Subclass");
   u32 spc = (u32)StatValue("Species");
@@ -246,13 +305,21 @@ void RunGrantSweep(void)
       GrantListedLevels(def, levels, n, level);
       continue;
     }
-    if (CardInt(def, hLevel, 0) > level) continue;
+    i32 at = CardInt(def, hLevel, 0);
+    if (at > level || level < 1) continue;
     if (FeatureGranted(def)) continue;
-    GrantFeatureQuiet(def, 0);
+    GrantFeatureFrom(def, 0, LevelSourceId(Max(at, 1)));
   }
 }
 
-static void SweepOnOriginChange(void *ctx) { RunGrantSweep(); }
+// never inside a stat notification: the change marks the sweep pending, and
+// the flow that made it runs it at its next boundary
+static void SweepOnOriginChange(void *ctx) { sweepPending = true; }
+
+void RunPendingSweep(void)
+{
+  if (sweepPending) RunGrantSweep();
+}
 
 // <variant> <name> ^GrantFeature: grant a defined feature by name, with a
 // variant (0 for none): a background's origin feat, Sage's Magic Initiate
@@ -379,10 +446,10 @@ void InitFeatures(void)
   hBackground = HashStr("background");
   hLevel = HashStr("level");
 
-  // the sweep is driven by its origin stats: a pick just sets one, the
-  // change grants what it now owes (design.md "Leveling Up"). Level is
-  // NOT observed — its sweep runs explicitly in RunLevelUp, after the
-  // level's onlevelup, so a same-level grant carries no onlevelup.
+  // the sweep is owed when an origin stat or Level changes; flows run it
+  // at their boundaries (RunPendingSweep)
+  levelDef = FindCard('F', HashStr("Level"));
+  ObserveStat(HashStr("Level"), SweepOnOriginChange, nil);
   ObserveStat(HashStr("Class"), SweepOnOriginChange, nil);
   ObserveStat(HashStr("Subclass"), SweepOnOriginChange, nil);
   ObserveStat(HashStr("Species"), SweepOnOriginChange, nil);

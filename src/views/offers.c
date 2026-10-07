@@ -279,6 +279,9 @@ static bool RunRecordAction(void *owner, u8 *action)
   st.top = 0;
   FreeContext(&st);
   SetCurrentEntity(prev);
+  // a pick commits: a subclass picked at level 3 grants its level-3
+  // features now, and their rows join this sitting
+  RunPendingSweep();
   return done;
 }
 
