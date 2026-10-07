@@ -6,7 +6,7 @@ classes: Cleric Druid
 range: Touch
 duration: 1 min
 flags: VSC
-onuse: _ "Cast on yourself?" "You" "Other" ^Confirm
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
   0 = [ "Guidance" "Spell" ^AddDependent ] ?
   { "Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
     "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance"

@@ -17,5 +17,6 @@ Choose up to five falling creatures within range. A falling creature's rate of d
 category: Spell Effects
 damage.before: "DamageType" ^Ask "Bludgeoning" = [ _ "Feather Fall: is this falling damage?" "Yes" "No"
   ^Confirm [ 0 ^Immune ^RemoveSelf 0 ] ? 0 ] ? _ 0
+combat.end: "Remove Feather Fall?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 
 You fall 60 feet per round, and take no damage when you land; the spell then ends for you.

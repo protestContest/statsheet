@@ -81,7 +81,8 @@ TEST(lucky_and_portent_one_button_each)
 {
   Lenient(true);
   Grant("Lucky");
-  Grant("Portent");
+  Feature *portent = Grant("Portent");
+  EvalAs(portent, "15 \"d1\" ^SetState 7 \"d2\" ^SetState");  // a long rest's roll
   SaveRoll(HashStr("WIS"), 0, 0);
   CHECK(Transcript("WIS Save buttons: [Portent] [Roll]"));
   CHECK(Transcript("WIS Save buttons: [Lucky] [OK]"));
@@ -94,6 +95,7 @@ TEST(portent_then_inspiration)
   Lenient(true);
   Feature *portent = Grant("Portent");
   Grant("Heroic Inspiration");
+  EvalAs(portent, "15 \"d1\" ^SetState 7 \"d2\" ^SetState");  // a long rest's roll
   i32 d1 = EvalAs(portent, "\"d1\" ^GetState");
   UpdateStat(GetStat("HeroicInspiration"), 1);
   Answer(0);  // Portent

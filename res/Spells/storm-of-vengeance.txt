@@ -21,7 +21,7 @@ category: Spell Effects
 state: { origin: {}, turn: 1 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: "turn" ^GetState 1 + : "turn" ^SetState
-  : 10 > [ _ ] ?
+  : 10 > [ _ "Storm of Vengeance ends: its minute is over" ^Alert ^EndSpell ] ?
   5 ^Min 2 - { "Storm, turn 2: acid rain, 4d6 Acid to each creature and object under the cloud"
     "Storm, turn 3: six lightning bolts at six targets, 10d6 Lightning (Trigger for the save DC)"
     "Storm, turn 4: hail, 2d6 Bludgeoning to each creature under the cloud"

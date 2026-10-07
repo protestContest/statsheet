@@ -19,7 +19,8 @@ The target gains a number of Temporary Hit Points equal to the Hit Points of the
 category: Spell Effects
 onadd: 0 "Can't Cast" ^AddDependent
 onremove: 0 "TmpHP" ^SetStat
+action.list: { { "Animal Shapes: transform again" [ "New Beast forms for the targets (no new Temporary HP)" ^Alert ] "Magic action" 1 } }
 bonusaction.list: { { "End Animal Shapes" [ ^RemoveSelf ] 0 1 } }
 longrest.end: ^RemoveSelf
 
-You are in Beast form: the Beast's statistics, but your creature type, HP, Hit Point Dice, INT, WIS and CHA stay yours. Your equipment melds into the form and you can't cast spells. Leftover Temporary HP from the form vanish when it ends. End it as a Bonus Action.
+You are in Beast form: the Beast's statistics, but your creature type, HP, Hit Point Dice, INT, WIS and CHA stay yours. Your equipment melds into the form and you can't cast spells. Leftover Temporary HP from the form vanish when it ends. On later turns, a Magic action (the Action list) transforms the targets again, with no new Temporary HP. End it as a Bonus Action.

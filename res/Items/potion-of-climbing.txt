@@ -17,6 +17,10 @@ roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Athletics" = & 0 = [ {
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice 0 @ "value" ^DieInfo [ {} ] ?
   { { "Climbing: Advantage" [ "Advantage" ^SetFlag ] 0 1 } }
+turn.start: ClimbSpeed "d" ^GetState - : ( Speed \ - 0 ^Max : "d" ^SetState ) + "ClimbSpeed" ^SetStat
+equip.after: _ _ ClimbSpeed "d" ^GetState - : ( Speed \ - 0 ^Max : "d" ^SetState ) + "ClimbSpeed" ^SetStat
+effect.after: _ _ ClimbSpeed "d" ^GetState - : ( Speed \ - 0 ^Max : "d" ^SetState ) + "ClimbSpeed" ^SetStat
+onedit: ClimbSpeed "d" ^GetState - : ( Speed \ - 0 ^Max : "d" ^SetState ) + "ClimbSpeed" ^SetStat
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 

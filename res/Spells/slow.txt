@@ -23,7 +23,9 @@ onadd: Speed 2 / : "d" ^SetState SpeedBonus \ - "SpeedBonus" ^SetStat
 onremove: SpeedBonus "d" ^GetState + "SpeedBonus" ^SetStat ACBonus 2 + "ACBonus" ^SetStat
 turn.start: 1 "ReactionUsed" ^SetStat
   "Slowed: an action or a Bonus Action, not both; one attack; no reactions" ^Alert
-turn.end: "WIS" "dc" ^GetState "Slow: repeat the save" ^SaveRoll 1 = [ ^RemoveSelf ] ?
+turn.end: "dc" ^GetState [ : 0 = [ _ "Slow: the caster's spell save DC" 1 30 ^AskNumber
+  : 0 < [ _ 0 ] ? : "dc" ^SetState ] ? ] . : 1 < [ _ ] ?
+  "WIS" \ "Slow: repeat the save" ^SaveRoll 1 = [ ^RemoveSelf ] ?
 combat.end: "Remove Slow?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
   [ 0 0 0 2 - 0 ^AddDice ] ?

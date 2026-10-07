@@ -14,7 +14,7 @@ onuse: ( {"Explosive Rune: Acid" "Explosive Rune: Cold" "Explosive Rune: Fire"
         [ : "level" ^SpellInfo ) : ( > 0 = \ "prepared" ^SpellInfo & ] ^Filter
         [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ ) _ ] ?
-      0 @ : ) ^Prepay : 0 < [ _ _ ] ?
+      "NoConcentration" ^SetApplied 0 @ : ) ^Prepay : 0 < [ _ _ ] ?
       "GlyphLevel" ^SetContext "GlyphSpell" ^SetContext
       "Spell" "Glyph of Warding" ^AddDependent ] ?
   {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ ) _ "Glyph of Warding" ^AddDependent
@@ -37,8 +37,8 @@ state: { origin: {}, spell: 0, slvl: 0 }
 onadd: ^CaptureContext "origin" ^SetState
   "GlyphSpell" ^Context "spell" ^SetState  "GlyphLevel" ^Context "slvl" ^SetState
 onuse: "origin" ^GetState [
-    ^Variant "Spell" = [ "spell" ^GetState : [ "NoConcentration" ^SetApplied
-      "slvl" ^GetState ^Resolve ] ? _ ] ?
+    ^Variant "Spell" = [ "spell" ^GetState : [ "NoConcentration" ^SetApplied "NoMaterial" ^SetApplied
+      "slvl" ^GetState ^CastAt _ ] ? _ ] ?
     SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
     "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 2 + 8 0 ^Variant ^DamageRoll _
   ] ^WithContext ^RemoveSelf

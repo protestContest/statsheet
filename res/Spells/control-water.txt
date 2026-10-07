@@ -24,7 +24,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 action.list: { { "Control Water: effect" [ {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} : ^Menu
   : 0 < [ _ _ ] ? @ : ^Variant = [ _ ] ? ^SetVariant ] "Magic action" 1 } }
-onuse: "origin" ^GetState [ SpellSaveDC : "Whirlpool: STR save DC %d, half damage on a success. Swimming away takes an action and STR (Athletics) vs DC %d" ^Alert
+onuse: ^Variant "Whirlpool" = 0 = [] ? "origin" ^GetState [ SpellSaveDC : "Whirlpool: STR save DC %d, half damage on a success. Swimming away takes an action and STR (Athletics) vs DC %d" ^Alert
   2 8 0 "Bludgeoning" ^DamageRoll _ ] ^WithContext
 
 You control the water in a cube up to 100 ft on a side; the row shows the current effect. A Magic action repeats it or picks another. Trigger when a creature enters the Whirlpool or ends its turn there: its STR save and 2d8 Bludgeoning.

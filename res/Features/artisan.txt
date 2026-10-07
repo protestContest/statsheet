@@ -5,6 +5,11 @@ onadd: 0 "Crafter" ^GrantFeature
   {"InvestigationProf" 1 "PersuasionProf" 1} ^ApplyStats
 onremove: {"InvestigationProf" 1 "PersuasionProf" 1} ^RevertStats
   "asi" ^GetState ^RevertStats  { "tool" ^GetState [1] ^Each } ^RevertStats
+  [ "kit" ^GetState 1 = 0 = [] ?
+    [ "item" ^GetState 0 = [] ? 0 1 "item" ^GetState ^RemoveItem ] .
+    0 2 "Pouch" ^RemoveItem  0 1 "Traveler's Clothes" ^RemoveItem
+    Gold 32 - 0 ^Max "Gold" ^SetStat ] .
+  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats

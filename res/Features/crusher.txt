@@ -1,6 +1,6 @@
 =F Crusher
 category: General Feats
-prereq: Level 3 >
+prereq: Level 3 > STR 12 > CON 12 > | &
 state: { asi: {}, push: pool [1] turn }
 setup: { { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats

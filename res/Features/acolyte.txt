@@ -5,6 +5,10 @@ onadd: "Cleric" "Magic Initiate" ^GrantFeature
   {"InsightProf" 1 "ReligionProf" 1 "CalligraphersSuppliesProf" 1} ^ApplyStats
 onremove: {"InsightProf" 1 "ReligionProf" 1 "CalligraphersSuppliesProf" 1} ^RevertStats
   "asi" ^GetState ^RevertStats
+  [ "kit" ^GetState 1 = 0 = [] ?
+    {"Calligrapher's Supplies" "Book" "Holy Symbol" "Robe"} [ ( 0 1 ) ^RemoveItem ] ^Each
+    0 10 "Parchment" ^RemoveItem  Gold 8 - 0 ^Max "Gold" ^SetStat ] .
+  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats

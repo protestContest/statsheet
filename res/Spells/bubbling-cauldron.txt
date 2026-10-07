@@ -7,7 +7,8 @@ range: 5 ft
 duration: 10 min
 flags: VS
 material: a gilded ladle worth 500+ GP
-onuse: _ {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" "Another potion"}
+onuse: _ {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing"} [ ( "Cauldron" 99 ) ^RemoveItem ] ^Each
+  {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" "Another potion"}
   ^Menu [ : 0 < [ _ 3 ] ? ] .
   {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" 0} \ @
   "Bubbling Cauldron" ^AddDependent
@@ -22,10 +23,10 @@ state: { mod: 1, potions: pool ["mod" ^GetState] never }
 onadd: SpellMod 1 ^Max "mod" ^SetState
 onuse: 1 "potions" ^Spend 0 = [] ?
   [ ^Variant 0 = [] ? "Is the potion for you?" "You" "Ally" ^Confirm
-    [ 0 1 ^Variant ^AddItem _ ] ? ] .
+    [ "Cauldron" 1 ^Variant ^AddItem _ ] ? ] .
   "potions" ^Remaining 0 = [ "That was the last potion: the cauldron disappears" ^Alert ^EndSpell ] ?
 bonusaction.list: { { "Bubbling Cauldron: take a potion" [ ^UseSelf ] 0 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 
-A cauldron of potions of one kind. Trigger when you or an ally withdraws one (a Bonus Action); in combat, the Bonus Action list takes one for you. It ends when the last is withdrawn. Potions you take that the app knows go in your inventory.
+A cauldron of potions of one kind. Trigger when you or an ally withdraws one (a Bonus Action); in combat, the Bonus Action list takes one for you. It ends when the last is withdrawn. Potions you take that the app knows go in your inventory, marked (Cauldron); casting the spell again removes the ones you haven't drunk.

@@ -5,6 +5,11 @@ onadd: 0 "Healer" ^GrantFeature
   {"MedicineProf" 1 "ReligionProf" 1 "HerbalismKitProf" 1} ^ApplyStats
 onremove: {"MedicineProf" 1 "ReligionProf" 1 "HerbalismKitProf" 1} ^RevertStats
   "asi" ^GetState ^RevertStats
+  [ "kit" ^GetState 1 = 0 = [] ?
+    {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Traveler's Clothes"}
+      [ ( 0 1 ) ^RemoveItem ] ^Each
+    0 3 "Oil" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat ] .
+  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats

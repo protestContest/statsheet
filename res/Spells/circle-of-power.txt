@@ -15,10 +15,15 @@ category: Spell Effects
 state: { pending: 0 }
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
   "SaveSource" ^Ask "Nonmagical" = [] ?
-  "Advantage" ^SetFlag 1 "pending" ^SetState
+  "Advantage" ^SetFlag
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
+  "SaveSource" ^Ask "Nonmagical" = [ {} ] ?
+  ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo 0 = [ {} ] ?
+  { { "Circle of Power: pass, no damage" [ 1 "pending" ^SetState 1 ^EndRoll ] "half-damage save" 1 } }
 damage.before: _ "pending" ^GetState 0 = [ 0 ] ? 0 "pending" ^SetState
-  "Circle of Power: half damage from a save you succeeded on?" "None" "Take it" ^Confirm
+  "Circle of Power: is this the damage from the save you passed?" "None" "Take it" ^Confirm
   [ 0 ^Immune 0 ] ? 0
 turn.start: 0 "pending" ^SetState
+combat.end: 0 "pending" ^SetState
 
-You and allies in your 30-foot aura have Advantage on saves against spells and magical effects. A successful save against such an effect for half damage means no damage instead.
+You and allies in your 30-foot aura have Advantage on saves against spells and magical effects. A successful save against such an effect for half damage means no damage instead: pass the save with "Circle of Power: pass, no damage", and the damage that follows asks.

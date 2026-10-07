@@ -16,7 +16,8 @@ setup: { { "Ability" [
     : {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} \ @
     [ : ^Variant = [ _ ] ? ^SetVariant ] .
     "asi" ^GetState ^RevertStats
-    {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ ( { ) } 1 1 20 {} ^AbilityBumps
+    {"STRBase" "DEXBase" "CONBase" "INTBase" "WISBase" "CHABase"} \ @
+    [ : ^GetStat 20 < [ ( { ) 1 } ] ? _ {} ] .
     : "asi" ^SetState ^ApplyStats 1
   ] [ ^Variant ] 1 {"save"} } }
 

@@ -10,6 +10,9 @@ setup: { { "Ability Score" [
 onremove: "asi" ^GetState ^RevertStats
 cast.after: _ "time" ^SpellInfo "Action" = "Combat" ^Context & 0 = [] ?
   "Blink Steps: after this Magic action, you can teleport up to 30 ft to an unoccupied space you can see" ^Alert
+roll.after: "Kind" ^Context "Attack" = "Spell" ^Context 0 = & "Combat" ^Context & 0 = [] ?
+  "Blink Steps" ^Applied [] ?  "Blink Steps" ^SetApplied
+  "Blink Steps: after this Attack action, you can teleport up to 30 ft to an unoccupied space you can see" ^Alert
 
 Epic Boon feat (Prerequisite: Level 19+).
 You gain the following benefits.

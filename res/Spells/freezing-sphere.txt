@@ -25,5 +25,7 @@ onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] .
   SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
   4 + 6 0 "Cold" ^DamageRoll _ ] ^WithContext ^RemoveSelf
+combat.end: "Freezing Sphere: the held globe explodes after 1 minute. Detonate it now?" "Detonate" "Remove" ^Confirm
+  [ ^UseSelf ] ? ^RemoveSelf
 
 A held globe. Throw it (40 ft) or sling it, and Trigger when it shatters: the spell's normal effect. It explodes on its own 1 minute after the casting.

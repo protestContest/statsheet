@@ -9,7 +9,7 @@ setup: { { "Ability Score Increase" [
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} } }
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "CON" = &
-  "Concentration" ^HasEffect & [ "Advantage" ^SetFlag ] ?
+  "Concentration" ^HasEffect & "Source" ^Context 0 = 0 = & [ "Advantage" ^SetFlag ] ?
 reaction.list: { { "War Caster: Reactive Spell" [
     "Reactive Spell"
     { ^Spells [ : "time" ^SpellInfo "Action" = \ "castable" ^SpellInfo & ] ^Filter

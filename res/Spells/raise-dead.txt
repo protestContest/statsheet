@@ -20,6 +20,6 @@ viewdef: "Penalty" ^Label [ "p" ^GetState ] ^Value
 roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ : "Attack" = \ "DeathSave" = | | |
   [ 0 0 0 "p" ^GetState - 0 ^AddDice ] ?
 longrest.end: "p" ^GetState 1 - : "p" ^SetState 1 < [ ^RemoveSelf ] ?
-onedit: "Raise Dead penalty" 0 4 ^AskNumber : 0 < [ _ ] ? "p" ^SetState
+onedit: "Raise Dead penalty" 1 4 ^AskNumber : 1 < [ _ ] ? "p" ^SetState
 
 You were raised from the dead (add this by hand): a penalty, starting at 4, to your D20 Tests. Each Long Rest you finish reduces it by 1; the row goes at 0.

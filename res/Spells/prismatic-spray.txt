@@ -6,7 +6,7 @@ classes: Bard Sorcerer Wizard
 range: Self
 duration: Inst
 flags: VS
-onuse: _ SpellSaveDC "DEX save DC %d. Roll a ray for each target" ^Alert
+onuse: _ SpellSaveDC "DEX save DC %d (rays 1-5: half damage on a success). Roll a ray for each target" ^Alert
   [ { { 1 8 0 } } "Prismatic Spray: ray (1d8)" ^RollPool : 1 < [ _ ] ?
     [ : 6 < [ 1 - { "Fire" "Acid" "Lightning" "Poison" "Cold" } \ @ ( 12 6 0 ) ^DamageRoll _ ] ?
       : 6 = [ _ SpellSaveDC "Indigo: on a failed save, Restrained; CON save DC %d at the end of each of its turns: three successes end it, three failures Petrify it" ^Alert ] ?

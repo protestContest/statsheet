@@ -2,7 +2,8 @@
 category: Consumable
 policy: many
 price: 1
-onuse: {"Pour on a 5-foot square" "Fuel a Lamp or Lantern"} ^Menu 0 < 0 =
+onuse: {"Pour on a 5-foot square" "Fuel a Lamp or Lantern"} ^Menu : 0 < [ _ 0 ] ?
+  0 = [ "Once lit, it burns for 2 rounds: 5 Fire damage to a creature that enters it or ends its turn there, once per turn" ^Alert 1 ] ? 1
 attack.list: { { "Throw Oil" [
     8 ModDEX + PB + "Oil: DEX save DC %d; covered in oil on a failure" "Throw" "Cancel" ^Confirm
     0 = [] ?  0 1 "Oil" ^RemoveItem

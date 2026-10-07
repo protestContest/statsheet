@@ -5,6 +5,11 @@ onadd: 0 "Musician" ^GrantFeature
   {"AcrobaticsProf" 1 "PerformanceProf" 1} ^ApplyStats
 onremove: {"AcrobaticsProf" 1 "PerformanceProf" 1} ^RevertStats
   "asi" ^GetState ^RevertStats  { "tool" ^GetState [1] ^Each } ^RevertStats
+  [ "kit" ^GetState 1 = 0 = [] ?
+    {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+    "set" ^GetState 1 "Musical Instrument" ^RemoveItem
+    0 2 "Costume" ^RemoveItem  Gold 11 - 0 ^Max "Gold" ^SetStat ] .
+  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats

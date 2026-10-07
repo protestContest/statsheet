@@ -17,11 +17,23 @@ The spell's area can't overlap with the area of another Forbiddance spell. If yo
 
 =E Forbiddance
 category: Spell Effects
+policy: many
 variants: {"Radiant" "Necrotic"}
-state: { origin: {}, permanent: 0 }
+state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ 5 10 0 ^Variant ^DamageRoll _ ] ^WithContext
-onedit: "Permanent (cast daily for 30 days)?" "Permanent" "24 hours" ^Confirm "permanent" ^SetState
-longrest.end: "permanent" ^GetState [] ? ^RemoveSelf
+onedit: "Permanent (cast daily for 30 days)?" "Permanent" "24 hours" ^Confirm 0 = [] ?
+  ^Variant "Permanent Forbiddance" ^AddEffect ^RemoveSelf
+longrest.end: "Forbiddance" ^HasEffect "Forbiddance" ^RemoveEffect
 
-Your ward against teleportation and planar travel. Trigger when a creature of a chosen type enters the area for the first time on a turn or ends its turn there: 5d10 damage of this row's type, no save (none for a creature that speaks the password). Ends after 24 hours (at your next long rest).
+Your ward against teleportation and planar travel. Trigger when a creature of a chosen type enters the area for the first time on a turn or ends its turn there: 5d10 damage of this row's type, no save (none for a creature that speaks the password). Ends after 24 hours (at your next long rest); Edit makes it permanent once you've cast it daily for 30 days.
+
+=E Permanent Forbiddance
+category: Spell Effects
+policy: many
+variants: {"Radiant" "Necrotic"}
+onuse: 5 10 0 ^Variant ^DamageRoll _
+onedit: "Back to 24 hours?" "24 hours" "Permanent" ^Confirm 0 = [] ?
+  ^Variant "Forbiddance" ^AddEffect ^RemoveSelf
+
+Your Forbiddance ward, cast daily for 30 days in one place: it lasts until dispelled. Trigger when a creature of a chosen type enters the area for the first time on a turn or ends its turn there: 5d10 damage of this row's type, no save (none for a creature that speaks the password).

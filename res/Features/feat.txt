@@ -7,6 +7,7 @@ state: { feat: 0 }
 setup: { { "Feat" [
       "Choose a feat" 0 "feat" ^GetState ^ChooseFeat
       : 0 = [ _ 0 ] ?
+      : "feat" ^GetState = [ _ 1 ] ?
       ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1
     ] [ "feat" ^GetState ] 1 {"feat"} } }
 

@@ -5,6 +5,11 @@ onadd: "Druid" "Magic Initiate" ^GrantFeature
   {"StealthProf" 1 "SurvivalProf" 1 "CartographersToolsProf" 1} ^ApplyStats
 onremove: {"StealthProf" 1 "SurvivalProf" 1 "CartographersToolsProf" 1} ^RevertStats
   "asi" ^GetState ^RevertStats
+  [ "kit" ^GetState 1 = 0 = [] ?
+    {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
+      [ ( 0 1 ) ^RemoveItem ] ^Each
+    "Arrows" 1 "Ammunition" ^RemoveItem  Gold 3 - 0 ^Max "Gold" ^SetStat ] .
+  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats

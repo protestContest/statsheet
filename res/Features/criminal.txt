@@ -5,6 +5,10 @@ onadd: 0 "Alert" ^GrantFeature
   {"SleightOfHandProf" 1 "StealthProf" 1 "ThievesToolsProf" 1} ^ApplyStats
 onremove: {"SleightOfHandProf" 1 "StealthProf" 1 "ThievesToolsProf" 1} ^RevertStats
   "asi" ^GetState ^RevertStats
+  [ "kit" ^GetState 1 = 0 = [] ?
+    {"Thieves' Tools" "Crowbar" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+    0 2 "Dagger" ^RemoveItem  0 2 "Pouch" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat ] .
+  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats

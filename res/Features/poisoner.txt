@@ -1,7 +1,7 @@
 =F Poisoner
 category: General Feats
 prereq: Level 3 >
-state: { asi: {}, doses: pool [PB] short ["Poisoner's Kit" ^HasItem 0 > PB *] }
+state: { asi: {}, doses: 0 }
 onadd: {"PoisonersKitProf" 1} ^ApplyStats
 onremove: {"PoisonersKitProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats
 setup: { { "Ability Score Increase" [
@@ -9,9 +9,14 @@ setup: { { "Ability Score Increase" [
     {"DEX" "INT"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
+shortrest.end: "Poisoner's Kit" ^HasItem [ PB "doses" ^SetState ] ?
+longrest.end: "Poisoner's Kit" ^HasItem [ PB "doses" ^SetState ] ?
 bonusaction.list: { { "Apply Poison" [ ^UseSelf ]
-    "doses" ^Remaining "%d doses" ^Format "doses" ^Remaining 0 > } }
-onuse: 1 "doses" ^Spend 0 = [] ? 0 "Poisoned Weapon" ^AddDependent
+    "doses" ^GetState "%d doses" ^Format "doses" ^GetState 0 > } }
+onuse: "doses" ^GetState : 0 = [ _ "No doses of poison: make them during a rest, with a Poisoner's Kit" ^Alert ] ?
+  1 - "doses" ^SetState 0 "Poisoned Weapon" ^AddDependent
+onedit: "Doses of poison" 0 PB ^AskNumber : 0 < [ _ ] ? "doses" ^SetState
+viewdef: [ "doses" ^GetState ] ^Value
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Dexterity or Intelligence score by 1, to a maximum of 20.

@@ -9,8 +9,8 @@ flags: VSC
 material: a caterpillar cocoon
 onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
   0 = [ SpellSaveDC "WIS save DC %d" ^Alert "Polymorph" "Spell" ^AddDependent ] ?
-  "Hit Points of your Beast form" 1 999 ^AskNumber 0 ^Max ^GainTempHP
-  0 "Polymorph" ^AddDependent
+  "Hit Points of your Beast form" 1 999 ^AskNumber : 1 < [ _ "Polymorph" "Spell" ^AddDependent ] ?
+  0 "TmpHP" ^SetStat : ^GainTempHP "pmHP" ^SetContext 0 "Polymorph" ^AddDependent
 
 You attempt to transform a creature that you can see within range into a Beast. The target must succeed on a Wisdom saving throw or shape-shift into Beast form for the duration. That form can be any Beast you choose that has a Challenge Rating equal to or less than the target's (or the target's level if it doesn't have a Challenge Rating). The target's game statistics are replaced by the stat block of the chosen Beast, but the target retains its alignment, personality, creature type, Hit Points, and Hit Point Dice.
 The target gains a number of Temporary Hit Points equal to the Hit Points of the Beast form. These Temporary Hit Points vanish if any remain when the spell ends. The spell ends early on the target if it has no Temporary Hit Points left.
@@ -19,8 +19,9 @@ The target's gear melds into the new form. The creature can't use or otherwise b
 
 =E Polymorph
 category: Spell Effects
-onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent
+state: { hp: 0 }
+onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent "pmHP" ^Context "hp" ^SetState
 damage.after: _ TmpHP 0 = [ "Polymorph ends: your form's Temporary HP are gone" ^Alert ^EndSpell ] ?
-onremove: 0 "TmpHP" ^SetStat
+onremove: "hp" ^GetState : TmpHP < \ 0 = 0 = & [] ? 0 "TmpHP" ^SetStat
 
 You're in Beast form: use its stat block, but keep your Hit Points; its Hit Points are your Temporary HP. You can't speak or cast spells, and your gear melds into the form. The spell ends when those Temporary HP are gone, and any left vanish when it ends.

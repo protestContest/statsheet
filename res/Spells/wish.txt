@@ -15,7 +15,7 @@ onuse: _ { "Duplicate a spell" "Instant Health" "Resistance" "Another effect" } 
   : 0 < [ _ ] ?
   : 0 = [ _ "Duplicate which spell?" { ^Spells [ "level" ^SpellInfo 9 < ] ^Filter
       [ ( { ) : } ] ^Each } 1 {} ^Choose
-    : # 0 = [ _ ] ? 0 @ : "level" ^SpellInfo ^CastAt _ ] ?
+    : # 0 = [ _ ] ? 0 @ "NoMaterial" ^SetApplied : "level" ^SpellInfo ^CastAt _ ] ?
   [ : 1 = [ _ MaxHP HP - ^Heal "Charmed" ^HasEffect "Charmed" ^RemoveEffect "Petrified" ^HasEffect "Petrified" ^RemoveEffect
       1 "Exhaustion" ^RemoveEffect "Also end a curse, or an ability score or Hit Point maximum reduction, by hand" ^Alert ] ?
     : 2 = [ _ "Are you one of the ten creatures?" "Yes" "No" ^Confirm 0 = [] ?

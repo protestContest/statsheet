@@ -7,10 +7,12 @@ shortrest.rows: { { "Memorize Spell" [
       "Replace which prepared spell?" { ^Spells [ : "level" ^SpellInfo 0 > \ "prepared" ^SpellInfo & ]
         ^Filter [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ 0 ] ?
+      : ^UnprepareSpells
+      : 0 @ "prepared" ^SpellInfo [ 0 @ "%s is always prepared: pick a spell you prepared" ^Alert 0 ] ?
       "Prepare which spell from your book?" { ^Spells [ : : "level" ^SpellInfo : 0 > \ MaxSpellLevel > 0 = &
         \ "known" ^SpellInfo & \ "prepared" ^SpellInfo 0 = & ] ^Filter [ ( { ) : } ] ^Each } 1 {} ^Choose
-      : # 0 = [ _ _ 0 ] ?
-      \ ^UnprepareSpells ^PrepareSpells  1 "done" ^SetState 1
+      : # 0 = [ _ ^PrepareSpells 0 ] ?
+      ^PrepareSpells _  1 "done" ^SetState 1
     ] 0 1 {"done"} } }
 
 Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared for your Spellcasting feature with another level 1+ spell from the book.

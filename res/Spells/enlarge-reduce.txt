@@ -7,7 +7,7 @@ range: 30 ft
 duration: 1 min
 flags: VSC
 material: a pinch of powdered iron
-onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 =
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] . 0 =
   [ SpellSaveDC "Enlarge/Reduce: an unwilling creature makes a CON save DC %d; on a success, no effect" ^Alert
     "Enlarge/Reduce" "Spell" ^AddDependent ] ?
   {"Enlarge" "Reduce"} : ^Menu : 0 < [ _ _ ] ?
@@ -29,5 +29,8 @@ roll.before: "Kind" ^Context "Damage" = [
     0 1 - 4 0 0 ^AddDice ] ?
   "Kind" ^Context : "Check" = \ "Save" = | "Ability" ^Context "STR" = & 0 = [] ?
   ^Variant "Enlarge" = [ "Advantage" ^SetFlag ] ? "Disadvantage" ^SetFlag
+roll.after: ^Variant "Reduce" = "Kind" ^Context "Damage" = & 0 = [] ?
+  ^Dice [ : "source" ^DieInfo ^Self = \ "fresh" ^DieInfo & ] ^Filter # 0 = [] ?
+  1 ^RollValue - : 0 > [ 0 \ 0 \ 0 ^AddDice ] ? _
 
 Enlarge: one size larger, Advantage on Strength checks and saves, +1d4 damage with weapons and Unarmed Strikes. Reduce: one size smaller, Disadvantage on Strength checks and saves, -1d4 damage with them (minimum 1).

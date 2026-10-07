@@ -17,8 +17,10 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Invisibility
 category: Spell Effects
-onadd: 0 "Invisible" ^AddDependent
-roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | [ ^RemoveSelf ] ?
-cast.after: _ _ ^RemoveSelf
+state: { solo: 0 }
+onadd: 0 "Invisible" ^AddDependent "CastLevel" ^Context 3 < "solo" ^SetState
+roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | 0 = [] ?
+  "solo" ^GetState [ ^EndSpell ] ? ^RemoveSelf
+cast.after: _ _ "solo" ^GetState [ ^EndSpell ] ? ^RemoveSelf
 
 You have the Invisible condition. It ends right after you make an attack roll, deal damage, or cast a spell.

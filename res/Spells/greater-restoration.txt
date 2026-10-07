@@ -7,7 +7,7 @@ range: Touch
 duration: Inst
 flags: VS
 material: diamond dust worth 100+ GP, which the spell consumes
-onuse: _ "Cast on yourself?" "You" "Other" ^Confirm 0 = [] ?
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] . 0 = [] ?
   {"1 Exhaustion level" "Charmed" "Petrified" "Curse or reduction"} ^Menu
   : 1 = [ _ "Charmed" ^HasEffect "Charmed" ^RemoveEffect ] ?
   : 2 = [ _ "Petrified" ^HasEffect "Petrified" ^RemoveEffect ] ?

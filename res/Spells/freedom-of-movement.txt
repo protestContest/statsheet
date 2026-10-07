@@ -18,12 +18,17 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Freedom of Movement
 category: Spell Effects
-state: { d: 0 }
+state: { d: 0, spd: 0, c: 0, src: 0 }
 onadd: Speed SwimSpeed - 0 ^Max : "d" ^SetState SwimSpeed + "SwimSpeed" ^SetStat
-onremove: SwimSpeed "d" ^GetState - "SwimSpeed" ^SetStat
-effect.before: _ : "Paralyzed" = \ "Restrained" = | 0 = [] ?
+onremove: SwimSpeed "d" ^GetState - "SwimSpeed" ^SetStat SpeedBonus "c" ^GetState - "SpeedBonus" ^SetStat
+effect.before: _ [ "c" ^GetState 0 = [] ? "src" ^GetState ^HasEffect [] ? SpeedBonus "c" ^GetState - "SpeedBonus" ^SetStat 0 "c" ^SetState ] .
+  Speed "spd" ^SetState : "Paralyzed" = \ "Restrained" = | 0 = [] ?
   "Freedom of Movement: is it from a spell or other magical effect?" "Magical" "Not" ^Confirm
   [ ^Prevent ] ?
+effect.after: _ CantWalk [ _ ] ? "spd" ^GetState Speed - : 1 < [ _ _ ] ?
+  "Freedom of Movement: is the Speed loss from a spell or other magical effect?" "Magical" "Not" ^Confirm
+  0 = [ _ _ ] ? : "c" ^GetState + "c" ^SetState SpeedBonus + "SpeedBonus" ^SetStat "src" ^SetState
+turn.start: "c" ^GetState 0 = [] ? "src" ^GetState ^HasEffect [] ? SpeedBonus "c" ^GetState - "SpeedBonus" ^SetStat 0 "c" ^SetState
 onuse: "Grappled" ^HasEffect "Grappled" ^RemoveEffect "Restrained" ^HasEffect 0 = [] ?
   "Also escape nonmagical restraints (Restrained)?" "Escape" "Keep" ^Confirm
   [ "Restrained" ^HasEffect "Restrained" ^RemoveEffect ] ?

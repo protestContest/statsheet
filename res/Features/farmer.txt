@@ -5,6 +5,11 @@ onadd: 0 "Tough" ^GrantFeature
   {"AnimalHandlingProf" 1 "NatureProf" 1 "CarpentersToolsProf" 1} ^ApplyStats
 onremove: {"AnimalHandlingProf" 1 "NatureProf" 1 "CarpentersToolsProf" 1} ^RevertStats
   "asi" ^GetState ^RevertStats
+  [ "kit" ^GetState 1 = 0 = [] ?
+    {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes"}
+      [ ( 0 1 ) ^RemoveItem ] ^Each
+    Gold 30 - 0 ^Max "Gold" ^SetStat ] .
+  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats

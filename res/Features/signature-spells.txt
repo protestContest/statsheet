@@ -10,7 +10,7 @@ setup: { { "Signature spells" [
       2 { "s1" ^GetState "s2" ^GetState } [ 0 = 0 = ] ^Filter ^Choose
       : # 2 < [ _ "Choose two spells" ^Alert 0 ] ?
       : 0 @ "s1" ^SetState 1 @ "s2" ^SetState 1
-    ] [ "s1" ^GetState "s2" ^GetState "%s, %s" ^Format ] 1 {"s1" "s2"} } }
+    ] [ "s1" ^GetState 0 = [ 0 ] ? "s1" ^GetState "s2" ^GetState "%s, %s" ^Format ] 1 {"s1" "s2"} } }
 spells.prepared: { "s1" ^GetState "s2" ^GetState } [ 0 = 0 = ] ^Filter
 cast.methods: : "s1" ^GetState = [ _
     { { "Signature Spells: free" [ _ 1 "u1" ^Spend 0 = [ 0 1 - ] ? 3 ] "level 3" "u1" ^Remaining 0 > } } ] ?

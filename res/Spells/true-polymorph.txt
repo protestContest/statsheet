@@ -28,7 +28,7 @@ category: Spell Effects
 state: { kept: 0 }
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent
 onuse: "Held Concentration for the full hour? The form then lasts until dispelled"
-  "Keep the form" "Cancel" ^Confirm 0 = [] ? 1 "kept" ^SetState 0 "True Polymorph" ^AddEffect
+  "Keep the form" "Cancel" ^Confirm 0 = [] ? 1 "kept" ^SetState ^EndSpell 0 "True Polymorph" ^AddEffect
 onremove: "kept" ^GetState [] ? 0 "TmpHP" ^SetStat
 
 You're transformed: use the new form's stat block, but keep your Hit Points, Hit Point Dice, alignment and personality; its Hit Points are your Temporary HP. You can't speak or cast spells, and your gear melds into the form. Trigger once you've held Concentration for the full hour, to make it last until dispelled. Temporary HP left when it ends vanish.

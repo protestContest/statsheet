@@ -15,6 +15,7 @@ cast.after: : 0 = [ _ _ ] ? \ : "Counterspell" = \ "Dispel Magic" = | 0 = [ _ ] 
   "Spell Breaker: if it fails to stop a spell, Use Spell Breaker to regain the slot" ^Alert
 onuse: "slot" ^GetState : 0 = [ _ "No Counterspell or Dispel Magic slot to regain" ^Alert ] ?
   : "Regain the level %d slot?" "Regain" "No" ^Confirm 0 = [ _ ] ?
-  "L%dSlotsUsed" ^Format : ^GetStat 1 - \ ^SetStat  0 "slot" ^SetState
+  "L%dSlotsUsed" ^Format : ^GetStat 1 - 0 ^Max \ ^SetStat  0 "slot" ^SetState
+longrest.end: 0 "slot" ^SetState
 
 You always have Counterspell and Dispel Magic prepared. You can cast Dispel Magic as a Bonus Action, and you add your Proficiency Bonus to its ability check. When you cast either spell with a spell slot, the slot isn't expended if the spell fails to stop a spell.

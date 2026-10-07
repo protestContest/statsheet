@@ -5,9 +5,10 @@ time: 1 min
 classes: Cleric Paladin Warlock Wizard
 range: 10 ft
 duration: 1 hr
-flags: VSE
+flags: VS
 material: salt and powdered silver worth 100+ GP, which the spell consumes
-onuse: 2 - SpellSaveDC "Magic Circle lasts %d hr. Chosen creature types: CHA save DC %d to teleport or travel across it" ^Alert
+onuse: 2 - : SpellSaveDC "Magic Circle lasts %d hr. Chosen creature types: CHA save DC %d to teleport or travel across it" ^Alert
+  : 3 < [ _ "Magic Circle" "Spell" ^AddDependent ] ? "%d hr" ^Format "Magic Circle" ^AddDependent
 
 You create a 10-foot-radius, 20-foot-tall Cylinder of magical energy centered on a point on the ground that you can see within range. Glowing runes appear wherever the Cylinder intersects with the floor or other surface.
 Choose one or more of the following types of creatures: Celestials, Elementals, Fey, Fiends, or Undead. The circle affects a creature of the chosen type in the following ways:
@@ -16,3 +17,9 @@ The creature has Disadvantage on attack rolls against targets within the Cylinde
 Targets within the Cylinder can't be possessed by or gain the Charmed or Frightened condition from the creature.
 Each time you cast this spell, you can cause its magic to operate in the reverse direction, preventing a creature of the specified type from leaving the Cylinder and protecting targets outside it.
 Using a Higher-Level Spell Slot. The duration increases by 1 hour for each spell slot level above 3.
+
+=E Magic Circle
+category: Spell Effects
+longrest.end: ^RemoveSelf
+
+Your upcast Magic Circle, lasting the hours shown: it ends at your next long rest, or remove it by hand when its time runs out.

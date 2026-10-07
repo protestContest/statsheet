@@ -1,6 +1,6 @@
 =F Crafter
 category: Origin Feats
-state: { tools: {}, made: 0 }
+state: { tools: {}, made: 0, Crafter: 0 }
 onremove: { "tools" ^GetState [1] ^Each } ^RevertStats
 setup: { { "Artisan's Tools" [
       "Choose three Artisan's Tools" {{"AlchemistsSuppliesProf" "Alchemist's Supplies"}
@@ -14,7 +14,7 @@ setup: { { "Artisan's Tools" [
           {"SmithsToolsProf" "Smith's Tools"} {"TinkersToolsProf" "Tinker's Tools"}
           {"WeaversToolsProf" "Weaver's Tools"} {"WoodcarversToolsProf" "Woodcarver's Tools"}}
         3 "tools" ^GetState ^Choose
-      : # 3 = 0 = [ _ 0 ] ?
+      : # 3 < [ _ 0 ] ?
       { "tools" ^GetState [1] ^Each } ^RevertStats
       : "tools" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
     ] 0 1 {"tools"} } }
@@ -32,9 +32,10 @@ longrest.rows: { { "Fast Crafting" [
         [ : 0 @ ^GetStat \ : 1 @ ^HasItem ; & 0 = [ _ ] ? 2 @ [] ^Each ] ^Each }
       : # 0 = [ _ "No tools you can use" ^Alert 0 ] ?
       : ^Menu : 0 < [ _ _ 0 ] ? @
-      [ "made" ^GetState : 0 = [ _ ] ? ( 0 1 ) ^RemoveItem ] .
-      : "made" ^SetState ( 0 1 ) ^AddItem _ 1
-    ] [ "made" ^GetState ] 1 {} } }
-longrest.start: "made" ^GetState : 0 = [ _ ] ? ( 0 1 ) ^RemoveItem 0 "made" ^SetState
+      [ "made" ^GetState : 0 = [ _ ] ? 0 1 ; ^RemoveItem ] .
+      : "made" ^SetState 0 1 ; ^AddItem _ 1
+    ] [ "made" ^GetState ] 1 {"made"} } }
+longrest.end: "Crafter" ^GetState "made" ^GetState "Crafter" ^SetState
+  : 0 = [ _ ] ? 0 1 ; ^RemoveItem
 
 Origin feat. Grants proficiency with three Artisan's Tools of your choice, a 20 percent discount on nonmagical purchases, and one quick-crafted item from the Fast Crafting list per Long Rest (when you have the right tools).

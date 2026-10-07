@@ -22,7 +22,8 @@ setup: { { "Caster's DC" [ "Caster's spell save DC" 1 30 ^AskNumber : 0 < [ _ 0 
   [ "dc" ^GetState : 0 = [] ? "DC %d" ^Format ] 1 {"dc"} } }
 onadd: SpellSaveDC "Spell" ^Context 0 = 0 = * "dc" ^SetState
   ^Variant : [ 0 \ ^AddDependent ] ? _
-turn.end: "CON" "dc" ^GetState "Blindness/Deafness" ^SaveRoll 1 = [ ^RemoveSelf ] ?
+turn.end: "dc" ^GetState [ : 0 = [ _ "Caster's spell save DC" 1 30 ^AskNumber 0 ^Max : "dc" ^SetState ] ? ] .
+  : 0 = [ _ ] ? "CON" \ "Blindness/Deafness" ^SaveRoll 1 = [ ^RemoveSelf ] ?
 combat.end: "Remove Blindness/Deafness?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 
 You're Blinded or Deafened. At the end of each of your turns, make a CON save; a success ends it. Lasts 1 minute.

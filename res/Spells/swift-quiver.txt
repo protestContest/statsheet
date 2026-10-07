@@ -8,13 +8,15 @@ duration: 1 min
 flags: VSC
 material: a Quiver worth 1+ GP
 onuse: _ 0 "Swift Quiver" ^AddDependent
-  "weapon" ^PickAttack : 0 = [ _ ] ? : ^Attack _ ^Attack _
+  "weapon" ^PickAttack : 0 = [ _ ] ? : 1 @ "ammunition" ^ItemInfo 0 =
+  [ _ "Swift Quiver: only a weapon that fires Arrows or Bolts" ^Alert ] ? : ^Attack _ ^Attack _
 
 When you cast the spell and as a Bonus Action until it ends, you can make two attacks with a weapon that fires Arrows or Bolts, such as a Longbow or a Light Crossbow. The spell magically creates the ammunition needed for each attack. Each Arrow or Bolt created by the spell deals damage like a nonmagical piece of ammunition of its kind and disintegrates immediately after it hits or misses.
 
 =E Swift Quiver
 category: Spell Effects
-onuse: "weapon" ^PickAttack : 0 = [ _ ] ? : ^Attack _ ^Attack _
+onuse: "weapon" ^PickAttack : 0 = [ _ ] ? : 1 @ "ammunition" ^ItemInfo 0 =
+  [ _ "Swift Quiver: only a weapon that fires Arrows or Bolts" ^Alert ] ? : ^Attack _ ^Attack _
 bonusaction.list: { { "Swift Quiver: two attacks" [ ^UseSelf ] 0 1 } }
 
 Bonus Action (or Trigger): two attacks with a weapon that fires Arrows or Bolts; the spell makes the ammunition.

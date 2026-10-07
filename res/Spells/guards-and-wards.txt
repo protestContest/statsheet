@@ -27,10 +27,11 @@ Suggestion in one 5-foot square; any creature that enters that square receives t
 =E Guards and Wards
 category: Spell Effects
 variants: {"Dancing Lights" "Magic Mouth" "Stinking Cloud" "Gust of Wind" "Suggestion"}
-state: { origin: {} }
+state: { origin: {}, permanent: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "Webs, Stinking Cloud and Suggestion: save DC %d" ^Alert ]
   ^WithContext
-longrest.end: ^RemoveSelf
+onedit: "Permanent (cast daily for 365 days)?" "Permanent" "24 hours" ^Confirm "permanent" ^SetState
+longrest.end: "permanent" ^GetState [] ? ^RemoveSelf
 
-Your warded area: fogged corridors, locked and hidden doors, webbed stairs, and the other spell effect this row names. Trigger shows the save DC when a creature meets one. Ends after 24 hours (at your next long rest).
+Your warded area: fogged corridors, locked and hidden doors, webbed stairs, and the other spell effect this row names. Trigger shows the save DC when a creature meets one. Ends after 24 hours (at your next long rest); Edit makes it permanent once you've cast it daily for 365 days.

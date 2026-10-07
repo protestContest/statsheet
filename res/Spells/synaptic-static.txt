@@ -21,7 +21,9 @@ setup: { { "Caster's DC" [ "Caster's spell save DC" 1 30 ^AskNumber : 0 < [ _ 0 
 roll.before: "Kind" ^Context : "Attack" = \ "Check" = | [ 0 1 - 6 0 0 ^AddDice ] ?
   "Kind" ^Context "Save" = "Ability" ^Context "CON" = & 0 = [] ?
   "Muddled: is this save to keep Concentration?" "Yes" "No" ^Confirm [ 0 1 - 6 0 0 ^AddDice ] ?
-turn.end: "INT" "dc" ^GetState "Muddled Thoughts" ^SaveRoll 1 = [ ^RemoveSelf ] ?
+turn.end: "dc" ^GetState [ : 0 = [ _ "Caster's spell save DC" 1 30 ^AskNumber
+  : 0 < [ _ 0 ] ? : "dc" ^SetState ] ? ] . : 1 < [ _ ] ?
+  "INT" \ "Muddled Thoughts" ^SaveRoll 1 = [ ^RemoveSelf ] ?
 combat.end: "Remove Muddled Thoughts?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 
 Someone's Synaptic Static muddled you (add this by hand): subtract 1d6 from your attack rolls, ability checks and Concentration saves. At the end of each of your turns, an INT save against the caster's DC ends it. Lasts 1 minute.

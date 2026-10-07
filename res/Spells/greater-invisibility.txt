@@ -6,7 +6,7 @@ classes: Bard Sorcerer Wizard
 range: Touch
 duration: 1 min
 flags: VSC
-onuse: _ "Cast on yourself?" "You" "Other" ^Confirm
+onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
   0 = [ "Greater Invisibility" "Spell" ^AddDependent ] ?
   0 "Invisible" ^AddDependent
 

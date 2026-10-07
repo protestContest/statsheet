@@ -20,7 +20,8 @@ category: Spell Effects
 variants: {"+1" "+2" "+3"}
 state: { item: 0 }
 onadd: "mwItem" ^Context "item" ^SetState
-onedit: "weapon" ^PickAttack : 0 = [ _ ] ? 1 @ "item" ^SetState
+onedit: "weapon" ^PickAttack : 0 = [ _ ] ? 1 @ [ : "bonus" ^ItemInfo 0 = [] ?
+  _ "That weapon is already magic: no bonus" ^Alert 0 ] . "item" ^SetState
 roll.before: "Kind" ^Context : "Attack" = \ "Damage" = | 0 = [] ?
   "item" ^GetState : 0 = [ _ ] ? "Weapon" ^Context = 0 = [] ?
   0 0 [ ^Variant : "+3" = [ _ 3 ] ? "+2" = [ 2 ] ? 1 ] . 0 ^AddDice

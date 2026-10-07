@@ -60,12 +60,18 @@ category: Wizard
 class: Wizard
 level: 4 10
 policy: many
-state: { cantrip: {} }
+state: { cantrip: {}, swap: 0 }
 setup: { { "New cantrip" [
       "cantrip" ^GetState ^ForgetSpells
       "Choose a Wizard cantrip" { ^Spells [ : "level" ^SpellInfo 0 = \ : "known" ^SpellInfo 0 = \ "classes" ^SpellInfo "Wizard" \ ^Contains & & ] ^Filter [ ( { ) : } ] ^Each }
       1 "cantrip" ^GetState ^Choose : "cantrip" ^SetState "INT" \ ^LearnSpells 1
     ] 0 1 {"cantrip"} } }
+longrest.rows: { { ^Variant "Replace the level %s cantrip" ^Format [
+      "Choose a Wizard cantrip" { ^Spells [ : "level" ^SpellInfo 0 = \ : "known" ^SpellInfo 0 = \ "classes" ^SpellInfo "Wizard" \ ^Contains & & ] ^Filter [ ( { ) : } ] ^Each }
+      1 {} ^Choose : # 0 = [ _ 0 ] ?
+      "cantrip" ^GetState ^ForgetSpells
+      : "cantrip" ^SetState "INT" \ ^LearnSpells  1 "swap" ^SetState 1
+    ] [ 0 "cantrip" ^GetState [ \ _ ] ^Each ] "cantrip" ^GetState # 0 > {"swap"} } }
 
 At Wizard levels 4 and 10 you learn another Wizard cantrip of your choice.
 

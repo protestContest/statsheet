@@ -23,9 +23,12 @@ Shadowy Form. While within Dim Light or Darkness, you have Resistance to all dam
 
 =E Merge with Shadows
 category: Feature Effects
+state: { cast: 0 }
 onadd: 0 "Invisible" ^AddDependent
 onuse: ^RemoveSelf
-roll.after: "Kind" ^Context "Attack" = 0 = [] ?
+cast.after: _ _ 1 "cast" ^SetState
+roll.after: "Kind" ^Context "Attack" = 0 = [ "cast" ^GetState [ ^RemoveSelf ] ? ] ?
   ^TestDice [ "value" ^DieInfo ] ^Filter # [ ^RemoveSelf ] ?
+turn.end: "cast" ^GetState [ ^RemoveSelf ] ?
 
-You're Invisible until you take an action, a Bonus Action or a Reaction. Ends after an attack roll; Trigger ends it after anything else.
+You're Invisible until you take an action, a Bonus Action or a Reaction. Ends after an attack roll or a spell; Trigger ends it after anything else.

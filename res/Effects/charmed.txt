@@ -1,7 +1,9 @@
 =E Charmed
 category: Conditions
 policy: many
-roll.before: "Kind" ^Context "Attack" = 0 = [] ?
+cast.before: _ _ "Charmed: is your charmer a target? You can't target it" "Charmer" "Other"
+  ^Confirm [ ^Prevent ] ?  "Charmed" ^SetApplied
+roll.before: "Kind" ^Context "Attack" = 0 = [] ?  "Charmed" ^Applied [] ?
   "Charmed: is the target your charmer? You can't attack it" "Charmer" "Other"
   ^Confirm [ ^Prevent ] ?
 

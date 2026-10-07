@@ -1,6 +1,6 @@
 =F Dual Wielder
 category: General Feats
-prereq: Level 3 >
+prereq: Level 3 > STR 12 > DEX 12 > | &
 state: { asi: {}, extra: 0 }
 setup: { { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
