@@ -1,7 +1,7 @@
 =F Boon of Fortitude
 category: Epic Boons
 prereq: Level 18 >
-state: { asi: {}, fount: pool [1] short }
+state: { asi: {}, used: pool [1] turn }
 setup: { { "Ability Score" [
     "asi" ^GetState ^RevertStats
     {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
@@ -9,16 +9,10 @@ setup: { { "Ability Score" [
   ] 0 1 {"asi"} } }
 onadd: MaxHPBonus 40 + "MaxHPBonus" ^SetStat
 onremove: MaxHPBonus 40 - "MaxHPBonus" ^SetStat  "asi" ^GetState ^RevertStats
-damage.before: "fount" ^Remaining NumHitDie + 0 = [ _ 0 ] ?
-  "Fount of Vitality: take a Reaction to reduce this damage by 1d12 + CON?" "Use" "No"
-  ^Confirm 0 = [ _ 0 ] ?
-  [ "fount" ^Remaining [] ?
-    "Hit Point Dice to spend" 1 NumHitDie ^AskNumber : 1 < [ _ ] ?
-    NumHitDie \ - "NumHitDie" ^SetStat  1 "fount" ^Restore ] .
-  1 "fount" ^Spend 0 = [ _ 0 ] ?  1 "ReactionUsed" ^SetStat
-  { {1 12 ModCON} } "Fount of Vitality" ^RollPool 0 ^Max ^Min 0 \ -
+heal.before: _ ModCON 1 < [ 0 ] ?
+  "Combat" ^Context "used" ^Remaining 0 = & [ 0 ] ?
+  [ "Combat" ^Context [ 1 "used" ^Spend _ ] ? ] . ModCON
 
-Epic Boon feat (Prerequisite: Level 19+).
+You gain the following benefits.
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
-Increased Hit Points. Your Hit Point maximum increases by 40.
-Fount of Vitality. When you take damage, you can take a Reaction to roll a d12. Add your Constitution modifier to the number rolled, and reduce the damage you take by that total. After you take this Reaction, you can't do so again until you finish a Short or Long Rest, unless you spend a number of Hit Point Dice to use it again.
+Fortified Health. Your Hit Point maximum increases by 40. In addition, whenever you regain Hit Points, you can regain additional Hit Points equal to your Constitution modifier. Once you've regained these additional Hit Points, you can't do so again until the start of your next turn.

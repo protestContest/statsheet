@@ -1,21 +1,17 @@
 =F Speedy
 category: General Feats
-prereq: Level 3 > DEX 12 > &
-state: { asi: {}, fast: 0 }
-onadd: ArmorType 3 < [ SpeedBonus 10 + "SpeedBonus" ^SetStat 1 "fast" ^SetState ] ?
-onremove: "asi" ^GetState ^RevertStats
-  "fast" ^GetState [ SpeedBonus 10 - "SpeedBonus" ^SetStat ] ?
+prereq: Level 3 > DEX 12 > CON 12 > | &
+state: { asi: {} }
+onadd: SpeedBonus 10 + "SpeedBonus" ^SetStat
+onremove: SpeedBonus 10 - "SpeedBonus" ^SetStat  "asi" ^GetState ^RevertStats
 setup: { { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
       {"DEX" "CON"} 1 1 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} } }
-equip.after: _ _ ArmorType 3 < "fast" ^GetState = [] ?
-  "fast" ^GetState [ SpeedBonus 10 - "SpeedBonus" ^SetStat 0 "fast" ^SetState ] ?
-  SpeedBonus 10 + "SpeedBonus" ^SetStat 1 "fast" ^SetState
 
-General feat (Prerequisite: Level 4+, Dexterity 13+).
-Ability Score Increase. Increase your Dexterity or Constitution score by 1, to a maximum of 20.
+You gain the following benefits.
+Ability Score Increase. Increase your Dexterity or Constitution by 1, to a maximum of 20.
+Speed Increase. Your Speed increases by 10 feet.
 Dash over Difficult Terrain. When you take the Dash action on your turn, Difficult Terrain doesn't cost you extra movement for the rest of that turn.
 Agile Movement. Opportunity Attacks have Disadvantage against you.
-Increased Speed. Your Speed increases by 10 feet while you aren't wearing Heavy armor.

@@ -1,33 +1,33 @@
 =F Ritual Caster
 category: General Feats
 prereq: Level 3 > INT 12 > WIS 12 > CHA 12 > | | &
-state: { asi: {}, ab: 0, book: {}, copied: {} }
+state: { asi: {}, ab: 0, spells: {}, quick: pool [1] long }
 onremove: "asi" ^GetState ^RevertStats
 setup: {
   { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
-      {"INT" "WIS" "CHA"} [ ^GetStat 12 > ] ^Filter 1 1 20 "asi" ^GetState ^AbilityBumps
+      {"INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats
       { {"INTBase" "INT"} {"WISBase" "WIS"} {"CHABase" "CHA"} }
       [ 0 @ "asi" ^GetState ^Contains ] ^Filter
-      [ : # 0 = [ _ 0 ] ? 0 @ 1 @ ] . "ab" ^SetState 1
+      [ : # 0 = [ _ 0 ] ? 0 @ 1 @ ] . "ab" ^SetState
+      "spells" ^GetState ^ForgetSpells  "ab" ^GetState "spells" ^GetState ^LearnSpells 1
     ] 0 1 {"asi"} }
-  { "Ritual Book" [
-      "book" ^GetState ^ForgetSpells
-      "Choose two level 1 Ritual spells" { ^Spells [ : "level" ^SpellInfo 1 = \
-        : "flags" ^SpellInfo 8 & 0 > \ "known" ^SpellInfo 0 = & & ] ^Filter
-        [ ( { ) : } ] ^Each } 2 "book" ^GetState ^Choose
-      : # 2 = 0 = [ _ "book" ^GetState "ab" ^GetState \ ^LearnSpells 0 ] ?
-      : "book" ^SetState "ab" ^GetState \ ^LearnSpells 1
-    ] 0 1 {"book"} } }
-onuse: "Copy a Ritual spell into your book" { ^Spells [ : "level" ^SpellInfo 0 > \
-    : "flags" ^SpellInfo 8 & 0 > \ "known" ^SpellInfo 0 = & & ] ^Filter
-    [ ( { ) : } ] ^Each } 1 {} ^Choose
-  : ( "ab" ^GetState \ ^LearnSpells { "copied" ^GetState [] ^Each ) [] ^Each } "copied" ^SetState
-cast.methods: : { "book" ^GetState [] ^Each "copied" ^GetState [] ^Each } ^Contains 0 = [ _ {} ] ?
-  "prepared" ^SpellInfo [ {} ] ?
-  { { "Ritual Caster: ritual" [ "level" ^SpellInfo ] "+10 min, book in hand" 1 } }
+  { "Ritual Spells" [
+      "spells" ^GetState ^ForgetSpells
+      PB "Choose %d level 1 Ritual spells" ^Format { ^Spells [ : "level" ^SpellInfo 1 = \
+        "flags" ^SpellInfo 8 & 0 > & ] ^Filter [ ( { ) : } ] ^Each } PB "spells" ^GetState ^Choose
+      : # PB = 0 = [ _ "ab" ^GetState "spells" ^GetState ^LearnSpells 0 ] ?
+      : "spells" ^SetState "ab" ^GetState \ ^LearnSpells 1
+    ] 0 1 {"spells"} } }
+levelup.after: "spells" ^GetState # : 0 > \ PB < & 0 = [] ?
+  "Ritual Caster: your Proficiency Bonus rose. Add a level 1 Ritual spell (Edit, Ritual Spells)" ^Alert
+spells.prepared: "spells" ^GetState
+cast.methods: : : "flags" ^SpellInfo 8 & 0 = \ "prepared" ^SpellInfo 0 = | [ _ {} ] ?
+  _ { { "Quick Ritual" [ 1 "quick" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
+    "no slot, regular time" "quick" ^Remaining 0 > } }
 
-General feat (Prerequisite: Level 4+, Intelligence, Wisdom, or Charisma 13+).
-Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1 (the ability must be 13+), to a maximum of 20.
-Ritual Book. You have a book that contains two level 1 spells that have the Ritual tag, chosen from any class's spell list. With this book in hand, you can cast those spells (and any others of level 1+ with the Ritual tag that you add to the book) as Rituals. You add a spell to the book when you find one you can cast, spending time copying it.
+You gain the following benefits.
+Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma by 1, to a maximum of 20.
+Ritual Spells. Choose a number of level 1 spells equal to your Proficiency Bonus that have the Ritual tag. You always have those spells prepared, and you can cast them with any spell slots you have. The spells' spellcasting ability is the ability increased by this feat. Whenever your Proficiency Bonus increases thereafter, you can add an additional level 1 spell with the Ritual tag to the spells always prepared with this feature.
+Quick Ritual. With this benefit, you can cast a Ritual spell that you have prepared using its regular casting time rather than the extended time for a Ritual. Doing so doesn't require a spell slot. Once you cast the spell in this way, you can't use this benefit again until you finish a Long Rest.

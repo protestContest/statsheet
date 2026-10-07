@@ -1,25 +1,21 @@
 =F Great Weapon Master
 category: General Feats
 prereq: Level 3 > STR 12 > &
-state: { asi: {}, hwm: pool [1] turn }
-setup: { { "Ability Score Increase" [
-    "asi" ^GetState ^RevertStats
-    {"STR"} 1 1 20 "asi" ^GetState ^AbilityBumps
-    : "asi" ^SetState ^ApplyStats 1
-  ] 0 1 {"asi"} } }
+state: { asi: {} }
+onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
 onremove: "asi" ^GetState ^RevertStats
-roll.before: "Kind" ^Context "Damage" = "Weapon" ^Context "heavy" ^ItemInfo &
-  "Crit" ^HasFlag & [ "Ferocity: you can make one attack with this weapon as a Bonus Action"
+roll.before: "Kind" ^Context "Damage" = "Crit" ^HasFlag & "Weapon" ^Context : 0 = 0 = \
+  "ranged" ^ItemInfo 0 = & & [ "Hew: you can make one attack with this weapon as a Bonus Action"
   ^Alert ] ?
 roll.actions: "Kind" ^Context "Damage" = "Weapon" ^Context "heavy" ^ItemInfo & 0 = [ {} ] ?
-  "hwm" ^Remaining 0 = [ {} ] ?
-  { { "Heavy Weapon Mastery" [ 1 "hwm" ^Spend _ 0 0 PB ^Dice 0 @ "type" ^DieInfo ^AddDice ]
-    PB "+%d, once per turn" ^Format 1 } }
-bonusaction.list: { { "Ferocity" [ "weapon" ^PickAttack : 0 = [ _ ] ?
-      : 1 @ "heavy" ^ItemInfo 0 = [ _ "Ferocity needs a Heavy weapon" ^Alert ] ?
+  "Heavy Weapon Mastery" ^Applied [ {} ] ?
+  { { "Heavy Weapon Mastery" [ "Heavy Weapon Mastery" ^SetApplied
+      0 0 PB ^Dice 0 @ "type" ^DieInfo ^AddDice ] PB "+%d" ^Format 1 } }
+bonusaction.list: { { "Hew" [ "weapon" ^PickAttack : 0 = [ _ ] ?
+      : 1 @ "ranged" ^ItemInfo [ _ "Hew needs a Melee weapon" ^Alert ] ?
       ^Attack _ ] "after a Crit or a kill" 1 } }
 
-General feat (Prerequisite: Level 4+, Strength 13+).
+You gain the following benefits.
 Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
-Heavy Weapon Mastery. When you hit a creature with a weapon that has the Heavy property as part of the Attack action on your turn, you can cause the weapon to deal extra damage to the target. The extra damage equals your Proficiency Bonus. You can use this benefit only once per turn.
-Ferocity. When you score a Critical Hit against a creature or reduce a creature to 0 Hit Points with a weapon that has the Heavy property, you can make one attack with that weapon as a Bonus Action.
+Heavy Weapon Mastery. When you hit a creature with a weapon that has the Heavy property as part of the Attack action on your turn, you can cause the weapon to deal extra damage to the target. The extra damage equals your Proficiency Bonus.
+Hew. Immediately after you score a Critical Hit with a Melee weapon or reduce a creature to 0 Hit Points with one, you can make one attack with the same weapon as a Bonus Action.

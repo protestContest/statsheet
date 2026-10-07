@@ -443,7 +443,6 @@ string DEXBase
 string Dagger
 string Damage
 string DamageAttack
-string DamageSource
 string DamageType
 string Dancing Lights
 string Darkness
@@ -512,12 +511,14 @@ string HistoryProf
 string Horn
 string HornProf
 string INT
+string INTBase
 string Illusion
 string Illusionist
 string Immune
 string Incapacitated
 string Initiative
 string Insight
+string InsightExp
 string InsightProf
 string Inst
 string Intimidation
@@ -591,6 +592,7 @@ string Paralyzed
 string Parchment
 string Pass without Trace
 string Perception
+string PerceptionExp
 string PerceptionProf
 string Performance
 string PerformanceProf
@@ -632,6 +634,7 @@ string Robe
 string Roll anyway
 string Rope
 string STR
+string STRBase
 string Save
 string SaveCondition
 string SaveSource

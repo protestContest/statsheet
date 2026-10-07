@@ -1,8 +1,7 @@
 =F Inspiring Leader
 category: General Feats
-pinned: 1
-prereq: Level 3 >
-state: { asi: {}, self: pool [1] short }
+prereq: Level 3 > WIS 12 > CHA 12 > | &
+state: { asi: {} }
 setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats
     {"WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
@@ -10,12 +9,11 @@ setup: { { "Ability Score Increase" [
   ] 0 1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
 onuse: Level [ "asi" ^GetState : # 0 = [ _ ModCHA ] ? 0 @ "WISBase" = [ ModWIS ] ? ModCHA ] . +
-  : PB \ "Inspiring Speech: up to %d creatures within 30 ft gain %d Temporary HP" ^Alert
-  "self" ^Remaining 0 = [ _ ] ?
-  "Do you gain them too?" "Yes" "No" ^Confirm 0 = [ _ ] ?
-  1 "self" ^Spend _ ^GainTempHP
-action.list: { { "Inspiring Speech" [ ^UseSelf ] 0 1 } }
+  : "Bolstering Performance: up to six allies within 30 ft gain %d Temporary HP. You too?"
+  "Yes" "No" ^Confirm [ ^GainTempHP ] ? _
+shortrest.end: ^UseSelf
+longrest.end: ^UseSelf
 
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Wisdom or Charisma score by 1, to a maximum of 20.
-Inspiring Speech. As a Magic action, you can deliver an inspiring speech to a number of creatures of your choice equal to your Proficiency Bonus who can hear and understand you within 30 feet. Each of them gains Temporary Hit Points equal to your character level plus the modifier of the ability you increased with this feat. A creature can't gain these Temporary Hit Points again until it finishes a Short or Long Rest.
+You gain the following benefits.
+Ability Score Increase. Increase your Wisdom or Charisma by 1, to a maximum of 20.
+Bolstering Performance. When you finish a Short or Long Rest, you can give an inspiring performance: a speech, song, or dance. When you do so, choose up to six allies (which can include yourself) within 30 feet of yourself who witness the performance. The chosen creatures each gain Temporary Hit Points equal to your character level plus the modifier of the ability you increased with this feat.

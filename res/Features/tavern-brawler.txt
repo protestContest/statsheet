@@ -1,13 +1,8 @@
 =F Tavern Brawler
 category: Origin Feats
-state: { asi: {}, push: pool [1] turn }
+state: { push: pool [1] turn }
 onadd: {"ImprovisedWeaponProf" 1} ^ApplyStats
-onremove: {"ImprovisedWeaponProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats
-setup: { { "Ability Score Increase" [
-      "asi" ^GetState ^RevertStats
-      {"STR" "CON"} 1 1 20 "asi" ^GetState ^AbilityBumps
-      : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} } }
+onremove: {"ImprovisedWeaponProf" 1} ^RevertStats
 roll.before: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [] ?
   1 4 0 1 - "Bludgeoning" ^AddDice
 roll.after: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [] ?
@@ -20,4 +15,8 @@ roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 =
       "Push: the target is also pushed 5 feet away from you" ^Alert ]
     0 "push" ^Remaining 0 > "Combat" ^Context 0 = | } }
 
-Origin feat. Raises Strength or Constitution by 1; improves your Unarmed Strike damage; lets you reroll 1s on Unarmed Strike damage dice; grants improvised-weapon proficiency; and lets you push a target on an Unarmed Strike hit.
+You gain the following benefits.
+Enhanced Unarmed Strike. When you hit with your Unarmed Strike and deal damage, you can deal Bludgeoning damage equal to 1d4 plus your Strength modifier instead of the normal damage of an Unarmed Strike.
+Damage Rerolls. Whenever you roll a damage die for your Unarmed Strike, you can reroll the die if it rolls a 1, and you must use the new roll.
+Improvised Weaponry. You have proficiency with improvised weapons.
+Push. When you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can deal damage to the target and also push it 5 feet away from you. You can use this benefit only once per turn.
