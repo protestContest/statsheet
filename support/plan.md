@@ -330,8 +330,9 @@ sweep sources grants to their level, and lowering the level drops the levels abo
 the sweep at flow boundaries (closing the mid-notify and abandoned-creation bugs), the
 checklist tree with a Stats node, "Cancel level up" through a save checkpoint, a
 Level row's [A] reopening its checklist, START jumping to a checklist's Done, and
-session `levelup`. **Left:** collapsing finished subtrees, the six species cards'
-`setup` rows, and a level-4 session (ASI, re-picks, removing a feat).
+sessions `levelup` and `level4` (the Feat row picking Ability Score Improvement, its
+row nested beneath), and the species cards' sub-options as `setup` rows. **Left:**
+collapsing finished subtrees.
 
 **Also, for code earlier stages built** (rules the docs settled later): `^EndSpell`;
 `^UseSelf`; `^SpendHitDie`; `n name ^RemoveEffect`; `^SpellAttack`'s kind;
