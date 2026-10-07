@@ -290,7 +290,7 @@ non-hook key is a packer error.
 | 22 | `duration` | S | 1 | |
 | 23 | `material` | S | 1 | the material component; the packer sets the M flag from it |
 | 24 | `flags` | S, I | 0 | bitmask, below |
-| 25 | `price` | I | 0 | whole GP |
+| 25 | `price` | I | 0 or 3 | whole GP, or one per variant in `variants` order (`price: 2 30 35`) |
 | 26 | `classes` | S | 3 | list of class names (the class spell lists it's on) |
 | 27 | `contains` | I, F | 5 | the manifest |
 | 28 | `weapon` | I | 5 | guide §E.6 |
