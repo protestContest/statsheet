@@ -291,7 +291,6 @@ non-hook key is a packer error.
 | 23 | `material` | S | 1 | the costly component, as the gate shows it |
 | 24 | `flags` | S, I | 0 | bitmask, below |
 | 25 | `price` | I | 0 | whole GP |
-| 26 | `bonus` | I | 0 | magic +N |
 | 27 | `contains` | I, F | 5 | the manifest |
 | 28 | `weapon` | I | 5 | guide §E.6 |
 | 29 | `armor` | I | 5 | guide §E.7 |

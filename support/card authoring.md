@@ -255,7 +255,6 @@ traits are code on that card, or features/effects it grants.
 | `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items. A count before a name is a quantity (default 1). `"Gold" n` adds Gold. Names must be existing item card names |
 | `weapon` | §E.6 |
 | `armor` | §E.7 |
-| `bonus` | magic +N: to attack and damage rolls for weapons, to AC for armor and shields |
 | `tool` | §E.8 |
 
 - **Weapons** need no flags: every carried weapon appears in the attack list.
@@ -385,7 +384,7 @@ a fifth field, the **slots** the row remembers its answer in:
 
 - `item` is the weapon's instance (0 for none); `ability` `"STR"`…`"CHA"`; `kind`
   `"melee"` or `"ranged"`; damage groups list the weapon's dice (the ability modifier
-  and `bonus` are added by the engine for weapon records).
+  and the magic bonus are added by the engine for weapon records).
 - To change a weapon attack (True Strike, Shillelagh), copy the record into a new list
   with the fields you change (True Strike cast by a wizard):
   `{ "weapon" item "INT" kind {1 8 "Radiant"} }`. Never
@@ -411,10 +410,16 @@ weapon: 1 Piercing martial ranged(25/100) loading
 The engine builds the attack-list entries (one per grip for `versatile`, a ranged
 entry for `thrown`) and applies: proficiency (PB only if proficient), the default
 ability (STR melee, thrown melee weapons too; DEX ranged; the better for finesse), `heavy`
-(Disadvantage with STR or DEX under 13), `bonus`, and the attack context fields.
+(Disadvantage with STR or DEX under 13), the magic bonus, and the attack context fields.
 Mastery, `light`'s bonus attack, `loading`, `reach` and ammunition stay prose. Cards
 read a weapon's data with `item field ^ItemInfo` (§H.11); an attack's weapon is
 `"Weapon" ^Context`.
+
+**Magic weapons and armor** are variants of the base card: the variant `+1`, `+2` or
+`+3` is the magic bonus (to attack and damage rolls for weapons, to AC for armor and
+shields). A Quarterstaff +1 is the Quarterstaff card with `variant: +1`, so `"name"`
+reads "Quarterstaff" and the row reads "Quarterstaff (+1)". A named magic item with
+its own rules (Flame Tongue) is its own card.
 
 ### E.7 `armor:` grammar
 

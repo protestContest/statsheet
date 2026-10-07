@@ -499,7 +499,11 @@ answer is a row label plus the entries it allows:
 e.g. {"weapon" <Longsword +1> "STR" "melee" {1 8 "Slashing"}}
 ```
 
-- **To hit:** ability modifier + PB + the item's magic bonus (`bonus:` on the item).
+- **Magic weapons and armor are variants:** a Quarterstaff +1 is the Quarterstaff card
+  with the variant `+1` (the row reads "Quarterstaff (+1)"; a DM's tag carries
+  `variant: +1`). A weapon's or armor's variant `+1`, `+2` or `+3` is its magic bonus.
+  Named magic items with their own rules (Flame Tongue) are their own cards.
+- **To hit:** ability modifier + PB + the item's magic bonus.
 - **Damage:** the dice + ability modifier + the item's magic bonus.
 - **The default ability** comes from the weapon's properties: STR for melee, DEX for
   ranged (thrown melee weapons too), the better of the two for finesse.
@@ -1132,7 +1136,7 @@ file is a separate card that happens to share the file.
 | **Policy** | `policy`: `unique` (default) / `many`, on every kind (on items it means stacking: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
 | **Membership** (features) | `class`, `subclass`, `level` (a number or a list: `level: 4 8 12 16`). A feature with a `level` and no membership axis belongs to everyone (Heroic Inspiration) |
 | **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (a costly component's text) |
-| **Item data** | `price`, `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `bonus` (magic +N), `tool` (ability, Utilize entries with DCs) |
+| **Item data** | `price`, `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `tool` (ability, Utilize entries with DCs) |
 | **Class data** | `abilities` (the standard-array seed) |
 | **Lifecycle code** | `onadd`, `onremove`, `onequip`, `onunequip`, `onattune`, `onunattune` |
 | **Verbs** | `onuse`, `onedit` |

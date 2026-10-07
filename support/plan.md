@@ -312,7 +312,8 @@ granted.
 
 - **Item data:** weapons as data (the `weapon:` grammar and what the engine does with
   each property); `armor:` maintaining `ArmorBase`, `ArmorDexCap`, `ArmorType` (replacing
-  `WearingArmor`) and `WieldingShield`; the AC formula; `^ItemInfo`.
+  `WearingArmor`) and `WieldingShield`; the AC formula; `^ItemInfo`; a weapon's or armor's `+N` variant
+  as its magic bonus.
 - **Keys:** `price` (was `gold`).
 - **Hooks:** `equip.before` / `equip.after`; equipped and attuned scopes.
 - **Attacks:** attack records, `^Attack`, `^PickAttack`, and `attack.list` (was
@@ -376,7 +377,8 @@ Armor Master drop their own confirms.
   (derived), `repeatlevels` (`level` takes a list), `onunconcentrate` (Concentration is
   its effects' Source), `onrefresh`, `type` (`category`), `gold` (`price`; an origin
   card's gold is a `"Gold" n` entry in `contains`), `featoffers` (`prereq`), `attrs`
-  (`flags`), the flag word `countable` (`policy: many`), `onlevelup`, `onshortrest`,
+  (`flags`), `bonus` (a weapon's or armor's variant `+N`), the flag word `countable`
+  (`policy: many`), `onlevelup`, `onshortrest`,
   `onlongrest` (the `levelup.*`, `shortrest.*`, `longrest.*` hooks), and the old hook
   names (`preroll`, `postroll`, `listattacks`, `castoffers`, `spellcast`, `damage`,
   `predamage`, `preadd`, `preparedspells`, `levelupactions`, `shortrestactions`,
