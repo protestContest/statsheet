@@ -1,321 +1,364 @@
 # Testing
 
-The manual checklist for the emulator (mGBA), written against `model.md` and the card
-reference in `card authoring.md` Part II. Each item proves one mechanism once, with a
-real card from `res/`. Check items off in place as they
-pass; the link-cable reader is hardware-only (§13). Engine logic is also covered
-automatically by `make test` (test/README.md); this checklist is for what only the
-emulator shows.
+Manual scenarios for mGBA (and real hardware where marked). Each is a short, realistic
+moment of play that exercises engine code; the cards are only vehicles, so a scenario
+names whichever card shows the mechanism most plainly. Engine logic is also covered by
+`make test` (test/README.md), and `make emu SESSION=…` replays scripted sessions; these
+scenarios are for what only playing shows.
 
-Most scenarios need a leveled Wizard: create one (Wizard, Sage, Elf) and use Level Up
-as needed.
+Check a scenario off in place when every expected outcome holds. Write down anything
+else odd you notice, even outside the scenario.
 
-## 1. Character creation and saves
+## Fixtures
 
-- [ ] **Splash.** Fresh SRAM: only New Game. With saves: Continue lists them by name;
-  a single save loads directly.
-- [ ] **Name keyboard.** Shift flips case, [B] deletes and cancels when empty, [Start]
-  accepts, 15-character cap; the name labels the record.
-- [ ] **Creation steps.** Name, Class, Background, Species, Languages, Ability Scores,
-  then Level 1's checklist. The scores start from Wizard's `abilities` seed.
-- [ ] **Nothing written until Done.** Back out halfway, power-cycle: no record, and the
-  next New Game starts clean (Features page empty).
-- [ ] **Multi-save isolation.** Two characters: instances, pools and stats never bleed;
-  Continue loads each correctly.
-- [ ] **Delete.** [Select] on a Continue entry → confirm: record gone, the other saves
-  still load.
-- [ ] **Round trip.** With Exhaustion ×2, a concentration spell and its row, a
-  part-spent pool, a pinned feature, Magic Weapon's captured level, a filled Backpack,
-  combat mode mid-turn: Save, reboot, Continue. Everything matches, and no `onadd` runs
-  (no alerts, no doubled stat deltas).
-- [ ] **Missing definition.** A save holding an instance whose card the current build
-  lacks loads; that instance and its subtree are skipped.
-- [ ] **Old format.** A save from before the format bump is refused without a crash.
+Scenarios start from one of these.
 
-## 2. Instances and effects
+- **Fresh Wizard.** New Game; name it; Wizard, Sage, Human, any two languages; keep
+  the seeded ability scores. On the Features checklist: Wizard's skills Investigation
+  and Medicine, equipment A; Spellcasting's cantrips Fire Bolt, Ray of Frost and Mage
+  Hand, and a spellbook of Magic Missile, Shield, Detect Magic, Mage Armor, Burning
+  Hands and Find Familiar; Sage's ability scores INT +2 and CON +1, equipment A; Magic
+  Initiate (Wizard): Light, Prestidigitation and Sleep; Human's Skillful Perception,
+  Versatile Lucky; Done. Then on the Spells page prepare Magic Missile, Shield, Detect
+  Magic and Mage Armor.
+- **Level N Wizard.** The Fresh Wizard, then System → Level Up to N, filling each
+  level's rows (spells as offered). At 3 pick the subclass the scenario names.
+- **Learn a spell** any scenario needs from the spellbook page: Start → Learn Spell.
+  It lists every spell you don't know, at any level. Prepare it there too.
+- **Give a condition or effect** from the Effects page: Start → Add Effect.
 
-- [ ] **Add Effect menu** lists standalone effects only (conditions, Bless, Cover,
-  Resistance, senses), never a spell companion, Concentration or the Spell row.
-  Picking an active `unique` effect opens its row's menu.
-- [ ] **`unique` restarts.** Cast Aid twice: one row, Max HP raised once (the first
-  instance's `onremove` ran).
-- [ ] **`many` stacks.** Add Exhaustion three times: one row "Exhaustion ×3", Speed −15,
-  a single −6 group on d20 tests. Remove from the row: ×2, Speed −10.
-- [ ] **Exhaustion edges.** A long rest removes one level; adding the sixth opens the
-  death-save screen in its dead state.
-- [ ] **Only the oldest reacts.** Add Bless twice: an attack gets one d4. Remove one:
-  still one d4.
-- [ ] **Conditions from two sources.** Add Paralyzed and Stunned: Incapacitated ×2.
-  Remove Stunned: Incapacitated ×1 stays. Remove Paralyzed: it goes.
-- [ ] **Dependents vs plain adds.** Add Unconscious: Incapacitated and Prone appear and
-  Concentration ends. Remove Unconscious: Incapacitated goes, Prone stays.
-- [ ] **Variants.** Resistance (Fire) and Resistance (Cold) are separate rows; Fire
-  damage is halved only by the Fire one. A Darkvision row shows its range.
-- [ ] **Cover.** Add Cover (Half): AC +2 and a +2 group on DEX saves. Add Cover
-  (Three-Quarters): it replaces Half; AC is +5, not +7.
-- [ ] **Immunity veto.** With Petrified active, add Poisoned: a confirm appears;
-  declining adds nothing.
-- [ ] **Cascade by Source.** Remove The Third Eye while its Darkvision is active: the
-  dependent goes; a Darkvision from the spell stays.
-- [ ] **Two-phase removal.** Enlarge/Reduce on yourself: removing the row ends
-  Concentration, and ending Concentration removes the row. No crash either way.
+Start-menu paths are written Start → Group → Entry.
+
+## 1. Making a character
+
+**1.1 Creation, start to save.** *Prereq:* fresh SRAM.
+1. New Game; type a name ([Start] accepts).
+2. Walk the rail: Class, Background, Species, Languages, Ability Scores, Features.
+3. On the Features checklist, leave the cursor where it starts, then fill every row.
+4. Done on the rail; power-cycle; Continue.
+
+*Expected:* the rail checks each step and opens the next; the Features checklist is a
+tree (Wizard, Sage, Human and Spellcasting with their rows; Magic Initiate nested
+under Sage, Lucky under Human once picked; cards with one row folded into it) with the cursor on the first row to do;
+nothing opens a menu at grant; Continue loads the character with HP full, the starting
+gear on the Items page and its Gold, and the Features page grouped under "Level 1".
+
+**1.2 Walking away from creation.** *Prereq:* fresh SRAM.
+1. New Game; pick Class and Background; [B] back to the rail; [B] → Abandon.
+2. New Game again and finish creation.
+
+*Expected:* no save after step 1; the second character has nothing of the first
+(no extra proficiencies, Gold or items).
+
+**1.3 Changing your mind.** *Prereq:* Fresh Wizard.
+1. Features: [A] on the Level 1 header to reopen its checklist.
+2. Wizard's skills: change Investigation/Medicine to Insight/Nature.
+3. Sage's ability scores: move the +2 from INT to WIS.
+4. Human's Versatile: change Lucky to Tough.
+5. Close; check the stat page and Features.
+
+*Expected:* the reopened rows show the old picks checked; afterward Investigation and
+Medicine are no longer proficient, Insight and Nature are; INT is back to its seed and
+WIS is +2; Lucky's row and pin are gone and Max HP is 2 higher. Nothing is doubled.
+
+## 2. Levels
+
+**2.1 Levels 2 and 3, with a subclass.** *Prereq:* Fresh Wizard.
+1. System → Level Up → confirm. Note the Level 2 checklist, fill it, Done.
+2. Level up again; on Level 3's checklist pick Abjurer as the subclass.
+
+*Expected:* each level-up checklist opens with a Stats node (Max HP, slots and
+prepared-spell count, before → after) and a "learn two spells" row; picking Abjurer
+adds Arcane Ward's row to the same open checklist; HP rises by the Max HP gained; the
+Features page shows Level 3, Level 2, Level 1, newest first, each with what it brought.
+
+**2.2 A feat, a cancelled level, a lowered level.** *Prereq:* Level 3 Wizard.
+1. Level up to 4. On the Feat row pick Tough; then reopen it and pick Ability Score
+   Improvement instead (+2 INT).
+2. Level up again; on the checklist press [B] and cancel the level-up.
+3. Stat page: Edit the Level stat back to 3, then open Features.
+
+*Expected:* Tough raises Max HP by 8, then is replaced by ASI's row nested under Feat
+(Max HP back down; INT +2). Cancelling returns to level 4 exactly as saved
+(Level, HP, learned spells). Lowering to 3 removes Level 4's header and everything it
+brought (the feat, its INT, its spells).
 
 ## 3. Rolls
 
-- [ ] **Kinds and verdicts.** Check (Pass/Fail with a DC), save (Pass/Fail), attack
-  (Hit/Miss), damage and Roll Dice (OK). The suggested verdict is pre-selected.
-- [ ] **Check menu.** Lists skills plus the six abilities; a plain STR check adds ModSTR
-  only.
-- [ ] **Tool check.** Use on Calligrapher's Supplies: its Utilize entries appear;
-  picking one opens a DEX check with that DC, plus PB for a Sage.
-- [ ] **`roll.before` once.** Bless + Exhaustion ×1 on a save: one d4 group and one −2
-  group when the dialog opens; editing parameters doesn't add them again.
-- [ ] **Reminder ends the roll.** Paralyzed, Start → Saving Throw → DEX: "Roll anyway /
-  Cancel" before the dialog. A card-started DEX save shows [Fail] instead.
-- [ ] **Advantage / Disadvantage.** Either adds a second d20; both cancel to one.
-  Poisoned sets Disadvantage on a check automatically.
-- [ ] **Editing with dice rolled.** Heroic Inspiration unrolls the d20, so parameters
-  unlock; tick Advantage: kept dice keep their values, the new d20 is unrolled, and
-  Roll rolls only unrolled dice.
-- [ ] **Crit doubles rider dice.** A Dagger nat 20 suggests Hit + Crit; the damage
-  roll doubles the dagger die and Searing Smite's dice.
-- [ ] **Fresh dice.** Elemental Adept (Fire) + Fire Bolt: a 1 becomes 2. Heroic
-  Inspiration rerolls that die; only the new value is checked again.
-- [ ] **Private reroll.** Halfling: a nat 1 on a d20 test is rerolled automatically and
-  kept, even if it's 1 again.
-- [ ] **Lucky.** Offered only after the d20 is rolled and without Advantage: adds and
-  rolls a second d20, spends a point. Gone at 0 points.
-- [ ] **Portent with Heroic Inspiration.** Portent is offered while the d20 is unrolled
-  (one button, a menu of both dice); picking sets the d20 and finishes the roll. Heroic
-  Inspiration then unrolls it: Portent is offered again with the remaining die.
-- [ ] **Shared question once.** A Dwarf with Protection from Poison: a CON save asks
-  "Condition" once, and both riders apply to the answer Poisoned.
-- [ ] **Relies on.** Blinded + Deafened, a Perception check: "Relies on" is asked once;
-  Sight brings Blinded's auto-fail reminder.
-- [ ] **Heal target.** Cure Wounds asks the target: You heals you, Other only shows the
-  total, You + others heals you.
-- [ ] **Nested roll.** Evoker, second Overchannel on a Fireball damage roll: the
-  backlash roll opens on top, applies Necrotic to you ignoring Resistance, and
-  returns to the Fireball roll.
-- [ ] **Changing the outcome.** Mage Slayer's Guarded Mind on a failed WIS save closes
-  the roll as a Pass and spends its use.
-- [ ] **The player judges.** Pick Fail on a Concentration save that suggests Pass:
-  Concentration ends.
-- [ ] **Once per roll.** Searing Smite's offer disappears after use and returns on the
-  next damage roll.
-- [ ] **[Select]** on a group or offer opens its card's detail read-only, with no Cast or
-  Use.
+**3.1 A skill check with help.** *Prereq:* Fresh Wizard.
+1. Dice Check → Check → Investigation. Tick Advantage and Disadvantage, then untick one.
+2. Roll. Use Heroic Inspiration on the d20; Roll again.
+3. On a later check, after rolling, use Lucky.
 
-## 4. Damage and healing
+*Expected:* both ticked roll a single d20; each alone adds a second; Heroic
+Inspiration unrolls the chosen die, unlocks the parameters, and only that die
+rerolls; Heroic Inspiration is spent (a Human gets it back at a long rest). Lucky appears only after the d20 rolls and without
+Advantage, adds a d20, spends a point, and disappears at 0.
 
-- [ ] **Pipeline order.** Resistance (Fire), Arcane Ward at 10, 5 temp HP; take 30
-  Fire: halved to 15, the ward takes 10, temp HP the last 5, HP unchanged.
-- [ ] **Modify math.** 7 resisted is 3. Resistance + Vulnerability halves then doubles.
-  Two Fire resistances halve once. Heavy Armor Master's −PB applies before halving.
-- [ ] **Immunity.** Immunity (Psychic), take Psychic: 0 taken, no Concentration save.
-- [ ] **Temporary HP.** 8 then 5 leaves 8; 5 then 8 leaves 8; a long rest clears them.
-- [ ] **Concentration save.** Take 24: CON save DC 12. Take 8: DC 10. Fail ends
-  Concentration and its row. War Caster gives Advantage.
-- [ ] **Ward absorbs everything.** The Concentration save still prompts and can be
-  dismissed.
-- [ ] **Dropping to 0.** Leftover below max HP: Concentration ends with no save
-  prompt, no Unconscious row is added, and the death-save screen opens.
-- [ ] **Instant death.** Leftover at least max HP: the screen opens dead.
-- [ ] **Damage at 0.** One failure; answer the crit question yes: two failures.
-- [ ] **`damage.zero`.** An Orc drops to 1 HP instead, once per long rest; not on
-  instant death.
-- [ ] **Death saves.** Each is a roll dialog (DC 10) where Bless, Portent and Lucky
-  apply. A nat 20 heals 1 HP and closes the screen; a nat 1 counts two failures; three
-  successes stabilize; three failures show dead; Stabilize and Exit work.
-- [ ] **Dying in combat.** Take Turn while at 0 prompts the death save.
-- [ ] **Healing.** Start → Heal 10 at 0 HP: conscious again, tallies reset; healing caps
-  at max HP. Beacon of Hope's `heal.before` applies to healing you receive.
-- [ ] **Effects that end themselves.** Armor of Agathys goes when its temp HP run out;
-  Warding Bond goes when you drop to 0.
+**3.2 The questions a roll asks once.** *Prereq:* Fresh Wizard; Blinded and Deafened
+added.
+1. Check → Perception.
 
-## 5. Casting
+*Expected:* "Does the check rely on…" is asked once, before the dialog; answering
+Sight brings Blinded's reminder.
 
-- [ ] **Methods.** Magic Missile from the spellbook: a slot-level menu with remaining
-  counts, empty levels dimmed. Magic Initiate's spell adds a free-cast offer.
-- [ ] **Upcasting.** Magic Missile at 3rd: five darts, a 3rd-level slot spent.
-- [ ] **Ritual.** Detect Magic as a ritual spends no slot, prepared or not.
-- [ ] **Gates.** Each confirms and, declined, spends nothing: a Verbal spell under Can't
-  Speak, any spell under Can't Cast, an unprepared spell, Leather Armor without training, a second slot in
-  one turn, and Glyph of Warding's "Requires …" for its costly material component.
-- [ ] **Concentration replacement.** Concentrating on Bless, cast Hold Person: the
-  confirm names Bless. Cast: Concentration (Hold Person) replaces it, Bless's row goes.
-- [ ] **`NoConcentration`.** Bestow Curse at 5th: a row, no Concentration, and no
-  "breaks concentration" confirm over Bless. At 3rd: Concentration (Bestow Curse).
-- [ ] **Spell rows.** Blur: Concentration (Blur) and the Blur row its code adds;
-  removing either removes both. Arcane Lock (E flag): a "Spell (Arcane Lock)" row.
-  Fireball leaves no row.
-- [ ] **Ally casts.** Haste → Other: "Spell (Haste)" + Concentration; ending it gives no
-  Lethargic. Haste → You: the Haste effect row (+2 AC) and the extra turn row.
-- [ ] **Captured context.** Magic Weapon at 4th: +2 on that weapon, kept across save and
-  load. Cloudkill at 6th: its later Use rolls 6d8.
-- [ ] **Prepay / Resolve.** Contingency: the row's first Use picks a spell (5th or
-  lower) and spends its slot; the second Use resolves it with no slot, no one-slot
-  warning, and `Stored` set.
-- [ ] **Glyph.** A Spell Glyph holding Hold Person resolves without Concentration.
-- [ ] **Smite inside a damage roll.** Dagger hit: the damage roll offers Searing Smite;
-  casting adds its Fire dice to this roll and, in combat, marks the Bonus Action. Cast
-  from the spellbook, it opens its own damage roll.
-- [ ] **Reaction from `damage.after`.** Hellish Rebuke prepared: taking damage offers
-  the cast; it spends the reaction.
-- [ ] **Spell attacks.** Fire Bolt from the attack list and from the spellbook reach the
-  same attack. Melf's Acid Arrow deals half on a miss; Chromatic Orb offers its leap.
-- [ ] **`cast.after`.** Abjurer: the first Abjuration slot cast offers the Arcane Ward
-  (once per long rest).
-- [ ] **Scroll and wand.** A Spell Scroll at or below your castable level casts without
-  a slot; above it, an INT check DC 10 + level comes first; the scroll is consumed.
-  Wand of Magic Missiles offers charges in the method menu.
+**3.3 A spell attack that crits.** *Prereq:* Fresh Wizard.
+1. Combat → Attack → Fire Bolt; Roll. Repeat on later turns until a d20 lands 20.
+2. Hit; roll the damage.
 
-## 6. Spellbook
+*Expected:* the attack adds INT + PB; on a natural 20 Hit comes with Crit and the damage
+roll doubles Fire Bolt's dice; otherwise one d10.
 
-- [ ] **Learn.** Learn Spell lists only unknown spells; the new spell appears.
-- [ ] **Forget.** Forget (behind a confirm) works on cantrips too; the learning level's
-  row then shows one pick fewer.
-- [ ] **Prepare.** Prepare up to the limit; a full list offers a swap. Always-prepared
-  spells (Spell Mastery, Magic Initiate) show and can't be unprepared. Allowed in
-  combat.
-- [ ] **Filter.** The spellbook filter narrows the list and clears back to all.
-- [ ] **Copy a spell.** Spellcasting's Use charges 50 GP × level after a confirm, and
-  alerts when Gold is short.
+**3.4 A roll inside a roll.** *Prereq:* Level 14 Evoker (shared with 6.4; the
+longest setup here), Resistance (Necrotic) added.
+1. Cast Magic Missile from a 1st-level slot; Overchannel on its damage roll.
+2. Cast it again; Overchannel again.
 
-## 7. Picks and character building
+*Expected:* each Overchannel maximizes the dice. The second opens a 2d12 Necrotic roll
+on top of Magic Missile's, applies it to you unhalved, and returns to Magic Missile's
+roll as it was.
 
-- [ ] **Checklist tree.** Level 1: Wizard, Sage, Elf and Spellcasting are headers with
-  their rows; Magic Initiate nests under Sage; the cursor walks into nested rows.
-- [ ] **Grants are silent.** No menus open at grant; every choice is a row.
-- [ ] **`^Choose`.** Wizard's skills: pick 2; reopening pre-checks them; cancel keeps
-  them.
-- [ ] **Re-picks revert.** Change Arcana/History to Insight/Nature: the old proficiencies
-  drop, the new ones apply.
-- [ ] **`^AbilityBumps`.** Sage's +2/+1 or +1/+1/+1 over CON/INT/WIS, capped at 20;
-  re-picking reverts the old bumps.
-- [ ] **Variants from setup.** Elf → Wood Elf shows "Elf (Wood Elf)", Speed 35; switch to
-  Drow: Speed back, Darkvision 120 ft.
-- [ ] **Re-pick replaces a subtree.** Level 4 Feat Lucky → Alert: Lucky and its pool go,
-  Alert's Initiative applies. The row reads "Feat (Level 4): Alert".
-- [ ] **Prereqs.** The feat picker dims feats whose `prereq` fails and `unique` feats
-  already held.
-- [ ] **Level up.** The Stats node shows PB, Max HP, slots and counts before → after;
-  each granted card has a readable node; the cursor skips info rows.
-- [ ] **Per-level picks.** At 4, learn two spells: Level 4's instance of the
-  learn-spells feature reopens with them remembered; level 5's is its own.
-- [ ] **Subclass pick.** Choosing Diviner in level 3's checklist grants Portent and
-  Divination Savant into the same tree.
-- [ ] **`levelup.after`.** Tough adds 2 Max HP per level silently; Alert re-adjusts at a
-  PB break.
-- [ ] **Cancel level up.** Restores everything, including the Level stat and learned
-  spells.
-- [ ] **Unfinished rows.** Leave a row undone; [A] on that level's header finishes it
-  later.
-- [ ] **Removing grants.** Remove Fey Touched: its +1 and its spells go. Revoke Level 4:
-  everything chosen at 4 goes and stats revert.
+## 4. Damage, healing and dying
+
+**4.1 Taking a hit.** *Prereq:* Level 5 Wizard (about 30 HP); Resistance (Fire)
+added; Health → Temp HP 5; concentrating on Detect Magic.
+1. Health → Take Damage 12; answer Fire.
+2. Health → Take Damage 24; answer Untyped.
+
+*Expected:* the damage type is asked (a typed Resistance is in play). Fire halves it to
+6, temp HP take 5, HP drop 1, and a CON save DC 10 to keep Concentration opens. Step 2:
+HP drop 24, the save is DC 12; failing ends Concentration and Detect Magic's row.
+
+**4.2 Going down.** *Prereq:* Fresh Wizard at full HP, concentrating on Detect Magic.
+1. Take Damage equal to current HP + 1.
+2. On the death screen: Roll two saves; Start → Stabilize; Start → Exit.
+3. Take Damage 1 (at 0 HP); answer the crit question No.
+4. Exit again; Health → Heal 5.
+5. Take Damage of current HP + max HP.
+
+*Expected:* step 1 opens the death-save screen with Concentration ended. Each save is a
+normal roll dialog (DC 10; a natural 1 counts two failures; a natural 20 regains 1 HP
+and closes the screen). Stabilize rolls the ally's check and can show stable; Exit
+leaves the screen at 0 HP. Damage at 0 asks "Was it a critical hit?" and reopens the
+screen with one more failure. Healing brings HP to 5. Step 5 opens the screen dead.
+
+**4.3 Healing and temporary HP.** *Prereq:* Fresh Wizard below max HP; a Potion of
+Healing (Add Item).
+1. Temp HP 8, then Temp HP 5.
+2. Use the potion; answer You.
+3. Long rest.
+
+*Expected:* temp HP stay 8; the header shows HP + temp HP. The potion opens a heal roll
+and heals you, never past max, and the potion row's count drops. The long rest clears
+temp HP and restores HP.
+
+## 5. Effects and conditions
+
+**5.1 Stacking and sources.** *Prereq:* Fresh Wizard.
+1. Add Exhaustion three times.
+2. Add Paralyzed, then Stunned; remove Stunned; remove Paralyzed.
+3. Long rest.
+
+*Expected:* one "Exhaustion ×3" row, Speed −15, a single −6 group on d20 tests.
+Incapacitated shows ×2, then ×1, then goes. The long rest removes one Exhaustion level.
+
+**5.2 Variants and vetoes.** *Prereq:* Fresh Wizard.
+1. Add Cover → Half; then Cover → Three-Quarters.
+2. Add Petrified; then add Poisoned.
+
+3. Add Cover → Three-Quarters again.
+
+*Expected:* AC +2, then +5 (the second replaces the first; DEX saves get the same
+bonus); adding the same variant again opens its row's menu instead. Adding Poisoned
+while Petrified asks first; declining adds nothing.
+
+## 6. Casting
+
+**6.1 Choosing how to cast.** *Prereq:* Level 5 Wizard.
+1. Spells: Magic Missile → Cast. Pick level 3.
+2. Sleep → Cast.
+3. Detect Magic → Cast → Ritual.
+4. Burning Hands (unprepared) → Cast from a slot.
+
+*Expected:* the method menu lists each slot level you have (spent ones dimmed); level 3
+shoots five darts and spends a 3rd-level slot. Sleep also offers Magic Initiate's free
+cast, which spends no slot and is then gone until a long rest. The ritual spends no
+slot. Burning Hands confirms "isn't prepared!" first.
+
+**6.2 Gates.** *Prereq:* Fresh Wizard.
+1. Add Can't Speak; cast Magic Missile. Decline.
+2. Add Can't Cast too; cast Fire Bolt. Decline.
+3. Remove both; learn Identify (a 100+ GP pearl); cast it.
+
+*Expected:* each confirm, declined, cancels with nothing spent. With both effects only
+the Can't Cast confirm appears. Identify confirms its costly component.
+
+**6.3 Concentration.** *Prereq:* Level 3 Wizard; Bless learned and prepared.
+1. Cast Bless, answering that you're a target.
+2. Cast Detect Magic; confirm the break.
+3. Remove the Concentration row by hand from the Effects page.
+
+*Expected:* Bless shows "Concentration (Bless)" and a Bless row. Detect Magic's confirm
+names Bless; after it, Bless's rows are gone. Removing Concentration by hand takes
+Detect Magic's row with it.
+
+**6.4 Spells that last, and spells kept for later.** *Prereq:* Level 14 Evoker (as in
+3.4); Cloudkill, Contingency and Alarm learned and prepared.
+1. Cast Alarm (no Concentration). Short rest; then long rest.
+2. Cast Cloudkill at 6th; Trigger its row.
+3. Cast Contingency, storing Magic Missile; Trigger its row.
+
+*Expected:* Alarm leaves a "Spell (Alarm)" row that survives the short rest and goes at
+the long rest. Cloudkill's later Trigger rolls 6d8 (the cast's level, kept). Contingency
+asks for the contingent spell, confirms its costly statuette and spends both slots up
+front; the Trigger asks "takes effect on you now?", casts Magic Missile with no slot,
+and the row goes.
+
+**6.5 Reactions to damage.** *Prereq:* Fresh Wizard with Hellish Rebuke learned and
+prepared.
+1. Out of combat, Take Damage 1.
+2. Combat → Begin Combat; Take Damage 1; Cast.
+3. Take Damage 1 again.
+
+*Expected:* out of combat nothing is offered. In combat the app asks "Hellish Rebuke
+the creature that damaged you?"; Cast shows the DEX save DC, rolls 2d10 Fire and spends
+the reaction and a slot. With the reaction used, the third hit offers nothing.
+
+## 7. Spellbook
+
+**7.1 Managing the book.** *Prereq:* Fresh Wizard.
+1. Learn Spell → 1st → Feather Fall.
+2. Prepare it (four are already prepared: swap one out).
+3. [B] on the spellbook page; [B] again.
+4. Forget Feather Fall.
+
+*Expected:* the new spell appears; a full prepared list offers a swap; [B] toggles the
+"Prepared Spells" view and back; Forget confirms and removes it.
 
 ## 8. Pools and rests
 
-- [ ] **Pool widget and Edit.** Lucky's row shows PB pips; Edit sets the remaining count.
-- [ ] **Refusal.** Spending an empty pool alerts and changes nothing.
-- [ ] **Live max.** Lucky's max grows when PB does.
-- [ ] **Reset types.** A `turn` pool (Savage Attacker) refills at turn start and combat
-  end; `short` on either rest; `long` only on a long rest. Wand of Magic Missiles
-  regains 1d6+1, capped at 7.
-- [ ] **Short rest.** Spend Hit Dice (a heal roll targeting you; Durable applies),
-  Attune, and Arcane Recovery's slot dialog within its budget; short pools refill.
-- [ ] **Long rest.** HP, Hit Dice and slots restored; temp HP lost; Exhaustion −1;
-  Concentration ends; long pools refill; Portent rerolls; the "replace a cantrip" row
-  starts unchecked.
-- [ ] **Rest context.** Haste still up at a long rest: it ends with no Lethargic.
-- [ ] **Backing out.** Leaving a rest before Done refills nothing.
+**8.1 A short rest.** *Prereq:* Level 3 Wizard, below max HP, a 1st-level slot spent.
+1. Health → Short Rest. Spend a Hit Die; use Arcane Recovery; Done.
 
-## 9. Equipment and attacks
+*Expected:* the checklist offers Spend Hit Dice (a heal roll of HD + CON) and Arcane
+Recovery's slot dialog within its budget; the slot comes back; short-rest pools refill;
+long-rest ones don't.
 
-- [ ] **Weapons as data.** Quarterstaff: 1d6 and two-handed 1d8 entries. Dagger: melee
-  and thrown. Light Crossbow: DEX. Rapier: the better of STR/DEX.
-- [ ] **Proficiency.** PB on simple weapons; none on a Longsword without Martial Weapon
-  Training. `bonus` adds to hit and damage.
-- [ ] **Heavy.** Greatsword with STR under 13: Disadvantage is set automatically.
-- [ ] **Standard entries.** Unarmed Strike deals 1 + STR; Grapple and Shove show their DC
-  reminders.
-- [ ] **AC.** Leather (11 + DEX), Chain Shirt (DEX capped at 2), Plate (no DEX; Speed −10
-  under STR 15; Stealth Disadvantage), Shield +2. Swapping armor and changing DEX keep AC
-  right.
-- [ ] **Untrained armor.** `equip.before` confirms; while worn, STR/DEX tests have
-  Disadvantage and casting confirms.
-- [ ] **Mage Armor and floors.** Mage Armor: 13 + DEX unarmored; donning Leather removes
-  it. Barkskin's floor applies to final AC; Shield doesn't stack on top.
-- [ ] **Magic Weapon.** Its bonus appears only on the weapon it was cast on.
-- [ ] **True Strike.** Builds an INT attack with Radiant or the weapon's type, plus its
-  cantrip dice from level 5.
-- [ ] **Attunement.** Three at most, during a short rest. Amulet of Health sets CON 19
-  only while attuned; unattuning restores it.
-- [ ] **Containers.** Scholar's Pack becomes one Backpack holding its gear; Put in /
-  Take out work; dropping a non-empty Backpack confirms and drops its contents.
-  Items with `policy: many` are one row with a count.
-- [ ] **Gold.** Add Item asks "Pay X Gold?" from `price`; paying while short alerts.
-- [ ] **Consumables.** Potion of Healing is a heal roll asking the target; Alchemist's
-  Fire is an attack.
+**8.2 A long rest, and backing out.** *Prereq:* Level 3 Wizard with spent slots, a
+spent Arcane Recovery, temp HP.
+1. Long Rest; on its checklist press [B].
+2. Long Rest again; Done.
 
-## 10. Combat mode and turns
+*Expected:* backing out restores nothing. Done restores HP, Hit Dice and slots, clears
+temp HP, refills long pools, and saves.
 
-- [ ] **Begin Combat.** Rolls Initiative (Alert adds PB) and shows Take Turn and End
-  Combat.
-- [ ] **Turn checklist.** Movement, Action, Bonus Action, End Turn. The first open fires
-  `turn.start` and resets the reaction; closing keeps the state; only End Turn resets.
-- [ ] **Costs mark wherever they start.** Combat → Attack takes the Action; Misty Step
-  from the spellbook takes the Bonus Action; Shield takes the reaction. Spending a used
-  one warns but never blocks; every row toggles by hand.
-- [ ] **Action list.** Dodge adds Dodging; Hide rolls Stealth DC 15 and adds Hidden on a
-  Pass; Search, Study, Influence and Utilize open their checks; Dash and the others only
-  mark. Magic lists Action spells and magic items.
-- [ ] **Bonus Action list.** Misty Step appears from its `time:`; Arcane Ward's recharge
-  appears.
-- [ ] **`turn.rows`.** Haste on yourself adds "Action (Haste)" with a single attack and
-  the listed entries; it disappears when Haste ends.
-- [ ] **Expiry idioms.** Dodging and Shield end at your next turn start; Blink rolls its
-  d6 at turn end; Hidden ends after an attack; Cover offers removal at End Combat.
-- [ ] **React.** Lists `reaction.list` offers, Reaction spells and Opportunity Attack; a
-  second reaction in a round warns.
-- [ ] **End Combat.** Clears the turn state and fires `combat.end` offers.
-- [ ] **Outside Take Turn,** turn events don't fire: Shield stays until removed by hand.
+## 9. Equipment
 
-## 11. The Start menu and pages
+**9.1 Weapons from data.** *Prereq:* Fresh Wizard; Add Item a Quarterstaff (+1) and a
+Light Crossbow.
+1. Combat → Attack; look over the list; attack with each kind once.
 
-- [ ] **Start menu.** Dice Check, Combat, Health and System match `model.md`; Combat's
-  entries follow combat mode; the page extra matches the page (Add Effect on Effects,
-  Learn Spell on Spells…).
-- [ ] **Features page.** Grouped by level, newest first; within a level, usable or widget
-  rows, then passive features, then class, background and species.
-- [ ] **Pinned.** Heroic Inspiration, Portent, Lucky and Arcane Ward start pinned; Pin /
-  Unpin toggles; a pinned feature shows in Pinned and in its level; pins survive a save.
-- [ ] **Level headers.** [A] reopens that level's checklist with its choices.
-- [ ] **Edit menu.** Pools and `setup` rows appear in Edit automatically (Magic
-  Initiate's Edit reruns its rows).
-- [ ] **Detail view.** Descriptions render cleanly to the end (Arcane Recovery); long
-  menus scroll (Add Feature lists every feature).
-- [ ] **Idle sleep.** After 2 minutes idle the screen sleeps, but not over an open info
-  dialog; any button wakes it where it was.
+*Expected:* the plain and +1 Quarterstaffs each with a two-handed (versatile) entry,
+the Daggers once (the pair shares an entry) plus a thrown entry, the Light Crossbow,
+Unarmed Strike, Grapple and Shove. The +1 adds to hit and damage; the crossbow and
+thrown Dagger use DEX; Grapple and Shove show their save DC.
 
-## 12. Scanning (emulator)
+**9.2 Armor and AC.** *Prereq:* Fresh Wizard (no armor training).
+1. Add and equip Leather Armor; then a Shield; then try a second Shield.
+2. Unequip both; cast Mage Armor on yourself; equip the Leather Armor again.
+3. With the Leather Armor on, cast Magic Missile; roll a DEX save.
 
-- [ ] **No reader.** Scan Card shows "No reader connected" and dismisses cleanly.
+*Expected:* AC goes 10+DEX → 11+DEX → +2; the second shield is refused. Untrained:
+an Untrained Armor effect appears while worn and goes when it's off, the cast confirms
+"armor you aren't trained with", and the DEX save has Disadvantage. Mage Armor gives
+13+DEX and ends when the armor goes on.
+
+**9.3 Heavy armor.** *Prereq:* Fresh Wizard; add Plate Armor.
+1. Equip it; check Speed; roll a Stealth check.
+
+*Expected:* AC 18 with no DEX; Speed −10 (STR under 15); Stealth has Disadvantage.
+
+**9.4 Magic items.** *Prereq:* Fresh Wizard.
+1. Add Item → Amulet of Health.
+2. Attune it without equipping; then equip it; then unequip it.
+3. Add and attune three more attunable items.
+
+*Expected:* adding offers to pay its 4000 GP price (you can't afford it) or take it
+free. CON becomes 19 only while attuned and equipped. The fourth attunement is
+refused.
+
+**9.5 Gear and tools.** *Prereq:* Fresh Wizard.
+1. Open the Backpack; Put item in; Take out.
+2. Use Calligrapher's Supplies.
+
+*Expected:* the Scholar's Pack arrived as a Backpack holding its contents (Book, Ink, 10
+Parchment…); moving works. The tools' Use lists "Write forgery-proof flourishes (DC
+15)" and rolls a DEX check plus PB (the Sage is proficient).
+
+## 10. Combat
+
+**10.1 A turn.** *Prereq:* Fresh Wizard.
+1. Combat → Begin Combat (roll Initiative).
+2. Combat → Take Turn. Action → Dodge. [B]. Take Turn again.
+3. Bonus Action → Magic (needs a Bonus Action spell: learn Misty Step).
+4. React → Shield; React again.
+5. End Turn; Take Turn.
+6. Add Cover; Combat → End Combat.
+
+*Expected:* Begin Combat swaps the menu to Take Turn / End Combat. The checklist keeps
+its marks when reopened. Dodge adds Dodging and checks Action. Misty Step checks Bonus
+Action. Shield raises AC by 5 and spends the reaction; the second React warns. The new
+turn clears the reaction and Bonus Action, and Dodging and Shield end. End Combat runs
+`combat.end` offers (Cover asks to go).
+
+**10.2 Extra actions.** *Prereq:* Level 5 Wizard; Haste learned.
+1. In combat, cast Haste on yourself; Take Turn.
+
+*Expected:* an "Action (Haste)" row offering only the hasted actions; it goes when Haste
+ends.
+
+## 11. Pages and the Start menu
+
+**11.1 Features page.** *Prereq:* Level 4 Diviner.
+1. Scroll the Features page; open Portent's detail → [Start] Unpin; open another
+   feature's detail → Pin.
+2. [A] on the Level 3 header.
+
+*Expected:* Pinned first (Heroic Inspiration, Lucky, Portent by default), then levels
+newest first; within a level, usable or widget rows, then passive, then class,
+background and species. A pinned feature shows in both places; pins survive a save.
+The header reopens that level's checklist with its choices.
+
+**11.2 Menus and idle.** *Prereq:* Fresh Wizard.
+1. Start on each page.
+2. Leave the app untouched for two minutes on a page; then with a card detail open.
+
+*Expected:* Dice Check, Combat, Health, System, then the page's extra (Add Feature,
+Add Effect, Add Item, Learn Spell). The page idles to a blank screen; any button
+returns to it without acting. Over an open detail it doesn't sleep. (Waking needs real
+hardware: mGBA stops in sleep.)
+
+## 12. Saves
+
+**12.1 The full round trip.** *Prereq:* Level 5 Diviner, mid-combat (Take Turn opened),
+with Exhaustion ×2, concentrating on Bless with its row, a part-spent Lucky, Magic
+Weapon cast at 3rd on the Quarterstaff (+2), a filled Backpack, a pinned feature.
+1. System → Save; power-cycle; Continue.
+
+*Expected:* everything matches (rows, counts, pools, Portent's dice, the +2 weapon, the
+pin); no alerts or doubled stats on load.
+
+**12.2 Several characters.** *Prereq:* two saves.
+1. Load each; change something; Save; load the other.
+2. Delete one from the Continue list.
+
+*Expected:* nothing bleeds between characters; the remaining save loads.
 
 ## 13. Real hardware
 
-The reader bring-up checklist is `../hardware/DESIGN.md` §10 (clock polarity and bit
-order, hot-plug, mid-transfer yank, CRC retry, debounce, tuning). Then:
-
-- [ ] **Scan flow end to end.** Scan → preview → Add → save checkpoint, then back to
-  scanning. Each kind assigns (a spell learned, an item added with its count, a feature
-  granted, an effect added); companions are defined but not assigned.
-- [ ] **Shared pool.** A card scanned as one character is defined for all, assigned to
-  none; rescanning dedups; the pool survives deleting that character.
-- [ ] **Gulthias Staff** (`hardware/gulthias-staff.txt`): attacks from its weapon data;
-  Vampiric Strike on its own damage rolls spends a charge, heals, then opens a nested
-  DC 12 WIS save.
-- [ ] **Save round trip** (§1) on real SRAM.
-- [ ] **Display.** GBA SP backlight, idle sleep and wake.
-
-v2 pod hardware: `../hardware/DESIGN.md` §4.4.
+- **Scanning** (the reader bring-up is `../hardware/DESIGN.md` §10): Scan Card → preview
+  → Add for each kind (a spell learned, an item added with its count, a feature granted,
+  an effect added); a rescanned card dedups; companions are defined but not assigned.
+- **Without a reader:** Scan Card says "No reader connected".
+- **Idle sleep:** wakes on any button; the GBA SP backlight turns off while asleep.
+- **Saves** on real SRAM: 12.1.
