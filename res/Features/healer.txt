@@ -14,4 +14,6 @@ roll.after: "Kind" ^Context "Heal" = 0 = [] ?
   ^Dice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter
   [ : "size" ^DieInfo ^Rand ^SetDie ] ^Each
 
-Origin feat. Lets you spend a use of a Healer's Kit to restore Hit Points to a creature within 5 feet (once per Short or Long Rest per creature), and to reroll any 1 rolled on a healing die.
+You gain the following benefits.
+Battle Medic. While you have a Healer's Kit, you can take the Utilize action to spend one of the kit's uses and tend a creature within 5 feet of you. That creature can spend one of its Hit Point Dice; you roll the die, and the creature regains Hit Points equal to the roll plus your Proficiency Bonus.
+Healing Rerolls. When you roll a die to determine how many Hit Points a spell of yours or your Battle Medic restores, you can reroll the die if it shows a 1, and you must use the new roll.
