@@ -152,3 +152,25 @@ Answered in the docs (2ce41c4, 9251411). Calls that set policy:
 - **`MaxHPBonus`** (Statpack asked): a flat max-HP input beside `MaxHPPerLevel` (Aid,
   Heroes' Feast, Boon of Fortitude).
 - **`price` packs as one integer or a list** (the `level` shape; card format.md key 25).
+
+## Stage 9, second half
+
+- **Levels are instances of a `Level` card** (variant "1", "2"…; `res/Features/level.txt`).
+  The sweep makes Level 1…Level and sources each grant to its level; lowering Level
+  drops the levels above with what they brought. On the Features page each Level is a
+  row for now (stage 12 groups by them); [A] reopens that level's checklist.
+- **The sweep never runs inside a stat notification:** origin stats and Level mark it
+  pending; creation picks, checklist row actions, level-up and load run it. This
+  closed the mid-notify and abandoned-creation bugs.
+- **The checklist tree:** headers are info rows (checked, skipped by the cursor;
+  [A] shows the card), rows are indented two spaces per level, a single-row card folds
+  into its row, and a level-up leads with a Stats node ("Max HP 7 to 12"). Not done:
+  collapsing finished subtrees.
+- **Cancel level up** = the save taken just before the level-up, reloaded
+  (`RestoreCheckpoint`). It also discards unsaved changes made since the last
+  checkpoint before the level-up began; acceptable since level-up starts by saving.
+- **START jumps to a checklist's Done** (new; the sessions use it).
+- **Statpack's touch-up answers:** `+N` prices from rarity, not lists; `^RemoveItem`
+  variant 0 takes plain copies first; SaveBonus applies to death saves; Wish's
+  duplicate is a `^CastAt` (so it runs the gate; ^Resolve is for stored spells only);
+  1-round effects also end at `combat.end`.
