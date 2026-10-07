@@ -1,4 +1,5 @@
 #include "harness.h"
+#include "roll.h"
 #include "ui.h"
 #include "view.h"
 #include "views.h"
@@ -250,6 +251,73 @@ void __wrap_Run(View *view)
     return;
   }
   HarnessLog("view", "dismissed");
+}
+
+/*
+The roll dialog, answered: each prompt lists the offers, then the primary
+buttons — Roll while a die is unrolled, else the verdicts (Fail/Pass,
+Miss/Hit) or OK. The default answer is Roll, then the suggested verdict;
+-1 is [B]. Every state of the roll goes to the transcript:
+"roll <title>: <groups> | <dice> | <flags>".
+*/
+static void LogRoll(Roll *roll)
+{
+  char line[300];
+  int n = snprintf(line, sizeof line, "%s:", roll->title ? roll->title : "Roll");
+  for (u32 i = 0; i < VecCount(roll->groups) && n < (int)sizeof line - 1; i++) {
+    RollGroup *g = &roll->groups[i];
+    if (g->num) n += snprintf(line + n, sizeof line - n, " %dd%d", g->num, g->die);
+    if (g->num && g->mod) n += snprintf(line + n, sizeof line - n, "%+d", g->mod);
+    if (!g->num) n += snprintf(line + n, sizeof line - n, " %+d", g->mod);
+  }
+  n += snprintf(line + n, sizeof line - n, " |");
+  for (u32 i = 0; i < VecCount(roll->dice) && n < (int)sizeof line - 1; i++) {
+    n += snprintf(line + n, sizeof line - n, " %d", (int)roll->dice[i].value);
+  }
+  n += snprintf(line + n, sizeof line - n, " |%s%s%s", roll->flags & ROLL_ADV ? " Adv" : "",
+      roll->flags & ROLL_DISADV ? " Disadv" : "", roll->flags & ROLL_CRIT ? " Crit" : "");
+  HarnessLog("roll", line);
+}
+
+Roll *lastRoll;  // the last roll the harness answered, for tests to read
+
+void __wrap_RunRollDialog(Roll *roll)
+{
+  for (u32 guard = 0; guard < 64; guard++) {
+    lastRoll = roll;
+    CollectRollOffers(roll);
+    LogRoll(roll);
+    bool rolled = AllRolled(roll) && VecCount(roll->dice);
+    u32 offers = VecCount(roll->offers);
+    char prompt[300];
+    int n = snprintf(prompt, sizeof prompt, "%s buttons:", roll->title ? roll->title : "Roll");
+    for (u32 i = 0; i < offers && n < (int)sizeof prompt - 1; i++) {
+      n += snprintf(prompt + n, sizeof prompt - n, " [%s]", GetString(roll->offers[i].label));
+    }
+    i32 suggest;
+    RollTotal(roll, &suggest);
+    bool verdicts = rolled && roll->judge != JUDGE_NONE;
+    char *a = !rolled ? "Roll" : verdicts ? (roll->judge == JUDGE_HIT ? "Miss" : "Fail") : "OK";
+    char *b = verdicts ? (roll->judge == JUDGE_HIT ? "Hit" : "Pass") : nil;
+    n += snprintf(prompt + n, sizeof prompt - n, " [%s]%s%s%s", a, b ? " [" : "", b ? b : "", b ? "]" : "");
+    HarnessLog("roll buttons", prompt);
+    i32 fallback = (i32)offers + (verdicts && suggest >= 1 ? 1 : 0);
+    i32 pick = NextAnswer(prompt, fallback);
+    if (pick < 0) { roll->dismissed = true; return; }
+    if ((u32)pick < offers) {
+      RollOffer offer = roll->offers[pick];
+      RunRollOffer(roll, &offer);
+      if (roll->ended) return;
+      continue;
+    }
+    if (!rolled) { RollDiceNow(roll); continue; }
+    roll->verdict = !verdicts ? -1 : (u32)pick == offers ? 0
+                  : roll->judge == JUDGE_HIT && suggest == 2 ? 2 : 1;
+    roll->ended = true;
+    LogRoll(roll);
+    return;
+  }
+  Fail(__FILE__, __LINE__, "a roll never closed");
 }
 
 /* Engine helpers */

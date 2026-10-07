@@ -5,9 +5,6 @@ time: Action
 range: Touch
 duration: 1 min
 flags: VSCE
-# slot-dependent concentration: level 5+ casts don't concentrate - the
-# trailing guard opts out with ^NoConcentration (a fired guard abandons the
-# rest of onuse, so its body drops the level itself).
 onuse: SpellSaveDC "WIS save DC %d or cursed (choose one effect)" ^Alert
   : 4 > [_ ^NoConcentration] ? _
 
@@ -20,10 +17,7 @@ Using a Higher-Level Spell Slot. If you cast this spell using a level 4 spell sl
 
 =E Bestow Curse
 viewdef: ^Spacing "Bestow Curse" ^SpellDuration ^Label
-# +1d8 Necrotic rider: an offer on the caster's own damage rolls, pressed
-# only when the cursed target is the one being hurt.
-preroll: 8 & 0 >
-  "Bestow Curse" ^Applied 0 = &
-  [[1 8 0 ^AddGroup "Bestow Curse" ^SetApplied ^DismissModal ^Reopen] "Bestow Curse +1d8"] ? 0
+roll.actions: "Kind" ^Context "Damage" = "Bestow Curse" ^Applied 0 = &
+  [ { { "Bestow Curse +1d8" [ 1 8 0 "Necrotic" ^AddDice "Bestow Curse" ^SetApplied ] } } ] ? {}
 
 Cursed: one chosen effect (see card); your damage vs target +1d8 Necrotic.

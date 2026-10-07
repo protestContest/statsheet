@@ -2,18 +2,6 @@
 category: Species
 viewpriority: -1000
 type: species
-# Species card (type: species marks it for the creation picker).
-# Darkvision (60 ft) rides as the shared effect, source-scoped. The
-# lineage picks at grant and claims its cantrip plus the level 3/5
-# spells (always prepared, gated on level, one free cast each per Long
-# Rest). Keen Senses picks its skill; both picks are called quotes so
-# cancelling one doesn't abandon the other. onedit offers a Lineage /
-# Keen Senses menu re-picking either: the lineage branch unwinds the
-# old Wood Elf Speed bonus (mirroring onremove) before applying the new
-# choice, and the Cant/S3/S5 spell-name slots simply get overwritten —
-# safe because preparedspells reads them live each time, so there's no
-# separate cantrip to "unlearn". Drow Darkvision range and the
-# Trance/Fey Ancestry rules stay prose.
 state: { lin: 0, keen: 0, Cant: 0, S3: 0, S5: 0, spell3: pool [1] long, spell5: pool [1] long }
 viewdef: "Elven Lineage" ^Label ^Spacing ["spell3" ^Remaining 0 =] ^Check ["spell5" ^Remaining 0 =] ^Check
 onadd: "60 ft" "Darkvision" ^AddDependent
@@ -59,6 +47,8 @@ castoffers: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
   [{[1 "spell5" ^Spend _ 0 ^FreeCast : 0 < [1 "spell5" ^Restore] ?]
     "Elven Lineage" 0 1}] ?
   {0 "Elven Lineage" 1 1}
+roll.before: "Kind" ^Context "Save" =
+  [ "SaveCondition" ^Ask "Charmed" = [ "Advantage" ^SetFlag ] ? ] ?
 
 Darkvision. You have Darkvision with a range of 60 feet.
 Elven Lineage. You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.

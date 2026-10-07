@@ -2,18 +2,12 @@
 category: Species
 viewpriority: -1000
 type: species
-# Species card (type: species marks it for the creation picker).
-# Darkvision (60 ft) rides as the shared effect, source-scoped; Celestial
-# Resistance is the standard predamage protocol, one hook per type.
-# Light Bearer is a constant claim; Healing Hands rolls PB d4s through
-# the healing dialog, once per Long Rest (the toggle); Celestial
-# Revelation stays prose (a transform at the table).
 state: { healingHands: pool [1] long }
 viewdef: "Healing Hands" ^Label ^Spacing ["healingHands" ^Remaining 0 =] ^Check
 onadd: "60 ft" "Darkvision" ^AddDependent
 onremove: "Darkvision" ^RemoveDependent
 onuse: 1 "healingHands" ^Spend 0 = [] ?
-  {16 {PB 4 0}} {0} 0 "Healing Hands" 0 ^Roll _
+  PB 4 0 0 ^HealRoll _
 preparedspells: {"Light"}
 predamage: "Necrotic" ^Resist 0
 predamage: "Radiant" ^Resist 0

@@ -2,10 +2,10 @@
 category: Conditions
 policy: many
 onadd: 0 "Incapacitated" ^AddDependent
-preroll: 2 & 0 >
-  ^CurSave "STR" =
-  ^CurSave "DEX" = | &
-  ["Stunned: STR and DEX saves auto-fail" ^Alert 0] ? 0
+roll.before: "Kind" ^Context "Save" =
+  "Ability" ^Context : "STR" = \ "DEX" = | &
+  [ "Stunned: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
+    0 = [ 0 ^EndRoll ] ? ] ?
 
 While you have the Stunned condition, you experience the following effects.
 Incapacitated. You have the Incapacitated condition.

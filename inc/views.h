@@ -188,74 +188,10 @@ void RunActionMenu(void);
 // own extras here (Add Item on the items page), appended while it's current.
 void SetPageAction(View *page, char *label, void (*handler)(void));
 
-/*
-The roll dialog: one dialog serves every roll, and the roll type selects its
-options. The type is a bitmask of a category plus mode bits: advantage and
-disadvantage OR in independently (both set reads as a normal roll), and crit
-doubles each pool group's dice. A type with no category is a generic roll.
-*/
-
-#define ROLL_CHECK     0x001
-#define ROLL_SAVE      0x002
-#define ROLL_ATTACK    0x004
-#define ROLL_DAMAGE    0x008
-#define ROLL_HEALING   0x010
-#define ROLL_HITDICE   0x020
-#define ROLL_DEATHSAVE 0x040
-#define ROLL_D20TEST   (ROLL_CHECK | ROLL_SAVE | ROLL_ATTACK | ROLL_DEATHSAVE)
-#define ROLL_CATEGORY  0x0FF  // the category bits; all clear = generic roll
-#define ROLL_ADV       0x100
-#define ROLL_DISADV    0x200
-#define ROLL_CRIT      0x400
-
-#define MAX_DICE_GROUPS 8
-
-typedef struct {
-  char *label;   // drawn left of the row; nil for none
-  i16 count;
-  i16 dieIndex;  // index into the die type table (d4..d100), not a die size
-  i16 mod;
-  u32 source;    // the contributing card's id, or 0 — stamped by the
-                 // group-adding traps; the row label displays it
-  bool flat;     // authored with zero dice (Unarmed Strike's 1 + STR):
-                 // the row shows only the flat value, no count/die fields
-} DiceGroup;
-
-// Runs the roll dialog with the caller's groups (pre-filled but editable).
-// Returns the last-rolled total, or -1 if dismissed without rolling.
-i32 RunRoll(char *title, u32 type, DiceGroup *groups, u32 numGroups);
-
-// die size (6, 8, 20, ...) -> index into the die-type table, for building a
-// DiceGroup from a stat like HitDieType
-i16 DieIndexForSize(i32 size);
-
-void RunDiceDialog(void);
-i32 RunPoolDialog(char *title, DiceGroup *groups, u32 numGroups);
-
-// A d20 test: 1d20 + modifier as an editable group, with advantage and
-// disadvantage. The type (ROLL_CHECK, ROLL_SAVE, ...) matters: hook offers
-// filter on it — Bless applies to saves, Guidance to checks.
-void RunD20Test(char *title, u32 type, i32 modifier);
-
-// The attack flow's attack roll: Hit/Miss verdict at the table (1/0, -1
-// walked away); crit reports a nat 20 for the damage roll to carry.
-i32 RunAttackRoll(CalcState *state, u32 specID, char *title, bool *crit);
-
-// roll flow traps, implemented with the roll dialog, registered in traps.c
-void TrapRoll(CalcState *state);
-void TrapReroll(CalcState *state);
-void TrapReopen(CalcState *state);
-void TrapPickDie(CalcState *state);
-void TrapSetAdv(CalcState *state);
-void TrapSetDisadv(CalcState *state);
-void TrapSetCrit(CalcState *state);
-void TrapAddGroup(CalcState *state);
-void TrapRollTotal(CalcState *state);
-void TrapDamageRoll(CalcState *state);
-void TrapRollSpec(CalcState *state);
-void TrapRollResults(CalcState *state);
-void TrapSaveRoll(CalcState *state);
-void TrapSkillRoll(CalcState *state);
+// the roll dialog (roll_dialog.c): a view over the open roll (roll.h)
+struct Roll;
+void RunRollDialog(struct Roll *roll);
+i32 RunDiePicker(struct Roll *roll);  // a rolled die's index, -1 cancelled
 
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
 void TrapPrepareSpell(CalcState *state);

@@ -19,7 +19,7 @@ Using a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d
 
 =E Hand
 viewdef: ^Spacing "Hand" ^SpellDuration ^Label
-listattacks: {"other" ["Clenched Fist" 5 8 0 "Force" ^SpellAttack]}
+listattacks: {"other" ["Clenched Fist" 5 8 0 "Force" ^SpellAttack _]}
   "Clenched Fist" "5d8 Force" ^Format
 
 Bonus Action: move 60 ft, then Fist/Forceful/Grasping/Interposing.

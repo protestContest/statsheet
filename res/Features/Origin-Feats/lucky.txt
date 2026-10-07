@@ -1,8 +1,8 @@
 =F Lucky
 category: Origin Feats
 state: { luck: pool [PB] long }
-postroll: 71 & 0 > "luck" ^Remaining 0 > & "Lucky" ^Applied 0 = &
-  [[^SetAdv 1 "luck" ^Spend _ "Lucky" ^SetApplied ^DismissModal ^Reroll] "Lucky"] ? 0
+roll.actions: ^TestDice [ "value" ^DieInfo 0 = 0 = ] ^Filter # 0 > "luck" ^Remaining 0 > & "Advantage" ^HasFlag 0 = &
+  [ { { "Lucky" [ 1 "luck" ^Spend _ "Advantage" ^SetFlag ^RollDice ] } } ] ? {}
 
 You gain the following benefits.
 Luck Points. You have a number of Luck Points equal to your Proficiency Bonus and can spend the points on the benefits below. You regain your expended Luck Points when you finish a Long Rest.

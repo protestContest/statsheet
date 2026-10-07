@@ -1,9 +1,8 @@
 =E Invisible
 category: Conditions
 policy: many
-preroll: : 4 & 0 >
-  \ 1 & 0 > ^CurSkill "Initiative" = & |
-  [^SetAdv 0] ? 0
+roll.before: "Kind" ^Context "Attack" = "Skill" ^Context "Initiative" = |
+  [ "Advantage" ^SetFlag ] ?
 
 While you have the Invisible condition, you experience the following effects.
 Surprise. If you're Invisible when you roll Initiative, you have Advantage on the roll.

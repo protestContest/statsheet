@@ -5,9 +5,6 @@ time: 1 min
 range: Touch
 duration: 8 hr
 flags: VS
-# non-concentration 8 hours; the =E offers Advantage once per D20 Test.
-# The buff can land on an ally: the row and its mechanics apply only on a
-# self-cast (design.md "Effects" - the targeting gate).
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
   "Foresight" ^AddSpellEffect
 
@@ -15,7 +12,6 @@ You touch a willing creature and bestow a limited ability to see into the immedi
 
 =E Foresight
 viewdef: ^Spacing "Foresight" ^SpellDuration ^Label
-preroll: 71 & 0 > "Foresight" ^Applied 0 = &
-  [[^SetAdv "Foresight" ^SetApplied ^DismissModal ^Reopen] "Foresight"] ? 0
+roll.before: ^TestDice # [ "Advantage" ^SetFlag ] ?
 
 Advantage on D20 Tests; attack rolls against you have Disadvantage.

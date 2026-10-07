@@ -1,23 +1,11 @@
 =F Elemental Adept
 category: General Feats
 featoffers: Level 3 >
-# Repeatable (a different damage type each time) - keeps it selectable in
-# ^ChooseFeat even while held.
 policy: many
-# Prerequisite also requires a Spellcasting or Pact Magic feature; no
-# such flag stat exists (a wizard always has Spellcasting), so only
-# Level 4+ is enforced here.
-# The chosen type is a claim (a setup offer, so it lands on the checklist
-# and the row's Edit menu); the reminder fires on your damage rolls of
-# that type (CurDamageType). The 1-counts-as-2 die floor has no trap yet,
-# and ignoring the target's Resistance is the DM's math - both ride the
-# one reminder.
 state: { dtype: 0, asi: 0 }
 viewdef: "Elemental Adept" ^Label
 onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
-# ASI (+1 INT/WIS/CHA) is a setup ^Choose row (first on the checklist), the
-# chosen stat's name stashed in asi for exact revoke.
 setup: {
   {"Ability Score" {"asi"}
     [ _
@@ -38,10 +26,12 @@ setup: {
       {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "dtype" ^SetState
       "Energy Mastery" {"dtype" ^GetState} ] }
   }
-preroll: 8 & 0 >
-  "dtype" ^GetState 0 > &
-  ^CurDamageType "dtype" ^GetState = &
-  ["Elemental Adept: treat 1s as 2s; this damage ignores Resistance" ^Alert 0] ? 0
+roll.before: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
+  "DamageType" ^Context "dtype" ^GetState = &
+  [ "Elemental Adept: this damage ignores Resistance" ^Alert ] ?
+roll.after: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
+  "DamageType" ^Context "dtype" ^GetState = &
+  [ ^Dice [ : : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & [ 2 ^SetDie ] ? _ ] ^Each ] ?
 
 Prerequisite: Level 4+, Spellcasting or Pact Magic Feature
 You gain the following benefits.

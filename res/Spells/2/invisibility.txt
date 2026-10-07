@@ -5,13 +5,6 @@ time: Action
 range: Touch
 duration: 1 hr
 flags: VSC
-# Self-contained: the embedded effect carries both the Advantage and the
-# early-end triggers, so this spell - unlike Greater Invisibility - stops
-# the moment the target attacks or casts. E adds the row; C syncs
-# concentration, so dropping the row on attack/cast ends the whole spell.
-# ("Deals damage" without an attack roll or a cast stays a manual removal.)
-# the buff can land on an ally: the row and its mechanics apply
-# only on a self-cast (design.md "Effects" - the targeting gate)
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
   "Invisibility" ^AddSpellEffect
 
@@ -20,10 +13,8 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Invisibility
 viewdef: ^Spacing "Invisibility" ^SpellDuration ^Label
-# Advantage on attacks; an attack roll or a cast ends invisibility, so both
-# drop this row (concentration-synced, so the spell ends with it).
-preroll: 4 & 0 > [^SetAdv 0] ? 0
-postroll: 4 & 0 > ["Invisibility" ^RemoveEffect 0] ? 0
 spellcast: _ _ "Invisibility" ^RemoveEffect
+roll.before: "Kind" ^Context "Attack" = [ "Advantage" ^SetFlag ] ?
+roll.after: "Kind" ^Context "Attack" = [ ^RemoveSelf ] ?
 
 Invisible: Advantage on attack rolls. Ends the moment you attack, deal damage, or cast a spell.

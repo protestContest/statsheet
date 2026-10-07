@@ -157,7 +157,7 @@ Ward's HP stays plain state (it isn't a count of uses).
 - a short rest refills `short` pools only, a long rest both;
 - a wand regains d6+1 at dawn.
 
-## Stage 6. Rolls
+## Stage 6. Rolls *(done)*
 
 The largest stage. `roll_dialog.c` (2,160 lines) holds both the roll logic and its UI;
 the stage separates them and replaces the roll contract. Internal commits are fine, but
@@ -183,7 +183,14 @@ the stage ends only when the new rolls are visible.
   `^RollResults`, `^RollTotal`, `^SetAdv`, `^SetDisadv`, `^SetCrit`, `^SkillRoll`,
   `^DismissModal`, `preroll`, `postroll`, and the roll offer hook.
 
-**Cards:** everything with roll hooks, rewritten to the guide.
+**Cards:** everything with roll hooks, rewritten to the guide. Multi-type spell damage
+(Ice Storm, Meteor Swarm) is one damage roll per type, so riders see each type.
+
+**Also:** `^Format` returns a string hash (an offer label or info line); a cast opens a
+frame with Spell and CastLevel (the rest of the cast frame is stage 8); the check menu
+lists the six plain ability checks; the test harness answers roll dialogs. The death
+save screen doesn't use the roll core yet (its riders, Bless and Durable, wait for
+stage 7).
 
 **Closes:** the `^AddGroup` crash (Magic Missile, Healing Word, Ice Knife and the
 rest).

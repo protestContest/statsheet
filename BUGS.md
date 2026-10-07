@@ -21,7 +21,7 @@ Tags:
 
 ## 1. Crashes in normal play
 
-- [ ] *(stage 6)* **Casting Magic Missile, Healing Word, Ice Knife and five other spells asserts** [verified]
+- [x] *(stage 6)* **Casting Magic Missile, Healing Word, Ice Knife and five other spells asserts** [verified]
   These cards build a roll spec in `onuse`, then call `^AddGroup` for the upcast
   dice before `^Roll`. Since d6661fa, `TrapAddGroup` operates on the ambient roll
   and asserts `ambient.live` (`roll_dialog.c:2090`). The ambient roll is only open
@@ -68,7 +68,7 @@ Tags:
   - Fix: a `removing` flag that removal lookups skip; after `onremove`, find the entry
     again by pointer and delete it at that index; add `Assert(index < count)` in `VecDelete`.
 
-- [ ] *(stage 6)* **Roll dialog results drift out of step with the spec, then assert** [verified] [statlang]
+- [x] *(stage 6)* **Roll dialog results drift out of step with the spec, then assert** [verified] [statlang]
   `src/views/roll_dialog.c`. `RecomputeShape` only runs on entry, on Roll (`:1303`) and
   in `^Reopen`. These edits change the shape without recomputing it:
   - the Adv/Disadv/Crit toggle (`:1316`);
@@ -100,7 +100,7 @@ Tags:
   - Fix: a features version counter (grant, revoke, restore), rebuild rows and clamp
     `selected` on change, the way the Items and Effects pages do; use `VecCount(page->rows)`.
 
-- [ ] *(stage 6)* **Nested roll continuations can overflow the IWRAM stack** [statlang]
+- [x] *(stage 6)* **Nested roll continuations can overflow the IWRAM stack** [statlang]
   Each `CalcState` is about 3.2 KB (three 256-entry arrays, `inc/calc.h:56`).
   `CollectRollOffers` holds two at once, and every `^Reopen`/`^Reroll` nests a new
   `RunFlow` inside the caller's Eval.
@@ -174,7 +174,7 @@ Tags:
 
 ## 3. Re-entrancy [statlang]
 
-- [ ] *(stage 6)* **The roll dialog's static `dialog` gets overwritten by a nested flow**
+- [x] *(stage 6)* **The roll dialog's static `dialog` gets overwritten by a nested flow**
   (`roll_dialog.c:1203-1226`, `:1262`, `:290`). [Select] → card detail → [Start] → Cast
   runs a second roll that overwrites title, groups, offers and outcome. The outer flow
   then returns the nested roll's results, and `CurOffers(d)[choice]` (`:1293`) can read
@@ -211,10 +211,10 @@ Tags:
 - [ ] *(stage 10)* **33 of 38 weapons have no attack entry** (no `listattacks`), so Longsword,
   Shortbow and the rest can't be used from the attack list. The model's fix: weapons
   as data.
-- [ ] *(stage 6)* Postroll offers that don't dismiss can be pressed repeatedly; Vampiric Touch
+- [x] *(stage 6)* Postroll offers that don't dismiss can be pressed repeatedly; Vampiric Touch
   Drain heals on every press (`roll_dialog.c:1300`). Re-collect offers after a
   non-dismissing action.
-- [ ] *(stage 6)* Stale `groups[0].flat` after an Unarmed Strike: a later `^SaveRoll`/`^DamageRoll`
+- [x] *(stage 6)* Stale `groups[0].flat` after an Unarmed Strike: a later `^SaveRoll`/`^DamageRoll`
   shows no die fields (`roll_dialog.c:1955`, `:2001`).
 - [ ] *(stage 10)* `ContainerTrailer` never NUL-terminates, so "Empty"/"N items" runs into stack
   junk and shifts the row layout (`items_page.c:96`) [verified]. Simplest fix: make
@@ -266,7 +266,7 @@ card or an authoring slip.
   - `FormatArgs` with `INT_MIN`
 - [x] *(stage 2)* A spell level above 9 indexes past arrays (`spellbook_page.c:541`,
   `spell_picker.c:666`, `:236`, `:417`).
-- [ ] *(stage 6)* Roll authoring asserts:
+- [x] *(stage 6)* Roll authoring asserts:
   - `DieIndex` on an unlisted die size (`roll_dialog.c:633`)
   - `^Reroll`/`^Reopen` from a callback, which double-claims the list
   - more than 8 groups or a count above 40, which `ClaimRollArgs` clamps but the results

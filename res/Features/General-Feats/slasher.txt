@@ -1,12 +1,7 @@
 =F Slasher
 category: General Feats
 featoffers: Level 3 >
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
 state: { b1: 0, b2: 0 }
-# ASI (+1 STR or DEX) is a setup bump row. Slow (reduce target Speed) and
-# Daze (Disadvantage on the target's attacks) affect another creature, but
-# a Slashing damage roll is a real event, so a reminder fires there (per the
-# reminder rule, as Elemental Adept does). Turn tracking stays at the table.
 setup: {
   {"Ability Score" {"b1" "b2"}
     [ : ( {"STR" "DEX"} \ 1 1 ^AbilityBumps
@@ -18,8 +13,8 @@ setup: {
     [ "b1" ^GetState 1 = ["STR +1"] ? "b2" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
 onremove: {"STR" "DEX"} {"b1" ^GetState "b2" ^GetState} ^RevertBumps
-preroll: 8 & 0 > ^CurDamageType "Slashing" = &
-  ["Slasher: 1/turn reduce target Speed 10 ft; on a Crit it also has Disadvantage on attacks" ^Alert 0] ? 0
+roll.before: "Kind" ^Context "Damage" = "DamageType" ^Context "Slashing" = &
+  [ "Slasher: once a turn, reduce the target's Speed by 10 ft; on a Crit it also has Disadvantage on attacks" ^Alert ] ?
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.

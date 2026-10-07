@@ -11,6 +11,7 @@
 #include "item.h"
 #include "effect.h"
 #include "spells.h"
+#include "roll.h"
 
 // action menu stubs; each will grow into its dialog flow
 static const struct { char *label; char *stat; } saves[] = {
@@ -20,29 +21,27 @@ static const struct { char *label; char *stat; } saves[] = {
 static MenuItem saveItems[ArrayCount(saves)];
 static Menu saveMenu;
 
-// the skill label<->stat table lives in stats.c (shared with ^SkillRoll)
-static MenuItem skillItems[NUM_SKILLS];
-static char skillMods[NUM_SKILLS][8];
+// the check menu: the six abilities (plain checks: the modifier alone),
+// then the skills (stats.c's table)
+static char *abilityNames[] = {"STR", "DEX", "CON", "INT", "WIS", "CHA"};
+static char *abilityChecks[] = {"STR Check", "DEX Check", "CON Check",
+  "INT Check", "WIS Check", "CHA Check"};
+#define NUM_CHECKS (6 + NUM_SKILLS)
+static MenuItem skillItems[NUM_CHECKS];
+static char skillMods[NUM_CHECKS][8];
 static Menu skillMenu;
 
-/*
-Roll context (design.md "Roll context"): the flow that starts a roll parks
-its typed context before the roll's own flow opens (nested flows inherit),
-so riders read it through the typed traps — Dodging on ^CurSave "DEX",
-Cloak of Elvenkind on ^CurSkill "Stealth".
-*/
-static void RunContextTest(char *title, u32 type, i32 mod, void (*park)(i32), char *value)
+static char *modNames[] = {"ModSTR", "ModDEX", "ModCON", "ModINT", "ModWIS", "ModCHA"};
+
+static char *CheckStat(u32 i)
 {
-  OpenFlowContext();
-  park((i32)HashStr(value));
-  RunD20Test(title, type, mod);
-  CloseFlowContext();
+  return i < 6 ? modNames[i] : Skills[i - 6].stat;
 }
 
 static void SkillCheckAction(void)
 {
-  for (u32 i = 0; i < NUM_SKILLS; i++) {
-    i32 mod = StatValue(Skills[i].stat);
+  for (u32 i = 0; i < NUM_CHECKS; i++) {
+    i32 mod = StatValue(CheckStat(i));
     char *cur = skillMods[i];
     if (mod >= 0) *cur++ = '+';
     *NumToString(mod, cur) = 0;
@@ -54,22 +53,14 @@ static void SkillCheckAction(void)
   InitMenu(&skillMenu, skillItems, ArrayCount(skillItems));
   skillMenu.selected = selected;
   i32 choice = RunMenu(&skillMenu);
-  if (choice >= 0) {
-    RunContextTest(Skills[choice].label, ROLL_CHECK,
-        StatValue(Skills[choice].stat), ParkCurSkill, Skills[choice].stat);
-  }
+  if (choice < 0) return;
+  CheckRoll(HashStr(choice < 6 ? abilityNames[choice] : Skills[choice - 6].stat), 0, 0);
 }
-
-// the bare ability names cards compare CurSave against ("DEX")
-static char *saveAbility[] = {"STR", "DEX", "CON", "INT", "WIS", "CHA"};
 
 static void SavingThrowAction(void)
 {
   i32 choice = RunMenu(&saveMenu);
-  if (choice >= 0) {
-    RunContextTest(saves[choice].label, ROLL_SAVE,
-        StatValue(saves[choice].stat), ParkCurSave, saveAbility[choice]);
-  }
+  if (choice >= 0) SaveRoll(HashStr(abilityNames[choice]), 0, 0);
 }
 // the attack list: every "listattacks" offer plus Unarmed Strike
 static void AttackAction(void)
@@ -250,12 +241,11 @@ static void HealthAction(void)
   RunMenu(&menu);
 }
 
-static void RollDiceAction(void)    { RunDiceDialog(); }
-// initiative is a Dexterity check (2024); CurSkill carries its name
+static void RollDiceAction(void)    { RunGenericRoll(); }
+// initiative is a Dexterity check (2024)
 static void InitiativeAction(void)
 {
-  RunContextTest("Initiative", ROLL_CHECK, StatValue("Initiative"),
-      ParkCurSkill, "Initiative");
+  CheckRoll(HashStr("Initiative"), 0, 0);
 }
 
 static bool HasUnattuned(void)
@@ -272,12 +262,10 @@ static bool HasUnattuned(void)
 static void SpendHitDie(void)
 {
   if (StatValue("NumHitDie") <= 0) return;  // nothing left to spend
-  DiceGroup g = { nil, 1, DieIndexForSize(StatValue("HitDieType")),
-                  (i16)StatValue("ModCON"), 0, false };
-  i32 healed = RunRoll("Hit Dice", ROLL_HITDICE, &g, 1);
+  i32 healed = HealRoll(1, (i16)StatValue("HitDieType"), (i16)StatValue("ModCON"),
+      HashStr("You"), HashStr("HitDie"));
   if (healed < 0) return;  // dismissed without rolling; the die stays unspent
   UpdateStat(GetStat("NumHitDie"), StatValue("NumHitDie") - 1);
-  ApplyHeal(Max(0, healed));
 }
 
 // built-in short-rest step: attune one item, refused past MaxAttuned like the
@@ -565,8 +553,8 @@ void InitActionMenu(void)
   }
   InitMenu(&saveMenu, saveItems, ArrayCount(saveItems));
 
-  for (u32 i = 0; i < NUM_SKILLS; i++) {
-    skillItems[i].label = Skills[i].label;
+  for (u32 i = 0; i < NUM_CHECKS; i++) {
+    skillItems[i].label = i < 6 ? abilityChecks[i] : Skills[i - 6].label;
     skillItems[i].handler = nil;
     skillItems[i].detail = nil;
     skillItems[i].disabled = false;

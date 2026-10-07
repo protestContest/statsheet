@@ -5,10 +5,8 @@ time: Action
 range: 120 ft
 duration: Inst
 flags: VS
-# the check DC is 10 + target spell's level (table knowledge): roll dc 0,
-# read the total at the table. Spellcasting-ability mod = DC - 8 - PB.
-onuse: _ "Auto-ends spells of the slot's level or lower; else check vs 10 + spell level" ^Alert
-  {1 {1 20 SpellSaveDC 8 - PB -}} {0} 0 "Dispel Magic" 0 ^Roll _
+onuse: _ "Ends spells of the slot's level or lower; for each other spell, an INT check vs 10 + its level" ^Alert
+  "INT" 0 0 ^CheckRoll _
 
 Choose one creature, object, or magical effect within range. Any ongoing spell of level 3 or lower on the target ends. For each ongoing spell of level 4 or higher on the target, make an ability check using your spellcasting ability (DC 10 plus that spell's level). On a successful check, the spell ends.
 Using a Higher-Level Spell Slot. You automatically end a spell on the target if the spell's level is equal to or less than the level of the spell slot you use.

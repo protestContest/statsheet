@@ -1,0 +1,157 @@
+#include "context.h"
+#include "kit.h"
+#include "ui.h"
+#include "views.h"
+
+static Frame *current = nil;
+
+Frame *OpenFrame(bool holdsMarks)
+{
+  Frame *frame = Alloc(sizeof(Frame));
+  frame->parent = current;
+  frame->keys = 0;
+  frame->values = 0;
+  frame->marks = 0;
+  frame->holdsMarks = holdsMarks;
+  current = frame;
+  return frame;
+}
+
+void CloseFrame(Frame *frame)
+{
+  Assert(frame == current);
+  current = frame->parent;
+  FreeVec(frame->keys);
+  FreeVec(frame->values);
+  FreeVec(frame->marks);
+  Free(frame);
+}
+
+Frame *CurrentFrame(void) { return current; }
+
+void SetField(Frame *frame, u32 key, i32 value)
+{
+  for (u32 i = 0; i < VecCount(frame->keys); i++) {
+    if (frame->keys[i] == key) { frame->values[i] = value; return; }
+  }
+  VecPush(frame->keys, key);
+  VecPush(frame->values, value);
+}
+
+static bool FrameField(Frame *frame, u32 key, i32 *value)
+{
+  for (u32 i = 0; i < VecCount(frame->keys); i++) {
+    if (frame->keys[i] == key) { *value = frame->values[i]; return true; }
+  }
+  return false;
+}
+
+i32 ContextField(u32 key)
+{
+  i32 value;
+  for (Frame *f = current; f; f = f->parent) {
+    if (FrameField(f, key, &value)) return value;
+  }
+  return 0;
+}
+
+// the innermost roll or cast frame, or nil outside one
+static Frame *MarksFrame(void)
+{
+  for (Frame *f = current; f; f = f->parent) {
+    if (f->holdsMarks) return f;
+  }
+  return nil;
+}
+
+#define Pop(state) ((state)->stack[--(state)->top])
+#define Push(state, v) do { Assert((state)->top < ArrayCount((state)->stack)); \
+  (state)->stack[(state)->top++] = (v); } while (0)
+
+void TrapContext(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 key = (u32)Pop(state);
+  Push(state, ContextField(key));
+}
+
+// key ^SetApplied: a set-only mark on the innermost roll or cast; outside
+// one there's nothing to mark
+void TrapSetApplied(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 key = (u32)Pop(state);
+  Frame *f = MarksFrame();
+  if (!f) return;
+  for (u32 i = 0; i < VecCount(f->marks); i++) {
+    if (f->marks[i] == key) return;
+  }
+  VecPush(f->marks, key);
+}
+
+void TrapApplied(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 key = (u32)Pop(state);
+  i32 yes = 0;
+  Frame *f = MarksFrame();
+  for (u32 i = 0; f && i < VecCount(f->marks); i++) {
+    if (f->marks[i] == key) yes = 1;
+  }
+  Push(state, yes);
+}
+
+/*
+The shared questions (model.md "Shared questions", guide §G.3): facts only the
+table knows, asked the first time any rider in the roll needs one and
+remembered on the roll's frame, so the player answers once. Answers come from
+a fixed set; "None" answers 0.
+*/
+typedef struct {
+  char *key;
+  char *title;
+  char *labels[17];
+  char *values[17];  // nil: the answer 0
+} Question;
+
+static const Question questions[] = {
+  { "ReliesOn", "Does the check rely on...",
+    {"Sight", "Hearing", "Both", "Neither"},
+    {"Sight", "Hearing", "Both", "Neither"} },
+  { "SaveSource", "The save is against...",
+    {"A spell", "Other magic", "Nothing magical"},
+    {"Spell", "Magic", "Nonmagical"} },
+  { "SaveCondition", "Does the save impose or end...",
+    {"No condition", "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened",
+     "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned",
+     "Prone", "Restrained", "Stunned", "Unconscious"},
+    {nil, "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened",
+     "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned",
+     "Prone", "Restrained", "Stunned", "Unconscious"} },
+};
+
+// key ^Ask -- answer: the stored answer, or the question now (a dismissed
+// question answers 0 and asks again next time)
+void TrapAsk(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 key = (u32)Pop(state);
+  Frame *f = MarksFrame();
+  i32 stored;
+  if (f && FrameField(f, key, &stored)) { Push(state, stored); return; }
+
+  const Question *q = nil;
+  for (u32 i = 0; i < ArrayCount(questions); i++) {
+    if (HashStr(questions[i].key) == key) q = &questions[i];
+  }
+  AssertMsg(q, "unknown ^Ask question");
+  MenuItem items[17] = {0};
+  u32 n = 0;
+  while (n < 17 && q->labels[n]) { items[n].label = q->labels[n]; n++; }
+  Menu menu;
+  InitMenuTitled(&menu, q->title, items, n);
+  i32 pick = RunMenu(&menu);
+  i32 answer = pick >= 0 && q->values[pick] ? (i32)HashStr(q->values[pick]) : 0;
+  if (f && pick >= 0) SetField(f, key, answer);
+  Push(state, answer);
+}

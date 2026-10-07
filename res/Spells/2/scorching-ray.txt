@@ -9,7 +9,7 @@ flags: VS
 listattacks, prepared: "Scorching Ray" ^Castable 0 = [0] ? {"spell" "Scorching Ray"} "Scorching Ray" "3 rays, 2d6 Fire each" ^Format
 onuse: 1 +
   [ : 1 < [_] ?
-  "Scorching Ray" 2 6 0 "Fire" ^SpellAttack
+  "Scorching Ray" 2 6 0 "Fire" ^SpellAttack _
   1 - $ ] .
 
 You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage.

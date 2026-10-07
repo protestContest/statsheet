@@ -3,13 +3,7 @@ class: Wizard
 viewpriority: -100
 level: 14
 subclass: Abjurer
-# Advantage on saves vs spells (mask 2), offered; the player presses it
-# when the save is against a spell. The damage Resistance can't see the
-# damage's source, so every damage event asks - the confirm's safe-out
-# ("Not a spell") changes nothing, and "Resist" marks resisted
-# unconditionally (matchType 0), halved once at close.
-preroll: 2 & 0 > "Spell Resistance" ^Applied 0 = &
-  [[^SetAdv "Spell Resistance" ^SetApplied ^DismissModal ^Reopen] "Spell Resistance"] ? 0
+roll.before: "Kind" ^Context "Save" = [ "SaveSource" ^Ask "Spell" = [ "Advantage" ^SetFlag ] ? ] ?
 predamage: "Spell Resistance: is this spell damage?" "Resist" "Not a spell" ^Confirm 1 =
   [0 ^Resist 0] ? _ _ 0
 

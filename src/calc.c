@@ -100,8 +100,6 @@ static Context *NewContext(void)
   ctx->lists = 0;
   ctx->strings = 0;
   ctx->marks = 0;
-  ctx->curSkill = ctx->curSave = ctx->curAttack = 0;
-  ctx->curDamageType = ctx->rollSource = 0;
   // index 0 is reserved, never a list: the protocols read a 0 on the
   // stack as "no list" (a never-completed action's choices, a dialog's
   // cancel), so a real list must never be allocated id 0
@@ -206,21 +204,6 @@ void SetMark(CalcState *state, u32 key)
   if (!IsMarked(state, key)) VecPush(state->ctx->marks, key);
 }
 
-// the typed roll context lives in the open flow: the C flows park it, the
-// typed reads see it (design.md "Roll context")
-void ParkCurSkill(i32 hash)      { Assert(flowDepth > 0); flowCtx->curSkill = hash; }
-void ParkCurSave(i32 hash)       { Assert(flowDepth > 0); flowCtx->curSave = hash; }
-void ParkCurAttack(i32 hash)     { Assert(flowDepth > 0); flowCtx->curAttack = hash; }
-void ParkCurDamageType(i32 hash) { Assert(flowDepth > 0); flowCtx->curDamageType = hash; }
-
-// only the entry stamps: a rider continuation joins a stamped flow and must
-// not restamp it (0 stays a legitimate sheet-owned source)
-void StampRollSource(i32 id)
-{
-  Assert(flowDepth > 0);
-  if (!flowCtx->rollSource) flowCtx->rollSource = id;
-}
-
 void FreeContext(CalcState *state)
 {
   if (state->ownsCtx) DestroyContext(state->ctx);
@@ -252,6 +235,19 @@ void ScanSymbols(u8 *code, SymbolFn fn, void *ctx)
       pc++;
     }
   }
+}
+
+// Runs a quote on the state's own stacks until it returns: the return frame
+// is a halt, so the quote's `]` (or a guard's abandon) ends this run
+void CallQuote(CalcState *state, u8 *quote)
+{
+  static u8 halt[1] = {opHalt};
+  u8 *pc = state->pc;
+  Assert(state->callTop < ArrayCount(state->callStack));
+  state->callStack[state->callTop++] = halt;
+  state->pc = QuoteAt((i32)quote);
+  Eval(state);
+  state->pc = pc;
 }
 
 // Evaluates a quoted expression in a fresh state and context, returning the

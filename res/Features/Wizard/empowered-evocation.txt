@@ -3,9 +3,8 @@ class: Wizard
 viewpriority: -100
 level: 10
 subclass: Evoker
-# +INT to one Evocation spell's damage per turn: a flat group ({0 0 ModINT})
-# offered on damage rolls (mask 8). The player presses it on an Evocation.
-preroll: 8 & 0 > "Empowered Evocation" ^Applied 0 = &
-  [[0 0 ModINT ^AddGroup "Empowered Evocation" ^SetApplied ^DismissModal ^Reopen] "Empowered (+INT)"] ? 0
+roll.actions: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
+  "Empowered Evocation" ^Applied 0 = &
+  [ { { "Empowered (+INT)" [ 0 0 ModINT 0 ^AddDice "Empowered Evocation" ^SetApplied ] } } ] ? {}
 
 Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that spell.

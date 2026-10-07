@@ -3,10 +3,10 @@ category: Conditions
 policy: many
 onadd: 0 "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
 onremove: CantWalk 1 - "CantWalk" ^SetStat
-preroll: 2 & 0 >
-  ^CurSave "STR" =
-  ^CurSave "DEX" = | &
-  ["Paralyzed: STR and DEX saves auto-fail" ^Alert 0] ? 0
+roll.before: "Kind" ^Context "Save" =
+  "Ability" ^Context : "STR" = \ "DEX" = | &
+  [ "Paralyzed: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
+    0 = [ 0 ^EndRoll ] ? ] ?
 
 While you have the Paralyzed condition, you experience the following effects.
 Incapacitated. You have the Incapacitated condition.

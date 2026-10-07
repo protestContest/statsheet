@@ -2,9 +2,7 @@
 category: Other
 policy: many
 viewdef: ^Spacing "1min" ^Label
-preroll: 6 & 0 >
-  "Bless" ^Applied 0 = &
-  [[1 4 0 ^AddGroup "Bless" ^SetApplied ^DismissModal ^Reopen]
-  "Bless"] ? 0
+roll.before: "Kind" ^Context : "Attack" = \ : "Save" = \ "DeathSave" = | |
+  [ 1 4 0 0 ^AddDice ] ?
 
 Add 1d4 to attack rolls and saving throws

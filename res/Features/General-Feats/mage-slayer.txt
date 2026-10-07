@@ -13,10 +13,10 @@ setup: {
     [ "bs" ^GetState 1 = ["STR +1"] ? "bd" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
 onremove: {"STR" "DEX"} {"bs" ^GetState "bd" ^GetState} ^RevertBumps
-postroll: 2 & 0 >
-  ^CurSave "INT" = ^CurSave "WIS" = | ^CurSave "CHA" = | &
-  "guardedMind" ^Remaining 0 > &
-  [[1 "guardedMind" ^Spend _ "Guarded Mind: you succeed on this save" ^Alert] "Guarded Mind"] ? 0
+roll.actions: "Kind" ^Context "Save" =
+  "Ability" ^Context : "INT" = \ : "WIS" = \ "CHA" = | | &
+  "guardedMind" ^Remaining 0 > & ^TestDice [ "value" ^DieInfo 0 = 0 = ] ^Filter # 0 > &
+  [ { { "Guarded Mind" [ 1 "guardedMind" ^Spend _ 1 ^EndRoll ] } } ] ? {}
 
 General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
 Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.

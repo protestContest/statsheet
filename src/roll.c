@@ -1,0 +1,637 @@
+#include "roll.h"
+#include "kit.h"
+#include "hooks.h"
+#include "instance.h"
+#include "stats.h"
+#include "traps.h"
+#include "ui.h"
+#include "views.h"
+
+#define maxRollDepth 4   // nested rolls past this are refused (a card bug)
+#define maxDice      40  // per group, after crit doubling
+
+static Roll *top = nil;  // the innermost open roll
+static u32 depth = 0;
+static bool seeded = false;
+
+#define Pop(state) ((state)->stack[--(state)->top])
+#define Push(state, v) do { Assert((state)->top < ArrayCount((state)->stack)); \
+  (state)->stack[(state)->top++] = (v); } while (0)
+
+// the innermost open roll, for the verbs and readers
+static Roll *Innermost(void)
+{
+  AssertMsg(top, "no roll is open");
+  return top;
+}
+
+Roll *OpenRoll(u32 kind, char *title)
+{
+  if (depth >= maxRollDepth) {
+    Alert("Too many rolls inside each other");
+    return nil;
+  }
+  Roll *roll = Alloc(sizeof(Roll));
+  *roll = (Roll){0};
+  roll->below = top;
+  roll->kind = kind;
+  roll->title = title;
+  roll->verdict = -1;
+  roll->test = kind == HashStr("Check") || kind == HashStr("Save")
+            || kind == HashStr("Attack") || kind == HashStr("DeathSave");
+  roll->frame = OpenFrame(true);
+  SetField(roll->frame, HashStr("Kind"), (i32)kind);
+  SetField(roll->frame, HashStr("Source"), (i32)CurrentSourceId());
+  top = roll;
+  depth++;
+  return roll;
+}
+
+void CloseRoll(Roll *roll)
+{
+  Assert(roll == top);
+  top = roll->below;
+  depth--;
+  CloseFrame(roll->frame);
+  FreeVec(roll->groups);
+  FreeVec(roll->dice);
+  FreeVec(roll->offers);
+  Free(roll);
+}
+
+void SetRollField(Roll *roll, char *key, i32 value)
+{
+  SetField(roll->frame, HashStr(key), value);
+  if (StrEq(key, "DC")) roll->dc = value;
+}
+
+static void AddGroupFrom(Roll *roll, i16 num, i16 die, i16 mod, u32 type,
+    u32 source, u32 sourceCard)
+{
+  RollGroup g;
+  g.num = (i16)Max(-maxDice, Min(maxDice, num));
+  g.die = die;
+  g.mod = (i16)Max(-99, Min(99, mod));
+  g.uid = roll->nextUid++;
+  g.type = type;
+  g.source = source;
+  g.sourceCard = sourceCard;
+  VecPush(roll->groups, g);
+}
+
+// a group the roll's caller adds: its source is the running instance (or
+// the spell card mid-cast)
+void AddRollGroup(Roll *roll, i16 num, i16 die, i16 mod, u32 type)
+{
+  AddGroupFrom(roll, num, die, mod, type, CurrentSourceId(),
+      EntityCardId(CurrentEntity()));
+}
+
+RollGroup *GroupByUid(Roll *roll, u16 uid)
+{
+  for (u32 i = 0; i < VecCount(roll->groups); i++) {
+    if (roll->groups[i].uid == uid) return &roll->groups[i];
+  }
+  return nil;
+}
+
+// a test with exactly one of Advantage and Disadvantage rolls a second d20
+static bool TwoTestDice(Roll *roll)
+{
+  u32 mode = roll->flags & (ROLL_ADV | ROLL_DISADV);
+  return roll->test && (mode == ROLL_ADV || mode == ROLL_DISADV)
+      && VecCount(roll->groups) && roll->groups[0].num == 1 && roll->groups[0].die == 20;
+}
+
+static i16 GroupDice(Roll *roll, u32 g)
+{
+  RollGroup *group = &roll->groups[g];
+  i16 n = (i16)Abs(group->num);
+  if (!roll->test && (roll->flags & ROLL_CRIT)) n *= 2;  // crit doubles every die
+  if (g == 0 && TwoTestDice(roll)) n = 2;
+  return Min(n, maxDice);
+}
+
+/*
+The dice derive from the groups and flags. Editing reconciles: a die that
+still exists at the same size (same group, same ordinal) keeps its value
+and fresh bit; new dice are unrolled; the rest are dropped.
+*/
+void ReconcileDice(Roll *roll)
+{
+  RollDie *old = roll->dice;
+  roll->dice = 0;
+  for (u32 g = 0; g < VecCount(roll->groups); g++) {
+    RollGroup *group = &roll->groups[g];
+    i16 n = GroupDice(roll, g);
+    for (i16 k = 0; k < n; k++) {
+      RollDie die = {0, group->die, group->uid, (u8)k, false, false};
+      die.test = roll->test && g == 0 && group->die == 20;
+      for (u32 i = 0; i < VecCount(old); i++) {
+        if (old[i].group == group->uid && old[i].ordinal == k && old[i].size == group->die) {
+          die.value = old[i].value;
+          die.fresh = old[i].fresh;
+        }
+      }
+      VecPush(roll->dice, die);
+    }
+  }
+  FreeVec(old);
+}
+
+bool AllRolled(Roll *roll)
+{
+  for (u32 i = 0; i < VecCount(roll->dice); i++) {
+    if (!roll->dice[i].value) return false;
+  }
+  return true;
+}
+
+i32 KeptTestDie(Roll *roll)
+{
+  i32 first = -1, second = -1;
+  for (u32 i = 0; i < VecCount(roll->dice); i++) {
+    if (!roll->dice[i].test) continue;
+    if (first < 0) first = (i32)i; else second = (i32)i;
+  }
+  if (second < 0) return first;
+  i32 a = roll->dice[first].value, b = roll->dice[second].value;
+  bool keepFirst = (roll->flags & ROLL_ADV) ? a >= b : a <= b;
+  return keepFirst ? first : second;
+}
+
+static i32 Sign(Roll *roll, RollDie *die)
+{
+  RollGroup *g = GroupByUid(roll, die->group);
+  return g && g->num < 0 ? -1 : 1;
+}
+
+/*
+The interpretation: a test keeps one test d20 (the higher with Advantage,
+the lower with Disadvantage) and adds every other die and modifier; a pool
+sums its dice and modifiers. The suggestion is the verdict the dialog
+pre-selects: total against the DC, or for an attack a hit unless the kept
+d20 is a 1 (2 when it's a 20).
+*/
+i32 RollTotal(Roll *roll, i32 *suggest)
+{
+  i32 kept = KeptTestDie(roll);
+  i32 total = 0;
+  for (u32 i = 0; i < VecCount(roll->dice); i++) {
+    RollDie *die = &roll->dice[i];
+    if (die->test && (i32)i != kept) continue;
+    total += Sign(roll, die)*die->value;
+  }
+  for (u32 g = 0; g < VecCount(roll->groups); g++) total += roll->groups[g].mod;
+
+  i32 nat = kept >= 0 ? roll->dice[kept].value : 0;
+  *suggest = -1;
+  if (roll->judge == JUDGE_DC) *suggest = total >= roll->dc ? 1 : 0;
+  if (roll->judge == JUDGE_HIT) *suggest = nat == 1 ? 0 : nat == 20 ? 2 : 1;
+  return total;
+}
+
+// roll every unrolled die (marked fresh; the rest lose the bit), then the
+// fix-ups. Not from inside roll.after: a fix-up rerolls privately.
+void RollDiceNow(Roll *roll)
+{
+  if (roll->inAfter) return;
+  if (!seeded) { SeedRandom(TickCount()); seeded = true; }
+  for (u32 i = 0; i < VecCount(roll->dice); i++) {
+    RollDie *die = &roll->dice[i];
+    die->fresh = die->value == 0;
+    if (die->fresh) die->value = 1 + (i32)(Random() % (u32)die->size);
+  }
+  roll->inAfter = true;
+  FireHook("roll.after");
+  roll->inAfter = false;
+}
+
+/*
+roll.actions: each callback answers a list of offers {label action detail
+enabled}, possibly {}. Same-label offers collapse to one (the first); the
+owner is the card that answered.
+*/
+void CollectRollOffers(Roll *roll)
+{
+  VecTrunc(roll->offers, 0);
+  u32 hookId = HashStr("roll.actions");
+  HookSnap *snap = SnapshotHookVec(hookId);
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
+    void *prev = SetCurrentEntity(snap[n].owner);
+    CalcState st;
+    InitCalcState(&st);
+    st.pc = snap[n].code;
+    Eval(&st);
+    Assert(st.top == 1 && st.auxTop == 0);
+    i32 *list = GetList(&st, st.stack[0]);
+    for (u32 i = 0; i < VecCount(list); i++) {
+      i32 *rec = GetList(&st, list[i]);
+      Assert(VecCount(rec) >= 2);
+      RollOffer offer = {(u32)rec[0], (u8*)rec[1], VecCount(rec) >= 3 ? (u32)rec[2] : 0,
+          VecCount(rec) >= 4 ? rec[3] != 0 : true, snap[n].owner, hookId, snap[n].code};
+      bool dup = false;
+      for (u32 k = 0; k < VecCount(roll->offers); k++) {
+        if (roll->offers[k].label == offer.label) dup = true;
+      }
+      if (!dup) VecPush(roll->offers, offer);
+    }
+    st.top = 0;
+    FreeContext(&st);
+    SetCurrentEntity(prev);
+  }
+  FreeVec(snap);
+}
+
+// an offer's action runs as its owner (still assigned, or it's stale)
+void RunRollOffer(Roll *roll, RollOffer *offer)
+{
+  if (!HookStillLive(offer->hookId, offer->code, offer->owner)) return;
+  void *prev = SetCurrentEntity(offer->owner);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = offer->action;
+  Eval(&st);
+  Assert(st.top == 0 && st.auxTop == 0);
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+}
+
+i32 RunRoll(Roll *roll)
+{
+  ReconcileDice(roll);
+  FireHook("roll.before");
+  if (!roll->ended) RunRollDialog(roll);
+  if (roll->dismissed) return -1;
+  i32 suggest;
+  return RollTotal(roll, &suggest);
+}
+
+// verbs ------------------------------------------------------------------
+
+// num die mod type ^AddDice: a group with Self as its source; its dice
+// start unrolled
+void TrapAddDice(CalcState *state)
+{
+  Assert(state->top >= 4);
+  u32 type = (u32)Pop(state);
+  i32 mod = Pop(state), die = Pop(state), num = Pop(state);
+  Roll *roll = Innermost();
+  AddRollGroup(roll, (i16)num, (i16)die, (i16)mod, type);
+  ReconcileDice(roll);
+}
+
+static RollDie *DieAt(Roll *roll, i32 index)
+{
+  AssertMsg(index >= 0 && (u32)index < VecCount(roll->dice), "no such die");
+  return &roll->dice[index];
+}
+
+// die value ^SetDie
+void TrapSetDie(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i32 value = Pop(state), index = Pop(state);
+  RollDie *die = DieAt(Innermost(), index);
+  die->value = Max(1, Min(die->size, value));
+}
+
+// die ^UnrollDie
+void TrapUnrollDie(CalcState *state)
+{
+  Assert(state->top >= 1);
+  RollDie *die = DieAt(Innermost(), Pop(state));
+  die->value = 0;
+  die->fresh = false;
+}
+
+static u32 FlagBit(u32 hash)
+{
+  if (hash == HashStr("Advantage")) return ROLL_ADV;
+  if (hash == HashStr("Disadvantage")) return ROLL_DISADV;
+  if (hash == HashStr("Crit")) return ROLL_CRIT;
+  AssertMsg(false, "unknown roll flag");
+  return 0;
+}
+
+// flag ^SetFlag: set-only
+void TrapSetFlag(CalcState *state)
+{
+  Assert(state->top >= 1);
+  Roll *roll = Innermost();
+  roll->flags |= FlagBit((u32)Pop(state));
+  ReconcileDice(roll);
+}
+
+void TrapRollDice(CalcState *state)
+{
+  (void)state;
+  RollDiceNow(Innermost());
+}
+
+// verdict ^EndRoll: close the innermost roll with that verdict
+void TrapEndRoll(CalcState *state)
+{
+  Assert(state->top >= 1);
+  Roll *roll = Innermost();
+  roll->verdict = Pop(state);
+  roll->ended = true;
+}
+
+// ^PickDie -- die: the player picks a rolled die (-1 cancelled)
+void TrapPickDie(CalcState *state)
+{
+  Push(state, RunDiePicker(Innermost()));
+}
+
+// readers ----------------------------------------------------------------
+
+static void PushDieList(CalcState *state, bool testOnly)
+{
+  i32 *list = 0;
+  VecMakeRoom(list, 1);
+  for (u32 i = 0; top && i < VecCount(top->dice); i++) {
+    if (!testOnly || top->dice[i].test) VecPush(list, (i32)i);
+  }
+  Push(state, (i32)AddList(state, list));
+}
+
+void TrapDice(CalcState *state) { PushDieList(state, false); }
+void TrapTestDice(CalcState *state) { PushDieList(state, true); }
+
+// die field ^DieInfo -- value
+void TrapDieInfo(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 field = (u32)Pop(state);
+  Roll *roll = Innermost();
+  RollDie *die = DieAt(roll, Pop(state));
+  i32 v = 0;
+  if (field == HashStr("value")) v = die->value;
+  else if (field == HashStr("size")) v = die->size;
+  else if (field == HashStr("fresh")) v = die->fresh;
+  else if (field == HashStr("test")) v = die->test;
+  else if (field == HashStr("group") || field == HashStr("source")) {
+    for (u32 g = 0; g < VecCount(roll->groups); g++) {
+      if (roll->groups[g].uid != die->group) continue;
+      v = field == HashStr("group") ? (i32)g : (i32)roll->groups[g].source;
+    }
+  } else AssertMsg(false, "unknown die field");
+  Push(state, v);
+}
+
+void TrapHasFlag(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 bit = FlagBit((u32)Pop(state));
+  Push(state, top && (top->flags & bit) ? 1 : 0);
+}
+
+void TrapRollValue(CalcState *state)
+{
+  i32 suggest;
+  Push(state, top ? RollTotal(top, &suggest) : 0);
+}
+
+// builders ---------------------------------------------------------------
+
+static char *InfoText(u32 info) { return info ? GetString(info) : nil; }
+
+static char *Interned(char *a, char *b)
+{
+  char buf[40];
+  u32 n = 0;
+  for (char *p = a; *p && n < 38; p++) buf[n++] = *p;
+  for (char *p = b; *p && n < 38; p++) buf[n++] = *p;
+  return GetString(InternString(buf, n));
+}
+
+static i32 Judged(Roll *roll)
+{
+  i32 value = RunRoll(roll);
+  i32 verdict = roll->dismissed ? -1 : roll->judge == JUDGE_NONE ? value : roll->verdict;
+  CloseRoll(roll);
+  return verdict;
+}
+
+i32 SaveRoll(u32 ability, i32 dc, u32 info)
+{
+  char *ab = GetString(ability);
+  Roll *roll = OpenRoll(HashStr("Save"), Interned(ab, " Save"));
+  if (!roll) return -1;
+  roll->info = InfoText(info);
+  roll->judge = dc ? JUDGE_DC : JUDGE_NONE;
+  SetRollField(roll, "Ability", (i32)ability);
+  if (dc) SetRollField(roll, "DC", dc);
+  AddRollGroup(roll, 1, 20, (i16)StatValue(Interned("Save", ab)), 0);
+  return Judged(roll);
+}
+
+// the skills' abilities, in Skills[] order (stats.c)
+static const char *skillAbility[NUM_SKILLS] = {
+  "DEX", "WIS", "INT", "STR", "CHA", "INT", "WIS", "CHA", "INT",
+  "WIS", "INT", "WIS", "CHA", "CHA", "INT", "DEX", "DEX", "WIS",
+};
+static const char *abilities[] = {"STR", "DEX", "CON", "INT", "WIS", "CHA"};
+
+/*
+A check: a skill (its stat name, "SleightOfHand"), "Initiative", or an
+ability ("STR", a plain ability check: the modifier alone).
+*/
+i32 CheckRoll(u32 skill, i32 dc, u32 info)
+{
+  char *title = nil, *stat = nil;
+  u32 ability = 0;
+  for (u32 i = 0; i < NUM_SKILLS; i++) {
+    if (HashStr(Skills[i].stat) != skill) continue;
+    title = Skills[i].label;
+    stat = Skills[i].stat;
+    ability = HashStr((char*)skillAbility[i]);
+  }
+  for (u32 i = 0; i < ArrayCount(abilities); i++) {
+    if (HashStr((char*)abilities[i]) != skill) continue;
+    title = Interned((char*)abilities[i], " Check");
+    stat = Interned("Mod", (char*)abilities[i]);
+    ability = skill;
+    skill = 0;  // a plain check has no skill
+  }
+  if (skill == HashStr("Initiative")) {
+    title = "Initiative";
+    stat = "Initiative";
+    ability = HashStr("DEX");
+  }
+  AssertMsg(title, "unknown check");
+  Roll *roll = OpenRoll(HashStr("Check"), title);
+  if (!roll) return -1;
+  roll->info = InfoText(info);
+  roll->judge = dc ? JUDGE_DC : JUDGE_NONE;
+  SetRollField(roll, "Skill", (i32)skill);
+  SetRollField(roll, "Ability", (i32)ability);
+  if (dc) SetRollField(roll, "DC", dc);
+  AddRollGroup(roll, 1, 20, (i16)StatValue(stat), 0);
+  return Judged(roll);
+}
+
+static i32 Pooled(Roll *roll)
+{
+  i32 value = RunRoll(roll);
+  CloseRoll(roll);
+  return value;
+}
+
+/*
+A heal roll always has a target: the caller's, or the player's answer
+before it opens. You and Both apply the total to you; Other only shows it.
+*/
+i32 HealRoll(i16 num, i16 die, i16 mod, u32 target, u32 source)
+{
+  if (!target) {
+    MenuItem items[3] = {0};
+    items[0].label = "You";
+    items[1].label = "Someone else";
+    items[2].label = "You and others";
+    Menu menu;
+    InitMenuTitled(&menu, "Heal whom?", items, 3);
+    i32 pick = RunMenu(&menu);
+    if (pick < 0) return -1;
+    target = HashStr(pick == 0 ? "You" : pick == 1 ? "Other" : "Both");
+  }
+  char *title = source == HashStr("HitDie") ? "Hit Die" : EntityCardName(CurrentEntity());
+  Roll *roll = OpenRoll(HashStr("Heal"), title ? title : "Healing");
+  if (!roll) return -1;
+  SetRollField(roll, "Target", (i32)target);
+  if (!source) {
+    Instance *self = InstanceForEntity(CurrentEntity());
+    u8 kind = self ? self->def->type : 'S';
+    source = HashStr(kind == 'I' ? "Item" : kind == 'S' ? "Spell" : "Feat");
+  }
+  SetRollField(roll, "HealSource", (i32)source);
+  AddRollGroup(roll, num, die, mod, 0);
+  i32 total = Pooled(roll);
+  if (total >= 0 && target != HashStr("Other")) ApplyHeal(total);
+  return total;
+}
+
+// the action menu's Roll Dice: generic dice, its spec kept across visits
+void RunGenericRoll(void)
+{
+  static RollGroup kept[8];
+  static u32 numKept = 0;
+  Roll *roll = OpenRoll(HashStr("Generic"), "Roll Dice");
+  if (!roll) return;
+  if (!numKept) AddRollGroup(roll, 1, 20, 0, 0);
+  for (u32 i = 0; i < numKept; i++) {
+    AddGroupFrom(roll, kept[i].num, kept[i].die, kept[i].mod, 0, 0, 0);
+  }
+  RunRoll(roll);
+  numKept = Min(VecCount(roll->groups), ArrayCount(kept));
+  for (u32 i = 0; i < numKept; i++) kept[i] = roll->groups[i];
+  CloseRoll(roll);
+}
+
+// ability dc info ^SaveRoll -- verdict
+void TrapSaveRoll(CalcState *state)
+{
+  Assert(state->top >= 3);
+  u32 info = (u32)Pop(state);
+  i32 dc = Pop(state);
+  u32 ability = (u32)Pop(state);
+  Push(state, SaveRoll(ability, dc, info));
+}
+
+// skill dc info ^CheckRoll -- verdict
+void TrapCheckRoll(CalcState *state)
+{
+  Assert(state->top >= 3);
+  u32 info = (u32)Pop(state);
+  i32 dc = Pop(state);
+  u32 skill = (u32)Pop(state);
+  Push(state, CheckRoll(skill, dc, info));
+}
+
+// a damage roll titled title, its first group num die mod of type
+i32 DamageRoll(char *title, i16 num, i16 die, i16 mod, u32 type, bool crit)
+{
+  Roll *roll = OpenRoll(HashStr("Damage"), title);
+  if (!roll) return -1;
+  if (type) {
+    SetRollField(roll, "DamageType", (i32)type);
+    roll->info = Interned(GetString(type), " damage");
+  }
+  if (crit) roll->flags |= ROLL_CRIT;
+  AddRollGroup(roll, (i16)Max(0, num), die, mod, type);
+  return Pooled(roll);
+}
+
+// num die mod type ^DamageRoll -- total
+void TrapDamageRoll(CalcState *state)
+{
+  Assert(state->top >= 4);
+  u32 type = (u32)Pop(state);
+  i32 mod = Pop(state), die = Pop(state), num = Pop(state);
+  char *title = EntityCardName(CurrentEntity());
+  Push(state, DamageRoll(title ? title : "Damage", (i16)num, (i16)die, (i16)mod, type, false));
+}
+
+// num die mod target ^HealRoll -- total
+void TrapHealRoll(CalcState *state)
+{
+  Assert(state->top >= 4);
+  u32 target = (u32)Pop(state);
+  i32 mod = Pop(state), die = Pop(state), num = Pop(state);
+  Push(state, HealRoll((i16)num, (i16)die, (i16)mod, target, 0));
+}
+
+// groups title ^RollPool -- total: generic dice, {num die mod} each
+void TrapRollPool(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 title = (u32)Pop(state);
+  i32 *groups = GetList(state, Pop(state));
+  Roll *roll = OpenRoll(HashStr("Generic"), title ? GetString(title) : "Roll");
+  if (!roll) { Push(state, -1); return; }
+  for (u32 i = 0; i < VecCount(groups); i++) {
+    i32 *g = GetList(state, groups[i]);
+    Assert(VecCount(g) >= 3);
+    AddRollGroup(roll, (i16)g[0], (i16)g[1], (i16)g[2], 0);
+  }
+  Push(state, Pooled(roll));
+}
+
+/*
+An attack: the attack roll (Hit/Miss), then on a hit the damage roll, a
+child of the attack's frame, carrying a natural 20's crit. Returns the
+verdict: 2 crit, 1 hit, 0 miss, -1 dismissed. num 0 rolls no damage.
+*/
+i32 RunAttack(char *name, i16 toHit, i16 num, i16 die, i16 mod, u32 type,
+    u32 attackType, u32 attackKind)
+{
+  Frame *frame = OpenFrame(false);
+  SetField(frame, HashStr("Attack"), (i32)HashStr(name));
+  if (attackType) SetField(frame, HashStr("AttackType"), (i32)attackType);
+  if (attackKind) SetField(frame, HashStr("AttackKind"), (i32)attackKind);
+  i32 verdict = -1;
+  Roll *roll = OpenRoll(HashStr("Attack"), name);
+  if (roll) {
+    roll->judge = JUDGE_HIT;
+    AddRollGroup(roll, 1, 20, toHit, 0);
+    verdict = Judged(roll);
+  }
+  if (verdict >= 1 && (num > 0 || mod)) {
+    DamageRoll(name, num, die, mod, type, verdict == 2);
+  }
+  CloseFrame(frame);
+  return verdict;
+}
+
+// name num die mod type ^SpellAttack -- verdict
+void TrapSpellAttack(CalcState *state)
+{
+  Assert(state->top >= 5);
+  u32 type = (u32)Pop(state);
+  i32 mod = Pop(state), die = Pop(state), num = Pop(state);
+  u32 name = (u32)Pop(state);
+  Push(state, RunAttack(GetString(name), (i16)StatValue("SpellAttackMod"),
+      (i16)Max(0, num), (i16)die, (i16)mod, type, HashStr("spell"), 0));
+}

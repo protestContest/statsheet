@@ -1,12 +1,6 @@
 =F Grappler
 category: General Feats
 featoffers: Level 3 > STR 12 > DEX 12 > | &
-# +1 STR or DEX (half-feat bump idiom) - a setup row on the checklist, not a
-# grant-time menu; per-ability bump slots so revoke reverts exactly. Attack
-# Advantage: offer Advantage on attack rolls (mask 4) - pressed when the
-# target is Grappled by you (table state). Punch and Grab (combine Damage +
-# Grapple options) is action economy, Fast Wrestler is movement - both exempt
-# (no app event).
 state: { bs: 0, bd: 0 }
 setup: {
   {"Ability Score" {"bs" "bd"}
@@ -19,8 +13,8 @@ setup: {
     [ "bs" ^GetState 1 = ["STR +1"] ? "bd" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
 onremove: {"STR" "DEX"} {"bs" ^GetState "bd" ^GetState} ^RevertBumps
-preroll: 4 & 0 > "Grappler" ^Applied 0 = &
-  [[^SetAdv "Grappler" ^SetApplied ^DismissModal ^Reopen] "Grappler"] ? 0
+roll.actions: "Kind" ^Context "Attack" = "Advantage" ^HasFlag 0 = &
+  [ { { "Grappler" [ "Advantage" ^SetFlag ] } } ] ? {}
 
 General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
 You gain the following benefits.

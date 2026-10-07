@@ -367,7 +367,8 @@ a fifth field, the **slots** the row remembers its answer in:
 - `num` 0 is a **flat modifier** (`0 0 -2 0 ^AddDice` subtracts 2). A negative `num`
   subtracts dice (`-1 4 0 0 ^AddDice` is −1d4). `type` is a damage type hash, or 0.
 - **Crit doubles every damage group with dice,** including rider dice. A rider that
-  adds "one extra die on a crit" checks `"Crit" ^HasFlag` and adds one die only then.
+  adds "one extra die on a crit" checks `"Crit" ^HasFlag` and rolls that die
+  privately into a flat group, which isn't doubled: `0 0 8 ^Rand type ^AddDice`.
 
 ### E.5 Attack records
 

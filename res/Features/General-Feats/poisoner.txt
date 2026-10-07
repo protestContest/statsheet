@@ -1,15 +1,7 @@
 =F Poisoner
 category: General Feats
 featoffers: Level 3 >
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
 state: { bd: 0, bi: 0, doses: 0 }
-# ASI: +1 DEX or INT (half-feat bump idiom). Poisoner's Kit proficiency has no
-# tool-proficiency stat - prose. Potent Poison (ignore a target's Poison
-# Resistance) concerns another creature - prose. Prepare Poison: doses = PB,
-# produced at a rest (the "doses" resource, viewdef pips), and a Bonus-Action
-# application adding 2d8 Poison on a hit - a preroll offer on damage rolls that
-# spends a dose, adds 2d8, and alerts the target's CON save DC (8 + PB + the
-# ability chosen for the ASI). The Poisoned condition/save resolves on the target.
 viewdef: "Poison Doses" ^Label ^Spacing [PB PB "doses" ^GetState -] ^Charges
 setup: {
   {"Ability Score" {"bd" "bi"}
@@ -24,12 +16,12 @@ setup: {
 onremove: {"DEX" "INT"} {"bd" ^GetState "bi" ^GetState} ^RevertBumps
 shortrest.rows: { {"Prepare Poison" {} [_ PB "doses" ^SetState 0 0]} }
 longrest.rows: { {"Prepare Poison" {} [_ PB "doses" ^SetState 0 0]} }
-preroll: 8 & 0 > "doses" ^GetState 0 > & "Poisoner" ^Applied 0 = &
-  [[ "doses" ^GetState 1 - "doses" ^SetState
-     2 8 0 ^AddGroup
-     8 PB + ["bd" ^GetState 1 = [ModDEX +] ? "bi" ^GetState 1 = [ModINT +] ?] .
-     "Potent Poison: +2d8 Poison; target CON save DC %d ends the poison" ^Alert
-     "Poisoner" ^SetApplied ^DismissModal ^Reopen ] "Apply Poison (2d8)"] ? 0
+roll.actions: "Kind" ^Context "Damage" = "doses" ^GetState 0 > & "Poisoner" ^Applied 0 = &
+  [ { { "Apply Poison (2d8)" [ "doses" ^GetState 1 - "doses" ^SetState
+     2 8 0 "Poison" ^AddDice
+     8 PB + [ "bd" ^GetState 1 = [ ModDEX + ] ? "bi" ^GetState 1 = [ ModINT + ] ? ] .
+     "Potent Poison: target CON save DC %d ends the poison" ^Alert
+     "Poisoner" ^SetApplied ] } } ] ? {}
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Dexterity or Intelligence score by 1, to a maximum of 20.

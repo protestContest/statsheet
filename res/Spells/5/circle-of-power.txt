@@ -10,10 +10,7 @@ An aura radiates from you in a 30-foot Emanation for the duration. While in the 
 
 =E Circle of Power
 viewdef: ^Spacing "Circle of Power" ^SpellDuration ^Label
-# Bless-style advantage offer on saving throws (mask 2). ^SetAdv peeks
-# spec/results, leaving them on the stack for ^Reopen to consume.
-preroll: 2 & 0 >
-  "Circle of Power" ^Applied 0 = &
-  [[^SetAdv "Circle of Power" ^SetApplied ^DismissModal ^Reopen] "Circle of Power"] ? 0
+roll.before: "Kind" ^Context "Save" =
+  [ "SaveSource" ^Ask : "Spell" = \ "Magic" = | [ "Advantage" ^SetFlag ] ? ] ?
 
 Aura 30 ft: Adv on saves vs magic; half damage on success becomes none.

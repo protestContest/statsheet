@@ -304,19 +304,14 @@ trap arity table lives in the script; keep it current when adding traps.
 
 The current code still differs from the above:
 
-- **Context.** `Context` in `inc/calc.h` is one flat object per flow chain: the
-  arena, one mark set, and typed fields (`curSkill`, `curSave`, `curAttack`,
-  `curDamageType`, `rollSource`) that C flows park (`ParkCur*`, `StampRollSource`)
-  and `^CurSkill`, `^CurSave`, `^CurAttack`, `^CurDamageType`, `^RollSource` read.
-  There are no frames, and no `^Context`, `^Self`, `^CaptureContext` or
-  `^WithContext`.
-- **Marks** live in that one set and last until the outermost flow closes, not the
-  innermost roll or cast.
+- **Context.** Rolls, attacks and casts open frames (`src/context.c`), and
+  `^Context`, marks and `^Ask` work on them. A cast's frame holds only Spell,
+  CastLevel and Source until stage 8, and there's no `^CaptureContext` or
+  `^WithContext` yet. The damage flow's marks (`^Resist` and friends) still use the
+  evaluation context's mark set (`IsMarked`/`SetMark` in `inc/calc.h`) until stage 7.
 - **Self** is two globals: the current entity (state traps, `^AddDependent`, roll
   sources) and the hook owner (`curOwner` in `src/hooks.c`).
-- **Loops:** `^Each`, `^Times` and `^Filter` aren't implemented.
-- **`^Format`** still pushes the text's address rather than a hash, so a formatted
-  offer label doesn't work yet (`src/views/offers.c` reads labels as hashes).
-- **Linter:** its contracts and arity table use today's hook and trap names.
+- **Linter:** its contracts and arity table still use today's names for the hooks and
+  traps later stages replace.
 - **Comments** in `inc/calc.h`, `src/calc.c`, `src/traps.c` and `tools/lintcards.py`
   still point to design.md and to this document's old "Flow contexts" section.

@@ -5,11 +5,6 @@ time: Action
 range: 30 ft
 duration: 1 min
 flags: VSC
-# Speed doubling stays prose (a multiplicative delta doesn't compose).
-# The row applies only on a self-cast (the targeting gate); the Lethargic
-# after-effect rides the row's onremove, so it lands whenever the buff
-# ends - concentration drop, duration, manual removal - and never lands
-# when the spell rode an ally.
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
   "Haste" ^AddSpellEffect
 
@@ -20,14 +15,12 @@ When the spell ends, the target is Incapacitated and has a Speed of 0 until the 
 viewdef: ^Spacing "Haste" ^SpellDuration ^Label
 onadd: AC 2 + "AC" ^SetStat
 onremove: AC 2 - "AC" ^SetStat  0 "Lethargic" ^AddEffect
-preroll: 2 & 0 > "HstAdv" ^Applied 0 = &
-  [[^SetAdv "HstAdv" ^SetApplied ^DismissModal ^Reopen] "Haste: Adv (DEX save)"] ? 0
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
+  [ "Advantage" ^SetFlag ] ?
 
 +2 AC, Adv on DEX saves, Speed x2, one extra limited action.
 
 =E Lethargic
-# the full mechanics: Incapacitated as a dependent, Speed 0 through the
-# counter; remove the row at the end of the next turn.
 onadd: 0 "Incapacitated" ^AddDependent  CantWalk 1 + "CantWalk" ^SetStat
 onremove: CantWalk 1 - "CantWalk" ^SetStat
 

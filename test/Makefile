@@ -20,7 +20,7 @@ CFLAGS := -std=gnu99 -O1 -g -Iinc -Itest -include prefix.h -D__TEST__ -DDEBUG \
 	-Wall -Wno-multichar -Wno-unused-parameter -Wno-main -Wno-unused-value \
 	-Wno-unused-function -Wno-unused-variable -Wno-unused-but-set-variable \
 	-fno-pie -marm
-LDFLAGS := -no-pie -lm $(foreach f,RunConfirm RunNumberPrompt RunKeyboard RunMultiChoose Alert Run,-Wl,--wrap=$(f)) -Wl,--defsym=__HEAP_START__=0x02000000 -Wl,--defsym=__HEAP_END__=0x02040000
+LDFLAGS := -no-pie -lm $(foreach f,RunConfirm RunNumberPrompt RunKeyboard RunMultiChoose Alert Run RunRollDialog,-Wl,--wrap=$(f)) -Wl,--defsym=__HEAP_START__=0x02000000 -Wl,--defsym=__HEAP_END__=0x02040000
 
 .PHONY: run
 run: $(BUILD)/runner

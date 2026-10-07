@@ -1,6 +1,7 @@
 #include "spells.h"
 #include "feature.h"
 #include "instance.h"
+#include "context.h"
 #include "calc.h"
 #include "effect.h"
 #include "hooks.h"
@@ -547,6 +548,11 @@ static i16 DoCast(Card *spell, i16 slotLevel, i16 castLevel)
     UpdateStat(usedStat, usedStat->value + usedStat->adj + 1);
   }
   lastCastLevel = castLevel;
+  // the cast's frame (model.md "Context"): rolls inside it see the spell
+  Frame *frame = OpenFrame(true);
+  SetField(frame, HashStr("Spell"), (i32)spell->id);
+  SetField(frame, HashStr("CastLevel"), castLevel);
+  SetField(frame, HashStr("Source"), (i32)CurrentSourceId());
   FireHook2("spellcast", spell->id, slotLevel > 0 ? slotLevel : 0);
 
   // the C and E attributes' automatic bookkeeping, before onuse so the
@@ -564,6 +570,7 @@ static i16 DoCast(Card *spell, i16 slotLevel, i16 castLevel)
   if (onUse) {
     RunSpellCode1(spell, onUse, castLevel);
   }
+  CloseFrame(frame);
   return castLevel;
 }
 

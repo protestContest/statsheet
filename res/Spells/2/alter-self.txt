@@ -17,7 +17,7 @@ viewdef: ^Spacing "Alter Self" ^SpellDuration ^Label
 # cast). Mod is the spellcasting ability mod (SpellSaveDC 8 - PB -); type
 # shows Slashing (claws) - the player judges the actual growth's type at the
 # table.
-listattacks: {"other" ["Natural Weapons" 1 6 SpellSaveDC 8 - PB - "Slashing" ^SpellAttack]}
+listattacks: {"other" ["Natural Weapons" 1 6 SpellSaveDC 8 - PB - "Slashing" ^SpellAttack _]}
   "Natural Weapons" SpellSaveDC 8 - PB - "1d6%+d, type by growth" ^Format
 
 Altered form: Magic action to switch mode. Natural Weapons attack offered.

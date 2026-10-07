@@ -1,12 +1,6 @@
 =F Actor
 category: General Feats
 featoffers: Level 3 > CHA 12 > &
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
-# +1 CHA (fixed), capped at 20; asi stashes the ability so revoke reverses.
-# Impersonation: offer Advantage on Deception/Performance checks (mask 1,
-# CurSkill) - the player presses it while impersonating (the disguise is
-# table-judged). Mimicry (onuse): alert the enemy's Insight DC
-# (8 + CHA mod + PB); the enemy's roll itself never reaches the app.
 state: { asi: 0 }
 onadd: "CHA"
   : ^GetStat 19 > [_] ?
@@ -14,9 +8,9 @@ onadd: "CHA"
   : ^GetStat 1 + \ ^SetStat
 onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
-preroll: 1 & 0 > ^CurSkill "Deception" = ^CurSkill "Performance" = | &
-  "Actor" ^Applied 0 = &
-  [[^SetAdv "Actor" ^SetApplied ^DismissModal ^Reopen] "Actor"] ? 0
+roll.actions: "Skill" ^Context : "Deception" = \ "Performance" = |
+  "Advantage" ^HasFlag 0 = &
+  [ { { "Actor" [ "Advantage" ^SetFlag ] } } ] ? {}
 onuse: 8 ModCHA + PB + "Mimicry: creature must succeed on Insight DC %d to detect the fake" ^Alert
 
 General feat (Prerequisite: Level 4+, Charisma 13+).

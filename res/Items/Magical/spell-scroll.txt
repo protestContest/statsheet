@@ -1,29 +1,15 @@
 =I Spell Scroll
 category: Magical
 state: { ScrollSpell: 0, ScrollLevel: 0 }
-# the level is drawn as a numeral tile: tiles 4..12 are digits 1..9 (level L
-# maps to tile L+3), tile 13 is "C" for a cantrip. A blank scroll (no spell)
-# draws no tile; a cantrip (spell set, level 0) draws the C.
 viewdef: ^Spacing "ScrollSpell" ^GetState ^Label " " ^Label
   "ScrollSpell" ^GetState 0 = [] ?
   "ScrollLevel" ^GetState 0 = [13 ^Tile] ?
   "ScrollLevel" ^GetState 3 + ^Tile
-# one generic scroll: the spell and its written level live in state (set by
-# Edit; an unset ScrollSpell is a blank scroll), so ~400 spells cost one
-# card. Use free-casts the stored spell at its written level through the
-# normal machinery (^FreeCast at the written level), so Concentration and
-# every cast-consumer compose; an interrupted cast (the -1 return) leaves
-# the scroll intact.
-# A scroll above the caster's slots first gates on the rules' check
-# (DC 10 + written level, spellcasting ability): a Fail consumes the
-# scroll with no cast; dismissing the check keeps it, like an
-# interrupted cast. The guarded branch carries its own copy of the cast.
 onuse: "ScrollSpell" ^GetState 0 = ["A blank scroll — edit it to inscribe a spell" ^Alert 0] ?
   "ScrollLevel" ^GetState MaxSpellLevel >
-  [{1 {1 20 SpellSaveDC 8 - PB -}} {0}
-  "ScrollLevel" ^GetState 10 +  "Spell Scroll"
+  [ "INT" "ScrollLevel" ^GetState 10 +
   "ScrollLevel" ^GetState 10 + "Above your slots — spellcasting check DC %d" ^Format
-  ^Roll
+  ^CheckRoll
   : 0 < [_ 0] ?
   0 = ["The magic fizzles - the scroll crumbles to dust" ^Alert 1] ?
   "ScrollSpell" ^GetState  "ScrollLevel" ^GetState  ^FreeCast

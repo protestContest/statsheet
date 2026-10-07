@@ -5,10 +5,10 @@ onadd: 0 "Incapacitated" ^AddDependent  0 "Prone" ^AddEffect
   CantWalk 1 + "CantWalk" ^SetStat
   "Unconscious: you drop whatever you're holding" ^Alert
 onremove: CantWalk 1 - "CantWalk" ^SetStat
-preroll: 2 & 0 >
-  ^CurSave "STR" =
-  ^CurSave "DEX" = | &
-  ["Unconscious: STR and DEX saves auto-fail" ^Alert 0] ? 0
+roll.before: "Kind" ^Context "Save" =
+  "Ability" ^Context : "STR" = \ "DEX" = | &
+  [ "Unconscious: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
+    0 = [ 0 ^EndRoll ] ? ] ?
 
 While you have the Unconscious condition, you experience the following effects.
 Inert. You have the Incapacitated and Prone conditions, and you drop whatever you're holding. When this condition ends, you remain Prone.

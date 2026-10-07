@@ -95,8 +95,6 @@ migration ends (plan stage 13); after that the lists are append-only.
   HOOK(33, "levelup.after") \
   HOOK(34, "setup") \
   HOOK(35, "spells.prepared") \
-  HOOK(200, "preroll") \
-  HOOK(201, "postroll") \
   HOOK(202, "listattacks") \
   HOOK(203, "castoffers") \
   HOOK(204, "spellcast") \

@@ -5,6 +5,7 @@
 #include "stats.h"
 #include "traps.h"
 #include "views.h"
+#include "roll.h"
 
 /*
 The attack list is offer-driven: "listattacks" fires inside the flow's
@@ -35,7 +36,7 @@ typedef struct {
   u32 spell;    // spell: the spell's name hash
   u8 *action;   // other: the action expression
   u32 label;    // string hash
-  char *desc;   // display address, or nil
+  u32 desc;     // a string hash, or 0
   void *owner;  // the registering card: current entity when the offer runs
 } AttackOffer;
 
@@ -93,7 +94,7 @@ static AttackOffer *CollectAttackOffers(void *owner)  // vec; caller frees
 
     if (st.top == 3) {
       AttackOffer offer = {0};
-      offer.desc = (char*)st.stack[--st.top];
+      offer.desc = (u32)st.stack[--st.top];
       offer.label = (u32)st.stack[--st.top];
       u32 recID = (u32)st.stack[--st.top];
       offer.owner = entryOwner;
@@ -123,34 +124,12 @@ bool OffersAttacks(void *owner)
   return false;
 }
 
-// a weapon offer: build {label {4 {1 20 mod+PB}} {8 {num die mod}} type}
-// — the derived to-hit — and run the attack flow
-static void RunWeaponOffer(AttackOffer *offer, CalcState *st)
+// a weapon offer: the to-hit derives as the damage mod + PB
+static void RunWeaponOffer(AttackOffer *offer)
 {
-  i32 *ag = 0;
-  VecPush(ag, 1);
-  VecPush(ag, 20);
-  VecPush(ag, offer->mod + StatValue("PB"));
-  i32 *aspec = 0;
-  VecPush(aspec, ROLL_ATTACK);
-  VecPush(aspec, (i32)AddList(st, ag));
-
-  i32 *dg = 0;
-  VecPush(dg, offer->num);
-  VecPush(dg, offer->die);
-  VecPush(dg, offer->mod);
-  VecPush(dg, (i32)offer->label);  // the group's source: the weapon
-  i32 *dspec = 0;
-  VecPush(dspec, ROLL_DAMAGE);
-  VecPush(dspec, (i32)AddList(st, dg));
-
-  i32 *rec = 0;
-  VecPush(rec, (i32)offer->label);
-  VecPush(rec, (i32)AddList(st, aspec));
-  VecPush(rec, (i32)AddList(st, dspec));
-  VecPush(rec, (i32)offer->dmgType);
-  st->stack[st->top++] = (i32)AddList(st, rec);
-  TrapAttack(st);
+  RunAttack(GetString(offer->label), (i16)(offer->mod + StatValue("PB")),
+      (i16)offer->num, (i16)offer->die, (i16)offer->mod, offer->dmgType,
+      hWeapon, offer->kind);
 }
 
 // the offer's card is the current entity while it runs (a wand
@@ -161,7 +140,7 @@ static void RunAttackOffer(AttackOffer *offer)
   CalcState st;
   InitCalcState(&st);
   if (offer->type == hWeapon) {
-    RunWeaponOffer(offer, &st);
+    RunWeaponOffer(offer);
   } else if (offer->type == hSpell) {
     // the cast pays and fires the spell's onuse — the attack lives there
     RunCastOffers(GetSpell(offer->spell));
@@ -228,7 +207,7 @@ void RunAttackList(void *owner)
     for (u32 i = 0; i < count; i++) {
       MenuItem item = {0};
       item.label = GetString(offers[i].label);
-      item.detail = offers[i].desc;
+      item.detail = offers[i].desc ? GetString(offers[i].desc) : nil;
       VecPush(items, item);
     }
     if (unarmed) {
@@ -256,106 +235,24 @@ void RunAttackList(void *owner)
 }
 
 /*
-<record> ^Attack: runs the attack flow with {name attackSpec damageSpec
-typeHash} — plain lists, built by the offer's action with stat references
-already resolved. The flow shares one context (opened by the list step, or
-here), parks CurAttack for riders to gate on, rolls the attack with
-Hit/Miss at the table, and on Hit rolls the damage with crit carried and
-the type on the info line. The total is read to the table; nothing
-applies (the target is another creature).
+<record> ^Attack: the attack flow from {name attackSpec damageSpec type}:
+attackSpec is {kind {1 20 toHit}}, damageSpec {kind {num die mod} …} (its
+first group is the damage). The attack roll is judged Hit/Miss at the
+table, and a hit rolls the damage, a natural 20 doubling its dice.
 */
-/*
-<name> <num> <die> <mod> <type> ^SpellAttack: the standard spell attack —
-{name {4 {1 20 SpellAttackMod}} {8 {num die mod}} type}, built here so
-card code stays out of the record bookkeeping (the spec is byte-identical
-across attack spells). num clamps at 0. Runs the attack flow.
-*/
-void TrapSpellAttack(CalcState *state)
-{
-  Assert(state->top >= 5);
-  u32 typeHash = (u32)state->stack[--state->top];
-  i32 mod = state->stack[--state->top];
-  i32 die = state->stack[--state->top];
-  i32 num = state->stack[--state->top];
-  u32 name = (u32)state->stack[--state->top];
-  if (num < 0) num = 0;
-
-  i32 *ag = 0;
-  VecPush(ag, 1);
-  VecPush(ag, 20);
-  VecPush(ag, StatValue("SpellAttackMod"));
-  i32 *aspec = 0;
-  VecPush(aspec, ROLL_ATTACK);
-  VecPush(aspec, (i32)AddList(state, ag));
-
-  i32 *dg = 0;
-  VecPush(dg, num);
-  VecPush(dg, die);
-  VecPush(dg, mod);
-  VecPush(dg, (i32)name);  // the damage group's source: the spell itself
-  i32 *dspec = 0;
-  VecPush(dspec, ROLL_DAMAGE);
-  VecPush(dspec, (i32)AddList(state, dg));
-
-  i32 *rec = 0;
-  VecPush(rec, (i32)name);
-  VecPush(rec, (i32)AddList(state, aspec));
-  VecPush(rec, (i32)AddList(state, dspec));
-  VecPush(rec, (i32)typeHash);
-  state->stack[state->top++] = (i32)AddList(state, rec);
-  TrapAttack(state);
-}
-
 void TrapAttack(CalcState *state)
 {
   Assert(state->top >= 1);
-  u32 recID = (u32)state->stack[--state->top];
-  i32 *rec = GetList(state, recID);
+  i32 *rec = GetList(state, state->stack[--state->top]);
   Assert(VecCount(rec) == 4);
-  u32 name = (u32)rec[0];
-  u32 aspecID = (u32)rec[1];
-  u32 dspecID = (u32)rec[2];
-  u32 typeHash = (u32)rec[3];
-
-  OpenFlowContext();  // inherits when the list step opened one
-
-  // the flow publishes its typed context: CurAttack spans both rolls, and
-  // the attack card is the roll source for its whole chain
-  ParkCurAttack((i32)name);
-  StampRollSource((i32)EntityCardId(CurrentEntity()));
-
-  bool crit = false;
-  i32 verdict = RunAttackRoll(state, aspecID, GetString(name), &crit);
-
-  if (verdict == 1) {
-    i32 *dspec = GetList(state, dspecID);
-    Assert(VecCount(dspec) >= 2);
-    if (crit) dspec[0] |= ROLL_CRIT;  // the dialog doubles each group's dice
-
-    // the damage type is roll context for the damage roll's riders
-    // (design.md "Roll context")
-    if (typeHash) ParkCurDamageType((i32)typeHash);
-
-    // the damage roll: title is the attack, info the type ("Cold damage")
-    static bool registered = false;
-    if (!registered) { RegisterString("%s damage"); registered = true; }
-    state->stack[state->top++] = (i32)typeHash;
-    state->stack[state->top++] = (i32)HashStr("%s damage");
-    DoTrap(HashStr("Format"), state);
-    char *info = (char*)state->stack[--state->top];
-
-    i32 *res = 0;
-    VecMakeRoom(res, 1);  // allocate even when empty; nil entries mean claimed
-    state->stack[state->top++] = (i32)dspecID;
-    state->stack[state->top++] = (i32)AddList(state, res);
-    state->stack[state->top++] = 0;           // dc: the total is announced
-    state->stack[state->top++] = (i32)name;   // title
-    state->stack[state->top++] = (i32)info;
-    TrapRoll(state);
-    state->top--;  // the damage total; the table applies it
-  }
-
-  CloseFlowContext();
+  i32 *aspec = GetList(state, rec[1]);
+  i32 *dspec = GetList(state, rec[2]);
+  Assert(VecCount(aspec) >= 2 && VecCount(dspec) >= 2);
+  i32 *hit = GetList(state, aspec[1]);
+  i32 *dmg = GetList(state, dspec[1]);
+  Assert(VecCount(hit) >= 3 && VecCount(dmg) >= 3);
+  RunAttack(GetString((u32)rec[0]), (i16)hit[2], (i16)dmg[0], (i16)dmg[1],
+      (i16)dmg[2], (u32)rec[3], HashStr("other"), 0);
 }
 
 /*
@@ -389,7 +286,7 @@ void TrapPickAttack(CalcState *state)
     for (u32 i = 0; i < count; i++) {
       MenuItem item = {0};
       item.label = GetString(offers[i].label);
-      item.detail = offers[i].desc;
+      item.detail = offers[i].desc ? GetString(offers[i].desc) : nil;
       VecPush(items, item);
     }
     menuOffers = offers;  // [Select] reads the owning card, as in the list

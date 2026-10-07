@@ -203,12 +203,13 @@ static void RunSlotDialog(SlotDialog *d)
 
 // <rows> <budget> <info> ^PickSlots: runs the dialog; pushes (counts,
 // confirmed). rows is a flat list of (label, total, used, cost); counts
-// parallels it. info is a display address from ^Format (0 for none),
-// shown at the top — provenance for unprompted appearances.
+// parallels it. info is a string (a ^Format result; 0 for none), shown at
+// the top — provenance for unprompted appearances.
 void TrapPickSlots(CalcState *state)
 {
   Assert(state->top >= 3);
-  char *infoStr = (char*)state->stack[--state->top];
+  u32 infoHash = (u32)state->stack[--state->top];
+  char *infoStr = infoHash ? GetString(infoHash) : nil;
   i16 budget = (i16)state->stack[--state->top];
   i32 *rows = GetList(state, state->stack[--state->top]);
   Assert(VecCount(rows) % 4 == 0);

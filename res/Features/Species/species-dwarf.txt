@@ -2,12 +2,6 @@
 category: Species
 viewpriority: -1000
 type: species
-# Species card (type: species marks it for the creation picker).
-# Darkvision (120 ft) rides as the shared effect, source-scoped.
-# Dwarven Toughness: +1 Max HP per level, stashed for exact reversal.
-# Dwarven Resilience's Advantage on saves to avoid/end Poisoned stays
-# prose (the Poison resistance half is wired via predamage) — same as
-# Elf's Fey Ancestry, which save applies isn't knowable to the app.
 state: { hp: 0, stonecunning: pool [PB] long }
 viewdef: "Stonecunning" ^Label ^Spacing [PB PB "stonecunning" ^Remaining -] ^Fraction
 onadd: "120 ft" "Darkvision" ^AddDependent  Level : "hp" ^SetState  MaxHP + "MaxHP" ^SetStat
@@ -16,6 +10,8 @@ onuse: 1 "stonecunning" ^Spend 0 = [] ?
   "Stonecunning: Tremorsense 60 ft for 10 min (on or touching stone)" ^Alert
 predamage: "Poison" ^Resist 0
 onlevelup: MaxHP 1 + "MaxHP" ^SetStat  "hp" ^GetState 1 + "hp" ^SetState
+roll.before: "Kind" ^Context "Save" =
+  [ "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ? ] ?
 
 Darkvision. You have Darkvision with a range of 120 feet.
 Dwarven Resilience. You have Resistance to Poison damage. You also have Advantage on saving throws you make to avoid or end the Poisoned condition.

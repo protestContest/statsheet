@@ -52,7 +52,7 @@ static volatile u32 randSeed = 1;
 
 void SeedRandom(u32 seed)
 {
-  randSeed = seed;
+  randSeed = seed ? seed : 1;  // a zero seed would stay zero forever
   Random();
 }
 

@@ -52,6 +52,8 @@ void PrintTranscript(void);
 
 // the harness's own hooks for the platform layer
 void HarnessLog(char *kind, char *msg);
+// the last roll the harness answered (valid while it's open)
+extern struct Roll *lastRoll;
 void HarnessAbort(char *kind, char *msg);
 
 // Isolated runs: fn(arg) in a child process of the current one. Returns 0

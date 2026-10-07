@@ -25,7 +25,12 @@ make test VERBOSE=1                # list every result, print transcripts of fai
   `RunNumberPrompt` and `RunKeyboard` take their answers from `Answer(n)`, in order;
   -1 is [B]. With nothing queued a dialog fails the test, unless the test called
   `Lenient(true)` (then: no, the first item, a checklist's Done, cancel). Any other
-  modal view is dismissed at once. Every prompt and alert goes to a transcript
+  modal view is dismissed at once.
+- **Rolls are scripted too.** The roll dialog's answer picks among its offers, then
+  Roll (while a die is unrolled) or the verdicts (Fail/Pass, Miss/Hit) or OK; the
+  default rolls, then takes the suggested verdict. Each state of the roll goes to the
+  transcript as `roll <title>: <groups> | <dice> | <flags>`, each button row as
+  `<title> buttons: [..] [..]`. Every prompt and alert goes to a transcript
   (`Transcript("text")`, `PrintTranscript()`).
 - **Known bugs** are `KNOWN_FAIL(name, "bug", "expected message")` tests: they pass
   while the bug reproduces with that message, and report FIXED once it doesn't;

@@ -1,17 +1,13 @@
 =F Alert
 category: Origin Feats
 viewpriority: -100
-# +PB to Initiative as a tracked delta: the granted PB is stashed so
-# revoke reverses exactly, and onlevelup re-adjusts when PB grows (silent
-# work). The swap reminder fires after the Initiative roll (a check
-# carrying CurSkill "Initiative").
 state: { pb: 0 }
 onadd: PB "pb" ^SetState  Initiative PB + "Initiative" ^SetStat
 onremove: Initiative "pb" ^GetState - "Initiative" ^SetStat  0 "pb" ^SetState
 onlevelup: PB "pb" ^GetState - : 1 < [_] ?
   Initiative + "Initiative" ^SetStat  PB "pb" ^SetState
-postroll: 1 & 0 > ^CurSkill "Initiative" = &
-  ["Alert: you may swap Initiative with a willing ally (neither of you Incapacitated)" ^Alert 0] ? 0
+roll.after: "Skill" ^Context "Initiative" =
+  [ "Alert: you may swap Initiative with a willing ally (neither of you Incapacitated)" ^Alert ] ?
 
 You gain the following benefits.
 Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll.

@@ -277,6 +277,7 @@ string 60 ft
 string 8 hr
 string 90 ft
 string AC
+string Ability
 string Ability Score
 string Ability Scores
 string Abjuration
@@ -285,6 +286,7 @@ string Acid
 string AcrobaticsProf
 string Action
 string Add
+string Advantage
 string Adventuring Gear
 string Alert
 string Ally
@@ -293,6 +295,8 @@ string Arcana
 string ArcanaProf
 string Armor
 string AthleticsProf
+string Attack
+string AttackType
 string Backgrounds
 string Bludgeoning
 string Bonus
@@ -304,6 +308,8 @@ string CON +2
 string CantWalk
 string Cast on yourself?
 string CastLevel
+string Charmed
+string Check
 string Choose an ability to increase
 string Cold
 string Concentration
@@ -314,16 +320,20 @@ string Containers
 string DEX
 string DEX +1
 string DEX +2
+string Damage
+string DamageType
 string Darkness
 string Darkvision
 string Deception
 string DeceptionProf
+string Disadvantage
 string Divination
 string Diviner
 string Enchantment
 string Epic Boons
 string Evocation
 string Evoker
+string Fail
 string Fighting Styles
 string Fire
 string Force
@@ -346,6 +356,7 @@ string IntimidationProf
 string Investigation
 string InvestigationProf
 string Invisibility
+string Kind
 string L1SlotsUsed
 string L2SlotsUsed
 string L3SlotsUsed
@@ -364,6 +375,7 @@ string Nature
 string NatureProf
 string Necromancy
 string Necrotic
+string No
 string Origin Feats
 string Other
 string Pass without Trace
@@ -382,13 +394,17 @@ string Reaction
 string Reduce
 string Religion
 string ReligionProf
+string Roll anyway
 string STR
 string STR +1
 string STR +2
 string Savant Spell
 string Savant Spells
+string Save
+string SaveCondition
 string Self
 string Shield
+string Skill
 string Skilled
 string Slashing
 string SleightOfHandProf
@@ -431,4 +447,5 @@ string sav2
 string skillName
 string species
 string spell
+string value
 string weapon

@@ -1,10 +1,6 @@
 =I Potion of Healing
 category: Magical
 policy: many
-# heals through the roll dialog (item dice always roll for real) and the
-# ^Heal trap; a dismissed dialog leaves the potion unconsumed
-onuse: {16 {2 4 2}} {0 0} 0 "Healing" 0 ^Roll
-  : 0 < [_ 0] ?
-  ^Heal 1
+onuse: 2 4 2 0 ^HealRoll 0 < [ 0 ] ? 1
 
 This potion is a magic item. As a Bonus Action, you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points. The potion's red liquid glimmers when agitated.

@@ -5,13 +5,11 @@ time: Action
 range: 60 ft
 duration: Inst
 flags: S
-# burst fires hit or miss, so onuse continues past ^SpellAttack into the save
-# alert + burst roll. Post-attack continuation needs runtime verification.
 listattacks, prepared: "Ice Knife" ^Castable 0 = [0] ? {"spell" "Ice Knife"} "Ice Knife" "1d10 Piercing + 2d6 Cold" ^Format
 onuse: 1 - (
-  "Ice Knife" 1 10 0 "Piercing" ^SpellAttack
-  SpellSaveDC "Burst (hit or miss): DEX save DC %d; Cold, 5 ft around target" ^Alert
-  {8 {2 6 0}} {0 0} ) 6 0 ^AddGroup 0 "Ice Knife Burst" 0 ^Roll _
+  "Ice Knife" 1 10 0 "Piercing" ^SpellAttack _
+  SpellSaveDC "Burst (hit or miss): DEX save DC %d; Cold, 5 ft around the target" ^Alert
+  ) 2 + 6 0 "Cold" ^DamageRoll _
 
 You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Piercing damage. Hit or miss, the shard then explodes. The target and each creature within 5 feet of it must succeed on a Dexterity saving throw or take 2d6 Cold damage.
 Using a Higher-Level Spell Slot. The Cold damage increases by 1d6 for each spell slot level above 1.

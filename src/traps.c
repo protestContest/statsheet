@@ -5,6 +5,8 @@
 #include "hooks.h"
 #include "instance.h"
 #include "item.h"
+#include "roll.h"
+#include "context.h"
 #include "kit.h"
 #include "spells.h"
 #include "sprite.h"
@@ -24,13 +26,6 @@ static void TrapConfirm(CalcState *state);
 static void TrapFormat(CalcState *state);
 static void TrapSetStat(CalcState *state);
 static void TrapGetStat(CalcState *state);
-static void TrapApplied(CalcState *state);
-static void TrapSetApplied(CalcState *state);
-static void TrapCurSkill(CalcState *state);
-static void TrapCurSave(CalcState *state);
-static void TrapCurAttack(CalcState *state);
-static void TrapCurDamageType(CalcState *state);
-static void TrapRollSource(CalcState *state);
 static void TrapGetState(CalcState *state);
 static void TrapRemaining(CalcState *state);
 static void TrapSpend(CalcState *state);
@@ -50,7 +45,9 @@ static void TrapValue(CalcState *state);
 static void TrapFraction(CalcState *state);
 static void TrapOptions(CalcState *state);
 static void TrapRand(CalcState *state);
-static void TrapDismissModal(CalcState *state);
+static void TrapEach(CalcState *state);
+static void TrapTimes(CalcState *state);
+static void TrapFilter(CalcState *state);
 
 typedef void (*TrapFn)(CalcState *state);
 typedef struct {
@@ -64,13 +61,6 @@ static TrapDef trapDefs[] = {
   {"Format", TrapFormat},
   {"SetStat", TrapSetStat},
   {"GetStat", TrapGetStat},
-  {"Applied", TrapApplied},
-  {"SetApplied", TrapSetApplied},
-  {"CurSkill", TrapCurSkill},
-  {"CurSave", TrapCurSave},
-  {"CurAttack", TrapCurAttack},
-  {"CurDamageType", TrapCurDamageType},
-  {"RollSource", TrapRollSource},
   {"AddEffect", TrapAddEffect},
   {"AddDependent", TrapAddDependent},
   {"RemoveDependent", TrapRemoveDependent},
@@ -81,16 +71,30 @@ static TrapDef trapDefs[] = {
   {"Concentrate", TrapConcentrate},
   {"AddSpellEffect", TrapAddSpellEffect},
   {"SpellDuration", TrapSpellDuration},
-  {"Roll", TrapRoll},
-  {"Reroll", TrapReroll},
-  {"Reopen", TrapReopen},
   {"PickDie", TrapPickDie},
-  {"AddGroup", TrapAddGroup},
   {"DamageRoll", TrapDamageRoll},
-  {"RollSpec", TrapRollSpec},
-  {"RollResults", TrapRollResults},
+  {"CheckRoll", TrapCheckRoll},
+  {"HealRoll", TrapHealRoll},
+  {"RollPool", TrapRollPool},
+  {"AddDice", TrapAddDice},
+  {"SetDie", TrapSetDie},
+  {"UnrollDie", TrapUnrollDie},
+  {"SetFlag", TrapSetFlag},
+  {"RollDice", TrapRollDice},
+  {"EndRoll", TrapEndRoll},
+  {"Dice", TrapDice},
+  {"DieInfo", TrapDieInfo},
+  {"TestDice", TrapTestDice},
+  {"HasFlag", TrapHasFlag},
+  {"RollValue", TrapRollValue},
+  {"Context", TrapContext},
+  {"Applied", TrapApplied},
+  {"SetApplied", TrapSetApplied},
+  {"Ask", TrapAsk},
+  {"Each", TrapEach},
+  {"Times", TrapTimes},
+  {"Filter", TrapFilter},
   {"SaveRoll", TrapSaveRoll},
-  {"SkillRoll", TrapSkillRoll},
   {"SpellAttack", TrapSpellAttack},
   {"Resist", TrapResist},
   {"Vulnerable", TrapVulnerable},
@@ -153,13 +157,8 @@ static TrapDef trapDefs[] = {
   {"ChooseFeat", TrapChooseFeat},
   {"Cast", TrapCast},
   {"Castable", TrapCastable},
-  {"RollTotal", TrapRollTotal},
   {"Damage", TrapDamage},
   {"Heal", TrapHeal},
-  {"SetAdv", TrapSetAdv},
-  {"SetDisadv", TrapSetDisadv},
-  {"SetCrit", TrapSetCrit},
-  {"DismissModal", TrapDismissModal},
 };
 
 static HashMap trapMap = EmptyHashMap;
@@ -321,13 +320,15 @@ static void TrapConfirm(CalcState *state)
 // <values> <fmt> ^Format: builds a display string, pushing its address —
 // dialog info parameters take addresses, not hashes. The context's strings
 // arena owns an allocated result (see design.md "Strings").
+// args… text ^Format -- string: the formatted text, as a string hash
 static void TrapFormat(CalcState *state)
 {
   RequireArgs(state, 1);
   bool allocated;
   char *msg = FormatArgs(state, Pop(state), &allocated);
-  if (allocated) OwnString(state, msg);
-  Push(state, (i32)msg);
+  u32 hash = InternString(msg, StrLen(msg));
+  if (allocated) Free(msg);
+  Push(state, (i32)hash);
 }
 
 /*
@@ -383,10 +384,6 @@ static void TrapSpent(CalcState *state)
 
 // ^DismissModal: dismisses the modal the running expression was invoked
 // over, once control returns to it. An action uses this before ^Reroll.
-static void TrapDismissModal(CalcState *state)
-{
-  DismissModal();
-}
 
 // <binding quote> ^Charges: slot pips; the quote pushes (total, used)
 static void TrapCharges(CalcState *state)
@@ -435,6 +432,53 @@ static void TrapRand(CalcState *state)
   Push(state, 1 + Random() % n);
 }
 
+/*
+The loops (guide §H.12): the quote runs on this state's own stacks, once
+per element, so what it pushes stays (inside a list, it lands in the list);
+a guard inside it ends only that iteration.
+*/
+// list quote ^Each: the quote once per element, the element pushed
+static void TrapEach(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u8 *quote = (u8*)Pop(state);
+  u32 id = (u32)Pop(state);
+  for (u32 i = 0; i < VecCount(GetList(state, id)); i++) {
+    Push(state, GetList(state, id)[i]);  // the quote may grow the list table
+    CallQuote(state, quote);
+  }
+}
+
+// n quote ^Times: the quote n times, the index pushed
+static void TrapTimes(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u8 *quote = (u8*)Pop(state);
+  i32 n = Pop(state);
+  for (i32 i = 0; i < n; i++) {
+    Push(state, i);
+    CallQuote(state, quote);
+  }
+}
+
+// list quote ^Filter -- list': the elements the quote (x -- 0/1) keeps
+static void TrapFilter(CalcState *state)
+{
+  RequireArgs(state, 2);
+  u8 *quote = (u8*)Pop(state);
+  u32 id = (u32)Pop(state);
+  i32 *kept = 0;
+  VecMakeRoom(kept, 1);
+  for (u32 i = 0; i < VecCount(GetList(state, id)); i++) {
+    i32 x = GetList(state, id)[i];
+    Push(state, x);
+    CallQuote(state, quote);
+    RequireArgs(state, 1);
+    if (Pop(state)) VecPush(kept, x);
+  }
+  Push(state, (i32)AddList(state, kept));
+}
+
 // stores a value to a stat: <value> <name> ^SetStat
 static void TrapSetStat(CalcState *state)
 {
@@ -462,29 +506,8 @@ flow (0 when never set — unset is not an error), <key> ^SetApplied marks
 it. Set-only, dying with the flow. The gate reads; only the pressed action
 marks, so an offer collected without a button press never consumes it.
 */
-static void TrapApplied(CalcState *state)
-{
-  RequireArgs(state, 1);
-  u32 key = Pop(state);
-  Push(state, IsMarked(state, key) ? 1 : 0);
-}
 
-static void TrapSetApplied(CalcState *state)
-{
-  RequireArgs(state, 1);
-  SetMark(state, Pop(state));
-}
 
-/*
-Typed roll context: read-only pieces of the current roll's context, each
-parked by the roll's invocation and 0 when the current flow never set it
-(design.md "Roll context"). Riders gate on them with one comparison.
-*/
-static void TrapCurSkill(CalcState *state)      { Push(state, state->ctx->curSkill); }
-static void TrapCurSave(CalcState *state)       { Push(state, state->ctx->curSave); }
-static void TrapCurAttack(CalcState *state)     { Push(state, state->ctx->curAttack); }
-static void TrapCurDamageType(CalcState *state) { Push(state, state->ctx->curDamageType); }
-static void TrapRollSource(CalcState *state)    { Push(state, state->ctx->rollSource); }
 
 /*
 Private card state: named slots on the current entity, resolved through

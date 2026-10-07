@@ -1,11 +1,6 @@
 =F Great Weapon Master
 category: General Feats
 featoffers: Level 3 > STR 12 > &
-# 2024 PHB feat; not in SRD 5.2 - verbatim text pending source doc
-# +1 STR (fixed); asi stashes it. Heavy Weapon Mastery: offer +PB damage on
-# a damage roll (mask 8) as a flat 0-die group reading PB live - pressed on
-# a Heavy-weapon hit (once-per-turn is table-tracked). Ferocity (extra
-# Bonus-Action attack on a crit or a kill) is action economy - exempt.
 state: { asi: 0 }
 onadd: "STR"
   : ^GetStat 19 > [_] ?
@@ -13,8 +8,8 @@ onadd: "STR"
   : ^GetStat 1 + \ ^SetStat
 onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
-preroll: 8 & 0 > "Great Weapon Master" ^Applied 0 = &
-  [[0 4 PB ^AddGroup "Great Weapon Master" ^SetApplied ^DismissModal ^Reopen] "Great Weapon Master"] ? 0
+roll.actions: "Kind" ^Context "Damage" = "Great Weapon Master" ^Applied 0 = &
+  [ { { "Great Weapon Master" [ 0 0 PB 0 ^AddDice "Great Weapon Master" ^SetApplied ] } } ] ? {}
 
 General feat (Prerequisite: Level 4+, Strength 13+).
 Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.

@@ -1,7 +1,7 @@
 =E Hidden
 category: Other
-preroll: 4 & 0 > [^SetAdv 0] ? 0
-postroll: 4 & 0 > ["Hidden" ^RemoveEffect 0] ? 0
+roll.before: "Kind" ^Context "Attack" = [ "Advantage" ^SetFlag ] ?
+roll.after: "Kind" ^Context "Attack" = [ ^RemoveSelf ] ?
 spellcast: _ : ^SpellFlags 1 & 0 >
   ["Hidden: a Verbal component cast reveals you" ^Alert _] ? _
 

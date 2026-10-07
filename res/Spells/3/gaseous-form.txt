@@ -5,9 +5,6 @@ time: Action
 range: Touch
 duration: 1 hr
 flags: VSC
-# one predamage hook checks all three physical types; the Advantage offer
-# is player-judged (STR/DEX/CON saves only). The row and its mechanics
-# apply only on a self-cast (the targeting gate).
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
   "Gaseous Form" ^AddSpellEffect
 
@@ -20,7 +17,8 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 viewdef: ^Spacing "Gaseous Form" ^SpellDuration ^Label
 predamage: : : : "Bludgeoning" = \ "Piercing" = | \ "Slashing" = |
   [0 ^Resist 0] ? _ _ 0
-preroll: 2 & 0 > "Gaseous Form" ^Applied 0 = &
-  [[^SetAdv "Gaseous Form" ^SetApplied ^DismissModal ^Reopen] "Gaseous Form"] ? 0
+roll.before: "Kind" ^Context "Save" =
+  "Ability" ^Context : "STR" = \ : "DEX" = \ "CON" = | | &
+  [ "Advantage" ^SetFlag ] ?
 
 Misty: Fly 10 ft; resist B/P/S; Adv STR/DEX/CON saves; no attacks/casts.

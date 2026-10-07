@@ -40,7 +40,7 @@ Option records under the actions keys (`setup:`, `levelupactions:`,
 the built list and their `[action]`/`[value]` quotes linted as their own
 contracts (action `choices -- label choices' | 0`: seed 1, exits net {0,1};
 value `-- v`: seed 0, net 1). `castoffers` quad actions (`spellId -- level`:
-seed 1, net 0) and preroll/postroll offer actions (`--`: seed 0, net 0) are
+seed 1, net 0) and roll.actions offer actions (`--`: seed 0, net 0) are
 linted likewise.
 
 Independently of any contract, `$` outside every `[ ]` quote is rejected —
@@ -61,8 +61,7 @@ TRAPS = {
     'Self': (0, 1), 'SetState': (2, 0), 'SetStat': (2, 0), 'GetStat': (1, 1),
     'Confirm': (3, 1), 'Menu': (1, 1),
     'Applied': (1, 1), 'SetApplied': (1, 0),
-    'CurSkill': (0, 1), 'CurSave': (0, 1), 'CurAttack': (0, 1),
-    'CurDamageType': (0, 1), 'RollSource': (0, 1),
+    'Context': (1, 1), 'Ask': (1, 1),
     'Choose': (5, 1), 'Granted': (2, 1), 'SetVariant': (1, 0),
     'RevokeGrants': (0, 0), 'GrantFeature': (1, 0),
     'AddItem': (2, 1), 'PutItemIn': (2, 0), 'ChooseProfs': (6, 1),
@@ -78,20 +77,22 @@ TRAPS = {
     'PickSpell': (2, 1), 'PickLevel': (2, 1),
     'Castable': (1, 1), 'SpellFlags': (1, 1), 'SpellSchool': (1, 1),
     'SpellKnown': (1, 1), 'SpellDuration': (1, 1), 'PickSlots': (3, 2),
-    'Roll': (5, 1), 'Reroll': (0, 0), 'Reopen': (0, 0), 'PickDie': (0, 1),
-    'Attack': (1, 0), 'SpellAttack': (5, 0), 'PickAttack': (1, 1),
+    'PickDie': (0, 1),
+    'Attack': (1, 0), 'SpellAttack': (5, 1), 'PickAttack': (1, 1),
     'Equipped': (0, 1), 'Attuned': (0, 1),
-    'SetAdv': (0, 0), 'SetDisadv': (0, 0), 'SetCrit': (0, 0),
-    'AddGroup': (3, 0), 'RollTotal': (0, 1), 'DamageRoll': (4, 1),
-    'RollSpec': (0, 1), 'RollResults': (0, 1),
-    'SaveRoll': (3, 1), 'SkillRoll': (3, 1),
+    'AddDice': (4, 0), 'SetDie': (2, 0), 'UnrollDie': (1, 0), 'SetFlag': (1, 0),
+    'RollDice': (0, 0), 'EndRoll': (1, 0), 'Dice': (0, 1), 'DieInfo': (2, 1),
+    'TestDice': (0, 1), 'HasFlag': (1, 1), 'RollValue': (0, 1),
+    'DamageRoll': (4, 1), 'SaveRoll': (3, 1), 'CheckRoll': (3, 1),
+    'HealRoll': (4, 1), 'RollPool': (2, 1),
+    'Each': (2, 0), 'Times': (2, 0), 'Filter': (2, 1),
     'Damage': (2, 0), 'Heal': (1, 0),
     'Resist': (3, 0), 'Vulnerable': (3, 0), 'Immune': (3, 0),
     'AddDependent': (2, 0), 'RemoveDependent': (1, 0),
     'HasEffect': (1, 1), 'RemoveSelf': (0, 0),
     'RemoveEffect': (1, 0), 'AddSpellEffect': (1, 0), 'Prevent': (0, 0),
     'AddEffect': (2, 0), 'Concentrate': (1, 0), 'NoConcentration': (0, 0),
-    'Variant': (0, 1), 'Rand': (1, 1), 'DismissModal': (0, 0),
+    'Variant': (0, 1), 'Rand': (1, 1),
     'ToggleFlags': (1, 0),
     # widget traps (view expressions): each pops binding args, pushes a view
     'Label': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),
@@ -129,7 +130,8 @@ CONTRACTS = {
     ('*', 'longrest.rows'): (0, {1}),
     # `type -- action label | 0`: an exit leaves 0 (a declined offer, net 0)
     # or `action label` (net +1) — the latter now reached as a guard abandon
-    ('*', 'preroll'): (1, {0, 1}), ('*', 'postroll'): (1, {0, 1}),
+    ('*', 'roll.before'): (0, {0}), ('*', 'roll.after'): (0, {0}),
+    ('*', 'roll.actions'): (0, {1}),
     # (record, label, description), or the bare 0 no-offer answer
     ('*', 'listattacks'): (0, {1, 3}),
     ('*', 'castoffers'): (1, {0}),
@@ -484,22 +486,20 @@ def sub_quotes(C, key):
             if kind == 'brk' and tok == '[' and j > 0 \
                and toks[j-1] == ('brk', '{'):
                 yield (j + 1, match[j], 1, {0}, 'castoffer action')
-    elif key in ('preroll', 'postroll'):
-        # an emitted offer is `[action] "Label"` inside the guard body, so
-        # the action quote's `]` is followed by a string then the guard `]`
+    elif key == 'roll.actions':
+        # an offer is `{ "Label" [action] … }`: the action quote follows the
+        # label string just inside the offer's `{`
         for j, (kind, tok) in enumerate(toks):
-            if kind == 'brk' and tok == '[':
-                c = match[j]
-                if c + 2 < len(toks) and toks[c+1][0] == 'str' \
-                   and toks[c+2] == ('brk', ']'):
-                    yield (j + 1, c, 0, {0}, 'offer action')
+            if kind == 'brk' and tok == '[' and j > 1 and toks[j-1][0] == 'str' \
+               and toks[j-2] == ('brk', '{'):
+                yield (j + 1, match[j], 0, {0}, 'offer action')
 
 KEYLINE = re.compile(
     r'^(setup|levelupactions|shortrest\.rows|longrest\.rows'
     r'|shortrest\.start|shortrest\.end|longrest\.start|longrest\.end'
     r'|onlevelup|onadd|onremove|onuse|onedit|onequip'
     r'|onunequip|onattune|onunattune|onunconcentrate'
-    r'|preroll|postroll|listattacks|castoffers|spellcast'
+    r'|roll\.before|roll\.after|roll\.actions|listattacks|castoffers|spellcast'
     r'|damage|predamage|effect\.before|effect\.after|preparedspells|viewdef|featoffers|state)'
     r'(,\s*\w+)?:')
 

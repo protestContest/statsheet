@@ -1,16 +1,7 @@
 =F War Caster
 category: General Feats
 featoffers: Level 3 >
-# Prerequisite also requires a Spellcasting or Pact Magic feature; no
-# such flag stat exists (a wizard always has Spellcasting), so only
-# Level 4+ is enforced here.
 viewpriority: -100
-# Advantage on Constitution saves to maintain Concentration - not on CON
-# saves generally. Gated on mask 2 (save) plus ^RollSource "Concentration" =,
-# which matches when the Concentration effect started the roll (its ^SaveRoll
-# stamps the source; design.md "Roll context"), so the offer only appears on
-# that specific save. The ASI is a setup ^Choose row (Fey Touched's pattern):
-# the chosen INT/WIS/CHA name is stashed in asi so revoke reverses exactly.
 state: { asi: 0 }
 setup: {
   {"Ability Score" {"asi"}
@@ -29,8 +20,9 @@ setup: {
   }
 onremove: "asi" ^GetState : 0 = [_] ?
   : ^GetStat 1 - \ ^SetStat  0 "asi" ^SetState
-preroll: 2 & 0 > "War Caster" ^Applied 0 = & ^RollSource "Concentration" = &
-  [[^SetAdv "War Caster" ^SetApplied ^DismissModal ^Reopen] "War Caster (Conc.)"] ? 0
+roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "CON" = &
+  "Concentration" ^HasEffect & "Advantage" ^HasFlag 0 = &
+  [ { { "War Caster (Conc.)" [ "Advantage" ^SetFlag ] } } ] ? {}
 
 Prerequisite: Level 4+, Spellcasting or Pact Magic Feature
 You gain the following benefits.

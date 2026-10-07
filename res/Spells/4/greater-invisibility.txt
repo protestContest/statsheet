@@ -5,12 +5,6 @@ time: Action
 range: Touch
 duration: 1 min
 flags: VSC
-# Same self-contained shape as Invisibility, minus the terminators: the
-# embedded effect grants Advantage and stays through attacks and casts. It
-# ends only when concentration does, and the row is concentration-synced,
-# so no explicit cleanup is needed.
-# the buff can land on an ally: the row and its mechanics apply
-# only on a self-cast (design.md "Effects" - the targeting gate)
 onuse: _ "Cast on yourself?" "You" "Ally" ^Confirm 0 = [] ?
   "Greater Invisibility" ^AddSpellEffect
 
@@ -18,6 +12,6 @@ A creature you touch has the Invisible condition until the spell ends.
 
 =E Greater Invisibility
 viewdef: ^Spacing "Greater Invisibility" ^SpellDuration ^Label
-preroll: 4 & 0 > [^SetAdv 0] ? 0
+roll.before: "Kind" ^Context "Attack" = [ "Advantage" ^SetFlag ] ?
 
 Invisible: Advantage on attack rolls, persisting through your attacks and casts until the spell ends.

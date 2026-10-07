@@ -1,15 +1,7 @@
 =I Cloak of Elvenkind
 category: Magical
 flags: wearable attunable
-# Advantage on Stealth checks only - gated on the check flow's CurSkill -
-# while attuned (a scoped hook, live across the attunement window). Text
-# requires wearing it too; no compound scope exists, so the scope stays
-# `attuned` and ^Equipped is checked in the expression (guide "Items"
-# worn-and-attuned idiom, the one-off-check half of it).
-preroll, attuned: 1 & 0 >
-  ^Equipped &
-  ^CurSkill "Stealth" = &
-  "Cloak of Elvenkind" ^Applied 0 = &
-  [[^SetAdv "Cloak of Elvenkind" ^SetApplied ^DismissModal ^Reopen] "Cloak of Elvenkind"] ? 0
+roll.before, attuned: ^Equipped "Skill" ^Context "Stealth" = &
+  [ "Advantage" ^SetFlag ] ?
 
 While you wear this cloak, Wisdom (Perception) checks made to perceive you have Disadvantage, and you have Advantage on Dexterity (Stealth) checks.

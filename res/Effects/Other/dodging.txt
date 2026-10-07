@@ -3,8 +3,7 @@ category: Other
 onadd: Speed 1 <
   ["Speed is 0 - you can't Dodge" "Add" "Don't Add" ^Confirm 1 <
   [^RemoveSelf] ?] ?
-preroll: 2 & 0 > ^CurSave "DEX" = &
-  "Dodging" ^Applied 0 = &
-  [[^SetAdv "Dodging" ^SetApplied ^DismissModal ^Reopen] "Dodging"] ? 0
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
+  [ "Advantage" ^SetFlag ] ?
 
 Until the start of your next turn, attack rolls against you have Disadvantage if you can see the attacker, and you make Dexterity saving throws with Advantage. You lose this benefit if Incapacitated or if your Speed is 0.

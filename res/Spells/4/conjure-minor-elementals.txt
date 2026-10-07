@@ -12,10 +12,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot
 
 =E Conjure Minor Elementals
 viewdef: ^Spacing "Conjure Minor Elementals" ^SpellDuration ^Label
-# Bless-style once-per-roll offer on damage rolls (mask 8); base 2d8 —
-# the effect can't see the cast level, so upcast dice stay manual.
-preroll: 8 & 0 >
-  "Conjure Minor Elementals" ^Applied 0 = &
-  [[2 8 0 ^AddGroup "Conjure Minor Elementals" ^SetApplied ^DismissModal ^Reopen] "+2d8 Elemental"] ? 0
+roll.actions: "Kind" ^Context "Damage" = "Conjure Minor Elementals" ^Applied 0 = &
+  [ { { "+2d8 Elemental" [ 2 8 0 0 ^AddDice "Conjure Minor Elementals" ^SetApplied ] } } ] ? {}
 
 Hits on creatures in the 15-ft Emanation deal +2d8 elemental damage.
