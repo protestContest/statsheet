@@ -143,3 +143,12 @@ Answered in the docs (2ce41c4, 9251411). Calls that set policy:
   follows MaxHP down; an instance removed during its own `onadd` finishes it, then
   goes.
 - Engine work for all of this is listed in plan.md (stage 9 "Also", stages 10–11).
+- **Implemented** (3dd7d61) everything in that list that belongs to done stages, with
+  tests in `test/tests/rules.c`. Two changes from the answers: **Add Effect lists only
+  `variants`** (the "plain card first" answer would have given Cover a coverless
+  entry; a variant-free state is a variant, Manacled's "Unchained"), and **`^Ask`
+  reads answers up the chain**, so a card pre-answers with `^WithContext`
+  (Concentration's save does).
+- **`MaxHPBonus`** (Statpack asked): a flat max-HP input beside `MaxHPPerLevel` (Aid,
+  Heroes' Feast, Boon of Fortitude).
+- **`price` packs as one integer or a list** (the `level` shape; card format.md key 25).
