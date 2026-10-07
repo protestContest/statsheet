@@ -111,8 +111,8 @@ TEST(portent_then_inspiration)
   CHECK_EQ(EvalAs(portent, "\"d1\" ^GetState"), 0);
 }
 
-// Elemental Adept: fresh 1s on its type's spell damage become 2s; a die that
-// wasn't rolled this step keeps its 1
+// Elemental Adept: fresh 1s of its type on spell damage become 2s; a die that
+// wasn't rolled this step keeps its 1, and so does a die of another type
 TEST(elemental_adept_fixes_fresh_ones)
 {
   Lenient(true);
@@ -121,17 +121,21 @@ TEST(elemental_adept_fixes_fresh_ones)
   Frame *cast = OpenFrame(true);
   SetField(cast, HashStr("Spell"), (i32)HashStr("Fireball"));
   Roll *roll = OpenRoll(HashStr("Damage"), "Fireball");
-  SetRollField(roll, "DamageType", (i32)HashStr("Fire"));
   AddRollGroup(roll, 2, 6, 0, HashStr("Fire"));
+  AddRollGroup(roll, 1, 6, 0, HashStr("Cold"));
   ReconcileDice(roll);
   roll->dice[0].value = 1;
   roll->dice[1].value = 1;
   roll->dice[1].fresh = true;
+  roll->dice[2].value = 1;
+  roll->dice[2].fresh = true;
   roll->inAfter = true;
   FireHook("roll.after");
   roll->inAfter = false;
   CHECK_EQ(roll->dice[0].value, 1);
   CHECK_EQ(roll->dice[1].value, 2);
+  CHECK_EQ(roll->dice[2].value, 1);
+  VecDelete(roll->groups, 1);  // the Cold group
   // a reroll step: every die it rolls is fresh, so none ends on a 1
   roll->dice[1].value = 0;
   for (u32 i = 0; i < 40; i++) AddRollGroup(roll, 1, 6, 0, HashStr("Fire"));
@@ -175,15 +179,16 @@ TEST(loops)
   CHECK_EQ(EvalCode("{ {1 2 3} [ : 2 = [ _ ] ? 10 * ] ^Each } #"), 2);
 }
 
-// a damage roll's DamageType is its first group's, through edits
-TEST(damage_type_follows_first_group)
+// a damage roll's types are its groups': each die reports its own
+TEST(dice_report_their_type)
 {
   Roll *roll = OpenRoll(HashStr("Damage"), "Dagger");
   AddRollGroup(roll, 1, 4, 0, HashStr("Piercing"));
+  AddRollGroup(roll, 1, 6, 0, HashStr("Radiant"));
   ReconcileDice(roll);
-  CHECK_EQ(ContextField(HashStr("DamageType")), HashStr("Piercing"));
-  roll->groups[0].type = HashStr("Fire");
-  ReconcileDice(roll);
-  CHECK_EQ(ContextField(HashStr("DamageType")), HashStr("Fire"));
+  CHECK_EQ(EvalCode("0 \"type\" ^DieInfo"), HashStr("Piercing"));
+  CHECK_EQ(EvalCode("1 \"type\" ^DieInfo"), HashStr("Radiant"));
+  CHECK_EQ(EvalCode("^Dice [ \"type\" ^DieInfo \"Radiant\" = ] ^Filter #"), 1);
+  CHECK_EQ(ContextField(HashStr("DamageType")), 0);
   CloseRoll(roll);
 }

@@ -457,7 +457,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 | `AttackKind` | attacks and their damage | `"melee"` `"ranged"` |
 | `AttackType` | attacks and their damage | `"weapon"` `"spell"` `"unarmed"` `"other"` |
 | `Weapon` | weapon attacks and their damage | the item instance (compare with `^Self`) |
-| `DamageType` | damage rolls; taking damage | type hash (for rolls: the first group's type) |
+| `DamageType` | taking damage | type hash. A damage roll has no type of its own: its dice do (`"type" ^DieInfo`) |
 | `Target` | heal rolls | `"You"` `"Other"` `"Both"` |
 | `HealSource` | heals | `"Spell"` `"Item"` `"HitDie"` `"Feat"` |
 | `Spell` | casts, and everything inside them | the spell |
@@ -716,7 +716,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `verdict ^EndRoll` | close the innermost roll: 1 pass/hit, 0 fail/miss |
 | `^PickDie` | `-- die` (-1 cancelled) |
 | `^Dice` | `-- list` of every die index (dice are indexed from 0) |
-| `die field ^DieInfo` | `-- value`. Fields: `"value"` (0 = unrolled), `"size"`, `"fresh"` (0/1), `"group"`, `"source"` (the instance that added its group), `"test"` (0/1: a test d20) |
+| `die field ^DieInfo` | `-- value`. Fields: `"value"` (0 = unrolled), `"size"`, `"fresh"` (0/1), `"group"`, `"source"` (the instance that added its group), `"type"` (its group's damage type, 0 for none), `"test"` (0/1: a test d20) |
 | `^TestDice` | `-- list` of the test d20s (empty for pools); short for `^Dice [ "test" ^DieInfo ] ^Filter` |
 | `flag ^HasFlag` | `-- 0/1` |
 | `^RollValue` | `-- the interpreted total` |
@@ -1015,10 +1015,12 @@ while `^Each` sets every test d20 to it.)
 
 **Automatic fix on fresh dice (Elemental Adept, the damage type as its variant):**
 ```
-roll.after: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
-  "DamageType" ^Context ^Variant = & 0 = [] ?
-  ^Dice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter [ 2 ^SetDie ] ^Each
+roll.after: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & 0 = [] ?
+  ^Dice [ : "fresh" ^DieInfo \ : "value" ^DieInfo 1 = \ "type" ^DieInfo ^Variant = & & ]
+  ^Filter [ 2 ^SetDie ] ^Each
 ```
+A rider on one type checks the dice, since a roll can mix types: "this roll deals
+Piercing" is `^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter # 0 >`.
 
 **Recurring damage on other creatures' turns (Cloudkill):**
 ```

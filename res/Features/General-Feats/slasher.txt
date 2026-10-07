@@ -13,7 +13,7 @@ setup: {
     [ "b1" ^GetState 1 = ["STR +1"] ? "b2" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
 onremove: {"STR" "DEX"} {"b1" ^GetState "b2" ^GetState} ^RevertBumps
-roll.before: "Kind" ^Context "Damage" = "DamageType" ^Context "Slashing" = &
+roll.before: "Kind" ^Context "Damage" = ^Dice [ "type" ^DieInfo "Slashing" = ] ^Filter # 0 > &
   [ "Slasher: once a turn, reduce the target's Speed by 10 ft; on a Crit it also has Disadvantage on attacks" ^Alert ] ?
 
 General feat (Prerequisite: Level 4+).

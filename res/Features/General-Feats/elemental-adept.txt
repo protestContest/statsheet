@@ -27,11 +27,11 @@ setup: {
       "Energy Mastery" {"dtype" ^GetState} ] }
   }
 roll.before: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
-  "DamageType" ^Context "dtype" ^GetState = &
+  ^Dice [ "type" ^DieInfo "dtype" ^GetState = ] ^Filter # 0 > &
   [ "Elemental Adept: this damage ignores Resistance" ^Alert ] ?
-roll.after: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = &
-  "DamageType" ^Context "dtype" ^GetState = &
-  [ ^Dice [ : : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & [ 2 ^SetDie ] ? _ ] ^Each ] ?
+roll.after: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & 0 = [] ?
+  ^Dice [ : "fresh" ^DieInfo \ : "value" ^DieInfo 1 = \ "type" ^DieInfo "dtype" ^GetState = & & ]
+  ^Filter [ 2 ^SetDie ] ^Each
 
 Prerequisite: Level 4+, Spellcasting or Pact Magic Feature
 You gain the following benefits.

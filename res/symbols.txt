@@ -323,7 +323,6 @@ string DEX
 string DEX +1
 string DEX +2
 string Damage
-string DamageType
 string Darkness
 string Darkvision
 string Deception
@@ -450,5 +449,6 @@ string sav2
 string skillName
 string species
 string spell
+string type
 string value
 string weapon

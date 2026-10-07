@@ -13,11 +13,11 @@ setup: {
     [ "bs" ^GetState 1 = ["STR +1"] ? "bd" ^GetState 1 = ["DEX +1"] ? 0 ] }
   }
 onremove: {"STR" "DEX"} {"bs" ^GetState "bd" ^GetState} ^RevertBumps
-roll.actions: "Kind" ^Context "Damage" = "DamageType" ^Context "Piercing" = &
+roll.actions: "Kind" ^Context "Damage" = ^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter # 0 > &
   "Crit" ^HasFlag & "PiercerCrit" ^Applied 0 = &
-  [ { { "Piercer: +1 Crit Die" [ 0 0 ^Dice 0 @ "size" ^DieInfo ^Rand "Piercing" ^AddDice
-    "PiercerCrit" ^SetApplied ] } } ] ? {}
-roll.actions: "Kind" ^Context "Damage" = "DamageType" ^Context "Piercing" = &
+  [ { { "Piercer: +1 Crit Die" [ 0 0 ^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter 0 @
+    "size" ^DieInfo ^Rand "Piercing" ^AddDice "PiercerCrit" ^SetApplied ] } } ] ? {}
+roll.actions: "Kind" ^Context "Damage" = ^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter # 0 > &
   "Piercer" ^Applied 0 = & ^Dice [ "value" ^DieInfo 0 = ] ^Filter # 0 = &
   [ { { "Piercer: Reroll Die" [ ^PickDie : 0 < [ _ ] ?
     ^UnrollDie "Piercer" ^SetApplied ^RollDice ] } } ] ? {}

@@ -116,8 +116,7 @@ static i16 GroupDice(Roll *roll, u32 g)
 /*
 The dice derive from the groups and flags. Editing reconciles: a die that
 still exists at the same size (same group, same ordinal) keeps its value
-and fresh bit; new dice are unrolled; the rest are dropped. A damage roll's
-DamageType follows its first group's type.
+and fresh bit; new dice are unrolled; the rest are dropped.
 */
 void ReconcileDice(Roll *roll)
 {
@@ -139,9 +138,6 @@ void ReconcileDice(Roll *roll)
     }
   }
   FreeVec(old);
-  if (roll->kind == HashStr("Damage") && VecCount(roll->groups)) {
-    SetRollField(roll, "DamageType", (i32)roll->groups[0].type);
-  }
 }
 
 bool AllRolled(Roll *roll)
@@ -377,10 +373,11 @@ void TrapDieInfo(CalcState *state)
   else if (field == HashStr("size")) v = die->size;
   else if (field == HashStr("fresh")) v = die->fresh;
   else if (field == HashStr("test")) v = die->test;
-  else if (field == HashStr("group") || field == HashStr("source")) {
+  else if (field == HashStr("group") || field == HashStr("source") || field == HashStr("type")) {
     for (u32 g = 0; g < VecCount(roll->groups); g++) {
       if (roll->groups[g].uid != die->group) continue;
-      v = field == HashStr("group") ? (i32)g : (i32)roll->groups[g].source;
+      v = field == HashStr("group") ? (i32)g : field == HashStr("source")
+        ? (i32)roll->groups[g].source : (i32)roll->groups[g].type;
     }
   } else AssertMsg(false, "unknown die field");
   Push(state, v);
@@ -583,7 +580,6 @@ i32 DamageRoll(char *title, i16 num, i16 die, i16 mod, u32 type, bool crit)
 {
   Roll *roll = OpenRoll(HashStr("Damage"), title);
   if (!roll) return -1;
-  if (type) SetRollField(roll, "DamageType", (i32)type);
   if (crit) roll->flags |= ROLL_CRIT;
   AddRollGroup(roll, (i16)Max(0, num), die, mod, type);
   return Pooled(roll);

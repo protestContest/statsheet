@@ -188,6 +188,10 @@ A roll is a record. The caller builds it and the roll flow owns it while it's op
 - **Dice groups:** `(num, die, mod, source, damage type)`. A negative `num`
   subtracts (Bane, Mind Sliver). A group with `num` 0 is a flat modifier (Unarmed
   Strike's 1 + STR).
+- **Damage types are per group.** A damage roll can mix them: True Strike's Radiant
+  die on a weapon hit, Searing Smite's Fire dice on a melee hit. The roll itself has
+  no type; riders read a die's (`"type" ^DieInfo`), and the player can change a
+  group's type in the dialog.
 - **Flags:** Advantage, Disadvantage, Crit. Flags only decide how many of which dice
   get rolled:
   - Advantage or Disadvantage (but not both) adds a second d20 to a test;
@@ -295,10 +299,10 @@ provisional.
 
 **Readers** (usable in any hook or action):
 - the dice: `^Dice` (every die), `die field ^DieInfo` (value, size, fresh, group,
-  source, test), `^TestDice` (the test d20s);
+  source, type, test), `^TestDice` (the test d20s);
 - the flags (`^HasFlag`);
 - the roll's context, through `key ^Context`: Kind, Ability, Skill, Attack, Weapon,
-  DamageType, Spell, CastLevel, DC, question answers, and so on;
+  Spell, CastLevel, DC, question answers, and so on;
 - the interpreted value.
 
 **Once-per-roll offers** (Vampiric Touch's Drain) use marks on the roll's context:
@@ -383,8 +387,8 @@ the sheet applies damage dealt: the total is read to the table.
   again because the d20 is unrolled.
 - **Lucky:** `roll.actions`, once the d20 has been rolled: spend a point, set
   Advantage (which adds an unrolled d20), then `^RollDice`.
-- **Elemental Adept:** `roll.after`, on spell damage of the chosen type: each fresh
-  damage die showing 1 is set to 2.
+- **Elemental Adept:** `roll.after`, on spell damage: each fresh die of the chosen
+  type showing 1 is set to 2.
 - **Halfling Luck:** `roll.after`, on tests: if a fresh d20 shows 1, reroll it
   privately and keep the result.
 
