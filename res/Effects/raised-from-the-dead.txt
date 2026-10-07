@@ -1,0 +1,10 @@
+=E Raised from the Dead
+category: Spell Effects
+state: { penalty: 4 }
+viewdef: "Penalty" ^Label [ "penalty" ^GetState ] ^Value
+roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ : "Attack" = \ "DeathSave" = | | |
+  [ 0 0 0 "penalty" ^GetState - 0 ^AddDice ] ?
+longrest.end: "penalty" ^GetState 1 - : "penalty" ^SetState 1 < [ ^RemoveSelf ] ?
+onedit: "Penalty to D20 Tests" 1 4 ^AskNumber : 1 < [ _ ] ? "penalty" ^SetState
+
+You were brought back from the dead (by Raise Dead or Resurrection): a penalty to your D20 Tests, starting at 4 and reduced by 1 each time you finish a Long Rest. The row goes at 0. Add it by hand when you're revived.
