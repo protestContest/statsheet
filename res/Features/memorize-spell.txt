@@ -1,7 +1,6 @@
 =F Memorize Spell
 category: Wizard
-class: Wizard
-level: 5
+levels: 5
 state: { done: 0 }
 shortrest.rows: { { "Memorize Spell" [
       "Replace which prepared spell?" { ^Spells [ : "level" ^SpellInfo 0 > \ "prepared" ^SpellInfo & ]

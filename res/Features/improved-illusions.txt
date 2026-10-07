@@ -1,8 +1,6 @@
 =F Improved Illusions
 category: Wizard
-class: Wizard
-subclass: Illusionist
-level: 3
+levels: 3
 state: { had: 0, alt: {} }
 onadd: "Minor Illusion" "known" ^SpellInfo "had" ^SetState
   0 { "Minor Illusion" } ^LearnSpells

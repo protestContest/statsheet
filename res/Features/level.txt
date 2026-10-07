@@ -1,4 +1,0 @@
-=F Level
-policy: many
-
-A character level. Whatever this level gave you comes from it, so taking the level away takes those back too.

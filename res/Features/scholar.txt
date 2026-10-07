@@ -1,7 +1,6 @@
 =F Scholar
 category: Wizard
-class: Wizard
-level: 2
+levels: 2
 state: { skill: {} }
 setup: { { "Expertise" [
       { "skill" ^GetState [1] ^Each } ^RevertStats

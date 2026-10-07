@@ -1,8 +1,6 @@
 =F Potent Cantrip
 category: Wizard
-class: Wizard
-subclass: Evoker
-level: 3
+levels: 3
 roll.before: "Kind" ^Context "Attack" = [ 0 "PotentMiss" ^SetContext ] ?
 roll.actions: "Spell" ^Context : 0 = [ _ {} ] ?
   "level" ^SpellInfo [ {} ] ?

@@ -1,7 +1,6 @@
 =F Epic Boon
 category: Wizard
-class: Wizard
-level: 19
+levels: 19
 state: { feat: 0 }
 setup: { { "Epic Boon" [
       "Choose an Epic Boon or another feat" 0 "feat" ^GetState ^ChooseFeat

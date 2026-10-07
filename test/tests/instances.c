@@ -86,7 +86,8 @@ TEST(cover_variant_replaces)
   CHECK_EQ(StatOf("AC"), ac + 2);
 }
 
-// a unique feature granted again replaces its instance
+// granting is idempotent for one parent; a unique feature granted by another
+// replaces its instance
 TEST(unique_feature_regrant_replaces)
 {
   Lenient(true);
@@ -95,6 +96,9 @@ TEST(unique_feature_regrant_replaces)
   u32 n = NumFeatures();
   u32 first = FeatureAt(n - 1)->id;
   GrantFeature(lucky);
+  CHECK_EQ(NumFeatures(), n);
+  CHECK_EQ(FeatureAt(n - 1)->id, first);
+  GrantFeatureFrom(lucky, 0, 9999);  // another parent's grant
   CHECK_EQ(NumFeatures(), n);
   CHECK(FeatureAt(n - 1)->id != first);
 }

@@ -1,14 +1,26 @@
 =F Wizard Subclass
 category: Wizard
-class: Wizard
-level: 3
+levels: 3
 state: { pick: 0, old: 0 }
 onadd: Subclass "old" ^SetState
 onremove: "old" ^GetState "Subclass" ^SetStat
+levelup.after: "pick" ^GetState
+  : "Abjurer" = [ _ 0 "Abjuration Savant" ^GrantFeature 0 "Arcane Ward" ^GrantFeature 0 "Projected Ward" ^GrantFeature 0 "Spell Breaker" ^GrantFeature 0 "Spell Resistance" ^GrantFeature ] ?
+  : "Diviner" = [ _ 0 "Divination Savant" ^GrantFeature 0 "Portent" ^GrantFeature 0 "Expert Divination" ^GrantFeature 0 "The Third Eye" ^GrantFeature 0 "Greater Portent" ^GrantFeature ] ?
+  : "Evoker" = [ _ 0 "Evocation Savant" ^GrantFeature 0 "Potent Cantrip" ^GrantFeature 0 "Sculpt Spells" ^GrantFeature 0 "Empowered Evocation" ^GrantFeature 0 "Overchannel" ^GrantFeature ] ?
+  "Illusionist" = [ 0 "Illusion Savant" ^GrantFeature 0 "Improved Illusions" ^GrantFeature 0 "Phantasmal Creatures" ^GrantFeature 0 "Illusory Self" ^GrantFeature 0 "Illusory Reality" ^GrantFeature ] ?
 setup: { { "Wizard Subclass" [
       {"Abjurer" "Diviner" "Evoker" "Illusionist"} : ^Menu : 0 < [ _ _ 0 ] ? @
+      : "pick" ^GetState = [ _ 1 ] ?
+      ^RevokeGrants
       : "pick" ^SetState  : "Subclass" ^SetStat
-      [ : ^Variant = [ _ ] ? ^SetVariant ] . 1
+      [ : ^Variant = [ _ ] ? ^SetVariant ] .
+      "pick" ^GetState [
+        : "Abjurer" = [ _ 0 "Abjuration Savant" ^GrantFeature 0 "Arcane Ward" ^GrantFeature 0 "Projected Ward" ^GrantFeature 0 "Spell Breaker" ^GrantFeature 0 "Spell Resistance" ^GrantFeature ] ?
+        : "Diviner" = [ _ 0 "Divination Savant" ^GrantFeature 0 "Portent" ^GrantFeature 0 "Expert Divination" ^GrantFeature 0 "The Third Eye" ^GrantFeature 0 "Greater Portent" ^GrantFeature ] ?
+        : "Evoker" = [ _ 0 "Evocation Savant" ^GrantFeature 0 "Potent Cantrip" ^GrantFeature 0 "Sculpt Spells" ^GrantFeature 0 "Empowered Evocation" ^GrantFeature 0 "Overchannel" ^GrantFeature ] ?
+        "Illusionist" = [ 0 "Illusion Savant" ^GrantFeature 0 "Improved Illusions" ^GrantFeature 0 "Phantasmal Creatures" ^GrantFeature 0 "Illusory Self" ^GrantFeature 0 "Illusory Reality" ^GrantFeature ] ?
+      ] . 1
     ] [ "pick" ^GetState ] 1 {"pick"} } }
 
 You gain a Wizard subclass of your choice. A subclass is a specialization that grants you features at certain Wizard levels. For the rest of your career, you gain each of your subclass's features that are of your Wizard level or lower.

@@ -152,18 +152,20 @@ Feature *GrantFeatureQuiet(Card *def, u32 variant)
 /*
 Granting (model.md "Granting"): cards grant cards. A feature with `levels`
 gets one instance per listed level the character has reached, each
-recording its level; one without takes its parent's level (a root's, or a
-hand-added card's: the current Level). It's idempotent per (card, variant,
+recording its level; one without takes its parent's level (a root is level
+1's, a hand-added card the current Level's). It's idempotent per (card, variant,
 parent, level), so a parent grants its list in onadd and levelup.after alike.
 */
 
-// what this parent already granted of the card at that level (-1: any), or nil
+// what this parent already granted of the card at that level (-1: any), or
+// nil. A grant asked with no variant matches whatever variant the instance
+// has taken since (Wizard Subclass becomes "Abjurer")
 static Feature *GrantedBy(Card *def, u32 variant, u32 source, i32 level)
 {
   for (u32 i = 0; i < NumFeatures(); i++) {
     Feature *f = FeatureAt(i);
-    if (f->def == def && f->variant == variant && f->source == source && !f->removing
-        && (level < 0 || f->level == level)) return f;
+    if (f->def == def && (!variant || f->variant == variant) && f->source == source
+        && !f->removing && (level < 0 || f->level == level)) return f;
   }
   return nil;
 }
@@ -212,8 +214,12 @@ Feature *GrantFeatureFrom(Card *def, u32 variant, u32 source)
   if (!levels) {
     Feature *had = GrantedBy(def, variant, source, -1);
     if (had) return had;
+    // its parent's level; a root (Character, a creation pick) is level 1's,
+    // a card added by hand the current level's
     Instance *parent = source ? InstanceById(source) : nil;
-    return GrantAt(def, variant, source, parent && parent->level ? parent->level : CurrentLevel());
+    bool root = IsOriginCard(def) || def->id == HashStr("Character");
+    i32 at = parent && parent->level ? parent->level : root ? 1 : CurrentLevel();
+    return GrantAt(def, variant, source, at);
   }
   Feature *last = nil;
   for (u32 i = 0; i < n; i++) {

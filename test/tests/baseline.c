@@ -102,7 +102,7 @@ static void FeatureRoundTrip(void *arg)
   u32 before = NumFeatures();
   Snapshot s = TakeSnapshot();
   GrantFeature(def);
-  RevokeFeature(def);
+  while (FeatureGranted(def)) RevokeFeature(def);  // a levels card: one per level
   CheckSnapshot(&s, "grant + revoke");
   CHECK_EQ(NumFeatures(), before);
 }

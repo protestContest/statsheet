@@ -1,8 +1,6 @@
 =F Greater Portent
 category: Wizard
-class: Wizard
-subclass: Diviner
-level: 14
+levels: 14
 pinned: 1
 state: { d3: 0 }
 onadd: 20 ^Rand "d3" ^SetState

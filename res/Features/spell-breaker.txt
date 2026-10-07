@@ -1,8 +1,6 @@
 =F Spell Breaker
 category: Wizard
-class: Wizard
-subclass: Abjurer
-level: 10
+levels: 10
 pinned: 1
 state: { slot: 0 }
 onadd: 0 {"Counterspell" "Dispel Magic"} ^LearnSpells

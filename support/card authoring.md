@@ -309,7 +309,8 @@ Bolts stack apart.
 
 **Only one instance of a (name, variant) group reacts.** Among several instances of
 the same effect (two Bless casters, Incapacitated from Paralyzed and from Stunned), the
-oldest one's hooks fire; the rest are inert until it goes. The reacting instance is
+oldest one's hooks fire; the rest are inert until it goes (a feature's level is part
+of its group, so each level of a `levels` card reacts). The reacting instance is
 picked once per firing, so when it removes itself (Exhaustion's `longrest.end`), the
 next doesn't also fire in that sweep. Only instances whose scope is open count (the
 oldest *equipped* Shield). Lifecycle code

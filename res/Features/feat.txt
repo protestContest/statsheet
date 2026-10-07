@@ -1,7 +1,6 @@
 =F Feat
 category: Wizard
-class: Wizard
-level: 4 8 12 16
+levels: 4 8 12 16
 policy: many
 state: { feat: 0 }
 setup: { { "Feat" [

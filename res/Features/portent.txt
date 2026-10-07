@@ -1,8 +1,6 @@
 =F Portent
 category: Wizard
-class: Wizard
-subclass: Diviner
-level: 3
+levels: 3
 pinned: 1
 state: { d1: 0, d2: 0, once: pool [1] turn }
 longrest.end: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState

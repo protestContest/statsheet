@@ -1,8 +1,9 @@
 =F Spellcasting
 category: Wizard
-class: Wizard
-level: 1
+levels: 1
 state: { cantrips: {}, book: {}, swap: 0 }
+onadd: 0 "Spellcasting Cantrip" ^GrantFeature 0 "Spellcasting Spells" ^GrantFeature
+levelup.after: 0 "Spellcasting Cantrip" ^GrantFeature 0 "Spellcasting Spells" ^GrantFeature
 setup: {
   { "Cantrips" [
       "cantrips" ^GetState ^ForgetSpells
@@ -57,8 +58,7 @@ If you lose your spellbook, you can use the same procedure to transcribe the Wiz
 
 =F Spellcasting Cantrip
 category: Wizard
-class: Wizard
-level: 4 10
+levels: 4 10
 policy: many
 state: { cantrip: {}, swap: 0 }
 setup: { { "New cantrip" [
@@ -77,8 +77,7 @@ At Wizard levels 4 and 10 you learn another Wizard cantrip of your choice.
 
 =F Spellcasting Spells
 category: Wizard
-class: Wizard
-level: 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+levels: 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
 policy: many
 state: { spells: {} }
 setup: { { "Spellbook: two new spells" [

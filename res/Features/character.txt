@@ -1,0 +1,5 @@
+=F Character
+onadd: 0 "Heroic Inspiration" ^GrantFeature
+levelup.after: 0 "Heroic Inspiration" ^GrantFeature
+
+The root of every character, granted once at creation before the Class, Background and Species picks. It grants what every character has: Heroic Inspiration.

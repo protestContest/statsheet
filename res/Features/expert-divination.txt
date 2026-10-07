@@ -1,8 +1,6 @@
 =F Expert Divination
 category: Wizard
-class: Wizard
-subclass: Diviner
-level: 6
+levels: 6
 cast.after: : 2 < [ _ _ ] ? \ "school" ^SpellInfo "Divination" = 0 = [ _ ] ?
   1 - 5 ^Min ( { ) [ 1 + ] ^Times } [ "L%dSlotsUsed" ^Format ^GetStat 0 > ] ^Filter
   : # 0 = [ _ "Expert Divination: no lower expended slot to regain" ^Alert ] ?

@@ -1,8 +1,6 @@
 =F Phantasmal Creatures
 category: Wizard
-class: Wizard
-subclass: Illusionist
-level: 6
+levels: 6
 state: { free: pool [1] long }
 onadd: 0 { "Summon Beast" "Summon Fey" } ^LearnSpells
 spells.prepared: { "Summon Beast" "Summon Fey" }

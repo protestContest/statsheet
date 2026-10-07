@@ -1,7 +1,6 @@
 =F Ritual Adept
 category: Wizard
-class: Wizard
-level: 1
+levels: 1
 cast.methods: : "flags" ^SpellInfo 8 & 0 = [ _ {} ] ?
   : "prepared" ^SpellInfo [ _ {} ] ?
   "known" ^SpellInfo 0 = [ {} ] ?

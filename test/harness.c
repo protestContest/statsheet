@@ -273,6 +273,7 @@ static void AutoChecklist(Checklist *cl)
   // each (row, label) runs once; then Done
   static char tried[400][48];
   u32 numTried = 0;
+
   for (u32 guard = 0; guard < 400; guard++) {
     i32 idx = (i32)cl->numItems - 1;
     for (u32 i = 0; i + 1 < cl->numItems; i++) {

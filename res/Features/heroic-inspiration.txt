@@ -1,6 +1,6 @@
 =F Heroic Inspiration
 category: Other
-level: 1
+levels: 1
 pinned: 1
 roll.actions: HeroicInspiration 1 < [ {} ] ?
   ^Dice [ "value" ^DieInfo 0 > ] ^Filter # 0 = [ {} ] ?

@@ -10,18 +10,20 @@ setup: {
       : "asi" ^SetState ^ApplyStats
       { {"INTBase" "INT"} {"WISBase" "WIS"} {"CHABase" "CHA"} }
       [ 0 @ "asi" ^GetState ^Contains ] ^Filter
-      [ : # 0 = [ _ 0 ] ? 0 @ 1 @ ] . "ab" ^SetState
-      "spells" ^GetState ^ForgetSpells  "ab" ^GetState "spells" ^GetState ^LearnSpells 1
+      [ : # 0 = [ _ 0 ] ? 0 @ 1 @ ] .
+      : "ab" ^GetState = [ _ 1 ] ?
+      "ab" ^SetState
+      "spells" ^GetState ^ForgetSpells  "ab" ^GetState "spells" ^GetState ^LearnSpells
+      ^RevokeGrants "ab" ^GetState "Ritual Caster Spell" ^GrantFeature 1
     ] 0 1 {"asi"} }
   { "Ritual Spells" [
       "spells" ^GetState ^ForgetSpells
-      PB "Choose %d level 1 Ritual spells" ^Format { ^Spells [ : "level" ^SpellInfo 1 = \
-        "flags" ^SpellInfo 8 & 0 > & ] ^Filter [ ( { ) : } ] ^Each } PB "spells" ^GetState ^Choose
-      : # PB = 0 = [ _ "ab" ^GetState "spells" ^GetState ^LearnSpells 0 ] ?
+      "Choose two level 1 Ritual spells" { ^Spells [ : "level" ^SpellInfo 1 = \
+        "flags" ^SpellInfo 8 & 0 > & ] ^Filter [ ( { ) : } ] ^Each } 2 "spells" ^GetState ^Choose
+      : # 2 = 0 = [ _ "ab" ^GetState "spells" ^GetState ^LearnSpells 0 ] ?
       : "spells" ^SetState "ab" ^GetState \ ^LearnSpells 1
     ] 0 1 {"spells"} } }
-levelup.after: "spells" ^GetState # : 0 > \ PB < & 0 = [] ?
-  "Ritual Caster: your Proficiency Bonus rose. Add a level 1 Ritual spell (Edit, Ritual Spells)" ^Alert
+levelup.after: "ab" ^GetState : 0 = [ _ ] ? "Ritual Caster Spell" ^GrantFeature
 spells.prepared: "spells" ^GetState
 cast.methods: : : "flags" ^SpellInfo 8 & 0 = \ "prepared" ^SpellInfo 0 = | [ _ {} ] ?
   _ { { "Quick Ritual" [ 1 "quick" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
@@ -31,3 +33,19 @@ You gain the following benefits.
 Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma by 1, to a maximum of 20.
 Ritual Spells. Choose a number of level 1 spells equal to your Proficiency Bonus that have the Ritual tag. You always have those spells prepared, and you can cast them with any spell slots you have. The spells' spellcasting ability is the ability increased by this feat. Whenever your Proficiency Bonus increases thereafter, you can add an additional level 1 spell with the Ritual tag to the spells always prepared with this feature.
 Quick Ritual. With this benefit, you can cast a Ritual spell that you have prepared using its regular casting time rather than the extended time for a Ritual. Doing so doesn't require a spell slot. Once you cast the spell in this way, you can't use this benefit again until you finish a Long Rest.
+
+=F Ritual Caster Spell
+category: Other
+levels: 5 9 13 17
+policy: many
+state: { spell: {} }
+setup: { { "Ritual Caster: a new Ritual spell" [
+      "spell" ^GetState ^ForgetSpells
+      "Choose a level 1 Ritual spell" { ^Spells [ : "level" ^SpellInfo 1 = \ : "known" ^SpellInfo 0 = \
+        "flags" ^SpellInfo 8 & 0 > & & ] ^Filter [ ( { ) : } ] ^Each } 1 "spell" ^GetState ^Choose
+      : # 1 = 0 = [ _ ^Variant "spell" ^GetState ^LearnSpells 0 ] ?
+      : "spell" ^SetState ^Variant \ ^LearnSpells 1
+    ] [ 0 "spell" ^GetState [ \ _ ] ^Each ] 1 {"spell"} } }
+spells.prepared: "spell" ^GetState
+
+Ritual Caster: whenever your Proficiency Bonus increases (levels 5, 9, 13 and 17), add another level 1 Ritual spell to the spells the feat keeps prepared. Its variant is the feat's spellcasting ability.

@@ -1,8 +1,6 @@
 =F The Third Eye
 category: Wizard
-class: Wizard
-subclass: Diviner
-level: 10
+levels: 10
 pinned: 1
 state: { uses: pool [1] short }
 onuse: {"Darkvision" "Greater Comprehension" "See Invisibility"} : ^Menu : 0 < [ _ _ ] ?

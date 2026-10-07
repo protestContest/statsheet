@@ -1,8 +1,6 @@
 =F Empowered Evocation
 category: Wizard
-class: Wizard
-subclass: Evoker
-level: 10
+levels: 10
 state: { used: 0 }
 cast.after: _ _ 0 "used" ^SetState
 roll.before: "Kind" ^Context "Damage" = "used" ^GetState 0 = & ModINT 0 > & 0 = [] ?

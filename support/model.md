@@ -67,7 +67,8 @@ policy and in which windows they have (equip, attune, prepare).
 
   **Only the oldest instance of a (name, variant) group reacts:** its hooks fire, the
   rest are inert until it goes; lifecycle code still runs per instance. So two Bless
-  casters add one d4. `name ^HasEffect` returns the instance count (Exhaustion's
+  casters add one d4. A feature's level is part of its group: each level of a
+  `levels` card is its own, with its own setup rows and hooks. `name ^HasEffect` returns the instance count (Exhaustion's
   level).
 
   **The Effects page stacks a (name, variant) group into one row with a count**
@@ -1048,8 +1049,8 @@ Class, Background and Species picks.
   reached, each recording that level. A list card is `policy: many`.
 - A feature without `levels` is granted once, at its parent's level: a feat picked on
   the level-8 Feat row is a level-8 feature even when re-picked at 12, and Sage's
-  Magic Initiate comes at level 1. A root, or a card added by hand, takes the current
-  level.
+  Magic Initiate comes at level 1. The roots come at level 1; a card added by hand
+  takes the current level.
 
 **Granting is idempotent:** `^GrantFeature` gives only what this parent hasn't
 granted yet (per card, variant and level). So a parent grants its whole list in

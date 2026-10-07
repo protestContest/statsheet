@@ -3,6 +3,26 @@ category: Class
 abilities: {8 12 13 15 14 10}
 state: { skills: {}, gear: 0 }
 onadd: {"HitDieType" 6 "SpellAbility" "INT" "SaveINTProf" 1 "SaveWISProf" 1 "SimpleWeaponProf" 1} ^ApplyStats
+  0 "Spellcasting" ^GrantFeature
+  0 "Arcane Recovery" ^GrantFeature
+  0 "Ritual Adept" ^GrantFeature
+  0 "Scholar" ^GrantFeature
+  0 "Wizard Subclass" ^GrantFeature
+  0 "Feat" ^GrantFeature
+  0 "Memorize Spell" ^GrantFeature
+  0 "Spell Mastery" ^GrantFeature
+  0 "Epic Boon" ^GrantFeature
+  0 "Signature Spells" ^GrantFeature
+levelup.after: 0 "Spellcasting" ^GrantFeature
+  0 "Arcane Recovery" ^GrantFeature
+  0 "Ritual Adept" ^GrantFeature
+  0 "Scholar" ^GrantFeature
+  0 "Wizard Subclass" ^GrantFeature
+  0 "Feat" ^GrantFeature
+  0 "Memorize Spell" ^GrantFeature
+  0 "Spell Mastery" ^GrantFeature
+  0 "Epic Boon" ^GrantFeature
+  0 "Signature Spells" ^GrantFeature
 onremove: {"HitDieType" 6 "SpellAbility" "INT" "SaveINTProf" 1 "SaveWISProf" 1 "SimpleWeaponProf" 1} ^RevertStats
   { "skills" ^GetState [1] ^Each } ^RevertStats
 setup: {

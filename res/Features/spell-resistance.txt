@@ -1,8 +1,6 @@
 =F Spell Resistance
 category: Wizard
-class: Wizard
-subclass: Abjurer
-level: 14
+levels: 14
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
   "SaveSource" ^Ask "Spell" = [ "Advantage" ^SetFlag ] ?
 damage.before: _ "DamageSource" ^Ask "Spell" = [ 0 ^Resist 0 ] ? 0

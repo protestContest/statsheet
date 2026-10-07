@@ -6,6 +6,7 @@
 #include "spells.h"
 #include "views.h"
 #include "save.h"
+#include "hooks.h"
 
 /*
 Choices (support/model.md "Choices and variants"): ^Choose and
@@ -201,15 +202,37 @@ TEST(subclass_repick_replaces_its_features)
     if (FeatureAt(i)->def->id == HashStr("Wizard Subclass")) sub = FeatureAt(i);
   }
   CHECK(sub);
-  Answer(0);  // Abjurer
+  Answer(0); Answer(0);  // the row, then Abjurer
   RunFeatureSetup(sub, "Wizard Subclass");
   CHECK_EQ(Instances("Arcane Ward"), 1);
   CHECK(AtLevel("Abjuration Savant", 3));
-  Answer(1);  // Diviner
+  Answer(0); Answer(1);  // the row, then Diviner
   RunFeatureSetup(sub, "Wizard Subclass");
   CHECK_EQ(Instances("Arcane Ward"), 0);
   CHECK_EQ(Instances("Abjuration Savant"), 0);
   CHECK_EQ(Instances("Portent"), 1);
   CHECK_EQ(Instances("Wizard Subclass"), 1);
   CHECK_EQ(Instances("Spellcasting"), 1);
+}
+
+// Ritual Caster's extra picks: its companion's `levels` (5 9 13 17) back-fill
+// when the feat is taken late and grow at level-up, each instance a pick
+TEST(ritual_caster_picks_grow_with_level)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Level"), 12);
+  Feature *rc = Grant("Ritual Caster");
+  void *prev = SetCurrentEntity(rc);
+  EvalCode("\"INT\" \"ab\" ^SetState  \"ab\" ^GetState \"Ritual Caster Spell\" ^GrantFeature");
+  SetCurrentEntity(prev);
+  CHECK(AtLevel("Ritual Caster Spell", 5) && AtLevel("Ritual Caster Spell", 9));
+  CHECK_EQ(Instances("Ritual Caster Spell"), 2);  // with the feat's own 2: PB 4
+  CreateSave("Test");
+  CHECK(RunLevelUp());
+  CHECK(AtLevel("Ritual Caster Spell", 13));
+  CHECK_EQ(Instances("Ritual Caster Spell"), 3);
+  for (u32 i = 0; i < NumFeatures(); i++) {
+    Feature *f = FeatureAt(i);
+    if (f->def->id == HashStr("Ritual Caster Spell")) CHECK_EQ(f->variant, HashStr("INT"));
+  }
 }
