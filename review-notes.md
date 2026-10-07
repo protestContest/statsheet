@@ -106,3 +106,40 @@ Decisions made while you were away, for you to check. Newest last.
 - **`res/Cards.txt` packs 677 cards.** Excluded now: cards with old-format rows or
   removed traps that I didn't rewrite.
 
+
+## Statpack waves 3–4 (items, effects, spells): ~155 questions
+
+Answered in the docs (2ce41c4, 9251411). Calls that set policy:
+
+- **Expiry:** "10 minutes" and "1 hour" end at the next rest, "8/24 hours" at the next
+  long rest. **The generic Spell row now expires by itself** from its spell's
+  `duration`, and a non-Concentration spell's effects take that row as their Source
+  (Darkvision for 8 hours needs no card of its own).
+- **New traps:** `^EndSpell` ("on a success the spell ends": ends Self's Source
+  Concentration, or Self), `^UseSelf` (an offer runs the card's Trigger instead of
+  duplicating it), `^SpendHitDie` (Durable). **Arity changes:** `n name
+  ^RemoveEffect` (newest first), `variant n name ^RemoveItem`, `name kind … 
+  ^SpellAttack` (melee/ranged).
+- **Computed stats take no deltas.** New inputs `SpeedBonus`, `SaveBonus`; new
+  `BonusActionUsed`. Skill bonuses on some rolls are roll riders.
+- **Can't Speak / Can't Cast move into the built-in cast gate** (one confirm, after the
+  cards' `cast.before`), fixing double asks and the NoVerbal ordering problem. The
+  shared cards become plain rows.
+- **Casts spend their casting time** unless a turn-list entry started them (a Reaction
+  spell from a hook sets ReactionUsed). Nothing is refused.
+- **Spells you don't know** (scrolls) cast as a temporary instance, and a spell's
+  `prepared` hooks run during its own cast however it's cast. `prepared` is now the
+  default scope for spell hooks.
+- **Scroll numbers:** a cast inside a context holding `SpellSaveDC`/`SpellAttackMod`
+  reads them; a `NoMaterial` mark skips the material confirm.
+- **`"Skill" ^Context` is the display name** ("Sleight of Hand"), not the stat name.
+- **One shield at a time is engine-enforced.** Packs are replaced by their items
+  (into the Backpack). `price` may be a per-variant list. Ammunition is counted, not
+  spent by attacks.
+- **Add Effect:** a `many` effect already active gets another instance; a card with
+  variants asks which, plain card first.
+- **Execution rules added:** a callback that removes its own instance finishes (return
+  and marks count); one reacting instance per firing; pools fill after `onadd`; HP
+  follows MaxHP down; an instance removed during its own `onadd` finishes it, then
+  goes.
+- Engine work for all of this is listed in plan.md (stage 9 "Also", stages 10–11).
