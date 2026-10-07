@@ -59,9 +59,9 @@ setup: {
 state: { Cantrip1: 0, Cantrip2: 0, Spell: 0, freeCast: pool [1] long, List: 0 }
 # the edit menu's extra row (never in first-run setup): correct the
 # free-cast toggle at the table; the value column reads Used/Ready
-preparedspells: {"Cantrip1" ^GetState "Cantrip2" ^GetState "Spell" ^GetState}
+spells.prepared: {"Cantrip1" ^GetState "Cantrip2" ^GetState "Spell" ^GetState}
 cast.methods: : "Spell" ^GetState = 0 = [_ {}] ?
-  _ { { "Magic Initiate" [ 1 "freeCast" ^Spend _ ^SpellLevel ] 0 "freeCast" ^Remaining 0 > } }
+  _ { { "Magic Initiate" [ 1 "freeCast" ^Spend _ "level" ^SpellInfo ] 0 "freeCast" ^Remaining 0 > } }
 
 You gain the following benefits.
 Two Cantrips. You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).

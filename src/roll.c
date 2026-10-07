@@ -670,6 +670,6 @@ void TrapSpellAttack(CalcState *state)
   u32 type = (u32)Pop(state);
   i32 mod = Pop(state), die = Pop(state), num = Pop(state);
   u32 name = (u32)Pop(state);
-  Push(state, RunAttack(GetString(name), (i16)StatValue("SpellAttackMod"),
+  Push(state, RunAttack(GetString(name), (i16)CalcFetch(HashStr("SpellAttackMod")),
       (i16)Max(0, num), (i16)die, (i16)mod, type, HashStr("spell"), 0));
 }

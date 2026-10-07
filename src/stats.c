@@ -1,4 +1,5 @@
 #include "stats.h"
+#include "context.h"
 #include "calc.h"
 #include "kit.h"
 
@@ -75,10 +76,35 @@ void RemoveStat(char *name)
   }
 }
 
+/*
+Inside a cast of a spell with its own spellcasting ability (Magic Initiate's,
+a species spell's), SpellMod, SpellAttackMod and SpellSaveDC use that ability
+(model.md "Spellcasting ability"). All three are linear in the ability
+modifier, so the shift is that ability's modifier minus the class's
+(SpellMod's own value).
+*/
+static i32 SpellAbilityShift(u32 id)
+{
+  static u32 hMod, hAttack, hDC;
+  if (!hMod) {
+    hMod = HashStr("SpellMod");
+    hAttack = HashStr("SpellAttackMod");
+    hDC = HashStr("SpellSaveDC");
+  }
+  if (id != hMod && id != hAttack && id != hDC) return 0;
+  u32 ability = (u32)CastField(HashStr("Ability"));
+  if (!ability) return 0;
+  char name[16] = "Mod";
+  StrAppend(name + 3, name + sizeof name - 1, GetString(ability));
+  Stat *mod = GetStat(name);
+  if (!mod) return 0;
+  return StatEffective(mod) - StatEffective(GetStatByID(hMod));
+}
+
 i32 CalcFetch(u32 id)
 {
   Stat *stat = GetStatByID(id);
-  return stat->value + stat->adj;
+  return stat->value + stat->adj + SpellAbilityShift(id);
 }
 
 void CalcStat(Stat *stat)

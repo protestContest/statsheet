@@ -46,7 +46,7 @@ TEST(arcane_ward_on_abjuration_cast)
   Lenient(true);
   GrantFeature(Need('F', "Spellcasting"));
   GrantFeature(Need('F', "Arcane Ward"));
-  LearnSpell(Need('S', "Shield")->id);
+  LearnSpell(Need('S', "Shield")->id, 0);
   Answer(0);  // the slot menu: level 1
   Answer(1);  // cast it though it isn't prepared
   EvalCode("\"Shield\" ^Cast");

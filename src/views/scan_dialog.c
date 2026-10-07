@@ -93,7 +93,7 @@ static void AssignPrimary(u8 type, u32 id, u32 variant)
   Card *def = FindCard(type, id);
   if (!def) return;
   switch (type) {
-  case 'S': LearnSpell(id); break;
+  case 'S': LearnSpell(id, 0); break;
   case 'I': AddItem(id, 1, variant); break;
   case 'F': if (!FeatureGranted(def)) GrantFeatureVersion(def, variant); break;
   case 'E': AddEffect(id, variant, 0); break;

@@ -203,14 +203,6 @@ void TrapSwapSpell(CalcState *state);
 void TrapPreparedList(CalcState *state);
 void TrapPickSpell(CalcState *state);   // <title> <current> -- id (spell_picker.c)
 void TrapPickLevel(CalcState *state);   // <spellId> <current> -- level (spell_picker.c)
-void TrapSpellFlags(CalcState *state);
-void TrapSpellSchool(CalcState *state);
-void TrapSpellKnown(CalcState *state);
-void TrapSpellLevel(CalcState *state);
-void TrapSpellPrepared(CalcState *state);
-void TrapLearnSpell(CalcState *state);  // <spellId> ^LearnSpell (spells.c)
-void TrapLearnSpells(CalcState *state); // <spellIds> learn a list (spell_picker.c)
-void TrapForgetSpells(CalcState *state); // <spellIds> forget a list (spell_picker.c)
 void TrapChooseSpells(CalcState *state); // pure Choose-N spell dialog (spell_picker.c)
 void TrapGrantFeature(CalcState *state); // <name> ^GrantFeature (feature.c)
 void TrapChooseProfs(CalcState *state);  // skill-proficiency multi-select (feature.c)
@@ -221,7 +213,6 @@ void TrapGranted(CalcState *state);      // <variant> <name> -- 0/1 (feature.c)
 void TrapRevertBumps(CalcState *state); // reverse a bump distribution (ability_picker.c)
 void TrapApplyBumps(CalcState *state);  // apply a bump distribution (ability_picker.c)
 void TrapAbilityBumps(CalcState *state); // pure bump distribution dialog (ability_picker.c)
-void TrapSpellDuration(CalcState *state);
 void TrapMenu(CalcState *state);
 void TrapChoose(CalcState *state);  // titled ^Menu with a message (menu.c)
 void TrapToggleFlags(CalcState *state);  // feature_page.c

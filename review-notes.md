@@ -22,3 +22,17 @@ Decisions made while you were away, for you to check. Newest last.
   every material component's text, and the packer sets M from it. The gate confirms
   "Requires …" only when the text prices the component in GP; other components show
   only on the card. Our packer still accepts an `M` written in `flags` (harmless).
+- **Spellbook verbs** are in: `^Spells`, `^SpellInfo` (level, school, time, flags,
+  classes, known, prepared, castable, plus **duration**, which Shield's row needs and
+  the model didn't list), `ability list ^LearnSpells`, `^ForgetSpells`,
+  `^PrepareSpells`, `^UnprepareSpells`. The old readers are gone. `spells.prepared`
+  replaces `preparedspells`; `classes` (key 26) replaces `bonus`. A spell without
+  `classes` falls back to the built-in Cleric/Druid/Wizard table until cards carry it.
+- **The cast's spellcasting ability** is implemented without a new stat: the cast
+  frame records a learned spell's variant as Ability, and inside such a cast a card
+  reading `SpellMod`, `SpellAttackMod` or `SpellSaveDC` gets the value shifted by that
+  ability's modifier minus the class's. With variant 0 nothing changes. Caveat: the
+  "class's ability" is implicit in the Stats.txt formulas (ModINT today); a non-wizard
+  class needs a way to set it (open question 15 from Statpack).
+- **The linter and the round-trip check follow `res/Cards.txt`,** so cards the ROM
+  doesn't pack can't fail the build.

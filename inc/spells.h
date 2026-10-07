@@ -1,4 +1,5 @@
 #pragma once
+#include "calc.h"
 #include "card.h"
 
 struct Instance;
@@ -51,7 +52,7 @@ feature claims (Magic Initiate) may reference unknown spells — feat spells
 come from a class list, not the book.
 */
 bool SpellKnown(u32 id);
-void LearnSpell(u32 id);
+void LearnSpell(u32 id, u32 ability);  // ability: the variant, 0 = the class's
 u32 KnownVersion(void);  // bumps on learn
 
 /*
@@ -85,3 +86,11 @@ bool ExpendSlot(i16 level);  // spend one (alerts and returns false when none is
 bool SpellCastable(Card *spell);
 
 
+
+// spellbook traps (guide §H.7)
+void TrapSpells(CalcState *state);           // ^Spells -- list
+void TrapSpellInfo(CalcState *state);        // spell field ^SpellInfo -- value
+void TrapLearnSpells(CalcState *state);      // ability list ^LearnSpells
+void TrapForgetSpells(CalcState *state);     // list ^ForgetSpells
+void TrapPrepareSpells(CalcState *state);    // list ^PrepareSpells
+void TrapUnprepareSpells(CalcState *state);  // list ^UnprepareSpells

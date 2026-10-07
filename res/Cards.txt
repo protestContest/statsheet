@@ -104,8 +104,6 @@ Features/General-Feats/skill-expert.txt
 Features/General-Feats/skulker.txt
 Features/General-Feats/slasher.txt
 Features/General-Feats/speedy.txt
-Features/General-Feats/spell-sniper.txt
-Features/General-Feats/telekinetic.txt
 Features/General-Feats/war-caster.txt
 Features/General-Feats/weapon-master.txt
 Features/Origin-Feats/alert.txt
@@ -118,7 +116,6 @@ Features/Origin-Feats/savage-attacker.txt
 Features/Origin-Feats/skilled.txt
 Features/Origin-Feats/tavern-brawler.txt
 Features/Origin-Feats/tough.txt
-Features/Species/species-aasimar.txt
 Features/Species/species-dragonborn.txt
 Features/Species/species-dwarf.txt
 Features/Species/species-elf.txt
@@ -135,7 +132,6 @@ Features/Wizard/evocation-savant.txt
 Features/Wizard/feat.txt
 Features/Wizard/illusion-savant.txt
 Features/Wizard/illusory-self.txt
-Features/Wizard/improved-illusions.txt
 Features/Wizard/memorize-spell.txt
 Features/Wizard/overchannel.txt
 Features/Wizard/portent.txt

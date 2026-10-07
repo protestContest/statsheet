@@ -34,13 +34,13 @@ onedit: {"Lineage" "Keen Senses"} ^Menu
   ["keen" ^GetState : 0 = [_] ? 0 \ ^SetStat] .
   {"InsightProf" "PerceptionProf" "SurvivalProf"} \ @
   : "keen" ^SetState  1 \ ^SetStat] .
-preparedspells: {"Cant" ^GetState
+spells.prepared: {"Cant" ^GetState
   "S3" ^GetState Level 2 > *
   "S5" ^GetState Level 4 > *}
 cast.methods: : "S3" ^GetState = Level 2 > & 0 = [_ {}] ?
-  _ { { "Elven Lineage" [ 1 "spell3" ^Spend _ ^SpellLevel ] 0 "spell3" ^Remaining 0 > } }
+  _ { { "Elven Lineage" [ 1 "spell3" ^Spend _ "level" ^SpellInfo ] 0 "spell3" ^Remaining 0 > } }
 cast.methods: : "S5" ^GetState = Level 4 > & 0 = [_ {}] ?
-  _ { { "Elven Lineage" [ 1 "spell5" ^Spend _ ^SpellLevel ] 0 "spell5" ^Remaining 0 > } }
+  _ { { "Elven Lineage" [ 1 "spell5" ^Spend _ "level" ^SpellInfo ] 0 "spell5" ^Remaining 0 > } }
 roll.before: "Kind" ^Context "Save" =
   [ "SaveCondition" ^Ask "Charmed" = [ "Advantage" ^SetFlag ] ? ] ?
 

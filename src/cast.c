@@ -205,11 +205,14 @@ static void *SpellSelf(Card *spell)
   return inst ? (void*)inst : (void*)spell;
 }
 
+// the cast's frame; a learned spell's variant is its spellcasting ability
 static Frame *OpenCast(Card *spell)
 {
   Frame *frame = OpenFrame(true);
   SetField(frame, HashStr("Spell"), (i32)spell->id);
   SetField(frame, HashStr("Source"), (i32)CurrentSourceId());
+  Instance *learned = InstanceById(SpellInstance(spell->id));
+  if (learned && learned->variant) SetField(frame, HashStr("Ability"), (i32)learned->variant);
   return frame;
 }
 

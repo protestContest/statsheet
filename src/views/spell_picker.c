@@ -105,27 +105,7 @@ static bool RunChooseN(char *title, Card **cands, bool *checked,
   return cl.close;  // Done committed; [B] cancelled — discard checked[]
 }
 
-// <spellIds> ^LearnSpells: learn each id in the list, source-tagged to the
-// CURRENT entity (LearnSpell records the learner — revoking it forgets
-// them); already-known ids no-op. A learn row is ^ChooseSpells followed by
-// ^ForgetSpells (the prior picks) then this.
-void TrapLearnSpells(CalcState *state)
-{
-  Assert(state->top >= 1);
-  // borrowed, not claimed: card code holds the id across the call (the
-  // learn-row diff reads its prev list twice); the context frees it
-  i32 *ids = GetList(state, (u32)state->stack[--state->top]);
-  for (u32 i = 0; i < VecCount(ids); i++) LearnSpell((u32)ids[i]);
-}
 
-// <spellIds> ^ForgetSpells: forget each id in the list; unknown ids no-op.
-// The diff idiom for a learn row: prev ^ForgetSpells picks ^LearnSpells.
-void TrapForgetSpells(CalcState *state)
-{
-  Assert(state->top >= 1);
-  i32 *ids = GetList(state, (u32)state->stack[--state->top]);
-  for (u32 i = 0; i < VecCount(ids); i++) ForgetSpell((u32)ids[i]);
-}
 
 static bool InIdList(i32 *ids, u32 id)
 {
@@ -328,7 +308,7 @@ void TrapSwapSpell(CalcState *state)
 }
 
 // ^PreparedList: pushes the user-edited prepared list — Spellcasting's
-// answer to "preparedspells"
+// answer to "spells.prepared"
 void TrapPreparedList(CalcState *state)
 {
   u32 *user = UserPrepared();
@@ -457,55 +437,9 @@ void TrapPickLevel(CalcState *state)
   state->stack[state->top++] = result;
 }
 
-// <spellId> ^SpellFlags: the spell's flag bits
-void TrapSpellFlags(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 spellId = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = SpellAttrs(GetSpell(spellId));
-}
 
-// <spellId> ^SpellSchool: the spell's school as a string hash
-void TrapSpellSchool(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 spellId = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = SpellSchool(GetSpell(spellId));
-}
 
-// <spellId> ^SpellKnown: whether the spell is in the character's book
-void TrapSpellKnown(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 spellId = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = SpellKnown(spellId);
-}
 
-// <spellId> ^SpellLevel: the record's spell level (0 = cantrip)
-void TrapSpellLevel(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 spellId = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = SpellLevel(GetSpell(spellId));
-}
 
-// <spellId> ^SpellPrepared: in the prepared union? (the user list, the
-// claims, known cantrips) — castoffers' ready gate, with ^SpellKnown
-void TrapSpellPrepared(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 spellId = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = SpellPrepared(spellId);
-}
 
-// <spellId> ^SpellDuration -- hash: the record's duration hash (an interned
-// display string), a plain record read like ^SpellSchool. An authored
-// companion's duration row is "<Name>" ^SpellDuration ^Label; the generic
-// "Spell (Name)" row builds the same display in C (effect.c).
-void TrapSpellDuration(CalcState *state)
-{
-  Assert(state->top >= 1);
-  u32 spellId = (u32)state->stack[state->top - 1];
-  state->stack[state->top - 1] = (i32)SpellDuration(GetSpell(spellId));
-}
 

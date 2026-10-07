@@ -102,24 +102,17 @@ u32 SpellLearnedBy(u32 id)
 // onAdd fires. The entry records the learner (the current entity's
 // source id — a savant's free spell, Spellcasting's picks — or 0 for
 // the player's own scans), so revoking the learner forgets it.
-void LearnSpell(u32 id)
+void LearnSpell(u32 id, u32 ability)
 {
   Card *spell = FindSpell(id);
   if (!spell || SpellKnown(id)) return;  // an unknown id has nothing to learn
-  Instance *inst = NewInstance(spell, 0, CurrentSourceId());
+  Instance *inst = NewInstance(spell, ability, CurrentSourceId());
   knownVersion++;
   RegisterCardHooks(spell, SCOPE_ASSIGNED, inst);
   RunInstanceCode(inst, CardCode(spell, hOnAdd));
   InvalidatePrepared();  // a learned cantrip joins the ready set
 }
 
-// <spellId> ^LearnSpell: add to the book (a no-op when known) — the
-// statlang face of learning, for Spellcasting's setup picks
-void TrapLearnSpell(CalcState *state)
-{
-  Assert(state->top >= 1);
-  LearnSpell((u32)state->stack[--state->top]);
-}
 
 u32 NumSpells(void)
 {
@@ -152,7 +145,7 @@ Card *GetSpell(u32 id)
 // prepared spells -------------------------------------------------------
 
 /*
-The prepared set is the union of every answer to the "preparedspells" hook
+The prepared set is the union of every answer to the "spells.prepared" hook
 (see spells.h). The union is cached; InvalidatePrepared drops it when a
 contributor changes — the user list here, a granted or revoked feature, or
 an edited claim stat. Before Spellcasting is granted no callback answers,
@@ -238,7 +231,7 @@ static void CollectPrepared(void)
   unionDeps = 0;
 
   // snapshot, like every firing: a callback may register or unregister
-  u32 hookId = HashStr("preparedspells");
+  u32 hookId = HashStr("spells.prepared");
   HookSnap *snap = SnapshotHookVec(hookId);
   for (u32 n = 0; n < VecCount(snap); n++) {
     if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
@@ -455,4 +448,103 @@ bool ExpendSlot(i16 level)
   Stat *used = GetStat(SlotStatName(level, true));
   UpdateStat(used, StatEffective(used) + 1);
   return true;
+}
+
+// spellbook traps (guide §H.7) --------------------------------------------
+
+#define Pop(state) ((state)->stack[--(state)->top])
+#define Push(state, v) do { Assert((state)->top < ArrayCount((state)->stack)); \
+  (state)->stack[(state)->top++] = (v); } while (0)
+
+// ^Spells -- list: every spell, by level then name
+void TrapSpells(CalcState *state)
+{
+  i32 *ids = 0;
+  VecMakeRoom(ids, NumSpells());
+  for (u32 i = 0; i < NumSpells(); i++) VecPush(ids, (i32)GetSpellAt(i)->id);
+  u32 list = AddList(state, ids);
+  Push(state, (i32)list);
+}
+
+// the spell's class lists: its `classes`, else the built-in table
+static i32 *SpellClasses(Card *spell)
+{
+  i32 *list = 0;
+  u32 n = 0;
+  i32 *keyed = CardList(spell, HashStr("classes"), &n);
+  for (u32 i = 0; i < n; i++) VecPush(list, keyed[i]);
+  if (!keyed) {
+    static const char *classes[] = {"Cleric", "Druid", "Wizard"};
+    for (u32 i = 0; i < ArrayCount(classes); i++) {
+      u32 hash = HashStr((char*)classes[i]);
+      if (SpellInClass(hash, spell->id)) VecPush(list, (i32)hash);
+    }
+  }
+  VecMakeRoom(list, 1);
+  return list;
+}
+
+// spell field ^SpellInfo -- value
+void TrapSpellInfo(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 field = (u32)Pop(state);
+  u32 id = (u32)Pop(state);
+  Card *spell = FindSpell(id);
+  i32 v = 0;
+  if (!spell) {
+    v = 0;
+  } else if (field == HashStr("level")) {
+    v = SpellLevel(spell);
+  } else if (field == HashStr("school")) {
+    v = (i32)SpellSchool(spell);
+  } else if (field == HashStr("time")) {
+    v = (i32)SpellTime(spell);
+  } else if (field == HashStr("duration")) {
+    v = (i32)SpellDuration(spell);
+  } else if (field == HashStr("flags")) {
+    v = (i32)SpellAttrs(spell);
+  } else if (field == HashStr("classes")) {
+    v = (i32)AddList(state, SpellClasses(spell));
+  } else if (field == HashStr("known")) {
+    v = SpellKnown(id);
+  } else if (field == HashStr("prepared")) {
+    v = SpellPrepared(id);
+  } else if (field == HashStr("castable")) {
+    v = SpellCastable(spell);
+  } else {
+    AssertMsg(false, "unknown spell field");
+  }
+  Push(state, v);
+}
+
+// ability list ^LearnSpells: learn each, owned by Self, with the ability
+// (0 = the class's) as its variant; known spells are no-ops
+void TrapLearnSpells(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i32 *ids = GetList(state, (u32)Pop(state));
+  u32 ability = (u32)Pop(state);
+  for (u32 i = 0; i < VecCount(ids); i++) LearnSpell((u32)ids[i], ability);
+}
+
+void TrapForgetSpells(CalcState *state)
+{
+  Assert(state->top >= 1);
+  i32 *ids = GetList(state, (u32)Pop(state));
+  for (u32 i = 0; i < VecCount(ids); i++) ForgetSpell((u32)ids[i]);
+}
+
+void TrapPrepareSpells(CalcState *state)
+{
+  Assert(state->top >= 1);
+  i32 *ids = GetList(state, (u32)Pop(state));
+  for (u32 i = 0; i < VecCount(ids); i++) PrepareSpell((u32)ids[i]);
+}
+
+void TrapUnprepareSpells(CalcState *state)
+{
+  Assert(state->top >= 1);
+  i32 *ids = GetList(state, (u32)Pop(state));
+  for (u32 i = 0; i < VecCount(ids); i++) UnprepareSpell((u32)ids[i]);
 }

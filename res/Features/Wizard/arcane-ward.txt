@@ -25,7 +25,7 @@ onuse: {"Expend L1" "Expend L2" "Expend L3" "Expend L4" "Expend L5"
   : ^GetStat 1 + \ ^SetStat
   "ward" ^GetState ) 2 * +
   Level 2 * ModINT + ^Min "ward" ^SetState
-cast.after: ( ^SpellSchool "Abjuration" = ) : ( 0 > &
+cast.after: ( "school" ^SpellInfo "Abjuration" = ) : ( 0 > &
   [ "ward" ^GetState ) 2 * +
     Level 2 * ModINT + ^Min "ward" ^SetState ] ? ) _
 damage.absorb: "ward" ^GetState ^Min

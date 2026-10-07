@@ -149,7 +149,7 @@ static void SpellRoundTrip(void *arg)
   Card *def = arg;
   Lenient(true);
   Snapshot s = TakeSnapshot();
-  LearnSpell(def->id);
+  LearnSpell(def->id, 0);
   ForgetSpell(def->id);
   CheckSnapshot(&s, "learn + forget");
 }

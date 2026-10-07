@@ -74,8 +74,8 @@ static void SaveSide(void *arg)
   AddItem(Need('I', "Dagger")->id, 2, 0);
   AddItem(Need('I', "Wand of Magic Missiles")->id, 1, 0);
   AddItem(Need('I', "Dart")->id, 5, 0);
-  LearnSpell(Need('S', "Fireball")->id);
-  LearnSpell(Need('S', "Shield")->id);
+  LearnSpell(Need('S', "Fireball")->id, 0);
+  LearnSpell(Need('S', "Shield")->id, 0);
   UpdateStat(GetStat("HP"), StatEffective(GetStat("HP")) - 3);
   CreateSave("Test");
   Describe(saved);

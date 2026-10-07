@@ -528,7 +528,7 @@ static bool LearnSpellAtLevel(i32 level)
   menu.onSelect = LearnSpellSelect;
   i32 choice = RunMenu(&menu);
   if (choice >= 0) {
-    LearnSpell(spells[choice]->id);
+    LearnSpell(spells[choice]->id, 0);
     learned = true;
   }
   learnSpells = 0;

@@ -161,9 +161,9 @@ static void SaveWithMissingCards(void *arg)
   Lenient(true);
   GrantFeature(Need('F', "Spellcasting"));
   GrantFeature(Need('F', "Elf"));
-  LearnSpell(HashStr("Fireball"));
+  LearnSpell(HashStr("Fireball"), 0);
   PrepareSpell(HashStr("Fireball"));
-  LearnSpell(HashStr("Shield"));
+  LearnSpell(HashStr("Shield"), 0);
   AddEffect(HashStr("Blinded"), 0, 0);
   CreateSave("Test");
   Rename('S', HashStr("Fireball"), HashStr("No Such Spell"));

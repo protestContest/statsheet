@@ -68,15 +68,15 @@ TRAPS = {
     'GrantFeatureVersion': (2, 0), 'RevokeFeatureVersion': (2, 0),
     'ChooseFeat': (3, 1),
     'RevertBumps': (2, 0), 'AbilityBumps': (4, 1), 'ApplyBumps': (2, 0),
-    'ChooseSpells': (9, 1), 'LearnSpells': (1, 0), 'ForgetSpells': (1, 0),
-    'SpellLevel': (1, 1), 'SpellPrepared': (1, 1),
-    'LearnSpell': (1, 0), 'PrepareSpell': (0, 0), 'SwapSpell': (0, 0),
+    'ChooseSpells': (9, 1), 'LearnSpells': (2, 0), 'ForgetSpells': (1, 0),
+    'Spells': (0, 1), 'SpellInfo': (2, 1), 'PrepareSpells': (1, 0),
+    'UnprepareSpells': (1, 0),
+    'PrepareSpell': (0, 0), 'SwapSpell': (0, 0),
     'PreparedList': (0, 1),
     'Cast': (1, 1), 'CastAt': (2, 1), 'Prepay': (2, 1), 'Resolve': (2, 0),
     'ExpendSlot': (1, 1), 'SetContext': (2, 0), 'CaptureContext': (0, 1),
     'PickSpell': (2, 1), 'PickLevel': (2, 1),
-    'SpellFlags': (1, 1), 'SpellSchool': (1, 1),
-    'SpellKnown': (1, 1), 'SpellDuration': (1, 1), 'PickSlots': (3, 2),
+    'PickSlots': (3, 2),
     'PickDie': (0, 1),
     'Attack': (1, 0), 'SpellAttack': (5, 1), 'PickAttack': (1, 1),
     'Equipped': (0, 1), 'Attuned': (0, 1),
@@ -138,7 +138,7 @@ CONTRACTS = {
     # cast.before `spell level --`; cast.after `spell slotLevel --`
     ('*', 'cast.methods'): (1, {0}),
     ('*', 'cast.before'): (2, {-2}), ('*', 'cast.after'): (2, {-2}),
-    ('*', 'preparedspells'): (0, {1}),
+    ('*', 'spells.prepared'): (0, {1}),
     # damage.before `amount type -- delta`, damage.absorb `amount --
     # absorbed`, damage.zero `leftover -- saved`, damage.after `taken --`,
     # heal.before `amount -- delta`, heal.after `healed --`
@@ -502,7 +502,7 @@ KEYLINE = re.compile(
     r'|onunequip|onattune|onunattune'
     r'|roll\.before|roll\.after|roll\.actions|listattacks|cast\.methods|cast\.before|cast\.after'
     r'|damage\.before|damage\.absorb|damage\.zero|damage\.after'
-    r'|heal\.before|heal\.after|effect\.before|effect\.after|preparedspells|viewdef|featoffers|state)'
+    r'|heal\.before|heal\.after|effect\.before|effect\.after|spells\.prepared|viewdef|featoffers|state)'
     r'(,\s*\w+)?:')
 
 def lint_file(path):
@@ -591,11 +591,24 @@ def lint_file(path):
                              f"{where} [{tag}]", problems)
     return problems
 
+def packed_cards():
+    """The card files the ROM packs: res/Cards.txt's list when it exists
+    (card format.md's packing list), else every card file."""
+    listed = os.path.join(REPO, 'res', 'Cards.txt')
+    if not os.path.exists(listed):
+        return None
+    with open(listed) as f:
+        return {line.split('#')[0].strip() for line in f} - {''}
+
 def main():
     problems = []
     dynamic = 0
+    packed = packed_cards()
     for path in sorted(glob.glob(os.path.join(REPO, 'res/**/*.txt'), recursive=True)):
-        if os.path.basename(path) in ('Manifest.txt', 'Stats.txt'):
+        if os.path.basename(path) in ('Manifest.txt', 'Stats.txt', 'Cards.txt', 'symbols.txt'):
+            continue
+        rel = os.path.relpath(path, os.path.join(REPO, 'res'))
+        if packed is not None and rel not in packed:
             continue
         problems += lint_file(path)
     for p in problems:

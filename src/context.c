@@ -179,6 +179,13 @@ static Frame *CastFrame(void)
   return nil;
 }
 
+i32 CastField(u32 key)
+{
+  Frame *f = CastFrame();
+  i32 value;
+  return f && FrameField(f, key, &value) ? value : 0;
+}
+
 static const char *flowKeys[] = {
   "Kind", "Skill", "Ability", "Attack", "AttackKind", "AttackType", "Weapon",
   "DamageType", "DC", "Target", "HealSource", "Spell", "CastLevel", "Stored",

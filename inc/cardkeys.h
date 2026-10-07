@@ -45,7 +45,7 @@ after that the lists are append-only.
   ATTR(23, "material", STRING) \
   ATTR(24, "flags", FLAGS) \
   ATTR(25, "price", INT) \
-  ATTR(26, "bonus", INT) \
+  ATTR(26, "classes", LIST) \
   ATTR(27, "contains", TEXT) \
   ATTR(31, "variant", STRING) \
   ATTR(200, "featoffers", CODE) \
@@ -95,7 +95,6 @@ after that the lists are append-only.
   HOOK(34, "setup") \
   HOOK(35, "spells.prepared") \
   HOOK(202, "listattacks") \
-  HOOK(208, "preparedspells") \
   HOOK(209, "levelupactions")
 
 
