@@ -8,12 +8,14 @@ How the current engine migrates to the model (`support/model.md`, with exact for
 - **Every stage has a visible, testable result.** A change with no visible effect
   waits for the stage that needs it, and lands as part of that stage. Groundwork
   (renames, internal refactors, new verbs with no caller) is never a stage of its own.
-- **The ROM builds and runs at the end of every stage.** No stage leaves cards broken.
-- **A stage migrates the cards it breaks.** It rewrites each `res/` card it touches to
-  the current guide (`card authoring.md`) once every verb the card needs exists, and
-  until then makes the smallest edit that keeps the card working.
+- **The ROM builds and runs at the end of every stage.**
+- **Cards belong to Statpack,** which writes the final card set from the docs. This
+  plan keeps only a **test subset** working: the cards the host tests and emulator
+  sessions use. Once a stage breaks cards outside it, the ROM packs only the subset
+  (`res/Cards.txt` lists it). Each stage rewrites the subset cards it touches to the
+  guide.
 - **Old and new can coexist briefly.** When a stage replaces a trap, hook or key, it
-  migrates every card off the old one and deletes it before the stage ends.
+  moves the test subset off the old one and deletes it before the stage ends.
 - **Each stage ends with:**
   - `make test` passing: the host harness and the strict card linter;
   - the stage's manual checks in mGBA;
@@ -56,9 +58,8 @@ Every doc in the repo agrees with the model before any code changes.
 
 The crashes in normal play, fixed where the model says they should be.
 
-- **Self:** replace `curEntity` and `curOwner` with a frame stack. Every
-  engine-initiated Eval pushes Self: hooks, lifecycle code, offer actions, widgets,
-  Use. `^Self` reads it.
+- **Self:** one current entity, set and restored around every engine-initiated Eval:
+  hooks, lifecycle code, offer actions, widgets, Use.
 - **Execution rules:**
   - two-phase removal: mark the instance removing → `onremove` → unregister →
     cascade by Source → delete;
@@ -261,7 +262,8 @@ your turn waits for stage 11.
   `CantSpeak` stat and the built-in Verbal gate go; the conditions add the effects as
   dependents.
 
-**Cards:** all spells and spell-related features, rewritten to the guide.
+**Test cards:** the spells and spell features the tests and sessions use, rewritten to
+the guide.
 
 **Closes:** `CollectPrepared` re-entering itself.
 
@@ -295,7 +297,10 @@ the three spell stats reading it); `classes:` on spells and `^SpellInfo`'s
 - **Deleted:** `^ChooseProfs`, `^ApplyBumps`, `^RevertBumps`,
   `^GrantFeatureVersion`, `^RevokeFeatureVersion`, `^ToggleFlags`, `levelupactions`.
 
-**Cards:** backgrounds, species, feats, the Wizard and its subclass features, rewritten
+- **Prompts:** `title min max ^AskNumber`.
+
+**Test cards:** the backgrounds, species, feats and class features the tests and
+sessions use, rewritten
 to the guide. The six species cards that open menus from `onadd` and repeat the logic
 in `onedit` (Elf, Dragonborn, Gnome, Goliath, Tiefling, Aasimar) move those choices to
 `setup` rows.
@@ -323,7 +328,9 @@ granted.
 - **Attacks:** attack records, `^Attack`, `^PickAttack`, and `attack.list` (was
   `listattacks`).
 
-**Cards:** all items, rewritten to the guide.
+- **Item verbs:** `amount ^Pay`, `n name ^RemoveItem`.
+
+**Test cards:** the items the tests and sessions use, rewritten to the guide.
 
 **Closes:** the 33 weapons with no attack entry; the armor stash-and-overwrite bug;
 `ContainerTrailer` not NUL-terminating; a `contains:` manifest that lists itself.
@@ -344,7 +351,7 @@ granted.
 - **Combat menu:** Action, Bonus Action, Reaction, and Grapple/Shove as attack options;
   `action.list`, `bonusaction.list`, `reaction.list`.
 
-**Cards:** every card using the expiry idioms (guide §K.2).
+**Test cards:** the subset cards using the expiry idioms (guide §K.2).
 
 **Also:** an item's `time:` puts its Use in the matching turn list; the effect row
 menu labels an effect's Use **Trigger**.
@@ -370,9 +377,10 @@ Armor Master drop their own confirms.
 
 **Visible result:** each of the above in mGBA; a full pass of `support/Testing.md`.
 
-## Stage 13. Card sweep
+## Stage 13. Final cards
 
-- **Cards:** every `res/` card not yet rewritten is rewritten to the guide.
+- **Cards:** Statpack's final card set replaces `res/`, and the ROM packs all of it
+  again (no `res/Cards.txt`).
 - **Freeze:** drop the legacy keys and hooks, regenerate the symbol table from the final
   cards, and fix both for format version 1.
 - **Packer:** removed keys are errors, with a message naming the replacement:
@@ -403,8 +411,6 @@ Besides what the remaining stages do:
   later stages replace.
 - **Comments** in `inc/calc.h`, `src/calc.c`, `src/traps.c` and `tools/lintcards.py`
   point to design.md and to statlang.md's old "Flow contexts" section.
-- **Unscheduled verbs:** `^AskNumber`, `^Pay` and `^RemoveItem` are in the model's verb
-  index but in no stage.
 
 ## Open questions
 
