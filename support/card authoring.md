@@ -627,7 +627,7 @@ of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
 | `turn.start` / `turn.end` | `--` | expiry, repeated saves on your turn, per-turn rolls (Blink) |
 | `action.list` | `-- offers`; action `--` | things that take your Action (not spells: they come from `time:`) |
 | `bonusaction.list` | `-- offers`; action `--` | Bonus Action uses (Arcane Ward's recharge, Spiritual Weapon's attack) |
-| `reaction.list` | `-- offers`; action `--` | reactions not triggered by a hook |
+| `reaction.list` | `-- offers`; action `--` | reactions not triggered by a hook, including those to being attacked (Parry: show the new AC; Uncanny Dodge: add a one-off effect that halves the next damage) |
 | `turn.rows` | `-- rows`, each `{label {allowed}}`; `allowed` lists standard action names (`"Attack"` `"Dash"` `"Disengage"` `"Dodge"` `"Help"` `"Hide"` `"Influence"` `"Magic"` `"Ready"` `"Search"` `"Study"` `"Utilize"`) | extra actions (Haste) |
 
 Turn hooks only fire when the player uses Take Turn in combat mode. **Things that

@@ -342,8 +342,8 @@ target your marked creature?".
 
 **Cards:** every card using the expiry idioms (guide §K.2).
 
-**Decides** (model.md "Open items"): "you are attacked / hit"; items in the action
-lists; a label for an effect's Use on other creatures' turns.
+**Decides** (model.md "Open items"): items in the action lists; a label for an effect's
+Use on other creatures' turns.
 
 **Also:** the damage questions (`DamageType`, `DamageSource`, `DamageAttack`; model.md
 "Shared questions"), and the cards that ask them. `damage.before` loses its type input

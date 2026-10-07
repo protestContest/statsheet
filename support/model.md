@@ -360,7 +360,7 @@ offer button.
 | **Condition** (imposed or ended) | Save | None, or one of the 15 conditions | Dwarf, Elf, Halfling Brave, Antitoxin, Protection from Poison, Aura of Purity |
 | **Damage type** | taking damage | None, or one of the 13 types (skipped when the caller already knows) | every typed Resistance, Immunity and Vulnerability; Heavy Armor Master; Shield |
 | **Damage source** | taking damage | Spell, Other magic, Nonmagical | Spell Resistance, Aura of Warding |
-| **Damage attack** | taking damage | Melee, Ranged, Not an attack | Heavy Armor Master, Fire Shield, Armor of Agathys, Uncanny Dodge |
+| **Damage attack** | taking damage | Melee, Ranged, Not an attack | Heavy Armor Master, Fire Shield, Armor of Agathys |
 
 Card-local confirms or offers instead of shared questions:
 - **confirms:** Truesight (against an illusion?), Blanket / Bedroll (extreme cold?),
@@ -439,6 +439,22 @@ Reaction (Shield, Counterspell, Feather Fall), and Opportunity Attack. In combat
 the turn state tracks one **reaction per round**: React (or a reaction offered
 elsewhere, like Hellish Rebuke in the `damage.after` hook) spends it, and Take Turn resets
 it. A second reaction warns but doesn't block, since the player judges.
+
+**Being attacked.** The DM asks "does a 14 hit?" before any damage. Reactions that
+can change the answer are React entries, and the player answers the DM from what they
+show:
+- an entry that raises AC shows the new AC: Shield ("Your AC is 20"), Parry ("Your AC
+  is 15");
+- an entry that makes the attack miss says so (Illusory Self);
+- an entry that changes the coming damage adds a one-off effect that applies in
+  `damage.before` and removes itself (Uncanny Dodge halves it).
+
+React spends the reaction, and if the attack misses no damage flow starts. If it hits,
+the player takes the damage, and cards that respond to being damaged use the damage
+pipeline (Armor of Agathys and Fire Shield in `damage.after`; Hellish Rebuke's offer
+there). Mirror Image's duplicates are its effect's Use, pressed when a creature hits
+you. Penalties on the attacker's roll (Blur, Dodging) are reminder text on the
+effect's row, since that roll isn't on the sheet.
 
 Ready (holding a spell until a trigger) belongs with spellcasting: it has the same
 shape as Contingency, paying now and resolving later.
@@ -1323,7 +1339,6 @@ cover yet (`plan.md` schedules them).
 | Ability-score floors ("your Strength becomes 19") | 2 |
 | Behavior that needs an item both worn and attuned | 6 |
 | "Is the target your marked creature?" (Hex, Hunter's Mark, Faerie Fire) | ~6 |
-| "You are attacked / hit" (Shield, Blur, Mirror Image, Armor of Agathys, Fire Shield, Parry) | ~15 |
 | Items in the action lists (a potion as a Bonus Action) | ~8 |
 | A label for an effect's Use when it fires on other creatures' turns (Cloudkill) | ~25 |
 | Smaller: Fly and Climb speeds and senses as stats; `^SpellInfo` class list; a list-contains test | — |
