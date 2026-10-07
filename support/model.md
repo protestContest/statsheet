@@ -821,7 +821,7 @@ Each step can run on its own, which is what the unusual cards need:
 | `spell ^Cast` | all | normal casting |
 | `spell level ^CastAt` | gate, announce, resolve (no choice, no pay) | scrolls, wands, Spell Mastery |
 | `spell maxLevel ^Prepay` → level | choose, gate, pay, announce (no resolve); the slot menu is capped at maxLevel | Contingency, Glyph of Warding (spell glyph), Ready |
-| `spell level ^Resolve` | resolve only, with the Stored field set in its context | Wish's duplicate; Contingency, Glyph and Ready when triggered |
+| `spell level ^Resolve` | resolve only, with the Stored field set in its context | Contingency, Glyph and Ready when triggered (Wish's duplicate is a `^CastAt`) |
 
 **Pay now, resolve later:** `^Prepay`, then store `{spell level}` in a plain state slot
 of the effect. The effect's Trigger action calls `^Resolve`. A spell's `onuse`
@@ -1006,7 +1006,7 @@ children of the Concentration instance.
 | **Ability floors** | each ability is the larger of its base score and its floor (`STR` = max(`STRBase`, `STRFloor`)). Creation and increases add to the base; an item that sets a score ("your Constitution is 19", the Amulet of Health) raises the floor to that number while it works and lowers it after. Everything else (modifiers, prerequisites, armor's STR requirement) reads `STR` |
 | **Charges** | pools: `charges: pool [10] long [6 ^Rand 4 +]` |
 | **Consumables** | potions are heal rolls (the Target question covers feeding someone else); thrown flasks are attacks |
-| **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items. A pack is replaced by its items when added, the rest going inside the container among them (the Backpack). A `container` is never `many` |
+| **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items. A pack is replaced by its items when added, the rest going inside the first container it lists (the Backpack). A `container` is never `many` |
 | **Shields** | one at a time: the engine refuses equipping a second |
 | **Prices** | `price` per card, or per variant (a list matching `variants`) |
 | **Gold** | one whole-number **Gold** stat; no other coins, no fractions. `amount ^Pay` confirms and alerts when short (costly components, scribing). Adding an item from the Add Item menu can ask "Pay X Gold?" using its `price:` |

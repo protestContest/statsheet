@@ -441,7 +441,7 @@ i32 DeathSaveRoll(i32 *nat)
   if (!roll) return -1;
   roll->judge = JUDGE_DC;
   SetRollField(roll, "DC", 10);
-  AddRollGroup(roll, 1, 20, 0, 0);
+  AddRollGroup(roll, 1, 20, (i16)StatValue("SaveBonus"), 0);  // a save: SaveBonus applies
   RunRoll(roll);
   i32 kept = KeptTestDie(roll);
   if (!roll->dismissed && kept >= 0) *nat = roll->dice[kept].value;

@@ -258,7 +258,7 @@ traits are code on that card, or features/effects it grants.
 | `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2); a `container` is never `many` |
 | `time` | `Action` (default), `Bonus Action`, `Reaction`: which turn list shows the item's Use, and what it spends |
 | `price` | whole Gold, or a list matching `variants` (`price: 2 30 35`) when the variants cost different amounts; leave it out for an item that isn't sold (Goodberry). Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
-| `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items. A count after a name is its quantity (default 1): `"Oil" 2`. `"Gold" n` adds Gold. Names must be existing item card names |
+| `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items (added in its place, the rest going into the first container it lists). A count after a name is its quantity (default 1): `"Oil" 2`. `"Gold" n` adds Gold. Names must be existing item card names |
 | `weapon` | §E.6 |
 | `armor` | §E.7 |
 | `tool` | §E.8 |
@@ -434,7 +434,9 @@ read a weapon's data with `item field ^ItemInfo` (§H.11); an attack's weapon is
 **Magic weapons and armor** are variants of the base card: the variant `+1`, `+2` or
 `+3` is the magic bonus (to attack and damage rolls for weapons, to AC for armor and
 shields). A Quarterstaff +1 is the Quarterstaff card with `variant: +1`, so `"name"`
-reads "Quarterstaff" and the row reads "Quarterstaff (+1)". A named magic item with
+reads "Quarterstaff" and the row reads "Quarterstaff (+1)". `price` is the plain
+item's; a `+N` variant's price comes from its rarity (weapons and shields +1
+uncommon, +2 rare, +3 very rare; armor one step rarer). A named magic item with
 its own rules (Flame Tongue) is its own card.
 
 ### E.7 `armor:` grammar
@@ -824,7 +826,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `spell ^Cast` | the full cast; `-- level` (-1 cancelled) |
 | `spell level ^CastAt` | cast without choosing or paying (scrolls, wands); `-- level`, -1 when the gate cancels. The gate runs the cards' `cast.before` and the Concentration and material confirms; the unprepared check is only for slot casts |
 | `spell maxLevel ^Prepay` | choose, gate, pay, announce; `-- level` (-1 cancelled). Store it, resolve later |
-| `spell level ^Resolve` | resolve only (stored spells, Wish's duplicate); `--` |
+| `spell level ^Resolve` | resolve only (stored spells: Contingency, Glyph); `--`. Wish's duplicate is a `^CastAt` at the spell's level |
 | `level ^ExpendSlot` | `-- 1/0`: spend a slot without casting |
 | `rows budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog. `rows` a list of `{label total used cost}`; rows with no slots (total 0) are left out. It changes nothing: the card applies the returned counts (Arcane Recovery sets the `L1SlotsUsed`… stats) |
 
@@ -841,10 +843,10 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ### H.11 Items
 | Trap | Effect |
 |---|---|
-| `variant n name ^AddItem` | `-- entry` (0 if unknown, with an alert); variant 0 for none (`"Arrows" 20 "Ammunition" ^AddItem`) |
+| `variant n name ^AddItem` | `-- entry` (0 if unknown, with an alert); variant 0 for none (`"Arrows" 1 "Ammunition" ^AddItem`: one bundle) |
 | `name ^HasItem` | `-- count`: how many of the item you carry, any variant ("if you have a Poisoner's Kit") |
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |
-| `variant n name ^RemoveItem` | remove up to n of an item (variant 0: any). Self's own instance goes first when it's that item (a thrown flask), then the newest; removing the last unit is safe |
+| `variant n name ^RemoveItem` | remove up to n of an item (variant 0: any, the plain copies first). Self's own instance goes first when it's that item (a thrown flask), then the newest; removing the last unit is safe |
 | `amount ^Pay` | `-- 1/0`: spend Gold after a confirm; alerts when short |
 | `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"damage"` (the weapon's damage type); `"bonus"` (the `+N` of a magic variant, else 0); `"ac"` (armor's base AC, a shield's bonus, with any `+N`). Item 0 reads 0 |
 
@@ -902,7 +904,7 @@ any count above 0 means proficient, so two sources of one skill never double it.
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
 | HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON`, `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back, and `MaxHPBonus`: a flat bonus, Aid's 5 per slot level, Boon of Fortitude's 40), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
-| Saves | `SaveSTR` … `SaveCHA`; `SaveBonus` (added to every save: Cloak of Protection); counters `SaveSTRProf` …, `SaveSTRExp` … |
+| Saves | `SaveSTR` … `SaveCHA`; `SaveBonus` (added to every save, death saves too: Cloak of Protection); counters `SaveSTRProf` …, `SaveSTRExp` … |
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; counters `<Skill>Prof`, `<Skill>Exp` |
 | Tools | one per tool: its name with spaces, apostrophes and hyphens removed, plus `Prof`: `AlchemistsSuppliesProf`, `BagpipesProf`, `BrewersSuppliesProf`, `CalligraphersSuppliesProf`, `CarpentersToolsProf`, `CartographersToolsProf`, `CobblersToolsProf`, `CooksUtensilsProf`, `DiceProf`, `DisguiseKitProf`, `DragonchessSetProf`, `DrumProf`, `DulcimerProf`, `FluteProf`, `ForgeryKitProf`, `GlassblowersToolsProf`, `HerbalismKitProf`, `HornProf`, `JewelersToolsProf`, `LeatherworkersToolsProf`, `LuteProf`, `LyreProf`, `MasonsToolsProf`, `NavigatorsToolsProf`, `PaintersSuppliesProf`, `PanFluteProf`, `PlayingCardsProf`, `PoisonersKitProf`, `PottersToolsProf`, `ShawmProf`, `SmithsToolsProf`, `ThievesToolsProf`, `ThreeDragonAnteSetProf`, `TinkersToolsProf`, `ViolProf`, `WeaversToolsProf`, `WoodcarversToolsProf` |
 | Weapons, armor | `SimpleWeaponProf`, `MartialWeaponProf`, `ImprovisedWeaponProf`, `LightArmorTraining`, `MediumArmorTraining`, `HeavyArmorTraining`, `ShieldTraining` |
@@ -998,7 +1000,7 @@ gets another instance, a `unique` one opens its row's menu.
 
 | Rules text | Idiom |
 |---|---|
-| "until the start of your next turn", "1 round" | `turn.start: ^RemoveSelf` |
+| "until the start of your next turn", "1 round" | `turn.start: ^RemoveSelf`, and `combat.end` too, so it can't outlast a combat you took no turn in |
 | "until the end of your next turn" | a flag set at `turn.start`; `turn.end` removes when the flag is set |
 | "1 minute" (not concentration) | `combat.end` offers removal: `"Remove X?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?` |
 | "10 minutes", "1 hour" | removed at the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`), or by hand |
@@ -1059,6 +1061,7 @@ onuse: _ 0 "Shield" ^AddDependent
 onadd: ACBonus 5 + "ACBonus" ^SetStat
 onremove: ACBonus 5 - "ACBonus" ^SetStat
 turn.start: ^RemoveSelf
+combat.end: ^RemoveSelf
 damage.before: "DamageType" ^Ask "Force" = [ _ "Shield: is this Magic Missile?" "Yes" "No"
   ^Confirm [ 0 ^Immune 0 ] ? 0 ] ? _ 0
 
@@ -1089,6 +1092,7 @@ state: { on: 0 }
 onadd: ArmorType 0 = [ ArmorBase 3 + "ArmorBase" ^SetStat 1 "on" ^SetState ] ?
 onremove: "on" ^GetState [ ArmorBase 3 - "ArmorBase" ^SetStat ] ?
 equip.after: _ _ ArmorType 0 > [ ^RemoveSelf ] ?
+longrest.end: ^RemoveSelf
 ```
 
 **Mandatory roll buff (Bless):**

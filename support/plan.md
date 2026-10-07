@@ -379,7 +379,7 @@ effect; `HealSource` set by the flow; the Concentration save answering
 
 **Also:** the attuned window of a wearable or holdable item needs it equipped too;
 `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (shown as 0 while `CantWalk`); `SpeedBonus`,
-`SaveBonus`; `Skill` context as the skill's name.
+`SaveBonus` (on death saves too: done); a `+N` variant's price by rarity; `^RemoveItem` variant 0 preferring plain copies; a pack's rest into the first container it lists; `Skill` context as the skill's name.
 
 **Visible result:**
 - every weapon offers its attacks (two grips for versatile);
