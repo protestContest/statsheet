@@ -727,7 +727,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | `^Self` | `-- instance` |
 | `key ^SetApplied` | set a mark on the innermost open roll or cast |
 | `value key ^SetContext` | set a field on the innermost cast's frame, for the effects it adds (§F.3). A value is a number or a string; a list doesn't outlive the code that built it, so pass two keys |
-| `key ^Applied` | `-- 0/1` |
+| `key ^Applied` | `-- 0/1`, looking through the enclosing rolls and casts too (a smite cast from an attack's damage roll sees the attack's marks) |
 | `key ^Ask` | `-- answer` (a shared question, asked once per roll) |
 | `^CaptureContext` | `-- {key value …}`: the enclosing cast's fields |
 | `context quote ^WithContext` | run quote with the captured frame (`{key value …}`) pushed; shares the stack. A context of 0 pushes nothing |
