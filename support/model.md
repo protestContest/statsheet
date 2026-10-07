@@ -74,7 +74,7 @@ policy and in which windows they have (equip, attune, prepare).
   ("Exhaustion x3"). Removing from the row removes one instance.
 - **Some cards have variants.** One Resistance card covers every damage type:
   `"Fire" "Resistance" ^AddEffect` adds the Fire variant, shown as "Resistance
-  (Fire)", and its hook reads the variant (`damage.before: _ _ ^Variant ^Resist 0`). The
+  (Fire)", and its hook reads the variant (`damage.before: _ ^Variant ^Resist 0`). The
   variant 0 means all damage. Immunity and Vulnerability work the same way. A card
   can also carry a preselected variant (`variant:`), from its `variants:` list.
 
@@ -349,6 +349,7 @@ offer button.
 | **Relies on** | Check | Sight, Hearing, Both, Neither | Blinded, Deafened |
 | **Source** | Save | Spell, Other magic, Nonmagical | Spell Resistance, Circle of Power |
 | **Condition** (imposed or ended) | Save | None, or one of the 15 conditions | Dwarf, Elf, Halfling Brave, Antitoxin, Protection from Poison, Aura of Purity |
+| **Damage type** | taking damage | None, or one of the 13 types (skipped when the caller already knows) | every typed Resistance, Immunity and Vulnerability; Heavy Armor Master; Shield |
 | **Damage source** | taking damage | Spell, Other magic, Nonmagical | Spell Resistance, Aura of Warding |
 | **Damage attack** | taking damage | Melee, Ranged, Not an attack | Heavy Armor Master, Fire Shield, Armor of Agathys, Uncanny Dodge |
 
@@ -549,12 +550,13 @@ healing is a shorter pipeline.
 
 ### Taking damage
 
-Each damage instance opens a context frame holding its `DamageType` and the
-Resist, Vulnerable and Immune marks, and goes through these stages, in order:
+Each damage instance opens a context frame holding its `DamageType` (once known), the
+answers to the damage questions and the Resist, Vulnerable and Immune marks, and goes
+through these stages, in order:
 
 | Stage | What happens | Hook |
 |---|---|---|
-| **1. Enter** | amount, type and flags, from the Take Damage menu (the amount, then a type menu; None = untyped) or `amount type flags ^Damage` | — |
+| **1. Enter** | amount and flags, and the type when the caller knows it: `amount type flags ^Damage` sets it; the Take Damage menu asks only the amount, and the type is asked when a card needs it ("Shared questions") | — |
 | **2. Modify** | the cards' deltas sum; then the marks: Immune makes it 0, Resist halves (rounding down), Vulnerable doubles | `damage.before` |
 | **3. Absorb** | card pools take damage first, then temporary HP | `damage.absorb` |
 | **4. Apply** | HP goes down | — |
@@ -562,10 +564,12 @@ Resist, Vulnerable and Immune marks, and goes through these stages, in order:
 | **6. Consequences** | see below | — |
 | **7. After** | receives the amount taken (after Modify, before Absorb); not fired when Modify leaves 0 | `damage.after` |
 
-**`damage.before`** (`amount type -- delta`) returns a signed delta (flat adjustments)
+**`damage.before`** (`amount -- delta`) returns a signed delta (flat adjustments)
 and can set marks with `type ^Resist`, `type ^Vulnerable` and `type ^Immune`. Each
-takes the type it covers (0 = any) and marks only if it matches the damage being
-taken. Each mark counts once however many cards set it. Cards:
+takes the type it covers and marks only if it matches the damage being taken, which
+asks the damage type if it isn't known yet; 0 covers any type and never asks. A card
+that reads the type itself uses `"DamageType" ^Ask`. Each mark counts once however
+many cards set it. Cards:
 - Heavy Armor Master (−PB);
 - Stone's Endurance (confirms first, since it uses your reaction);
 - the Resistance cantrip;
@@ -1094,7 +1098,7 @@ Start
 │   ├─ React            (warns when this round's reaction is used)
 │   └─ End Combat       (in combat)
 ├─ Health
-│   ├─ Take Damage      (amount, then type; None = untyped)
+│   ├─ Take Damage      (the amount; the type only if a card asks)
 │   ├─ Heal
 │   ├─ Temp HP
 │   ├─ Short Rest

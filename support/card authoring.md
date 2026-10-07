@@ -462,7 +462,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 | `AttackKind` | attacks and their damage | `"melee"` `"ranged"` |
 | `AttackType` | attacks and their damage | `"weapon"` `"spell"` `"unarmed"` `"other"` |
 | `Weapon` | weapon attacks and their damage | the item instance (compare with `^Self`) |
-| `DamageType` | taking damage | type hash. A damage roll has no type of its own: its dice do (`"type" ^DieInfo`) |
+| `DamageType` | taking damage | type hash, or 0 for untyped; read it with `"DamageType" ^Ask`, which asks when the caller didn't know it (§G.3). A damage roll has no type of its own: its dice do (`"type" ^DieInfo`) |
 | `Target` | heal rolls | `"You"` `"Other"` `"Both"` |
 | `HealSource` | heals | `"Spell"` `"Item"` `"HitDie"` `"Feat"` |
 | `Spell` | casts, and everything inside them | the spell |
@@ -536,7 +536,8 @@ answers once per roll, or once per damage you take.
 | `"ReliesOn"` | checks | `"Sight"` `"Hearing"` `"Both"` `"Neither"` |
 | `"SaveSource"` | saves | `"Spell"` `"Magic"` `"Nonmagical"` |
 | `"SaveCondition"` | saves | a condition name being imposed or ended, or 0 |
-| `"DamageSource"` | taking damage (`damage.*` hooks) | `"Spell"` `"Magic"` `"Nonmagical"` |
+| `"DamageType"` | taking damage (`damage.*` hooks); set up front when the caller knows | a damage type, or 0 (untyped) |
+| `"DamageSource"` | taking damage | `"Spell"` `"Magic"` `"Nonmagical"` |
 | `"DamageAttack"` | taking damage | `"Melee"` `"Ranged"`, or 0 (not an attack) |
 
 ### G.4 Attacks
@@ -572,7 +573,7 @@ The damage pipeline: enter → `damage.before` → `damage.absorb` → temporary
 
 | Hook | Contract | For |
 |---|---|---|
-| `damage.before` | `amount type -- delta`: a signed adjustment, 0 for none; the deltas sum. May call `type ^Resist`, `^Vulnerable`, `^Immune` | resistances, flat reductions |
+| `damage.before` | `amount -- delta`: a signed adjustment, 0 for none; the deltas sum. May call `type ^Resist`, `^Vulnerable`, `^Immune` | resistances, flat reductions |
 | `damage.absorb` | `amount -- absorbed` | damage pools (Arcane Ward) |
 | `damage.zero` | `leftover -- saved` (1 = drop to 1 HP instead) | Death Ward, Relentless Endurance |
 | `damage.after` | `taken --` | Concentration saves, "when you take damage" reactions, effects ending at 0 HP |
@@ -591,8 +592,9 @@ The damage pipeline: enter → `damage.before` → `damage.absorb` → temporary
 - **`damage.after`** receives the amount after Modify, before Absorb. It doesn't fire
   when Modify leaves 0.
 
-Resistance: `damage.before: _ _ "Fire" ^Resist 0` (drop both inputs, mark, return a
-delta of 0).
+Resistance: `damage.before: _ "Fire" ^Resist 0` (drop the amount, mark, return a delta
+of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
+`^Resist` asks it only when a typed resistance is in play.
 
 ### G.7 Effects and equipment
 
@@ -758,7 +760,7 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 | `amount type flags ^Damage` | take damage through the pipeline (§G.6). Flags: 1 unpreventable (skips `damage.before` and absorbers), 2 ignores resistance (skips Resist and Immune) |
 | `amount ^Heal` | regain HP through the pipeline |
 | `amount ^GainTempHP` | temporary HP; keeps the larger |
-| `type ^Resist` / `^Vulnerable` / `^Immune` | in `damage.before`: mark, if `type` matches the damage being taken (0 = any type, so guard a pick that may be unset) |
+| `type ^Resist` / `^Vulnerable` / `^Immune` | in `damage.before`: mark, if `type` matches the damage being taken, asking the damage type if it isn't known yet (0 = any type, never asks; so guard a pick that may be unset) |
 | `^Die` | you die: the death-save screen, dead |
 
 ### H.11 Items
@@ -929,8 +931,8 @@ onuse: _ 0 "Shield" ^AddDependent
 onadd: ACBonus 5 + "ACBonus" ^SetStat
 onremove: ACBonus 5 - "ACBonus" ^SetStat
 turn.start: ^RemoveSelf
-damage.before: "Force" = [ _ "Shield: is this Magic Missile?" "Yes" "No" ^Confirm
-  [ 0 ^Immune 0 ] ? 0 ] ? _ 0
+damage.before: "DamageType" ^Ask "Force" = [ _ "Shield: is this Magic Missile?" "Yes" "No"
+  ^Confirm [ 0 ^Immune 0 ] ? 0 ] ? _ 0
 
 You have +5 AC until the start of your next turn, and take no damage from Magic Missile.
 ```
@@ -993,7 +995,7 @@ effect.before: _ "Poisoned" = [ "Immune to Poisoned. Add anyway?" "Add" "Immune"
 
 **Resistance from a card (all variants):**
 ```
-damage.before: _ _ ^Variant ^Resist 0
+damage.before: _ ^Variant ^Resist 0
 ```
 
 **Feature with uses and a Use:**

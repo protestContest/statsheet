@@ -326,9 +326,10 @@ target your marked creature?".
 **Decides** (model.md "Open items"): "you are attacked / hit"; items in the action
 lists; a label for an effect's Use on other creatures' turns.
 
-**Also:** the damage questions (`DamageSource`, `DamageAttack`; model.md "Shared
-questions"), and the cards that ask them (Spell Resistance and Heavy Armor Master drop
-their own confirms).
+**Also:** the damage questions (`DamageType`, `DamageSource`, `DamageAttack`; model.md
+"Shared questions"), and the cards that ask them. `damage.before` loses its type input
+(`amount -- delta`), Take Damage stops asking the type, and Spell Resistance and Heavy
+Armor Master drop their own confirms.
 
 **Visible result:**
 - Shield ends at the start of your next turn;
