@@ -16,8 +16,8 @@ The game model is described in support/model.md.
 
 ## 1. What a card must achieve
 
-The app is a D&D 5e (2024) character sheet for one **wizard** character on a Game Boy
-Advance. The player uses it instead of a paper sheet and runs game interactions
+The app is a D&D 5e (2024) character sheet for one character, of any class, on a Game
+Boy Advance. The player uses it instead of a paper sheet and runs game interactions
 (rolls, attacks, casting, damage, rests) through it.
 
 - **Automate and remind.** Make the right thing happen automatically when the app has
@@ -47,7 +47,8 @@ Leave these as prose, a reminder, or the table's call:
   Concentration ending). See the expiry idioms (§K.2).
 - **Positioning, movement, range, line of sight, area of effect.**
 - **Free text** (a Contingency's trigger, a Glyph's location).
-- **Other classes' rules** (attunement "by a cleric", Channel Divinity, Weapon Mastery).
+- **Class-gated item rules** (attunement "by a cleric", an item property keyed to a
+  class feature).
 - **Ammunition, weight, carrying capacity, crafting, alignment.**
 
 ## 2. The authoring process
@@ -155,9 +156,8 @@ adds 1d4 only on saves.
 
 | Need | Code |
 |---|---|
-| max(a, b) (`a b -- m`) | `[ ( : ) : ( < [ _ ) ] ? ) _ ] .` |
-| min(a, b) (`a b -- m`) | `[ ( : ) : ( > [ _ ) ] ? ) _ ] .` |
-| clamp at 0 (`a -- a'`) | `[ : 0 < [ _ 0 ] ? ] .` |
+| max(a, b), min(a, b) (`a b -- m`) | `^Max`, `^Min` (§H.12) |
+| clamp at 0 (`a -- a'`) | `0 ^Max` |
 | is a hash set? (`h -- 0/1`) | `0 = 0 =` |
 | value by index from a list (`i -- v`) | `{ … } \ @` |
 | `^Choose` options from values labelled by their own name (`list -- options`) | `( { ) [ ( { ) : } ] ^Each }`: the aux stack carries a value past `{`, so it lands inside the list |
@@ -183,10 +183,10 @@ adds 1d4 only on saves.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers), `Wizard`, `Origin Feats`, `General Feats`, `Epic Boons`, `Fighting Styles`. Effects: `Conditions`, `Other`. Spells: none |
-| `policy` | `unique` / `many` | what happens when the card is added while an instance exists (§D.2) |
+| `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers); a class's features, the class's name (`Wizard`); `Origin Feats`, `General Feats`, `Epic Boons`, `Fighting Styles`. Effects: `Conditions`, `Other`. Spells: none |
+| `policy` | `unique` / `many` | what happens when the card is added while an instance exists; for items, stacking (§D.2) |
 | `variants` | list of strings | the variants a picker offers: `{"Drow" "High Elf" "Wood Elf"}`. Code may add any variant |
-| `variant` | string | the variant an instance takes when this card itself is assigned: a tag the DM hands out as "Resistance (Fire)" is the Resistance card with `variant: Fire` |
+| `variant` | string | a preselected variant, one of the card's `variants`: the instance takes it when this card itself is assigned, with no picker. A tag the DM hands out as "Resistance (Fire)" is the Resistance card with `variant: Fire` |
 | `viewdef` | code `-- views…` | the instance's widget row (§H.14). Most cards need none |
 | `state` | `{ name: type, … }` | private slots (§D.1) |
 
@@ -236,8 +236,8 @@ adds 1d4 only on saves.
 
 | Key | Value |
 |---|---|
-| `class` | `Wizard` (membership) |
-| `subclass` | `Abjurer`, `Diviner`, `Evoker`, `Illusionist` |
+| `class` | the class's name (`Wizard`): membership |
+| `subclass` | the subclass's name (`Abjurer`) |
 | `level` | the level it's granted at, or a list for repeated grants (`level: 4 8 12 16`): one instance per listed level, its variant the level, so the card is `policy: many`. A feature with `level` and no `class`/`subclass` belongs to every character |
 | `pinned` | `1`: pinned to the top of the Features page by default (features used outright) |
 | `abilities` | class cards: the standard-array seed `{STR DEX CON INT WIS CHA}` |
@@ -273,7 +273,7 @@ traits are code on that card, or features/effects it grants.
 | plain | `ward: 0` (an initial number, `"string"` or list `{}`) | one integer or a list | the value |
 | pool | `luck: pool [max] reset [regain]` | uses remaining | remaining |
 
-- **pool:** `max` is a quote evaluated live (`[PB]`, `[1]`, `[Level 2 * ModINT +]`).
+- **pool:** `max` is a quote evaluated live (`[PB]`, `[1]`, `[ModCHA 1 ^Max]`).
   `reset` is `turn` (refilled at each `turn.start` and `combat.end`), `short`
   (refilled by short and long rests), `long`, or `never`. `regain` (optional) is a
   quote returning how many come back (default all): `[6 ^Rand 1 +]`. "Recharges at
@@ -308,7 +308,8 @@ use counters. The Effects page stacks the group into one row with a count
 ### D.3 Variants
 
 A variant is a string naming which version an instance is: `Resistance (Fire)`,
-`Elf (Wood Elf)`, `Feat (Level 4)`. Variant 0 means none. Read it with `^Variant`;
+`Elf (Wood Elf)`, `Feat (Level 4)`. Variant 0 means none (on Resistance, Immunity and
+Vulnerability, all damage). Read it with `^Variant`;
 pick it in a `setup` row with `^SetVariant`; add a variant with
 `"Fire" "Resistance" ^AddEffect`. It is the main way to pass one value from the code
 that adds an effect to the effect (a cast-time choice):
@@ -366,6 +367,9 @@ a fifth field, the **slots** the row remembers its answer in:
 
 - `num` 0 is a **flat modifier** (`0 0 -2 0 ^AddDice` subtracts 2). A negative `num`
   subtracts dice (`-1 4 0 0 ^AddDice` is −1d4). `type` is a damage type hash, or 0.
+- **Damage types are per group:** one damage roll can mix them, and the roll itself
+  has none. A spell of several types opens one roll with a group per type
+  (`^DamageRolls`).
 - **Crit doubles every damage group with dice,** including rider dice. A rider that
   adds "one extra die on a crit" checks `"Crit" ^HasFlag` and rolls that die
   privately into a flat group, which isn't doubled: `0 0 8 ^Rand type ^AddDice`.
@@ -382,7 +386,8 @@ a fifth field, the **slots** the row remembers its answer in:
   `"melee"` or `"ranged"`; damage groups list the weapon's dice (the ability modifier
   and `bonus` are added by the engine for weapon records).
 - To change a weapon attack (True Strike, Shillelagh), copy the record into a new list
-  with the fields you change: `{ "weapon" item "INT" kind {1 8 "Radiant"} }`. Never
+  with the fields you change (True Strike cast by a wizard):
+  `{ "weapon" item "INT" kind {1 8 "Radiant"} }`. Never
   modify the record `^PickAttack` returned.
 - Hit/Miss is the player's verdict; a nat 20 suggests Hit and Crit.
 
@@ -452,7 +457,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 | `Kind` | rolls | `"Check"` `"Save"` `"Attack"` `"Damage"` `"Heal"` `"DeathSave"` `"Generic"` |
 | `Ability` | checks, saves, attacks | `"STR"` `"DEX"` `"CON"` `"INT"` `"WIS"` `"CHA"` |
 | `Skill` | checks | the skill's stat name (`"SleightOfHand"`), `"Initiative"`, a tool's name, or 0 (a plain check) |
-| `DC` | rolls with a DC | number |
+| `DC` | rolls with a DC | number (10 on a `DeathSave`) |
 | `Attack` | attacks and their damage rolls | the attack's name hash |
 | `AttackKind` | attacks and their damage | `"melee"` `"ranged"` |
 | `AttackType` | attacks and their damage | `"weapon"` `"spell"` `"unarmed"` `"other"` |
@@ -560,17 +565,29 @@ the spell otherwise.
 
 ### G.6 Damage and healing (to you)
 
-The damage pipeline: enter → `damage.before` → `damage.absorb` → apply → `damage.zero`
-→ consequences (Concentration ends, death saves) → `damage.after`.
+The damage pipeline: enter → `damage.before` → `damage.absorb` → temporary HP → apply →
+`damage.zero` → consequences → `damage.after`.
 
 | Hook | Contract | For |
 |---|---|---|
-| `damage.before` | `amount type -- delta`: a signed adjustment, 0 for none. May call `^Resist`, `^Vulnerable`, `^Immune` | resistances, flat reductions |
+| `damage.before` | `amount type -- delta`: a signed adjustment, 0 for none; the deltas sum. May call `type ^Resist`, `^Vulnerable`, `^Immune` | resistances, flat reductions |
 | `damage.absorb` | `amount -- absorbed` | damage pools (Arcane Ward) |
 | `damage.zero` | `leftover -- saved` (1 = drop to 1 HP instead) | Death Ward, Relentless Endurance |
 | `damage.after` | `taken --` | Concentration saves, "when you take damage" reactions, effects ending at 0 HP |
 | `heal.before` | `amount -- delta`; `^Prevent` blocks the heal | Chill Touch, Boon of Fortitude |
 | `heal.after` | `healed --` | reacting to being healed |
+
+- **Modify:** after the deltas, Immune makes the damage 0, Resist halves it (rounding
+  down), Vulnerable doubles it. Each mark counts once however many cards set it.
+- **Absorb:** card pools take damage before temporary HP, and always see it after
+  Resistance.
+- **`damage.zero`:** `leftover` is the damage past 0 HP. The first card answering 1
+  keeps you at 1 HP and stops the rest. A card that applies only when you aren't
+  killed outright compares it with your max HP: `MaxHP <`.
+- **Consequences** at 0 HP: Concentration ends and death saves begin (or instant
+  death). The app doesn't add Unconscious: the death-save screen stands in for it.
+- **`damage.after`** receives the amount after Modify, before Absorb. It doesn't fire
+  when Modify leaves 0.
 
 Resistance: `damage.before: _ _ "Fire" ^Resist 0` (drop both inputs, mark, return a
 delta of 0).
@@ -673,7 +690,7 @@ player presses when it happens.
 | `name ^RemoveEffect` | remove every instance of the effect |
 | `name ^RemoveDependent` | remove Self's own instance of the effect |
 | `name ^HasEffect` | `-- count` (0 if absent) |
-| `^Prevent` | in a `.before` hook: veto the proposed thing |
+| `^Prevent` | in `effect.before`, `heal.before`, `cast.before` or `equip.before`: veto the proposed thing |
 
 ### H.6 Features
 | Trap | Effect |
@@ -702,8 +719,8 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 |---|---|
 | `ability dc info ^SaveRoll` | `-- verdict` (1 pass, 0 fail, -1 dismissed). `info` is a string or 0 |
 | `skill dc info ^CheckRoll` | `-- verdict`. `skill` a skill stat name or an ability (`"STR"`) |
-| `num die mod type ^DamageRoll` | `-- total` (-1 dismissed) |
-| `{ {num die mod type} … } ^DamageRolls` | `-- total`: one damage roll of several types, a group per record (Ice Storm) |
+| `num die mod type ^DamageRoll` | `-- total` (-1 dismissed): a damage roll of one type |
+| `{ {num die mod type} … } ^DamageRolls` | `-- total` (-1 dismissed): one damage roll of several types, a group per record (Ice Storm) |
 | `num die mod target ^HealRoll` | `-- total` (-1 dismissed). `target` `"You"`, `"Other"`, `"Both"` or 0 to ask; You and Both heal you |
 | `groups title ^RollPool` | `-- total` (-1 dismissed): generic dice, no riders |
 | `name num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll) |
@@ -736,11 +753,11 @@ Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ### H.10 Damage and HP (to you)
 | Trap | Effect |
 |---|---|
-| `amount type flags ^Damage` | take damage through the pipeline. Flags: 1 unpreventable (skips `damage.before` and absorbers), 2 ignores resistance and immunity |
+| `amount type flags ^Damage` | take damage through the pipeline (§G.6). Flags: 1 unpreventable (skips `damage.before` and absorbers), 2 ignores resistance (skips Resist and Immune) |
 | `amount ^Heal` | regain HP through the pipeline |
 | `amount ^GainTempHP` | temporary HP; keeps the larger |
-| `type ^Resist` / `^Vulnerable` / `^Immune` | in `damage.before`: mark, if the incoming type matches (0 = any type) |
-| `^Die` | you die (the death-save screen) |
+| `type ^Resist` / `^Vulnerable` / `^Immune` | in `damage.before`: mark, if `type` matches the damage being taken (0 = any type, so guard a pick that may be unset) |
+| `^Die` | you die: the death-save screen, dead |
 
 ### H.11 Items
 | Trap | Effect |
@@ -806,7 +823,7 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 | Counters | `CantWalk`, `CantSpeak`, `WearingArmor`, `WieldingShield` (positive = imposed) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
 | Languages | `LangCommon` `LangCommonSign` `LangDraconic` `LangDwarvish` `LangElvish` `LangGiant` `LangGnomish` `LangGoblin` `LangHalfling` `LangOrc` |
-| Death | `DeathFails`, `DeathPasses`, `Dying` |
+| Death | `DeathFails`, `DeathPasses` (the tallies, for `DeathSave` riders), `Dying` |
 
 - **Deltas, not sets.** `onadd` adds, `onremove` subtracts the same amount.
 - **Counters** for binary states several sources can impose: `CantWalk +1` in `onadd`,
@@ -814,8 +831,9 @@ Read a stat by name; change it only with deltas (`^SetStat`) that `onremove` rev
 - **AC:** flat bonuses (Shield spell, Ring of Protection) add to `ACBonus`; "AC can't
   be less than N" raises `ACFloor` (remember the old value in state, restore it); Mage
   Armor adds 3 to `ArmorBase` while `WearingArmor` is 0.
-- **Resources** (`HeroicInspiration`, `Gold`, `TmpHP`) are values the player spends:
-  set them directly; use `^GainTempHP` for temporary HP.
+- **Resources** (`HeroicInspiration`, `Gold`) are values the player spends: set them
+  directly. Cards change `HP` and `TmpHP` only through `^Damage`, `^Heal` and
+  `^GainTempHP` (§H.10).
 
 ## J. Shared effect cards
 
@@ -1027,9 +1045,9 @@ Piercing" is `^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter # 0 >`.
 ```
 =S Cloudkill
 …
-flags: VSCE
+flags: VSC
 onuse: ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
-  ) 8 0 "Poison" ^DamageRoll _
+  ) 8 0 "Poison" ^DamageRoll _  0 "Cloudkill" ^AddDependent
 
 =E Cloudkill
 state: { origin: 0 }

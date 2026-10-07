@@ -75,11 +75,10 @@ policy and in which windows they have (equip, attune, prepare).
 - **Some cards have variants.** One Resistance card covers every damage type:
   `"Fire" "Resistance" ^AddEffect` adds the Fire variant, shown as "Resistance
   (Fire)", and its hook reads the variant (`damage.before: _ _ ^Variant ^Resist 0`). The
-  variant 0 means all damage. Immunity and Vulnerability work the same way. (Today's
-  code calls it Version.)
+  variant 0 means all damage. Immunity and Vulnerability work the same way. A card
+  can also carry a preselected variant (`variant:`), from its `variants:` list.
 
-The card format, including Variant (renamed from Version), is specified in "Card
-format".
+The card format is specified in "Card format".
 
 ## Context
 
@@ -134,8 +133,8 @@ automatically. A card that needs creation-time facts saves them itself:
 - **Captured contexts hold scalar values only,** so they can be saved.
 
 **What it replaces:**
-- `^CurSkill`, `^CurSave`, `^CurAttack`, `^CurDamageType`, `^RollSource` become
-  context fields;
+- `^CurSkill`, `^CurSave`, `^CurAttack`, `^RollSource` become context fields;
+- `^CurDamageType` becomes each die's type (`"type" ^DieInfo`);
 - the current entity and hook owner become Self;
 - applied marks are set-only context fields;
 - shared-question answers are context fields;
@@ -173,7 +172,7 @@ which riders use to decide whether they apply.
 | **Attack** | test | attack name; melee or ranged; weapon, spell or unarmed; the weapon and its properties; ability used | Bless, Poisoned, Magic Weapon, Tavern Brawler |
 | **Damage** | pool | damage type per group; crit; the attack it follows; spell, cast level, cantrip or not | Elemental Adept, Empowered Evocation, Overchannel, Piercer |
 | **Heal** | pool | source (spell, item, Hit Die, feat); target | Beacon of Hope, Healer, Chef, Durable |
-| **Death save** | test | the tallies so far (the `DeathPasses` and `DeathFails` stats) | Durable, Bless |
+| **DeathSave** | test | the tallies so far (the `DeathPasses` and `DeathFails` stats) | Durable, Bless |
 | **Generic** | pool | the initiator only | — |
 
 ### The roll
@@ -190,15 +189,17 @@ A roll is a record. The caller builds it and the roll flow owns it while it's op
   Strike's 1 + STR).
 - **Damage types are per group.** A damage roll can mix them: True Strike's Radiant
   die on a weapon hit, Searing Smite's Fire dice on a melee hit. The roll itself has
-  no type; riders read a die's (`"type" ^DieInfo`), and the player can change a
-  group's type in the dialog. A spell dealing several types opens one roll with a
-  group per type (`^DamageRolls`).
+  no type; riders read a die's (`"type" ^DieInfo`): "this roll deals Piercing" is
+  `^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter # 0 >`. A spell dealing several
+  types (Ice Storm, Flame Strike) opens one roll with a group per type
+  (`^DamageRolls`).
 - **Flags:** Advantage, Disadvantage, Crit. Flags only decide how many of which dice
   get rolled:
   - Advantage or Disadvantage (but not both) adds a second d20 to a test;
   - Crit doubles every damage die, rider dice included.
-- **Dice:** derived from the groups and flags. Each die has a size, its group, the
-  group's source, a value (0 = unrolled) and a **fresh** bit.
+- **Dice:** derived from the groups and flags. Each die has a size, its group (with
+  the group's source and type), a value (0 = unrolled), a **fresh** bit and a test bit
+  (a test d20).
 - **Interpret quote:** supplied by the caller, `-- value suggestion` (the builders
   `^SaveRoll`, `^DamageRoll`, `^HealRoll`, `^SpellAttack` supply the standard ones). It turns the
   dice into the value the dialog shows, and suggests a verdict (pass, fail or none).
@@ -262,7 +263,8 @@ keeps the dialog's button row short.
 ### The dialog
 
 - **Some die is unrolled:** parameters are editable, and the primary button is
-  **Roll**.
+  **Roll**. The player can add and remove groups, and pick a group's damage type
+  from a menu.
 - **All dice are rolled:** parameters are locked, and the primary buttons are the
   verdicts:
   - checks and saves with a DC: Pass / Fail;
@@ -465,7 +467,8 @@ that cards add through `turn.rows` (below):
 **The Bonus Action list:**
 - **Magic:** spells whose casting time is a Bonus Action (Misty Step), found
   automatically from each spell's `time:`.
-- **Card offers** through a `bonusaction.list` attribute (Arcane Ward's slot recharge).
+- **Card offers** through a `bonusaction.list` attribute (Spiritual Weapon's attack,
+  Arcane Ward's slot recharge).
 
 **Extra actions** come from `turn.rows`, collected each time the turn opens. Each
 answer is a row label plus the entries it allows:
@@ -490,9 +493,9 @@ e.g. {"weapon" <Longsword +1> "STR" "melee" {1 8 "Slashing"}}
 - **The attack context** has Weapon (the item) and Ability fields, so riders can
   check "this weapon" (Magic Weapon, Elemental Weapon).
 - **Spells that change an attack build a new record** from the one `^PickAttack`
-  returns. True Strike swaps the ability to INT, picks Radiant or the weapon's
-  type, and adds its cantrip dice as a second group. Shillelagh does the same for
-  a Club or Quarterstaff.
+  returns. True Strike swaps the ability to the spellcasting ability, picks Radiant
+  or the weapon's type, and adds its cantrip dice as a second group. Shillelagh does
+  the same for a Club or Quarterstaff.
 
 The attack list shows:
 - weapons, with entries built by the engine from each weapon's `weapon:` data (see
@@ -548,30 +551,32 @@ Resist, Vulnerable and Immune marks, and goes through these stages, in order:
 
 | Stage | What happens | Hook |
 |---|---|---|
-| **1. Enter** | amount, type and flags, from the Take Damage menu or `amount type flags ^Damage` | — |
-| **2. Modify** | flat adjustments first, then Resistance (halve, rounding down), then Vulnerability (double); Immunity makes it 0 | `damage.before` |
+| **1. Enter** | amount, type and flags, from the Take Damage menu (the amount, then a type menu; None = untyped) or `amount type flags ^Damage` | — |
+| **2. Modify** | the cards' deltas sum; then the marks: Immune makes it 0, Resist halves (rounding down), Vulnerable doubles | `damage.before` |
 | **3. Absorb** | card pools take damage first, then temporary HP | `damage.absorb` |
 | **4. Apply** | HP goes down | — |
 | **5. Would drop to 0** | a card can keep you at 1 HP instead | `damage.zero` |
 | **6. Consequences** | see below | — |
-| **7. After** | receives the amount taken (after Modify, before Absorb) | `damage.after` |
+| **7. After** | receives the amount taken (after Modify, before Absorb); not fired when Modify leaves 0 | `damage.after` |
 
-**`damage.before`** returns a signed delta (flat adjustments) and can set marks: Resist,
-Vulnerable, Immune. Each mark counts once however many cards set it. Cards:
+**`damage.before`** (`amount type -- delta`) returns a signed delta (flat adjustments)
+and can set marks with `type ^Resist`, `type ^Vulnerable` and `type ^Immune`. Each
+takes the type it covers (0 = any) and marks only if it matches the damage being
+taken. Each mark counts once however many cards set it. Cards:
 - Heavy Armor Master (−PB);
 - Stone's Endurance (confirms first, since it uses your reaction);
 - the Resistance cantrip;
 - Spell Resistance;
 - every resistance effect.
 
-**`damage.absorb`** takes the remaining amount and returns how much it absorbed, reducing
-its own pool. Arcane Ward is the example. The rules have the ward "take the damage
-instead" of you, so card pools absorb **before** temporary HP. Absorbers always see
-damage after Resistance, as the ward's rules text requires.
+**`damage.absorb`** (`amount -- absorbed`) takes the remaining amount and returns how
+much it absorbed, reducing its own pool. Arcane Ward is the example. The rules have
+the ward "take the damage instead" of you, so card pools absorb **before** temporary
+HP. Absorbers always see damage after Resistance, as the ward's rules text requires.
 
-**`damage.zero`** fires when HP would reach 0. A card can keep you at 1 HP instead:
-Death Ward, Relentless Endurance (only if not killed outright), Boon of Recovery's
-Last Stand.
+**`damage.zero`** (`leftover -- saved`) fires when HP would reach 0. The first card
+that answers 1 keeps you at 1 HP, and the rest don't run: Death Ward, Relentless
+Endurance (only if not killed outright), Boon of Recovery's Last Stand.
 
 **Consequences at 0 HP:**
 - **Dropping to 0:** if the leftover damage is at least your max HP, **instant
@@ -579,10 +584,10 @@ Last Stand.
   stands in for Unconscious, so the app doesn't add the condition.
 - **Taking damage while already at 0:** one death-save failure, or two if it was a
   critical hit (the app asks, only in this case). Instant death if the damage is at
-  least your max HP.
+  least your max HP. A stable character starts dying again.
 - **The death-save screen** opens once the damage is done. Damage taken inside
   another flow (a cast, a roll, another damage's `damage.after`) opens it when the
-  outermost damage finishes.
+  outermost damage finishes. `^Die` opens it in the dead state.
 
 **`damage.after`** runs last, so it sees the final state:
 - **Concentration:** CON save, DC max(10, half the amount taken), capped at 30. If
@@ -596,22 +601,22 @@ Last Stand.
   remove themselves.
 
 **Damage flags:**
-- **unpreventable:** skips Modify and the card absorbers. Wish Stress ("can't be
-  reduced or prevented in any way").
-- **ignores resistance:** skips Resistance and Immunity. Overchannel's self-damage.
+- **1, unpreventable:** skips `damage.before` and the card absorbers. Wish Stress
+  ("can't be reduced or prevented in any way").
+- **2, ignores resistance:** skips Resistance and Immunity. Overchannel's self-damage.
 
 ### Healing
 
 Every heal goes through one pipeline, rolled or not: heal rolls targeting You, flat
 heals from cards (`amount ^Heal`: Vampiric Touch's half damage, Boon of Recovery,
-Wish), and the Start menu's Heal.
+Wish), and the Health menu's Heal.
 
 | Stage | What happens | Hook |
 |---|---|---|
-| **1. Adjust** | cards adjust the amount or block it | `heal.before` |
+| **1. Adjust** | the cards' deltas sum (`amount -- delta`); `^Prevent` blocks the heal | `heal.before` |
 | **2. Apply** | HP goes up, capped at max HP | — |
-| **3. From 0 HP** | you regain consciousness: the dying state ends and the death-save tallies reset | — |
-| **4. After** | receives the amount healed | `heal.after` |
+| **3. From 0 HP** | the dying state ends and the death-save tallies reset | — |
+| **4. After** | receives the amount healed (`healed --`) | `heal.after` |
 
 `heal.before` cards: Boon of Fortitude (+CON mod), Chill Touch ("can't regain HP", as a
 reminder that can block). Heal rolls keep their own roll riders (Beacon of Hope's
@@ -619,8 +624,9 @@ maximum dice, Healer's reroll 1s); `heal.before` sees the final amount.
 
 ### Temporary HP
 
-`amount ^GainTempHP`, or the Start menu's Temp HP.
-- They're their own stat (`TmpHP`), separate from `HP`; the status bar shows the sum.
+`amount ^GainTempHP`, or the Health menu's Temp HP.
+- They're their own stat (`TmpHP`); `HP` doesn't include them, and the status bar
+  shows the sum.
 - Temporary HP don't stack: the app keeps the larger amount, with no prompt.
 - They're lost on a long rest.
 - Per-turn sources (Heroism) use `turn.start`.
@@ -632,20 +638,24 @@ Fortitude. Aura of Life's "max HP can't be reduced" is a reminder.
 
 ### Death saves
 
-The **death-save screen** is the dying state's hub: the success and failure tallies,
-Stabilize and Exit.
-- **Each save is a normal roll dialog** (kind: death save, DC 10) opened over the
+The **death-save screen** is the dying state's hub: it shows the success and failure
+tallies and rolls the save; its Start menu offers Stabilize, Save (the game) and Exit.
+- **The `Dying` stat** says the screen is the character's state, so saving and
+  loading resumes there.
+- **Each save is a normal roll dialog** (kind DeathSave, DC 10) opened over the
   screen, so riders apply: Bless, Exhaustion, Durable's Advantage, Portent, Lucky,
-  Heroic Inspiration.
+  Heroic Inspiration. Riders read the tallies from the `DeathPasses` and
+  `DeathFails` stats.
 - **The screen reads back** the verdict and the natural d20: a pass or failure
-  updates the tallies; a nat 20 gives 1 HP (through the healing pipeline); a nat 1
-  counts as two failures.
+  updates the tallies; a nat 20 regains 1 HP through the healing pipeline, which
+  ends dying; a nat 1 counts as two failures.
 - **While dying, `turn.start` prompts the save,** since the rules roll it at the
   start of your turn.
 - **3 successes:** stable. **3 failures** or instant death: the screen shows you
-  dead. The screen *is* the dead state; leaving it (Exit) is the table's correction,
-  for a revival.
+  dead. The screen *is* the dead state.
 - **Stabilize** (an ally's Medicine check, or Spare the Dying) marks you stable.
+- **Exit** is the table's correction, for a revival: it clears the tallies and
+  `Dying`.
 - **Aura of Life** (regain 1 HP at the start of your turn while at 0) uses
   `turn.start`.
 
@@ -748,11 +758,11 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 | Flow | How |
 |---|---|
 | **Ritual** | a cast offer for ritual spells in the book, prepared or not |
-| **Spell scroll** | the item's `onuse`: if the spell is above your castable level, an INT check vs DC 10 + spell level first; then `^CastAt` the scroll's level |
+| **Spell scroll** | the item's `onuse`: if the spell is above your castable level, a spellcasting-ability check vs DC 10 + spell level first; then `^CastAt` the scroll's level |
 | **Prepare / unprepare** | the user list plus always-prepared spells from features (`spells.prepared`), with a swap when full. Allowed anytime, since the DM decides |
 | **Learn** | level-up picks, scans, `^LearnSpells` |
 | **Forget** | a spell's actions menu offers Forget (behind a confirm), cantrips included, to correct mistakes. A learned spell is an instance whose Source is the Level or feature that learned it, so forgetting removes the instance and that level's learn row shows one pick fewer |
-| **Slots** | spent by casts and `^ExpendSlot`; recovered by a long rest and the slot-recovery dialog (Arcane Recovery) |
+| **Slots** | spent by casts and `^ExpendSlot`; recovered by a long rest and the slot-recovery dialog (Arcane Recovery, Natural Recovery) |
 | **Counterspelled** | the 2024 rules refund the slot; the player fixes the slot count by hand |
 
 ### Hooks and verbs
@@ -792,6 +802,8 @@ to the roll flow.
 - `title min max ^AskNumber` → n: a card asks for a number (Mass Heal's share,
   Power Word Fortify, temporary HP equal to a new form's HP). The number prompt
   already exists in C.
+- `{ {num die mod type} … } ^DamageRolls`: one damage roll of several types (Ice
+  Storm, Meteor Swarm, Flame Strike, Storm of Radiance).
 - `amount type flags ^Damage`: the unpreventable and ignores-resistance flags.
 - `^HealRoll` takes a target; the heal target question gains **You + others**
   (apply to you, show the total for the rest).
@@ -805,7 +817,7 @@ field (Short or Long).
 
 | Rest | Standard effects (C) | Event | Checklist |
 |---|---|---|---|
-| **Short** | — | `shortrest.end`; short pools refill | Spend Hit Dice, Attune, plus `shortrest.rows` (Arcane Recovery, Memorize Spell) |
+| **Short** | — | `shortrest.end`; short pools refill | Spend Hit Dice, Attune, plus `shortrest.rows` (Arcane Recovery, Natural Recovery, Memorize Spell) |
 | **Long** | all HP and all Hit Dice back, slots reset, temp HP lost, Exhaustion −1 | `longrest.end`; short and long pools refill | `longrest.rows` |
 
 - **Hit Dice** are heal rolls: Target You, source Hit Die. Chef, Durable and Periapt of
@@ -953,7 +965,7 @@ Source: the features the sweep grants, the Feat slot, spells learned at that lev
 and the cards those choices grant in turn.
 - **Recurring choices are features with a level list** and `policy: many`: each
   listed level grants a new instance, whose `setup` rows and state belong to that
-  level. Spellcasting's "learn 2 spells" is a `level: 2 3 … 20` feature; a Savant's
+  level. A Wizard's "learn 2 spells" is a `level: 2 3 … 20` feature; a Savant's
   free spell is `level: 3 5 7 … 17`. The level-4 instance remembers the level-4 picks.
 - **The level-up checklist** is that level's subtree.
 - **Lowering your level** is revoking the Level instance; the cascade removes
@@ -1020,12 +1032,12 @@ as a list, and stat changes are applied from that list.
   revert, ask, store, apply. `onremove` reverts.
 
 This replaces `^ChooseProfs`, `^ApplyBumps`, `^RevertBumps` and about 40 lines of
-hand-written code on the Wizard card alone.
+hand-written code on a single class card (Wizard).
 
 **Sub-options are variants.** Elf (Drow / High / Wood), the Dragonborn and Goliath
 ancestries, the Tiefling legacies, Magic Initiate (Wizard), Elemental Adept (Fire),
 Resilient (CON): one card each, with the variant picked in a `setup` row
-(`^SetVariant`, today's `^SetVersion`). It displays as "Elf (Wood Elf)", and the
+(`^SetVariant`). It displays as "Elf (Wood Elf)", and the
 card's hooks read the variant.
 
 ### The Features page
@@ -1060,8 +1072,7 @@ Level 3
 ### Deferred PHB gaps
 
 Ability-score point buy and rolling; starting equipment option B (gold instead of
-gear); rolled HP on level up; the wizard's level-19 Epic Boon (no card grants it
-yet).
+gear); rolled HP on level up; the level-19 Epic Boon (no class card grants it yet).
 
 ## The Start menu
 
@@ -1080,7 +1091,7 @@ Start
 │   ├─ React            (warns when this round's reaction is used)
 │   └─ End Combat       (in combat)
 ├─ Health
-│   ├─ Take Damage
+│   ├─ Take Damage      (amount, then type; None = untyped)
 │   ├─ Heal
 │   ├─ Temp HP
 │   ├─ Short Rest
@@ -1095,7 +1106,8 @@ Start
 - **Page extras** stay per page: the player goes to the Effects page to Add Effect.
 - **Casting** happens from the spellbook page (and the turn's Magic action), not the
   Start menu.
-- **Death saves** start automatically when you drop to 0; there's no menu entry.
+- **Death saves** start automatically when you drop to 0; there's no menu entry. The
+  death-save screen has its own Start menu (see "Death saves").
 - **Initiative** is part of Begin Combat; a mid-fight re-roll is a check.
 
 ## Card format
@@ -1165,7 +1177,7 @@ One **unified instance list** per character, replacing the four per-kind section
 record: length, version, name
   stats       sparse adjustments: (stat id, adj)
   next id     the shared instance counter
-  modes       in combat, turn state, reaction used, death-save tallies
+  modes       in combat, turn state, reaction used
   strings     interned strings referenced below (variants, string state)
   instances   u16 count, then each, in id order:
                 u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
@@ -1256,16 +1268,16 @@ model; **changed** = existing trap with a new contract; unmarked = kept as is.
 
 | Group | Verbs |
 |---|---|
-| **Loops** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'` (**new**) |
+| **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'` (**new**); `a b ^Min`, `a b ^Max` (**new**) |
 | **Context** | `key ^Context` (**new**); marks `key ^SetApplied`, `key ^Applied` (now context fields); `^Self` → the current instance (**new**); `^CaptureContext -- {key value …}`, `context quote ^WithContext` (**new**) |
 | **Stats** | `^SetStat`, `^GetStat` |
-| **Roll builders** | `groups title ^RollPool` (generic, **changed** from `^Roll`); `^SaveRoll`; `skill dc info ^CheckRoll` (**renamed** from `^SkillRoll`); `^DamageRoll`; `^HealRoll` with a target (**new**); `^SpellAttack` → hit / miss / crit (**changed**); `record ^Attack` (weapon records carry item and ability: **changed**); `type ^PickAttack` |
+| **Roll builders** | `groups title ^RollPool` (generic, **changed** from `^Roll`); `^SaveRoll`; `skill dc info ^CheckRoll` (**renamed** from `^SkillRoll`); `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (**new**: several types in one roll); `^HealRoll` with a target (**new**); `^SpellAttack` → hit / miss / crit (**changed**); `record ^Attack` (weapon records carry item and ability: **changed**); `type ^PickAttack` |
 | **Roll actions** | `num die mod type ^AddDice` (**new**, replaces `^AddGroup`); `die value ^SetDie` (**new**); `die ^UnrollDie` (**new**); `flag ^SetFlag` (**new**, replaces `^SetAdv` / `^SetDisadv` / `^SetCrit`); `^RollDice` (**new**); `verdict ^EndRoll` (**new**); `^PickDie` |
-| **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) (all **new**) |
+| **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) (all **new**) |
 | **Casting** | `spell ^Cast` (**changed**); `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot` (**new**); `^PickSlots`. Gone: `^SlotOffers` (slot offers are built in), `^Concentrate` (the `NoConcentration` mark covers it) |
 | **Spellbook** | `^Spells` (**new**), `list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells` (**new**); `spell field ^SpellInfo` (**new**, replaces seven readers). `^LearnSpell`, `^ChooseSpells`, `^PrepareSpell`, `^SwapSpell`, `^PreparedList`, `^PickSpell` and `^PickLevel` are gone: pickers are `^Choose` |
-| **Damage and HP** | `amount type flags ^Damage` (**changed**: flags); `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP` (**new**); `^Die` (**new**); in `damage.before`: `type ^Resist`, `^Vulnerable`, `^Immune` |
-| **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count (**new**); `^AddDependent`, `^RemoveDependent`; `^RemoveEffect`; `^Prevent` (in a `.before` hook) |
+| **Damage and HP** | `amount type flags ^Damage` (**changed**: flags); `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP` (**new**); `^Die` (**new**); in `damage.before`: `type ^Resist`, `type ^Vulnerable`, `type ^Immune` (0 = any type) |
+| **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count (**new**); `^AddDependent`, `^RemoveDependent`; `^RemoveEffect`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before` and `equip.before`) |
 | **Instance state** | `^GetState`, `^SetState`, `^Variant` (renamed from `^Version`); pools: `^Remaining`, `n slot ^Spend`, `^Restore` (**new**); `^RemoveSelf` (**new**); `^ApplyStats`, `^RevertStats` (**new**) |
 | **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `n name ^RemoveItem` (**new**) |
 | **Features** | `variant name ^GrantFeature` (**changed**: takes a variant, 0 for none), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant` (renamed from `^SetVersion`), `^ChooseFeat`. Gone: `^GrantFeatureVersion` and `^RevokeFeatureVersion` (folded into the variant), `^ToggleFlags` (old Portent; state does it), and `^ChooseProfs`, `^ApplyBumps`, `^RevertBumps` (Picks) |
