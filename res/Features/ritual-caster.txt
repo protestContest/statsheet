@@ -13,8 +13,9 @@ setup: {
       [ : # 0 = [ _ 0 ] ? 0 @ 1 @ ] .
       : "ab" ^GetState = [ _ 1 ] ?
       "ab" ^SetState
-      "spells" ^GetState ^ForgetSpells  "ab" ^GetState "spells" ^GetState ^LearnSpells
-      ^RevokeGrants "ab" ^GetState "Ritual Caster Spell" ^GrantFeature 1
+      "spells" ^GetState ^ForgetSpells  ^RevokeGrants
+      "ab" ^GetState "spells" ^GetState ^LearnSpells
+      "ab" ^GetState "Ritual Caster Spell" ^GrantFeature 1
     ] 0 1 {"asi"} }
   { "Ritual Spells" [
       "spells" ^GetState ^ForgetSpells
