@@ -492,8 +492,8 @@ editing, offers) is model.md "The roll flow". The layout:
 - **The button row,** right-aligned: the primary buttons, then the offers. When the
   offers don't fit, they collapse into one "Use Feature" button that opens them as a
   menu; the primaries always stay direct.
-- [Select] on a group or offer opens its source card, read-only. The dialog resizes
-  when the dice change shape.
+- [Select] on a group or offer opens its source card, read-only. The dialog fills
+  the screen; the rows' box takes the height the buttons and results leave.
 
 ### The death-save screen
 

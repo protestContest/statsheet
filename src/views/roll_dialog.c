@@ -17,7 +17,7 @@
 #define animTicks   60   // roll animation duration in ticks
 
 #define dieSize     48   // die art is 48x48 within the 64x64 object
-#define winWidth    (SCREEN_W - 2)  // 1px margin each side
+#define winWidth    SCREEN_W  // the dialog takes the screen
 
 #define colType     0   // a damage roll's only
 #define colCount    1
@@ -26,7 +26,6 @@
 #define colRemove   4   // the X that removes a group, shown inside the box
 
 #define fieldPitch  (LineHeight() + 2)
-#define maxVisibleGroups 3
 #define checkPitch  (LineHeight() + 2)
 #define labelGap    5   // between a checkbox and its label
 
@@ -1130,17 +1129,14 @@ static void LayoutDialog(RollView *d)
   i16 oNatTop = oDieY + dieSize + 3;
   i16 oLeftBottom = oNatTop + (d->roll->test ? lh + 3 : 0);
   i16 oRowsTop = oTop + 4;
-  i16 oChecksTop = oRowsTop + maxVisibleGroups*fieldPitch + 2 + 4;
-  i16 oRightBottom = oChecksTop + checkPitch;
-  i16 oResultsTop = Max(oLeftBottom, oRightBottom) + 3;
-  i16 oButtonTop = oResultsTop + lh + 4 + 3;
-  i16 h = oButtonTop + 18 + 8;
+  // the buttons and results sit at the bottom; the rows take what's between
+  i16 oButtonTop = SCREEN_H - 8 - 18;
+  i16 oResultsTop = oButtonTop - 3 - (lh + 4);
+  i16 rows = (oResultsTop - 3 - checkPitch - 6 - oRowsTop)/fieldPitch;
+  i16 oChecksTop = oRowsTop + rows*fieldPitch + 2 + 4;
+  Assert(oLeftBottom <= oResultsTop - 3);
 
-  Rect b;
-  b.left = SCREEN_W/2 - winWidth/2;
-  b.right = b.left + winWidth;
-  b.top = SCREEN_H/2 - h/2;
-  b.bottom = b.top + h;
+  Rect b = {0, 0, SCREEN_W, SCREEN_H};
   d->asView.bounds = b;
   d->infoTop = b.top + oInfoTop;
   d->dieY = b.top + oDieY;
@@ -1153,7 +1149,7 @@ static void LayoutDialog(RollView *d)
   // the die centers in the room the box leaves it at first
   d->groupsBox.top = d->rowsTop - 1;
   d->groupsBox.right = b.right - 8;
-  d->groupsBox.bottom = d->rowsTop + maxVisibleGroups*fieldPitch + 1;
+  d->groupsBox.bottom = d->rowsTop + rows*fieldPitch + 1;
   d->colCenter = b.left + 10 + dieSize/2;
   SizeColumns(d);
   d->groupsBox.left = BoxLeft(d);
