@@ -24,11 +24,12 @@ viewdef: "AC" ^Label [ "lvl" ^GetState 11 + ] ^Value
   "HP" ^Label [ "lvl" ^GetState 4 - 10 * 40 + ] ^Value
 onuse: "origin" ^GetState [
   [ ^Variant "Mind Flayer" = [ SpellSaveDC "Whispering Aura: WIS save DC %d" ^Alert
-    2 6 0 "Psychic" ^DamageRoll _ ] ? ] .
+    2 6 0 "Psychic" ^DamageRoll _ ] ?
+    ^Variant "Slaad" = [ "Regeneration: the spirit regains 5 HP if it has at least 1 HP" ^Alert ] ? ] .
   "lvl" ^GetState 2 / [ _
-    [ ^Variant "Slaad" = [ "Claw" "melee" 1 10 "lvl" ^GetState 3 + "Slashing" ] ?
-      ^Variant "Beholderkin" = [ "Eye Ray" "ranged" 1 8 "lvl" ^GetState 3 + "Psychic" ] ?
-      "Psychic Slam" "melee" 1 8 "lvl" ^GetState 3 + "Psychic" ] .
-    ^SpellAttack _ ] ^Times ] ^WithContext
+    ^Variant "Slaad" = [ "Claw" "melee" 1 10 "lvl" ^GetState 3 + "Slashing" ^SpellAttack
+      0 > [ "Claw: the target can't regain HP until the start of the spirit's next turn" ^Alert ] ? ] ?
+    ^Variant "Beholderkin" = [ "Eye Ray" "ranged" 1 8 "lvl" ^GetState 3 + "Psychic" ^SpellAttack _ ] ?
+    "Psychic Slam" "melee" 1 8 "lvl" ^GetState 3 + "Psychic" ^SpellAttack _ ] ^Times ] ^WithContext
 
-Your Aberrant Spirit: AC 11 plus the spell's level; HP 40 plus 10 per spell level above 4. Trigger on its turn: a Mind Flayer's Whispering Aura (WIS save against your spell save DC or 2d6 Psychic), then its Multiattack: attacks equal to half the spell's level, with your spell attack modifier, each dealing 1d8 (Slaad's Claw: 1d10 Slashing) + 3 + the spell's level, Psychic.
+Your Aberrant Spirit: AC 11 plus the spell's level; HP 40 plus 10 per spell level above 4. Trigger on its turn: a Mind Flayer's Whispering Aura (each creature but you within 5 feet: WIS save against your spell save DC or 2d6 Psychic) or a Slaad's Regeneration (it regains 5 HP if it has at least 1), then its Multiattack: attacks equal to half the spell's level, with your spell attack modifier, each dealing 1d8 (Slaad's Claw: 1d10 Slashing) + 3 + the spell's level, Psychic. A creature the Claw hits can't regain HP until the start of the spirit's next turn.

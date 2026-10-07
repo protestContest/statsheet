@@ -24,6 +24,7 @@ viewdef: "AC" ^Label [ "lvl" ^GetState 11 + ] ^Value
   "HP" ^Label [ "lvl" ^GetState 4 - 10 * 50 + ] ^Value
 onuse: "origin" ^GetState [ "lvl" ^GetState 2 /
   [ _ "Slam" "melee" 1 10 "lvl" ^GetState 4 +
-    [ ^Variant "Fire" = [ "Fire" ] ? "Bludgeoning" ] . ^SpellAttack _ ] ^Times ] ^WithContext
+    [ ^Variant "Air" = [ "Lightning" ] ? ^Variant "Fire" = [ "Fire" ] ?
+      ^Variant "Water" = [ "Cold" ] ? "Bludgeoning" ] . ^SpellAttack _ ] ^Times ] ^WithContext
 
-Your Elemental Spirit: AC 11 plus the spell's level; HP 50 plus 10 per spell level above 4. Trigger on its turn for its Multiattack: Slams equal to half the spell's level, with your spell attack modifier, each dealing 1d10 + 4 + the spell's level Bludgeoning (Fire for a Fire spirit).
+Your Elemental Spirit: AC 11 plus the spell's level; HP 50 plus 10 per spell level above 4. Trigger on its turn for its Multiattack: Slams equal to half the spell's level, with your spell attack modifier, each dealing 1d10 + 4 + the spell's level: Lightning (Air), Bludgeoning (Earth), Fire (Fire) or Cold (Water). Air, Fire and Water: Amorphous Form (it can squeeze through a space as narrow as 1 inch, and that space isn't Difficult Terrain for it).

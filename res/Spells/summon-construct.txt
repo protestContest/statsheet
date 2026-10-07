@@ -22,7 +22,12 @@ onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context 4 ^Max "lvl" ^Set
 onedit: "Spell level" 4 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
 viewdef: "AC" ^Label [ "lvl" ^GetState 13 + ] ^Value
   "HP" ^Label [ "lvl" ^GetState 4 - 15 * 40 + ] ^Value
-onuse: "origin" ^GetState [ "lvl" ^GetState 2 /
+onuse: "origin" ^GetState [
+  [ ^Variant "Clay" = [ {"Multiattack" "Berserk Lashing"} ^Menu ] ?
+    ^Variant "Metal" = [ {"Multiattack" "Heated Body"} ^Menu ] ?
+    ^Variant "Stone" = [ SpellSaveDC "Stony Lethargy: a creature it sees that starts its turn within 10 ft: WIS save DC %d or, until the start of its next turn, Speed halved and no Opportunity Attacks" ^Alert 0 ] ? 0 ] .
+  : 0 < [ _ ] ?
+  [ 1 = [ ^Variant "Clay" = [ 1 ] ? 1 10 0 "Fire" ^DamageRoll _ 0 ] ? "lvl" ^GetState 2 / ] .
   [ _ "Slam" "melee" 1 8 "lvl" ^GetState 4 + "Bludgeoning" ^SpellAttack _ ] ^Times ] ^WithContext
 
-Your Construct Spirit: AC 13 plus the spell's level; HP 40 plus 15 per spell level above 4. Trigger on its turn for its Multiattack: Slams equal to half the spell's level, with your spell attack modifier, each dealing 1d8 + 4 + the spell's level Bludgeoning. Its Stony Lethargy save uses your spell save DC.
+Your Construct Spirit: AC 13 plus the spell's level; HP 40 plus 15 per spell level above 4. Trigger on its turn for its Multiattack: Slams equal to half the spell's level, with your spell attack modifier, each dealing 1d8 + 4 + the spell's level Bludgeoning. Clay: Berserk Lashing, its Reaction when a creature damages it: one Slam against that creature (a Trigger choice), or a move of up to half its Speed toward it without provoking Opportunity Attacks. Metal: Heated Body, a creature that hits it with a melee attack or starts its turn grappling it takes 1d10 Fire (a Trigger choice rolls it). Stone: Stony Lethargy, a creature it can see that starts its turn within 10 feet makes a WIS save against your spell save DC or, until the start of its next turn, has its Speed halved and can't make Opportunity Attacks (the Trigger shows the DC).

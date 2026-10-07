@@ -22,7 +22,11 @@ onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context 3 ^Max "lvl" ^Set
 onedit: "Spell level" 3 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
 viewdef: "AC" ^Label [ "lvl" ^GetState 12 + ] ^Value
   "HP" ^Label [ "lvl" ^GetState 3 - 10 * 30 + ] ^Value
-onuse: "origin" ^GetState [ "lvl" ^GetState 2 /
+onuse: "origin" ^GetState [
+  [ ^Variant "Fuming" = [ "Fey Step (Bonus Action, teleport up to 30 ft), Fuming: Advantage on the spirit's next attack roll this turn" ^Alert ] ?
+    ^Variant "Mirthful" = [ SpellSaveDC "Fey Step (Bonus Action, teleport up to 30 ft), Mirthful: one creature it sees within 10 ft, WIS save DC %d or Charmed by you and the spirit for 1 minute or until it takes damage" ^Alert ] ?
+    ^Variant "Tricksy" = [ "Fey Step (Bonus Action, teleport up to 30 ft), Tricksy: magical Darkness fills a 10-ft Cube within 5 ft of it until the end of its next turn" ^Alert ] ? ] .
+  "lvl" ^GetState 2 /
   [ _ "Fey Blade" "melee" 2 6 "lvl" ^GetState 3 + "Force" ^SpellAttack _ ] ^Times ] ^WithContext
 
-Your Fey Spirit, in the mood on this row: AC 12 plus the spell's level; HP 30 plus 10 per spell level above 3. Trigger on its turn for its Multiattack: Fey Blade attacks equal to half the spell's level, with your spell attack modifier, each dealing 2d6 + 3 + the spell's level Force.
+Your Fey Spirit, in the mood on this row: AC 12 plus the spell's level; HP 30 plus 10 per spell level above 3. Trigger on its turn for its Multiattack: Fey Blade attacks equal to half the spell's level, with your spell attack modifier, each dealing 2d6 + 3 + the spell's level Force. Its Bonus Action, Fey Step, teleports it up to 30 feet to an unoccupied space it can see, then by mood: Fuming, Advantage on its next attack roll this turn; Mirthful, one creature it can see within 10 feet makes a WIS save against your spell save DC or is Charmed by you and the spirit for 1 minute or until it takes damage; Tricksy, magical Darkness fills a 10-foot Cube within 5 feet of it until the end of its next turn.

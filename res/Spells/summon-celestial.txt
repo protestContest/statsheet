@@ -17,14 +17,18 @@ Using a Higher-Level Spell Slot. Use the spell slot's level for the spell's leve
 =E Summon Celestial
 category: Spell Effects
 variants: {"Avenger" "Defender"}
-state: { origin: {}, lvl: 5 }
+state: { origin: {}, lvl: 5, touch: pool [1] never }
 onadd: ^CaptureContext "origin" ^SetState "CastLevel" ^Context 5 ^Max "lvl" ^SetState
 onedit: "Spell level" 5 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
 viewdef: "AC" ^Label [ "lvl" ^GetState 11 + ^Variant "Defender" = 2 * + ] ^Value
   "HP" ^Label [ "lvl" ^GetState 5 - 10 * 40 + ] ^Value
-onuse: "origin" ^GetState [ "lvl" ^GetState 2 / [ _
-    [ ^Variant "Defender" = [ "Radiant Mace" "melee" 1 10 "lvl" ^GetState 3 + ] ?
-      "Radiant Bow" "ranged" 2 6 "lvl" ^GetState 2 + ] .
-    "Radiant" ^SpellAttack _ ] ^Times ] ^WithContext
+onuse: "origin" ^GetState [
+  [ "touch" ^Remaining 0 = [ 0 ] ? {"Multiattack" "Healing Touch"} ^Menu ] .
+  : 0 < [ _ ] ?
+  1 = [ 2 8 "lvl" ^GetState 0 ^HealRoll 0 < [] ? 1 "touch" ^Spend _ ] ?
+  "lvl" ^GetState 2 / [ _
+    ^Variant "Defender" = [ "Radiant Mace" "melee" 1 10 "lvl" ^GetState 3 + "Radiant" ^SpellAttack
+      0 > [ { {1 10 0} } "Radiant Mace: temp HP for the spirit or a creature it sees within 10 ft of the target" ^RollPool _ ] ? ] ?
+    "Radiant Bow" "ranged" 2 6 "lvl" ^GetState 2 + "Radiant" ^SpellAttack _ ] ^Times ] ^WithContext
 
-Your Celestial Spirit, Avenger or Defender as on this row: AC 11 plus the spell's level (2 more for a Defender); HP 40 plus 10 per spell level above 5. Trigger on its turn for its Multiattack: attacks equal to half the spell's level, with your spell attack modifier: Radiant Bow 2d6 + 2 + the spell's level Radiant (Avenger) or Radiant Mace 1d10 + 3 + the spell's level Radiant (Defender).
+Your Celestial Spirit, Avenger or Defender as on this row: AC 11 plus the spell's level (2 more for a Defender); HP 40 plus 10 per spell level above 5. Trigger on its turn for its Multiattack: attacks equal to half the spell's level, with your spell attack modifier: Radiant Bow 2d6 + 2 + the spell's level Radiant (Avenger) or Radiant Mace 1d10 + 3 + the spell's level Radiant (Defender). Each Mace hit gives the spirit, or a creature it can see within 10 feet of the target, 1d10 Temporary Hit Points. Once a day, instead, its Healing Touch: another creature it touches regains 2d8 + the spell's level HP (the pip on this row).
