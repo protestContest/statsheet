@@ -309,6 +309,25 @@ static void GrantListedLevels(Card *def, i32 *levels, u32 n, i32 level)
   }
 }
 
+// a level's class or subclass feature that no longer matches goes (a
+// re-picked subclass): the sweep's members are exactly what it would grant
+static void DropStaleMembers(u32 cls, u32 sub)
+{
+  for (bool more = true; more; ) {
+    more = false;
+    for (u32 i = 0; i < NumInstances(); i++) {
+      Feature *f = InstanceAt(i);
+      if (f->removing || f->def->type != 'F' || !CardStringHash(f->def, hClass)) continue;
+      if (IsOriginCard(f->def) || SweepMatches(f->def, cls, sub)) continue;
+      Feature *src = f->source ? InstanceById(f->source) : nil;
+      if (!IsLevelInstance(src)) continue;
+      RemoveFeatureInstance(f);
+      more = true;
+      break;
+    }
+  }
+}
+
 void RunGrantSweep(void)
 {
   if (sweepHeld) return;
@@ -318,6 +337,7 @@ void RunGrantSweep(void)
   for (i32 n = 1; n <= level; n++) LevelSourceId(n);
   u32 cls = (u32)StatValue("Class");
   u32 sub = (u32)StatValue("Subclass");
+  DropStaleMembers(cls, sub);
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *def = CardOfTypeAt('F', i);
     if (IsOriginCard(def)) continue;  // a pickable, not a member

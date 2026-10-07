@@ -1020,7 +1020,9 @@ static void CollectCards(const char *dirPath, PayloadSrc **payloads)
     p.path = strdup(path);
     p.cards = ParseCardFile(path);
     char *level = FieldValue(&p.cards[0], "level");
-    p.level = level && IsInteger(level) ? atoi(level) : 0;
+    // a list level ("4 8 12 16") sorts by its first element
+    while (level && (*level == '{' || *level == ' ')) level++;
+    p.level = level ? atoi(level) : 0;
     VecPush(*payloads, p);
   }
   closedir(dir);

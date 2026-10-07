@@ -139,7 +139,7 @@ static void RunScanPreview(void)
   u32 variant = CardVariant(primary);
 
   // the preview presents the kind's own detail dialog, footer added — a
-  // spell shows the spell header, an item its category/count/flags, a
+  // spell shows the spell header, an item its category and flags, a
   // feature its category or class membership, an effect no header; the
   // generic fallback covers an unexpected kind byte
   bool add;

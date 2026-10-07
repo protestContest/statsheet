@@ -357,7 +357,7 @@ pin); no alerts or doubled stats on load.
 ## 13. Real hardware
 
 - **Scanning** (the reader bring-up is `../hardware/DESIGN.md` §10): Scan Card → preview
-  → Add for each kind (a spell learned, an item added with its count, a feature granted,
+  → Add for each kind (a spell learned, an item added, a feature granted,
   an effect added); a rescanned card dedups; companions are defined but not assigned.
 - **Without a reader:** Scan Card says "No reader connected".
 - **Idle sleep:** wakes on any button; the GBA SP backlight turns off while asleep.

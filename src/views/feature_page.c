@@ -59,7 +59,8 @@ from no level (added by hand) close the list.
 static u32 RowRank(Feature *f)
 {
   if (IsOriginCard(f->def)) return 2;
-  return FeatureHasUse(f->def) || CardCode(f->def, HashStr("viewdef")) ? 0 : 1;
+  bool widget = CardCode(f->def, HashStr("viewdef")) || HasPools(f->def);  // pools show pips
+  return FeatureHasUse(f->def) || widget ? 0 : 1;
 }
 
 static void PushLevelRows(FeaturePage *page, Feature *level)
@@ -356,25 +357,34 @@ static void AddFeatureSelect(Menu *menu, i32 index)
 }
 
 static char *featureCategories[] = {
-  "Species", "Backgrounds", "Origin Feats", "General Feats",
+  "Species", "Background", "Origin Feats", "General Feats",
   "Fighting Styles", "Epic Boons", "Wizard",
 };
 
-// ungranted features in a category; uncategorized defs (the engine-managed
-// ones) are offered under no category at all
+static bool FeatQualifies(Card *def);
+
+// a category's features not yet granted (a `policy: many` one always is
+// available); uncategorized defs (the engine-managed ones) are offered
+// under no category at all
+static bool Addable(Card *feat)
+{
+  return PolicyMany(feat) || !FeatureGranted(feat);
+}
+
 static u32 AvailableFeatures(u32 category)
 {
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *feat = CardOfTypeAt('F', i);
     if (CardStringHash(feat, HashStr("category")) != category) continue;
-    if (FeatureGranted(feat)) continue;
+    if (!Addable(feat)) continue;
     count++;
   }
   return count;
 }
 
-// lists one category's ungranted features; true = one was granted
+// lists one category's addable features, a feat whose prereq fails dimmed;
+// true = one was granted
 static bool AddFeatureFromCategory(char *category)
 {
   u32 want = HashStr(category);
@@ -386,12 +396,12 @@ static bool AddFeatureFromCategory(char *category)
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *feat = CardOfTypeAt('F', i);
     if (CardStringHash(feat, HashStr("category")) != want) continue;
-    if (FeatureGranted(feat)) continue;
+    if (!Addable(feat)) continue;
     defs[count] = feat;
     items[count].label = GetString(feat->id);
     items[count].handler = nil;
     items[count].detail = nil;
-    items[count].disabled = false;
+    items[count].disabled = !FeatQualifies(feat);
     count++;
   }
   Menu menu;

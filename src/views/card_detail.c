@@ -12,7 +12,7 @@ The card detail: the universal [Select] answer — any UI element that comes
 from a card opens its definition. One dialog serves every kind: title, a
 metadata header — a first line of left text plus a right-aligned segment
 (the spell detail's "Level 3 Evocation" and its compact details; an
-item's category and count), and an optional second left-aligned line (an
+item's category), and an optional second left-aligned line (an
 item's flag words) — a rule, and the description as wrapped, scrollable
 text.
 
@@ -247,22 +247,12 @@ static char *DefDescription(Card *def)
   return desc ? desc : "";
 }
 
-// the item header: category left and "x20" (an authored `count:` — a
-// scan grants that many) right on the first line; the flag words on a
+// the item header: category on the first line; the flag words on a
 // second line when the def has any
 static char *ItemMetaCategory(Card *def)
 {
   u32 category = CardStringHash(def, HashStr("category"));
   return category ? GetString(category) : nil;
-}
-
-static char *ItemMetaCount(Card *def, char *buf)
-{
-  i32 count = CardInt(def, HashStr("count"), 1);
-  if (count <= 1) return nil;
-  buf[0] = 'x';
-  *NumToString(count, buf + 1) = 0;
-  return buf;
 }
 
 static char *ItemMetaFlags(Card *def)
@@ -278,18 +268,16 @@ static char *ItemMetaFlags(Card *def)
 
 void RunItemDefDetail(Card *def)
 {
-  char count[14];
   RunCardDetail(VariantLabel(def->id, CardVariant(def)), ItemMetaCategory(def),
-      ItemMetaCount(def, count), ItemMetaFlags(def),
+      nil, ItemMetaFlags(def),
       DefDescription(def), nil, nil);
 }
 
 // the scan preview's presentation: the item detail with a footer button
 bool RunItemDefDetailButton(Card *def, char *button)
 {
-  char count[14];
   return RunCardDetailButton(VariantLabel(def->id, CardVariant(def)), ItemMetaCategory(def),
-      ItemMetaCount(def, count), ItemMetaFlags(def),
+      nil, ItemMetaFlags(def),
       DefDescription(def), button);
 }
 

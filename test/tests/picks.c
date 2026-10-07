@@ -163,3 +163,22 @@ TEST(elf_lineage_is_a_variant)
   RevokeFeature(elf->def);
   CHECK_EQ(StatOf("Speed"), speed);
 }
+
+// re-picking the subclass replaces its features (model.md: "re-picking
+// replaces the subtree in place"): the sweep drops the old subclass's
+TEST(subclass_repick_replaces_its_features)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Class"), (i32)HashStr("Wizard"));
+  UpdateStat(GetStat("Level"), 3);
+  UpdateStat(GetStat("Subclass"), (i32)HashStr("Abjurer"));
+  RunGrantSweep();
+  CHECK_EQ(Instances("Arcane Ward"), 1);
+  CHECK_EQ(Instances("Wizard Subclass"), 1);
+  UpdateStat(GetStat("Subclass"), (i32)HashStr("Diviner"));
+  RunGrantSweep();
+  CHECK_EQ(Instances("Arcane Ward"), 0);
+  CHECK_EQ(Instances("Portent"), 1);
+  CHECK_EQ(Instances("Wizard Subclass"), 1);
+  CHECK_EQ(Instances("Spellcasting"), 1);
+}

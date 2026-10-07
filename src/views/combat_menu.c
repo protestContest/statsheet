@@ -320,8 +320,8 @@ static void TakeTurn(void)
 }
 
 /*
-React: the cards' reaction.list offers, your prepared Reaction spells, and an
-Opportunity Attack (the attack list). In combat it warns when this round's
+React: the cards' reaction.list offers, your prepared Reaction spells, the
+Uses of items whose `time` is Reaction, and an Opportunity Attack (the attack list). In combat it warns when this round's
 reaction is already used, and spends it.
 */
 static void React(void)
@@ -346,6 +346,16 @@ static void React(void)
     m.disabled = !SpellCastable(s);
     VecPush(items, m);
   }
+  Item *reactItems[16];
+  u32 numItems = 0;
+  for (u32 i = 0; i < NumItems() && numItems < ArrayCount(reactItems); i++) {
+    Item *it = ItemAt(i);
+    if (!ItemOnUse(it->def) || CardStringHash(it->def, HashStr("time")) != HashStr("Reaction")) continue;
+    reactItems[numItems++] = it;
+    MenuItem m = {0};
+    m.label = GetString(it->def->id);
+    VecPush(items, m);
+  }
   MenuItem oa = {0};
   oa.label = "Opportunity Attack";
   VecPush(items, oa);
@@ -358,6 +368,10 @@ static void React(void)
     BeginEntry(HashStr("Reaction"));
     if ((u32)pick < numOffers) RunListOffer(&offers[pick]);
     else if ((u32)pick < numOffers + numSpells) Cast(spells[pick - numOffers]);
+    else if ((u32)pick < numOffers + numSpells + numItems) {
+      Item *it = reactItems[pick - numOffers - numSpells];
+      for (u32 i = 0; i < NumItems(); i++) if (ItemAt(i) == it) { UseItemAt(i); break; }
+    }
     else RunAttackList(nil);
     EndEntry();
   }
