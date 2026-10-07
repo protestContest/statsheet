@@ -179,12 +179,6 @@ zeroed if immune, else halved if resisted, then doubled if vulnerable. The
 adjusted amount goes through ApplyDamage, which fires the "damage" hook with
 the figure actually taken.
 */
-static char *damageTypes[] = {
-  "None", "Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning",
-  "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing",
-  "Thunder",
-};
-
 void ApplyTypedDamage(i32 amount, u32 type)
 {
   if (amount <= 0) return;

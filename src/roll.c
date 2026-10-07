@@ -550,6 +550,12 @@ void TrapCheckRoll(CalcState *state)
   Push(state, CheckRoll(skill, dc, info));
 }
 
+char *const damageTypes[NUM_DAMAGE_TYPES] = {
+  "None", "Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning",
+  "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing",
+  "Thunder",
+};
+
 // a damage roll titled title, its first group num die mod of type
 i32 DamageRoll(char *title, i16 num, i16 die, i16 mod, u32 type, bool crit)
 {

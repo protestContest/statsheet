@@ -115,6 +115,10 @@ void TrapTestDice(CalcState *state);
 void TrapHasFlag(CalcState *state);
 void TrapRollValue(CalcState *state);
 void TrapSaveRoll(CalcState *state);
+// the damage types, None (untyped) first
+#define NUM_DAMAGE_TYPES 14
+extern char *const damageTypes[NUM_DAMAGE_TYPES];
+
 void TrapCheckRoll(CalcState *state);
 void TrapDamageRoll(CalcState *state);
 void TrapHealRoll(CalcState *state);

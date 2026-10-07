@@ -482,8 +482,9 @@ editing, offers) is model.md "The roll flow". The layout:
   damage"), which matters when a hook opens the dialog unprompted. Info is a display
   string; keep it to a line or two.
 - **Two columns.** Left: the die sprite, with room below for a NAT 20 / NAT 1 badge on
-  test rolls. Right: the dice groups as editable rows, and the flag checkboxes
-  (Advantage / Disadvantage on tests, Crit on pools).
+  test rolls. Right: the dice groups as editable rows (on damage, each leads with
+  its type, abbreviated), and the flag checkboxes (Advantage / Disadvantage on
+  tests, Crit on damage). The rows' box fits them and grows leftward as they widen.
 - **The results row:** each die with space between, the kept test die boxed, "..."
   when they don't all fit, and "= N" at the right. Test dice lead, so they are never
   truncated. Selecting the row opens the **results grid**, which lists every die with
