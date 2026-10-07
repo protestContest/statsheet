@@ -242,7 +242,6 @@ stat L6SlotsUsed
 stat L7SlotsUsed
 stat L8SlotsUsed
 stat L9SlotsUsed
-stat CantSpeak
 stat WearingArmor
 stat WieldingShield
 stat Gold

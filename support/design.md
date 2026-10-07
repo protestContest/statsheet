@@ -18,7 +18,7 @@ it and, recursively, every stat that depends on it.
   bare stats-only context.
 - **Cards change stats by deltas** on the adjustment, reversed when the card leaves, so
   any number of sources compose and the player's own adjustments stay underneath.
-- **Counter stats** (`CantWalk`, `CantSpeak`, `WearingArmor`, `WieldingShield`) carry
+- **Counter stats** (`CantWalk`, `WearingArmor`, `WieldingShield`) carry
   binary states several sources can impose: each source adds +1 or −1 and the formula
   reads "positive = imposed".
 - **Proficiency is flags in formulas.** Skills and saves fold their `…Prof` / `…Exp`

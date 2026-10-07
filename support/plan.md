@@ -256,6 +256,11 @@ your turn waits for stage 11.
   `^ChooseSpells`, `^PrepareSpell`, `^SwapSpell`, `^PreparedList`, and the engine's
   `CastLevel` seeding (cards copy what they need).
 
+- **Can't Move, Can't Speak, Can't Cast:** shared effects that own those rules. Can't
+  Speak and Can't Cast confirm in `cast.before`; Can't Move holds `CantWalk`. The
+  `CantSpeak` stat and the built-in Verbal gate go; the conditions add the effects as
+  dependents.
+
 **Cards:** all spells and spell-related features, rewritten to the guide.
 
 **Closes:** `CollectPrepared` re-entering itself.

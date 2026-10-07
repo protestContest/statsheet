@@ -697,7 +697,6 @@ companions.
 **Gate** combines built-in checks with a card hook. The chosen method has fixed the
 level by now, so `cast.before` receives it; `CastLevel` joins the context at Announce.
 - **Built-in:**
-  - a Verbal spell while you can't speak;
   - replacing Concentration ("Breaks concentration on Witch Bolt");
   - casting an unprepared spell;
   - casting in armor you aren't trained with;
@@ -891,7 +890,8 @@ row's menu.
 | **Advantage / Disadvantage** | Blinded, Frightened, Grappled, Invisible, Poisoned, Prone, Restrained | automatic `roll.before` (`^SetFlag`), gated on `^Context` |
 | **Auto-fail** | Paralyzed, Petrified, Stunned, Unconscious | the `roll.before` reminder: [Roll anyway] [Fail] |
 | **Relies on sight / hearing** | Blinded, Deafened | the shared "Relies on" question, then the auto-fail reminder |
-| **Speed 0, can't speak, no Concentration** | Grappled, Paralyzed, Incapacitated… | counter stats (`CantWalk`, `CantSpeak`); Incapacitated removes Concentration |
+| **Can't move, speak or cast** | Grappled, Restrained, Paralyzed, Incapacitated, Silence, Gaseous Form, Polymorph… | the shared effects **Can't Move**, **Can't Speak** and **Can't Cast**, added as dependents: one card owns each rule, and only the oldest instance reacts, so overlapping sources warn once. Can't Move holds the `CantWalk` counter Speed reads; Can't Speak confirms a Verbal spell in `cast.before` and Can't Cast any spell, each then `^Prevent` |
+| **No Concentration** | Incapacitated | removes Concentration in `onadd` |
 | **Dependents** | Paralyzed / Petrified / Stunned / Unconscious → Incapacitated | `^AddDependent`; Unconscious adds Prone as a plain add, so you stay Prone |
 | **Immunity** | Petrified (Poisoned) | `effect.before` confirm, then `^Prevent` |
 | **Exhaustion** | `many`: one instance per level, one row with a count | `roll.before` (oldest instance only) adds −2 × `^HasEffect` as a flat group; each instance's `onadd` / `onremove` changes Speed by 5; `longrest.end` (oldest only) removes one level; `onadd` at a count of 6 calls `^Die` |
@@ -1322,7 +1322,7 @@ cover yet (`plan.md` schedules them).
 | "You are attacked / hit" (Shield, Blur, Mirror Image, Armor of Agathys, Fire Shield, Parry) | ~15 |
 | Items in the action lists (a potion as a Bonus Action) | ~8 |
 | A label for an effect's Use when it fires on other creatures' turns (Cloudkill) | ~25 |
-| Smaller: Fly and Climb speeds and senses as stats; `^SpellInfo` class list; a `CantCast` counter; a list-contains test | — |
+| Smaller: Fly and Climb speeds and senses as stats; `^SpellInfo` class list; a list-contains test | — |
 
 ## Deferred
 

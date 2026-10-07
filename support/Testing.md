@@ -139,8 +139,8 @@ as needed.
   counts, empty levels dimmed. Magic Initiate's spell adds a free-cast offer.
 - [ ] **Upcasting.** Magic Missile at 3rd: five darts, a 3rd-level slot spent.
 - [ ] **Ritual.** Detect Magic as a ritual spends no slot, prepared or not.
-- [ ] **Built-in gates.** Each confirms and, declined, spends nothing: Verbal while
-  `CantSpeak`, an unprepared spell, Leather Armor without training, a second slot in
+- [ ] **Gates.** Each confirms and, declined, spends nothing: a Verbal spell under Can't
+  Speak, any spell under Can't Cast, an unprepared spell, Leather Armor without training, a second slot in
   one turn, and Glyph of Warding's "Requires …" for its costly material component.
 - [ ] **Concentration replacement.** Concentrating on Bless, cast Hold Person: the
   confirm names Bless. Cast: Concentration (Hold Person) replaces it, Bless's row goes.
