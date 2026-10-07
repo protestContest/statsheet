@@ -38,7 +38,7 @@ after that the lists are append-only.
   ATTR(15, "subclass", STRING) \
   ATTR(16, "level", INTS) \
   ATTR(17, "pinned", INT) \
-  ATTR(18, "abilities", CODE) \
+  ATTR(18, "abilities", INTS) \
   ATTR(19, "school", STRING) \
   ATTR(20, "time", STRING) \
   ATTR(21, "range", STRING) \

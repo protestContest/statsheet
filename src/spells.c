@@ -542,7 +542,7 @@ void TrapSpellInfo(CalcState *state)
   } else if (field == HashStr("known")) {
     v = SpellKnown(id);
   } else if (field == HashStr("prepared")) {
-    v = InUserList(id);  // your own list; SpellPrepared is the union
+    v = SpellPrepared(id);  // your list or always prepared
   } else if (field == HashStr("castable")) {
     v = SpellCastable(spell);
   } else {

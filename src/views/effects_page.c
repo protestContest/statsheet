@@ -274,11 +274,11 @@ static char *effectCategories[] = {
   "Conditions", "Combat", "Senses", "Spell Effects", "Feature Effects", "Item Effects", "Other",
 };
 
-// an effect the player can add by hand: a standalone card, not the engine's
+// an effect the player can add by hand: any but the engine's own (a
+// companion too: Bane from an enemy, Manacled; card authoring.md §J)
 static bool HandAddable(Card *def)
 {
-  return !CardCompanion(def) && def->id != HashStr("Spell")
-      && def->id != HashStr("Concentration");
+  return def->id != HashStr("Spell") && def->id != HashStr("Concentration");
 }
 
 // lists one category's effects; true = one was picked (close the browse)
@@ -292,9 +292,8 @@ static bool AddEffectFromCategory(char *category)
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('E'); i++) {
     Card *def = CardOfTypeAt('E', i);
-    // manual adds are standalone effects (conditions, mostly): a spell's
-    // embedded companion arrives via its cast, the generic tracker via the
-    // flow, and Concentration is app-installed — none are offered here
+    // the generic Spell tracker arrives via the flow and Concentration is
+    // app-installed; every other effect is offered
     if (!HandAddable(def)) continue;
     if (CardStringHash(def, HashStr("category")) != want) continue;
     defs[count] = def;

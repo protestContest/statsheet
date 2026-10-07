@@ -103,6 +103,7 @@ $(ROM): $(ELF) $(ROMFIX)
 	@echo "  ROMFIX  $@"
 	@$(ROMFIX) $@ -t $(GAME_TITLE) -c $(GAME_CODE)
 	@cp res/symbols.txt $(DIST_DIR)/$(NAME).symbols  # Statpack packs sideloads against it
+	@cp res/Stats.txt $(DIST_DIR)/$(NAME).stats  # and computes stats with its formulas
 
 $(DUMP): $(ELF)
 	@echo "  OBJDUMP $@"

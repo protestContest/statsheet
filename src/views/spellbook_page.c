@@ -410,12 +410,29 @@ static void SpellMeta(Card *spell, char *left, char *right)
 // The spell's card through the shared detail view: the one-line header,
 // the description below. [Start] opens the same actions menu as [A] on
 // the spellbook row.
+// the description, led by the material component when the spell has one
+// (the header shows V S C R; card authoring.md §C.3); a heap string
+static char *SpellDescription(Card *spell)
+{
+  char *desc = CardDescription(spell);
+  u32 material = CardStringHash(spell, HashStr("material"));
+  if (!material) return desc;
+  char *m = GetString(material);
+  u32 len = StrLen(m) + (desc ? StrLen(desc) : 0) + 16;
+  char *out = Alloc(len);
+  char *end = out + len - 1;
+  out[0] = 0;
+  char *cur = StrAppend(StrAppend(StrAppend(out, end, "Material: "), end, m), end, ".\n");
+  if (desc) { StrAppend(cur, end, desc); Free(desc); }
+  return out;
+}
+
 void RunSpellDetail(Card *spell)
 {
   char left[META_SIZE], right[META_SIZE];
   SpellMeta(spell, left, right);
   // a card may carry no description; Free of the static "" is a no-op
-  char *desc = CardDescription(spell);
+  char *desc = SpellDescription(spell);
   RunCardDetail(GetString(spell->id), left, right, nil,
       desc ? desc : "", SpellDetailAction, spell);
 }
@@ -427,7 +444,7 @@ bool RunSpellDetailButton(Card *spell, char *button)
 {
   char left[META_SIZE], right[META_SIZE];
   SpellMeta(spell, left, right);
-  char *desc = CardDescription(spell);
+  char *desc = SpellDescription(spell);
   return RunCardDetailButton(GetString(spell->id), left, right, nil,
       desc ? desc : "", button);
 }

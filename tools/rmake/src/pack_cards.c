@@ -123,7 +123,9 @@ static u32 ParseAttrs(char *s, char *file, char *card)
     case 'C': attrs |= 4; break;
     case 'R': attrs |= 8; break;
     case 'E': attrs |= 16; break;  // leaves the generic Spell row on cast
-    case 'M': attrs |= 32; break;
+    case 'M':
+      fprintf(stderr, "%s: \"%s\": M isn't written in flags; `material` sets it\n", file, card);
+      exit(99);
     default:
       fprintf(stderr, "%s: unknown attr '%c' in \"%s\"\n", file, *s, card);
       exit(99);

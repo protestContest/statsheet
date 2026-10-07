@@ -52,8 +52,8 @@ measured from the start of that card's record.
 
 **Companions.** A card file may hold several cards (a spell and its `=E`
 effect). Card 0 is the primary; every later card is a companion: flag bit 0
-set, belonging to its primary, reached by name from code, never offered for
-manual add. A companion is a separate card with its own identity.
+set, belonging to its primary, reached by name from code. A companion is a
+separate card with its own identity.
 
 Each card is a 16-byte header, three tables, a pool, and the description:
 

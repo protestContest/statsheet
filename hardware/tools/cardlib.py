@@ -509,7 +509,8 @@ def _signed(v: int) -> int:
 
 def _flags_text(kind: str, value: int) -> str:
     table = ATTR_LETTERS if kind == "S" else FLAG_WORDS
-    parts = [name for name, bit in table.items() if value & bit]
+    # M is never written: the packer sets it from `material`
+    parts = [name for name, bit in table.items() if value & bit and name != "M"]
     return ("" if kind == "S" else " ").join(parts)
 
 

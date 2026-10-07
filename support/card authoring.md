@@ -257,7 +257,7 @@ traits are code on that card, or features/effects it grants.
 |---|---|
 | `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2); a `container` is never `many` |
 | `time` | `Action` (default), `Bonus Action`, `Reaction`: which turn list shows the item's Use, and what it spends |
-| `price` | whole Gold, or a list matching `variants` (`price: 2 30 35`) when the variants cost different amounts; leave it out for an item that isn't sold (Goodberry). Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
+| `price` | whole Gold, or a list matching `variants` (`price: 2 30 35`) when the variants cost different amounts (a plain copy costs the first listed price); leave it out for an item that isn't sold (Goodberry). Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
 | `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items (added in its place, the rest going into the first container it lists). A count after a name is its quantity (default 1): `"Oil" 2`. `"Gold" n` adds Gold. Names must be existing item card names |
 | `weapon` | §E.6 |
 | `armor` | §E.7 |
@@ -420,7 +420,7 @@ weapon: 1 Piercing martial ranged(25/100) loading
 |---|---|
 | dice | `NdM`, or a flat number (`1`: no die; the ability modifier still adds) |
 | type | a damage type |
-| category | `simple`, `martial`, `improvised` (proficiency never applies) |
+| category | `simple`, `martial`, `improvised` (proficient only with `ImprovisedWeaponProf`, which Tavern Brawler gives) |
 | properties | `finesse`, `light`, `heavy`, `two-handed`, `reach`, `loading`, `ammunition`, `versatile(NdM)`, `thrown(N/M)`, `ranged(N/M)`. A ranged weapon you throw (Dart) is `ranged(20/60) thrown`: no melee entry, and `"thrown" ^ItemInfo` reads its range |
 
 The engine builds the attack-list entries (one per grip for `versatile`, a ranged
@@ -791,7 +791,7 @@ happen on other creatures' turns** belong in the effect's Use (`onuse`), labelle
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
 | `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list; spells you don't know are skipped |
-| `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; cantrips always) |
+| `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list or always prepared), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; cantrips always) |
 
 Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ```
@@ -1023,11 +1023,12 @@ gets another instance, a `unique` one opens its row's menu.
 | "8 hours", "24 hours" | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
 | longer ("Until dispelled", days) | by hand |
 | a `many` group that all ends at once | the oldest removes the group: `"X" ^HasEffect "X" ^RemoveEffect` |
-
-The generic Spell row follows this table by its spell's `duration`, by itself.
-Concentration ends at the long rest's end.
 | "until you finish a long/short rest" | `longrest.end` / `shortrest.end` |
 | "once per turn" | a `turn` pool: `used: pool [1] turn`. It refills when your turn starts and when combat ends; on other creatures' turns, or out of combat, the player corrects it by Edit |
+
+The generic Spell row follows this table by its spell's `duration`, by itself: the
+card's own `duration`, so an upcast that lasts longer (Magic Circle) is the table's to
+remove by hand. Concentration ends at the long rest's end.
 
 ### K.3 Things to avoid
 

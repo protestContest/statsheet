@@ -393,22 +393,9 @@ bool RunAbilityPicker(bool resume)
     // by Class, the class card's abilities: attribute, STR..CHA order);
     // no class picked — the rail navigates freely — starts unassigned
     Card *klass = FindCard('F', (u32)StatValue("Class"));
-    char *code = klass ? CardCode(klass, HashStr("abilities")) : nil;
-    if (code) {
-      CalcState st;
-      InitCalcState(&st);
-      st.pc = (u8*)code;
-      Eval(&st);
-      Assert(st.auxTop == 0);
-      if (st.top == 1 && st.stack[0]) {
-        i32 *list = GetList(&st, (u32)st.stack[0]);
-        for (i16 i = 0; i < 6 && i < (i16)VecCount(list); i++) {
-          a.assigned[i] = (i16)list[i];
-        }
-      }
-      st.top = 0;
-      FreeContext(&st);
-    }
+    u32 n = 0;
+    i32 *list = klass ? CardList(klass, HashStr("abilities"), &n) : nil;
+    for (i16 i = 0; i < 6 && i < (i16)n; i++) a.assigned[i] = (i16)list[i];
   }
 
   i16 w = 120;
