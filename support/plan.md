@@ -253,6 +253,9 @@ your turn waits for stage 11.
 
 **Cards:** all spells and spell-related features, rewritten to the guide.
 
+**Decides** (model.md "Open items"): passing data from a spell to the effect it adds;
+spellcasting ability per spell.
+
 **Visible result:**
 - upcasting from the slot menu; a ritual cast;
 - casting a second concentration spell asks first, then replaces the first;
@@ -301,6 +304,10 @@ to the guide.
 
 **Closes:** the 33 weapons with no attack entry, and the armor stash-and-overwrite bug.
 
+**Decides** (model.md "Open items"): reading the attack's weapon properties and the
+worn armor's category; ability-score floors; items both worn and attuned; "is the
+target your marked creature?".
+
 **Visible result:**
 - every weapon offers its attacks (two grips for versatile);
 - swapping armor keeps AC right;
@@ -315,6 +322,13 @@ to the guide.
   `action.list`, `bonusaction.list`, `reaction.list`.
 
 **Cards:** every card using the expiry idioms (guide §K.2).
+
+**Decides** (model.md "Open items"): "you are attacked / hit"; items in the action
+lists; a label for an effect's Use on other creatures' turns.
+
+**Also:** the damage questions (`DamageSource`, `DamageAttack`; model.md "Shared
+questions"), and the cards that ask them (Spell Resistance and Heavy Armor Master drop
+their own confirms).
 
 **Visible result:**
 - Shield ends at the start of your next turn;

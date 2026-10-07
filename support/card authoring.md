@@ -529,13 +529,15 @@ context. Every `before` stage has an `after`; every `start` an `end`.
 ### G.3 Shared questions
 
 Use these instead of your own confirm when the question is on this list; the player
-answers once per roll.
+answers once per roll, or once per damage you take.
 
-| `^Ask` key | Roll kind | Answers |
+| `^Ask` key | Asked in | Answers |
 |---|---|---|
 | `"ReliesOn"` | checks | `"Sight"` `"Hearing"` `"Both"` `"Neither"` |
 | `"SaveSource"` | saves | `"Spell"` `"Magic"` `"Nonmagical"` |
 | `"SaveCondition"` | saves | a condition name being imposed or ended, or 0 |
+| `"DamageSource"` | taking damage (`damage.*` hooks) | `"Spell"` `"Magic"` `"Nonmagical"` |
+| `"DamageAttack"` | taking damage | `"Melee"` `"Ranged"`, or 0 (not an attack) |
 
 ### G.4 Attacks
 

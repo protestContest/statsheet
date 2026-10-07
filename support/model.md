@@ -334,9 +334,9 @@ dice to this roll (see "Spellcasting").
 
 Some rules depend on facts only the table knows: what a save is against, or whether
 a check relies on sight. Those are **shared questions**:
-- asked the first time any rider in the roll needs one (in `roll.before`, before the
-  dialog opens);
-- remembered for the rest of the roll, so the player answers once;
+- asked the first time any card in the roll, or in the damage you're taking, needs one
+  (for a roll, in `roll.before`, before the dialog opens);
+- remembered for the rest of the roll or damage, so the player answers once;
 - answered from a fixed set (no free text).
 
 A question is shared only if two or more cards ask it, or if an automatic rider
@@ -349,14 +349,17 @@ offer button.
 | **Relies on** | Check | Sight, Hearing, Both, Neither | Blinded, Deafened |
 | **Source** | Save | Spell, Other magic, Nonmagical | Spell Resistance, Circle of Power |
 | **Condition** (imposed or ended) | Save | None, or one of the 15 conditions | Dwarf, Elf, Halfling Brave, Antitoxin, Protection from Poison, Aura of Purity |
+| **Damage source** | taking damage | Spell, Other magic, Nonmagical | Spell Resistance, Aura of Warding |
+| **Damage attack** | taking damage | Melee, Ranged, Not an attack | Heavy Armor Master, Fire Shield, Armor of Agathys, Uncanny Dodge |
 
 Card-local confirms or offers instead of shared questions:
 - **confirms:** Truesight (against an illusion?), Blanket / Bedroll (extreme cold?),
   Frightened (source in sight?), Grappled (attacking your grappler?);
 - **offer buttons:** Grappler, Mounted Combatant, Actor, and gear like the Crowbar and Map.
 
-Attacks and damage have no shared questions. Range, cover and visibility are
-handled by the player ticking Adv/Disadv.
+Attack and damage rolls have no shared questions. Range, cover and visibility are
+handled by the player ticking Adv/Disadv. The damage questions are about damage
+you take: a spell attack is both a spell and an attack, so they're two questions.
 
 **Heal always has a target.**
 - The caller sets it when it already knows (Hit Dice heal you).
@@ -1326,21 +1329,20 @@ card code unable to crash the game.
 ## Open items
 
 Gaps a card authoring test (2026-10-05) found that the model doesn't
-cover yet. Each is decided in the plan stage that builds its area (`plan.md`).
+cover yet (`plan.md` schedules them).
 
-| Gap | Cards | Stage |
-|---|---|---|
-| Passing data from a spell to the effect it adds beyond one choice, which the variant carries (a rolled number, which weapon, a form's HP) | dozens of spells | 8 |
-| Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 | 8 |
-| The source of incoming damage (spell, attack, falling) | ~8 | 7 |
-| Reading the attack's weapon properties and the worn armor's category | ~12 | 10 |
-| Ability-score floors ("your Strength becomes 19") | 2 | 10 |
-| Behavior that needs an item both worn and attuned | 6 | 10 |
-| "Is the target your marked creature?" (Hex, Hunter's Mark, Faerie Fire) | ~6 | 10 |
-| "You are attacked / hit" (Shield, Blur, Mirror Image, Armor of Agathys, Fire Shield, Parry) | ~15 | 11 |
-| Items in the action lists (a potion as a Bonus Action) | ~8 | 11 |
-| A label for an effect's Use when it fires on other creatures' turns (Cloudkill) | ~25 | 11 |
-| Smaller: Fly and Climb speeds and senses as stats; `^SpellInfo` class list; a `CantCast` counter; a list-contains test | — | as needed |
+| Gap | Cards |
+|---|---|
+| Passing data from a spell to the effect it adds beyond one choice, which the variant carries (a rolled number, which weapon, a form's HP) | dozens of spells |
+| Spellcasting ability per spell (Magic Initiate, species spells, Ritual Caster) | ~8 |
+| Reading the attack's weapon properties and the worn armor's category | ~12 |
+| Ability-score floors ("your Strength becomes 19") | 2 |
+| Behavior that needs an item both worn and attuned | 6 |
+| "Is the target your marked creature?" (Hex, Hunter's Mark, Faerie Fire) | ~6 |
+| "You are attacked / hit" (Shield, Blur, Mirror Image, Armor of Agathys, Fire Shield, Parry) | ~15 |
+| Items in the action lists (a potion as a Bonus Action) | ~8 |
+| A label for an effect's Use when it fires on other creatures' turns (Cloudkill) | ~25 |
+| Smaller: Fly and Climb speeds and senses as stats; `^SpellInfo` class list; a `CantCast` counter; a list-contains test | — |
 
 ## Deferred
 
