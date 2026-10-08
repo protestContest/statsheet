@@ -6,18 +6,22 @@ classes: Bard Cleric Wizard
 range: Touch
 duration: Until dispelled or triggered
 flags: VS
-material: powdered diamond worth 200+ GP, which the spell consumes
-onuse: ( {"Explosive Rune: Acid" "Explosive Rune: Cold" "Explosive Rune: Fire"
-    "Explosive Rune: Lightning" "Explosive Rune: Thunder" "Spell Glyph"} ^Menu
-  : 0 < [ _ ) _ ] ?
-  : 5 = [ _ "Store which prepared spell?" { ^Spells
-        [ : "level" ^SpellInfo ) : ( > 0 = \ "prepared" ^SpellInfo & ] ^Filter
-        [ ( { ) : } ] ^Each } 1 {} ^Choose
-      : # 0 = [ _ ) _ ] ?
-      "NoConcentration" ^SetApplied 0 @ : ) ^Prepay : 0 < [ _ _ ] ?
-      "GlyphLevel" ^SetContext "GlyphSpell" ^SetContext
-      "Spell" "Glyph of Warding" ^AddDependent ] ?
-  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ ) _ "Glyph of Warding" ^AddDependent
+material: Diamond Dust 200 consumed
+cast.before: \ "Glyph of Warding" = 0 = [ _ ] ?
+  ( "Glyph of Warding: what does it hold?" {"Explosive Rune: Acid" "Explosive Rune: Cold"
+    "Explosive Rune: Fire" "Explosive Rune: Lightning" "Explosive Rune: Thunder" "Spell Glyph"} ^Menu
+  : 0 < [ _ ) _ ^Prevent ] ?
+  : 1 + "GlyphKind" ^SetContext
+  5 = 0 = [ ) _ ] ?
+  "Glyph: store which prepared spell?" { ^Spells
+    [ : "level" ^SpellInfo ) : ( > 0 = \ "prepared" ^SpellInfo & ] ^Filter
+    [ ( { ) : } ] ^Each } 1 {} ^Choose
+  : # 0 = [ _ ) _ ^Prevent ] ?
+  0 @ "GlyphSpell" ^SetContext ) _
+onuse: "GlyphKind" ^Context 1 - 0 ^Max : 5 = [ _ "NoConcentration" ^SetApplied
+    "GlyphSpell" ^Context \ ^Prepay : 0 < [ _ ] ?
+    "GlyphLevel" ^SetContext "Spell" "Glyph of Warding" ^AddDependent ] ?
+  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ \ _ "Glyph of Warding" ^AddDependent
 
 You inscribe a glyph that later unleashes a magical effect. You inscribe it either on a surface (such as a table or a section of floor) or within an object that can be closed (such as a book or chest) to conceal the glyph. The glyph can cover an area no larger than 10 feet in diameter. If the surface or object is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.
 The glyph is nearly imperceptible and requires a successful Wisdom (Perception) check against your spell save DC to notice.
@@ -41,6 +45,6 @@ onuse: "origin" ^GetState [
       "slvl" ^GetState ^CastAt _ ] ? _ ] ?
     SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
     "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 2 + 8 0 ^Variant ^DamageRoll _
-  ] ^WithContext ^RemoveSelf
+  ] ^WithContext ^RemoveSelf 1
 
 An inscribed glyph. Trigger it when it goes off: an explosive rune shows your DC and rolls its damage; a spell glyph releases its stored spell. Either way the glyph is then gone.

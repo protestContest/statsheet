@@ -730,7 +730,9 @@ static void PlaceCursor(RollView *d)
   ShowSprite(cursor);
 }
 
-// the primary button, or the suggested verdict once every die is rolled
+// the primary button, or the suggested verdict once every die is rolled;
+// with no suggestion (a DC the app doesn't know) neither verdict: the
+// cursor waits on the total for the player to press what the DM rules
 static void SelectDefault(RollView *d)
 {
   d->sel = SelButtons(d) + OfferButtons(d);
@@ -738,6 +740,7 @@ static void SelectDefault(RollView *d)
     i32 suggest;
     RollTotal(d->roll, &suggest);
     if (suggest >= 1) d->sel++;
+    if (suggest < 0 && HasResults(d)) d->sel = SelResults(d);
   }
 }
 
@@ -844,6 +847,25 @@ static void ShowSource(u32 cardId)
   }
 }
 
+// "Set by: Dodging, Bless": the cards that set the flag, whatever the
+// player has ticked since (information only)
+static void ShowFlagSources(RollView *d, u32 bit)
+{
+  char buf[96];
+  char *end = buf + sizeof buf - 1;
+  char *c = StrAppend(buf, end, "Set by: ");
+  u32 n = 0;
+  for (u32 i = 0; i < VecCount(d->roll->flagBits); i++) {
+    if (d->roll->flagBits[i] != bit) continue;
+    if (n++) c = StrAppend(c, end, ", ");
+    c = StrAppend(c, end, GetString(d->roll->flagCards[i]));
+  }
+  if (!n) c = StrAppend(buf, end, "No card set it");
+  *c = 0;
+  Alert(buf);
+  PlaceCursor(d);
+}
+
 static void RemoveGroup(RollView *d)
 {
   VecDelete(d->roll->groups, (u32)d->gRow);
@@ -948,6 +970,7 @@ static bool RollViewInput(View *view, u16 input)
       d->pressed = false;
       SetSpriteFrame(dieSprite, 0);
       RollDiceNow(d->roll);
+      if (d->roll->ended) { d->close = true; return true; }  // roll.after's ^EndRoll
       RedrawGroups(d);  // locked now: no Add Dice row
       CollectRollOffers(d->roll);
       SelectDefault(d);
@@ -984,6 +1007,9 @@ static bool RollViewInput(View *view, u16 input)
   }
   if (KeyPressed(BTN_UP)) MoveSel(d, -1);
   if (KeyPressed(BTN_DOWN)) MoveSel(d, 1);
+
+  // [Select] on a flag: who set it
+  if (KeyPressed(BTN_SELECT) && OnChecks(d)) ShowFlagSources(d, CheckBit(d, d->sel - SelChecks(d)));
 
   // [Select] on an offer button: the offering card
   if (KeyPressed(BTN_SELECT) && OnButtons(d)) {

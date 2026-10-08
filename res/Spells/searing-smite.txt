@@ -19,11 +19,17 @@ Using a Higher-Level Spell Slot. All the damage increases by 1d6 for each spell 
 
 =E Searing Smite
 category: Spell Effects
-state: { origin: {} }
+state: { origin: {}, turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 1 ] ? ] . 6 0 "Fire" ^DamageRoll _
+onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 1 ] ? ] . 6 0 "Fire" ^DamageRoll
+  0 < [ 0 ] ?
   SpellSaveDC "Searing Smite: the target makes a CON save (DC %d). Did it succeed?" "Yes, end it" "No"
-  ^Confirm [ ^EndSpell ] ? ] ^WithContext
-combat.end: "Remove Searing Smite?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+  ^Confirm [ ^EndSpell 1 ] ? 1 ] ^WithContext
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Searing Smite ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Searing Smite ends" [ 0 ] 0 0 {} } }
 
-The target burns. Trigger at the start of each of its turns: 1d6 Fire (per slot level), then its CON save; a success ends the spell.
+The target burns. Trigger at the start of each of its turns: 1d6 Fire (per slot level), then its CON save; a success ends the spell. Lasts 1 minute.

@@ -6,7 +6,7 @@ classes: Bard Sorcerer Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: a drop of molasses
+material: drop of molasses
 onuse: _ SpellSaveDC "Slow: up to six creatures, WIS save DC %d; they repeat it at the end of each of their turns" ^Alert
 
 You alter time around up to six creatures of your choice in a 40-foot Cube within range. Each target must succeed on a Wisdom saving throw or be affected by this spell for the duration.
@@ -15,22 +15,28 @@ An affected target repeats the save at the end of each of its turns, ending the 
 
 =E Slow
 category: Spell Effects
-state: { d: 0, dc: 0 }
-setup: { { "Caster's DC" [ "Slow: the caster's spell save DC" 1 30 ^AskNumber
-  : 1 < [ _ 0 ] ? "dc" ^SetState 1 ] [ "dc" ^GetState "DC %d" ^Format ] 1 {"dc"} } }
-onadd: Speed 2 / : "d" ^SetState SpeedBonus \ - "SpeedBonus" ^SetStat
-  ACBonus 2 - "ACBonus" ^SetStat 1 "ReactionUsed" ^SetStat
+state: { d: 0, a: 0, turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+onadd: 30 SpeedBonus + 1 + 2 / : "d" ^SetState SpeedBonus \ - "SpeedBonus" ^SetStat
+  ACBonus 2 - "ACBonus" ^SetStat
+  Attacks 1 - 0 ^Max : "a" ^SetState Attacks \ - "Attacks" ^SetStat
 onremove: SpeedBonus "d" ^GetState + "SpeedBonus" ^SetStat ACBonus 2 + "ACBonus" ^SetStat
-turn.start: 1 "ReactionUsed" ^SetStat
-  "Slowed: an action or a Bonus Action, not both; one attack; no reactions" ^Alert
-turn.end: "dc" ^GetState [ : 0 = [ _ "Slow: the caster's spell save DC" 1 30 ^AskNumber
-  : 0 < [ _ 0 ] ? : "dc" ^SetState ] ? ] . : 1 < [ _ ] ?
-  "WIS" \ "Slow: repeat the save" ^SaveRoll 1 = [ ^RemoveSelf ] ?
-combat.end: "Remove Slow?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+  Attacks "a" ^GetState + "Attacks" ^SetStat
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+turn.end: {"SaveSource" "Spell" "SaveCondition" 0} [ "WIS" 0 "Slow: repeat the save" ^SaveRoll ]
+  ^WithContext 1 = [ ^RemoveSelf ] ?
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Slow ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Slow ends" [ 0 ] 0 0 {} } }
+action.list: { { "Slowed: an action or a Bonus Action" [ 0 ] "not both; one attack" 0 } }
+bonusaction.list: { { "Slowed: an action or a Bonus Action" [ 0 ] "not both" 0 } }
+reaction.list: { { "Slowed: no reactions" [ 0 ] 0 0 } }
+defend.list: { { "Slowed: no reactions" [ 0 ] "-2 AC (in your AC)" 0 } }
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
   [ 0 0 0 2 - 0 ^AddDice ] ?
 cast.before: _ "flags" ^SpellInfo 2 & 0 = [] ?
   4 ^Rand 1 = 0 = [] ?
   "Slowed: the 1-in-4 roll says this spell fails" "Fail" "Cast" ^Confirm [ ^Prevent ] ?
 
-You're Slowed: your Speed is halved, you take a -2 penalty to AC and DEX saves, and you can't take reactions. On your turn, take an action or a Bonus Action, not both, and only one attack. A spell with a Somatic component has a 1-in-4 chance to fail. Repeat the WIS save at the end of each of your turns.
+You're Slowed: your Speed is halved, you take a -2 penalty to AC and DEX saves, and you can't take reactions. On your turn, take an action or a Bonus Action, not both, and only one attack. A spell with a Somatic component has a 1-in-4 chance to fail. Repeat the WIS save at the end of each of your turns. Lasts up to 1 minute.

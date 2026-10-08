@@ -20,6 +20,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 action.list: { { "Eyebite: new target" [ "origin" ^GetState [ SpellSaveDC ] ^WithContext
-  "WIS save DC %d or Asleep, Panicked or Sickened (not a creature that saved)" ^Alert ] 0 1 } }
+  "WIS save DC %d or Asleep, Panicked or Sickened (not a creature that saved)" ^Alert 1 ] 0 1 } }
 
 Your eyes are an inky void. As a Magic action on each of your turns, you can target another creature within 60 feet.

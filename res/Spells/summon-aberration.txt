@@ -6,8 +6,8 @@ classes: Warlock Wizard
 range: 90 ft
 duration: 1 hr
 flags: VSC
-material: a pickled tentacle and an eyeball in a platinum-inlaid vial worth 400+ GP
-onuse: _ {"Beholderkin" "Mind Flayer" "Slaad"} : ^Menu : 0 < [ _ _ 0 "Summon Aberration" ^AddDependent ] ?
+material: Platinum-Inlaid Vial 400
+onuse: _ {"Beholderkin" "Mind Flayer" "Slaad"} : "Summon Aberration: kind" \ ^Menu : 0 < [ _ _ 0 "Summon Aberration" ^AddDependent ] ?
   @ "Summon Aberration" ^AddDependent
 
 You call forth an aberrant spirit. It manifests in an unoccupied space that you can see within range and uses the Aberrant Spirit stat block. When you cast the spell, choose Beholderkin, Mind Flayer, or Slaad. The creature resembles an Aberration of that kind, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
@@ -30,6 +30,6 @@ onuse: "origin" ^GetState [
     ^Variant "Slaad" = [ "Claw" "melee" 1 10 "lvl" ^GetState 3 + "Slashing" ^SpellAttack
       0 > [ "Claw: the target can't regain HP until the start of the spirit's next turn" ^Alert ] ? ] ?
     ^Variant "Beholderkin" = [ "Eye Ray" "ranged" 1 8 "lvl" ^GetState 3 + "Psychic" ^SpellAttack _ ] ?
-    "Psychic Slam" "melee" 1 8 "lvl" ^GetState 3 + "Psychic" ^SpellAttack _ ] ^Times ] ^WithContext
+    "Psychic Slam" "melee" 1 8 "lvl" ^GetState 3 + "Psychic" ^SpellAttack _ ] ^Times 1 ] ^WithContext
 
 Your Aberrant Spirit: AC 11 plus the spell's level; HP 40 plus 10 per spell level above 4. Trigger on its turn: a Mind Flayer's Whispering Aura (each creature but you within 5 feet: WIS save against your spell save DC or 2d6 Psychic) or a Slaad's Regeneration (it regains 5 HP if it has at least 1), then its Multiattack: attacks equal to half the spell's level, with your spell attack modifier, each dealing 1d8 (Slaad's Claw: 1d10 Slashing) + 3 + the spell's level, Psychic. A creature the Claw hits can't regain HP until the start of the spirit's next turn.

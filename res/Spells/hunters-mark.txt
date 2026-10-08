@@ -6,6 +6,8 @@ classes: Ranger
 range: 90 ft
 duration: 1 hr
 flags: VC
+cast.before: \ "Hunter's Mark" = 0 = [ _ ] ? : 5 < [ 3 < [] ? "8 hr" "Duration"
+  ^SetContext ] ? _ "24 hr" "Duration" ^SetContext
 onuse: _ 0 "Hunter's Mark" ^AddDependent
 
 You magically mark one creature you can see within range as your quarry. Until the spell ends, you deal an extra 1d6 Force damage to the target whenever you hit it with an attack roll. You also have Advantage on any Wisdom (Perception or Survival) check you make to find it.
@@ -21,6 +23,6 @@ roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = &
   "Advantage" ^HasFlag [ {} ] ?
   { { "Hunter's Mark" [ "Advantage" ^SetFlag ^TestDice 0 @ "value" ^DieInfo [ ^RollDice ] ? ]
     "finding quarry" 1 } }
-bonusaction.list: { { "Hunter's Mark: move" [] "quarry at 0 HP" 1 } }
+bonusaction.list: { { "Hunter's Mark: move" [ 1 ] "quarry at 0 HP" 1 } }
 
 You've marked a creature as your quarry: your attack rolls that hit it deal an extra 1d6 Force damage (an offer on the damage roll), and you have Advantage on Wisdom (Perception or Survival) checks to find it (an offer on those checks). If it drops to 0 Hit Points, a Bonus Action moves the mark to a new creature.

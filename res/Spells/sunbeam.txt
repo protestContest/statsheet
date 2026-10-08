@@ -6,7 +6,7 @@ classes: Cleric Druid Sorcerer Wizard
 range: Self
 duration: 1 min
 flags: VSC
-material: a magnifying glass
+material: magnifying glass
 onuse: _ 0 "Sunbeam" ^AddDependent
   SpellSaveDC "CON save DC %d; half damage on a success. Fail: Blinded until the start of your next turn" ^Alert
   6 8 0 "Radiant" ^DamageRoll _
@@ -21,7 +21,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [
   SpellSaveDC "CON save DC %d; half damage on a success. Fail: Blinded until the start of your next turn" ^Alert
-  6 8 0 "Radiant" ^DamageRoll _ ] ^WithContext
+  6 8 0 "Radiant" ^DamageRoll 0 < 0 = ] ^WithContext
 action.list: { { "Sunbeam: new Line" [ ^UseSelf ] "Magic action" 1 } }
 
 Sunlight shines above you (Bright Light 30 feet, Dim Light 30 more). A Magic action (or Trigger) launches a new Line.

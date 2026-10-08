@@ -20,7 +20,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "End of its turn: WIS save DC %d. Did it succeed?" "Saved" "Failed" ^Confirm
-  [ ^EndSpell ] ?
-  "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . 10 0 "Psychic" ^DamageRoll _ ] ^WithContext
+  [ ^EndSpell 1 ] ?
+  "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . 10 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
 
 The target has Disadvantage on ability checks and attack rolls. Trigger at the end of each of its turns: it repeats the WIS save, taking the Psychic damage again on a failure; a success ends the spell.

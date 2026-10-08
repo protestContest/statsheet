@@ -6,9 +6,10 @@ classes: Bard Wizard
 range: Touch
 duration: 24 hr
 flags: VS
-material: a silver rod worth 10+ GP
+material: Silver Rod 10
 onuse: _ {"Dancing Lights" "Magic Mouth" "Stinking Cloud" "Gust of Wind" "Suggestion"}
-  : ^Menu : 0 < [ _ _ 0 "Guards and Wards" ^AddDependent ] ?
+  "Guards and Wards: the other spell effect" \ : ( \ ) ^Menu
+  : 0 < [ _ _ 0 "Guards and Wards" ^AddDependent ] ?
   @ "Guards and Wards" ^AddDependent
 
 You create a ward that protects up to 2,500 square feet of floor space. The warded area can be up to 20 feet tall, and you shape it as one 50-foot square, one hundred 5-foot squares that are contiguous, or twenty-five 10-foot squares that are contiguous.
@@ -30,8 +31,11 @@ variants: {"Dancing Lights" "Magic Mouth" "Stinking Cloud" "Gust of Wind" "Sugge
 state: { origin: {}, permanent: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "Webs, Stinking Cloud and Suggestion: save DC %d" ^Alert ]
-  ^WithContext
+  ^WithContext 1
 onedit: "Permanent (cast daily for 365 days)?" "Permanent" "24 hours" ^Confirm "permanent" ^SetState
-longrest.end: "permanent" ^GetState [] ? ^RemoveSelf
+longrest.end: "permanent" ^GetState [] ?
+  "Guards and Wards: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+longrest.rows: "permanent" ^GetState [ {} ] ?
+  { { "Guards and Wards: asks if it ends" [ 0 ] "after 24 hours" 0 {} } }
 
-Your warded area: fogged corridors, locked and hidden doors, webbed stairs, and the other spell effect this row names. Trigger shows the save DC when a creature meets one. Ends after 24 hours (at your next long rest); Edit makes it permanent once you've cast it daily for 365 days.
+Your warded area: fogged corridors, locked and hidden doors, webbed stairs, and the other spell effect this row names. Trigger shows the save DC when a creature meets one. Ends after 24 hours (a long rest asks whether it has run out); Edit makes it permanent once you've cast it daily for 365 days.

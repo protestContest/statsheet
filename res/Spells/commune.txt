@@ -13,6 +13,8 @@ onuse: _ "casts" ^GetState : 1 + "casts" ^SetState 25 * 1 + 100 ^Rand \ <
   "Commune: ask up to three yes-or-no questions" ^Alert
 onedit: "Commune casts since your last Long Rest" 0 20 ^AskNumber : 0 < [ _ ] ? "casts" ^SetState
 longrest.end, assigned: 0 "casts" ^SetState
+longrest.rows, assigned: "casts" ^GetState 0 = [ {} ] ?
+  { { "Commune: the no-answer chance resets" [ 0 ] 0 0 {} } }
 
 You contact a deity or a divine proxy and ask up to three questions that can be answered with yes or no. You must ask your questions before the spell ends. You receive a correct answer for each question.
 Divine beings aren't necessarily omniscient, so you might receive "unclear" as an answer if a question pertains to information that lies beyond the deity's knowledge. In a case where a one-word answer could be misleading or contrary to the deity's interests, the DM might offer a short phrase as an answer instead.

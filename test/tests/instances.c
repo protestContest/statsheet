@@ -21,6 +21,14 @@ static Card *Need(u8 kind, char *name)
   return card;
 }
 
+static i32 EvalAs(Instance *inst, char *code)
+{
+  void *prev = SetCurrentEntity(inst);
+  i32 v = EvalCode(code);
+  SetCurrentEntity(prev);
+  return v;
+}
+
 static Effect *Newest(u32 nameHash)
 {
   Effect *found = 0;
@@ -31,30 +39,43 @@ static Effect *Newest(u32 nameHash)
   return found;
 }
 
-// Exhaustion is many: one instance per level, Speed -5 each, ^HasEffect
-// counts them, and removing one leaves the rest
-TEST(exhaustion_stacks)
+// Exhaustion is one unique instance holding its level: adding it again
+// raises the level (its effect.before), Speed -5 a level; removing it ends it
+TEST(exhaustion_raises_its_level)
 {
   Lenient(true);
   u32 exhaustion = HashStr("Exhaustion");
   i32 speed = StatOf("Speed");
   for (u32 i = 0; i < 3; i++) AddEffect(exhaustion, 0, 0);
-  CHECK_EQ(EffectCount(exhaustion), 3);
-  CHECK_EQ(EvalCode("\"Exhaustion\" ^HasEffect"), 3);
+  CHECK_EQ(EffectCount(exhaustion), 1);
+  CHECK_EQ(EvalAs(Newest(exhaustion), "\"lvl\" ^GetState"), 3);
   CHECK_EQ(StatOf("Speed"), speed - 15);
   RemoveEffectInstance(Newest(exhaustion));
-  CHECK_EQ(EffectCount(exhaustion), 2);
-  CHECK_EQ(StatOf("Speed"), speed - 10);
+  CHECK_EQ(EffectCount(exhaustion), 0);
+  CHECK_EQ(StatOf("Speed"), speed);
 }
 
-// a long rest removes one level: only the oldest instance reacts
+// a long rest lowers the level by one
 TEST(long_rest_removes_one_exhaustion_level)
 {
   Lenient(true);
   u32 exhaustion = HashStr("Exhaustion");
   for (u32 i = 0; i < 3; i++) AddEffect(exhaustion, 0, 0);
   FireHook("longrest.end");
-  CHECK_EQ(EffectCount(exhaustion), 2);
+  CHECK_EQ(EvalAs(Newest(exhaustion), "\"lvl\" ^GetState"), 2);
+}
+
+// time-based hooks run for every instance of a group: two Poisoned that
+// remove themselves at turn.start both go (rules hooks reach the oldest)
+TEST(time_hooks_run_per_instance)
+{
+  Lenient(true);
+  LoadTestCard("turn-ender");
+  AddEffect(HashStr("Turn Ender"), 0, 0);
+  AddEffect(HashStr("Turn Ender"), 0, 0);
+  FireHook("turn.start");
+  CHECK_EQ(EffectCount(HashStr("Turn Ender")), 0);
+  CHECK_EQ(TranscriptCount("alert: Turn Ender ends"), 1);  // ^Remind: once
 }
 
 // Paralyzed and Stunned each add their own Incapacitated; removing

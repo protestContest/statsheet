@@ -20,10 +20,10 @@ Using a Higher-Level Spell Slot. The healing and damage increase by 1d12 for eac
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: {"Healing Light" "Searing Light"} ^Menu : 0 < [ _ ] ?
+onuse: "Conjure Celestial: which light?" {"Healing Light" "Searing Light"} ^Menu : 0 < [ _ 0 ] ?
   "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 7 ] ? ] .
     \ 0 = [ 3 - 12 SpellMod 0 ^HealRoll _ ] ?
     SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
-    1 - 12 0 "Radiant" ^DamageRoll _ ] ^WithContext
+    1 - 12 0 "Radiant" ^DamageRoll _ ] ^WithContext 1
 
 A pillar of light (a 10-ft-radius, 40-ft-high Cylinder) that you can move 30 ft when you move. Trigger it when it moves into a creature's space, or a creature enters it or ends its turn there: Healing Light (4d12 + your modifier) or Searing Light (6d12 Radiant, DEX save for half), +1d12 per slot level above 7. Once per creature per turn.

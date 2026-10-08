@@ -1,7 +1,6 @@
 =I Holy Symbol
 category: Adventuring Gear
-variants: {"Amulet" "Emblem" "Reliquary"}
 flags: holdable
 price: 5
 
-Takes the form of an Amulet (worn or held), an Emblem (borne on fabric or a Shield), or a Reliquary (held). A Cleric or Paladin can use it as a Spellcasting Focus.
+Bejeweled or painted to channel divine magic, it takes the form of an Amulet (worn or held), an Emblem (borne on fabric or a Shield), or a Reliquary (held). A Cleric or Paladin can use it as a Spellcasting Focus. Each form is also its own item (Amulet, Emblem, Reliquary), which counts as a Holy Symbol.

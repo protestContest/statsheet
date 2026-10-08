@@ -1,7 +1,7 @@
 =I Club
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d4 Bludgeoning simple light
+weapon: 1d4 Bludgeoning simple light mastery(slow)
 price: 1
 
 A Simple Melee weapon with the Light property. Deals 1d4 Bludgeoning damage. Mastery: Slow.

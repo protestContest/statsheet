@@ -2,7 +2,7 @@
 category: Adventuring Gear
 price: 1
 attack.list: { { "Net" [ ModDEX PB + 8 +
-      "Net: DEX save DC %d or Restrained; Huge or larger succeed. Escape: DC 10 STR (Athletics)" ^Alert ]
+      "Net: DEX save DC %d or Restrained; Huge or larger succeed. Escape: DC 10 STR (Athletics)" ^Alert 1 ]
     ModDEX PB + 8 + "DEX save DC %d" ^Format 1 } }
 
 When you take the Attack action, you can replace one attack with throwing a Net at a creature you can see within 15 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) it has the Restrained condition until it escapes; a Huge or larger creature succeeds automatically. Escaping takes an action, by the target or a creature within 5 feet of it, and a DC 10 Strength (Athletics) check; destroying the Net (AC 10; 5 HP; Immunity to Bludgeoning, Poison, and Psychic damage) also frees the target.
@@ -10,7 +10,7 @@ When you take the Attack action, you can replace one attack with throwing a Net 
 =E Netted
 category: Item Effects
 onadd: 0 "Restrained" ^AddDependent
-onuse: "Athletics" 10 "Escape the Net" ^CheckRoll 1 = [ ^RemoveSelf ] ?
+onuse: "Athletics" 10 "Escape the Net" ^CheckRoll : 1 = [ ^RemoveSelf ] ? 0 < 0 =
 action.list: { { "Escape the Net" [ ^UseSelf ] 0 1 } }
 
 You are caught in a Net and have the Restrained condition. You, or a creature within 5 feet of you, can take an action to make a DC 10 Strength (Athletics) check, freeing you on a success. Destroying the Net also frees you.

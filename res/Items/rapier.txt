@@ -1,7 +1,7 @@
 =I Rapier
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d8 Piercing martial finesse
+weapon: 1d8 Piercing martial finesse mastery(vex)
 price: 25
 
 A Martial Melee weapon with the Finesse property. Deals 1d8 Piercing damage. Mastery: Vex.

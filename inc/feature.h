@@ -45,7 +45,7 @@ u32 FeaturesVersion(void);  // bumps on any grant, revoke or restore
 bool FeatureGranted(Card *def);
 // a restored instance (save.c): its row and hooks, no onadd
 void RestoreFeature(Feature *feat);
-void UseFeature(Feature *feat);
+bool UseFeature(Feature *feat);  // -- done
 void EditFeature(Feature *feat);
 bool FeatureHasUse(Card *def);
 bool FeatureHasEdit(Card *def);

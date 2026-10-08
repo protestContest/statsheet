@@ -6,13 +6,13 @@ classes: Bard Sorcerer Wizard
 range: 10 ft
 duration: Inst
 flags: V
-onuse: _ [ {"On Target" "Off Target" "Similar Area" "Mishap"} ^Menu
+onuse: _ [ "Teleport: the DM's result" {"On Target" "Off Target" "Similar Area" "Mishap"} ^Menu
     : 1 = [ _ { { 2 12 0 } } "Off Target: miles from the destination (2d12)" ^RollPool _
       { { 1 8 0 } } "Direction: 1 E, 2 SE, 3 S, 4 SW, 5 W, 6 NW, 7 N, 8 NE" ^RollPool _ ] ?
     3 = 0 = [] ?
     { { 3 10 0 } } "Mishap: Force damage to each traveler (3d10)" ^RollPool
-    [ : 0 < [ _ ] ? : "Take %d Force damage yourself?" "Take it" "No" ^Confirm
-      [ "Force" 0 ^Damage ] ? _ ] .
+    [ : 0 < [ _ ] ? : "Take %d Force damage yourself?" "No" "Take it" ^Confirm
+      [ _ ] ? "Force" 0 ^Damage ] .
     "Mishap: the DM rolls again on the table" ^Alert $ ] .
 
 This spell instantly transports you and up to eight willing creatures that you can see within range, or a single object that you can see within range, to a destination you select. If you target an object, it must be Large or smaller, and it can't be held or carried by an unwilling creature.

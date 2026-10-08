@@ -1,0 +1,5 @@
+=I Miniature Sword
+category: Adventuring Gear
+price: 250
+
+A miniature sword used as a spell component. Arcane Sword needs one worth 250+ GP.

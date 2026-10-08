@@ -1,0 +1,5 @@
+=I Bloody Vial
+category: Adventuring Gear
+price: 600
+
+A vial of blood used as a spell component. Summon Fiend needs a bloody vial worth 600+ GP.

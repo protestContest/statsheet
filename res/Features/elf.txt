@@ -8,9 +8,9 @@ onremove: SpeedBonus "speed" ^GetState - "SpeedBonus" ^SetStat
   { "skill" ^GetState [1] ^Each } ^RevertStats
 setup: {
   { "Elven Lineage" [
-      [ ^Variant 0 = "spells" ^GetState # | [ {"Drow" "High Elf" "Wood Elf"} ^Menu ] ?
+      [ ^Variant 0 = "spells" ^GetState # | [ "Elven Lineage" {"Drow" "High Elf" "Wood Elf"} ^Menu ] ?
         0 3 [ : {"Drow" "High Elf" "Wood Elf"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] . : 0 < [ _ 0 ] ?
-      {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
+      "Lineage spellcasting ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
       {"INT" "WIS" "CHA"} \ @ "ability" ^SetState
       "learned" ^GetState ^ForgetSpells  {} "learned" ^SetState
       SpeedBonus "speed" ^GetState - "SpeedBonus" ^SetStat
@@ -48,8 +48,11 @@ cast.methods: "spells" ^GetState # 0 = [ _ {} ] ?
     { { "Elven Lineage: free" [ 1 "free5" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
       0 "free5" ^Remaining 0 > } } ] ?
   {}
-roll.before: "Kind" ^Context "Save" = 0 = [] ?
-  "SaveCondition" ^Ask "Charmed" = [ "Advantage" ^SetFlag ] ?
+roll.before: "Kind" ^Context "Save" = "SaveCondition" ^Context "Charmed" = &
+  [ "Advantage" ^SetFlag ] ?
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
+  "SaveCondition" ^Context 0 = 0 = "Advantage" ^HasFlag | [ {} ] ?
+  { { "Fey Ancestry" [ "Advantage" ^SetFlag ] "Advantage vs Charmed" 1 } }
 effect.before: _ "Unconscious" = [ "Trance: magic can't put you to sleep. Add Unconscious anyway?"
   "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
 longrest.rows: ^Variant "High Elf" = 0 = [ {} ] ?

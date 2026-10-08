@@ -6,12 +6,11 @@ classes: Cleric Druid
 range: Touch
 duration: 1 min
 flags: VSC
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Guidance" "Spell" ^AddDependent ] ?
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   { "Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
     "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance"
-    "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival" } : ^Menu
-  : 0 < [ _ _ "Guidance" "Spell" ^AddDependent ] ?
+    "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival" } "Guidance: which skill?" \ : ( \ ) ^Menu
+  : 0 < [ _ _ ] ?
   @ "Guidance" ^AddDependent
 
 You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.
@@ -21,7 +20,14 @@ category: Spell Effects
 variants: { "Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
   "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance"
   "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival" }
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Guidance ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Guidance ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context "Check" = "Skill" ^Context ^Variant = & ^Variant 0 = 0 = &
   [ 1 4 0 0 ^AddDice ] ?
 
-You add 1d4 to ability checks using the chosen skill.
+You add 1d4 to ability checks using the chosen skill. Lasts 1 minute: 10 of your turns in combat, or until your next rest.

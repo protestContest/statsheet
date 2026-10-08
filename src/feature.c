@@ -409,9 +409,11 @@ Feature *FeatureForEntity(void *entity)
   return inst && inst->def->type == 'F' ? inst : nil;
 }
 
-void UseFeature(Feature *feat)
+// a feature's Use, from its row: done (it spends nothing; what takes an
+// action is in the turn lists)
+bool UseFeature(Feature *feat)
 {
-  RunInstanceCode(feat, CardCode(feat->def, hOnUse));
+  return RunInstanceUse(feat, CardCode(feat->def, hOnUse));
 }
 
 // [A] dispatches between Use and Edit: the Edit menu holds the card's

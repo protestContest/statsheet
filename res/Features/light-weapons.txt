@@ -1,0 +1,29 @@
+=F Light Weapons
+category: Other
+state: { w: 0, used: 0 }
+roll.verdict: _ "Kind" ^Context "Attack" = "AttackFrom" ^Context "Attack" = & "Combat" ^Context &
+  0 = [] ?  "Off-hand" ^Applied [] ?
+  "Weapon" ^Context : "light" ^ItemInfo 0 = [ _ ] ? "w" ^SetState
+turn.start: 0 "w" ^SetState 0 "used" ^SetState
+combat.end: 0 "w" ^SetState 0 "used" ^SetState
+bonusaction.list: "w" ^GetState 0 = "used" ^GetState | [ {} ] ?
+  { { "Off-hand attack" [ [ : "light" ^ItemInfo \ "w" ^GetState = 0 = & ] ^PickAttack
+      : 0 = [ _ "Off-hand attack: no other Light weapon" ^Alert 0 ] ?
+      0 [ "Off-hand" ^SetApplied ^Attack ] ^WithContext 0 < [ 0 ] ? 1 "used" ^SetState 1 ]
+    "another Light weapon" 1 } }
+attack.list: "w" ^GetState 0 = "used" ^GetState | [ {} ] ?
+  "w" ^GetState : "mastery" ^ItemInfo "Nick" = \ "mastered" ^ItemInfo &
+  DaggerMastery LightHammerMastery + ScimitarMastery + SickleMastery + 0 > | 0 = [ {} ] ?
+  { { "Off-hand attack (Nick)" [
+      [ : "light" ^ItemInfo 0 = [ _ 0 ] ?  : "w" ^GetState = [ _ 0 ] ?
+        : "mastery" ^ItemInfo "Nick" = \ "mastered" ^ItemInfo &
+        "w" ^GetState : "mastery" ^ItemInfo "Nick" = \ "mastered" ^ItemInfo & | ] ^PickAttack
+      : 0 = [ _ "Nick: no other Light weapon to attack with" ^Alert 0 ] ?
+      0 [ "Off-hand" ^SetApplied ^Attack ] ^WithContext 0 < [ 0 ] ? 1 "used" ^SetState 1 ]
+    "part of the Attack action" 1 } }
+roll.before: "Off-hand" ^Applied "Kind" ^Context "Damage" = & 0 = [] ?
+  { 6 [] ^Times } [ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "Ability" ^Context = ] ^Filter 0 @
+  {ModSTR ModDEX ModCON ModINT ModWIS ModCHA} \ @ : 1 < [ _ ] ? ( 0 0 0 ) - 0 ^AddDice
+
+Light property. When you take the Attack action on your turn and attack with a Light weapon, you can make one extra attack as a Bonus Action later that turn with a different Light weapon, without adding your ability modifier to its damage unless the modifier is negative. In combat, "Off-hand attack" then appears in your Bonus Action list.
+Nick (mastery). You can make that extra attack as part of the Attack action instead, once per turn: "Off-hand attack (Nick)" in your attack list.

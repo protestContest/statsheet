@@ -17,7 +17,7 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Equipment" [
-      {"A: Gear and 30 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      "Equipment" {"A: Gear and 30 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
       [ "kit" ^GetState 1 = 0 = [] ?
         {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes"}
           [ ( 0 1 ) ^RemoveItem ] ^Each

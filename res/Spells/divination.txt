@@ -6,7 +6,7 @@ classes: Cleric Druid Wizard
 range: Self
 duration: Inst
 flags: VSR
-material: incense and a sacrificial offering appropriate to your religion, together worth 25+ GP, which the spell consumes
+material: Incense 25 consumed
 state: { casts: 0 }
 onuse: _ "casts" ^GetState 1 + : "casts" ^SetState
   1 - 25 * : 0 = [ _ ] ?

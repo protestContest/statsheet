@@ -1,28 +1,38 @@
 =F Weapon Master
 category: General Feats
 prereq: Level 3 >
-state: { asi: {}, kinds: {} }
-onremove: "asi" ^GetState ^RevertStats
+state: { asi: {}, kind: {} }
+onremove: "asi" ^GetState ^RevertStats  { "kind" ^GetState [1] ^Each } ^RevertStats
 setup: {
   { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
       {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
-  { "Weapon Mastery" [
-      "Choose two kinds of weapons"
-      { {"Club" "Dagger" "Greatclub" "Handaxe" "Javelin" "Light Hammer" "Mace"
-          "Quarterstaff" "Sickle" "Spear" "Dart" "Light Crossbow" "Shortbow" "Sling"}
-        [ _ SimpleWeaponProf 0 > ] ^Filter [ ( { ) : } ] ^Each
-        {"Battleaxe" "Flail" "Glaive" "Greataxe" "Greatsword" "Halberd" "Lance"
-          "Longsword" "Maul" "Morningstar" "Pike" "Rapier" "Scimitar" "Shortsword"
-          "Trident" "Warhammer" "War Pick" "Whip" "Blowgun" "Hand Crossbow"
-          "Heavy Crossbow" "Longbow" "Musket" "Pistol"}
-        [ _ MartialWeaponProf 0 > ] ^Filter [ ( { ) : } ] ^Each }
-      2 "kinds" ^GetState ^Choose : # 2 = 0 = [ _ 0 ] ? "kinds" ^SetState 1
-    ] 0 1 {"kinds"} } }
-longrest.rows: { { "Weapon Mastery: change from Edit" [ 1 ] 0 1 {} } }
+  { "Mastery Property" [
+      "Choose a kind of weapon"
+      { { {"ClubMastery" "Club"} {"DaggerMastery" "Dagger"} {"GreatclubMastery" "Greatclub"}
+          {"HandaxeMastery" "Handaxe"} {"JavelinMastery" "Javelin"} {"LightHammerMastery" "Light Hammer"}
+          {"MaceMastery" "Mace"} {"QuarterstaffMastery" "Quarterstaff"} {"SickleMastery" "Sickle"}
+          {"SpearMastery" "Spear"} {"DartMastery" "Dart"} {"LightCrossbowMastery" "Light Crossbow"}
+          {"ShortbowMastery" "Shortbow"} {"SlingMastery" "Sling"} }
+        [ _ SimpleWeaponProf 0 > ] ^Filter [] ^Each
+        { {"BattleaxeMastery" "Battleaxe"} {"FlailMastery" "Flail"} {"GlaiveMastery" "Glaive"}
+          {"GreataxeMastery" "Greataxe"} {"GreatswordMastery" "Greatsword"} {"HalberdMastery" "Halberd"}
+          {"LanceMastery" "Lance"} {"LongswordMastery" "Longsword"} {"MaulMastery" "Maul"}
+          {"MorningstarMastery" "Morningstar"} {"PikeMastery" "Pike"} {"RapierMastery" "Rapier"}
+          {"ScimitarMastery" "Scimitar"} {"ShortswordMastery" "Shortsword"} {"TridentMastery" "Trident"}
+          {"WarhammerMastery" "Warhammer"} {"WarPickMastery" "War Pick"} {"WhipMastery" "Whip"}
+          {"BlowgunMastery" "Blowgun"} {"HandCrossbowMastery" "Hand Crossbow"}
+          {"HeavyCrossbowMastery" "Heavy Crossbow"} {"LongbowMastery" "Longbow"}
+          {"MusketMastery" "Musket"} {"PistolMastery" "Pistol"} }
+        [ _ MartialWeaponProf 0 > ] ^Filter [] ^Each }
+      1 "kind" ^GetState ^Choose : # 1 = 0 = [ _ 0 ] ?
+      { "kind" ^GetState [1] ^Each } ^RevertStats
+      : "kind" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+    ] 0 1 {"kind"} } }
+longrest.rows: { { "Weapon Master: change the weapon kind (Edit)" [ 0 ] 0 0 {} } }
 
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
-Weapon Mastery. Your training with weapons allows you to use the mastery property of two kinds of Simple or Martial weapons of your choice, such as Longswords and Shortbows. Whenever you finish a Long Rest, you can change the kinds of weapons you chose. You must have Weapon Proficiency with the weapons.
+Prerequisite: Level 4+
+Ability Score Increase: +1 to Strength or Dexterity (max 20).
+Mastery Property: pick one kind of Simple or Martial weapon you're proficient with; you can use its mastery property. After each Long Rest, you may switch to another eligible kind.

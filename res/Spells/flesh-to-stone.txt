@@ -6,7 +6,7 @@ classes: Druid Sorcerer Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: a cockatrice feather
+material: cockatrice feather
 onuse: _ SpellSaveDC "CON save DC %d (Constructs succeed). Fail: Restrained. Success: Speed 0 until your next turn starts" ^Alert
   0 "Flesh to Stone" ^AddDependent
 
@@ -17,10 +17,10 @@ If you maintain your Concentration on this spell for the entire possible duratio
 =E Flesh to Stone
 category: Spell Effects
 state: { s: 0, f: 0 }
-onuse: {"Target saved" "Target failed"} ^Menu : 0 < [ _ ] ?
-  : ( {"s" "f"} \ @ : ^GetState 1 + : ( \ ^SetState ) 3 < [ ) _ ] ?
-  ) [ "Three failures: the target is Petrified" ^Alert ] ?
-  "Three successes: the spell ends" ^Alert ^EndSpell
+onuse: "Flesh to Stone: the target's save" {"Saved" "Failed"} ^Menu : 0 < [ _ 0 ] ?
+  : ( {"s" "f"} \ @ : ^GetState 1 + : ( \ ^SetState ) 3 < [ ) _ 1 ] ?
+  ) [ "Three failures: the target is Petrified" ^Alert 1 ] ?
+  "Three successes: the spell ends" ^Alert ^EndSpell 1
 onedit: "Successes" 0 3 ^AskNumber : 0 < [ _ ] ? "s" ^SetState
   "Failures" 0 3 ^AskNumber : 0 < [ _ ] ? "f" ^SetState
 viewdef: "Saved" ^Label [ "s" ^GetState ] ^Value ^Spacing "Failed" ^Label [ "f" ^GetState ] ^Value

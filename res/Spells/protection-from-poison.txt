@@ -6,8 +6,8 @@ classes: Cleric Druid Paladin Ranger
 range: Touch
 duration: 1 hr
 flags: VS
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Protection from Poison" "Spell" ^AddDependent ] ?
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
+  [ "Protection from Poison" "Spell" ^AddDependent ] ?
   "Poisoned" ^HasEffect "Poisoned" ^RemoveEffect  0 "Protection from Poison" ^AddDependent
 
 You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage.
@@ -16,8 +16,15 @@ You touch a creature and end the Poisoned condition on it. For the duration, the
 category: Spell Effects
 onadd: "Poison" "Resistance" ^AddDependent
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
-  "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ?
+  "SaveCondition" ^Context "Poisoned" = [ "Advantage" ^SetFlag ] ?
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
+  "SaveCondition" ^Context 0 = 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  { { "Protection from Poison" [ "Advantage" ^SetFlag
+    ^TestDice 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] "Advantage vs Poisoned" 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Protection from Poison ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Protection from Poison ends" [ 0 ] 0 0 {} } }
 
 Advantage on saves to avoid or end the Poisoned condition, and Resistance to Poison damage. Ends after 1 hour (at your next rest).

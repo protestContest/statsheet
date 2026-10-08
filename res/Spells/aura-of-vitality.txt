@@ -5,7 +5,7 @@ time: Action
 classes: Cleric Druid Paladin
 range: Self
 duration: 1 min
-flags: VSC
+flags: VC
 onuse: _ 0 "Aura of Vitality" ^AddDependent 2 6 0 0 ^HealRoll _
 
 An aura radiates from you in a 30-foot Emanation for the duration. When you create the aura and at the start of each of your turns while it persists, you can restore 2d6 Hit Points to one creature in it.
@@ -14,7 +14,8 @@ An aura radiates from you in a 30-foot Emanation for the duration. When you crea
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "origin" ^GetState [ 2 6 0 0 ^HealRoll _ ] ^WithContext
-turn.start: "Aura of Vitality: restore 2d6 HP to a creature in the aura?" "Heal" "Skip" ^Confirm [ ^UseSelf ] ?
+onuse: "origin" ^GetState [ 2 6 0 0 ^HealRoll 0 < 0 = ] ^WithContext
+turn.start: "Aura of Vitality: restore 2d6 HP to a creature in the aura?" "Skip" "Heal" ^Confirm [] ?
+  ^UseSelf _
 
 At the start of each of your turns, you can restore 2d6 Hit Points to one creature in your 30-foot aura, with no action: your turn's start offers it in combat, Trigger outside it.

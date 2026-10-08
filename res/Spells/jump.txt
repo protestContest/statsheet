@@ -6,10 +6,10 @@ classes: Druid Ranger Sorcerer Wizard
 range: Touch
 duration: 1 min
 flags: VS
-material: a grasshopper's hind leg
-onuse: [ "Stored" ^Context [ _ 1 ] ? "Jump on up to %d creature(s). Are you one of them?" "Yes"
-  "No" ^Confirm ] .
-  0 = [ "Jump" "Spell" ^AddDependent ] ?
+material: grasshopper's hind leg
+onuse: [ "Stored" ^Context [ _ 0 ] ? "Jump on up to %d creature(s). Are you one of them?" "No"
+  "Yes" ^Confirm ] .
+  [ "Jump" "Spell" ^AddDependent ] ?
   0 "Jump" ^AddDependent
 
 You touch a willing creature. Once on each of its turns until the spell ends, that creature can jump up to 30 feet by spending 10 feet of movement.
@@ -17,6 +17,12 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Jump
 category: Spell Effects
-combat.end: "Jump lasts 1 minute. Remove it?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Jump ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Jump ends" [ 0 ] 0 0 {} } }
 
-Once on each of your turns, you can jump up to 30 feet by spending 10 feet of movement. Lasts 1 minute.
+Once on each of your turns, you can jump up to 30 feet by spending 10 feet of movement. Lasts 1 minute: 10 of your turns (out of combat, until removed or your next rest).

@@ -6,12 +6,15 @@ classes: Bard Cleric Druid Paladin Ranger
 range: Touch
 duration: Inst
 flags: VS
-material: diamond dust worth 100+ GP, which the spell consumes
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] . 0 = [] ?
-  {"1 Exhaustion level" "Charmed" "Petrified" "Curse or reduction"} ^Menu
+material: Diamond Dust 100 consumed
+cast.before: \ "Greater Restoration" = 0 = [ _ ] ? _
+  "Cast on yourself?" "Other" "You" ^Confirm [] ?
+  "Greater Restoration: remove which?" {"1 Exhaustion level" "Charmed" "Petrified" "Curse or reduction"} ^Menu
+  : 0 < [ _ ^Prevent ] ? 1 + "GRPick" ^SetContext
+onuse: _ "GRPick" ^Context 1 -
   : 1 = [ _ "Charmed" ^HasEffect "Charmed" ^RemoveEffect ] ?
   : 2 = [ _ "Petrified" ^HasEffect "Petrified" ^RemoveEffect ] ?
-  : 0 = [ _ 1 "Exhaustion" ^RemoveEffect ] ?
+  : 0 = [ _ "Exhaustion" ^HasEffect [ "Lower your Exhaustion by one level (its row's Edit)" ^Alert ] ? ] ?
   3 = [ "Remove the curse or reduction by hand (its row, or the stat's Edit)" ^Alert ] ?
 
 You touch a creature and magically remove one of the following effects from it:

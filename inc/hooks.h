@@ -51,6 +51,9 @@ void *CurrentEntity(void);
 // snapshots the callback list, so a callback may unregister hooks (an
 // effect removing itself) safely.
 void FireHook(char *name);
+// ^Remind's once-per-card rule: true when the card hasn't reminded yet in
+// the innermost firing (always true outside one)
+bool RemindOnce(u32 card);
 void FireHook1(char *name, i32 a);
 void FireHook2(char *name, i32 a, i32 b);
 // Hooks whose callbacks each leave one value (card authoring.md §G.6):

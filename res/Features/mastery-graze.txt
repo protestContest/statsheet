@@ -1,0 +1,9 @@
+=F Mastery: Graze
+category: Other
+roll.verdict: 0 = 0 = [] ? "Kind" ^Context "Attack" = 0 = [] ?
+  "Weapon" ^Context : "mastery" ^ItemInfo "Graze" = \ "mastered" ^ItemInfo & 0 = [] ?
+  { 6 [] ^Times } [ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "Ability" ^Context = ] ^Filter 0 @
+  {ModSTR ModDEX ModCON ModINT ModWIS ModCHA} \ @ : 1 < [ _ ] ?
+  "Weapon" ^Context "damage" ^ItemInfo "Graze: the miss still deals %d %s damage" ^Alert
+
+Weapon mastery property (Glaive, Greatsword), for the weapon kinds whose mastery you have. If your attack roll with this weapon misses a creature, you can deal damage to that creature equal to the ability modifier you used to make the attack roll. This damage is the same type dealt by the weapon, and the damage can be increased only by increasing the ability modifier. On a Miss, the app tells you the damage.

@@ -6,8 +6,8 @@ classes: Wizard
 range: 90 ft
 duration: 1 hr
 flags: VSC
-material: a lockbox worth 400+ GP
-onuse: _ {"Clay" "Metal" "Stone"} : ^Menu : 0 < [ _ _ 0 "Summon Construct" ^AddDependent ] ?
+material: Lockbox 400
+onuse: _ {"Clay" "Metal" "Stone"} : "Summon Construct: material" \ ^Menu : 0 < [ _ _ 0 "Summon Construct" ^AddDependent ] ?
   @ "Summon Construct" ^AddDependent
 
 You call forth the spirit of a Construct. It manifests in an unoccupied space that you can see within range and uses the Construct Spirit stat block. When you cast the spell, choose a material: Clay, Metal, or Stone. The creature resembles an animate statue (you determine the appearance) made of the chosen material, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
@@ -23,11 +23,11 @@ onedit: "Spell level" 4 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
 viewdef: "AC" ^Label [ "lvl" ^GetState 13 + ] ^Value
   "HP" ^Label [ "lvl" ^GetState 4 - 15 * 40 + ] ^Value
 onuse: "origin" ^GetState [
-  [ ^Variant "Clay" = [ {"Multiattack" "Berserk Lashing"} ^Menu ] ?
-    ^Variant "Metal" = [ {"Multiattack" "Heated Body"} ^Menu ] ?
+  [ ^Variant "Clay" = [ "Construct Spirit" {"Multiattack" "Berserk Lashing"} ^Menu ] ?
+    ^Variant "Metal" = [ "Construct Spirit" {"Multiattack" "Heated Body"} ^Menu ] ?
     ^Variant "Stone" = [ SpellSaveDC "Stony Lethargy: a creature it sees that starts its turn within 10 ft: WIS save DC %d or, until the start of its next turn, Speed halved and no Opportunity Attacks" ^Alert 0 ] ? 0 ] .
-  : 0 < [ _ ] ?
+  : 0 < [ _ 0 ] ?
   [ 1 = [ ^Variant "Clay" = [ 1 ] ? 1 10 0 "Fire" ^DamageRoll _ 0 ] ? "lvl" ^GetState 2 / ] .
-  [ _ "Slam" "melee" 1 8 "lvl" ^GetState 4 + "Bludgeoning" ^SpellAttack _ ] ^Times ] ^WithContext
+  [ _ "Slam" "melee" 1 8 "lvl" ^GetState 4 + "Bludgeoning" ^SpellAttack _ ] ^Times 1 ] ^WithContext
 
 Your Construct Spirit: AC 13 plus the spell's level; HP 40 plus 15 per spell level above 4. Trigger on its turn for its Multiattack: Slams equal to half the spell's level, with your spell attack modifier, each dealing 1d8 + 4 + the spell's level Bludgeoning. Clay: Berserk Lashing, its Reaction when a creature damages it: one Slam against that creature (a Trigger choice), or a move of up to half its Speed toward it without provoking Opportunity Attacks. Metal: Heated Body, a creature that hits it with a melee attack or starts its turn grappling it takes 1d10 Fire (a Trigger choice rolls it). Stone: Stony Lethargy, a creature it can see that starts its turn within 10 feet makes a WIS save against your spell save DC or, until the start of its next turn, has its Speed halved and can't make Opportunity Attacks (the Trigger shows the DC).

@@ -9,6 +9,7 @@ roll.after: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [
   ^Dice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter
   [ : "size" ^DieInfo ^Rand ^SetDie ] ^Each
 roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [ {} ] ?
+  "AttackFrom" ^Context "Attack" = 0 = [ {} ] ?
   "Push" ^Applied [ {} ] ?
   { { "Tavern Brawler: Push" [ "Push" ^SetApplied
       [ "Combat" ^Context 0 = [] ? 1 "push" ^Spend _ ] .

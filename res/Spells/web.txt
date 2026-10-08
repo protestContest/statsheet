@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: 60 ft
 duration: 1 hr
 flags: VSC
-material: a bit of spiderweb
+material: bit of spiderweb
 onuse: _ SpellSaveDC : "DEX save DC %d or Restrained; to break free, an action and STR (Athletics) DC %d" ^Alert
 
 You conjure a mass of sticky webbing at a point within range. The webs fill a 20-foot Cube there for the duration. The webs are Difficult Terrain, and the area within them is Lightly Obscured.

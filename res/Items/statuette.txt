@@ -1,0 +1,6 @@
+=I Statuette
+category: Adventuring Gear
+price: 5
+tags: {"Gem-Encrusted Statuette"}
+
+A statuette used as a spell component (edit the price for a costlier one). Project Image needs a statuette of yourself worth 5+ GP; Contingency a gem-encrusted statuette of yourself worth 1,500+ GP; Imprisonment a statuette of the target worth 5,000+ GP.

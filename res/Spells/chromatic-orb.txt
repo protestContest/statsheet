@@ -6,12 +6,14 @@ classes: Sorcerer Wizard
 range: 90 ft
 duration: Inst
 flags: VS
-material: a diamond worth 50+ GP
+material: Diamond 50
 state: { type: 0, left: 0, leap: 0, vals: {} }
 attack.list, prepared: { { "Chromatic Orb" {"spell" "Chromatic Orb"} 0 1 } }
-onuse: "left" ^SetState
-  {"Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder"} : ^Menu : 0 < [ _ _ ] ?
-  @ "type" ^SetState
+cast.before, prepared: _ "Chromatic Orb" = 0 = [] ?
+  "Chromatic Orb: damage type" {"Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder"} ^Menu
+  : 0 < [ _ ^Prevent ] ?
+  {"Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder"} \ @ "orbtype" ^SetContext
+onuse: "left" ^SetState "orbtype" ^Context "type" ^SetState
   [ 0 "leap" ^SetState
     "Chromatic Orb" "ranged" "CastLevel" ^Context 2 + 8 0 "type" ^GetState ^SpellAttack
     0 > "leap" ^GetState & 0 = [] ?

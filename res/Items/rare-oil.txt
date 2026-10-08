@@ -1,0 +1,7 @@
+=I Rare Oil
+category: Adventuring Gear
+policy: many
+price: 1000
+tags: {"Rare Oils"}
+
+Rare oils used as a spell component. Reincarnate needs rare oils worth 1,000+ GP, which the spell consumes.

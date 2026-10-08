@@ -1,5 +1,6 @@
 #include "traps.h"
 #include "attack.h"
+#include "combat.h"
 #include "cast.h"
 #include "damage.h"
 #include "effect.h"
@@ -27,6 +28,7 @@
 
 static void TrapAlert(CalcState *state);
 static void TrapConfirm(CalcState *state);
+static void TrapRemind(CalcState *state);
 static void TrapFormat(CalcState *state);
 static void TrapSetStat(CalcState *state);
 static void TrapGetStat(CalcState *state);
@@ -64,6 +66,13 @@ typedef struct {
 
 static TrapDef trapDefs[] = {
   {"Alert", TrapAlert},
+  {"Remind", TrapRemind},
+  {"SpendTime", TrapSpendTime},
+  {"SetTime", TrapSetTime},
+  {"RollValues", TrapRollValues},
+  {"WeaponAttack", TrapWeaponAttack},
+  {"SlotsLeft", TrapSlotsLeft},
+  {"RestoreSlots", TrapRestoreSlots},
   {"Confirm", TrapConfirm},
   {"Format", TrapFormat},
   {"SetStat", TrapSetStat},
@@ -180,10 +189,22 @@ void InitTraps(void)
   SetHookOwnerIdFn(EntityInstanceId);  // hooks fire in instance-id order
 }
 
+static u32 prompts;
+u32 PromptCount(void) { return prompts; }
+void NotePrompt(void) { prompts++; }
+
+// the traps that ask the player something (rolls note it as they open)
+static bool Asks(TrapFn fn)
+{
+  return fn == TrapConfirm || fn == TrapMenu || fn == TrapChoose || fn == TrapAskNumber
+      || fn == TrapAbilityBumps || fn == TrapChooseFeat || fn == TrapPickSlots;
+}
+
 void DoTrap(u32 trapNum, CalcState *state)
 {
   u32 index;
   Assert(HashMapFetch(&trapMap, trapNum, &index));
+  if (Asks(trapDefs[index].fn)) NotePrompt();
   trapDefs[index].fn(state);
 }
 
@@ -304,6 +325,17 @@ static void TrapAlert(CalcState *state)
   bool allocated;
   char *msg = FormatArgs(state, Pop(state), &allocated);
   Alert(msg);
+  if (allocated) Free(msg);
+}
+
+// args… text ^Remind: ^Alert, once per card per hook firing (two Prone
+// reminding at your turn's start show once)
+static void TrapRemind(CalcState *state)
+{
+  RequireArgs(state, 1);
+  bool allocated;
+  char *msg = FormatArgs(state, Pop(state), &allocated);
+  if (RemindOnce(EntityCardId(CurrentEntity()))) Alert(msg);
   if (allocated) Free(msg);
 }
 

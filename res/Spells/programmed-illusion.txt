@@ -6,7 +6,7 @@ classes: Bard Wizard
 range: 120 ft
 duration: Until dispelled
 flags: VS
-material: jade dust worth 25+ GP
+material: Jade Dust 25
 onuse: _ 0 "Programmed Illusion" ^AddDependent
 
 You create an illusion of an object, a creature, or some other visible phenomenon within range that activates when a specific trigger occurs. The illusion is imperceptible until then. It must be no larger than a 30-foot Cube, and you decide when you cast the spell how the illusion behaves and what sounds it makes. This scripted performance can last up to 5 minutes.
@@ -20,6 +20,6 @@ policy: many
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC
-  "Programmed Illusion: a creature that Studies it sees through it on an INT (Investigation) check against DC %d" ^Alert ] ^WithContext
+  "Programmed Illusion: a creature that Studies it sees through it on an INT (Investigation) check against DC %d" ^Alert ] ^WithContext 1
 
 A dormant illusion that performs when its trigger occurs, then rests for 10 minutes. Trigger shows the DC to discern it.

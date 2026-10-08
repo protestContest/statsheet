@@ -6,10 +6,12 @@ classes: Cleric Druid Ranger Sorcerer Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Protection from Energy" "Spell" ^AddDependent ] ?
-  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} : ^Menu
-  : 0 < [ _ _ ] ?
-  @ "Resistance" ^AddDependent
+cast.before, prepared: \ "Protection from Energy" = 0 = [ _ ] ? _
+  {"Acid" "Cold" "Fire" "Lightning" "Thunder"} : "Protection from Energy: which type?" \ ^Menu
+  : 0 < [ _ _ ^Prevent ] ? @ "peType" ^SetContext
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
+  "peType" ^Context [ : 0 = 0 = [] ? _ {"Acid" "Cold" "Fire" "Lightning" "Thunder"} : "Protection from Energy: which type?" \ ^Menu
+    : 0 < [ _ _ 0 ] ? @ ] .
+  : 0 = [ _ ] ? "Resistance" ^AddDependent
 
 For the duration, the willing creature you touch has Resistance to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder.

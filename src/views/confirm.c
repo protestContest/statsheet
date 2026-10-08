@@ -56,6 +56,28 @@ static void DrawConfirmButtons(ConfirmDialog *d)
   }
 }
 
+// the message's lines ("\n" separates them: the damage confirm's changes)
+static u32 NumLines(char *text)
+{
+  u32 n = 1;
+  for (char *c = text; *c; c++) n += *c == '\n';
+  return n;
+}
+
+static i16 WidestLine(char *text)
+{
+  i16 widest = 0;
+  for (char *c = text; *c; ) {
+    char line[96];
+    u32 n = 0;
+    while (*c && *c != '\n' && n < sizeof line - 1) line[n++] = *c++;
+    line[n] = 0;
+    if (*c == '\n') c++;
+    widest = Max(widest, (i16)TextWidth(line));
+  }
+  return widest;
+}
+
 static void ConfirmDraw(View *view)
 {
   ConfirmDialog *d = (ConfirmDialog*)view;
@@ -64,8 +86,12 @@ static void ConfirmDraw(View *view)
 
   DrawWindow(&view->bounds);
   SetColor(BLACK);
-  MoveTo(view->bounds.left + windowPad + 1, view->bounds.top + windowPad + 1 + info.ascent);
-  Print(d->text);
+  i16 y = view->bounds.top + windowPad + 1 + info.ascent;
+  for (char *c = d->text; *c; y += LineHeight()) {
+    MoveTo(view->bounds.left + windowPad + 1, y);
+    while (*c && *c != '\n') DrawChar(*c++);
+    if (*c == '\n') c++;
+  }
   DrawConfirmButtons(d);
 }
 
@@ -105,8 +131,9 @@ bool RunConfirm(char *text, char *yesLabel, char *noLabel)
   d.choseYes = false;
 
   i16 buttonsW = ButtonW(&d, 0) + 8 + ButtonW(&d, 1);
-  i16 width = Max((i16)TextWidth(text) + 4, buttonsW + 4) + 2*windowPad;
-  i16 height = windowPad + LineHeight() + 6 + buttonH + windowPad;
+  i16 width = Max(WidestLine(text) + 4, buttonsW + 4) + 2*windowPad;
+  width = Min(width, SCREEN_W);
+  i16 height = windowPad + (i16)NumLines(text)*LineHeight() + 6 + buttonH + windowPad;
 
   Rect bounds;
   bounds.left = SCREEN_W/2 - width/2;

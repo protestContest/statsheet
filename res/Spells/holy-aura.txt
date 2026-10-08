@@ -6,18 +6,25 @@ classes: Cleric
 range: Self
 duration: 1 min
 flags: VSC
-material: a reliquary worth 1,000+ GP
+material: Reliquary 1000
 onuse: _ 0 "Holy Aura" ^AddDependent
 
 For the duration, you emit an aura in a 30-foot Emanation. While in the aura, creatures of your choice have Advantage on all saving throws, and other creatures have Disadvantage on attack rolls against them. In addition, when a Fiend or an Undead hits an affected creature with a melee attack roll, the attacker must succeed on a Constitution saving throw or have the Blinded condition until the end of its next turn.
 
 =E Holy Aura
 category: Spell Effects
-state: { origin: {} }
+state: { origin: {}, turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: ^CaptureContext "origin" ^SetState
+defend.list: { { "Holy Aura: attackers have Disadvantage" [ 0 ] 0 0 } }
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Holy Aura ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Holy Aura ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context : "Save" = \ "DeathSave" = | [ "Advantage" ^SetFlag ] ?
 damage.after: _ "DamageAttack" ^Ask "Melee" = 0 = [] ?
   "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "Holy Aura: if a Fiend or Undead hit you, it makes a CON save DC %d or is Blinded until the end of its next turn" ^Alert
 
-You have Advantage on saving throws, and attack rolls against you have Disadvantage. A Fiend or Undead that hits you with a melee attack must save or be Blinded.
+You have Advantage on saving throws, and attack rolls against you have Disadvantage. A Fiend or Undead that hits you with a melee attack must save or be Blinded. Up to 1 minute: 10 of your turns, or until a rest.

@@ -6,17 +6,23 @@ classes: Cleric
 range: 30 ft
 duration: 1 min
 flags: VSC
-onuse: _ "Are you one of the targets?" "Yes" "No" ^Confirm
-  0 = [ "Beacon of Hope" "Spell" ^AddDependent ] ?
+onuse: _ "Are you one of the targets?" "No" "Yes" ^Confirm [] ?
   0 "Beacon of Hope" ^AddDependent
 
 Choose any number of creatures within range. For the duration, each target has Advantage on Wisdom saving throws and Death Saving Throws and regains the maximum number of Hit Points possible from any healing.
 
 =E Beacon of Hope
 category: Spell Effects
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Beacon of Hope ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Beacon of Hope ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context : "DeathSave" = \ "Save" = "Ability" ^Context "WIS" = & |
   [ "Advantage" ^SetFlag ] ?
 roll.after: "Kind" ^Context "Heal" = "Target" ^Context "Other" = 0 = & 0 = [] ?
   ^Dice [ "fresh" ^DieInfo ] ^Filter [ : "size" ^DieInfo ^SetDie ] ^Each
 
-You have Advantage on Wisdom saving throws and Death Saving Throws, and regain the maximum Hit Points possible from any healing: your heal rolls roll every die at its maximum; when another creature heals you, enter the maximum.
+You have Advantage on Wisdom saving throws and Death Saving Throws, and regain the maximum Hit Points possible from any healing: your heal rolls roll every die at its maximum; when another creature heals you, enter the maximum. Added by hand (someone else cast it), it lasts 1 minute (10 of your turns) or until the caster's Concentration ends.

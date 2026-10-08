@@ -6,6 +6,8 @@
 #include "roll.h"
 #include "stats.h"
 #include "views.h"
+#include "traps.h"
+#include "instance.h"
 
 #define Pop(state) ((state)->stack[--(state)->top])
 
@@ -56,6 +58,100 @@ static void DamageAtZero(i32 left)
   StartDying();
 }
 
+/*
+What the cards changed in Modify, by the card that made each change, so the
+player can say why to the DM and overrule it (model.md "Damage and healing").
+A change from a callback that asked its own question is confirmed already.
+*/
+typedef struct {
+  void *owner;  // the changing card
+  i32 delta;    // its delta, or 0 for a mark
+  u32 mark;     // "Resist", "Vulnerable", "Immune", or 0
+  bool asked;   // its callback asked a question of its own
+} DamageChange;
+
+static DamageChange *changes;  // vec: the innermost damage's
+static void *running;          // the damage.before callback running now
+
+static void NoteChange(i32 delta, u32 mark)
+{
+  DamageChange c = {running ? running : CurrentEntity(), delta, mark, false};
+  VecPush(changes, c);
+}
+
+// damage.before: every callback's delta, recorded by its card, and the marks
+// they set (MarkDamage records those)
+static i32 ModifyDeltas(i32 amount)
+{
+  u32 hookId = HashStr("damage.before");
+  HookSnap *snap = SnapshotHookVec(hookId);
+  i32 sum = 0;
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
+    u32 first = VecCount(changes);
+    u32 asked = PromptCount();
+    void *prevRunning = running;
+    running = snap[n].owner;
+    CalcState st;
+    InitCalcState(&st);
+    st.stack[st.top++] = amount;
+    st.pc = snap[n].code;
+    void *prev = SetCurrentEntity(snap[n].owner);
+    Eval(&st);
+    SetCurrentEntity(prev);
+    Assert(st.top == 1 && st.auxTop == 0);
+    i32 delta = st.stack[0];
+    FreeContext(&st);
+    running = prevRunning;
+    if (delta) NoteChange(delta, 0);
+    for (u32 k = first; k < VecCount(changes); k++) changes[k].asked = PromptCount() != asked;
+    sum += delta;
+  }
+  FreeVec(snap);
+  return sum;
+}
+
+static char *ChangeOwnerName(void *owner)
+{
+  Instance *inst = InstanceForEntity(owner);
+  if (inst) return InstanceLabel(inst);
+  char *name = EntityCardName(owner);
+  return name ? name : "A card";
+}
+
+// the confirm: each unasked change on a line, [Take original] [Take changed]
+// with the changed amount pre-selected; returns the amount taken
+static i32 ConfirmChanges(i32 original, i32 changed)
+{
+  static char text[200];
+  char *end = text + sizeof text - 1;
+  char *c = text;
+  u32 lines = 0;
+  for (u32 i = 0; i < VecCount(changes) && lines < 5; i++) {
+    DamageChange *d = &changes[i];
+    if (d->asked) continue;
+    bool dup = false;  // a mark set twice by one card reads once
+    for (u32 k = 0; k < i; k++) dup = dup || (changes[k].owner == d->owner && changes[k].mark == d->mark && d->mark);
+    if (dup) continue;
+    if (lines++) c = StrAppend(c, end, "\n");
+    c = StrAppend(StrAppend(c, end, ChangeOwnerName(d->owner)), end, ": ");
+    if (d->mark == HashStr("Resist")) c = StrAppend(c, end, "damage halved");
+    else if (d->mark == HashStr("Vulnerable")) c = StrAppend(c, end, "damage doubled");
+    else if (d->mark == HashStr("Immune")) c = StrAppend(c, end, "no damage");
+    else {
+      if (d->delta > 0) c = StrAppend(c, end, "+");
+      c = NumToString(d->delta, c);
+    }
+  }
+  if (!lines) return changed;
+  static char take[2][16];
+  char *t = StrAppend(take[0], take[0] + 15, "Take ");
+  *NumToString(original, t) = 0;
+  t = StrAppend(take[1], take[1] + 15, "Take ");
+  *NumToString(changed, t) = 0;
+  return RunConfirm(text, take[0], take[1]) ? original : changed;
+}
+
 void TakeDamage(i32 amount, u32 type, u32 flags)
 {
   if (amount <= 0) return;
@@ -66,13 +162,22 @@ void TakeDamage(i32 amount, u32 type, u32 flags)
   if (type) SetField(frame, HashStr("DamageType"), (i32)type);
 
   if (!(flags & DAMAGE_UNPREVENTABLE)) {
-    i32 args[1] = {amount};
-    i32 delta = FireDeltas("damage.before", args, 1);
-    amount = Max(0, amount + delta);
+    DamageChange *outer = changes;
+    changes = 0;
+    i32 original = amount;
+    amount = Max(0, amount + ModifyDeltas(amount));
     bool resists = !(flags & DAMAGE_IGNORES_RESISTANCE);
     if (resists && HasMark(HashStr("Immune"))) amount = 0;
     if (resists && HasMark(HashStr("Resist"))) amount /= 2;
     if (HasMark(HashStr("Vulnerable"))) amount *= 2;
+    // marks that didn't apply (resistance ignored) aren't changes
+    for (u32 i = VecCount(changes); i > 0; i--) {
+      u32 m = changes[i - 1].mark;
+      if (m && !resists && m != HashStr("Vulnerable")) VecDelete(changes, i - 1);
+    }
+    if (amount != original) amount = ConfirmChanges(original, amount);
+    FreeVec(changes);
+    changes = outer;
   }
 
   if (amount > 0) {
@@ -143,20 +248,21 @@ void GainTempHP(i32 amount)
 
 /*
 A death save (model.md "Death saves") is a normal roll, so its riders apply.
-A natural 20 regains 1 HP through the healing pipeline (which ends the dying
-state); a natural 1 counts as two failures.
+The rule pre-selects and the player's verdict decides: Pass on a natural 20
+regains 1 HP through the healing pipeline (which ends the dying state), Fail
+on a natural 1 counts two failures; otherwise a pass or failure counts one.
 */
 i32 RollDeathSave(void)
 {
   i32 nat;
   i32 verdict = DeathSaveRoll(&nat);
   if (verdict < 0) return -1;
-  if (nat == 20) {
+  if (verdict == 1 && nat == 20) {
     Heal(1);
     return nat;
   }
-  char *tally = verdict == 1 && nat != 1 ? "DeathPasses" : "DeathFails";
-  SetStatTo(tally, Min(3, StatValue(tally) + (nat == 1 ? 2 : 1)));
+  char *tally = verdict == 1 ? "DeathPasses" : "DeathFails";
+  SetStatTo(tally, Min(3, StatValue(tally) + (verdict == 0 && nat == 1 ? 2 : 1)));
   return nat;
 }
 
@@ -191,7 +297,10 @@ static void MarkDamage(CalcState *state, char *mark)
 {
   Assert(state->top >= 1);
   u32 type = (u32)Pop(state);
-  if (type == 0 || type == (u32)AskShared(HashStr("DamageType"))) SetMark(HashStr(mark));
+  if (type == 0 || type == (u32)AskShared(HashStr("DamageType"))) {
+    SetMark(HashStr(mark));
+    NoteChange(0, HashStr(mark));
+  }
 }
 
 void TrapResist(CalcState *state)     { MarkDamage(state, "Resist"); }

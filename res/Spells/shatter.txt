@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 60 ft
 duration: Inst
 flags: VS
-material: a chip of mica
+material: chip of mica
 onuse: ( SpellSaveDC "CON save DC %d; half damage on a success. Constructs have Disadvantage" ^Alert
   ) 1 + 8 0 "Thunder" ^DamageRoll _
 

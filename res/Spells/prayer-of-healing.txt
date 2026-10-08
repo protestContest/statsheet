@@ -6,7 +6,7 @@ classes: Cleric Paladin
 range: 30 ft
 duration: Inst
 flags: V
-onuse: ( [ "Stored" ^Context [ 1 ] ? 5 "Up to %d creatures. Are you one of them?" "Yes" "No" ^Confirm ] .
+onuse: ( [ "Stored" ^Context [ 1 ] ? 5 "Up to %d creatures. Are you one of them?" "No" "Yes" ^Confirm 0 = ] .
   [ [ "Prayer of Healing" ^HasEffect [ "You can't be affected again until you finish a Long Rest" ^Alert "Other" ] ?
     "You also gain a Short Rest's benefits: take a Short Rest to spend Hit Dice" ^Alert
     0 "Prayer of Healing" ^AddDependent "Both" ] ? "Other" ] .
@@ -18,5 +18,6 @@ Using a Higher-Level Spell Slot. The healing increases by 1d8 for each spell slo
 =E Prayer of Healing
 category: Spell Effects
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Prayer of Healing can affect you again" [ 0 ] 0 0 {} } }
 
 You can't be affected by Prayer of Healing again until you finish a Long Rest.

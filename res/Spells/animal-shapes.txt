@@ -6,8 +6,8 @@ classes: Druid
 range: 30 ft
 duration: 24 hr
 flags: VS
-onuse: _ "Are you one of the targets?" "Yes" "No" ^Confirm
-  0 = [ "Animal Shapes" "Spell" ^AddDependent ] ?
+onuse: _ "Are you one of the targets?" "No" "Yes" ^Confirm
+  [ "Animal Shapes" "Spell" ^AddDependent ] ?
   "Your Beast form's Hit Points (gained as Temporary HP)" 0 999 ^AskNumber 0 ^Max ^GainTempHP
   0 "Animal Shapes" ^AddDependent
 
@@ -19,8 +19,9 @@ The target gains a number of Temporary Hit Points equal to the Hit Points of the
 category: Spell Effects
 onadd: 0 "Can't Cast" ^AddDependent
 onremove: 0 "TmpHP" ^SetStat
-action.list: { { "Animal Shapes: transform again" [ "New Beast forms for the targets (no new Temporary HP)" ^Alert ] "Magic action" 1 } }
-bonusaction.list: { { "End Animal Shapes" [ ^RemoveSelf ] 0 1 } }
-longrest.end: ^RemoveSelf
+action.list: { { "Animal Shapes: transform again" [ "New Beast forms for the targets (no new Temporary HP)" ^Alert 1 ] "Magic action" 1 } }
+bonusaction.list: { { "End Animal Shapes" [ ^RemoveSelf 1 ] 0 1 } }
+longrest.end: "Animal Shapes: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+longrest.rows: { { "Animal Shapes: asks if 24 hours old" [ 0 ] 0 0 {} } }
 
 You are in Beast form: the Beast's statistics, but your creature type, HP, Hit Point Dice, INT, WIS and CHA stay yours. Your equipment melds into the form and you can't cast spells. Leftover Temporary HP from the form vanish when it ends. On later turns, a Magic action (the Action list) transforms the targets again, with no new Temporary HP. End it as a Bonus Action.

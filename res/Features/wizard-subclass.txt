@@ -10,7 +10,7 @@ levelup.after: "pick" ^GetState
   : "Evoker" = [ _ 0 "Evocation Savant" ^GrantFeature 0 "Potent Cantrip" ^GrantFeature 0 "Sculpt Spells" ^GrantFeature 0 "Empowered Evocation" ^GrantFeature 0 "Overchannel" ^GrantFeature ] ?
   "Illusionist" = [ 0 "Illusion Savant" ^GrantFeature 0 "Improved Illusions" ^GrantFeature 0 "Phantasmal Creatures" ^GrantFeature 0 "Illusory Self" ^GrantFeature 0 "Illusory Reality" ^GrantFeature ] ?
 setup: { { "Wizard Subclass" [
-      {"Abjurer" "Diviner" "Evoker" "Illusionist"} : ^Menu : 0 < [ _ _ 0 ] ? @
+      {"Abjurer" "Diviner" "Evoker" "Illusionist"} : "Wizard Subclass" \ ^Menu : 0 < [ _ _ 0 ] ? @
       : "pick" ^GetState = [ _ 1 ] ?
       ^RevokeGrants
       : "pick" ^SetState  : "Subclass" ^SetStat

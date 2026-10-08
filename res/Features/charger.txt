@@ -8,19 +8,19 @@ setup: { { "Ability Score Increase" [
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
-action.list: { { "Dash (Charger)" [ Speed 10 + "Improved Dash: %d ft of extra movement" ^Alert ]
+action.list: { { "Dash (Charger)" [ Speed 10 + "Improved Dash: %d ft of extra movement" ^Alert 1 ]
     0 1 } }
 roll.actions: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
-  "AttackType" ^Context "spell" = 0 = & 0 = [ {} ] ?
+  "AttackFrom" ^Context "Attack" = & 0 = [ {} ] ?
   "charge" ^Remaining 0 = [ {} ] ?
-  { { "Charge Attack" [ {"+1d8 damage" "Push up to 10 ft"} ^Menu : 0 < [ _ ] ?
+  { { "Charge Attack" [ "Charge Attack" {"+1d8 damage" "Push up to 10 ft"} ^Menu : 0 < [ _ ] ?
       1 "charge" ^Spend _
       0 = [ 1 8 0 [ "AttackType" ^Context "unarmed" = [ "Bludgeoning" ] ?
         ^Dice # 0 = [ 0 ] ? 0 "type" ^DieInfo ] . ^AddDice ^RollDice ] ?
-      "Charge Attack: push the target up to 10 feet away" ^Alert ]
+      "Charge Attack: push the target up to 10 ft away (if it's no more than one size larger than you)" ^Alert ]
     "moved 10 ft straight first" 1 } }
 
-General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
-Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
-Improved Dash. When you take the Dash action, your Speed increases by 10 feet for that action.
-Charge Attack. If you move at least 10 feet in a straight line toward a target immediately before hitting it with a melee attack as part of the Attack action, choose one: the target takes an extra 1d8 damage of the weapon's type, or you push the target up to 10 feet away. You can use this benefit only once per turn.
+Prerequisite: Level 4+, Strength or Dexterity 13+
+Ability Score Increase: +1 to Strength or Dexterity (max 20).
+Improved Dash: taking the Dash action adds 10 ft to your Speed for that action.
+Charge Attack: once per turn, when a melee hit made as part of the Attack action comes right after you moved 10+ ft in a straight line toward the target, pick one: +1d8 to that damage roll, or push the target up to 10 ft (only if it's at most one size larger than you).

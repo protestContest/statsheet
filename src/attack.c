@@ -49,7 +49,7 @@ typedef struct {
   void *owner;      // the offering card (a weapon's entries: the item)
   u8 *action;       // a quote offer's action, or nil
   AttackRecord rec;
-  void (*builtin)(void);  // Unarmed Strike, Grapple, Shove
+  bool (*builtin)(u32 from);  // Unarmed Strike, Grapple, Shove: done
 } AttackOffer;
 
 static void CopyText(char *dst, u32 size, char *src)
@@ -261,9 +261,10 @@ static void CollectListOffers(AttackOffer **offers, void *owner)
 }
 
 // 2024 Unarmed Strike's damage option: STR + PB to hit, 1 + STR Bludgeoning
-static void RunUnarmedStrike(void)
+static bool RunUnarmedStrike(u32 from)
 {
   AttackSpec a = {0};
+  a.from = from;
   a.name = "Unarmed Strike";
   a.toHit = (i16)(StatValue("ModSTR") + StatValue("PB"));
   a.attackType = HashStr("unarmed");
@@ -271,7 +272,7 @@ static void RunUnarmedStrike(void)
   a.ability = HashStr("STR");
   a.groups[0] = (DamageGroup){0, 0, (i16)(1 + StatValue("ModSTR")), HashStr("Bludgeoning")};
   a.numGroups = 1;
-  RunAttackSpec(&a);
+  return RunAttackSpec(&a) >= 0;
 }
 
 static void GrappleShove(char *what)
@@ -284,10 +285,10 @@ static void GrappleShove(char *what)
   Alert(msg);
 }
 
-static void RunGrapple(void) { GrappleShove("Grapple"); }
-static void RunShove(void) { GrappleShove("Shove"); }
+static bool RunGrapple(u32 from) { GrappleShove("Grapple"); return true; }
+static bool RunShove(u32 from) { GrappleShove("Shove"); return true; }
 
-static void PushBuiltin(AttackOffer **offers, char *label, char *detail, void (*fn)(void))
+static void PushBuiltin(AttackOffer **offers, char *label, char *detail, bool (*fn)(u32))
 {
   AttackOffer o = {0};
   o.enabled = true;
@@ -327,15 +328,17 @@ bool OffersAttacks(void *owner)
   return false;
 }
 
-static i32 RunRecord(AttackRecord *rec, char *label)
+static i32 RunRecord(AttackRecord *rec, char *label, u32 from)
 {
   if (rec->type == REC_SPELL) {
     Card *spell = GetSpell(rec->spell);
     return spell ? (Cast(spell) >= 0 ? 1 : -1) : -1;
   }
   AttackSpec a = {0};
+  a.from = from;
   if (rec->type == REC_WEAPON) {
     WeaponSpec(rec, &a, label);
+    a.from = from;
   } else {
     a.name = label;
     a.toHit = rec->toHit;
@@ -347,23 +350,46 @@ static i32 RunRecord(AttackRecord *rec, char *label)
   return RunAttackSpec(&a);
 }
 
-// the offering card is the current entity while its offer runs (a wand
-// decrementing charges, a spell reading its state)
-static void RunAttackOffer(AttackOffer *o)
+// a weapon attack, Unarmed Strike, Grapple or Shove: one of the Attack
+// action's attacks when the list is the Attack action's
+static bool CountsAsAttack(AttackOffer *o)
 {
-  if (o->builtin) { o->builtin(); return; }
-  void *prev = SetCurrentEntity(o->owner);
-  if (o->action) {
-    CalcState st;
-    InitCalcState(&st);
-    st.pc = o->action;
-    Eval(&st);
-    Assert(st.top == 0 && st.auxTop == 0);
-    FreeContext(&st);
+  return o->builtin || (!o->action && o->rec.type != REC_SPELL);
+}
+
+/*
+Run an offer: the offering card is the current entity while its offer runs
+(a wand decrementing charges, a spell reading its state). Returns done: a
+data attack or a built-in went ahead (not dismissed), a cast was paid, a
+quote's own answer. An Attack action's attack warns before it rolls and
+counts once it went ahead.
+*/
+static bool RunAttackOffer(AttackOffer *o, u32 from)
+{
+  bool counted = from == HashStr("Attack") && CountsAsAttack(o);
+  u32 own = CountsAsAttack(o) ? from : 0;  // a spell's or quote's attack isn't the list's
+  if (counted) AttackWarn();
+  bool done;
+  if (o->builtin) {
+    done = o->builtin(own);
   } else {
-    RunRecord(&o->rec, o->label);
+    void *prev = SetCurrentEntity(o->owner);
+    if (o->action) {
+      CalcState st;
+      InitCalcState(&st);
+      st.pc = o->action;
+      Eval(&st);
+      Assert(st.top == 1 && st.auxTop == 0);
+      done = st.stack[0] != 0;
+      st.top = 0;
+      FreeContext(&st);
+    } else {
+      done = RunRecord(&o->rec, o->label, own) >= 0;
+    }
+    SetCurrentEntity(prev);
   }
-  SetCurrentEntity(prev);
+  if (counted && done) AttackMade();
+  return done;
 }
 
 static AttackOffer *menuOffers = 0;  // the open list's offers, for [Select]
@@ -398,12 +424,13 @@ static i32 PickFrom(AttackOffer *offers, bool single)
   return choice;
 }
 
-void RunAttackList(void *owner)
+bool RunAttackList(void *owner, u32 from)
 {
   AttackOffer *offers = CollectAttackOffers(owner);
   i32 choice = PickFrom(offers, owner != nil);
-  if (choice >= 0) RunAttackOffer(&offers[choice]);
+  bool done = choice >= 0 && RunAttackOffer(&offers[choice], from);
   FreeVec(offers);
+  return done;
 }
 
 static AttackOffer chosenAttack;
@@ -417,12 +444,13 @@ bool ChooseAttack(void)
   return choice >= 0;
 }
 
-// an attack outside the turn takes the Action (in combat mode)
+// Combat -> Attack is the Attack action's list: its weapon attacks count
+// against `Attacks`; a spell in it pays its own casting time
 void RunChosenAttack(void)
 {
-  BeginEntry(HashStr("Action"));
-  RunAttackOffer(&chosenAttack);
-  EndEntry();
+  BeginEntry(0);
+  RunAttackOffer(&chosenAttack, HashStr("Attack"));
+  EndEntry(false);
 }
 
 // record ^Attack -- verdict
@@ -436,38 +464,68 @@ void TrapAttack(CalcState *state)
     char *label = rec.type == REC_ATTACK ? GetString(rec.name) : nil;
     Instance *item = rec.type == REC_WEAPON ? InstanceById(rec.item) : nil;
     if (item) label = GetString(item->def->id);
-    verdict = RunRecord(&rec, label ? label : "Attack");
+    verdict = RunRecord(&rec, label ? label : "Attack", 0);
   }
   state->stack[state->top++] = verdict;
 }
 
+// a weapon entry's record as a statlang list {"weapon" item ability kind {num die type}}
+static i32 RecordList(CalcState *state, AttackRecord *r)
+{
+  i32 *group = 0;
+  VecPush(group, r->groups[0].num);
+  VecPush(group, r->groups[0].die);
+  VecPush(group, (i32)r->groups[0].type);
+  i32 *val = 0;
+  VecPush(val, (i32)HashStr("weapon"));
+  VecPush(val, (i32)r->item);
+  VecPush(val, (i32)r->ability);
+  VecPush(val, (i32)r->kind);
+  VecPush(val, (i32)AddList(state, group));
+  return (i32)AddList(state, val);
+}
+
 /*
-"weapon" ^PickAttack -- record: choose one of your weapons' entries and get
-its record unrun, for a spell to reshape (True Strike, Shillelagh); 0 on
-cancel or when you carry no weapon.
+filter ^PickAttack -- record: choose one of your weapons' entries and get its
+record unrun, for a spell to reshape (True Strike, Shillelagh). filter 0
+offers every entry (each grip, thrown); a quote `item -- 0/1` offers the
+weapons it keeps, each once (its first grip). One qualifying entry is picked
+without a menu; 0 when none qualifies or the menu is dismissed.
 */
 void TrapPickAttack(CalcState *state)
 {
   Assert(state->top >= 1);
-  state->top--;  // "weapon": the only kind with records to reshape
-  AttackOffer *offers = 0;
-  CollectWeapons(&offers, nil);
-  i32 choice = PickFrom(offers, true);
-  i32 result = 0;
-  if (choice >= 0) {
-    AttackRecord *r = &offers[choice].rec;
-    i32 *group = 0;
-    VecPush(group, r->groups[0].num);
-    VecPush(group, r->groups[0].die);
-    VecPush(group, (i32)r->groups[0].type);
-    i32 *val = 0;
-    VecPush(val, (i32)HashStr("weapon"));
-    VecPush(val, (i32)r->item);
-    VecPush(val, (i32)r->ability);
-    VecPush(val, (i32)r->kind);
-    VecPush(val, (i32)AddList(state, group));
-    result = (i32)AddList(state, val);
+  i32 filter = state->stack[--state->top];
+  AttackOffer *all = 0, *offers = 0;
+  CollectWeapons(&all, nil);
+  for (u32 i = 0; i < VecCount(all); i++) {
+    if (filter) {
+      bool seen = false;
+      for (u32 k = 0; k < VecCount(offers); k++) seen = seen || offers[k].rec.item == all[i].rec.item;
+      if (seen) continue;
+      state->stack[state->top++] = (i32)all[i].rec.item;
+      CallQuote(state, (u8*)filter);
+      Assert(state->top >= 1);
+      if (!state->stack[--state->top]) continue;
+    }
+    VecPush(offers, all[i]);
   }
+  FreeVec(all);
+  i32 choice = PickFrom(offers, true);
+  i32 result = choice >= 0 ? RecordList(state, &offers[choice].rec) : 0;
+  FreeVec(offers);
+  state->stack[state->top++] = result;
+}
+
+// item ^WeaponAttack -- record: the weapon's own record (its first grip),
+// as the attack list builds it; 0 for an item that isn't a weapon
+void TrapWeaponAttack(CalcState *state)
+{
+  Assert(state->top >= 1);
+  Instance *item = InstanceById((u32)state->stack[--state->top]);
+  AttackOffer *offers = 0;
+  if (item && item->def->type == 'I') CollectWeapons(&offers, item);
+  i32 result = VecCount(offers) ? RecordList(state, &offers[0].rec) : 0;
   FreeVec(offers);
   state->stack[state->top++] = result;
 }

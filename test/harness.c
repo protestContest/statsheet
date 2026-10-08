@@ -134,6 +134,13 @@ bool Transcript(char *substring)
   return false;
 }
 
+u32 TranscriptCount(char *substring)
+{
+  u32 n = 0;
+  for (u32 i = 0; i < transcriptLen; i++) n += strstr(transcript[i], substring) != 0;
+  return n;
+}
+
 void PrintTranscript(void)
 {
   for (u32 i = 0; i < transcriptLen; i++) {
@@ -415,6 +422,7 @@ void __wrap_RunRollDialog(Roll *roll)
       }
       rollAs = 0;
       RollDiceNow(roll);
+      if (roll->ended) return;  // roll.after's ^EndRoll
       continue;
     }
     roll->verdict = !verdicts ? -1 : (u32)pick == offers ? 0
@@ -448,6 +456,20 @@ i32 EvalCode(char *code)
 
 /* Boot and run */
 
+/*
+The fixture every test starts from: a level-6 wizard's numbers (the ROM's
+stats start at no character: Level 0, scores 10).
+*/
+static void Fixture(void)
+{
+  static const struct { char *stat; i32 value; } fixture[] = {
+    {"Level", 6}, {"STRBase", 9}, {"DEXBase", 12}, {"CONBase", 14}, {"INTBase", 18},
+    {"WISBase", 14}, {"ArcanaProf", 1}, {"HistoryProf", 1}, {"InvestigationProf", 1},
+    {"Gold", 25}, {"HeroicInspiration", 1},
+  };
+  for (u32 i = 0; i < ArrayCount(fixture); i++) UpdateStat(GetStat(fixture[i].stat), fixture[i].value);
+}
+
 static void Boot(void)
 {
   EraseSaveMemory();
@@ -465,6 +487,7 @@ static void Boot(void)
   InitDamage();
   InitSaves();
   ReserveStrings(512);
+  Fixture();
 
   Menu probe;
   MenuItem item = {"probe", 0, 0, false, false};

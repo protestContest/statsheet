@@ -5,11 +5,9 @@ time: Action
 classes: Bard Cleric Sorcerer Wizard
 range: 120 ft
 duration: 1 min
-flags: V
+flags: VE
 onuse: 1 - SpellSaveDC
   "Blindness/Deafness: %d creature(s), CON save DC %d or Blinded or Deafened; each repeats it at the end of its turns" ^Alert
-  {"Not you" "You: Blinded" "You: Deafened"} ^Menu : 1 < [ _ "Blindness/Deafness" "Spell" ^AddDependent ] ?
-  {0 "Blinded" "Deafened"} \ @ "Blindness/Deafness" ^AddDependent
 
 One creature that you can see within range must succeed on a Constitution saving throw, or it has the Blinded or Deafened condition (your choice) for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.
@@ -17,13 +15,15 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 =E Blindness/Deafness
 category: Spell Effects
 variants: {"Blinded" "Deafened"}
-state: { dc: 0 }
-setup: { { "Caster's DC" [ "Caster's spell save DC" 1 30 ^AskNumber : 0 < [ _ 0 ] ? "dc" ^SetState 1 ]
-  [ "dc" ^GetState : 0 = [] ? "DC %d" ^Format ] 1 {"dc"} } }
-onadd: SpellSaveDC "Spell" ^Context 0 = 0 = * "dc" ^SetState
-  ^Variant : [ 0 \ ^AddDependent ] ? _
-turn.end: "dc" ^GetState [ : 0 = [ _ "Caster's spell save DC" 1 30 ^AskNumber 0 ^Max : "dc" ^SetState ] ? ] .
-  : 0 = [ _ ] ? "CON" \ "Blindness/Deafness" ^SaveRoll 1 = [ ^RemoveSelf ] ?
-combat.end: "Remove Blindness/Deafness?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+onadd: ^Variant : [ 0 \ ^AddDependent ] ? _
+turn.end: {"SaveSource" "Spell" "SaveCondition" ^Variant}
+  [ "CON" 0 "Blindness/Deafness: repeat the save" ^SaveRoll ] ^WithContext 1 = [ ^RemoveSelf ] ?
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Blindness/Deafness ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Blindness/Deafness ends" [ 0 ] 0 0 {} } }
 
-You're Blinded or Deafened. At the end of each of your turns, make a CON save; a success ends it. Lasts 1 minute.
+Someone's Blindness/Deafness is on you (add it by hand, Blinded or Deafened as the variant). At the end of each of your turns, make a CON save; a success ends it. Lasts 1 minute (10 of your turns).

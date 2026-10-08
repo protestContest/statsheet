@@ -102,10 +102,10 @@ TEST(confirm_answers_one_or_zero)
 TEST(menu_returns_chosen_index)
 {
   Answer(2);
-  CHECK_EQ(EvalCode("{\"Bright\" \"Dim\" \"Dark\"} ^Menu"), 2);
+  CHECK_EQ(EvalCode("\"Light\" {\"Bright\" \"Dim\" \"Dark\"} ^Menu"), 2);
   CHECK(Transcript("[Bright] [Dim] [Dark]"));
   Answer(-1);
-  CHECK_EQ(EvalCode("{\"Bright\" \"Dim\"} ^Menu"), -1);
+  CHECK_EQ(EvalCode("0 {\"Bright\" \"Dim\"} ^Menu"), -1);
 }
 
 TEST(abilitybumps_returns_base_stat_pairs)

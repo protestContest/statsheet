@@ -1,0 +1,7 @@
+=I Jacinth
+category: Adventuring Gear
+policy: many
+price: 1000
+tags: {"Gem" "Jewel"}
+
+A gemstone used as a spell component. Astral Projection needs one jacinth worth 1,000+ GP (and one silver bar worth 100+ GP) for each of its targets, all consumed by the spell. It also counts as a gem or jewel for spells that take any gem.

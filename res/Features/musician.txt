@@ -20,4 +20,6 @@ longrest.rows: { { "Encouraging Song" [ PB
       "Play" "Not now" ^Confirm 0 = [ 0 ] ? 1 "sung" ^SetState 1 ] [ PB "%d allies" ^Format ]
     "Musical Instrument" ^HasItem 0 > {"sung"} } }
 
-Origin feat. Grants proficiency with three Musical Instruments of your choice, and lets you perform after a rest to hand Heroic Inspiration to a number of allies equal to your Proficiency Bonus.
+Origin feat.
+Instrument Training: proficiency with three Musical Instruments you choose.
+Encouraging Song: when you finish a Short or Long Rest, play a Musical Instrument you're proficient with; up to PB allies who hear it gain Heroic Inspiration.

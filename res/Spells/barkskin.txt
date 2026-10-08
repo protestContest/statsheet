@@ -6,9 +6,9 @@ classes: Druid Ranger
 range: Touch
 duration: 1 hr
 flags: VS
-material: a handful of bark
-onuse: _ "Cast on yourself?" "You" "Other" ^Confirm
-  0 = [ "Barkskin" "Spell" ^AddDependent ] ?
+material: handful of bark
+onuse: _ "Cast on yourself?" "Other" "You" ^Confirm
+  [ "Barkskin" "Spell" ^AddDependent ] ?
   0 "Barkskin" ^AddDependent
 
 You touch a willing creature. Until the spell ends, the target's skin assumes a bark-like appearance, and the target has an Armor Class of 17 if its AC is lower than that.
@@ -20,5 +20,7 @@ onadd: 17 ACFloor - 0 ^Max : "d" ^SetState ACFloor + "ACFloor" ^SetStat
 onremove: ACFloor "d" ^GetState - "ACFloor" ^SetStat
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Barkskin ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Barkskin ends" [ 0 ] 0 0 {} } }
 
 Your AC can't be lower than 17. Ends after 1 hour (at your next rest).

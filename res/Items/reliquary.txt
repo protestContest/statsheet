@@ -1,0 +1,7 @@
+=I Reliquary
+category: Adventuring Gear
+price: 5
+flags: holdable
+tags: {"Holy Symbol"}
+
+A Holy Symbol in the form of a reliquary, held. A Cleric or Paladin can use it as a Spellcasting Focus, and it counts as a Holy Symbol for spells that need one. Some spells need a costlier one (edit its price): Summon Celestial and Magic Jar (500+ GP), Holy Aura (1,000+ GP).

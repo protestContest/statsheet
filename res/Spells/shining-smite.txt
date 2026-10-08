@@ -7,7 +7,7 @@ range: Self
 duration: 1 min
 flags: VC
 roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
-  "AttackType" ^Context "spell" = 0 = & 0 = [ {} ] ?
+  "AttackType" ^Context : "weapon" = \ "unarmed" = | & 0 = [ {} ] ?
   "Shining Smite" ^Applied [ {} ] ?
   { { "Shining Smite" [ "Shining Smite" ^Cast 0 < [] ? "Shining Smite" ^SetApplied ] 0 1 } }
 onuse: ( 0 "Shining Smite" ^AddDependent

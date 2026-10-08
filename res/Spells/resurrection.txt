@@ -6,7 +6,7 @@ classes: Bard Cleric
 range: Touch
 duration: Inst
 flags: VS
-material: a diamond worth 1,000+ GP, which the spell consumes
+material: Diamond 1000 consumed
 onuse: _ "Has the creature been dead 365 days or longer? That taxes you until a Long Rest"
   "Yes" "No" ^Confirm 0 = [] ? 0 "Resurrection Toll" ^AddDependent
 
@@ -21,5 +21,6 @@ onadd: 0 "Can't Cast" ^AddDependent
 roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ : "Attack" = \ "DeathSave" = | | |
   [ "Disadvantage" ^SetFlag ] ?
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Resurrection Toll ends" [ 0 ] 0 0 {} } }
 
 You can't cast spells, and you have Disadvantage on D20 Tests, until you finish a Long Rest.

@@ -5,7 +5,7 @@ state: { dtype: 0, breath: pool [PB] long, flight: pool [Level 4 >] long }
 onadd: "60 ft" "Darkvision" ^AddDependent
 setup: { { "Draconic Ancestry" [
       {"Black" "Blue" "Brass" "Bronze" "Copper" "Gold" "Green" "Red" "Silver" "White"}
-      [ ^Variant 0 = "dtype" ^GetState | [ : ^Menu ] ?
+      [ ^Variant 0 = "dtype" ^GetState | [ : "Draconic Ancestry" \ ^Menu ] ?
         0 10 [ : {"Black" "Blue" "Brass" "Bronze" "Copper" "Gold" "Green" "Red" "Silver" "White"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] .
       : 0 < [ _ _ 0 ] ?
       : ( @ [ : ^Variant = [ _ ] ? ^SetVariant ] . )
@@ -15,13 +15,13 @@ setup: { { "Draconic Ancestry" [
     ] [ "dtype" ^GetState 0 = [ 0 ] ? ^Variant "dtype" ^GetState "%s, %s" ^Format ]
     1 {"dtype"} } }
 attack.list: "dtype" ^GetState 0 = [ {} ] ?
-  { { "Breath Weapon" [ 1 "breath" ^Spend 0 = [] ?
+  { { "Breath Weapon" [ 1 "breath" ^Spend 0 = [ 0 ] ?
       ModCON PB 8 + +
       "Breath Weapon (15-ft Cone or 30-ft Line): DEX save DC %d, half damage on a success" ^Alert
-      CantripBonus 10 0 "dtype" ^GetState ^DamageRoll _ ]
+      CantripBonus 10 0 "dtype" ^GetState ^DamageRoll 0 < [ 1 "breath" ^Restore 0 ] ? 1 ]
     "breath" ^Remaining "%d left" ^Format "breath" ^Remaining 0 > } }
-onuse: Level 5 < [ "Draconic Flight starts at character level 5" ^Alert ] ?
-  1 "flight" ^Spend 0 = [] ? 0 "Draconic Flight" ^AddDependent
+onuse: Level 5 < [ "Draconic Flight starts at character level 5" ^Alert 0 ] ?
+  1 "flight" ^Spend 0 = [ 0 ] ? 0 "Draconic Flight" ^AddDependent 1
 bonusaction.list: Level 5 < [ {} ] ?
   { { "Draconic Flight" [ ^UseSelf ] 0 "flight" ^Remaining 0 > } }
 
@@ -51,5 +51,7 @@ onremove: FlySpeed "fly" ^GetState - "FlySpeed" ^SetStat
 effect.after: _ "Incapacitated" = [ ^RemoveSelf ] ?
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Draconic Flight ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Draconic Flight ends" [ 0 ] 0 0 {} } }
 
 Spectral wings: you have a Fly Speed equal to your Speed for 10 minutes, until you retract the wings (no action required), or until you have the Incapacitated condition.

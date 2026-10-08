@@ -2,9 +2,9 @@
 category: Origin Feats
 onadd: {"InitiativeProf" 1} ^ApplyStats
 onremove: {"InitiativeProf" 1} ^RevertStats
-combat.start: "Incapacitated" ^HasEffect [] ?
-  "Alert: you can swap your Initiative with a willing ally's (neither of you Incapacitated)"
-  ^Alert
+roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Initiative" = & 0 = [ {} ] ?
+  "Incapacitated" ^HasEffect [ {} ] ?
+  { { "Alert: Initiative Swap" [ ] "a willing ally, neither Incapacitated" 0 } }
 
 You gain the following benefits.
 Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll.

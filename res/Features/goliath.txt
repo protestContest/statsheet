@@ -6,23 +6,28 @@ onadd: SpeedBonus 5 + "SpeedBonus" ^SetStat  ^Variant "ancestry" ^SetState
 onremove: SpeedBonus 5 - "SpeedBonus" ^SetStat
 setup: { { "Giant Ancestry" [
       {"Cloud Giant" "Fire Giant" "Frost Giant" "Hill Giant" "Stone Giant" "Storm Giant"}
-      : ^Menu : 0 < [ _ _ 0 ] ?
+      : "Giant Ancestry" \ ^Menu : 0 < [ _ _ 0 ] ?
       @ : "ancestry" ^SetState [ : ^Variant = [ _ ] ? ^SetVariant ] . 1
     ] [ "ancestry" ^GetState ] 1 {"ancestry"} } }
-onuse: ^Variant "Cloud Giant" = [ {"Large Form" "Cloud's Jaunt"} ^Menu : 0 < [ _ ] ?
-    1 = [ 1 "boon" ^Spend 0 = [] ?
-      "Cloud's Jaunt: teleport up to 30 ft to an unoccupied space you can see" ^Alert ] ?
-    Level 5 < [ "Large Form starts at character level 5" ^Alert ] ?
-    1 "large" ^Spend 0 = [] ? 0 "Large Form" ^AddDependent ] ?
-  Level 5 < [ "Large Form starts at character level 5" ^Alert ] ?
-  1 "large" ^Spend 0 = [] ? 0 "Large Form" ^AddDependent
+onuse: ^Variant "Cloud Giant" = [ "Goliath" {"Large Form" "Cloud's Jaunt"} ^Menu : 0 < [ _ 0 ] ?
+    1 = [ 1 "boon" ^Spend 0 = [ 0 ] ?
+      "Cloud's Jaunt: teleport up to 30 ft to an unoccupied space you can see" ^Alert 1 ] ?
+    Level 5 < [ "Large Form starts at character level 5" ^Alert 0 ] ?
+    1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1 ] ?
+  Level 5 < [ "Large Form starts at character level 5" ^Alert 0 ] ?
+  1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1
 bonusaction.list: {
-    [ ^Variant "Cloud Giant" = 0 = [] ? { "Cloud's Jaunt" [ 1 "boon" ^Spend 0 = [] ?
-      "Cloud's Jaunt: teleport up to 30 ft to an unoccupied space you can see" ^Alert ]
+    [ ^Variant "Cloud Giant" = 0 = [] ? { "Cloud's Jaunt" [ 1 "boon" ^Spend 0 = [ 0 ] ?
+      "Cloud's Jaunt: teleport up to 30 ft to an unoccupied space you can see" ^Alert 1 ]
       "boon" ^Remaining "%d left" ^Format "boon" ^Remaining 0 > } ] .
-    { "Large Form" [ 1 "large" ^Spend 0 = [] ? 0 "Large Form" ^AddDependent ]
+    { "Large Form" [ 1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1 ]
       [ Level 5 < [ "Level 5" ] ? 0 ] . Level 4 > "large" ^Remaining 0 > & } }
-roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
+roll.actions: "Kind" ^Context "Check" = [
+    "Grappled" ^HasEffect 0 = [ {} ] ?
+    "Skill" ^Context {"Athletics" "Acrobatics"} ^Contains 0 = [ {} ] ?
+    "Advantage" ^HasFlag [ {} ] ?
+    { { "Powerful Build" [ "Advantage" ^SetFlag ] "to end Grappled" 1 } } ] ?
+  "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   "Giant" ^Applied [ {} ] ?
   ^Variant {"Fire Giant" "Frost Giant" "Hill Giant"} ^Contains 0 = [ {} ] ?
   { { [ ^Variant "Fire Giant" = [ "Fire's Burn" ] ? ^Variant "Frost Giant" = [ "Frost's Chill" ] ?
@@ -35,21 +40,17 @@ roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] 
       "boon" ^Remaining "%d left" ^Format "boon" ^Remaining 0 > } }
 damage.before: ^Variant "Stone Giant" = 0 = [ _ 0 ] ?
   : 1 < [ _ 0 ] ?
-  "boon" ^Remaining 0 = [ _ 0 ] ?
+  "Combat" ^Context 0 = ReactionUsed | "boon" ^Remaining 0 = | [ _ 0 ] ?
   : "Stone's Endurance: take a Reaction to reduce the %d damage by 1d12 + CON?" "Reduce" "No"
   ^Confirm 0 = [ _ 0 ] ?
-  1 "boon" ^Spend 0 = [ _ 0 ] ?  1 "ReactionUsed" ^SetStat
+  1 "boon" ^Spend 0 = [ _ 0 ] ?  "Reaction" ^SpendTime
   { {1 12 ModCON} } "Stone's Endurance" ^RollPool : 0 < [ _ _ 0 ] ?
   ^Min 0 \ -
 damage.after: ^Variant "Storm Giant" = 0 = [ _ ] ?
-  _ "boon" ^Remaining 0 = [] ?
+  _ "Combat" ^Context 0 = ReactionUsed | "boon" ^Remaining 0 = | [] ?
   "Storm's Thunder: did a creature within 60 ft deal it? Take a Reaction to deal 1d8 Thunder?"
   "Strike" "No" ^Confirm 0 = [] ?
-  1 "boon" ^Spend 0 = [] ? 1 "ReactionUsed" ^SetStat 1 8 0 "Thunder" ^DamageRoll _
-roll.before: "Kind" ^Context "Check" = "Grappled" ^HasEffect 0 > & 0 = [] ?
-  "Skill" ^Context {"Athletics" "Acrobatics"} ^Contains 0 = [] ?
-  "Powerful Build: is this check to end the Grappled condition?" "Yes" "No" ^Confirm
-  [ "Advantage" ^SetFlag ] ?
+  1 "boon" ^Spend 0 = [] ? "Reaction" ^SpendTime 1 8 0 "Thunder" ^DamageRoll _
 
 Giant Ancestry. You are descended from Giants. Choose one of the following benefits—a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:
 Cloud's Jaunt (Cloud Giant). As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.
@@ -68,5 +69,7 @@ onremove: SpeedBonus 10 - "SpeedBonus" ^SetStat
 roll.before: "Kind" ^Context "Check" = "Ability" ^Context "STR" = & [ "Advantage" ^SetFlag ] ?
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Large Form ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Large Form ends" [ 0 ] 0 0 {} } }
 
 You are Large for 10 minutes or until you end it (no action required). You have Advantage on Strength checks, and your Speed increases by 10 feet.

@@ -6,9 +6,9 @@ classes: Druid
 range: Touch
 duration: Inst
 flags: VS
-material: rare oils worth 1,000+ GP, which the spell consumes
+material: Rare Oils 1000 consumed
 cast.before, prepared: _ "Reincarnate" = 0 = [] ?
-  "Dead no longer than 10 days?" "Cast" "Cancel" ^Confirm 0 = [ ^Prevent ] ?
+  "Dead no longer than 10 days?" "Cancel" "Cast" ^Confirm [ ^Prevent ] ?
 onuse: _ { { 1 10 0 } } "Reincarnate: species" ^RollPool : 1 < [ _ ] ? 1 -
   { "Aasimar" "Dragonborn" "Dwarf" "Elf" "Gnome" "Goliath" "Halfling" "Human" "Orc" "Tiefling" } \ @
   "The new body is %s (or the DM picks another playable species)" ^Alert

@@ -1,0 +1,9 @@
+=F Mastery: Topple
+category: Other
+roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
+  "Weapon" ^Context : "mastery" ^ItemInfo "Topple" = \ "mastered" ^ItemInfo & 0 = [ {} ] ?
+  { { { 6 [] ^Times } [ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "Ability" ^Context = ] ^Filter
+      0 @ {ModSTR ModDEX ModCON ModINT ModWIS ModCHA} \ @ 8 + PB +
+      "Topple: DC %d CON save or Prone" ^Format [ ] 0 0 } }
+
+Weapon mastery property (Battleaxe, Lance, Maul, Quarterstaff, Trident), for the weapon kinds whose mastery you have. If you hit a creature with this weapon, you can force the creature to make a Constitution saving throw (DC 8 plus the ability modifier used to make the attack roll and your Proficiency Bonus). On a failed save, the creature has the Prone condition. The damage roll after such a hit shows the DC.

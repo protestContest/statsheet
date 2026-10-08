@@ -1,0 +1,7 @@
+=I Powdered Silver
+category: Adventuring Gear
+policy: many
+price: 100
+tags: {"Silver Powder"}
+
+Powdered silver used as a spell component. Magic Circle needs salt and powdered silver worth 100+ GP, which the spell consumes.

@@ -6,10 +6,9 @@ classes: Sorcerer Warlock Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-material: a bit of gauze
-onuse: [ "Stored" ^Context [ _ 1 ] ? 2 - "Gaseous Form: up to %d creatures. Are you one of them?"
-  "Yes" "No" ^Confirm ] .
-  0 = [ "Gaseous Form" "Spell" ^AddDependent ] ?
+material: bit of gauze
+onuse: [ "Stored" ^Context [ _ 0 ] ? 2 - "Gaseous Form: up to %d creatures. Are you one of them?"
+  "No" "Yes" ^Confirm ] . [] ?
   0 "Gaseous Form" ^AddDependent
 
 A willing creature you touch shape-shifts, along with everything it's wearing and carrying, into a misty cloud for the duration. The spell ends on the target if it drops to 0 Hit Points or if it takes a Magic action to end the spell on itself.
@@ -29,10 +28,13 @@ damage.before: _ "Bludgeoning" ^Resist "Piercing" ^Resist "Slashing" ^Resist 0
 damage.after: _ HP 0 = [ ^RemoveSelf ] ?
 effect.before: _ "Prone" = [ "Immune to Prone. Add anyway?" "Add" "Immune"
   ^Confirm 0 = [ ^Prevent ] ? ] ?
-roll.before: "Kind" ^Context "Attack" = [ "Gaseous Form: you can't attack"
-    "Roll anyway" "Stop" ^Confirm 0 = [ 0 ^EndRoll ] ? ] ?
-  "Kind" ^Context "Save" = "Ability" ^Context : "STR" = \ : "DEX" = \ "CON" = | | &
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context : "STR" = \ : "DEX" = \ "CON" = | | &
   [ "Advantage" ^SetFlag ] ?
-action.list: { { "End Gaseous Form" [ ^RemoveSelf ] 0 1 } }
+action.list: { { "End Gaseous Form" [ ^RemoveSelf 1 ] 0 1 }
+  { "Gaseous Form: can't attack or cast" [ 0 ] "nor talk or use objects" 0 } }
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Gaseous Form ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Gaseous Form ends" [ 0 ] 0 0 {} } }
 
-You're a misty cloud: Fly Speed 10 feet (hover) and no other movement; Resistance to Bludgeoning, Piercing and Slashing; immune to Prone; Advantage on STR, DEX and CON saves. You can't talk, attack, cast spells or use objects. Ends at 0 HP, or as a Magic action.
+You're a misty cloud: Fly Speed 10 feet (hover) and no other movement; Resistance to Bludgeoning, Piercing and Slashing; immune to Prone; Advantage on STR, DEX and CON saves. You can't talk, attack, cast spells or use objects. Ends at 0 HP, or as a Magic action; lasts 1 hour (until your next rest).

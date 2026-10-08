@@ -4,7 +4,7 @@ policy: many
 variants: {"Cleric" "Druid" "Wizard"}
 state: { list: 0, abil: 0, cants: {}, spell: {}, learned: {}, free: pool [1] long }
 setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
-        {"Cleric" "Druid" "Wizard"} ^Menu : 0 < [ _ 0 ] ?
+        "Magic Initiate: spell list" {"Cleric" "Druid" "Wizard"} ^Menu : 0 < [ _ 0 ] ?
         {"Cleric" "Druid" "Wizard"} \ @
         : ^Variant = [ "list" ^SetState 1 ] ?
         : ^SetVariant ^Variant = 0 = [ 0 ] ?
@@ -13,7 +13,7 @@ setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
         {} "learned" ^SetState {} "cants" ^SetState {} "spell" ^SetState 1
       ] [ ^Variant ] 1 {"list"} } ] .
   { "Spellcasting Ability" [
-      {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ 0 ] ?
+      "Magic Initiate: spellcasting ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ 0 ] ?
       {"INT" "WIS" "CHA"} \ @ "abil" ^SetState
       "learned" ^GetState : ^ForgetSpells "abil" ^GetState \ ^LearnSpells 1
     ] [ "abil" ^GetState ] 1 {"abil"} }

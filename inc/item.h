@@ -39,6 +39,11 @@ void TakeItemOut(u32 n);                      // back to the top level
 bool ContainerIsEmpty(Item *container);      // no entry points at it
 
 void InitItems(void);
+// an item's own Use time (each instance keeps its own, set from its card's
+// `time` when added; ^SetTime changes it): "Action", "Bonus Action", "Reaction"
+u32 ItemTime(Item *item);
+void SetItemTime(Item *item, u32 time);
+void TrapSetTime(CalcState *state);  // time ^SetTime
 u32 ItemFlags(Card *def);   // the def's ITEM_* flags attribute
 char *ItemOnUse(Card *def); // the def's onuse code, nil when absent
 char *ItemOnEdit(Card *def); // the def's onedit code, nil when absent
@@ -55,7 +60,7 @@ void ExpandStartingEquipment(char *classManifest, char *bgManifest);
 void RestoreItem(Item *item);
 void RebuildItemView(Item *item);  // ^SetState: viewdef is a function of state
 void DropItemAt(u32 n);  // one unit; the entry leaves when it empties
-void UseItemAt(u32 n);
+bool UseItemAt(u32 n);  // the Use; whether it went ahead
 void SetItemEquipped(u32 n, bool on);
 void SetItemAttuned(u32 n, bool on);
 u32 NumAttuned(void);

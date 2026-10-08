@@ -11,16 +11,16 @@ cast.before, prepared: _ "Wish" = "lost" ^GetState & 0 = [] ?
   "Wish Stress: you can't cast Wish ever again. Cast anyway?" "Cast" "Cancel" ^Confirm
   0 = [ ^Prevent ] ?
 onedit: "Can you still cast Wish?" "Yes" "No (lost to Stress)" ^Confirm 0 = "lost" ^SetState
-onuse: _ { "Duplicate a spell" "Instant Health" "Resistance" "Another effect" } ^Menu
+onuse: _ "Wish: which use?" { "Duplicate a spell" "Instant Health" "Resistance" "Another effect" } ^Menu
   : 0 < [ _ ] ?
   : 0 = [ _ "Duplicate which spell?" { ^Spells [ "level" ^SpellInfo 9 < ] ^Filter
       [ ( { ) : } ] ^Each } 1 {} ^Choose
     : # 0 = [ _ ] ? 0 @ "NoMaterial" ^SetApplied : "level" ^SpellInfo ^CastAt _ ] ?
   [ : 1 = [ _ MaxHP HP - ^Heal "Charmed" ^HasEffect "Charmed" ^RemoveEffect "Petrified" ^HasEffect "Petrified" ^RemoveEffect
       1 "Exhaustion" ^RemoveEffect "Also end a curse, or an ability score or Hit Point maximum reduction, by hand" ^Alert ] ?
-    : 2 = [ _ "Are you one of the ten creatures?" "Yes" "No" ^Confirm 0 = [] ?
+    : 2 = [ _ "Are you one of the ten creatures?" "No" "Yes" ^Confirm [] ?
       { "Acid" "Bludgeoning" "Cold" "Fire" "Force" "Lightning" "Necrotic" "Piercing"
-        "Poison" "Psychic" "Radiant" "Slashing" "Thunder" } : ^Menu
+        "Poison" "Psychic" "Radiant" "Slashing" "Thunder" } : "Wish: Resistance to which type?" \ ^Menu
       : 0 < [ _ _ ] ? @ "Resistance" ^AddEffect ] ?
     _ ] .
   { { 2 4 0 } } "Wish Stress: days your Strength is 3" ^RollPool
@@ -49,6 +49,8 @@ onremove: STRBase "str" ^GetState - "STRBase" ^SetStat
 cast.after: _ _ "rested" ^GetState [] ? "CastLevel" ^Context : 1 < [ _ ] ?
   ( { { ) 10 0 } } "Wish Stress: Necrotic damage to you" ^RollPool
   : 0 > [ "Necrotic" 3 ^Damage ] ? _
+longrest.rows: "rested" ^GetState [ { { "Wish Stress: the days count down" [ 0 ] 0 0 {} } } ] ?
+  { { "Wish Stress: casting stops hurting; the days count down" [ 0 ] 0 0 {} } }
 longrest.end: 1 "rested" ^SetState
   "Wish Stress: did you spend the day resting?" "Rested" "No" ^Confirm 1 +
   "days" ^GetState \ - : "days" ^SetState

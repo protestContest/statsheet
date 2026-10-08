@@ -1,0 +1,7 @@
+=I Platinum Ring
+category: Adventuring Gear
+policy: many
+price: 50
+tags: {"Platinum Rings"}
+
+A platinum ring used as a spell component. Warding Bond needs a pair of platinum rings worth 50+ GP each, which you and the target wear for the duration.

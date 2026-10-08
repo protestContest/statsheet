@@ -5,6 +5,6 @@ price: 25
 attack.list: { { "Throw Holy Water" [
     8 ModDEX + PB + "Holy Water: DEX save DC %d; a Fiend or Undead takes 2d8 Radiant on a failure"
     "Throw" "Cancel" ^Confirm
-    0 = [] ?  0 1 "Holy Water" ^RemoveItem  2 8 0 "Radiant" ^DamageRoll _ ] 0 1 } }
+    0 = [ 0 ] ?  0 1 "Holy Water" ^RemoveItem  2 8 0 "Radiant" ^DamageRoll _ 1 ] 0 1 } }
 
 When you take the Attack action, you can replace one attack with throwing a flask of Holy Water at a creature you can see within 20 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), a Fiend or an Undead takes 2d8 Radiant damage.

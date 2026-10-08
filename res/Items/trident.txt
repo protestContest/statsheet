@@ -1,7 +1,7 @@
 =I Trident
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d8 Piercing martial thrown(20/60) versatile(1d10)
+weapon: 1d8 Piercing martial thrown(20/60) versatile(1d10) mastery(topple)
 price: 5
 
 A Martial Melee weapon with the Thrown (Range 20/60) and Versatile (1d10) properties. Deals 1d8 Piercing damage. Mastery: Topple.

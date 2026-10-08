@@ -7,8 +7,8 @@ onremove: "asi" ^GetState ^RevertStats
 roll.before: "Kind" ^Context "DeathSave" = [ "Advantage" ^SetFlag ] ?
   "Speedy Recovery" ^Applied "Kind" ^Context "Heal" = & 0 = [] ?  0 0 0 ModCON - 0 ^AddDice
 bonusaction.list: { { "Speedy Recovery" [ ^UseSelf ] "spend 1 Hit Point Die" NumHitDie 0 > } }
-onuse: NumHitDie 0 = [ "Speedy Recovery: no Hit Point Dice left" ^Alert ] ?
-  0 [ "Speedy Recovery" ^SetApplied ^SpendHitDie _ ] ^WithContext
+onuse: NumHitDie 0 = [ "Speedy Recovery: no Hit Point Dice left" ^Alert 0 ] ?
+  0 [ "Speedy Recovery" ^SetApplied ^SpendHitDie ] ^WithContext 0 < 0 =
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Constitution score by 1, to a maximum of 20.

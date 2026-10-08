@@ -1,0 +1,6 @@
+=I Sealable Vessel
+category: Adventuring Gear
+price: 2000
+tags: {"Vessel"}
+
+A sealable vessel used as a spell component. Clone needs one worth 2,000+ GP and large enough to hold the clone, along with a diamond worth 1,000+ GP, which it consumes.

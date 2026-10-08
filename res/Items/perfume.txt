@@ -14,5 +14,7 @@ roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Persuasion" = & 0 = [ 
   { { "Perfume" [ "Advantage" ^SetFlag ] "Indifferent Humanoid" 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Perfume ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Perfume ends" [ 0 ] 0 0 {} } }
 
 For 1 hour after applying Perfume, you have Advantage on Charisma (Persuasion) checks to influence an Indifferent Humanoid within 5 feet.

@@ -6,7 +6,7 @@ classes: Wizard
 range: 30 ft
 duration: 8 hr
 flags: VS
-material: a silver whistle
+material: silver whistle
 onuse: _ 0 "Faithful Hound" ^AddDependent
 
 You conjure a phantom watchdog in an unoccupied space that you can see within range. The hound remains for the duration or until the two of you are more than 300 feet apart from each other.
@@ -21,7 +21,8 @@ onadd: ^CaptureContext "origin" ^SetState
 turn.start: "Faithful Hound: is an enemy within 5 ft of the hound?" "Bite" "No" ^Confirm 0 = [] ?
   "origin" ^GetState [ SpellSaveDC "The hound bites: DEX save DC %d or 4d8 Force" ^Alert
     4 8 0 "Force" ^DamageRoll _ ] ^WithContext
-action.list: { { "Move Faithful Hound" [] 0 1 } }
+action.list: { { "Move Faithful Hound" [ 1 ] 0 1 } }
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Faithful Hound ends" [ 0 ] 0 0 {} } }
 
 Your phantom watchdog barks at intruders who don't speak the password. At the start of your turns it bites an enemy within 5 ft (DEX save or 4d8 Force). Magic action: move it up to 30 ft. Ends after 8 hours (at your next long rest).

@@ -6,13 +6,14 @@ classes: Cleric Druid Wizard
 range: Self
 duration: Inst
 flags: VSR
-material: specially marked sticks, bones, cards, or other divinatory tokens worth 25+ GP
+material: Divinatory Tokens 25
 state: { casts: 0 }
 onuse: _ "casts" ^GetState : 1 + "casts" ^SetState 25 * 1 + 100 ^Rand \ <
   [ "Augury: no answer (cast again since your last Long Rest)" ^Alert ] ?
   "Augury: the DM gives an omen (Weal, Woe, Weal and woe, or Indifference)" ^Alert
 onedit: "Augury casts since your last Long Rest" 0 20 ^AskNumber : 0 < [ _ ] ? "casts" ^SetState
 longrest.end, assigned: 0 "casts" ^SetState
+longrest.rows, assigned: "casts" ^GetState 0 = [ {} ] ? { { "Augury: casts since your last Long Rest reset" [ 0 ] 0 0 {} } }
 
 You receive an omen from an otherworldly entity about the results of a course of action that you plan to take within the next 30 minutes. The DM chooses the omen from the Omens table.
 Omens:

@@ -1,0 +1,7 @@
+=F Mastery: Push
+category: Other
+roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
+  "Weapon" ^Context : "mastery" ^ItemInfo "Push" = \ "mastered" ^ItemInfo & 0 = [ {} ] ?
+  { { "Push: 10 ft straight away" [ ] "if Large or smaller" 0 } }
+
+Weapon mastery property (Greatclub, Heavy Crossbow, Pike, Warhammer), for the weapon kinds whose mastery you have. If you hit a creature with this weapon, you can push the creature up to 10 feet straight away from yourself if it is Large or smaller. The damage roll after such a hit reminds you.

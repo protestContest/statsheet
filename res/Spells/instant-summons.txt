@@ -6,7 +6,7 @@ classes: Wizard
 range: Touch
 duration: Until dispelled
 flags: VSR
-material: a sapphire worth 1,000+ GP
+material: Sapphire 1000
 onuse: _ 0 "Instant Summons" ^AddDependent
 
 You touch the sapphire used in the casting and an object weighing 10 pounds or less whose longest dimension is 6 feet or less. The spell leaves an Invisible mark on that object and invisibly inscribes the object's name on the sapphire. Each time you cast this spell, you must use a different sapphire.
@@ -16,7 +16,7 @@ If another creature is holding or carrying the object, crushing the sapphire doe
 =E Instant Summons
 category: Spell Effects
 policy: many
-onuse: "The object appears in your hand, or you learn who holds it and where" ^Alert ^EndSpell
+onuse: "The object appears in your hand, or you learn who holds it and where" ^Alert ^EndSpell 1
 action.list: { { "Crush the sapphire" [ ^UseSelf ] "Instant Summons" 1 } }
 
 A marked object. Take a Magic action (Trigger, outside combat) to crush the sapphire: the object appears in your hand, or you learn who holds it and where they are. The spell then ends.

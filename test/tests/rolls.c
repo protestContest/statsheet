@@ -42,7 +42,7 @@ TEST(magic_missile_casts)
 {
   Lenient(true);
   EvalCode("\"Magic Missile\" 1 ^CastAt");
-  CHECK(Transcript("Magic Missile: 3d4+3 |"));
+  CHECK(Transcript("Magic Missile: 1d4+1 1d4+1 1d4+1 |"));
 }
 
 // two Bless instances: only the oldest reacts, so one d4
@@ -85,7 +85,7 @@ TEST(lucky_and_portent_one_button_each)
   EvalAs(portent, "15 \"d1\" ^SetState 7 \"d2\" ^SetState");  // a long rest's roll
   SaveRoll(HashStr("WIS"), 0, 0);
   CHECK(Transcript("WIS Save buttons: [Portent] [Roll]"));
-  CHECK(Transcript("WIS Save buttons: [Lucky] [OK]"));
+  CHECK(Transcript("WIS Save buttons: [Lucky] [Fail] [Pass]"));
 }
 
 // Portent sets the d20; Heroic Inspiration unrolls it, and Portent is offered

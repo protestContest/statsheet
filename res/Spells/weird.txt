@@ -17,6 +17,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "WIS save DC %d; on a success the spell ends on it" ^Alert
-  5 10 0 "Psychic" ^DamageRoll _ ] ^WithContext
+  5 10 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
 
 Your illusory terrors. A Frightened target makes a WIS save at the end of each of its turns: Trigger when it fails, to roll its 5d10 Psychic damage. On a success the spell ends on that target.

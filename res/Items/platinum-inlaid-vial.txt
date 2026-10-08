@@ -1,0 +1,5 @@
+=I Platinum-Inlaid Vial
+category: Adventuring Gear
+price: 400
+
+A platinum-inlaid vial holding a pickled tentacle and an eyeball, used as a spell component. Summon Aberration needs one worth 400+ GP.

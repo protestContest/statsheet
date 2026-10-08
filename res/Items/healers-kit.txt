@@ -2,7 +2,7 @@
 category: Adventuring Gear
 price: 5
 state: { uses: pool [10] never }
-onuse: 1 "uses" ^Spend 0 = [ 0 ] ?
+onuse: 1 "uses" ^Spend 0 = [ 0 1 - ] ?
   "uses" ^Remaining : "Stabilize an Unconscious creature at 0 HP, no Medicine check needed. Uses left: %d" ^Alert
   0 =
 

@@ -6,6 +6,10 @@ classes: Druid Ranger Sorcerer
 range: 60 ft
 duration: 1 min
 flags: VSC
+cast.before: \ "Dominate Beast" = 0 = [ _ ] ?
+  : 7 < 0 = [ _ "8 hr" "Duration" ^SetContext ] ?
+  : 6 = [ _ "1 hr" "Duration" ^SetContext ] ?
+  5 = [ "10 min" "Duration" ^SetContext ] ?
 onuse: _ SpellSaveDC "WIS save DC %d (Advantage if you or your allies are fighting it) or Charmed" ^Alert
   0 "Dominate Beast" ^AddDependent
 
@@ -20,7 +24,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "The beast took damage and repeats the WIS save (DC %d). Did it succeed?" "Saved" "Failed" ^Confirm
-  [ ^EndSpell ] ?
-reaction.list: { { "Command the beast's Reaction" [] 0 1 } }
+  [ ^EndSpell 1 ] ? 1
+reaction.list: { { "Command the beast's Reaction" [ 1 ] 0 1 } }
 
 You command a Charmed Beast telepathically. Trigger when it takes damage: it repeats the WIS save, and a success ends the spell. Ordering it to take a Reaction costs your Reaction.

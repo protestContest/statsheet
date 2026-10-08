@@ -18,15 +18,19 @@ longrest.end: ^RemoveSelf
 damage.absorb: "hp" ^GetState ^Min : "hp" ^GetState \ - "hp" ^SetState
 cast.after: : 0 = [ _ _ ] ? \ "school" ^SpellInfo "Abjuration" = 0 = [ _ ] ?
   2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState
-bonusaction.list: { { "Recharge Arcane Ward" [ "Expend a spell slot of level" 1 MaxSpellLevel
-      ^AskNumber : 1 < [ _ ] ? : ^ExpendSlot 0 = [ _ ] ?
-      2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState ]
+bonusaction.list: { { "Recharge Arcane Ward" [
+      { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter
+      : # 0 = [ _ "No spell slots left" ^Alert 0 ] ?
+      : ( { ) [ "Level %d slot" ^Format ] ^Each } "Arcane Ward: expend a slot" \ ^Menu
+      : 0 < [ _ _ 0 ] ? @ : ^ExpendSlot 0 = [ _ 0 ] ?
+      2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState 1 ]
     "2 HP per slot level" 1 } }
-reaction.list: 0 "Projected Ward" ^Granted 0 = [ {} ] ?
-  { { "Projected Ward" [ "Damage the other creature takes" 0 999 ^AskNumber : 0 < [ _ ] ?
+reaction.list: Level 6 < [ {} ] ?
+  { { "Projected Ward" [ "Damage the other creature takes" 0 999 ^AskNumber : 0 < [ _ 0 ] ?
       : "hp" ^GetState ^Min : "hp" ^GetState \ - "hp" ^SetState
-      - "Projected Ward: the creature takes %d" ^Alert ]
+      - "Projected Ward: the creature takes %d" ^Alert 1 ]
     "hp" ^GetState "Ward: %d HP" ^Format "hp" ^GetState 0 > } }
+longrest.rows: { { "Arcane Ward ends" [ 0 ] 0 0 {} } }
 onedit: "Arcane Ward HP" 0 Level 2 * ModINT + ^AskNumber : 0 < [ _ ] ? "hp" ^SetState
 viewdef: [ "hp" ^GetState ] ^Value
 

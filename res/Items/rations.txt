@@ -2,6 +2,6 @@
 category: Consumable
 policy: many
 price: 1
-onuse: "Eat a day of Rations?" "Eat" "Cancel" ^Confirm
+onuse: 1
 
 Travel-ready food, including jerky, dried fruit, hardtack, and nuts.

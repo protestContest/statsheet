@@ -82,6 +82,7 @@ void (*TakePendingMenuLeaf(void))(void);
 // open, so [B] in a chooser it opened goes back one level.
 void SetPendingMenuLeaf(void (*fn)(void));
 void RunCombatMenu(void);  // the Combat menu (combat_menu.c)
+void ClearTurnRows(void);  // the turn's extra rows start unused (End Turn)
 void InitMenuTitled(Menu *menu, char *title, MenuItem *items, u32 numItems);
 void InitMenuMsg(Menu *menu, char *title, char *info, MenuItem *items,
     u32 numItems);

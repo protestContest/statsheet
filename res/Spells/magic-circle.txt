@@ -6,9 +6,11 @@ classes: Cleric Paladin Warlock Wizard
 range: 10 ft
 duration: 1 hr
 flags: VS
-material: salt and powdered silver worth 100+ GP, which the spell consumes
-onuse: 2 - : SpellSaveDC "Magic Circle lasts %d hr. Chosen creature types: CHA save DC %d to teleport or travel across it" ^Alert
-  : 3 < [ _ "Magic Circle" "Spell" ^AddDependent ] ? "%d hr" ^Format "Magic Circle" ^AddDependent
+material: Powdered Silver 100 consumed
+cast.before, prepared: \ "Magic Circle" = 0 = [ _ ] ? : 3 > 0 = [ _ ] ?
+  2 - "%d hr" ^Format "Duration" ^SetContext
+onuse: 2 - SpellSaveDC "Magic Circle lasts %d hr. Chosen creature types: CHA save DC %d to teleport or travel across it" ^Alert
+  0 "Magic Circle" ^AddDependent
 
 You create a 10-foot-radius, 20-foot-tall Cylinder of magical energy centered on a point on the ground that you can see within range. Glowing runes appear wherever the Cylinder intersects with the floor or other surface.
 Choose one or more of the following types of creatures: Celestials, Elementals, Fey, Fiends, or Undead. The circle affects a creature of the chosen type in the following ways:
@@ -20,6 +22,13 @@ Using a Higher-Level Spell Slot. The duration increases by 1 hour for each spell
 
 =E Magic Circle
 category: Spell Effects
+state: { hours: 1 }
+viewdef: [ "hours" ^GetState ] ^Value " hr" ^Label
+onadd: "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 2 - "hours" ^SetState
+defend.list: { { "Magic Circle: its creature types have Disadvantage vs targets inside" [ 0 ] "if it protects you" 0 } }
+shortrest.end: "hours" ^GetState 1 > [] ? ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: "hours" ^GetState 1 > [ {} ] ? { { "Magic Circle ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Magic Circle ends" [ 0 ] 0 0 {} } }
 
-Your upcast Magic Circle, lasting the hours shown: it ends at your next long rest, or remove it by hand when its time runs out.
+Your Magic Circle, lasting the hours shown (1 hour, plus 1 for each slot level above 3): 1 hour ends at your next rest, longer at your next long rest; remove it by hand when its time runs out. The chosen creature types have Disadvantage on attack rolls against targets inside, and can't possess, charm or frighten them.

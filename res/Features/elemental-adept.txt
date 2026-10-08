@@ -11,14 +11,14 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Energy Mastery" [
-      {"Acid" "Cold" "Fire" "Lightning" "Thunder"} : ^Menu : 0 < [ _ _ 0 ] ? @
+      {"Acid" "Cold" "Fire" "Lightning" "Thunder"} : "Energy Mastery" \ ^Menu : 0 < [ _ _ 0 ] ? @
       ^SetVariant ^Variant "type" ^SetState 1
     ] 0 1 {"type"} } }
 onadd: ^Variant "type" ^SetState
 onremove: "asi" ^GetState ^RevertStats
-roll.before: "Spell" ^Context 0 = ^Variant 0 = | [] ?
-  ^Dice [ "type" ^DieInfo ^Variant = ] ^Filter #
-  [ ^Variant "%s Resistance ignored" ^Alert ] ?
+roll.actions: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & ^Variant 0 = 0 = & 0 = [ {} ] ?
+  ^Dice [ "type" ^DieInfo ^Variant = ] ^Filter # 0 = [ {} ] ?
+  { { ^Variant "Elemental Adept: ignores %s Resistance" ^Format [ ] 0 0 } }
 roll.after: "Spell" ^Context 0 = ^Variant 0 = | [] ?
   ^Dice [ : "fresh" ^DieInfo \ : "value" ^DieInfo 1 = \ "type" ^DieInfo ^Variant = & & ]
   ^Filter [ 2 ^SetDie ] ^Each

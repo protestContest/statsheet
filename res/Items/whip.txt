@@ -1,7 +1,7 @@
 =I Whip
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d4 Slashing martial finesse reach
+weapon: 1d4 Slashing martial finesse reach mastery(slow)
 price: 2
 
 A Martial Melee weapon with the Finesse and Reach properties. Deals 1d4 Slashing damage. Mastery: Slow.

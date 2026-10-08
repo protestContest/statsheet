@@ -6,8 +6,10 @@ classes: Druid Wizard
 range: 60 ft
 duration: 10 min
 flags: VSC
-onuse: _ {"Air: Lightning" "Earth: Thunder" "Fire: Fire" "Water: Cold"} ^Menu : 0 < [ _ ] ?
-  {"Air" "Earth" "Fire" "Water"} \ @ "Conjure Elemental" ^AddDependent
+cast.before, prepared: _ "Conjure Elemental" = 0 = [] ?
+  "Conjure Elemental: element" {"Air: Lightning" "Earth: Thunder" "Fire: Fire" "Water: Cold"} ^Menu
+  : 0 < [ _ ^Prevent ] ? {"Air" "Earth" "Fire" "Water"} \ @ "element" ^SetContext
+onuse: _ "element" ^Context "Conjure Elemental" ^AddDependent
 
 You conjure a Large, intangible spirit from the Elemental Planes that appears in an unoccupied space within range. Choose the spirit's element, which determines its damage type: air (Lightning), earth (Thunder), fire (Fire), or water (Cold). The spirit lasts for the duration.
 Whenever a creature you can see enters the spirit's space or starts its turn within 5 feet of the spirit, you can force that creature to make a Dexterity saving throw if the spirit has no creature Restrained. On a failed save, the target takes 8d8 damage of the spirit's type, and the target has the Restrained condition until the spell ends. At the start of each of its turns, the Restrained target repeats the save. On a failed save, the target takes 4d8 damage of the spirit's type. On a successful save, the target isn't Restrained by the spirit.
@@ -18,9 +20,10 @@ category: Spell Effects
 variants: {"Air" "Earth" "Fire" "Water"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: {"Engulf (8d8)" "Restrained, fails again (4d8)"} ^Menu : 0 < [ _ ] ?
+onuse: "Conjure Elemental: which save?" {"Engulf (8d8)" "Restrained, fails again (4d8)"} ^Menu
+  : 0 < [ _ 0 ] ?
   "origin" ^GetState [ 0 = 4 * 4 + "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] . 5 - + 8 0
   [ ^Variant : "Air" = [ _ "Lightning" ] ? : "Earth" = [ _ "Thunder" ] ? : "Water" = [ _ "Cold" ] ? _ "Fire" ] .
-  ( SpellSaveDC "DEX save DC %d; on a failure, damage and Restrained" ^Alert ) ^DamageRoll _ ] ^WithContext
+  ( SpellSaveDC "DEX save DC %d; on a failure, damage and Restrained" ^Alert ) ^DamageRoll _ ] ^WithContext 1
 
 Your elemental spirit (the variant): Air deals Lightning, Earth Thunder, Fire Fire, Water Cold. Trigger when a creature you can see enters its space or starts its turn within 5 feet, and nothing is Restrained by it: a DEX save, 8d8 and Restrained on a failure. The Restrained creature repeats the save at the start of each of its turns: 4d8 on a failure, free on a success. One more d8 per slot level above 5.

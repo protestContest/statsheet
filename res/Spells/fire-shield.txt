@@ -6,8 +6,9 @@ classes: Druid Sorcerer Wizard
 range: Self
 duration: 10 min
 flags: VS
-material: a bit of phosphorus or a firefly
-onuse: _ {"Warm" "Chill"} : ^Menu 0 ^Max @ "Fire Shield" ^AddDependent
+material: bit of phosphorus or a firefly
+onuse: _ "Fire Shield: which shield?" "Warm" "Chill" ^Confirm
+  {"Chill" "Warm"} \ @ "Fire Shield" ^AddDependent
 
 Wispy flames wreathe your body for the duration, shedding Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
 The flames provide you with a warm shield or a chill shield, as you choose. The warm shield grants you Resistance to Cold damage, and the chill shield grants you Resistance to Fire damage.
@@ -25,5 +26,7 @@ damage.after: _ "DamageAttack" ^Ask "Melee" = 0 = [] ?
     ( 2 8 0 ) ^DamageRoll _ ] ^WithContext
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Fire Shield ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Fire Shield ends" [ 0 ] 0 0 {} } }
 
 Warm: Resistance to Cold, and a creature within 5 ft that hits you with a melee attack takes 2d8 Fire. Chill: Resistance to Fire, and it takes 2d8 Cold. Lasts 10 minutes (until a rest).

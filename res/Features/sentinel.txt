@@ -1,6 +1,6 @@
 =F Sentinel
 category: General Feats
-prereq: Level 3 >
+prereq: Level 3 > STR 12 > DEX 12 > | &
 state: { asi: {} }
 onremove: "asi" ^GetState ^RevertStats
 setup: { { "Ability Score Increase" [
@@ -8,11 +8,14 @@ setup: { { "Ability Score Increase" [
     {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
-reaction.list: { { "Sentinel Attack" [ "weapon" ^PickAttack : 0 = [ _ ] ?
-    ^Attack 0 > [ "Halt: the creature's Speed is 0 for the rest of this turn" ^Alert ] ? ]
-    "Opportunity Attack, with Halt" 1 } }
+reaction.list: { { "Guardian" [ 0 [ "Guardian" ^SetApplied
+      0 ^PickAttack : 0 = [ _ 0 1 - ] ? ^Attack ] ^WithContext 0 < 0 = ]
+    "Opportunity Attack" 1 } }
+roll.verdict: "Kind" ^Context "Attack" = 0 = [ _ ] ? 1 < [] ?
+  "AttackFrom" ^Context "Opportunity" = "Guardian" ^Applied | 0 = [] ?
+  "Halt: the creature's Speed is 0 for the rest of the current turn" ^Alert
 
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
-Guardian. Immediately after a creature within 5 feet of you takes the Disengage action, or if a creature within your reach makes an attack against a target other than you, you can make an Opportunity Attack against that creature.
-Halt. When you hit a creature with an Opportunity Attack, the creature's Speed becomes 0 for the rest of the current turn.
+Prerequisite: Level 4+, Strength or Dexterity 13+
+Ability Score Increase: +1 to Strength or Dexterity (max 20).
+Guardian: right after a creature within 5 ft of you takes the Disengage action or hits someone other than you with an attack, you can make an Opportunity Attack against it.
+Halt: a creature you hit with an Opportunity Attack has Speed 0 for the rest of that turn.

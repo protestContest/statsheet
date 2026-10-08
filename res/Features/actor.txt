@@ -8,7 +8,7 @@ roll.actions: "Kind" ^Context "Check" = "Skill" ^Context : "Deception" = \ "Perf
   0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Impersonation" [ "Advantage" ^SetFlag ^RollDice ] "while disguised" 1 } }
-onuse: 8 ModCHA + PB + "Mimicry: a listener needs a DC %d Insight check to tell it's faked" ^Alert
+onuse: 8 ModCHA + PB + "Mimicry: a listener needs a DC %d Insight check to tell it's faked" ^Alert 1
 
 General feat (Prerequisite: Level 4+, Charisma 13+).
 Ability Score Increase. Increase your Charisma score by 1, to a maximum of 20.

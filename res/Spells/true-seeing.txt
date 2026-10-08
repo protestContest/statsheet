@@ -6,8 +6,8 @@ classes: Bard Cleric Sorcerer Warlock Wizard
 range: Touch
 duration: 1 hr
 flags: VSE
-material: mushroom powder worth 25+ GP, which the spell consumes
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  [ "120 ft" "Truesight" ^AddDependent ] ?
+material: Mushroom Powder 25 consumed
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
+  0 = [ "120 ft" "Truesight" ^AddDependent ] ?
 
 For the duration, the willing creature you touch has Truesight with a range of 120 feet.

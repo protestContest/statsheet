@@ -2,7 +2,9 @@
 category: Combat
 turn.start: ^RemoveSelf
 combat.end: ^RemoveSelf
-roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & Speed 0 > &
-  "Incapacitated" ^HasEffect 0 = & [ "Advantage" ^SetFlag ] ?
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & 0 = [] ?
+  Speed 1 < "Incapacitated" ^HasEffect 0 > | [ ^RemoveSelf ] ?  "Advantage" ^SetFlag
+defend.list: Speed 1 < "Incapacitated" ^HasEffect 0 > | [ {} ] ?
+  { { "Dodging: attackers have Disadvantage" [ 0 ] "if you can see them" 0 } }
 
 Until the start of your next turn, attack rolls against you have Disadvantage if you can see the attacker, and you make Dexterity saving throws with Advantage. You lose this benefit if Incapacitated or if your Speed is 0.

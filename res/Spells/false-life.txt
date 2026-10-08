@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: Self
 duration: Inst
 flags: VS
-material: a drop of alcohol
+material: drop of alcohol
 onuse: 5 * 1 - ( { { 2 4 ) } } "False Life" ^RollPool : 0 < [ _ ] ? ^GainTempHP
 
 You gain 2d4 + 4 Temporary Hit Points.

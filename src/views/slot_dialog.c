@@ -2,6 +2,7 @@
 #include "sprite.h"
 #include "ui.h"
 #include "views.h"
+#include "spells.h"
 
 /*
 The slot-recovery dialog: a budget spent recovering expended slots (Arcane
@@ -13,10 +14,9 @@ one, refunding the budget. Used never rises above where it started: the
 dialog only restores. [A] confirms, [B] cancels. A footer shows the
 remaining budget live.
 
-The ^PickSlots trap runs it over {label total used cost} rows and pushes
-the slots recovered per row plus a confirmed flag; the caller applies them
-with ^SetStat. Rows with no slots are accepted but not shown, and recover
-none.
+The ^PickSlots trap runs it over the slot levels 1..maxLevel with slots
+spent, each costing its level, and pushes the slots recovered per level plus
+a confirmed flag; the caller applies them with ^RestoreSlots.
 */
 
 #define cursorTile 512
@@ -201,46 +201,50 @@ static void RunSlotDialog(SlotDialog *d)
   Run(&d->asView);
 }
 
-// <rows> <budget> <info> ^PickSlots: runs the dialog; pushes (counts,
-// confirmed). rows is a list of {label total used cost}; counts parallels
-// it, the slots each row recovered. info is a string (a ^Format result; 0 for none), shown at
-// the top — provenance for unprompted appearances.
+// maxLevel budget info ^PickSlots -- counts confirmed: the dialog over the
+// slot levels 1..maxLevel with slots spent, each costing its level; counts
+// has one entry per level (the slots recovered there). It changes nothing.
+// info is plain text (0 for none), shown at the top.
 void TrapPickSlots(CalcState *state)
 {
   Assert(state->top >= 3);
   u32 infoHash = (u32)state->stack[--state->top];
   char *infoStr = infoHash ? GetString(infoHash) : nil;
   i16 budget = (i16)state->stack[--state->top];
-  i32 *rows = GetList(state, state->stack[--state->top]);
-  u32 numIn = VecCount(rows);
+  i32 maxLevel = state->stack[--state->top];
+  maxLevel = Max(0, Min(9, maxLevel));
+  static char *labels[9] = {
+    "Level 1", "Level 2", "Level 3", "Level 4", "Level 5",
+    "Level 6", "Level 7", "Level 8", "Level 9",
+  };
 
   SlotDialog d;
-  i16 map[maxRows];  // dialog row -> input row
+  i16 map[maxRows];  // dialog row -> level - 1
   d.numRows = 0;
   d.budget = budget;
   d.info = infoStr;
-  for (u32 i = 0; i < numIn && d.numRows < maxRows; i++) {
-    i32 *rec = GetList(state, rows[i]);
-    Assert(VecCount(rec) == 4);
-    i16 total = (i16)rec[1];
-    if (total <= 0) continue;
+  for (i32 level = 1; level <= maxLevel; level++) {
+    i16 total = (i16)SlotsTotal((i16)level), used = (i16)SlotsUsed((i16)level);
+    if (total <= 0 || used <= 0) continue;
     SlotRow *row = &d.rows[d.numRows];
-    row->label = (u32)rec[0];
+    row->label = HashStr(labels[level - 1]);
     row->total = total;
-    row->used = row->initUsed = (i16)rec[2];
-    row->cost = (i16)rec[3];
-    map[d.numRows++] = i;
+    row->used = row->initUsed = (i16)Min(used, total);
+    row->cost = (i16)level;
+    map[d.numRows++] = (i16)(level - 1);
   }
 
   bool confirmed = false;
   if (d.numRows > 0) {
     RunSlotDialog(&d);
     confirmed = d.confirmed;
+  } else {
+    Alert("No spell slots to recover");
   }
 
   i32 *counts = 0;
   VecMakeRoom(counts, 1);  // allocate even when empty (see calc list table)
-  for (u32 i = 0; i < numIn; i++) VecPush(counts, 0);
+  for (i32 i = 0; i < maxLevel; i++) VecPush(counts, 0);
   for (i16 j = 0; j < d.numRows; j++) {
     counts[map[j]] = d.rows[j].initUsed - d.rows[j].used;
   }

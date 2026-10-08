@@ -15,8 +15,13 @@ The hand can't attack, activate magic items, or carry more than 10 pounds.
 
 =E Mage Hand
 category: Spell Effects
-action.list: { { "Control Mage Hand" [ "Manipulate an object, open an unlocked door or container, stow or retrieve an item, or pour out a vial; move the hand up to 30 ft" ^Alert ] 0 1 } }
-combat.end: "Remove Mage Hand?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+action.list: { { "Control Mage Hand" [ 1 ] "use it; move it 30 ft" 1 } }
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Mage Hand ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Mage Hand ends" [ 0 ] 0 0 {} } }
 
-A spectral hand within 30 ft. Magic action: control it again and move it up to 30 ft. It can't attack, activate magic items, or carry more than 10 lb. Ends after 1 minute, or when you cast Mage Hand again.
+A spectral hand within 30 ft. Magic action: control it again and move it up to 30 ft. It can't attack, activate magic items, or carry more than 10 lb. Ends after 1 minute (10 of your turns in combat; out of combat, at your next rest), or when you cast Mage Hand again.

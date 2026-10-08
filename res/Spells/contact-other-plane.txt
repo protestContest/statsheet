@@ -6,7 +6,8 @@ classes: Warlock Wizard
 range: Self
 duration: 1 min
 flags: VR
-onuse: _ "INT" 15 "Failure: 6d6 Psychic, Incapacitated" ^SaveRoll : 0 < [ _ ] ?
+onuse: _ {"SaveSource" "Spell" "SaveCondition" "Incapacitated"} [ "INT" 15 "Failure: 6d6 Psychic, Incapacitated" ^SaveRoll ]
+  ^WithContext : 0 < [ _ ] ?
   [ "Ask up to five questions; the DM answers each in one word" ^Alert ] ?
   0 "Contact Other Plane" ^AddDependent
   { {6 6 0} } "Psychic damage to you" ^RollPool : 0 < [ _ ] ? "Psychic" 0 ^Damage
@@ -18,5 +19,6 @@ On a failed save, you take 6d6 Psychic damage and have the Incapacitated conditi
 category: Spell Effects
 onadd: 0 "Incapacitated" ^AddDependent
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Contact Other Plane: Incapacitated ends" [ 0 ] 0 0 {} } }
 
 You're Incapacitated until you finish a Long Rest. A Greater Restoration spell cast on you ends this effect.

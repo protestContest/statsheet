@@ -6,12 +6,14 @@ classes: Sorcerer Wizard
 range: Touch
 duration: 1 min
 flags: VSC
-material: a hot pepper
-onuse: "Cast on yourself?" "You" "Other" ^Confirm 0 =
-  [ 1 + SpellSaveDC \ "Dragon's Breath: a Magic action exhales a 15-ft Cone: DEX save DC %d, %dd6, half on a success" ^Alert
-    "Dragon's Breath" "Spell" ^AddDependent ] ?
-  _ {"Acid" "Cold" "Fire" "Lightning" "Poison"} : ^Menu : 0 < [ _ _ ] ?
-  @ "Dragon's Breath" ^AddDependent
+material: hot pepper
+cast.before: \ "Dragon's Breath" = 0 = [ _ ] ? _
+  {"Acid" "Cold" "Fire" "Lightning" "Poison"} "Dragon's Breath: damage type" \ : ( \ ) ^Menu
+  : 0 < [ _ _ ^Prevent ] ? @ "DBType" ^SetContext
+onuse: [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
+  [ 1 + SpellSaveDC \ "DBType" ^Context
+    "Dragon's Breath: the target's Magic action exhales a 15-ft Cone, DEX save DC %d, %dd6 %s, half on a success" ^Alert ] ?
+  _ "DBType" ^Context "Dragon's Breath" ^AddDependent
 
 You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one.
 Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.
@@ -19,11 +21,17 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 =E Dragon's Breath
 category: Spell Effects
 variants: {"Acid" "Cold" "Fire" "Lightning" "Poison"}
-state: { origin: {} }
+state: { origin: {}, turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] . 1 +
   ( SpellSaveDC "15-ft Cone: DEX save DC %d; half damage on a success" ^Alert
-  ) 6 0 ^Variant ^DamageRoll _ ] ^WithContext
+  ) 6 0 ^Variant ^DamageRoll 0 < 0 = ] ^WithContext
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Dragon's Breath ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Dragon's Breath ends" [ 0 ] 0 0 {} } }
 action.list: { { "Dragon's Breath: exhale" [ ^UseSelf ] 0 1 } }
 
-Magic action (or Trigger): exhale a 15-ft Cone of the chosen type.
+Magic action (or Trigger): exhale a 15-ft Cone of the chosen type. Lasts 1 minute: 10 of your turns in combat, or until your next rest.

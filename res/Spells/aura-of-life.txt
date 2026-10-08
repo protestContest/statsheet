@@ -12,7 +12,8 @@ An aura radiates from you in a 30-foot Emanation for the duration. While in the 
 
 =E Aura of Life
 category: Spell Effects
-onadd: "Necrotic" "Resistance" ^AddDependent
-turn.start: HP 0 = [ 1 ^Heal ] ?
+state: { own: 0 }
+onadd: "Necrotic" "Resistance" ^AddDependent  "Spell" ^Context 0 = 0 = "own" ^SetState
+turn.start: "own" ^GetState [] ? HP 0 = [ 1 ^Heal ] ?
 
-In the 30-ft aura you have Resistance to Necrotic damage, and your Hit Point maximum can't be reduced. If you start your turn in it with 0 Hit Points, you regain 1 Hit Point.
+In the 30-ft aura you have Resistance to Necrotic damage, and your Hit Point maximum can't be reduced. If you start your turn in an ally's aura with 0 Hit Points, you regain 1 Hit Point (not in your own: added by hand, this row is an ally's aura).

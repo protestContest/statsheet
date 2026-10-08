@@ -5,7 +5,7 @@ Run it while the cards are still changing during the migration ("plan.md");
 after that the table is fixed for the card format version. It holds:
 
   - every trap in the model ("card authoring.md" Part II, section H);
-  - every stat in the model (section I);
+  - every stat in res/Stats.txt (the model's section I);
   - every string used by three or more cards (names, string attributes,
     state strings and code strings, counted once per card).
 """
@@ -35,34 +35,13 @@ for t in re.findall(r"\^([A-Z][A-Za-z0-9]*)",
     if t not in traps:
         traps.append(t)
 
-ABILITIES = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
-SKILLS = ["Acrobatics", "AnimalHandling", "Arcana", "Athletics", "Deception",
-          "History", "Insight", "Intimidation", "Investigation", "Medicine",
-          "Nature", "Perception", "Performance", "Persuasion", "Religion",
-          "SleightOfHand", "Stealth", "Survival"]
+# every stat res/Stats.txt defines, in its order (the guide's §I names them;
+# the file holds all of them, the weapon masteries included)
 stats = []
-for row in re.findall(r"^\| [^|]+ \| (.+) \|$",
-                      section(guide, "## I. Stats", "## J. "), re.M):
-    for t in re.findall(r"`([^`]+)`", row):
-        if t == "ModSTR":
-            names = ["Mod" + a for a in ABILITIES]
-        elif t == "SaveSTR":
-            names = ["Save" + a for a in ABILITIES]
-        elif t in ("SaveSTRProf", "SaveSTRExp"):
-            names = ["Save" + a + t[7:] for a in ABILITIES]
-        elif t in ("<Skill>Prof", "<Skill>Exp"):
-            names = [s + t[7:] for s in SKILLS]
-        elif t in ("STRBase", "STRFloor"):
-            names = [a + t[3:] for a in ABILITIES]
-        elif t in ("L1Slots", "L1SlotsUsed"):
-            names = [f"L{n}" + t[2:] for n in range(1, 10)]
-        elif re.fullmatch(r"[A-Z][A-Za-z0-9]*", t) and t not in (
-                "ModCHA", "SaveCHA", "CHABase", "CHAFloor", "L9Slots", "L9SlotsUsed",
-                "Prof"):  # the tools row's suffix, not a stat
-            names = [t]
-        else:
-            continue  # an expression, a pattern or a range end
-        stats += [n for n in names if n not in stats]
+for line in open(os.path.join(REPO, "res", "Stats.txt"), encoding="utf-8"):
+    m = re.match(r"([A-Za-z][A-Za-z0-9]*) =", line)
+    if m and m.group(1) not in stats:
+        stats.append(m.group(1))
 
 attrs, hooks = cardlib.load_keys()
 attr_types = {name: kind for name, kind in attrs.values()}

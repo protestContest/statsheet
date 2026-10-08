@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: 150 ft
 duration: 1 min
 flags: VSC
-material: a ball of bat guano and sulfur
+material: ball of bat guano and sulfur
 onuse: _ 0 "Delayed Blast Fireball" ^AddDependent
   SpellSaveDC "A creature that touches the bead makes a DEX save DC %d. Trigger the row to detonate it" ^Alert
 
@@ -22,7 +22,7 @@ state: { origin: {}, dice: 12 }
 onadd: ^CaptureContext "origin" ^SetState
   "CastLevel" ^Context [ : 0 = [ _ 7 ] ? ] . 5 + "dice" ^SetState
 turn.end: "dice" ^GetState 1 + "dice" ^SetState
-onuse: ^EndSpell
+onuse: ^EndSpell 1
 onremove: "dice" ^GetState "The bead explodes: roll %dd6 Fire?" "Roll" "Skip" ^Confirm 0 = [] ?
   "origin" ^GetState [ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
     "dice" ^GetState 6 0 "Fire" ^DamageRoll _ ] ^WithContext

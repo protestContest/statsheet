@@ -1,23 +1,26 @@
 =F Shield Master
 category: General Feats
 prereq: Level 3 > ShieldTraining 0 > &
-state: { asi: {}, sh: 0 }
+state: { asi: {}, bash: pool [1] turn }
 onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
-equip.after: \ : "category" ^ItemInfo "shield" = 0 = [ _ _ ] ? * "sh" ^SetState
 onremove: "asi" ^GetState ^RevertStats
-bonusaction.list: { { "Shield Bash" [ ModSTR PB 8 + +
-    "Shield Bash: STR save DC %d or pushed 5 ft or Prone" ^Alert ]
-    "after a melee hit" WieldingShield 0 > } }
-roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & WieldingShield 0 > &
+roll.actions: "Kind" ^Context "Damage" = "AttackFrom" ^Context "Attack" = &
+  "AttackKind" ^Context "melee" = & "AttackType" ^Context "weapon" = & WieldingShield 0 > &
   0 = [ {} ] ?
-  "Interpose" ^Applied [ {} ] ?
-  ^TestDice : # 0 = [ _ {} ] ?
-  0 @ "value" ^DieInfo 0 > [ {} ] ?
-  { { "Interpose" [ "Interpose" ^SetApplied 1 "ReactionUsed" ^SetStat
-      0 0 "sh" ^GetState "ac" ^ItemInfo 2 ^Max 0 ^AddDice ]
-    "sh" ^GetState "ac" ^ItemInfo 2 ^Max "Reaction: +%d" ^Format 1 } }
+  "Shield Bash" ^Applied [ {} ] ?
+  "Combat" ^Context "bash" ^Remaining 0 = & [ {} ] ?
+  { { "Shield Bash" [ "Shield Bash" ^SetApplied
+      [ "Combat" ^Context 0 = [] ? 1 "bash" ^Spend _ ] .
+      ModSTR PB 8 + + "Shield Bash: STR save DC %d; on a failure, push 5 ft or Prone (your choice)" ^Alert ]
+    "target within 5 ft" 1 } }
+roll.verdict: 1 = 0 = [] ?
+  "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & WieldingShield 0 > & 0 = [] ?
+  "Combat" ^Context ReactionUsed & [] ?
+  "Interpose Shield: was this a save for half damage? Take a Reaction to take none" "No" "Interpose"
+  ^Confirm [] ?
+  "Reaction" ^SpendTime  "Interpose Shield: you take no damage" ^Alert
 
-General feat (Prerequisite: Level 4+, proficiency with Shields).
-Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
-Shield Bash. If you attack a creature within 5 feet of you as part of the Attack action and hit while holding a Shield, you can use a Bonus Action to shove the target 5 feet away or give it the Prone condition (the target's choice of a fall or a push if it fails a Strength save, DC 8 plus your Strength modifier and Proficiency Bonus).
-Interpose. If you're subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you can take a Reaction to add your Shield's bonus to Armor Class to that save.
+Prerequisite: Level 4+, Shield Training
+Ability Score Increase: +1 to Strength (max 20).
+Shield Bash: once per turn, after a Melee weapon hit on a creature within 5 ft as part of the Attack action, bash it with your equipped Shield. It makes a Strength save (DC 8 + Strength modifier + PB); on a failure, you push it 5 ft or knock it Prone (your choice).
+Interpose Shield: holding a Shield, when an effect lets you make a Dexterity save for half damage, use your Reaction to take no damage on a success.

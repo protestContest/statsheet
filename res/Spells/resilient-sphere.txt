@@ -6,10 +6,9 @@ classes: Wizard
 range: 30 ft
 duration: 1 min
 flags: VSC
-material: a glass sphere
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ SpellSaveDC "DEX save DC %d if unwilling" ^Alert
-    "Resilient Sphere" "Spell" ^AddDependent ] ?
+material: glass sphere
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
+  [ SpellSaveDC "Resilient Sphere: an unwilling creature makes a DEX save DC %d" ^Alert ] ?
   0 "Resilient Sphere" ^AddDependent
 
 A shimmering sphere encloses a Large or smaller creature or object within range. An unwilling creature must succeed on a Dexterity saving throw or be enclosed for the duration.
@@ -19,9 +18,16 @@ A Disintegrate spell targeting the globe destroys it without harming anything in
 
 =E Resilient Sphere
 category: Spell Effects
-damage.before: _ "Is this damage from outside the sphere?" "Yes" "No" ^Confirm
-  [ 0 ^Immune 0 ] ? 0
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+damage.before: _ 0 ^Immune 0
 roll.before: "Kind" ^Context "Damage" =
   [ "In the sphere: nothing outside it takes this damage" ^Alert ] ?
+defend.list: { { "Resilient Sphere: attacks from outside deal you no damage" [ 0 ] 0 0 } }
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Resilient Sphere ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Resilient Sphere ends" [ 0 ] 0 0 {} } }
 
-You're enclosed: no damage passes in or out. An action rolls the sphere up to half your Speed.
+You're enclosed: nothing outside can damage you (the damage confirm lets you take damage from inside), and you can't damage anything outside. An action rolls the sphere up to half your Speed. Lasts 1 minute (10 of your turns in combat; out of combat, until your next rest), or until the caster's Concentration ends.

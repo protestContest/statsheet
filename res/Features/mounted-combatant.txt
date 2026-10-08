@@ -9,16 +9,16 @@ setup: { { "Ability Score Increase" [
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
 onuse: "mounted" ^GetState 0 = : "mounted" ^SetState
-  0 = [ "Dismounted" ^Alert ] ?
-  "Mounted: Mounted Strike is offered on attack rolls; remember Veer and Leap Aside" ^Alert
+  0 = [ "Dismounted" ^Alert 1 ] ?
+  "Mounted: Mounted Strike is offered on attack rolls; remember Veer and Leap Aside" ^Alert 1
 viewdef: "Mounted" ^Label [ "mounted" ^GetState ] ^Check
 roll.actions: "mounted" ^GetState 0 = [ {} ] ?
   "Kind" ^Context "Attack" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Mounted Strike" [ "Advantage" ^SetFlag ^RollDice ] "smaller unmounted foe" 1 } }
 
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Strength, Dexterity, or Wisdom score by 1, to a maximum of 20.
-Mounted Strike. While mounted, you have Advantage on attack rolls against any unmounted creature within 5 feet of your mount that is at least one size smaller than the mount.
-Veer. While mounted, you can force an attack that targets your mount to target you instead.
-Leap Aside. If your mount is subjected to an effect that allows it to make a Dexterity saving throw to take only half damage, it instead takes no damage if it succeeds and only half if it fails, provided the mount isn't Incapacitated.
+Prerequisite: Level 4+
+Ability Score Increase: +1 to Strength, Dexterity, or Wisdom (max 20).
+Mounted Strike: while mounted, Advantage on attack rolls against an unmounted creature within 5 ft of your mount that is at least one size smaller than the mount.
+Leap Aside: while you ride it and neither of you is Incapacitated, your mount's Dexterity saves for half damage become no damage on a success, half on a failure.
+Veer: while mounted and not Incapacitated, you can redirect an attack that hits your mount so it hits you.

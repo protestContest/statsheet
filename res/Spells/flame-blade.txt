@@ -6,7 +6,7 @@ classes: Druid Sorcerer
 range: Self
 duration: 10 min
 flags: VSC
-material: a sumac leaf
+material: sumac leaf
 onuse: _ 0 "Flame Blade" ^AddDependent
 
 You evoke a fiery blade in your free hand. The blade is similar in size and shape to a scimitar, and it lasts for the duration. If you let go of the blade, it disappears, but you can evoke it again as a Bonus Action.
@@ -19,7 +19,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "Flame Blade" "melee" "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
-  1 + 6 SpellMod "Fire" ^SpellAttack _ ] ^WithContext
+  1 + 6 SpellMod "Fire" ^SpellAttack 0 < 0 = ] ^WithContext
 action.list: { { "Flame Blade: attack" [ ^UseSelf ] 0 1 } }
 
 A fiery blade in your free hand. Magic action (or Trigger): a melee spell attack for 3d6 + your spellcasting modifier Fire (+1d6 per slot level above 2). Bright Light 10 ft, Dim Light 10 ft more.

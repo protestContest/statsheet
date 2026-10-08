@@ -3,8 +3,9 @@ category: Wizard
 levels: 10
 pinned: 1
 state: { uses: pool [1] short }
-onuse: {"Darkvision" "Greater Comprehension" "See Invisibility"} : ^Menu : 0 < [ _ _ ] ?
-  1 "uses" ^Spend 0 = [ _ _ ] ? @ "The Third Eye" ^AddDependent
+onuse: {"Darkvision" "Greater Comprehension" "See Invisibility"} : "The Third Eye" \ ^Menu
+  : 0 < [ _ _ 0 ] ?
+  1 "uses" ^Spend 0 = [ _ _ 0 ] ? @ "The Third Eye" ^AddDependent 1
 bonusaction.list: { { "The Third Eye" [ ^UseSelf ] 0 "uses" ^Remaining 0 > } }
 
 You can increase your powers of perception. As a Bonus Action, choose one of the following benefits, which lasts until you start a Short or Long Rest. You can't use this feature again until you finish a Short or Long Rest.
@@ -24,6 +25,6 @@ shortrest.start: ^RemoveSelf
 longrest.start: ^RemoveSelf
 cast.methods: "See Invisibility" = ^Variant "See Invisibility" = & 0 = [ {} ] ?
   { { "The Third Eye: no slot" [ _ 2 ] 0 1 } }
-onuse: ^Variant "See Invisibility" = 0 = [] ? "See Invisibility" 2 ^CastAt _
+onuse: ^Variant "See Invisibility" = 0 = [ 0 ] ? "See Invisibility" 2 ^CastAt 0 < 0 =
 
 The Third Eye benefit: Darkvision 120 ft, reading any language, or casting See Invisibility without a slot. Ends when you start a Short or Long Rest.

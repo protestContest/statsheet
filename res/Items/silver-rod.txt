@@ -1,0 +1,5 @@
+=I Silver Rod
+category: Adventuring Gear
+price: 10
+
+A silver rod used as a spell component. Guards and Wards needs one worth 10+ GP.

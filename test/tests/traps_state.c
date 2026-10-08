@@ -291,14 +291,14 @@ TEST(useself_runs_a_features_use)
   Lenient(true);
   LoadTestCard("use-twice");
   Feature *feat = Grant("Use Twice");
-  CHECK_EQ(EvalAs(feat, "^UseSelf \"uses\" ^GetState"), 1);
+  CHECK_EQ(EvalAs(feat, "^UseSelf _ \"uses\" ^GetState"), 1);
 }
 
 // an effect's Trigger: Prone's onuse stands you up
 TEST(useself_runs_an_effects_trigger)
 {
   Effect *prone = AddEffect(HashStr("Prone"), 0, 0);
-  Answer(1);  // Stand
+  Answer(0);  // Stand
   EvalAs(prone, "^UseSelf");
   CHECK(Transcript("Stand up for"));
   CHECK_EQ(EffectCount(HashStr("Prone")), 0);

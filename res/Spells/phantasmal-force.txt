@@ -2,11 +2,11 @@
 level: 2
 school: Illusion
 time: Action
-classes: Bard Sorcerer Warlock Wizard
+classes: Bard Sorcerer Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: a bit of fleece
+material: bit of fleece
 onuse: _ SpellSaveDC "INT save DC %d. Did the target succeed (the spell fails)?" "Saved" "Failed"
   ^Confirm [ ^EndSpell ] ? 0 "Phantasmal Force" ^AddDependent
 
@@ -19,7 +19,7 @@ An affected target can even take damage from the illusion if the phantasm repres
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "origin" ^GetState [ 2 8 0 "Psychic" ^DamageRoll _ ] ^WithContext
+onuse: "origin" ^GetState [ 2 8 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
 turn.start: "origin" ^GetState [ SpellSaveDC "Phantasmal Force (Study DC %d): does the phantasm harm the target this turn?"
   "Roll 2d8" "No" ^Confirm 0 = [] ? 2 8 0 "Psychic" ^DamageRoll _ ] ^WithContext
 

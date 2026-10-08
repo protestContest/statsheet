@@ -6,8 +6,8 @@ classes: Warlock Wizard
 range: 90 ft
 duration: 1 hr
 flags: VSC
-material: a gilded skull worth 300+ GP
-onuse: _ {"Ghostly" "Putrid" "Skeletal"} : ^Menu : 0 < [ _ _ 0 "Summon Undead" ^AddDependent ] ?
+material: Gilded Skull 300
+onuse: _ {"Ghostly" "Putrid" "Skeletal"} : "Summon Undead: form" \ ^Menu : 0 < [ _ _ 0 "Summon Undead" ^AddDependent ] ?
   @ "Summon Undead" ^AddDependent
 
 You call forth an Undead spirit. It manifests in an unoccupied space that you can see within range and uses the Undead Spirit stat block. When you cast the spell, choose the creature's form: Ghostly, Putrid, or Skeletal. The spirit resembles an Undead creature with the chosen form, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
@@ -29,6 +29,6 @@ onuse: "origin" ^GetState [
     ^Variant "Putrid" = [ "Rotting Claw" "melee" 1 6 "lvl" ^GetState 3 + "Slashing" ^SpellAttack
       0 > [ "Rotting Claw: a Poisoned target is Paralyzed until the end of its next turn" ^Alert ] ? ] ?
     "Deathly Touch" "melee" 1 8 "lvl" ^GetState 3 + "Necrotic" ^SpellAttack
-    0 > [ "Deathly Touch: the target is Frightened until the end of its next turn" ^Alert ] ? ] ^Times ] ^WithContext
+    0 > [ "Deathly Touch: the target is Frightened until the end of its next turn" ^Alert ] ? ] ^Times 1 ] ^WithContext
 
 Your Undead Spirit, in the form on this row: AC 11 plus the spell's level; HP 30 (Ghostly, Putrid) or 20 (Skeletal), plus 10 per spell level above 3. Trigger on its turn for its Multiattack: attacks equal to half the spell's level, with your spell attack modifier: Deathly Touch 1d8 Necrotic (Ghostly), Rotting Claw 1d6 Slashing (Putrid) or Grave Bolt 2d4 Necrotic (Skeletal), each + 3 + the spell's level. A creature the Deathly Touch hits is Frightened until the end of its next turn; one the Rotting Claw hits while Poisoned is Paralyzed until the end of its next turn. Putrid: Festering Aura, each creature other than you that starts its turn within 5 feet of it makes a CON save against your spell save DC or is Poisoned until the start of its next turn. Ghostly: it moves through creatures and objects as Difficult Terrain, and if it ends its turn inside an object it's shunted to the nearest unoccupied space, taking 1d10 Force per 5 feet moved.

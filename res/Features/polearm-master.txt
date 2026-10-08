@@ -1,20 +1,30 @@
 =F Polearm Master
 category: General Feats
 prereq: Level 3 > STR 12 > DEX 12 > | &
-state: { asi: {} }
+state: { asi: {}, pole: 0 }
 onremove: "asi" ^GetState ^RevertStats
 setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats
     {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
-bonusaction.list: { { "Polearm Strike" [ "weapon" ^PickAttack : 0 = [ _ ] ?
-    : 1 @ "name" ^ItemInfo {"Glaive" "Halberd" "Pike" "Quarterstaff" "Spear"} ^Contains
-    0 = [ _ "Needs a Glaive, Halberd, Pike, Quarterstaff or Spear" ^Alert ] ?
-    ( { "weapon" ) : 1 @ \ 2 @ "melee" {1 4 "Bludgeoning"} } ^Attack _ ]
-    "after the Attack action" 1 } }
+roll.verdict: _ "Kind" ^Context "Attack" = "AttackFrom" ^Context "Attack" = & "Combat" ^Context & 0 = [] ?
+  "Weapon" ^Context : 0 = [ _ ] ?
+  : : "name" ^ItemInfo {"Quarterstaff" "Spear"} ^Contains \ : "heavy" ^ItemInfo \ "reach" ^ItemInfo & |
+  0 = [ _ ] ? "pole" ^SetState
+turn.start: 0 "pole" ^SetState
+combat.end: 0 "pole" ^SetState
+bonusaction.list: "pole" ^GetState 0 = [ {} ] ?
+  { { "Pole Strike" [ "pole" ^GetState ^WeaponAttack : 0 = [ _ "That weapon is no longer carried" ^Alert 0 ] ?
+      ( { "weapon" ) : 1 @ \ 2 @ "melee" {1 4 "Bludgeoning"} } ^Attack 0 < 0 = ]
+    "1d4 Bludgeoning, other end" 1 } }
+reaction.list: { { "Reactive Strike" [
+      [ : "name" ^ItemInfo {"Quarterstaff" "Spear"} ^Contains \ : "heavy" ^ItemInfo \ "reach" ^ItemInfo & | ]
+      ^PickAttack : 0 = [ _ "Needs a Quarterstaff, a Spear, or a Heavy and Reach weapon" ^Alert 0 ] ?
+      ^Attack 0 < 0 = ]
+    "a creature enters your reach" 1 } }
 
-General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
-Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
-Bonus Attack. When you take the Attack action and attack with only a Glaive, a Halberd, a Pike, a Quarterstaff, or a Spear, you can use a Bonus Action to make a melee attack with the opposite end of the weapon. The weapon deals 1d4 Bludgeoning damage on a hit, and it has the same properties as the one-handed version of the weapon.
-Reactive Strike. While you're holding one of the weapons listed above, other creatures provoke an Opportunity Attack from you when they enter the reach you have with that weapon.
+Prerequisite: Level 4+, Strength or Dexterity 13+
+Ability Score Increase: +1 to Strength or Dexterity (max 20).
+Pole Strike: right after you take the Attack action and attack with a Quarterstaff, a Spear, or a Heavy and Reach weapon, a Bonus Action lets you make a melee attack with its other end: d4 damage die, Bludgeoning.
+Reactive Strike: holding one of those weapons, use your Reaction to make one melee attack against a creature that enters your reach with it.

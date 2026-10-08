@@ -6,7 +6,7 @@ classes: Wizard
 range: 120 ft
 duration: 24 hr
 flags: VSE
-material: a thin sheet of lead
+material: thin sheet of lead
 onuse: 3 - 100 * "Private Sanctum: a Cube 5 to %d feet on a side" ^Alert
 
 You make an area within range magically secure. The area is a Cube that can be as small as 5 feet to as large as 100 feet on each side. The spell lasts for the duration.

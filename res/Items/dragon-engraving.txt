@@ -1,0 +1,6 @@
+=I Dragon Engraving
+category: Adventuring Gear
+price: 500
+tags: {"Dragon-Engraved Object"}
+
+An object engraved with the image of a dragon, used as a spell component. Summon Dragon needs one worth 500+ GP.

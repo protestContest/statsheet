@@ -68,13 +68,18 @@ typedef struct Roll {
   bool dismissed;    // closed without a verdict ([B])
   i32 verdict;       // 1 pass/hit, 0 fail/miss, 2 a hit with a natural 20; -1 none
   bool inAfter;      // roll.after is running
+  bool closing;      // roll.verdict is running: the roll verbs don't apply
   RollOffer *offers; // vec: the last collected roll.actions
+  u32 *flagBits;     // vec, parallel to flagCards: who set each flag
+  u32 *flagCards;    // (^SetFlag's card, an engine flag's item), for "Set by"
 } Roll;
 
 // open a roll (its frame holds Kind and Source = Self); nil past the depth cap
 Roll *OpenRoll(u32 kind, char *title);
 void AddRollGroup(Roll *roll, i16 num, i16 die, i16 mod, u32 type);
 void SetRollField(Roll *roll, char *key, i32 value);
+// set a flag (ROLL_*), recording the card that set it ("Set by"); 0 for none
+void SetRollFlag(Roll *roll, u32 bit, u32 card);
 // roll.before, then the dialog; returns the value, or -1 when dismissed
 // (roll->verdict holds the verdict). The caller closes it.
 i32 RunRoll(Roll *roll);
@@ -103,6 +108,7 @@ typedef struct {
   u32 weapon;                  // the item's instance id, or 0
   u32 ability;                 // "STR"…, or 0
   bool disadvantage;           // the weapon's Heavy property under 13
+  u32 from;                    // AttackFrom ("Attack", "Opportunity"), or 0
   DamageGroup groups[6];
   u32 numGroups;
 } AttackSpec;
@@ -141,4 +147,5 @@ void TrapDamageRolls(CalcState *state);
 void TrapHealRoll(CalcState *state);
 void TrapSpendHitDie(CalcState *state);
 void TrapRollPool(CalcState *state);
+void TrapRollValues(CalcState *state);
 void TrapSpellAttack(CalcState *state);

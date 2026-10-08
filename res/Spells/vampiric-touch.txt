@@ -19,7 +19,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "Vampiric Touch" "melee" "CastLevel" ^Context
-  [ : 0 = [ _ 3 ] ? ] . 6 0 "Necrotic" ^SpellAttack _ ] ^WithContext
+  [ : 0 = [ _ 3 ] ? ] . 6 0 "Necrotic" ^SpellAttack 0 < 0 = ] ^WithContext
 action.list: { { "Vampiric Touch: attack" [ ^UseSelf ] 0 1 } }
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context "Vampiric Touch" = &
   "Vampiric Touch: heal" ^Applied 0 = & ^RollValue 0 > & 0 = [ {} ] ?

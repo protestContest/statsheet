@@ -6,10 +6,9 @@ classes: Bard Sorcerer Warlock Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-material: an eyelash in gum arabic
-onuse: [ "Stored" ^Context [ _ 1 ] ? 1 - "Invisibility: %d creature(s). Are you one of them?" "Yes"
-  "No" ^Confirm ] .
-  0 = [ "Invisibility" "Spell" ^AddDependent ] ?
+material: eyelash in gum arabic
+onuse: [ "Stored" ^Context [ _ 0 ] ? 1 - "Invisibility: %d creature(s). Are you one of them?" "No"
+  "Yes" ^Confirm ] . [] ?
   0 "Invisibility" ^AddDependent
 
 A creature you touch has the Invisible condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell.
@@ -22,5 +21,9 @@ onadd: 0 "Invisible" ^AddDependent "CastLevel" ^Context 3 < "solo" ^SetState
 roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | 0 = [] ?
   "solo" ^GetState [ ^EndSpell ] ? ^RemoveSelf
 cast.after: _ _ "solo" ^GetState [ ^EndSpell ] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Invisibility ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Invisibility ends" [ 0 ] 0 0 {} } }
 
-You have the Invisible condition. It ends right after you make an attack roll, deal damage, or cast a spell.
+You have the Invisible condition. It ends right after you make an attack roll, deal damage, or cast a spell, or after 1 hour (at your next rest).

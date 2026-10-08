@@ -2,30 +2,27 @@
 category: Wizard
 levels: 3
 pinned: 1
-state: { d1: 0, d2: 0, once: pool [1] turn }
+state: { d1: 0, d2: 0 }
 longrest.end: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState
+longrest.rows: { { "Portent: two new foretelling rolls" [ 0 ] 0 0 {} } }
 roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
   "d1" ^GetState "d2" ^GetState + 0 = [ {} ] ?
-  "Combat" ^Context "once" ^Remaining 0 = & [ {} ] ?
   { { "Portent" [
-    { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
+    "Portent: replace the d20 with" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
     : 0 < [ _ ] ?
     { "d1" "d2" } \ @
     : ^GetState : 0 = [ _ _ "That foretelling roll is used" ^Alert ] ?
     ( 0 \ ^SetState
-    [ "Combat" ^Context [ 1 "once" ^Spend _ ] ? ] .
     ^TestDice [ ) : ( ^SetDie ] ^Each
-    ) _ ^RollDice ] 0 1 } }
-onuse: "Combat" ^Context "once" ^Remaining 0 = & [ "Portent is used this turn" ^Alert ] ?
-  { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
-  : 0 < [ _ ] ?
+    ) _ ^RollDice ] "once per turn" 1 } }
+onuse: "Portent: a creature's d20 becomes" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
+  : 0 < [ _ 0 ] ?
   { "d1" "d2" } \ @
-  : ^GetState : 0 = [ _ _ "That foretelling roll is used" ^Alert ] ?
-  [ "Combat" ^Context [ 1 "once" ^Spend _ ] ? ] .
-  "Portent: the creature's d20 roll becomes %d. Declare it before the roll" ^Alert
-  0 \ ^SetState
-onedit: { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
+  : ^GetState : 0 = [ _ _ "That foretelling roll is used" ^Alert 0 ] ?
+  "Portent: the creature's d20 roll becomes %d. Declare it before the roll (once per turn)" ^Alert
+  0 \ ^SetState 1
+onedit: "Portent: correct which roll?" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
   : 0 < [ _ ] ?
   { "d1" "d2" } \ @
   "Foretelling roll (0 = used)" 0 20 ^AskNumber : 0 < [ _ _ ] ?

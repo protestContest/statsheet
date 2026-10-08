@@ -1,0 +1,6 @@
+=I Mushroom Powder
+category: Adventuring Gear
+policy: many
+price: 25
+
+A powder of rare mushrooms used as a spell component. True Seeing needs mushroom powder worth 25+ GP, which the spell consumes.

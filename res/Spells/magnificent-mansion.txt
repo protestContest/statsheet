@@ -6,7 +6,7 @@ classes: Bard Wizard
 range: 300 ft
 duration: 24 hr
 flags: VSE
-material: a miniature door worth 15+ GP
+material: Miniature Door 15
 
 You conjure a shimmering door in range that lasts for the duration. The door leads to an extradimensional dwelling and is 5 feet wide and 10 feet tall. You and any creature you designate when you cast the spell can enter the extradimensional dwelling as long as the door remains open. You can open or close it (no action required) if you are within 30 feet of it. While closed, the door is imperceptible.
 Beyond the door is a magnificent foyer with numerous chambers beyond. The dwelling's atmosphere is clean, fresh, and warm.

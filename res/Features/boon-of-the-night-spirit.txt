@@ -8,12 +8,10 @@ setup: { { "Ability Score" [
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
-onuse: 0 "Merge with Shadows" ^AddDependent
+onuse: 0 "Merge with Shadows" ^AddDependent 1
 bonusaction.list: { { "Merge with Shadows" [ ^UseSelf ]
   "In Dim Light or Darkness" "Merge with Shadows" ^HasEffect 0 = } }
-damage.before: _ "DamageType" ^Ask : "Psychic" = \ "Radiant" = | [ 0 ] ?
-  "Merge with Shadows" ^HasEffect [ 0 ^Resist 0 ] ?
-  "Shadowy Form: in Dim Light or Darkness?" "Yes" "No" ^Confirm [ 0 ^Resist 0 ] ? 0
+damage.before: _ "DamageType" ^Ask : "Psychic" = \ "Radiant" = | [ 0 ] ? 0 ^Resist 0
 
 Epic Boon feat (Prerequisite: Level 19+).
 You gain the following benefits.
@@ -25,7 +23,7 @@ Shadowy Form. While within Dim Light or Darkness, you have Resistance to all dam
 category: Feature Effects
 state: { cast: 0 }
 onadd: 0 "Invisible" ^AddDependent
-onuse: ^RemoveSelf
+onuse: ^RemoveSelf 1
 cast.after: _ _ 1 "cast" ^SetState
 roll.after: "Kind" ^Context "Attack" = 0 = [ "cast" ^GetState [ ^RemoveSelf ] ? ] ?
   ^TestDice [ "value" ^DieInfo ] ^Filter # [ ^RemoveSelf ] ?

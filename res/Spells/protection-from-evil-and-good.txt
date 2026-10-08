@@ -2,13 +2,12 @@
 level: 1
 school: Abjuration
 time: Action
-classes: Cleric Paladin Warlock Wizard
+classes: Cleric Druid Paladin Warlock Wizard
 range: Touch
 duration: 10 min
 flags: VSC
-material: a flask of Holy Water worth 25+ GP, which the spell consumes
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Protection from Evil and Good" "Spell" ^AddDependent ] ?
+material: Holy Water 25 consumed
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   0 "Protection from Evil and Good" ^AddDependent
 
 Until the spell ends, one willing creature you touch is protected against creatures that are Aberrations, Celestials, Elementals, Fey, Fiends, or Undead. The protection grants several benefits. Creatures of those types have Disadvantage on attack rolls against the target. The target also can't be possessed by or gain the Charmed or Frightened conditions from them. If the target is already possessed, Charmed, or Frightened by such a creature, the target has Advantage on any new saving throw against the relevant effect.
@@ -18,10 +17,17 @@ category: Spell Effects
 effect.before: _ : "Charmed" = \ "Frightened" = | 0 = [] ?
   "Aberration, Celestial, Elemental, Fey, Fiend or Undead source?"
   "Yes" "No" ^Confirm [ ^Prevent ] ?
-roll.before: "Kind" ^Context "Save" = 0 = [] ?
-  "Charmed" ^HasEffect "Frightened" ^HasEffect + 0 = [] ?
-  "SaveCondition" ^Ask : "Charmed" = \ "Frightened" = | 0 = [] ?
-  "Aberration, Celestial, Elemental, Fey, Fiend or Undead source?"
-  "Yes" "No" ^Confirm [ "Advantage" ^SetFlag ] ?
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
+  "Charmed" ^HasEffect "Frightened" ^HasEffect + 0 = [ {} ] ?
+  "SaveCondition" ^Context : 0 = \ {"Charmed" "Frightened"} ^Contains | 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  { { "Prot. from Evil and Good" [ "Advantage" ^SetFlag
+    ^TestDice 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] "Advantage vs its creature types" 1 } }
+defend.list: { { "Prot. from Evil and Good: Disadvantage for its types" [ 0 ]
+  "Aberration Celestial Elemental Fey Fiend Undead" 0 } }
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Protection from Evil and Good ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Protection from Evil and Good ends" [ 0 ] 0 0 {} } }
 
-Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage to attack you and can't possess, charm or frighten you.
+Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage to attack you and can't possess, charm or frighten you. If one of them already has you Charmed or Frightened, you have Advantage on a new save against it (an offer on the save). Lasts 10 minutes (until your next rest), or until the caster's Concentration ends.

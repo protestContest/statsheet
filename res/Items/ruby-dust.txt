@@ -1,0 +1,8 @@
+=I Ruby Dust
+category: Adventuring Gear
+policy: many
+variants: {"50 GP" "1,000 GP" "1,500 GP"}
+price: 50 1000 1500
+tags: {"Powdered Ruby"}
+
+Powdered ruby used as a spell component; pick the variant for its value (or edit the price). Continual Flame consumes ruby dust worth 50+ GP; Forcecage and Simulacrum consume 1,500+ GP; Forbiddance needs 1,000+ GP, consumed only on the last casting that makes it permanent.

@@ -6,7 +6,7 @@ classes: Wizard
 range: Self
 duration: Until dispelled
 flags: VS
-material: a gem, crystal, or reliquary worth 500+ GP
+material: Gem 500
 onuse: _ 0 "Magic Jar" ^AddDependent
 
 Your body falls into a catatonic state as your soul leaves it and enters the container you used for the spell's Material component. While your soul inhabits the container, you are aware of your surroundings as if you were in the container's space. You can't move or take Reactions. The only action you can take is to project your soul up to 100 feet out of the container, either returning to your living body (and ending the spell) or attempting to possess a Humanoid's body.
@@ -19,15 +19,18 @@ When the spell ends, the container is destroyed.
 
 =E Magic Jar
 category: Spell Effects
+state: { jar: 1 }
 onadd: 0 "Can't Move" ^AddDependent
 onremove: "Magic Jar ends: your soul returns to your body. If it's dead or over 100 ft away, you die" ^Alert
-onuse: {"Possess a Humanoid" "Back to the container" "The host body died" "Return to your body"} ^Menu
-  : 0 < [ _ ] ?
-  : 3 = [ _ ^EndSpell ] ?
+onuse: "Magic Jar" {"Possess a Humanoid" "Back to the container" "The host body died" "Return to your body"} ^Menu
+  : 0 < [ _ 0 ] ?
+  : 3 = [ _ ^EndSpell 1 ] ?
   : 0 = [ _ SpellSaveDC "It makes a CHA save DC %d. Did it fail?" "Possessed" "Resisted" ^Confirm
-    [ "Can't Move" ^RemoveDependent ] ? ] ?
-  [ : 2 = [ _ "CHA" SpellSaveDC "Magic Jar: your host body died" ^SaveRoll ] ? ] .
-  : 0 = [ _ "Magic Jar: you die" "Die" "Cancel" ^Confirm [ ^Die ] ? ] ?
-  0 < [] ? "Can't Move" ^RemoveDependent 0 "Can't Move" ^AddDependent
+    0 = [ 1 ] ? "Can't Move" ^RemoveDependent 0 "jar" ^SetState 1 ] ?
+  [ 2 = 0 = [ 1 ] ? "CHA" SpellSaveDC "Magic Jar: your host body died" ^SaveRoll ] .
+  : 0 < [ _ 0 ] ? 0 = [ "Magic Jar: you die" "Cancel" "Die" ^Confirm 0 = [ ^Die 1 ] ? 1 ] ?
+  "Can't Move" ^RemoveDependent 0 "Can't Move" ^AddDependent 1 "jar" ^SetState 1
+action.list: { { "Magic Jar" [ ^UseSelf ] "project your soul" 1 } }
+reaction.list: "jar" ^GetState 0 = [ {} ] ? { { "Magic Jar: no Reactions in the container" [ 0 ] 0 0 } }
 
-Your soul is in the container (Can't Move; no Reactions; your only action projects your soul) or possessing a Humanoid (its HP, Hit Point Dice, STR, DEX, CON, Speed and senses replace yours). Trigger to possess, return to the container, resolve the host's death, or end the spell.
+Your soul is in the container (Can't Move; no Reactions; your only action projects your soul) or possessing a Humanoid (its HP, Hit Point Dice, STR, DEX, CON, Speed and senses replace yours). Trigger (or the Action list) to possess, return to the container, resolve the host's death, or end the spell.

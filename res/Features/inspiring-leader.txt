@@ -10,9 +10,9 @@ setup: { { "Ability Score Increase" [
 onremove: "asi" ^GetState ^RevertStats
 onuse: Level [ "asi" ^GetState : # 0 = [ _ ModCHA ] ? 0 @ "WISBase" = [ ModWIS ] ? ModCHA ] . +
   : "Bolstering Performance: up to six allies within 30 ft gain %d Temporary HP. You too?"
-  "Yes" "No" ^Confirm [ ^GainTempHP ] ? _
-shortrest.end: ^UseSelf
-longrest.end: ^UseSelf
+  "Yes" "No" ^Confirm [ ^GainTempHP 1 ] ? _ 0
+shortrest.end: ^UseSelf _
+longrest.end: ^UseSelf _
 
 You gain the following benefits.
 Ability Score Increase. Increase your Wisdom or Charisma by 1, to a maximum of 20.

@@ -1,7 +1,7 @@
 =I Manacles
 category: Adventuring Gear
 price: 2
-onuse: "SleightOfHand" 13 "Manacles: bind a creature" ^CheckRoll _ 0
+onuse: "SleightOfHand" 13 "Manacles: bind a creature" ^CheckRoll 0 < [ 0 1 - ] ? 0
 
 As a Utilize action, you can bind an unwilling Small or Medium creature within 5 feet that has the Grappled, Incapacitated, or Restrained condition, on a successful DC 13 Dexterity (Sleight of Hand) check. A bound creature has Disadvantage on attack rolls, and has the Restrained condition if the Manacles are fastened to a chain or hook fixed in place. Escaping takes an action and a DC 20 Dexterity (Sleight of Hand) check; bursting them takes an action and a DC 25 Strength (Athletics) check. Comes with a key; without it, the lock can be picked with Thieves' Tools on a DC 15 Dexterity (Sleight of Hand) check.
 
@@ -10,10 +10,10 @@ category: Item Effects
 variants: {"Unchained" "Chained"}
 onadd: ^Variant "Chained" = [ 0 "Restrained" ^AddDependent ] ?
 roll.before: "Kind" ^Context "Attack" = [ "Disadvantage" ^SetFlag ] ?
-onuse: {"Escape (DC 20 Sleight of Hand)" "Burst (DC 25 Athletics)"} ^Menu
-  : 0 < [ _ ] ?
+onuse: "Manacles: escape or burst them?" {"Escape (DC 20 Sleight of Hand)" "Burst (DC 25 Athletics)"}
+  ^Menu : 0 < [ _ 0 ] ?
   : {"SleightOfHand" "Athletics"} \ @ \ {20 25} \ @ "Manacles" ^CheckRoll
-  1 = [ ^RemoveSelf ] ?
+  : 1 = [ ^RemoveSelf ] ? 0 < 0 =
 action.list: { { "Escape the Manacles" [ ^UseSelf ] 0 1 } }
 
 You are bound in Manacles: you have Disadvantage on attack rolls, and the Restrained condition if they're chained to something fixed in place. As an action, you can escape with a DC 20 Dexterity (Sleight of Hand) check or burst them with a DC 25 Strength (Athletics) check.

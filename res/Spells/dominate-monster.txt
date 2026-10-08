@@ -6,9 +6,9 @@ classes: Bard Sorcerer Warlock Wizard
 range: 60 ft
 duration: 1 hr
 flags: VSC
-onuse: ( SpellSaveDC "WIS save DC %d (Advantage if you or your allies are fighting it) or Charmed" ^Alert
+cast.before: \ "Dominate Monster" = 0 = [ _ ] ? 9 = [ "8 hr" "Duration" ^SetContext ] ?
+onuse: _ SpellSaveDC "WIS save DC %d (Advantage if you or your allies are fighting it) or Charmed" ^Alert
   0 "Dominate Monster" ^AddDependent
-  ) 9 = [ "Level 9 slot: your Concentration can last up to 8 hours" ^Alert ] ?
 
 One creature you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target has Advantage on the save if you or your allies are fighting it. Whenever the target takes damage, it repeats the save, ending the spell on itself on a success.
 You have a telepathic link with the Charmed target while the two of you are on the same plane of existence. On your turn, you can use this link to issue commands to the target (no action required), such as "Attack that creature," "Move over there," or "Fetch that object." The target does its best to obey on its turn. If it completes an order and doesn't receive further direction from you, it acts and moves as it likes, focusing on protecting itself.
@@ -21,7 +21,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "It took damage and repeats the WIS save (DC %d). Did it succeed?" "Saved" "Failed" ^Confirm
-  [ ^EndSpell ] ?
-reaction.list: { { "Command its Reaction" [ "Your dominated creature takes its Reaction" ^Alert ] 0 1 } }
+  [ ^EndSpell 1 ] ? 1
+reaction.list: { { "Command its Reaction" [ "Your dominated creature takes its Reaction" ^Alert 1 ] 0 1 } }
 
 A creature is Charmed by you and obeys your telepathic commands (no action). Trigger when it takes damage: it repeats the WIS save, and a success ends the spell. Commanding it to take a Reaction takes yours.

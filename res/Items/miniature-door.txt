@@ -1,0 +1,5 @@
+=I Miniature Door
+category: Adventuring Gear
+price: 15
+
+A miniature door used as a spell component. Magnificent Mansion needs one worth 15+ GP.

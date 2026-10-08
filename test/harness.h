@@ -53,6 +53,7 @@ void Lenient(bool on);
 void AutoPlay(bool on);
 // the transcript: every prompt and alert, one per line
 bool Transcript(char *substring);  // true when any line contains it
+u32 TranscriptCount(char *substring);  // how many lines contain it
 void PrintTranscript(void);
 
 // the harness's own hooks for the platform layer

@@ -17,8 +17,8 @@ The cloud moves 10 feet away from you in a direction you choose at the start of 
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-turn.start: "Incendiary Cloud moves 10 ft away from you, in a direction you choose" ^Alert
+turn.start: "Incendiary Cloud moves 10 ft away from you, in a direction you choose" ^Remind
 onuse: "origin" ^GetState [ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
-  10 8 0 "Fire" ^DamageRoll _ ] ^WithContext
+  10 8 0 "Fire" ^DamageRoll 0 < 0 = ] ^WithContext
 
 Trigger: 10d8 Fire when the cloud moves into a creature, or one enters it or ends its turn there (once per turn).

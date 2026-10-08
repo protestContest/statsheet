@@ -12,18 +12,15 @@ An aura radiates from you in a 30-foot Emanation for the duration. While in the 
 
 =E Circle of Power
 category: Spell Effects
-state: { pending: 0 }
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
   "SaveSource" ^Ask "Nonmagical" = [] ?
   "Advantage" ^SetFlag
-roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
-  "SaveSource" ^Ask "Nonmagical" = [ {} ] ?
-  ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo 0 = [ {} ] ?
-  { { "Circle of Power: pass, no damage" [ 1 "pending" ^SetState 1 ^EndRoll ] "half-damage save" 1 } }
-damage.before: _ "pending" ^GetState 0 = [ 0 ] ? 0 "pending" ^SetState
-  "Circle of Power: is this the damage from the save you passed?" "None" "Take it" ^Confirm
-  [ 0 ^Immune 0 ] ? 0
-turn.start: 0 "pending" ^SetState
-combat.end: 0 "pending" ^SetState
+roll.verdict: "Kind" ^Context "Save" = 0 = [ _ ] ? 1 = 0 = [] ?
+  "SaveSource" ^Ask "Nonmagical" = [] ?
+  "Circle of Power: a save for half damage takes none" ^Alert
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Circle of Power ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Circle of Power ends" [ 0 ] 0 0 {} } }
 
-You and allies in your 30-foot aura have Advantage on saves against spells and magical effects. A successful save against such an effect for half damage means no damage instead: pass the save with "Circle of Power: pass, no damage", and the damage that follows asks.
+You and allies in the 30-foot aura have Advantage on saves against spells and magical effects. When you pass such a save that halves the damage, you take none: the save's Pass reminds you. Lasts 10 minutes (ends at your next rest).

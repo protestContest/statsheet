@@ -1,0 +1,7 @@
+=I Agate
+category: Adventuring Gear
+policy: many
+price: 1000
+tags: {"Gem" "Jewel"}
+
+A gemstone used as a spell component. Awaken needs an agate worth 1,000+ GP, which the spell consumes. It also counts as a gem or jewel for spells that take any gem.

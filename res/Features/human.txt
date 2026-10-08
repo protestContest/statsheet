@@ -3,6 +3,7 @@ category: Species
 state: { skill: {}, feat: 0 }
 onremove: { "skill" ^GetState [1] ^Each } ^RevertStats
 longrest.end: 1 "HeroicInspiration" ^SetStat
+longrest.rows: { { "Resourceful: you gain Heroic Inspiration" [ 0 ] 0 0 {} } }
 setup: {
   { "Skillful" [
       { "skill" ^GetState [1] ^Each } ^RevertStats

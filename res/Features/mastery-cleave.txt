@@ -1,0 +1,18 @@
+=F Mastery: Cleave
+category: Other
+state: { w: 0, used: 0 }
+roll.verdict: 1 < [] ? "Kind" ^Context "Attack" = "AttackKind" ^Context "melee" = & 0 = [] ?
+  "Cleave" ^Applied [] ?  "used" ^GetState [] ?
+  "Weapon" ^Context : "mastery" ^ItemInfo "Cleave" = \ "mastered" ^ItemInfo & 0 = [] ?
+  "Weapon" ^Context "w" ^SetState
+turn.start: 0 "w" ^SetState 0 "used" ^SetState
+combat.end: 0 "w" ^SetState 0 "used" ^SetState
+attack.list: "w" ^GetState 0 = "used" ^GetState | [ {} ] ?
+  { { "Cleave: a second creature" [ "w" ^GetState ^WeaponAttack : 0 = [ _ 0 ] ?
+      0 [ "Cleave" ^SetApplied ^Attack ] ^WithContext 0 < [ 0 ] ?
+      1 "used" ^SetState 0 "w" ^SetState 1 ] "within 5 ft of the first" 1 } }
+roll.before: "Cleave" ^Applied "Kind" ^Context "Damage" = & 0 = [] ?
+  { 6 [] ^Times } [ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "Ability" ^Context = ] ^Filter 0 @
+  {ModSTR ModDEX ModCON ModINT ModWIS ModCHA} \ @ : 1 < [ _ ] ? ( 0 0 0 ) - 0 ^AddDice
+
+Weapon mastery property (Greataxe, Halberd), for the weapon kinds whose mastery you have. If you hit a creature with a melee attack roll using this weapon, you can make a melee attack roll with the weapon against a second creature within 5 feet of the first that is also within your reach. On a hit, the second creature takes the weapon's damage, but you don't add your ability modifier to that damage unless the modifier is negative. You can make this extra attack only once per turn. After such a hit, "Cleave: a second creature" appears in your attack list.

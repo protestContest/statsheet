@@ -4,9 +4,9 @@ variants: {"Forest Gnome" "Rock Gnome"}
 state: { lineage: 0, ability: 0, learned: {}, swa: pool [^Variant "Forest Gnome" = PB *] long }
 onadd: "60 ft" "Darkvision" ^AddDependent
 setup: { { "Gnomish Lineage" [
-      [ ^Variant 0 = "lineage" ^GetState | [ {"Forest Gnome" "Rock Gnome"} ^Menu ] ?
+      [ ^Variant 0 = "lineage" ^GetState | [ "Gnomish Lineage" {"Forest Gnome" "Rock Gnome"} ^Menu ] ?
         ^Variant "Rock Gnome" = ] . : 0 < [ _ 0 ] ?
-      {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
+      "Lineage spellcasting ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
       {"INT" "WIS" "CHA"} \ @ "ability" ^SetState
       "learned" ^GetState ^ForgetSpells  {} "learned" ^SetState
       {"Forest Gnome" "Rock Gnome"} \ @ : "lineage" ^SetState
@@ -23,10 +23,10 @@ spells.prepared: ^Variant "Forest Gnome" = [ {"Speak with Animals"} ] ? {}
 cast.methods: "Speak with Animals" = ^Variant "Forest Gnome" = & 0 = [ {} ] ?
   { { "Forest Gnome: free" [ 1 "swa" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
     "swa" ^Remaining "%d left" ^Format "swa" ^Remaining 0 > } }
-onuse: ^Variant "Rock Gnome" = 0 = [ "Only a Rock Gnome builds clockwork devices" ^Alert ] ?
-  "Clockwork Device" ^HasEffect 2 > [ "You already have three clockwork devices" ^Alert ] ?
+onuse: ^Variant "Rock Gnome" = 0 = [ "Only a Rock Gnome builds clockwork devices" ^Alert 0 ] ?
+  "Clockwork Device" ^HasEffect 2 > [ "You already have three clockwork devices" ^Alert 0 ] ?
   {"Sensory Effect" "Fire Play" "Clean or Soil" "Minor Sensation" "Magic Mark" "Minor Creation"}
-  : ^Menu : 0 < [ _ _ ] ? @ "Clockwork Device" ^AddDependent
+  : "Clockwork Device: its effect" \ ^Menu : 0 < [ _ _ 0 ] ? @ "Clockwork Device" ^AddDependent 1
 
 Darkvision. You have Darkvision with a range of 60 feet.
 Gnomish Cunning. You have Advantage on Intelligence, Wisdom, and Charisma saving throws.
@@ -38,6 +38,7 @@ Rock Gnome. You know the Mending and Prestidigitation cantrips. In addition, you
 category: Feature Effects
 policy: many
 variants: {"Sensory Effect" "Fire Play" "Clean or Soil" "Minor Sensation" "Magic Mark" "Minor Creation"}
-longrest.end: "Clockwork Device" ^HasEffect "Clockwork Device" ^RemoveEffect
+longrest.end: ^RemoveSelf
+longrest.rows: { { "Clockwork devices fall apart" [ 0 ] 0 0 {} } }
 
 A Tiny clockwork device (AC 5, 1 HP) you built with Prestidigitation. It produces its one Prestidigitation effect whenever a creature takes a Bonus Action to activate it with a touch. It falls apart 8 hours after its creation, or when you dismantle it with a touch as a Utilize action. You can have three at a time.

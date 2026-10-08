@@ -6,8 +6,11 @@ classes: Sorcerer Wizard
 range: Self
 duration: 1 hr
 flags: VSC
-onuse: _ {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
-  : ^Menu [ : 0 < [ _ _ 0 ] ? @ ] . "Alter Self" ^AddDependent
+cast.before, prepared: _ "Alter Self" = 0 = [] ?
+  "Alter Self: choose an option" {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
+  ^Menu : 0 < [ _ ^Prevent ] ?
+  {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"} \ @ "form" ^SetContext
+onuse: _ "form" ^Context "Alter Self" ^AddDependent
 
 You alter your physical form. Choose one of the following options. Its effects last for the duration, during which you can take a Magic action to replace the option you chose with a different one.
 Aquatic Adaptation. You sprout gills and grow webs between your fingers. You can breathe underwater and gain a Swim Speed equal to your Speed.
@@ -23,15 +26,16 @@ onadd: ^CaptureContext "origin" ^SetState
     SwimSpeed + "SwimSpeed" ^SetStat ] ?
 onremove: SwimSpeed "swim" ^GetState - "SwimSpeed" ^SetStat
 action.list: { { "Alter Self: change option" [
-    {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
-    : ^Menu : 0 < [ _ _ ] ? @ ^SetVariant
+    "Alter Self: new option" {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
+    ^Menu : 0 < [ _ 0 ] ?
+    {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"} \ @ ^SetVariant
     SwimSpeed "swim" ^GetState - "SwimSpeed" ^SetStat 0 "swim" ^SetState
-    ^Variant "Aquatic Adaptation" = [ Speed SwimSpeed - 0 ^Max : "swim" ^SetState
-      SwimSpeed + "SwimSpeed" ^SetStat ] ? ] "Magic action" 1 } }
+    [ ^Variant "Aquatic Adaptation" = [ Speed SwimSpeed - 0 ^Max : "swim" ^SetState
+      SwimSpeed + "SwimSpeed" ^SetStat ] ? ] . 1 ] "Magic action" 1 } }
 attack.list: ^Variant {"Claws" "Fangs" "Horns" "Hooves"} ^Contains 0 = [ {} ] ?
   { { ^Variant "Unarmed Strike (%s)" ^Format [ "origin" ^GetState [
     { "attack" ^Variant "Unarmed Strike (%s)" ^Format "melee" SpellMod PB + { 1 6 SpellMod
       ^Variant [ : "Claws" = [ _ "Slashing" ] ? "Hooves" = [ "Bludgeoning" ] ? "Piercing" ] . } }
-    ^Attack _ ] ^WithContext ] "1d6, spellcasting ability" 1 } }
+    ^Attack 0 < 0 = ] ^WithContext ] "1d6, spellcasting ability" 1 } }
 
 Aquatic Adaptation: you breathe underwater and have a Swim Speed equal to your Speed. Change Appearance: you look as you chose. Claws, Fangs, Horns or Hooves: your Unarmed Strike deals 1d6 Slashing, Piercing or Bludgeoning damage and uses your spellcasting ability. A Magic action changes the option.

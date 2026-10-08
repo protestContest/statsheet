@@ -7,6 +7,6 @@ Includes boot tips, gloves, pitons, and a harness. As a Utilize action you can a
 
 =E Anchored
 category: Item Effects
-bonusaction.list: { { "Undo the anchor" [ ^RemoveSelf ] 0 1 } }
+bonusaction.list: { { "Undo the anchor" [ ^RemoveSelf 1 ] 0 1 } }
 
 Anchored with a Climber's Kit: you can't fall or move more than 25 feet from the anchor point. Undo it as a Bonus Action.

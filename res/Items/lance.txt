@@ -1,7 +1,7 @@
 =I Lance
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d10 Piercing martial heavy reach two-handed
+weapon: 1d10 Piercing martial heavy reach two-handed mastery(topple)
 price: 10
 
 A Martial Melee weapon with the Heavy, Reach, and Two-Handed (unless mounted) properties. Deals 1d10 Piercing damage. Mastery: Topple.

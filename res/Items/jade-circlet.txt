@@ -1,0 +1,6 @@
+=I Jade Circlet
+category: Adventuring Gear
+price: 1500
+flags: wearable
+
+A circlet of jade used as a spell component. Shapechange needs one worth 1,500+ GP, which you place on your head before you cast the spell.

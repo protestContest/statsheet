@@ -6,7 +6,7 @@ classes: Cleric Warlock Wizard
 range: 10 ft
 duration: Inst
 flags: VS
-material: one 150+ GP black onyx stone for each corpse
+material: Black Onyx 150
 cast.before, prepared: _ "Create Undead" = 0 = [] ?
   "You can cast this only at night. Is it night?" "Cast" "Cancel" ^Confirm 0 = [ ^Prevent ] ?
 onuse: 6 - {"3 Ghouls" "4 Ghouls" "5 Ghouls, or 2 Ghasts or Wights"
@@ -21,7 +21,9 @@ Using a Higher-Level Spell Slot. If you use a level 7 spell slot, you can animat
 
 =E Create Undead
 category: Spell Effects
-bonusaction.list: { { "Create Undead: command" [] 0 1 } }
-longrest.end: ^RemoveSelf
+bonusaction.list: { { "Create Undead: command" [ 1 ] "undead within 120 ft" 1 } }
+longrest.end: "Create Undead: over 24 hours since you took control?" "Remove" "Keep" ^Confirm
+  [ ^RemoveSelf ] ?
+longrest.rows: { { "Create Undead: asks if its 24 hours are up" [ 0 ] 0 0 {} } }
 
 Undead under your control for 24 hours. As a Bonus Action, command any of them within 120 feet; with no command, they Dodge. Recast on them before the 24 hours end to keep control.

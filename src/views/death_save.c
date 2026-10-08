@@ -1,3 +1,4 @@
+#include "combat.h"
 #include "damage.h"
 #include "kit.h"
 #include "save.h"
@@ -158,8 +159,19 @@ static void DeathSaveActivate(View *view, bool active)
   }
 }
 
+// in combat, Roll is your turn (the rules roll the save at its start): it
+// ends the open turn, starts a new one (Aura of Life's 1 HP may end dying
+// there), then rolls if you're still dying
 static void RollOnce(DeathSave *ds)
 {
+  if (InCombat()) {
+    if (TurnOpen()) EndTurn();
+    StartTurnIfFresh();
+    if (!StatValue("Dying") || !CanRoll()) {
+      if (!StatValue("Dying")) Alert("You're no longer dying");
+      return;
+    }
+  }
   i32 nat = RollDeathSave();
   if (nat < 0) return;
   ds->result = nat;

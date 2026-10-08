@@ -133,17 +133,17 @@ TEST(adddependent_goes_with_self)
 TEST(removeeffect_newest_first)
 {
   Lenient(true);
-  for (u32 i = 0; i < 3; i++) AddEffect(HashStr("Exhaustion"), 0, 0);
+  for (u32 i = 0; i < 3; i++) AddEffect(HashStr("Poisoned"), 0, 0);
   Effect *oldest = 0;
   for (u32 i = 0; i < NumActiveEffects() && !oldest; i++) {
-    if (ActiveEffectAt(i)->def->id == HashStr("Exhaustion")) oldest = ActiveEffectAt(i);
+    if (ActiveEffectAt(i)->def->id == HashStr("Poisoned")) oldest = ActiveEffectAt(i);
   }
   u32 oldestId = oldest->id;
-  CHECK_EQ(EvalCode("7 2 \"Exhaustion\" ^RemoveEffect"), 7);
-  CHECK_EQ(EffectCount(HashStr("Exhaustion")), 1);
-  CHECK_EQ(Newest("Exhaustion")->id, oldestId);
-  EvalCode("5 \"Exhaustion\" ^RemoveEffect");  // more than there are
-  CHECK_EQ(EffectCount(HashStr("Exhaustion")), 0);
+  CHECK_EQ(EvalCode("7 2 \"Poisoned\" ^RemoveEffect"), 7);
+  CHECK_EQ(EffectCount(HashStr("Poisoned")), 1);
+  CHECK_EQ(Newest("Poisoned")->id, oldestId);
+  EvalCode("5 \"Poisoned\" ^RemoveEffect");  // more than there are
+  CHECK_EQ(EffectCount(HashStr("Poisoned")), 0);
 }
 
 // another source's instance, and a plain fact, stay

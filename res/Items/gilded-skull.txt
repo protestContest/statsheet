@@ -1,0 +1,5 @@
+=I Gilded Skull
+category: Adventuring Gear
+price: 300
+
+A gilded skull used as a spell component. Summon Undead needs one worth 300+ GP.

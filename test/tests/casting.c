@@ -47,7 +47,7 @@ TEST(upcast_from_the_slot_menu)
   CHECK_EQ(EvalCode("\"Magic Missile\" ^Cast"), 2);
   CHECK_EQ(StatOf("L2SlotsUsed"), 1);
   CHECK_EQ(StatOf("L1SlotsUsed"), 0);
-  CHECK(Transcript("Magic Missile: 4d4+4"));
+  CHECK(Transcript("Magic Missile: 1d4+1 1d4+1 1d4+1 1d4+1 |"));
 }
 
 // Ritual Adept offers an unprepared ritual from the book; it spends no slot
@@ -67,12 +67,12 @@ TEST(ritual_cast_spends_no_slot)
 // first, taking the first spell's effects with it
 TEST(second_concentration_replaces_the_first)
 {
-  Answer(1);  // Bless: the Holy Symbol
-  Answer(1);  // you're one of the targets
+  Answer(1);  // Bless: cast without a Holy Symbol
+  Answer(0);  // you're one of the targets (Yes)
   EvalCode("\"Bless\" 1 ^CastAt");
   CHECK_EQ(EffectCount(HashStr("Bless")), 1);
   Answer(1);  // breaks concentration on Bless
-  Answer(1);  // Fly on yourself
+  Answer(0);  // Fly: you're one of them (Yes)
   EvalCode("\"Fly\" 3 ^CastAt");
   CHECK(Transcript("Breaks concentration on Bless"));
   CHECK(ConcentratingOn() == HashStr("Fly"));
@@ -83,7 +83,7 @@ TEST(second_concentration_replaces_the_first)
 TEST(declining_the_concentration_confirm_cancels)
 {
   Slots(0, 0, 1);
-  Answer(1); Answer(1);
+  Answer(1); Answer(0);
   EvalCode("\"Bless\" 1 ^CastAt");
   Answer(0);  // keep Bless
   CHECK_EQ(EvalCode("\"Fly\" ^Cast"), -1);
@@ -94,7 +94,7 @@ TEST(declining_the_concentration_confirm_cancels)
 // removing the spell's effect by hand ends its Concentration
 TEST(removing_a_concentration_child_ends_it)
 {
-  Answer(1); Answer(1);
+  Answer(1); Answer(0);
   EvalCode("\"Bless\" 1 ^CastAt");
   RemoveEffectByHand(Named("Bless"));
   CHECK(ConcentratingOn() == 0);
@@ -122,9 +122,9 @@ TEST(prepay_then_resolve)
   Answer(1);  // cast it though it isn't prepared (one slot level: no menu)
   CHECK_EQ(EvalCode("\"Magic Missile\" 5 ^Prepay"), 1);
   CHECK_EQ(StatOf("L1SlotsUsed"), 1);
-  CHECK(!Transcript("Magic Missile: 3d4"));
+  CHECK(!Transcript("Magic Missile: 1d4+1"));
   EvalCode("\"Magic Missile\" 1 ^Resolve");
-  CHECK(Transcript("Magic Missile: 3d4+3"));
+  CHECK(Transcript("Magic Missile: 1d4+1 1d4+1 1d4+1 |"));
   CHECK_EQ(StatOf("L1SlotsUsed"), 1);
 }
 

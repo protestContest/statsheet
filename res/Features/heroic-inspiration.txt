@@ -11,8 +11,8 @@ roll.actions: HeroicInspiration 1 < [ {} ] ?
     ] "reroll a die" 1 } }
 onuse: HeroicInspiration 0 > [
     "You have Heroic Inspiration; a new one can go to another player. Expend yours?"
-    "Expend" "Keep" ^Confirm [ 0 "HeroicInspiration" ^SetStat ] ? ] ?
-  1 "HeroicInspiration" ^SetStat  "You gain Heroic Inspiration" ^Alert
+    "Expend" "Keep" ^Confirm [ 0 "HeroicInspiration" ^SetStat 1 ] ? 0 ] ?
+  1 "HeroicInspiration" ^SetStat  "You gain Heroic Inspiration" ^Alert 1
 viewdef: [ HeroicInspiration 0 > ] ^Check
 
-Reroll any one die, expending this.
+If you have Heroic Inspiration, you can expend it to reroll any one die immediately after rolling it, and you must use the new roll. You can have only one at a time: if you gain it while you have it, you can give the new one to a party member who lacks it.

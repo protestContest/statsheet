@@ -13,10 +13,10 @@ setup: { { "Ability Score Increase" [
     ] 0 1 {"asi"} } }
 cast.before: _ "Mage Hand" = [ "NoVerbal" ^SetApplied ] ?
 bonusaction.list: { { "Telekinetic Shove" [ {ModINT ModWIS ModCHA} "ab" ^GetState @ PB 8 + +
-    "STR save DC %d or moved 5 ft" ^Alert ]
+    "STR save DC %d or moved 5 ft" ^Alert 1 ]
     "30 ft" 1 } }
 
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
-Mage Hand. You always have the Mage Hand spell prepared. You can cast it without Verbal or Somatic components, and you can make the spectral hand invisible. Your spellcasting ability for it is the ability increased by this feat.
-Telekinetic Shove. As a Bonus Action, you can telekinetically shove one creature you can see within 30 feet of yourself. The target must succeed on a Strength saving throw (DC 8 plus your Proficiency Bonus and the modifier of the ability increased by this feat) or be moved 5 feet toward or away from you.
+Prerequisite: Level 4+
+Ability Score Increase: +1 to Intelligence, Wisdom, or Charisma (max 20).
+Minor Telekinesis: learn Mage Hand. No Verbal or Somatic components; the hand can be invisible; its range and how far the hand can be from you each gain 30 ft. Spellcasting ability: the ability this feat raised.
+Telekinetic Shove: Bonus Action; one creature you can see within 30 ft makes a Strength save (DC 8 + PB + modifier of the ability this feat raised) or you move it 5 ft toward or away from you.

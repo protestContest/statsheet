@@ -6,9 +6,10 @@ classes: Cleric Druid Wizard
 range: 300 ft
 duration: 10 min
 flags: VSC
-material: a mixture of water and dust
-onuse: _ {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} : ^Menu : 0 < [ _ _ 0 "Control Water" ^AddDependent ] ?
-  @ "Control Water" ^AddDependent
+material: mixture of water and dust
+onuse: _ "Control Water: effect" {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} ^Menu
+  : 0 < [ _ 0 "Control Water" ^AddDependent ] ?
+  {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} \ @ "Control Water" ^AddDependent
 
 Until the spell ends, you control any water inside an area you choose that is a Cube up to 100 feet on a side, using one of the following effects. As a Magic action on your later turns, you can repeat the same effect or choose a different one.
 Flood. You cause the water level of all standing water in the area to rise by as much as 20 feet. If you choose an area in a large body of water, you instead create a 20-foot tall wave that travels from one side of the area to the other and then crashes. Any Huge or smaller vehicles in the wave's path are carried with it to the other side. Any Huge or smaller vehicles struck by the wave have a 25 percent chance of capsizing.
@@ -20,11 +21,15 @@ Whirlpool. You cause a whirlpool to form in the center of the area, which must b
 =E Control Water
 category: Spell Effects
 variants: {"Flood" "Part Water" "Redirect Flow" "Whirlpool"}
-state: { origin: {} }
+state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
-action.list: { { "Control Water: effect" [ {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} : ^Menu
-  : 0 < [ _ _ ] ? @ : ^Variant = [ _ ] ? ^SetVariant ] "Magic action" 1 } }
-onuse: ^Variant "Whirlpool" = 0 = [] ? "origin" ^GetState [ SpellSaveDC : "Whirlpool: STR save DC %d, half damage on a success. Swimming away takes an action and STR (Athletics) vs DC %d" ^Alert
-  2 8 0 "Bludgeoning" ^DamageRoll _ ] ^WithContext
+turn.start: 1 "later" ^SetState
+action.list: "later" ^GetState 0 = [ {} ] ?
+  { { "Control Water: effect" [ "Control Water: effect" {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} ^Menu
+  : 0 < [ _ 0 ] ? {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} \ @
+  : ^Variant = [ _ 1 ] ? ^SetVariant 1 ] "Magic action" 1 } }
+onuse: ^Variant "Whirlpool" = 0 = [ "Control Water: only the Whirlpool deals damage" ^Alert 0 ] ?
+  "origin" ^GetState [ SpellSaveDC : "Whirlpool: STR save DC %d, half damage on a success. Swimming away takes an action and STR (Athletics) vs DC %d" ^Alert
+  2 8 0 "Bludgeoning" ^DamageRoll _ ] ^WithContext 1
 
-You control the water in a cube up to 100 ft on a side; the row shows the current effect. A Magic action repeats it or picks another. Trigger when a creature enters the Whirlpool or ends its turn there: its STR save and 2d8 Bludgeoning.
+You control the water in a cube up to 100 ft on a side; the row shows the current effect. A Magic action on your later turns repeats it or picks another. Trigger when a creature enters the Whirlpool or ends its turn there: its STR save and 2d8 Bludgeoning.

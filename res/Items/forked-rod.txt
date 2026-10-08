@@ -1,0 +1,6 @@
+=I Forked Rod
+category: Adventuring Gear
+price: 250
+tags: {"Forked Metal Rod"}
+
+A forked metal rod used as a spell component. Plane Shift needs one worth 250+ GP, attuned to the plane of existence you want to reach.

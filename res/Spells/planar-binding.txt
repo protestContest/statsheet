@@ -6,7 +6,7 @@ classes: Bard Cleric Druid Warlock Wizard
 range: 60 ft
 duration: 24 hr
 flags: VS
-material: a jewel worth 1,000+ GP, which the spell consumes
+material: Jewel 1000 consumed
 onuse: 5 - {"24 hours" "10 days" "30 days" "180 days" "366 days"} \ @ : SpellSaveDC \
   "CHA save DC %d, or the creature is bound to serve you for %s" ^Alert
   : "24 hours" = [ _ "Planar Binding" "Spell" ^AddDependent ] ? "Planar Binding" ^AddDependent

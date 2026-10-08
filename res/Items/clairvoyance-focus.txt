@@ -1,0 +1,6 @@
+=I Clairvoyance Focus
+category: Adventuring Gear
+price: 100
+tags: {"Jeweled Horn" "Glass Eye" "Jeweled Horn or Glass Eye"}
+
+A focus used as a spell component: a jeweled horn for hearing or a glass eye for seeing. Clairvoyance needs one worth 100+ GP.

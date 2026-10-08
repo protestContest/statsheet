@@ -6,10 +6,9 @@ classes: Sorcerer Warlock Wizard
 range: Touch
 duration: 10 min
 flags: VSC
-material: a feather
-onuse: [ "Stored" ^Context [ _ 1 ] ? 2 - "Fly: up to %d creatures. Are you one of them?" "Yes" "No"
-  ^Confirm ] .
-  0 = [ "Fly" "Spell" ^AddDependent ] ?
+material: feather
+onuse: [ "Stored" ^Context [ _ 0 ] ? 2 - "Fly: up to %d creature(s). Are you one of them?" "No" "Yes"
+  ^Confirm ] . [] ?
   0 "Fly" ^AddDependent
 
 You touch a willing creature. For the duration, the target gains a Fly Speed of 60 feet and can hover. When the spell ends, the target falls if it is still aloft unless it can stop the fall.
@@ -21,5 +20,9 @@ state: { d: 0 }
 onadd: 60 FlySpeed - 0 ^Max : "d" ^SetState FlySpeed + "FlySpeed" ^SetStat
 onremove: FlySpeed "d" ^GetState - "FlySpeed" ^SetStat
   "Rest" ^Context [] ? "Fly ends: you fall if you're still aloft" ^Alert
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Fly ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Fly ends" [ 0 ] 0 0 {} } }
 
-You have a Fly Speed of 60 feet and can hover. When it ends, you fall if you're still aloft.
+You have a Fly Speed of 60 feet and can hover. When it ends, you fall if you're still aloft. Lasts up to 10 minutes (until your next rest).

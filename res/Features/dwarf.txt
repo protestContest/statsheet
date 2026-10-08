@@ -4,9 +4,12 @@ state: { stone: pool [PB] long }
 onadd: "120 ft" "Darkvision" ^AddDependent  "Poison" "Resistance" ^AddDependent
   MaxHPPerLevel 1 + "MaxHPPerLevel" ^SetStat
 onremove: MaxHPPerLevel 1 - "MaxHPPerLevel" ^SetStat
-roll.before: "Kind" ^Context "Save" = 0 = [] ?
-  "SaveCondition" ^Ask "Poisoned" = [ "Advantage" ^SetFlag ] ?
-onuse: 1 "stone" ^Spend 0 = [] ? 0 "Stonecunning" ^AddDependent
+roll.before: "Kind" ^Context "Save" = "SaveCondition" ^Context "Poisoned" = &
+  [ "Advantage" ^SetFlag ] ?
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
+  "SaveCondition" ^Context 0 = 0 = "Advantage" ^HasFlag | [ {} ] ?
+  { { "Dwarven Resilience" [ "Advantage" ^SetFlag ] "Advantage vs Poisoned" 1 } }
+onuse: 1 "stone" ^Spend 0 = [ 0 ] ? 0 "Stonecunning" ^AddDependent 1
 bonusaction.list: { { "Stonecunning" [ ^UseSelf ]
     "stone" ^Remaining "%d left" ^Format "stone" ^Remaining 0 > } }
 
@@ -21,5 +24,7 @@ category: Feature Effects
 onadd: "60 ft" "Tremorsense" ^AddDependent
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Stonecunning ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Stonecunning ends" [ 0 ] 0 0 {} } }
 
 You have Tremorsense with a range of 60 feet for 10 minutes. You must be on or touching a stone surface (natural or worked) to use it.

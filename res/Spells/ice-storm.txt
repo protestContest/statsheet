@@ -6,7 +6,7 @@ classes: Druid Sorcerer Wizard
 range: 300 ft
 duration: Inst
 flags: VS
-material: a mitten
+material: mitten
 onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   { { ) 2 - 10 0 "Bludgeoning" } { 4 6 0 "Cold" } } ^DamageRolls _
 

@@ -2,4 +2,4 @@
 category: Wizard
 levels: 6
 
-When a creature you can see within 30 feet of yourself (other than you) takes damage, you can take a Reaction to have your Arcane Ward absorb that damage. If the damage brings the ward to 0 Hit Points, the warded creature takes whatever damage is left over.
+Reaction: when a creature you can see within 30 ft takes damage, your Arcane Ward absorbs it instead. Apply that creature's Resistances and Vulnerabilities first. Damage left over once the ward hits 0 HP goes to the creature.

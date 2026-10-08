@@ -13,6 +13,6 @@ You take the Dash action, and until the spell ends, you can take that action aga
 
 =E Expeditious Retreat
 category: Spell Effects
-bonusaction.list: { { "Dash (Expeditious Retreat)" [ Speed "Dash: +%d ft of movement this turn" ^Alert ] 0 1 } }
+bonusaction.list: { { "Dash (Expeditious Retreat)" [ Speed "Dash: +%d ft of movement this turn" ^Alert 1 ] 0 1 } }
 
 You can take the Dash action as a Bonus Action.

@@ -12,7 +12,14 @@ You radiate a magical aura in a 30-foot Emanation. While in the aura, you and yo
 
 =E Crusader's Mantle
 category: Spell Effects
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Crusader's Mantle ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Crusader's Mantle ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context "Damage" = "AttackType" ^Context : "weapon" = \ "unarmed" = | &
   [ 1 4 0 "Radiant" ^AddDice ] ?
 
-You deal an extra 1d4 Radiant damage when you hit with a weapon or an Unarmed Strike. Allies in your 30-foot aura do too.
+You deal an extra 1d4 Radiant damage when you hit with a weapon or an Unarmed Strike. Allies in your 30-foot aura do too. Lasts 1 minute.

@@ -6,8 +6,8 @@ classes: Druid Ranger
 range: 90 ft
 duration: 1 hr
 flags: VSC
-material: a feather, tuft of fur, and fish tail inside a gilded acorn worth 200+ GP
-onuse: _ {"Air" "Land" "Water"} : ^Menu [ : 0 < [ _ _ 0 ] ? @ ] . "Summon Beast" ^AddDependent
+material: Gilded Acorn 200
+onuse: _ {"Air" "Land" "Water"} : "Summon Beast: environment" \ ^Menu [ : 0 < [ _ _ 0 ] ? @ ] . "Summon Beast" ^AddDependent
 
 You call forth a bestial spirit. It manifests in an unoccupied space that you can see within range and uses the Bestial Spirit stat block. When you cast the spell, choose an environment: Air, Land, or Water. The creature resembles an animal of your choice that is native to the chosen environment, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
 The creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.
@@ -24,6 +24,6 @@ viewdef: "AC" ^Label [ "lvl" ^GetState 11 + ] ^Value
 onuse: "origin" ^GetState [
   [ ^Variant "Air" = [] ? "Pack Tactics: Advantage on a Rend if an ally of the spirit that isn't Incapacitated is within 5 ft of the target" ^Alert ] .
   "lvl" ^GetState 2 /
-  [ _ "Rend" "melee" 1 8 "lvl" ^GetState 4 + "Piercing" ^SpellAttack _ ] ^Times ] ^WithContext
+  [ _ "Rend" "melee" 1 8 "lvl" ^GetState 4 + "Piercing" ^SpellAttack _ ] ^Times 1 ] ^WithContext
 
 Your Bestial Spirit: AC 11 plus the spell's level; HP 20 (Air) or 30 (Land, Water), plus 5 per spell level above 2. Trigger on its turn for its Multiattack: Rend attacks (your spell attack modifier; 1d8 + 4 + the spell's level Piercing) equal to half the spell's level. Land and Water: Pack Tactics (Advantage on an attack against a creature that has one of the spirit's allies, not Incapacitated, within 5 feet of it). Air: Flyby (flying out of an enemy's reach provokes no Opportunity Attack). Water: it breathes only underwater.

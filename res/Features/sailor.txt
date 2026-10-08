@@ -12,7 +12,7 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Equipment" [
-      {"A: Gear and 20 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      "Starting equipment" {"A: Gear and 20 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
       [ "kit" ^GetState 1 = 0 = [] ?
         {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
         Gold 20 - 0 ^Max "Gold" ^SetStat ] .

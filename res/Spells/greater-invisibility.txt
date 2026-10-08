@@ -6,8 +6,7 @@ classes: Bard Sorcerer Wizard
 range: Touch
 duration: 1 min
 flags: VSC
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Greater Invisibility" "Spell" ^AddDependent ] ?
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   0 "Invisible" ^AddDependent
 
 A creature you touch has the Invisible condition until the spell ends.

@@ -1,0 +1,14 @@
+=F Mastery: Vex
+category: Other
+state: { vex: 0 }
+roll.verdict: 1 < [] ? "Kind" ^Context "Attack" = 0 = [] ?
+  "Weapon" ^Context : "mastery" ^ItemInfo "Vex" = \ "mastered" ^ItemInfo & 0 = [] ?
+  1 "vex" ^SetState
+turn.start: "vex" ^GetState 1 = [ 2 "vex" ^SetState ] ?
+turn.end: "vex" ^GetState 2 = [ 0 "vex" ^SetState ] ?
+combat.end: 0 "vex" ^SetState
+roll.actions: "vex" ^GetState 0 = [ {} ] ? "Kind" ^Context "Attack" = 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  { { "Vex: Advantage" [ "Advantage" ^SetFlag 0 "vex" ^SetState ] "vs the creature you hit" 1 } }
+
+Weapon mastery property (Blowgun, Dart, Hand Crossbow, Handaxe, Pistol, Rapier, Shortbow, Shortsword), for the weapon kinds whose mastery you have. If you hit a creature with this weapon and deal damage to the creature, you have Advantage on your next attack roll against that creature before the end of your next turn. After such a hit, your attack rolls offer "Vex: Advantage": pick it when the attack is against that creature.

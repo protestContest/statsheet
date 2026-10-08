@@ -6,12 +6,13 @@ classes: Warlock Wizard
 range: 5 ft
 duration: 10 min
 flags: VS
-material: a gilded ladle worth 500+ GP
+material: Gilded Ladle 500
+cast.before, prepared: _ "Bubbling Cauldron" = 0 = [] ?
+  "Bubbling Cauldron: which potion?" {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" "Another potion"}
+  ^Menu : 0 < [ _ ^Prevent ] ?
+  {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" 0} \ @ "potion" ^SetContext
 onuse: _ {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing"} [ ( "Cauldron" 99 ) ^RemoveItem ] ^Each
-  {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" "Another potion"}
-  ^Menu [ : 0 < [ _ 3 ] ? ] .
-  {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" 0} \ @
-  "Bubbling Cauldron" ^AddDependent
+  "potion" ^Context "Bubbling Cauldron" ^AddDependent
 
 You conjure a claw-footed cauldron filled with bubbling liquid. The cauldron appears in an unoccupied space on the ground within 5 feet of you and lasts for the duration. The cauldron can't be moved and disappears when the spell ends, along with the bubbling liquid inside it.
 The liquid in the cauldron duplicates the properties of a Common or an Uncommon potion of your choice (such as a Potion of Healing). As a Bonus Action, you or an ally can reach into the cauldron and withdraw one potion of that kind. The potion is contained in a vial that disappears when the potion is consumed. The cauldron can produce a number of these potions equal to your spellcasting ability modifier (minimum 1). When the last of these potions is withdrawn from the cauldron, the cauldron disappears, and the spell ends.
@@ -21,12 +22,14 @@ Potions obtained from the cauldron that aren't consumed disappear when you cast 
 category: Spell Effects
 state: { mod: 1, potions: pool ["mod" ^GetState] never }
 onadd: SpellMod 1 ^Max "mod" ^SetState
-onuse: 1 "potions" ^Spend 0 = [] ?
-  [ ^Variant 0 = [] ? "Is the potion for you?" "You" "Ally" ^Confirm
-    [ "Cauldron" 1 ^Variant ^AddItem _ ] ? ] .
-  "potions" ^Remaining 0 = [ "That was the last potion: the cauldron disappears" ^Alert ^EndSpell ] ?
+onuse: 1 "potions" ^Spend 0 = [ 0 ] ?
+  [ ^Variant 0 = [] ? "Is the potion for you?" "Ally" "You" ^Confirm
+    [] ? "Cauldron" 1 ^Variant ^AddItem _ ] .
+  "potions" ^Remaining 0 = [ "That was the last potion: the cauldron disappears" ^Alert ^EndSpell 1 ] ? 1
 bonusaction.list: { { "Bubbling Cauldron: take a potion" [ ^UseSelf ] 0 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Bubbling Cauldron ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Bubbling Cauldron ends" [ 0 ] 0 0 {} } }
 
 A cauldron of potions of one kind. Trigger when you or an ally withdraws one (a Bonus Action); in combat, the Bonus Action list takes one for you. It ends when the last is withdrawn. Potions you take that the app knows go in your inventory, marked (Cauldron); casting the spell again removes the ones you haven't drunk.

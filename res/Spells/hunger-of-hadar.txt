@@ -6,9 +6,9 @@ classes: Warlock
 range: 150 ft
 duration: 1 min
 flags: VSC
-material: a pickled tentacle
-onuse: 3 > [ {"Cold" "Acid"} {"Upcast: more Cold" "Upcast: more Acid"} ^Menu
-    [ : 0 < [ _ _ 0 ] ? @ ] . "Hunger of Hadar" ^AddDependent ] ?
+material: pickled tentacle
+onuse: 3 > [ "Hunger of Hadar: the upcast increases" "Cold" "Acid" ^Confirm
+    {"Acid" "Cold"} \ @ "Hunger of Hadar" ^AddDependent ] ?
   0 "Hunger of Hadar" ^AddDependent
 
 You open a gateway to the Far Realm, a region infested with unspeakable horrors. A 20-foot-radius Sphere of Darkness appears, centered on a point within range and lasting for the duration. The Sphere is Difficult Terrain, and it is filled with strange whispers and slurping noises, which can be heard up to 30 feet away. No light, magical or otherwise, can illuminate the area, and creatures fully within it have the Blinded condition.
@@ -20,10 +20,11 @@ category: Spell Effects
 variants: {"Cold" "Acid"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: {"Starts its turn in it: Cold" "Ends its turn in it: Acid"} ^Menu : 0 < [ _ ] ?
+onuse: "Hunger of Hadar: a creature" {"Starts its turn in it: Cold" "Ends its turn in it: Acid"} ^Menu
+  : 0 < [ _ 0 ] ?
   {"Cold" "Acid"} \ @ "origin" ^GetState [
     [ : "Acid" = [ SpellSaveDC "DEX save DC %d or take the Acid damage" ^Alert ] ? ] .
     ( "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 3 - ) : ^Variant = \ ( * 2 + 6 0 )
-    ^DamageRoll _ ] ^WithContext
+    ^DamageRoll 0 < 0 = ] ^WithContext
 
 The Sphere of Darkness. Trigger it when a creature starts its turn inside (Cold damage) or ends its turn there (Acid damage, DEX save). The variant is the damage an upcast increased.

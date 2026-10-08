@@ -6,7 +6,7 @@ classes: Druid Ranger
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: a tiny fan and a feather of exotic origin
+material: fan and a feather
 onuse: _ SpellSaveDC "STR save DC %d; half damage on a success" ^Alert
   4 8 0 "Bludgeoning" ^DamageRoll _
 

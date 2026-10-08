@@ -1,0 +1,5 @@
+=I Gem-Encrusted Bowl
+category: Adventuring Gear
+price: 1000
+
+A bowl set with gems, used as a spell component. Heroes' Feast needs one worth 1,000+ GP, which the spell consumes.

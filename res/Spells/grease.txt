@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: 60 ft
 duration: 1 min
 flags: VSE
-material: a bit of pork rind or butter
+material: bit of pork rind or butter
 onuse: _ SpellSaveDC "Grease: DEX save DC %d or Prone, for each creature in the area, and for one entering it or ending its turn there" ^Alert
 
 Nonflammable grease covers the ground in a 10-foot square centered on a point within range and turns it into Difficult Terrain for the duration.

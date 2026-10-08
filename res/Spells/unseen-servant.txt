@@ -6,7 +6,7 @@ classes: Bard Warlock Wizard
 range: 60 ft
 duration: 1 hr
 flags: VSR
-material: a bit of string and of wood
+material: bit of string and of wood
 onuse: _ 0 "Unseen Servant" ^AddDependent
 
 This spell creates an Invisible, mindless, shapeless, Medium force that performs simple tasks at your command until the spell ends. The servant springs into existence in an unoccupied space on the ground within range. It has AC 10, 1 Hit Point, and a Strength of 2, and it can't attack. If it drops to 0 Hit Points, the spell ends.
@@ -15,6 +15,8 @@ If you command the servant to perform a task that would move it more than 60 fee
 
 =E Unseen Servant
 category: Spell Effects
-bonusaction.list: { { "Unseen Servant: command" [ ] 0 1 } }
+bonusaction.list: { { "Unseen Servant: command" [ 1 ] 0 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Unseen Servant ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Unseen Servant ends" [ 0 ] 0 0 {} } }

@@ -2,7 +2,7 @@
 category: Adventuring Gear
 price: 1
 state: { spikes: pool [10] never }
-onuse: 1 "spikes" ^Spend 0 = [ 0 ] ?
+onuse: 1 "spikes" ^Spend 0 = [ 0 1 - ] ?
   "spikes" ^Remaining 0 =
 
 Come in bundles of ten. As a Utilize action, hammer one into wood, earth, or similar material to jam a door shut or to tie a Rope or Chain to it.

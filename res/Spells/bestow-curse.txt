@@ -6,10 +6,14 @@ classes: Bard Cleric Wizard
 range: Touch
 duration: 1 min
 flags: VSC
-cast.before, prepared: \ "Bestow Curse" = 0 = [ _ ] ? 4 > [ "NoConcentration" ^SetApplied ] ?
-onuse: ( SpellSaveDC "WIS save DC %d. Is the target cursed?" "Cursed" "Saved" ^Confirm 0 = [ ) _ ^EndSpell ] ?
-  {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"} : ^Menu 0 ^Max @
-  ) [ 8 > [ "Permanent Curse" ] ? "Bestow Curse" ] . ^AddDependent
+cast.before, prepared: \ "Bestow Curse" = 0 = [ _ ] ?
+  "Bestow Curse: choose the curse" {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
+  ^Menu : 0 < [ _ _ ^Prevent ] ?
+  {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"} \ @ "curse" ^SetContext
+  : 4 = [ _ "10 min" "Duration" ^SetContext ] ? 4 > [ "NoConcentration" ^SetApplied ] ?
+onuse: ( SpellSaveDC "WIS save DC %d. Is the target cursed?" "Cursed" "Saved" ^Confirm
+  0 = [ ) 5 < [ ^EndSpell ] ? ] ?
+  ) "curse" ^Context \ [ 8 > [ "Permanent Curse" ] ? "Bestow Curse" ] . ^AddDependent
 
 You touch a creature, which must succeed on a Wisdom saving throw or become cursed for the duration. Until the curse ends, the target suffers one of the following effects of your choice:
 Choose one ability. The target has Disadvantage on ability checks and saving throws made with that ability.
@@ -22,12 +26,20 @@ Using a Higher-Level Spell Slot. If you cast this spell using a level 4 spell sl
 category: Spell Effects
 policy: many
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
-longrest.end: "Bestow Curse" ^HasEffect "Bestow Curse" ^RemoveEffect
+state: { lvl: 0 }
+onadd: "CastLevel" ^Context "lvl" ^SetState
+shortrest.end: "lvl" ^GetState 5 < [ ^RemoveSelf ] ?
+longrest.end: "lvl" ^GetState 7 < [ ^RemoveSelf ] ?
+  "Bestow Curse: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+shortrest.rows: "lvl" ^GetState 5 < 0 = [ {} ] ? { { "Bestow Curse ends" [ 0 ] 0 0 {} } }
+longrest.rows: "lvl" ^GetState 7 < 0 = [ {} ] ? { { "Bestow Curse ends" [ 0 ] 0 0 {} } }
 roll.actions: ^Variant "Necrotic" = "Kind" ^Context "Damage" = & 0 = [ {} ] ?
   "Bestow Curse" ^Applied [ {} ] ?
   { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] "cursed target" 1 } }
+defend.list: ^Variant "Attacks vs you" = 0 = [ {} ] ?
+  { { "Bestow Curse: the cursed creature has Disadvantage" [ 0 ] 0 0 } }
 
-You've cursed a creature with the effect named on this row. An ability: it has Disadvantage on that ability's checks and saves. Attacks vs you: it has Disadvantage on attack rolls against you. Dodge: in combat, it makes a Wisdom save at the start of each of its turns or takes the Dodge action. Necrotic: your attack rolls and spells that damage it deal an extra 1d8 Necrotic (an offer on your damage rolls).
+You've cursed a creature with the effect named on this row. An ability: it has Disadvantage on that ability's checks and saves. Attacks vs you: it has Disadvantage on attack rolls against you. Dodge: in combat, it makes a Wisdom save at the start of each of its turns or takes the Dodge action. Necrotic: your attack rolls and spells that damage it deal an extra 1d8 Necrotic (an offer on your damage rolls). It ends with your Concentration, or (cast with a level 5+ slot) at a rest: 8 hours at a long rest, 24 hours when you say so.
 
 =E Permanent Curse
 category: Spell Effects
@@ -36,6 +48,8 @@ variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necroti
 roll.actions: ^Variant "Necrotic" = "Kind" ^Context "Damage" = & 0 = [ {} ] ?
   "Bestow Curse" ^Applied [ {} ] ?
   { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] "cursed target" 1 } }
+defend.list: ^Variant "Attacks vs you" = 0 = [ {} ] ?
+  { { "Bestow Curse: the cursed creature has Disadvantage" [ 0 ] 0 0 } }
 
 You've cursed a creature with the effect named on this row. An ability: it has Disadvantage on that ability's checks and saves. Attacks vs you: it has Disadvantage on attack rolls against you. Dodge: in combat, it makes a Wisdom save at the start of each of its turns or takes the Dodge action. Necrotic: your attack rolls and spells that damage it deal an extra 1d8 Necrotic (an offer on your damage rolls). Cast with a level 9 slot, it lasts until dispelled: remove it by hand.
 
@@ -43,20 +57,14 @@ You've cursed a creature with the effect named on this row. An ability: it has D
 category: Spell Effects
 policy: many
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks" "Dodge" "Necrotic"}
-state: { dc: 0 }
-setup: ^Variant "Dodge" = 0 = [ {} ] ?
-  { { "Caster's DC" [ "Caster's spell save DC" 1 30 ^AskNumber : 0 < [ _ 0 ] ? "dc" ^SetState 1 ]
-    [ "dc" ^GetState : 0 = [] ? "DC %d" ^Format ] 1 {"dc"} } }
 roll.before: "Kind" ^Context : "Check" = \ "Save" = | "Ability" ^Context ^Variant = &
   [ "Disadvantage" ^SetFlag ] ?
-roll.actions: ^Variant "Attacks" = "Kind" ^Context "Attack" = & 0 = [ {} ] ?
-  ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo [ {} ] ?
-  "Disadvantage" ^HasFlag [ {} ] ?
-  { { "Cursed: vs the caster" [ "Disadvantage" ^SetFlag ] 0 1 } }
+  ^Variant "Attacks" = "Kind" ^Context "Attack" = & 0 = [] ?
+  "Cursed: is this attack against the caster?" "Yes" "No" ^Confirm [ "Disadvantage" ^SetFlag ] ?
 turn.start: ^Variant "Dodge" = 0 = [] ?
-  "dc" ^GetState [ : 0 = [ _ "Caster's spell save DC" 1 30 ^AskNumber 0 ^Max : "dc" ^SetState ] ? ] .
-  : 0 = [ _ ] ? "WIS" \ "Cursed" ^SaveRoll 0 = [ "Cursed: take the Dodge action this turn" ^Alert ] ?
-onuse: ^Variant "Necrotic" = 0 = [] ?
-  { {1 8 0} } "Cursed: extra Necrotic" ^RollPool : 0 < [ _ ] ? "Necrotic" 0 ^Damage
+  {"SaveSource" "Spell"} [ "WIS" 0 "Cursed: or take the Dodge action" ^SaveRoll ] ^WithContext
+  0 = [ "Cursed: take the Dodge action this turn" ^Alert ] ?
+onuse: ^Variant "Necrotic" = 0 = [ 0 ] ?
+  { {1 8 0} } "Cursed: extra Necrotic" ^RollPool : 0 < [ _ 0 ] ? "Necrotic" 0 ^Damage 1
 
-Someone's Bestow Curse is on you: add this by hand with the curse as its variant. An ability: Disadvantage on that ability's checks and saves. Attacks: Disadvantage on your attack rolls against the caster (an offer on your attacks). Dodge: in combat, a WIS save against the caster's DC at the start of each of your turns, or you take the Dodge action. Necrotic: the caster's attacks and spells deal you an extra 1d8 Necrotic (Trigger rolls and takes it). Remove it when the curse ends.
+Someone's Bestow Curse is on you: add this by hand with the curse as its variant. An ability: Disadvantage on that ability's checks and saves. Attacks: Disadvantage on your attack rolls against the caster (asked on each attack). Dodge: in combat, a WIS save at the start of each of your turns, or you take the Dodge action. Necrotic: the caster's attacks and spells deal you an extra 1d8 Necrotic (Trigger rolls and takes it). Remove it when the curse ends.

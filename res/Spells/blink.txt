@@ -13,11 +13,16 @@ You return to the other plane at the start of your next turn and when the spell 
 
 =E Blink
 category: Spell Effects
-state: { away: 0 }
-turn.end: { {1 6 0} } "Blink" ^RollPool 3 > [ 1 "away" ^SetState
+state: { away: 0, turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.end: { {1 6 0} } "Blink (4-6: Ethereal)" ^RollPool 3 > [ 1 "away" ^SetState
   "Blink: Ethereal until your next turn" ^Alert ] ?
-turn.start: "away" ^GetState [ 0 "away" ^SetState
-  "Blink: return within 10 ft of where you left" ^Alert ] ?
-combat.end: "Remove Blink?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+turn.start: [ "away" ^GetState [ 0 "away" ^SetState
+  "Blink: return within 10 ft of where you left" ^Alert ] ? ] .
+  "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Blink ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Blink ends" [ 0 ] 0 0 {} } }
 
-Rolls 1d6 at the end of your turns: on 4-6 you're Ethereal until your next turn.
+Rolls 1d6 at the end of your turns: on 4-6 you're Ethereal until your next turn. Lasts 1 minute (10 of your turns).

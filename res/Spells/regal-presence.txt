@@ -6,7 +6,7 @@ classes: Bard Wizard
 range: Self
 duration: 1 min
 flags: VSC
-material: a miniature tiara
+material: miniature tiara
 onuse: _ 0 "Regal Presence" ^AddDependent
 
 You surround yourself with unearthly majesty in a 10-foot Emanation. Whenever the Emanation enters the space of a creature you can see and whenever a creature you can see enters the Emanation or ends its turn there, you can force that creature to make a Wisdom saving throw. On a failed save, the target takes 4d6 Psychic damage and has the Prone condition, and you can push it up to 10 feet away. On a successful save, the target takes half as much damage only. A creature makes this save only once per turn.
@@ -17,6 +17,6 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC
   "WIS save DC %d: 4d6 Psychic, Prone and a 10-ft push on a failure; half damage only on a success" ^Alert
-  4 6 0 "Psychic" ^DamageRoll _ ] ^WithContext
+  4 6 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
 
 Your 10-foot Emanation of majesty. Trigger when it enters a creature's space, or a creature enters it or ends its turn there (once per turn): your WIS save DC and the 4d6 Psychic damage.

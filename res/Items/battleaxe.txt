@@ -1,7 +1,7 @@
 =I Battleaxe
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d8 Slashing martial versatile(1d10)
+weapon: 1d8 Slashing martial versatile(1d10) mastery(topple)
 price: 10
 
 A Martial Melee weapon with the Versatile (1d10) property. Deals 1d8 Slashing damage. Mastery: Topple.

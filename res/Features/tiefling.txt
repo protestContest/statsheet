@@ -5,9 +5,9 @@ state: { spells: {}, ability: 0, learned: {}, free3: pool [Level 2 >] long, free
 onadd: "60 ft" "Darkvision" ^AddDependent
 setup: {
   { "Fiendish Legacy" [
-      [ ^Variant 0 = "spells" ^GetState # | [ {"Abyssal" "Chthonic" "Infernal"} ^Menu ] ?
+      [ ^Variant 0 = "spells" ^GetState # | [ "Fiendish Legacy" {"Abyssal" "Chthonic" "Infernal"} ^Menu ] ?
         0 3 [ : {"Abyssal" "Chthonic" "Infernal"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] . : 0 < [ _ 0 ] ?
-      {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
+      "Spellcasting ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
       {"INT" "WIS" "CHA"} \ @ "ability" ^SetState
       "learned" ^GetState ^ForgetSpells  {} "learned" ^SetState
       "Resistance" ^RemoveDependent

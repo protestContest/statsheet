@@ -15,10 +15,11 @@
 
 /*
 The Combat menu (model.md "Combat"): Begin Combat or Take Turn, Attack,
-React, End Combat. Take Turn is the turn checklist: Movement, Action, Bonus
-Action, the cards' turn.rows, End Turn. The Action and Bonus Action lists are
-the standard actions, Magic (spells and item Uses of that time) and the cards'
-action.list / bonusaction.list offers; an entry spends its list's action.
+Defend, React, End Combat. Take Turn is the turn checklist: Movement, Action,
+Bonus Action, the cards' turn.rows, End Turn. The Action and Bonus Action
+lists are the standard actions, Magic (spells and item Uses of that time) and
+the cards' action.list / bonusaction.list offers; an entry spends its list's
+action once it goes ahead (its action returns done).
 */
 
 // a list hook's offers {label action detail enabled}, run as their card
@@ -65,16 +66,32 @@ static ListOffer *CollectHookOffers(char *hook)  // vec; caller frees
   return offers;
 }
 
-static void RunListOffer(ListOffer *o)
+// an entry's action: `-- done` (1 went ahead, 0 backed out)
+static bool RunListOffer(ListOffer *o)
 {
   void *prev = SetCurrentEntity(o->owner);
   CalcState st;
   InitCalcState(&st);
   st.pc = o->action;
   Eval(&st);
-  Assert(st.top == 0 && st.auxTop == 0);
+  Assert(st.top == 1 && st.auxTop == 0);
+  bool done = st.stack[0] != 0;
+  st.top = 0;
   FreeContext(&st);
   SetCurrentEntity(prev);
+  return done;
+}
+
+// a list's offers as menu items, after the n already pushed
+static void PushOfferItems(MenuItem **items, ListOffer *offers)
+{
+  for (u32 i = 0; i < VecCount(offers); i++) {
+    MenuItem m = {0};
+    m.label = offers[i].label;
+    m.detail = offers[i].detail;
+    m.disabled = !offers[i].enabled;
+    VecPush(*items, m);
+  }
 }
 
 /*
@@ -98,8 +115,7 @@ static bool MagicPick(u32 time)
   }
   for (u32 i = 0; i < NumItems() && numItems < ArrayCount(items); i++) {
     Item *it = ItemAt(i);
-    u32 t = CardStringHash(it->def, HashStr("time"));
-    if (!ItemOnUse(it->def) || (t ? t : HashStr("Action")) != time) continue;
+    if (!ItemOnUse(it->def) || ItemTime(it) != time) continue;
     // the Action's Magic is a magic item's; a plain item is Utilize's
     if (time == HashStr("Action") && !ItemIsMagic(it->def)) continue;
     items[numItems++] = it;
@@ -119,24 +135,23 @@ static bool MagicPick(u32 time)
   if (pick < 0) return false;
   if ((u32)pick < numSpells) return Cast(spells[pick]) >= 0;
   for (u32 i = 0; i < NumItems(); i++) {
-    if (ItemAt(i) == items[pick - numSpells]) { UseItemAt(i); return true; }
+    if (ItemAt(i) == items[pick - numSpells]) return UseItemAt(i);
   }
   return false;
 }
 
 /*
 Utilize: a nonmagical item's Use whose time is an Action (a Healer's Kit,
-Oil), or a tool's check. With nothing to use, the Action is only marked.
+Oil), or a tool's check. With nothing to use, nothing is spent.
 */
-static void Utilize(void)
+static bool Utilize(void)
 {
   Item *items[16];
   u32 n = 0;
   MenuItem *menuItems = 0;
   for (u32 i = 0; i < NumItems() && n < ArrayCount(items); i++) {
     Item *it = ItemAt(i);
-    u32 t = CardStringHash(it->def, HashStr("time"));
-    bool use = ItemOnUse(it->def) && (t ? t : HashStr("Action")) == HashStr("Action")
+    bool use = ItemOnUse(it->def) && ItemTime(it) == HashStr("Action")
         && !ItemIsMagic(it->def);
     if (!use && !ItemIsTool(it->def)) continue;
     items[n++] = it;
@@ -144,23 +159,64 @@ static void Utilize(void)
     m.label = GetString(it->def->id);
     VecPush(menuItems, m);
   }
-  if (!n) return;
+  if (!n) {
+    Alert("Nothing to use");
+    return false;
+  }
   Menu menu;
   InitMenuTitled(&menu, "Utilize", menuItems, n);
   i32 pick = RunMenu(&menu);
   FreeVec(menuItems);
-  if (pick < 0) return;
+  if (pick < 0) return false;
   for (u32 i = 0; i < NumItems(); i++) {
     if (ItemAt(i) != items[pick]) continue;
-    if (ItemOnUse(items[pick]->def)) UseItemAt(i);
-    else UseTool(items[pick]);
-    return;
+    return ItemOnUse(items[pick]->def) ? UseItemAt(i) : UseTool(items[pick]);
   }
+  return false;
 }
 
-static void Check(char *ability)
+/*
+Search, Study and Influence (model.md "Taking a turn"): a menu of the
+action's skills with their modifiers, then that check. Search is WIS
+(Insight, Medicine, Perception, Survival), Study INT (Arcana, History,
+Investigation, Nature, Religion), Influence CHA (Deception, Intimidation,
+Performance, Persuasion) or WIS (Animal Handling).
+*/
+static bool SkillAction(char *title, char **stats, char **labels, u32 n)
 {
-  CheckRoll(HashStr(ability), 0, 0);
+  MenuItem items[5] = {0};
+  char mods[5][8];
+  for (u32 i = 0; i < n; i++) {
+    i32 mod = StatValue(stats[i]);
+    char *c = mods[i];
+    if (mod >= 0) *c++ = '+';
+    *NumToString(mod, c) = 0;
+    items[i].label = labels[i];
+    items[i].detail = mods[i];
+  }
+  Menu menu;
+  InitMenuTitled(&menu, title, items, n);
+  i32 pick = RunMenu(&menu);
+  return pick >= 0 && CheckRoll(HashStr(stats[pick]), 0, 0) >= 0;
+}
+
+static bool Search(void)
+{
+  static char *stats[] = {"Insight", "Medicine", "Perception", "Survival"};
+  return SkillAction("Search", stats, stats, 4);
+}
+
+static bool Study(void)
+{
+  static char *stats[] = {"Arcana", "History", "Investigation", "Nature", "Religion"};
+  return SkillAction("Study", stats, stats, 5);
+}
+
+static bool Influence(void)
+{
+  static char *stats[] = {"Deception", "Intimidation", "Performance", "Persuasion", "AnimalHandling"};
+  static char *labels[] = {"Deception", "Intimidation", "Performance", "Persuasion", "Animal Handling"};
+  return SkillAction("Influence", stats, labels, 5);
 }
 
 // the standard actions (model.md "Taking a turn")
@@ -169,25 +225,30 @@ static char *standard[] = {
   "Ready", "Search", "Study", "Utilize",
 };
 
-static void RunStandard(char *name)
+// a standard action: whether it went ahead
+static bool RunStandard(char *name)
 {
-  if (StrEq(name, "Attack")) RunAttackList(nil);
-  else if (StrEq(name, "Magic")) MagicPick(HashStr("Action"));
-  else if (StrEq(name, "Dodge")) AddEffect(HashStr("Dodging"), 0, 0);
-  else if (StrEq(name, "Hide")) {
-    if (CheckRoll(HashStr("Stealth"), 15, 0) == 1) AddEffect(HashStr("Hidden"), 0, 0);
+  if (StrEq(name, "Attack")) return RunAttackList(nil, HashStr("Attack"));
+  if (StrEq(name, "Magic")) return MagicPick(HashStr("Action"));
+  if (StrEq(name, "Dodge")) { AddEffect(HashStr("Dodging"), 0, 0); return true; }
+  if (StrEq(name, "Hide")) {
+    i32 verdict = CheckRoll(HashStr("Stealth"), 15, 0);
+    if (verdict == 1) AddEffect(HashStr("Hidden"), 0, 0);
+    return verdict >= 0;
   }
-  else if (StrEq(name, "Search")) Check("WIS");
-  else if (StrEq(name, "Study")) Check("INT");
-  else if (StrEq(name, "Influence")) Check("CHA");
-  else if (StrEq(name, "Utilize")) Utilize();
-  // Dash, Disengage, Help, Ready: only marked as used
+  if (StrEq(name, "Search")) return Search();
+  if (StrEq(name, "Study")) return Study();
+  if (StrEq(name, "Influence")) return Influence();
+  if (StrEq(name, "Utilize")) return Utilize();
+  return true;  // Dash, Disengage, Help, Ready: only marked as used
 }
 
 /*
 An action list: the standard actions (filtered to `allowed` for an extra row's
-list: Haste's), Magic, and the hook's offers. Running the pick spends the
-list's time first. Returns whether something ran.
+list: Haste's), Magic, and the hook's offers. The pick spends the list's time
+once it goes ahead, except Attack, whose attacks count against the Attack
+action themselves (a spell in the attack list pays its own casting time).
+Returns whether the pick went ahead.
 */
 static bool RunActionList(char *title, u32 time, char *hook, i32 *allowed, u32 numAllowed)
 {
@@ -212,42 +273,44 @@ static bool RunActionList(char *title, u32 time, char *hook, i32 *allowed, u32 n
     VecPush(items, m);
   }
   ListOffer *offers = allowed ? nil : CollectHookOffers(hook);
-  for (u32 i = 0; i < VecCount(offers); i++) {
-    MenuItem m = {0};
-    m.label = offers[i].label;
-    m.detail = offers[i].detail;
-    m.disabled = !offers[i].enabled;
-    VecPush(items, m);
-  }
+  PushOfferItems(&items, offers);
   Menu menu;
   InitMenuTitled(&menu, title, items, VecCount(items));
   i32 pick = RunMenu(&menu);
   FreeVec(items);
-  bool ran = pick >= 0;
-  if (ran) {
-    BeginEntry(time);
+  bool done = false;
+  if (pick >= 0) {
+    bool attack = action && (u32)pick < numStandard && StrEq(names[pick], "Attack");
+    BeginEntry(attack ? 0 : time);
     if ((u32)pick < numStandard) {
-      if (action) RunStandard(names[pick]);
-      else MagicPick(time);
+      done = action ? RunStandard(names[pick]) : MagicPick(time);
     } else {
-      RunListOffer(&offers[pick - numStandard]);
+      done = RunListOffer(&offers[pick - numStandard]);
     }
-    EndEntry();
+    EndEntry(done);
   }
   FreeVec(offers);
-  return ran;
+  return done;
 }
 
 /*
 The turn checklist: its marks are the turn's state, which persists while the
 checklist is closed; only End Turn resets it. [A] on a used row asks whether to
-take it again (the DM granted one) or mark it unused.
+take it again (the DM granted one) or mark it unused. Movement's detail is
+your Speed; the Action's, the attacks made in an Attack action ("Attack 1/2").
 */
 typedef struct { char label[24]; i32 allowed[12]; u32 numAllowed; bool used; } ExtraRow;
 static ExtraRow extras[4];
 static u32 numExtras;
 static MenuItem turnItems[3 + ArrayCount(extras) + 1];
 static bool turnDone[ArrayCount(turnItems)];
+static char speedText[32], attackText[16];
+
+// End Turn and End Combat: the extra rows start unused
+void ClearTurnRows(void)
+{
+  for (u32 k = 0; k < ArrayCount(extras); k++) extras[k].used = false;
+}
 
 static void CollectExtraRows(void)
 {
@@ -280,6 +343,37 @@ static void CollectExtraRows(void)
 
 static u32 NumTurnRows(void) { return 3 + numExtras + 1; }
 
+// "30 ft", "30 ft, Fly 60": Speed (0 while you can't move, the armor
+// penalty and Haste already in it) and any other speed
+static char *SpeedText(void)
+{
+  static char *others[][2] = {{"FlySpeed", "Fly"}, {"ClimbSpeed", "Climb"}, {"SwimSpeed", "Swim"}};
+  char *end = speedText + sizeof speedText - 1;
+  char *c = NumToString(StatValue("Speed"), speedText);
+  c = StrAppend(c, end, " ft");
+  bool walk = StatValue("CantWalk") <= 0;
+  for (u32 i = 0; i < ArrayCount(others); i++) {
+    i32 v = walk ? StatValue(others[i][0]) : 0;
+    if (v <= 0) continue;
+    c = StrAppend(StrAppend(StrAppend(c, end, ", "), end, others[i][1]), end, " ");
+    c = NumToString(v, c);
+  }
+  *c = 0;
+  return speedText;
+}
+
+static char *AttackText(void)
+{
+  i32 made = AttacksInAction(), per = Max(1, StatValue("Attacks"));
+  if (!made || per < 2) return nil;
+  char *end = attackText + sizeof attackText - 1;
+  char *c = StrAppend(attackText, end, "Attack ");
+  c = NumToString(made, c);
+  c = StrAppend(c, end, "/");
+  *NumToString(per, c) = 0;
+  return attackText;
+}
+
 static void SyncTurnMarks(void)
 {
   turnDone[0] = Moved();
@@ -287,6 +381,8 @@ static void SyncTurnMarks(void)
   turnDone[2] = StatValue("BonusActionUsed") != 0;
   for (u32 i = 0; i < numExtras; i++) turnDone[3 + i] = extras[i].used;
   turnDone[NumTurnRows() - 1] = false;
+  turnItems[0].detail = SpeedText();
+  turnItems[1].detail = AttackText();
 }
 
 // a used row: take it again, or mark it unused; true to take it
@@ -300,6 +396,16 @@ static bool TakeAgain(bool *unmark)
   return pick == 0;
 }
 
+// an action list, as a granted extra one when the row was used already (no
+// warning: the player chose to take another)
+static bool RunRowList(bool again, char *title, u32 time, char *hook, i32 *allowed, u32 numAllowed)
+{
+  SetTakingAnother(again);
+  bool done = RunActionList(title, time, hook, allowed, numAllowed);
+  SetTakingAnother(false);
+  return done;
+}
+
 static void TurnRow(u32 i)
 {
   Checklist *cl = RunningChecklist();
@@ -308,18 +414,18 @@ static void TurnRow(u32 i)
   if (i == 0) {
     SetMoved(!Moved());
   } else if (i == 1) {
-    if (ActionUsed() && !TakeAgain(&unmark)) {
+    bool used = ActionUsed();
+    if (used && !TakeAgain(&unmark)) {
       if (unmark) SetActionUsed(false);
     } else {
-      SetActionUsed(false);  // a granted extra Action: the list marks it again
-      RunActionList("Action", HashStr("Action"), "action.list", nil, 0);
+      RunRowList(used, "Action", HashStr("Action"), "action.list", nil, 0);
     }
   } else if (i == 2) {
-    if (StatValue("BonusActionUsed") && !TakeAgain(&unmark)) {
+    bool used = StatValue("BonusActionUsed") != 0;
+    if (used && !TakeAgain(&unmark)) {
       if (unmark) UpdateStat(GetStat("BonusActionUsed"), 0);
     } else {
-      UpdateStat(GetStat("BonusActionUsed"), 0);
-      RunActionList("Bonus Action", HashStr("Bonus Action"), "bonusaction.list", nil, 0);
+      RunRowList(used, "Bonus Action", HashStr("Bonus Action"), "bonusaction.list", nil, 0);
     }
   } else if (i < last) {
     ExtraRow *e = &extras[i - 3];
@@ -327,13 +433,13 @@ static void TurnRow(u32 i)
       if (unmark) e->used = false;
     } else {
       // an extra Action: the list spends nothing of the turn's own Action
+      // (its Attack is one attack, whatever `Attacks` is)
       bool before = ActionUsed();
-      e->used = RunActionList(e->label, HashStr("Action"), "action.list", e->allowed, e->numAllowed) || e->used;
+      e->used = RunRowList(true, e->label, HashStr("Action"), "action.list", e->allowed, e->numAllowed) || e->used;
       SetActionUsed(before);
     }
   } else {
     EndTurn();
-    for (u32 k = 0; k < numExtras; k++) extras[k].used = false;
     CloseRunningChecklist();
     return;
   }
@@ -350,6 +456,7 @@ static void TakeTurn(void)
   turnItems[2] = (MenuItem){.label = "Bonus Action"};
   for (u32 i = 0; i < numExtras; i++) turnItems[3 + i] = (MenuItem){.label = extras[i].label};
   turnItems[NumTurnRows() - 1] = (MenuItem){.label = "End Turn"};
+  SyncTurnMarks();
   Checklist cl;
   InitChecklist(&cl, "Your Turn", turnItems, turnDone, NumTurnRows(), TurnRow);
   SyncTurnMarks();
@@ -359,8 +466,9 @@ static void TakeTurn(void)
 
 /*
 React: the cards' reaction.list offers, your prepared Reaction spells, the
-Uses of items whose `time` is Reaction, and an Opportunity Attack (the attack list). In combat it warns when this round's
-reaction is already used, and spends it.
+Uses of items whose own time is Reaction, and an Opportunity Attack (the
+attack list). The pick spends the reaction once it goes ahead; spending it
+again warns.
 */
 static void React(void)
 {
@@ -368,13 +476,7 @@ static void React(void)
   Card *spells[16];
   u32 numSpells = 0;
   MenuItem *items = 0;
-  for (u32 i = 0; i < VecCount(offers); i++) {
-    MenuItem m = {0};
-    m.label = offers[i].label;
-    m.detail = offers[i].detail;
-    m.disabled = !offers[i].enabled;
-    VecPush(items, m);
-  }
+  PushOfferItems(&items, offers);
   for (u32 i = 0; i < NumCardsOfType('S') && numSpells < ArrayCount(spells); i++) {
     Card *s = CardOfTypeAt('S', i);
     if (SpellTime(s) != HashStr("Reaction") || !SpellPrepared(s->id)) continue;
@@ -388,7 +490,7 @@ static void React(void)
   u32 numItems = 0;
   for (u32 i = 0; i < NumItems() && numItems < ArrayCount(reactItems); i++) {
     Item *it = ItemAt(i);
-    if (!ItemOnUse(it->def) || CardStringHash(it->def, HashStr("time")) != HashStr("Reaction")) continue;
+    if (!ItemOnUse(it->def) || ItemTime(it) != HashStr("Reaction")) continue;
     reactItems[numItems++] = it;
     MenuItem m = {0};
     m.label = GetString(it->def->id);
@@ -403,15 +505,48 @@ static void React(void)
   u32 numOffers = VecCount(offers);
   FreeVec(items);
   if (pick >= 0) {
+    bool done = false;
     BeginEntry(HashStr("Reaction"));
-    if ((u32)pick < numOffers) RunListOffer(&offers[pick]);
-    else if ((u32)pick < numOffers + numSpells) Cast(spells[pick - numOffers]);
+    if ((u32)pick < numOffers) done = RunListOffer(&offers[pick]);
+    else if ((u32)pick < numOffers + numSpells) done = Cast(spells[pick - numOffers]) >= 0;
     else if ((u32)pick < numOffers + numSpells + numItems) {
       Item *it = reactItems[pick - numOffers - numSpells];
-      for (u32 i = 0; i < NumItems(); i++) if (ItemAt(i) == it) { UseItemAt(i); break; }
+      for (u32 i = 0; i < NumItems(); i++) if (ItemAt(i) == it) { done = UseItemAt(i); break; }
     }
-    else RunAttackList(nil);
-    EndEntry();
+    else done = RunAttackList(nil, HashStr("Opportunity"));
+    EndEntry(done);
+  }
+  FreeVec(offers);
+}
+
+/*
+Defend (model.md "Being attacked: Defend"): for "does a 14 hit you?", titled
+with your AC, the cards' defend.list: info rows to read (an always-on rule:
+"Blur: attackers have Disadvantage") and entries for a choice (Shield, Lucky's
+Luck Point, Mirror Image). Defend spends nothing itself: a reaction entry
+spends with ^SpendTime, or its Reaction spell's cast does. The list is built
+as it opens.
+*/
+static void Defend(void)
+{
+  static char title[16];
+  char *c = StrAppend(title, title + sizeof title - 1, "AC ");
+  *NumToString(StatValue("AC"), c) = 0;
+  ListOffer *offers = CollectHookOffers("defend.list");
+  MenuItem *items = 0;
+  PushOfferItems(&items, offers);
+  if (!VecCount(items)) {
+    MenuItem none = {.label = "Nothing else applies", .disabled = true};
+    VecPush(items, none);
+  }
+  Menu menu;
+  InitMenuTitled(&menu, title, items, VecCount(items));
+  i32 pick = RunMenu(&menu);
+  FreeVec(items);
+  if (pick >= 0 && (u32)pick < VecCount(offers) && offers[pick].enabled) {
+    BeginEntry(0);
+    RunListOffer(&offers[pick]);
+    EndEntry(false);
   }
   FreeVec(offers);
 }
@@ -423,16 +558,18 @@ static void AttackAction(void)
 
 static void BeginAction(void) { SetPendingMenuLeaf(BeginCombat); }
 static void TurnAction(void) { SetPendingMenuLeaf(TakeTurn); }
+static void DefendAction(void) { SetPendingMenuLeaf(Defend); }
 static void ReactAction(void) { SetPendingMenuLeaf(React); }
 static void EndAction(void) { SetPendingMenuLeaf(EndCombat); }
 
 void RunCombatMenu(void)
 {
-  MenuItem items[4] = {0};
+  MenuItem items[5] = {0};
   u32 n = 0;
   if (!InCombat()) items[n++] = (MenuItem){.label = "Begin Combat", .handler = BeginAction};
   else items[n++] = (MenuItem){.label = "Take Turn", .handler = TurnAction};
   items[n++] = (MenuItem){.label = "Attack", .handler = AttackAction};
+  items[n++] = (MenuItem){.label = "Defend", .handler = DefendAction};
   items[n++] = (MenuItem){.label = "React", .handler = ReactAction};
   if (InCombat()) items[n++] = (MenuItem){.label = "End Combat", .handler = EndAction};
   Menu menu;

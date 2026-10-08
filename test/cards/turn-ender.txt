@@ -1,0 +1,5 @@
+=E Turn Ender
+policy: many
+turn.start: "Turn Ender ends" ^Remind ^RemoveSelf
+
+A test effect that reminds and ends at your turn's start, every instance.

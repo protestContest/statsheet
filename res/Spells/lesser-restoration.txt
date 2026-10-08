@@ -6,9 +6,12 @@ classes: Bard Cleric Druid Paladin Ranger
 range: Touch
 duration: Inst
 flags: VS
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] . 0 = [] ?
+cast.before: _ "Lesser Restoration" = 0 = [] ?
+  [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   {"Blinded" "Deafened" "Paralyzed" "Poisoned"} [ ^HasEffect ] ^Filter
   : # 0 = [ _ "You have none of these conditions" ^Alert ] ?
-  : ^Menu : 0 < [ _ _ ] ? @ : ^HasEffect \ ^RemoveEffect
+  : "Lesser Restoration: end which condition?" \ ^Menu : 0 < [ _ _ ^Prevent ] ?
+  @ "condition" ^SetContext
+onuse: _ "condition" ^Context : 0 = [ _ ] ? : ^HasEffect \ ^RemoveEffect
 
 You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.

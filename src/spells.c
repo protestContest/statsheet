@@ -102,12 +102,16 @@ u32 SpellLearnedBy(u32 id)
 // Learning is the spell's assignment: assigned-scope hooks register,
 // onAdd fires. The entry records the learner (the current entity's
 // source id — a savant's free spell, Spellcasting's picks — or 0 for
-// the player's own scans), so revoking the learner forgets it.
+// the player's own scans), so revoking the learner forgets it. A spell an
+// item learns belongs to nobody, so it outlasts the item (a scroll copied
+// into a spellbook).
 void LearnSpell(u32 id, u32 ability)
 {
   Card *spell = FindSpell(id);
   if (!spell || SpellKnown(id)) return;  // an unknown id has nothing to learn
-  Instance *inst = NewInstance(spell, ability, CurrentSourceId());
+  Instance *learner = InstanceById(CurrentSourceId());
+  u32 source = learner && learner->def->type == 'I' ? 0 : CurrentSourceId();
+  Instance *inst = NewInstance(spell, ability, source);
   knownVersion++;
   RegisterCardHooks(spell, SCOPE_ASSIGNED, inst);
   RunInstanceCode(inst, CardCode(spell, hOnAdd));
@@ -472,7 +476,7 @@ i16 MaxSlotLevel(void)
 bool SpellCastable(Card *spell)
 {
   i32 level = SpellLevel(spell);
-  if (level == 0) return true;
+  if (level == 0) return SpellPrepared(spell->id);  // known, or always prepared
   if (!SpellPrepared(spell->id)) return false;
   for (i16 n = (i16)level; n <= MaxSlotLevel(); n++) {
     if (SlotsAvailable(n) > 0) return true;
@@ -489,6 +493,38 @@ bool ExpendSlot(i16 level)
   Stat *used = GetStat(SlotStatName(level, true));
   UpdateStat(used, StatEffective(used) + 1);
   return true;
+}
+
+// materials -----------------------------------------------------------------
+
+bool MaterialOf(Card *spell, Material *m)
+{
+  *m = (Material){0};
+  char *text = CardCode(spell, HashStr("material"));
+  if (!text) return false;
+  char *p = text;
+  while (*p == ' ') p++;
+  u32 n = 0;
+  while (*p && !(*p >= '0' && *p <= '9') && n < sizeof m->name - 1) m->name[n++] = *p++;
+  while (n && m->name[n - 1] == ' ') n--;
+  m->name[n] = 0;
+  while (*p >= '0' && *p <= '9') m->price = m->price*10 + (*p++ - '0');
+  while (*p == ' ') p++;
+  m->consumed = StrEq(p, "consumed");
+  return true;
+}
+
+void DescribeMaterial(Material *m, char *out, u32 size)
+{
+  char *end = out + size - 1;
+  char *c = StrAppend(out, end, m->name);
+  if (m->price) {
+    c = StrAppend(c, end, " worth ");
+    c = NumToString(m->price, c);
+    c = StrAppend(c, end, "+ GP");
+  }
+  if (m->consumed) c = StrAppend(c, end, ", consumed");
+  *c = 0;
 }
 
 // spellbook traps (guide §H.7) --------------------------------------------
@@ -557,6 +593,25 @@ void TrapSpellInfo(CalcState *state)
     AssertMsg(false, "unknown spell field");
   }
   Push(state, v);
+}
+
+// level ^SlotsLeft -- n: unspent slots of that level
+void TrapSlotsLeft(CalcState *state)
+{
+  Assert(state->top >= 1);
+  i16 level = (i16)Pop(state);
+  Push(state, level >= 1 && level <= 9 ? SlotsAvailable(level) : 0);
+}
+
+// n level ^RestoreSlots: regain n slots of that level, capped at its total
+void TrapRestoreSlots(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i16 level = (i16)Pop(state);
+  i32 n = Pop(state);
+  if (level < 1 || level > 9 || n <= 0 || !StatExists(SlotStatName(level, true))) return;
+  Stat *used = GetStat(SlotStatName(level, true));
+  UpdateStat(used, Max(0, StatEffective(used) - n));
 }
 
 // ability list ^LearnSpells: learn each, owned by Self, with the ability

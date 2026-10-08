@@ -3,7 +3,7 @@ level: 8
 school: Conjuration
 time: 1 min
 classes: Druid
-range: Sight
+range: 1 mile
 duration: 6 rounds
 flags: VSC
 onuse: _ SpellSaveDC "STR save DC %d; half damage on a success" ^Alert
@@ -19,11 +19,11 @@ category: Spell Effects
 state: { origin: {}, dice: 5, moved: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: 1 "moved" ^SetState  "origin" ^GetState [ SpellSaveDC ] ^WithContext "dice" ^GetState
-  "Tsunami moves 50 ft away from you. Huge or smaller creatures in it or in its way: STR save DC %d or %dd10 Bludgeoning, once per round (Trigger rolls)" ^Alert
+  "Tsunami moves 50 ft away from you. Huge or smaller creatures in it or in its way: STR save DC %d or %dd10 Bludgeoning, once per round (Trigger rolls)" ^Remind
 turn.end: "moved" ^GetState 0 = [] ?
   "dice" ^GetState : 1 < [ _ ^EndSpell ] ? 1 - "dice" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "STR save DC %d" ^Alert
-  "dice" ^GetState : 1 < [ _ ] ? 10 0 "Bludgeoning" ^DamageRoll _ ] ^WithContext
+  "dice" ^GetState : 1 < [ _ 0 ] ? 10 0 "Bludgeoning" ^DamageRoll 0 < 0 = ] ^WithContext
 onedit: "Tsunami damage dice (d10)" 0 5 ^AskNumber : 0 < [ _ ] ? "dice" ^SetState
 viewdef: [ "dice" ^GetState ] ^Value "d10" ^Label
 

@@ -5,30 +5,13 @@ state: { asi: {} }
 onadd: { {"DEXBase"} [ _ DEXBase 20 < ] ^Filter [1] ^Each } : "asi" ^SetState ^ApplyStats
   "10 ft" "Blindsight" ^AddDependent
 onremove: "asi" ^GetState ^RevertStats
-combat.start: 0 "Ambusher" ^AddDependent
-roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Initiative" = &
+roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Stealth" = & "Combat" ^Context &
   [ "Advantage" ^SetFlag ] ?
-  "Kind" ^Context "Attack" = "AttackKind" ^Context "ranged" = &
-  "AttackType" ^Context "weapon" = & "Hidden" ^HasEffect 0 > &
-  [ "Deft Stalking" ^SetApplied ] ?
-roll.actions: "Deft Stalking" ^Applied "Hidden" ^HasEffect 0 = & 0 = [ {} ] ?
-  ^TestDice : # 0 = [ _ {} ] ?
-  0 @ "value" ^DieInfo 0 = [ {} ] ?
-  { { "Deft Stalking: miss" [ 0 "Hidden" ^AddEffect 0 ^EndRoll ] "stay Hidden" 1 } }
+  "Kind" ^Context "Attack" = "Hidden" ^HasEffect 0 > & [ "Sniper" ^SetApplied ] ?
+roll.verdict: 0 = "Sniper" ^Applied & 0 = [] ?  0 "Hidden" ^AddEffect
 
-General feat (Prerequisite: Level 4+, Dexterity 13+).
-Ability Score Increase. Increase your Dexterity score by 1, to a maximum of 20.
-Ambusher. You have Advantage on Initiative rolls. In the first round of a combat, you have Advantage on attack rolls against any creature that hasn't taken a turn.
-Blindsight. You have Blindsight with a range of 10 feet.
-Deft Stalking. If you miss a creature with a ranged weapon attack while Hidden, making the attack doesn't reveal your position.
-
-=E Ambusher
-category: Feature Effects
-state: { seen: 0 }
-roll.before: "Kind" ^Context "Attack" = 0 = [] ?
-  "Ambusher: target hasn't had a turn?" "Advantage" "No" ^Confirm
-  [ "Advantage" ^SetFlag ] ?
-turn.start: "seen" ^GetState [ ^RemoveSelf ] ?  1 "seen" ^SetState
-combat.end: ^RemoveSelf
-
-Skulker: in the first round of combat, you have Advantage on attack rolls against creatures that haven't taken a turn.
+Prerequisite: Level 4+, Dexterity 13+
+Ability Score Increase: +1 to Dexterity (max 20).
+Blindsight: 10 ft.
+Fog of War: in combat, Advantage on the Dexterity (Stealth) check of the Hide action.
+Sniper: a missed attack roll made while hidden doesn't give away your location.

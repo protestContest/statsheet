@@ -101,11 +101,34 @@ bool HookStillLive(u32 hookId, u8 *code, void *owner)
   return false;
 }
 
+/*
+The time-based hooks run for every instance of a group (model.md
+"Instances"), like lifecycle code: two Banes from two casters each count down
+their own minute. The rules hooks (rolls, damage, casting, the lists) reach
+only the oldest.
+*/
+static bool TimeHook(u32 hookId)
+{
+  static u32 ids[8];
+  static const char *names[] = {
+    "turn.start", "turn.end", "combat.start", "combat.end",
+    "shortrest.start", "shortrest.end", "longrest.start", "longrest.end",
+  };
+  if (!ids[0]) for (u32 i = 0; i < ArrayCount(names); i++) ids[i] = HashStr((char*)names[i]);
+  for (u32 i = 0; i < ArrayCount(ids); i++) if (ids[i] == hookId) return true;
+  return false;
+}
+
+static bool Reacts(u32 hookId, void *owner)
+{
+  return TimeHook(hookId) ? !OwnerLeaving(owner) : !OwnerInert(owner);
+}
+
 static HookEntry *SnapshotHooks(u32 hookId)
 {
   HookEntry *snap = 0;
   for (u32 i = 0; i < VecCount(hooks); i++) {
-    if (hooks[i].hookId == hookId && !OwnerInert(hooks[i].owner)) VecPush(snap, hooks[i]);
+    if (hooks[i].hookId == hookId && Reacts(hookId, hooks[i].owner)) VecPush(snap, hooks[i]);
   }
   // a stable insertion sort by owner id (snapshots are short)
   for (u32 i = 1; i < VecCount(snap); i++) {
@@ -152,7 +175,7 @@ HookSnap *SnapshotHookVec(u32 hookId)
 {
   HookSnap *snap = 0;
   for (u32 i = 0; i < VecCount(hooks); i++) {
-    if (hooks[i].hookId == hookId && !OwnerInert(hooks[i].owner)) {
+    if (hooks[i].hookId == hookId && Reacts(hookId, hooks[i].owner)) {
       HookSnap entry = {hooks[i].code, hooks[i].owner};
       VecPush(snap, entry);
     }
@@ -187,15 +210,37 @@ static i32 RunEntry(HookEntry *e, i32 *args, u32 numArgs, bool result)
   return value;
 }
 
+/*
+^Remind shows once per card per firing: the cards that reminded in the
+innermost firing (a nested firing has its own).
+*/
+static u32 *reminded;
+static bool firing;
+
+bool RemindOnce(u32 card)
+{
+  if (!firing || !card) return true;
+  for (u32 i = 0; i < VecCount(reminded); i++) if (reminded[i] == card) return false;
+  VecPush(reminded, card);
+  return true;
+}
+
 static void FireArgs(char *name, i32 *args, u32 numArgs)
 {
   u32 hookId = HashStr(name);
   HookEntry *snap = SnapshotHooks(hookId);
+  u32 *outerReminded = reminded;
+  bool outerFiring = firing;
+  reminded = 0;
+  firing = true;
   for (u32 n = 0; n < VecCount(snap); n++) {
     // skips removed owners and inert duplicates (the single reactor)
     if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
     RunEntry(&snap[n], args, numArgs, false);
   }
+  FreeVec(reminded);
+  reminded = outerReminded;
+  firing = outerFiring;
   FreeVec(snap);
 }
 

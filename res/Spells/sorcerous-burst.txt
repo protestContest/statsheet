@@ -8,10 +8,12 @@ duration: Inst
 flags: VS
 state: { extra: 0 }
 attack.list, prepared: { { "Sorcerous Burst" {"spell" "Sorcerous Burst"} 0 1 } }
+cast.before: \ "Sorcerous Burst" = 0 = [ _ ] ? _
+  "Sorcerous Burst: damage type" {"Acid" "Cold" "Fire" "Lightning" "Poison" "Psychic" "Thunder"}
+  ^Menu : 0 < [ _ ^Prevent ] ?
+  {"Acid" "Cold" "Fire" "Lightning" "Poison" "Psychic" "Thunder"} \ @ "burst" ^SetContext
 onuse: _ 0 "extra" ^SetState
-  {"Acid" "Cold" "Fire" "Lightning" "Poison" "Psychic" "Thunder"} : ^Menu
-  : 0 < [ _ _ ] ?
-  @ ( "Sorcerous Burst" "ranged" CantripBonus 8 0 ) ^SpellAttack _
+  "Sorcerous Burst" "ranged" CantripBonus 8 0 "burst" ^Context ^SpellAttack _
 roll.after, prepared: "Kind" ^Context "Damage" = "Spell" ^Context "Sorcerous Burst" = & 0 = [] ?
   ^Dice [ : "fresh" ^DieInfo \ : "value" ^DieInfo 8 = \ "size" ^DieInfo 8 = & & ] ^Filter #
   [ _ [ "extra" ^GetState SpellMod < 0 = [] ?

@@ -1,0 +1,5 @@
+=I Gilded Acorn
+category: Adventuring Gear
+price: 200
+
+A gilded acorn holding a feather, a tuft of fur and a fish tail, used as a spell component. Summon Beast needs one worth 200+ GP.

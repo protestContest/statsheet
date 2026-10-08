@@ -18,12 +18,13 @@ Using a Higher-Level Spell Slot. The number of creatures the vine can grapple in
 
 =E Grasping Vine
 category: Spell Effects
-state: { origin: {} }
+state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [
-    "Grasping Vine" "melee" 4 8 0 "Bludgeoning" ^SpellAttack 0 > [ SpellSaveDC
-    "Hit: pull it up to 30 ft toward the vine; Grappled if Huge or smaller (escape DC %d)" ^Alert ] ?
-  ] ^WithContext
-bonusaction.list: { { "Vine attack" [ ^UseSelf ] 0 1 } }
+    "Grasping Vine" "melee" 4 8 0 "Bludgeoning" ^SpellAttack [ : 0 > [ SpellSaveDC
+    "Hit: pull it up to 30 ft toward the vine; Grappled if Huge or smaller (escape DC %d)" ^Alert ] ? ] .
+    0 < 0 = ] ^WithContext
+turn.start: 1 "later" ^SetState
+bonusaction.list: "later" ^GetState 0 = [ {} ] ? { { "Vine attack" [ ^UseSelf ] 0 1 } }
 
 Bonus Action (or Trigger): the vine makes a melee spell attack (4d8 Bludgeoning) against a creature within 30 ft of it, pulling and grappling it.

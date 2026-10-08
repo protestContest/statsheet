@@ -14,6 +14,6 @@ A portal is open on only one side (you choose which). Anything entering the open
 
 =E Arcane Gate
 category: Spell Effects
-bonusaction.list: { { "Arcane Gate: turn portals" [] 0 1 } }
+bonusaction.list: { { "Arcane Gate: turn portals" [ 1 ] 0 1 } }
 
 Two linked portals. As a Bonus Action, you can change which side of each portal is open.

@@ -2,11 +2,11 @@
 level: 6
 school: Enchantment
 time: Action
-classes: Bard Sorcerer Warlock Wizard
+classes: Bard Sorcerer Wizard
 range: 60 ft
 duration: 24 hr
 flags: V
-material: a snake's tongue
+material: snake's tongue
 onuse: 6 - {"24 hours" "10 days" "30 days" "366 days"} \ @ : SpellSaveDC \
   "Up to 12 creatures: WIS save DC %d or Charmed for %s, or until you or your allies damage it" ^Alert
   : "24 hours" = [ _ "Mass Suggestion" "Spell" ^AddDependent ] ? "Mass Suggestion" ^AddDependent

@@ -1,20 +1,22 @@
 =F Great Weapon Master
 category: General Feats
 prereq: Level 3 > STR 12 > &
-state: { asi: {} }
+state: { asi: {}, hew: 0 }
 onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
 onremove: "asi" ^GetState ^RevertStats
-roll.before: "Kind" ^Context "Damage" = "Crit" ^HasFlag & "Weapon" ^Context : 0 = 0 = \
-  "ranged" ^ItemInfo 0 = & & [ "Hew: you can make one attack with this weapon as a Bonus Action"
-  ^Alert ] ?
-roll.actions: "Kind" ^Context "Damage" = "Weapon" ^Context "heavy" ^ItemInfo & 0 = [ {} ] ?
-  "Heavy Weapon Mastery" ^Applied [ {} ] ?
-  { { "Heavy Weapon Mastery" [ "Heavy Weapon Mastery" ^SetApplied
-      0 0 PB ^Dice 0 @ "type" ^DieInfo ^AddDice ] PB "+%d" ^Format 1 } }
-bonusaction.list: { { "Hew" [ "weapon" ^PickAttack : 0 = [ _ ] ?
-      : 1 @ "ranged" ^ItemInfo [ _ "Hew needs a Melee weapon" ^Alert ] ?
-      ^Attack _ ] "after a Crit or a kill" 1 } }
+roll.before: "Kind" ^Context "Damage" = "AttackFrom" ^Context "Attack" = & 0 = [] ?
+  "Weapon" ^Context : "heavy" ^ItemInfo 0 = [ _ ] ?
+  ( 0 0 PB ) "damage" ^ItemInfo ^AddDice
+roll.verdict: 0 > "Kind" ^Context "Attack" = & "AttackKind" ^Context "melee" = &
+  "Combat" ^Context & 0 = [] ?
+  "Weapon" ^Context : 0 = [ _ ] ? "hew" ^SetState
+turn.start: 0 "hew" ^SetState
+combat.end: 0 "hew" ^SetState
+bonusaction.list: "hew" ^GetState ^WeaponAttack 0 = [ {} ] ?
+  { { "Hew" [ "hew" ^GetState ^WeaponAttack : 0 = [ _ 0 ] ?
+      ^Attack 0 < [ 0 ] ? 0 "hew" ^SetState 1 ] "after a Crit or a kill" 1 } }
 
+Prerequisite: Level 4+, Strength 13+
 You gain the following benefits.
 Ability Score Increase. Increase your Strength score by 1, to a maximum of 20.
 Heavy Weapon Mastery. When you hit a creature with a weapon that has the Heavy property as part of the Attack action on your turn, you can cause the weapon to deal extra damage to the target. The extra damage equals your Proficiency Bonus.

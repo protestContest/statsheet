@@ -82,6 +82,14 @@ bool WeaponDataOf(Card *def, WeaponData *w)
       if (word == HashStr("versatile")) {
         Dice(&p, &a, &b);
         w->versatile = b;
+      } else if (word == HashStr("mastery")) {
+        char name[12];
+        u32 n = 0;
+        for (; *p && *p != ')' && n < sizeof name - 1; p++) {
+          name[n] = n == 0 && *p >= 'a' && *p <= 'z' ? *p - 32 : n && *p >= 'A' && *p <= 'Z' ? *p + 32 : *p;
+          n++;
+        }
+        w->mastery = InternString(name, n);
       } else {
         a = (i16)Number(&p);
         if (*p == '/') { p++; Number(&p); }
@@ -188,14 +196,14 @@ void ApplyArmor(Instance *item, i32 sign)
 }
 
 // a worn armor or shield with the stealth property: Disadvantage on Stealth
-bool WearingStealthyArmor(void)
+u32 WearingStealthyArmor(void)
 {
   for (u32 i = 0; i < NumItems(); i++) {
     Item *item = ItemAt(i);
     ArmorData a;
-    if ((item->flags & INST_EQUIPPED) && ArmorDataOf(item->def, &a) && a.stealth) return true;
+    if ((item->flags & INST_EQUIPPED) && ArmorDataOf(item->def, &a) && a.stealth) return item->def->id;
   }
-  return false;
+  return 0;
 }
 
 static char *armorWords[] = {"", "light", "medium", "heavy", "shield"};
@@ -224,8 +232,13 @@ void TrapItemInfo(CalcState *state)
     v = MagicBonus(item);
   } else if (field == HashStr("ac")) {
     v = armor ? a.base + MagicBonus(item) : 0;
+  } else if (field == HashStr("price")) {
+    v = (i32)item->price;
+  } else if (field == HashStr("mastered")) {
+    v = weapon && WeaponMastered(item);
   } else if (weapon) {
-    if (field == HashStr("damage")) v = (i32)w.type;
+    if (field == HashStr("mastery")) v = (i32)w.mastery;
+    else if (field == HashStr("damage")) v = (i32)w.type;
     else if (field == HashStr("versatile")) v = w.versatile;
     else if (field == HashStr("thrown")) v = w.thrown;
     else if (field == HashStr("ranged")) v = w.ranged;
@@ -238,6 +251,19 @@ void TrapItemInfo(CalcState *state)
     else if (field == HashStr("ammunition")) v = (w.props & WEAPON_AMMUNITION) != 0;
   }
   state->stack[state->top++] = v;
+}
+
+// the mastery of a weapon's kind: its card's name, spaces and hyphens
+// removed, plus "Mastery" (DaggerMastery), set above 0
+bool WeaponMastered(Instance *item)
+{
+  char stat[40];
+  u32 k = 0;
+  for (char *c = GetString(item->def->id); *c && k < sizeof stat - 8; c++) {
+    if (*c != ' ' && *c != '-' && *c != '\'') stat[k++] = *c;
+  }
+  StrAppend(stat + k, stat + sizeof stat - 1, "Mastery");
+  return StatExists(stat) && StatValue(stat) > 0;
 }
 
 /*
@@ -259,7 +285,7 @@ bool ItemIsMagic(Card *def)
       || (ItemFlags(def) & ITEM_ATTUNABLE);
 }
 
-void UseTool(Instance *item)
+bool UseTool(Instance *item)
 {
   char *p = SkipSpaces(CardCode(item->def, HashStr("tool")));
   u32 len;
@@ -286,7 +312,7 @@ void UseTool(Instance *item)
     Menu menu;
     InitMenuTitled(&menu, "Utilize", items, n);
     pick = RunMenu(&menu);
-    if (pick < 0) return;
+    if (pick < 0) return false;
   }
   char *name = GetString(item->variant ? item->variant : item->def->id);
   char prof[40];
@@ -299,7 +325,7 @@ void UseTool(Instance *item)
   StrAppend(mod + 3, mod + sizeof mod - 1, GetString(ability));
   Stat *profStat = GetStat(prof);
   i32 bonus = StatValue(mod) + (profStat && StatEffective(profStat) > 0 ? StatValue("PB") : 0);
-  ToolRoll(name, HashStr(name), ability, (i16)bonus, n ? dcs[pick] : 0, n ? labels[pick] : nil);
+  return ToolRoll(name, HashStr(name), ability, (i16)bonus, n ? dcs[pick] : 0, n ? labels[pick] : nil) >= 0;
 }
 
 /*

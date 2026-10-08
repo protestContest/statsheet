@@ -1,7 +1,7 @@
 =I Shortbow
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d6 Piercing simple ranged(80/320) ammunition two-handed
+weapon: 1d6 Piercing simple ranged(80/320) ammunition two-handed mastery(vex)
 price: 25
 
 A Simple Ranged weapon with the Ammunition (Range 80/320; Arrow) and Two-Handed properties. Deals 1d6 Piercing damage. Mastery: Vex.

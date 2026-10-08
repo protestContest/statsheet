@@ -18,9 +18,10 @@ onadd: ^CaptureContext "origin" ^SetState
 viewdef: "Dealt" ^Label [ 60 "dealt" ^GetState ] ^Fraction
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "DEX save DC %d. Damage dealt (20, or 10 on a success)?" ^Format 0 60 ^AskNumber
-  : 0 < [ _ ] ? "dealt" ^GetState + : "dealt" ^SetState
-  59 > [ "The guardian has dealt 60 damage and vanishes" ^Alert ^RemoveSelf ] ?
+  : 0 < [ _ 0 ] ? "dealt" ^GetState + : "dealt" ^SetState
+  59 > [ "The guardian has dealt 60 damage and vanishes" ^Alert ^RemoveSelf 1 ] ? 1
 onedit: "Damage the guardian has dealt" 0 60 ^AskNumber : 0 < [ _ ] ? "dealt" ^SetState
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Guardian of Faith ends" [ 0 ] 0 0 {} } }
 
 Trigger when an enemy comes within 10 ft of the guardian or starts its turn there: DEX save, 20 Radiant (half on a success). The guardian vanishes after dealing 60 in all, or after 8 hours (at your next long rest).

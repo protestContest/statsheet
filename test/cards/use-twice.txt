@@ -1,6 +1,6 @@
 =F Use Twice
 state: { uses: 0 }
-onuse: "uses" ^GetState 1 + "uses" ^SetState
+onuse: "uses" ^GetState 1 + "uses" ^SetState 1
 action.list: { { "Use Twice" [ ^UseSelf ] 0 1 } }
 
 A test feature whose offer runs its own Use.

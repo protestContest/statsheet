@@ -14,8 +14,10 @@ To discern that you are disguised, a creature must take the Study action to insp
 
 =E Disguise Self
 category: Spell Effects
-onuse: SpellSaveDC "Seeing through it: Study, INT (Investigation) vs DC %d" ^Alert
+onuse: SpellSaveDC "Seeing through it: Study, INT (Investigation) vs DC %d" ^Alert 1
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Disguise Self ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Disguise Self ends" [ 0 ] 0 0 {} } }
 
 You're disguised for 1 hour. Seeing through it: Study, INT (Investigation) vs your spell save DC.

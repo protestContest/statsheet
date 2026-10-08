@@ -37,7 +37,9 @@ TEST(shield_ends_at_your_next_turn)
   BeginCombat();
   StartTurnIfFresh();
   i32 ac = StatOf("AC");
-  EvalCode("\"Shield\" 1 ^CastAt");
+  Answer(0);  // a level 1 slot
+  Answer(1);  // cast it unprepared
+  EvalCode("\"Shield\" ^Cast");
   CHECK_EQ(StatOf("AC"), ac + 5);
   CHECK_EQ(StatOf("ReactionUsed"), 1);
   EndTurn();
@@ -47,18 +49,26 @@ TEST(shield_ends_at_your_next_turn)
   EndCombat();
 }
 
-// a Bonus Action spell uses up the Bonus Action; a second warns
+// a Bonus Action spell uses up the Bonus Action; a second warns. ^CastAt
+// spends no time: its caller pays
 TEST(bonus_action_spell_spends_it)
 {
   Lenient(true);
   BeginCombat();
   StartTurnIfFresh();
   EvalCode("\"Misty Step\" 2 ^CastAt");
+  CHECK_EQ(StatOf("BonusActionUsed"), 0);
+  Answer(0);  // a level 2 slot
+  Answer(1);  // cast it unprepared
+  EvalCode("\"Misty Step\" ^Cast");
   CHECK_EQ(StatOf("BonusActionUsed"), 1);
-  EvalCode("\"Misty Step\" 2 ^CastAt");
+  Answer(0);
+  Answer(1);  // a second slot this turn
+  Answer(1);
+  EvalCode("\"Misty Step\" ^Cast");
   CHECK(Transcript("already used your Bonus Action"));
   EndCombat();
-  CHECK_EQ(StatOf("BonusActionUsed"), 1);  // out of combat nothing changes
+  CHECK_EQ(StatOf("BonusActionUsed"), 0);  // End Combat clears the turn state
 }
 
 TEST(turn_pools_refill_each_turn)

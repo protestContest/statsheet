@@ -6,9 +6,9 @@ classes: Sorcerer Wizard
 range: Touch
 duration: 8 hr
 flags: VS
-material: a piece of cured leather
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Mage Armor" "Spell" ^AddDependent ] ?
+material: piece of cured leather
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
+  [ "Mage Armor" "Spell" ^AddDependent ] ?
   ArmorType 0 > [ "You're wearing armor, so Mage Armor has no effect on you" ^Alert ] ?
   0 "Mage Armor" ^AddDependent
 
@@ -21,5 +21,6 @@ onadd: ArmorType 0 = [ ArmorBase 3 + "ArmorBase" ^SetStat 1 "on" ^SetState ] ?
 onremove: "on" ^GetState [ ArmorBase 3 - "ArmorBase" ^SetStat ] ?
 equip.after: _ _ ArmorType 0 > [ ^RemoveSelf ] ?
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Mage Armor ends" [ 0 ] 0 0 {} } }
 
 Your base AC is 13 plus your Dexterity modifier while you wear no armor. Ends if you don armor, or after 8 hours (at your next long rest).

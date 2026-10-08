@@ -6,7 +6,7 @@ classes: Druid
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: a moonseed leaf
+material: moonseed leaf
 onuse: ( SpellSaveDC "CON save DC %d; half damage on a success. A shape-shifter that fails reverts to its true form" ^Alert
   ) 10 0 "Radiant" ^DamageRoll _  0 "Moonbeam" ^AddDependent
 
@@ -19,9 +19,9 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
-  SpellSaveDC "CON save DC %d; half damage on a success" ^Alert 10 0 "Radiant" ^DamageRoll _ ] ^WithContext
+  SpellSaveDC "CON save DC %d; half damage on a success" ^Alert 10 0 "Radiant" ^DamageRoll 0 < 0 = ] ^WithContext
 action.list: { { "Move Moonbeam" [ "Moved up to 60 ft. Did it move into a creature's space?" "Yes" "No" ^Confirm
-    0 = [] ? ^UseSelf ]
+    0 = [ 1 ] ? ^UseSelf _ 1 ]
   "Magic action" 1 } }
 
 Trigger when a creature enters the Cylinder or ends its turn there (once per turn): shows the DC and rolls the Radiant damage. In combat, Move Moonbeam takes your Magic action.

@@ -4,13 +4,12 @@ prereq: Level 3 > DEX 12 > &
 state: { asi: {} }
 onadd: DEXBase 20 < [ {"DEXBase" 1} : "asi" ^SetState ^ApplyStats ] ?
 onremove: "asi" ^GetState ^RevertStats
-bonusaction.list: { { "Hand Crossbow attack" [ "weapon" ^PickAttack : 0 = [ _ ] ?
-      : 1 @ "name" ^ItemInfo "Hand Crossbow" = 0 =
-      [ _ "Crossbow Expert: pick a Hand Crossbow" ^Alert ] ?
-      ^Attack _ ] "after a one-handed weapon attack" 1 } }
+roll.before: "Kind" ^Context "Damage" = "AttackFrom" ^Context "Bonus Action" = & 0 = [] ?
+  "Weapon" ^Context : "light" ^ItemInfo \ "name" ^ItemInfo "Hand Crossbow" = & 0 = [] ?
+  ModDEX 0 > 0 = [] ?  0 0 ModDEX 0 ^AddDice
 
-General feat (Prerequisite: Level 4+, Dexterity 13+).
-Ability Score Increase. Increase your Dexterity score by 1, to a maximum of 20.
-Ignore Loading. You ignore the Loading property of crossbows with which you are proficient.
-Firing in Melee. Being within 5 feet of an enemy doesn't impose Disadvantage on your attack rolls with crossbows.
-Dual Wielding. When you make an attack roll with a one-handed weapon, you can use a Bonus Action to attack with a Hand Crossbow you're holding, provided the weapons are different.
+Prerequisite: Level 4+, Dexterity 13+
+Ability Score Increase: +1 to Dexterity (max 20).
+Ignore Loading: Hand, Light, and Heavy Crossbows lose the Loading property for you, and you can load one you're holding without a free hand.
+Firing in Melee: an enemy within 5 ft doesn't impose Disadvantage on your crossbow attack rolls.
+Dual Wielding: on the Light property's extra attack with a Light crossbow, add your ability modifier to its damage if you weren't already.

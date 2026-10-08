@@ -1,7 +1,7 @@
 =I Musket
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d12 Piercing martial ranged(40/120) ammunition loading two-handed
+weapon: 1d12 Piercing martial ranged(40/120) ammunition loading two-handed mastery(slow)
 price: 500
 
 A Martial Ranged weapon with the Ammunition (Range 40/120; Bullet), Loading, and Two-Handed properties. Deals 1d12 Piercing damage. Mastery: Slow.

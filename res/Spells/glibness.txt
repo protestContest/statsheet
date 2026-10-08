@@ -1,7 +1,7 @@
 =S Glibness
 level: 8
 school: Enchantment
-time: Bonus Action
+time: Action
 classes: Bard Warlock
 range: Self
 duration: 1 hr
@@ -16,5 +16,7 @@ roll.after: "Kind" ^Context "Check" = "Ability" ^Context "CHA" = & 0 = [] ?
   ^TestDice [ : "fresh" ^DieInfo \ "value" ^DieInfo 15 < & ] ^Filter [ 15 ^SetDie ] ^Each
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Glibness ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Glibness ends" [ 0 ] 0 0 {} } }
 
 On a Charisma check, a d20 under 15 counts as 15. Magic that detects lies reads you as truthful. Ends after 1 hour (at your next rest).

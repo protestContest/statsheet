@@ -347,10 +347,12 @@ i32 RunMenu(Menu *menu)
 
 // <labels> ^Menu: a menu built from a list of label hashes; pushes the
 // chosen index, or -1 on dismiss. The generic chooser for feature code.
+// title labels ^Menu -- index (-1 dismissed): a titled menu
 void TrapMenu(CalcState *state)
 {
-  Assert(state->top >= 1);
+  Assert(state->top >= 2);
   i32 *labels = GetList(state, state->stack[--state->top]);
+  u32 title = (u32)state->stack[--state->top];
 
   u32 count = VecCount(labels);
   MenuItem *items = Alloc(count * sizeof(MenuItem));
@@ -362,7 +364,8 @@ void TrapMenu(CalcState *state)
   }
 
   Menu menu;
-  InitMenu(&menu, items, count);
+  if (title) InitMenuTitled(&menu, GetString(title), items, count);
+  else InitMenu(&menu, items, count);
   state->stack[state->top++] = RunMenu(&menu);
   Free(items);
 }

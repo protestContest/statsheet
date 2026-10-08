@@ -5,7 +5,7 @@ variants: {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charis
 state: { asi: {}, save: {} }
 onremove: "save" ^GetState ^RevertStats  "asi" ^GetState ^RevertStats
 setup: { { "Ability" [
-    [ ^Variant 0 = "save" ^GetState # | [ {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} ^Menu ] ?
+    [ ^Variant 0 = "save" ^GetState # | [ "Resilient: which ability?" {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} ^Menu ] ?
       0 6 [ : {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] .
     : 0 < [ _ 0 ] ?
     "save" ^GetState ^RevertStats

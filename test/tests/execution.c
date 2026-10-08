@@ -57,8 +57,8 @@ TEST(arcane_ward_on_abjuration_cast)
 TEST(remove_enlarge)
 {
   Lenient(true);
-  Answer(1);  // on yourself
-  Answer(0);  // Enlarge
+  Answer(0);  // on yourself
+  Answer(1);  // Enlarge
   EvalCode("\"Enlarge/Reduce\" 2 ^CastAt");
   CHECK(NumActiveEffects() > 0);
   for (u32 i = 0; i < NumActiveEffects(); i++) {
@@ -94,7 +94,7 @@ TEST(cascade)
 // a menu of nothing answers -1 (dismissed) instead of asserting
 TEST(empty_menu)
 {
-  CHECK_EQ(EvalCode("{} ^Menu"), -1);
+  CHECK_EQ(EvalCode("0 {} ^Menu"), -1);
 }
 
 #include "hooks.h"

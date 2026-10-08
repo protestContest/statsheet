@@ -78,7 +78,7 @@ Item *CurrentItem(void)
   return ItemForEntity(CurrentEntity());
 }
 
-// onuse leaves exactly one value: 1 consumes a unit, 0 keeps it
+// onuse leaves exactly one value: 1 consumes a unit, 0 keeps it, -1 backed out
 static i32 RunItemUse(Item *item)
 {
   void *prev = SetCurrentEntity(item);
@@ -125,10 +125,36 @@ u32 ItemCount(Item *item)
   return item->count;
 }
 
+static const char *times[] = {"Action", "Bonus Action", "Reaction"};
+
+u32 ItemTime(Item *item)
+{
+  return HashStr((char*)times[item->time < 3 ? item->time : 0]);
+}
+
+void SetItemTime(Item *item, u32 time)
+{
+  item->time = 0;
+  for (u8 i = 0; i < 3; i++) if (HashStr((char*)times[i]) == time) item->time = i;
+}
+
+// time ^SetTime: Self's own Use time (a Healing Word scroll's Bonus Action)
+void TrapSetTime(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 time = (u32)state->stack[--state->top];
+  Item *item = CurrentItem();
+  if (!item) return;
+  SetItemTime(item, time);
+  NotifyItems();
+}
+
 static Item *NewItem(Card *def, i32 count, Item *parent, u32 variant)
 {
   Item *item = NewInstance(def, variant, parent ? parent->id : 0);
   item->count = (u16)count;
+  item->price = (u32)Max(0, ItemPrice(def, variant));  // its own, editable
+  SetItemTime(item, CardStringHash(def, HashStr("time")));
   BuildItemView(item);
   RegisterCardHooks(def, SCOPE_ASSIGNED, item);
   RunInstanceCode(item, CardCode(def, hOnAdd));
@@ -610,22 +636,25 @@ void DropItemAt(u32 n)
   }
 }
 
-void UseItemAt(u32 n)
+// an item's Use spends its own time once it went ahead (a cast inside it,
+// a scroll's, spends nothing more); -1 backs out, spending nothing. Returns
+// whether it went ahead
+bool UseItemAt(u32 n)
 {
   Item *item = ItemAt(n);
-  if (!ItemOnUse(item->def) && ItemIsTool(item->def)) {
-    UseTool(item);
-    return;
-  }
-  if (!ItemOnUse(item->def)) return;
-  BeginEntry(CardStringHash(item->def, HashStr("time")));  // the Use's time, Action by default
-  bool consumed = RunItemUse(item);
-  EndEntry();
-  if (consumed) {
-    DropItemAt(n);
+  if (!ItemOnUse(item->def) && ItemIsTool(item->def)) return UseTool(item);
+  if (!ItemOnUse(item->def)) return false;
+  u32 id = item->id;
+  BeginEntry(ItemTime(item));
+  i32 consumed = RunItemUse(item);
+  EndEntry(consumed >= 0);
+  Item *still = ItemById(id);  // its Use may have removed it
+  if (consumed > 0 && still) {
+    for (u32 i = 0; i < NumItems(); i++) if (ItemAt(i) == still) { DropItemAt(i); break; }
   } else {
     NotifyItems();  // state likely changed (charges)
   }
+  return consumed >= 0;
 }
 
 // the correction affordance — onedit; no consumption, unlike Use

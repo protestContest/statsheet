@@ -37,7 +37,7 @@ setup: {
     ] 0 1 {"skills"} }
   { "Starting Equipment" [
       "gear" ^GetState [ "Starting equipment is already taken" ^Alert 1 ] ?
-      {"A: Gear and 5 GP" "B: 55 GP"} ^Menu : 0 < [ _ 0 ] ?
+      "Starting equipment" {"A: Gear and 5 GP" "B: 55 GP"} ^Menu : 0 < [ _ 0 ] ?
       : 1 + "gear" ^SetState
       0 = [ 0 2 "Dagger" ^AddItem _  0 1 "Quarterstaff" ^AddItem _  0 1 "Robe" ^AddItem _
         0 1 "Spellbook" ^AddItem _  0 1 "Scholar's Pack" ^AddItem _

@@ -24,7 +24,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . ^Variant 0 = 0 = + 10 0 "Lightning" ^DamageRoll _
-  ] ^WithContext
+  ] ^WithContext 1
 action.list: { { "Call Lightning: bolt" [ ^UseSelf ] 0 1 } }
 
 As a Magic action, call down another bolt: each creature within 5 feet of a point under the cloud makes a Dexterity save against the spell's damage (Storm: 1d10 more). Trigger rolls it outside combat.

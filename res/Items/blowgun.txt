@@ -1,7 +1,7 @@
 =I Blowgun
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1 Piercing martial ranged(25/100) ammunition loading
+weapon: 1 Piercing martial ranged(25/100) ammunition loading mastery(vex)
 price: 10
 
 A Martial Ranged weapon with the Ammunition (Range 25/100; Needle) and Loading properties. Deals 1 Piercing damage. Mastery: Vex.

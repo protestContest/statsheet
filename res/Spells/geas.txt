@@ -20,6 +20,6 @@ category: Spell Effects
 policy: many
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "origin" ^GetState [ 5 10 0 "Psychic" ^DamageRoll _ ] ^WithContext
+onuse: "origin" ^GetState [ 5 10 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
 
 A creature is Charmed by your Geas. Trigger when it acts directly against your command: it takes 5d10 Psychic damage (at most once a day). Remove Curse, Greater Restoration or Wish ends it.

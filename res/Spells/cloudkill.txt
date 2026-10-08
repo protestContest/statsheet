@@ -19,6 +19,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] .
-  SpellSaveDC "CON save DC %d; half damage on a success" ^Alert 8 0 "Poison" ^DamageRoll _ ] ^WithContext
+  SpellSaveDC "CON save DC %d; half damage on a success" ^Alert 8 0 "Poison" ^DamageRoll _ ] ^WithContext 1
 
 Trigger: a creature enters the fog or ends its turn there (once per turn).

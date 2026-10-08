@@ -17,9 +17,11 @@ Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slo
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-roll.before: "Kind" ^Context "Save" = "Ability" ^Context "STR" = & 0 = [] ?
-  "Within 5 ft of your pack?" "Yes" "No" ^Confirm [ "Advantage" ^SetFlag ] ?
+roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "STR" = & 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo 0 > [ {} ] ?
+  { { "Conjure Animals: Advantage" [ "Advantage" ^SetFlag ] "within 5 ft of the pack" 1 } }
 onuse: "origin" ^GetState [ SpellSaveDC "DEX save DC %d; no damage on a success" ^Alert
-  "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 10 0 "Slashing" ^DamageRoll _ ] ^WithContext
+  "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 10 0 "Slashing" ^DamageRoll _ ] ^WithContext 1
 
-Advantage on STR saves within 5 ft of the pack. Trigger: a creature within 10 ft of it makes a DEX save (once per turn).
+Advantage on STR saves within 5 ft of the pack (an offer on the save). Trigger: a creature within 10 ft of it makes a DEX save (once per turn).

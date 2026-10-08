@@ -1,0 +1,6 @@
+=I Emblem
+category: Adventuring Gear
+price: 5
+tags: {"Holy Symbol"}
+
+A Holy Symbol in the form of an emblem, borne on fabric (such as a tabard or banner) or on a Shield. A Cleric or Paladin can use it as a Spellcasting Focus, and it counts as a Holy Symbol for spells that need one.

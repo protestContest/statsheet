@@ -415,7 +415,7 @@ static void RunItemMenu(ItemsPage *page)
 
   switch (acts[choice]) {
   case actOpen:   SetItemOpen(n, !(item->flags & INST_OPEN)); break;
-  case actAttack: RunAttackList(item); break;
+  case actAttack: RunAttackList(item, HashStr("Attack")); break;
   case actUse:    UseItemAt(n); break;
   case actEdit:   EditItemAt(n); break;
   case actEquip:  SetItemEquipped(n, !(item->flags & INST_EQUIPPED)); break;

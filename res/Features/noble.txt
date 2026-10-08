@@ -23,7 +23,7 @@ setup: {
         : 1 "Gaming Set" ^AddItem _ ] ? ] . "set" ^SetState 1
     ] 0 1 {"tool"} }
   { "Equipment" [
-      {"A: Gear and 29 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      "Starting equipment" {"A: Gear and 29 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
       [ "kit" ^GetState 1 = 0 = [] ?
         {"Fine Clothes" "Perfume"} [ ( 0 1 ) ^RemoveItem ] ^Each
         "set" ^GetState 1 "Gaming Set" ^RemoveItem

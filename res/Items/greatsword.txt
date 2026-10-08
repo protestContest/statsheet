@@ -1,7 +1,7 @@
 =I Greatsword
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 2d6 Slashing martial heavy two-handed
+weapon: 2d6 Slashing martial heavy two-handed mastery(graze)
 price: 50
 
 A Martial Melee weapon with the Heavy and Two-Handed properties. Deals 2d6 Slashing damage. Mastery: Graze.

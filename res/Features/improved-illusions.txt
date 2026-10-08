@@ -12,7 +12,7 @@ setup: "had" ^GetState 0 = [ {} ] ?
       1 "alt" ^GetState ^Choose : "alt" ^SetState 0 \ ^LearnSpells 1
     ] [ "alt" ^GetState : # [ 0 @ ] ? _ 0 ] 1 {"alt"} } }
 cast.before: _ "school" ^SpellInfo "Illusion" = [ "NoVerbal" ^SetApplied ] ?
-bonusaction.list: { { "Improved Illusions" [ "Minor Illusion" ^Cast _ ] "Minor Illusion"
+bonusaction.list: { { "Improved Illusions" [ "Minor Illusion" ^Cast 0 < 0 = ] "Minor Illusion"
     "Minor Illusion" "known" ^SpellInfo } }
 
 You can cast Illusion spells without providing Verbal components, and if an Illusion spell you cast has a range of 10+ feet, the range increases by 60 feet.

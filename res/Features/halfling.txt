@@ -1,7 +1,13 @@
 =F Halfling
 category: Species
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
-  "SaveCondition" ^Ask "Frightened" = [ "Advantage" ^SetFlag ] ?
+  "SaveCondition" ^Context "Frightened" = [ "Advantage" ^SetFlag ] ?
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
+  "SaveCondition" ^Context 0 = 0 = [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ?
+  { { "Brave" [ "Advantage" ^SetFlag
+      ^TestDice : # [ 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] ? _ ]
+    "vs Frightened: Advantage" 1 } }
 roll.after: ^TestDice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter
   [ 20 ^Rand : ( ^SetDie ) "Luck: you rolled a 1 and rerolled it: %d" ^Alert ] ^Each
 

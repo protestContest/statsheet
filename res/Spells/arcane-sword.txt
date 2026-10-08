@@ -3,10 +3,10 @@ level: 7
 school: Evocation
 time: Action
 classes: Bard Wizard
-range: 60 ft
+range: 90 ft
 duration: 1 min
 flags: VSC
-material: a miniature sword worth 250+ GP
+material: Miniature Sword 250
 attack.list, prepared: { { "Arcane Sword" {"spell" "Arcane Sword"} 0 1 } }
 onuse: _ 0 "Arcane Sword" ^AddDependent "Arcane Sword" "melee" 4 12 SpellMod "Force" ^SpellAttack _
 
@@ -19,6 +19,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 bonusaction.list: { { "Arcane Sword: attack" [ "origin" ^GetState [
-  "Arcane Sword" "melee" 4 12 SpellMod "Force" ^SpellAttack _ ] ^WithContext ] "move 30 ft" 1 } }
+  "Arcane Sword" "melee" 4 12 SpellMod "Force" ^SpellAttack 0 < 0 = ] ^WithContext ] "move 30 ft" 1 } }
 
 A spectral sword hovers near you. Bonus Action: move it up to 30 feet and repeat its melee spell attack (4d12 Force plus your spellcasting modifier).

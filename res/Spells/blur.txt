@@ -6,5 +6,12 @@ classes: Sorcerer Wizard
 range: Self
 duration: 1 min
 flags: VC
+onuse: _ 0 "Blur" ^AddDependent
 
 Your body becomes blurred. For the duration, any creature has Disadvantage on attack rolls against you. An attacker is immune to this effect if it perceives you with Blindsight or Truesight.
+
+=E Blur
+category: Spell Effects
+defend.list: { { "Blur: attackers have Disadvantage" [ 0 ] "not with Blindsight or Truesight" 0 } }
+
+Any creature has Disadvantage on attack rolls against you, unless it perceives you with Blindsight or Truesight.

@@ -6,7 +6,7 @@ classes: Bard Cleric Paladin
 range: Touch
 duration: Inst
 flags: VS
-material: a diamond worth 500+ GP, which the spell consumes
+material: Diamond 500 consumed
 
 With a touch, you revive a dead creature if it has been dead no longer than 10 days and it wasn't Undead when it died.
 The creature returns to life with 1 Hit Point. This spell also neutralizes any poisons that affected the creature at the time of death.

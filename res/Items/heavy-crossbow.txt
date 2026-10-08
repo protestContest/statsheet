@@ -1,7 +1,7 @@
 =I Heavy Crossbow
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d10 Piercing martial ranged(100/400) ammunition heavy loading two-handed
+weapon: 1d10 Piercing martial ranged(100/400) ammunition heavy loading two-handed mastery(push)
 price: 50
 
 A Martial Ranged weapon with the Ammunition (Range 100/400; Bolt), Heavy, Loading, and Two-Handed properties. Deals 1d10 Piercing damage. Mastery: Push.

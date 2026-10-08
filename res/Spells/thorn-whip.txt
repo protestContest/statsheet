@@ -6,7 +6,7 @@ classes: Druid
 range: 30 ft
 duration: Inst
 flags: VS
-material: the stem of a plant with thorns
+material: stem of a thorny plant
 attack.list, prepared: { { "Thorn Whip" {"spell" "Thorn Whip"} 0 1 } }
 onuse: _ "Thorn Whip" "melee" CantripBonus 6 0 "Piercing" ^SpellAttack
   0 > [ "If the target is Large or smaller, you can pull it up to 10 ft closer" ^Alert ] ?

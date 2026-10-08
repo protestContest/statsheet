@@ -1,0 +1,7 @@
+=I Sapphire
+category: Adventuring Gear
+policy: many
+price: 1000
+tags: {"Gem" "Jewel"}
+
+A gemstone used as a spell component. Instant Summons needs a sapphire worth 1,000+ GP, which the spell inscribes and you later crush to summon the object. It also counts as a gem or jewel for spells that take any gem.

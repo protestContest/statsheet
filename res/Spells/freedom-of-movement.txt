@@ -6,10 +6,10 @@ classes: Bard Cleric Druid Ranger
 range: Touch
 duration: 1 hr
 flags: VS
-material: a leather strap
-onuse: [ "Stored" ^Context [ _ 1 ] ? 3 - "Freedom of Movement: %d creature(s). Are you one of them?"
-  "Yes" "No" ^Confirm ] .
-  0 = [ "Freedom of Movement" "Spell" ^AddDependent ] ?
+material: leather strap
+onuse: [ "Stored" ^Context [ _ 0 ] ? 3 - "Freedom of Movement: %d creature(s). Are you one of them?"
+  "No" "Yes" ^Confirm ] .
+  [ "Freedom of Movement" "Spell" ^AddDependent ] ?
   0 "Freedom of Movement" ^AddDependent
 
 You touch a willing creature. For the duration, the target's movement is unaffected by Difficult Terrain, and spells and other magical effects can neither reduce the target's Speed nor cause the target to have the Paralyzed or Restrained conditions. The target also has a Swim Speed equal to its Speed.
@@ -29,10 +29,12 @@ effect.after: _ CantWalk [ _ ] ? "spd" ^GetState Speed - : 1 < [ _ _ ] ?
   "Freedom of Movement: is the Speed loss from a spell or other magical effect?" "Magical" "Not" ^Confirm
   0 = [ _ _ ] ? : "c" ^GetState + "c" ^SetState SpeedBonus + "SpeedBonus" ^SetStat "src" ^SetState
 turn.start: "c" ^GetState 0 = [] ? "src" ^GetState ^HasEffect [] ? SpeedBonus "c" ^GetState - "SpeedBonus" ^SetStat 0 "c" ^SetState
-onuse: "Grappled" ^HasEffect "Grappled" ^RemoveEffect "Restrained" ^HasEffect 0 = [] ?
+onuse: "Grappled" ^HasEffect "Grappled" ^RemoveEffect "Restrained" ^HasEffect 0 = [ 1 ] ?
   "Also escape nonmagical restraints (Restrained)?" "Escape" "Keep" ^Confirm
-  [ "Restrained" ^HasEffect "Restrained" ^RemoveEffect ] ?
+  [ "Restrained" ^HasEffect "Restrained" ^RemoveEffect 1 ] ? 1
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Freedom of Movement ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Freedom of Movement ends" [ 0 ] 0 0 {} } }
 
 Magic can't Paralyze or Restrain you or reduce your Speed; Difficult Terrain doesn't slow you; Swim Speed equal to your Speed. Trigger (5 ft of movement): escape a grapple or nonmagical restraints. Ends after 1 hour (at your next rest).

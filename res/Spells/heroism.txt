@@ -6,9 +6,8 @@ classes: Bard Paladin
 range: Touch
 duration: 1 min
 flags: VSC
-onuse: [ "Stored" ^Context [ _ 1 ] ? "Heroism on up to %d creature(s). Are you one of them?"
-  "Yes" "No" ^Confirm ] .
-  0 = [ "Heroism" "Spell" ^AddDependent ] ?
+onuse: [ "Stored" ^Context [ _ 0 ] ? "Heroism on up to %d creature(s). Are you one of them?"
+  "No" "Yes" ^Confirm ] . [] ?
   0 "Heroism" ^AddDependent
 
 A willing creature you touch is imbued with bravery. Until the spell ends, the creature is immune to the Frightened condition and gains Temporary Hit Points equal to your spellcasting ability modifier at the start of each of its turns.
@@ -16,13 +15,20 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Heroism
 category: Spell Effects
-state: { thp: 0 }
+state: { thp: {}, turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: "Frightened" ^HasEffect "Frightened" ^RemoveEffect
-  "Spell" ^Context [ SpellMod 0 ^Max "thp" ^SetState ] ?
-setup: { { "Caster's modifier" [ "Caster's spellcasting modifier" 1 10 ^AskNumber
-    : 0 < [ _ 0 ] ? "thp" ^SetState 1 ] [ "thp" ^GetState "%d" ^Format ] 1 {"thp"} } }
-turn.start: "thp" ^GetState ^GainTempHP
+  "Spell" ^Context [ { SpellMod 0 ^Max } "thp" ^SetState ] ?
+setup: { { "Caster's modifier" [ "Caster's spellcasting modifier" 0 10 ^AskNumber
+    : 0 < [ _ 0 ] ? ( { ) } "thp" ^SetState 1 ]
+    [ "thp" ^GetState : # 0 = [ _ 0 ] ? 0 @ "%d" ^Format ] 1 {"thp"} } }
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > 0 = [ ^RemoveSelf ] ?
+  "thp" ^GetState : # 0 = [ _ ] ? 0 @ ^GainTempHP
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Heroism ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Heroism ends" [ 0 ] 0 0 {} } }
 effect.before: _ "Frightened" = [ "Heroism: immune to Frightened. Add anyway?" "Add" "Immune"
   ^Confirm 0 = [ ^Prevent ] ? ] ?
 
-You're immune to the Frightened condition, and gain Temporary Hit Points equal to the caster's spellcasting ability modifier at the start of each of your turns (when someone else cast it on you, adding the row asks their modifier).
+You're immune to the Frightened condition, and gain Temporary Hit Points equal to the caster's spellcasting ability modifier at the start of each of your turns (when someone else cast it on you, adding the row asks their modifier). Lasts up to 1 minute (10 of your turns; out of combat, until removed or your next rest).

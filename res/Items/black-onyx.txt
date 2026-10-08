@@ -1,0 +1,7 @@
+=I Black Onyx
+category: Adventuring Gear
+policy: many
+price: 150
+tags: {"Black Onyx Stone" "Gem" "Jewel"}
+
+A black onyx stone used as a spell component. Create Undead needs one worth 150+ GP for each corpse it animates. It also counts as a gem or jewel for spells that take any gem.

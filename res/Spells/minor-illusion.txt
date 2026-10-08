@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 30 ft
 duration: 1 min
 flags: S
-material: a bit of fleece
+material: bit of fleece
 onuse: _ SpellSaveDC "A creature that Studies it discerns the illusion with INT (Investigation) DC %d" ^Alert
   0 "Minor Illusion" ^AddDependent
 
@@ -17,6 +17,12 @@ Image. If you create an image of an object—such as a chair, muddy footprints, 
 
 =E Minor Illusion
 category: Spell Effects
-combat.end: "Remove Minor Illusion?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Minor Illusion ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Minor Illusion ends" [ 0 ] 0 0 {} } }
 
-Your sound or image lasts 1 minute. Casting the spell again ends it.
+Your sound or image lasts 1 minute (10 of your turns in combat; out of combat, until your next rest). Casting the spell again ends it.

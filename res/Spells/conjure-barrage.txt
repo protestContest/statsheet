@@ -6,7 +6,7 @@ classes: Ranger
 range: Self
 duration: Inst
 flags: VS
-material: a Melee or Ranged weapon worth at least 1 CP
+material: Melee or Ranged weapon
 onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 2 + 8 0 "Force" ^DamageRoll _
 

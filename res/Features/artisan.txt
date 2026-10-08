@@ -35,7 +35,7 @@ setup: {
       "kit" ^GetState 1 = "item" ^GetState 0 = 0 = & [ 0 1 "item" ^GetState ^AddItem _ 1 ] ? 1
     ] 0 1 {"tool"} }
   { "Equipment" [
-      {"A: Gear and 32 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      "Equipment" {"A: Gear and 32 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
       [ "kit" ^GetState 1 = 0 = [] ?
         [ "item" ^GetState 0 = [] ? 0 1 "item" ^GetState ^RemoveItem ] .
         0 2 "Pouch" ^RemoveItem  0 1 "Traveler's Clothes" ^RemoveItem

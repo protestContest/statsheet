@@ -41,7 +41,7 @@ after that the lists are append-only.
   ATTR(20, "time", STRING) \
   ATTR(21, "range", STRING) \
   ATTR(22, "duration", STRING) \
-  ATTR(23, "material", STRING) \
+  ATTR(23, "material", TEXT) \
   ATTR(24, "flags", FLAGS) \
   ATTR(25, "price", INTS) \
   ATTR(26, "classes", LIST) \
@@ -50,7 +50,8 @@ after that the lists are append-only.
   ATTR(29, "armor", TEXT) \
   ATTR(30, "tool", TEXT) \
   ATTR(31, "variant", STRING) \
-  ATTR(32, "levels", INTS)
+  ATTR(32, "levels", INTS) \
+  ATTR(33, "tags", LIST)
 
 #define CARD_HOOKS(HOOK) \
   HOOK(1, "roll.before") \
@@ -87,7 +88,9 @@ after that the lists are append-only.
   HOOK(32, "levelup.before") \
   HOOK(33, "levelup.after") \
   HOOK(34, "setup") \
-  HOOK(35, "spells.prepared")
+  HOOK(35, "spells.prepared") \
+  HOOK(36, "roll.verdict") \
+  HOOK(37, "defend.list")
 
 
 // attribute and slot value types (the record's type byte)

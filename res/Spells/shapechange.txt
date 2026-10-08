@@ -6,7 +6,7 @@ classes: Druid Wizard
 range: Self
 duration: 1 hr
 flags: VSC
-material: a jade circlet worth 1,500+ GP, which you must place on your head before you cast the spell
+material: Jade Circlet 1500
 onuse: _ Level "Hit Points of your first form (CR %d or lower)" ^Format 1 999 ^AskNumber
   0 ^Max ^GainTempHP  0 "Shapechange" ^AddDependent
 
@@ -18,7 +18,7 @@ Upon shape-shifting, you determine whether your equipment drops to the ground or
 =E Shapechange
 category: Spell Effects
 action.list: { { "Shapechange: new form" [ Level
-  "Pick a form of CR %d or lower that you've seen, not a Construct or Undead" ^Alert ] 0 1 } }
+  "Pick a form of CR %d or lower that you've seen, not a Construct or Undead" ^Alert 1 ] 0 1 } }
 onremove: 0 "TmpHP" ^SetStat
 
 You're shape-shifted: use the form's stat block, but keep your creature type, Intelligence, Wisdom and Charisma, Hit Points, Hit Point Dice, proficiencies, ability to communicate and Spellcasting. Shift to another form as a Magic action. Temporary HP left when it ends vanish.

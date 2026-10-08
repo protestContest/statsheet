@@ -131,7 +131,7 @@ TEST(weapon_entries_from_data)
   Answer(2);  // Hit
   Answer(1);  // damage: Roll
   RollAs(4);
-  RunAttackList(0);
+  RunAttackList(0, 0);
   char want[64];
   snprintf(want, sizeof want, "Quarterstaff (+1) (two-handed): 1d20%+d",
       StatOf("ModSTR") + StatOf("PB") + 1);

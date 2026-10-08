@@ -1,7 +1,7 @@
 =I Light Crossbow
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d8 Piercing simple ranged(80/320) ammunition loading two-handed
+weapon: 1d8 Piercing simple ranged(80/320) ammunition loading two-handed mastery(slow)
 price: 25
 
 A Simple Ranged weapon with the Ammunition (Range 80/320; Bolt), Loading, and Two-Handed properties. Deals 1d8 Piercing damage. Mastery: Slow.

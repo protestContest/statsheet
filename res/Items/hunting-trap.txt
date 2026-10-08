@@ -1,15 +1,15 @@
 =I Hunting Trap
 category: Adventuring Gear
 price: 5
-onuse: {"Set it" "Sprung: roll damage" "Free a creature" "Save: you stepped on it"} ^Menu
-  : 0 < [ _ 0 ] ?
+onuse: "Hunting Trap" {"Set it" "Sprung: roll damage" "Free a creature" "Save: you stepped on it"}
+  ^Menu : 0 < [ _ 0 1 - ] ?
   : 0 = [ _ "A creature stepping on it: DC 13 DEX save, or 1d4 Piercing damage and Speed 0 until freed" ^Alert 0 ] ?
-  : 1 = [ _ { {1 4 0} } "Hunting Trap: Piercing damage" ^RollPool _ 0 ] ?
-  2 = [ "Athletics" 13 "Free the trapped creature" ^CheckRoll
+  : 1 = [ _ { {1 4 0} } "Hunting Trap: Piercing damage" ^RollPool _ 0 1 - ] ?
+  2 = [ "Athletics" 13 "Free the trapped creature" ^CheckRoll : 0 < [ _ 0 1 - ] ?
     0 = [ "Failed: the trapped creature takes 1 Piercing damage" ^Alert 0 ] ? 0 ] ?
-  "DEX" 13 "Hunting Trap" ^SaveRoll 0 = 0 = [ 0 ] ?
-  { {1 4 0} } "Hunting Trap: Piercing damage" ^RollPool : 0 < [ _ 0 ] ?
-  "Piercing" 0 ^Damage  0 "Trapped" ^AddDependent 0
+  "DEX" 13 "Hunting Trap" ^SaveRoll 0 = 0 = [ 0 1 - ] ?
+  { {1 4 0} } "Hunting Trap: Piercing damage" ^RollPool : 0 < [ _ 0 1 - ] ?
+  "Piercing" 0 ^Damage  0 "Trapped" ^AddDependent 0 1 -
 
 As a Utilize action, set this sawtooth steel ring. A creature that steps on it must succeed on a DC 13 Dexterity saving throw or take 1d4 Piercing damage and have its Speed reduced to 0. Freeing a trapped creature takes a DC 13 Strength (Athletics) check; each failed check deals 1 Piercing damage.
 
@@ -17,7 +17,7 @@ As a Utilize action, set this sawtooth steel ring. A creature that steps on it m
 category: Item Effects
 onadd: 0 "Can't Move" ^AddDependent
 onuse: "Athletics" 13 "Free yourself from the Hunting Trap" ^CheckRoll
-  : 1 = [ _ ^RemoveSelf ] ? 0 = [ 1 "Piercing" 0 ^Damage ] ?
+  : 1 = [ ^RemoveSelf ] ? : 0 = [ _ 1 "Piercing" 0 ^Damage 1 ] ? 0 < 0 =
 action.list: { { "Free yourself (DC 13 Athletics)" [ ^UseSelf ] 0 1 } }
 
 You are caught in a Hunting Trap: your Speed is 0 until you're freed. You or another creature can take an action to make a DC 13 Strength (Athletics) check to free you; each failed check deals 1 Piercing damage to you.

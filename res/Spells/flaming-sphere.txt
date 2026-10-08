@@ -6,7 +6,7 @@ classes: Druid Sorcerer Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: a ball of wax
+material: ball of wax
 onuse: _ 0 "Flaming Sphere" ^AddDependent
 
 You create a 5-foot-diameter sphere of fire in an unoccupied space on the ground within range. It lasts for the duration. Any creature that ends its turn within 5 feet of the sphere makes a Dexterity saving throw, taking 2d6 Fire damage on a failed save or half as much damage on a successful one.
@@ -20,9 +20,9 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
   ( SpellSaveDC "Flaming Sphere: DEX save DC %d; half damage on a success" ^Alert
-  ) 6 0 "Fire" ^DamageRoll _ ] ^WithContext
+  ) 6 0 "Fire" ^DamageRoll 0 < 0 = ] ^WithContext
 bonusaction.list: { { "Flaming Sphere: move" [
-  "Roll the sphere up to 30 ft. Into a creature's space?" "Yes" "No" ^Confirm 0 = [] ?
+  "Roll the sphere up to 30 ft. Into a creature's space?" "Yes" "No" ^Confirm 0 = [ 1 ] ?
   ^UseSelf ] 0 1 } }
 
 Trigger when a creature ends its turn within 5 ft of the sphere: DEX save against your DC, 2d6 Fire (+1d6 per slot level above 2), half on a success. Bonus Action: move it up to 30 ft; a creature whose space it enters makes the save.

@@ -38,7 +38,7 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '3'      // 3: checksums
-#define SAVE_VERSION 15  // 15: a feature's level
+#define SAVE_VERSION 1  // stays 1 until the format is published
                          // 14: a pool slot holds the uses spent
                          // 13: ability bases and floors, class numbers
                          // 11: one instance list for every kind
@@ -197,7 +197,7 @@ static void LoadStrings(void)
 /*
 The instance list (model.md "The save"): u16 count, then each instance in
 id order — u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
-u16 count, u8 level, u8 slots, then per slot u32 name hash, u8 n, n values. Slots
+u16 count, u8 level, [u32 price, u8 time: items], u8 slots, then per slot u32 name hash, u8 n, n values. Slots
 match by name on restore, so a slot added to a card gets its default and a
 removed slot is dropped.
 */
@@ -227,6 +227,10 @@ static void SaveInstances(void)
     PutU16(flags);
     PutU16(inst->count);
     PutByte(inst->level);
+    if (def->type == 'I') {
+      PutU32(inst->price);
+      PutByte(inst->time);
+    }
     PutByte(def->numSlots);
     for (u32 s = 0; s < def->numSlots; s++) {
       PutU32(CardSlots(def)[s].name);
@@ -247,7 +251,8 @@ typedef struct {
   u8 kind;
   u32 def, id, source, variant;
   u16 flags, count;
-  u8 level, numSlots;
+  u8 level, numSlots, time;
+  u32 price;
   u32 names[MAX_STATE];
   i32 *values[MAX_STATE];  // vecs: one word, or a list's elements
   bool skip;
@@ -273,6 +278,10 @@ static void LoadInstances(void)
     s->flags = GetU16();
     s->count = GetU16();
     s->level = GetByte();
+    if (s->kind == 'I') {
+      s->price = GetU32();
+      s->time = GetByte();
+    }
     s->numSlots = 0;
     u8 slots = GetByte();
     for (u8 k = 0; k < slots; k++) {
@@ -311,6 +320,8 @@ static void LoadInstances(void)
     inst->flags = s->flags;
     inst->count = s->count ? s->count : 1;
     inst->level = s->level;
+    inst->price = s->price;
+    inst->time = s->time;
     for (u8 k = 0; k < s->numSlots; k++) {
       i32 slot = SlotIndex(inst, s->names[k]);
       if (slot < 0) continue;  // a slot the card dropped

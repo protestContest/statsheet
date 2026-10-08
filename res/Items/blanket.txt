@@ -2,6 +2,7 @@
 category: Adventuring Gear
 price: 1
 roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "CON" = & 0 = [ {} ] ?
+  "Concentration" ^Applied [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Blanket" [ "Advantage" ^SetFlag ^TestDice 0 @ "value" ^DieInfo [ ^RollDice ] ? ]
     "wrapped in it, extreme cold" 1 } }

@@ -1,0 +1,7 @@
+=I Rare Ink
+category: Adventuring Gear
+policy: many
+price: 50
+tags: {"Rare Inks"}
+
+Rare inks used as a spell component. Teleportation Circle needs rare inks worth 50+ GP, which the spell consumes, to inscribe its circle.

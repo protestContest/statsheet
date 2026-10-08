@@ -15,14 +15,18 @@ Cantrip Upgrade. The damage die changes when you reach levels 5 (d10), 11 (d12),
 
 =E Shillelagh
 category: Spell Effects
-state: { ab: 0 }
+state: { ab: 0, turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: "Ability" ^Context "ab" ^SetState
-attack.list: { { "Shillelagh" [ "weapon" ^PickAttack : 0 = [ _ ] ? 1 @
-  : "name" ^ItemInfo : "Club" = \ "Quarterstaff" = | 0 =
-  [ _ "Only a Club or Quarterstaff" ^Alert ] ?
-  : "damage" ^ItemInfo ( "Force damage?" "Force" "Normal" ^Confirm { ) "Force" } \ @
+attack.list: { { "Shillelagh" [ [ "name" ^ItemInfo : "Club" = \ "Quarterstaff" = | ] ^PickAttack
+  : 0 = [ _ "Shillelagh: hold a Club or Quarterstaff" ^Alert 0 ] ? 1 @
+  : "damage" ^ItemInfo ( "Shillelagh: Force damage?" "Force" "Normal" ^Confirm { ) "Force" } \ @
   ( ( { "weapon" ) "ab" ^GetState [ : 0 = [ _ SpellAbility ] ? ] . "melee"
-  { CantripBonus 4 / 1 + {8 10 12 6} CantripBonus 1 - @ ) } } ^Attack _ ] 0 1 } }
-combat.end: "Remove Shillelagh?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+  { CantripBonus 4 / 1 + {8 10 12 6} CantripBonus 1 - @ ) } } ^Attack 0 < 0 = ] 0 1 } }
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Shillelagh ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Shillelagh ends" [ 0 ] 0 0 {} } }
 
-Your Club or Quarterstaff uses your spellcasting ability and a d8 (scaling) die, and can deal Force damage.
+Your Club or Quarterstaff uses your spellcasting ability and a d8 (scaling) die, and can deal Force damage. Lasts 1 minute; ends early if you let go of the weapon.

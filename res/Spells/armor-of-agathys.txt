@@ -6,7 +6,7 @@ classes: Warlock
 range: Self
 duration: 1 hr
 flags: VS
-material: a shard of blue glass
+material: shard of blue glass
 onuse: _ 0 "Armor of Agathys" ^AddDependent
 
 Protective magical frost surrounds you. You gain 5 Temporary Hit Points. If a creature hits you with a melee attack roll before the spell ends, the creature takes 5 Cold damage. The spell ends early if you have no Temporary Hit Points.
@@ -22,5 +22,7 @@ damage.after: _ [ "DamageAttack" ^Ask "Melee" = [ "lvl" ^GetState 5 *
   TmpHP 0 = [ ^RemoveSelf ] ?
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Armor of Agathys ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Armor of Agathys ends" [ 0 ] 0 0 {} } }
 
 You have Temporary Hit Points, and a creature that hits you with a melee attack takes Cold damage. Ends when the Temporary Hit Points are gone, or after 1 hour (at your next rest).

@@ -1,7 +1,7 @@
 =I Morningstar
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d8 Piercing martial
+weapon: 1d8 Piercing martial mastery(sap)
 price: 15
 
 A Martial Melee weapon with no special properties. Deals 1d8 Piercing damage. Mastery: Sap.

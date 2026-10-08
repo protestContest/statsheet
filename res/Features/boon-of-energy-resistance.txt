@@ -10,14 +10,21 @@ setup: { { "Ability Score" [
   { "Damage Types" [
     "Choose two damage types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"
       "Psychic" "Radiant" "Thunder"} ( { ) [ ( { ) : } ] ^Each } 2 "types" ^GetState ^Choose
-    : # 2 = 0 = [ _ 0 ] ? "Resistance" ^RemoveDependent : "types" ^SetState [ "Resistance" ^AddDependent ] ^Each 1
+    : # 2 = 0 = [ _ 0 ] ? "types" ^GetState [ _ "Resistance" ^RemoveDependent ] ^Each
+    : "types" ^SetState [ "Resistance" ^AddDependent ] ^Each 1
   ] 0 1 {"types"} } }
 onremove: "asi" ^GetState ^RevertStats
-longrest.rows: { { "Energy Resistance types: Edit" [ 1 ] 0 1 {} } }
-damage.after: _ "DamageType" ^Ask : "types" ^GetState ^Contains 0 = [ _ ] ?
+longrest.rows: { { "Energy Resistance: change types" [
+    "Choose two damage types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"
+      "Psychic" "Radiant" "Thunder"} ( { ) [ ( { ) : } ] ^Each } 2 "types" ^GetState ^Choose
+    : # 2 = 0 = [ _ 0 ] ? "types" ^GetState [ _ "Resistance" ^RemoveDependent ] ^Each
+    : "types" ^SetState [ "Resistance" ^AddDependent ] ^Each 1 ]
+    [ "types" ^GetState : # 2 = 0 = [ _ 0 ] ? : 0 @ \ 1 @ "%s, %s" ^Format ] 1 {} } }
+damage.after: _ "Combat" ^Context 0 = ReactionUsed | [] ?
+  "DamageType" ^Ask : "types" ^GetState ^Contains 0 = [ _ ] ?
   : "Energy Redirection: take a Reaction to deal 2d12 %s to a creature within 30 ft?"
   "Redirect" "No" ^Confirm 0 = [ _ ] ?
-  1 "ReactionUsed" ^SetStat ( 2 12 0 ) ^DamageRoll _
+  "Reaction" ^SpendTime ( 2 12 0 ) ^DamageRoll _
 
 Epic Boon feat (Prerequisite: Level 19+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.

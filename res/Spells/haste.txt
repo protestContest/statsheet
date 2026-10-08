@@ -6,9 +6,8 @@ classes: Sorcerer Wizard
 range: 30 ft
 duration: 1 min
 flags: VSC
-material: a shaving of licorice root
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Haste" "Spell" ^AddDependent ] ?
+material: shaving of licorice root
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   0 "Haste" ^AddDependent
 
 Choose a willing creature that you can see within range. Until the spell ends, the target's Speed is doubled, it gains a +2 bonus to Armor Class, it has Advantage on Dexterity saving throws, and it gains an additional action on each of its turns. That action can be used to take only the Attack (one attack only), Dash, Disengage, Hide, or Utilize action.
@@ -16,14 +15,21 @@ When the spell ends, the target is Incapacitated and has a Speed of 0 until the 
 
 =E Haste
 category: Spell Effects
-state: { spd: 0 }
+state: { spd: 0, turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: ACBonus 2 + "ACBonus" ^SetStat  SpeedBonus 30 + 0 ^Max : "spd" ^SetState SpeedBonus + "SpeedBonus" ^SetStat
+turn.start: SpeedBonus "spd" ^GetState - : 30 + 0 ^Max : "spd" ^SetState + "SpeedBonus" ^SetStat
+  "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Haste ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Haste ends" [ 0 ] 0 0 {} } }
 onremove: ACBonus 2 - "ACBonus" ^SetStat  SpeedBonus "spd" ^GetState - "SpeedBonus" ^SetStat
   "Rest" ^Context [] ? 0 "Lethargic" ^AddEffect
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & [ "Advantage" ^SetFlag ] ?
 turn.rows: { { "Action (Haste)" {"Attack" "Dash" "Disengage" "Hide" "Utilize"} } }
 
-Speed doubled, +2 AC, Advantage on DEX saves, and an extra limited action each turn (the Action (Haste) row). Lethargic when it ends.
+Speed doubled, +2 AC, Advantage on DEX saves, and an extra limited action each turn (the Action (Haste) row). Lethargic when it ends. Lasts up to 1 minute (10 of your turns; out of combat, until removed or your next rest).
 
 =E Lethargic
 category: Spell Effects

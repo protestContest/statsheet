@@ -6,7 +6,7 @@ classes: Wizard
 range: Self
 duration: 10 days
 flags: VS
-material: a gem-encrusted statuette of yourself worth 1,500+ GP
+material: Gem-Encrusted Statuette 1500
 cast.before, prepared: _ "Contingency" = 0 = [] ?
   "Contingent spell (level 5 or lower, an Action to cast)" { ^Spells
     [ : "level" ^SpellInfo 6 < \ : "castable" ^SpellInfo \ "time" ^SpellInfo "Action" = & & ]
@@ -24,8 +24,8 @@ The contingent spell takes effect only on you, even if it can normally target ot
 category: Spell Effects
 state: { lvl: 0 }
 onadd: "lvl" ^Context "lvl" ^SetState
-onuse: ^Variant 0 = [ "No contingent spell is stored" ^Alert ] ?
-  ^Variant "%s takes effect on you now?" "Trigger" "Cancel" ^Confirm 0 = [] ?
-  ^Variant : "lvl" ^GetState \ "level" ^SpellInfo ^Max ^Resolve ^RemoveSelf
+onuse: ^Variant 0 = [ "No contingent spell is stored" ^Alert 0 ] ?
+  ^Variant "%s takes effect on you now?" "Trigger" "Cancel" ^Confirm 0 = [ 0 ] ?
+  ^Variant : "lvl" ^GetState \ "level" ^SpellInfo ^Max ^Resolve ^RemoveSelf 1
 
 A contingent spell (the variant) waits for its trigger. Trigger when it happens: the spell takes effect on you and Contingency ends. Contingency ends if its statuette isn't on your person.

@@ -153,8 +153,8 @@ static const Question questions[] = {
   { "DamageSource", "The damage is from...",
     {"A spell", "Other magic", "Nothing magical"},
     {"Spell", "Magic", "Nonmagical"} },
-  { "DamageAttack", "The damage is from...",
-    {"A melee attack", "A ranged attack", "Not an attack"},
+  { "DamageAttack", "Was it an attack?",
+    {"Melee", "Ranged", "No"},
     {"Melee", "Ranged", nil} },
 };
 

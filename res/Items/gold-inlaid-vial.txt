@@ -1,0 +1,5 @@
+=I Gold-Inlaid Vial
+category: Adventuring Gear
+price: 400
+
+A gold-inlaid vial holding air, a pebble, ash and water, used as a spell component. Summon Elemental needs one worth 400+ GP.

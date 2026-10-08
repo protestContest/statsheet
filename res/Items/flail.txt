@@ -1,7 +1,7 @@
 =I Flail
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d8 Bludgeoning martial
+weapon: 1d8 Bludgeoning martial mastery(sap)
 price: 10
 
 A Martial Melee weapon with no special properties. Deals 1d8 Bludgeoning damage. Mastery: Sap.

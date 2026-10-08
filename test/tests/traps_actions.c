@@ -57,7 +57,7 @@ TEST(cast_spends_a_slot_and_returns_the_level)
   Answer(1);  // cast it though it isn't prepared (one slot level: no menu)
   CHECK_EQ(EvalCode("\"Magic Missile\" ^Cast"), 1);
   CHECK_EQ(StatOf("L1SlotsUsed"), 1);
-  CHECK(Transcript("Magic Missile: 3d4+3"));
+  CHECK(Transcript("Magic Missile: 1d4+1 1d4+1 1d4+1 |"));
 }
 
 TEST(cast_cancelled_at_the_menu)
@@ -106,7 +106,7 @@ TEST(resolve_at_the_given_level)
 {
   Lenient(true);
   EvalCode("\"Magic Missile\" 2 ^Resolve");
-  CHECK(Transcript("Magic Missile: 4d4+4"));
+  CHECK(Transcript("Magic Missile: 1d4+1 1d4+1 1d4+1 1d4+1 |"));
   CHECK_EQ(StatOf("L2SlotsUsed"), 0);
 }
 
@@ -122,28 +122,35 @@ TEST(expendslot_spends_one_of_that_level)
 }
 
 // no rows: no dialog, an empty count list, not confirmed
+// nothing spent: no dialog, a count per level, each 0
 TEST(pickslots_no_rows)
 {
-  CHECK_EQ(EvalCode("{} 3 0 ^PickSlots"), 0);
-  CHECK_EQ(EvalCode("{} 3 0 ^PickSlots _ #"), 0);
+  Lenient(true);
+  CHECK_EQ(EvalCode("3 3 0 ^PickSlots"), 0);
+  CHECK_EQ(EvalCode("3 3 0 ^PickSlots _ #"), 3);
   CHECK(!Transcript("view: dismissed"));
 }
 
-// rows as §H.9 gives them, {label total used cost} each (Arcane Recovery's
-// form). The harness dismisses the dialog: not confirmed, and one count per
-// row, the empty Level 2 row included, each 0 recovered
+// the levels 1..maxLevel with slots spent; the harness dismisses the dialog:
+// not confirmed, one count per level, each 0 recovered
 TEST(pickslots_rows_of_records)
 {
-  char *rows = "{ {\"Level 1\" 2 1 1} {\"Level 2\" 0 0 2} {\"Level 3\" 2 2 3} } 3 0 ^PickSlots";
-  char code[160];
-  CHECK_EQ(EvalCode(rows), 0);
+  UpdateStat(GetStat("L1SlotsUsed"), 1);
+  CHECK_EQ(EvalCode("2 3 0 ^PickSlots"), 0);
   CHECK(Transcript("view: dismissed"));
-  snprintf(code, sizeof code, "%s _ #", rows);
-  CHECK_EQ(EvalCode(code), 3);
-  snprintf(code, sizeof code, "%s _ 0 @", rows);
-  CHECK_EQ(EvalCode(code), 0);
-  snprintf(code, sizeof code, "%s _ 2 @", rows);
-  CHECK_EQ(EvalCode(code), 0);
+  CHECK_EQ(EvalCode("2 3 0 ^PickSlots _ #"), 2);
+  CHECK_EQ(EvalCode("2 3 0 ^PickSlots _ 0 @"), 0);
+}
+
+// n level ^RestoreSlots and level ^SlotsLeft
+TEST(restoreslots_and_slotsleft)
+{
+  UpdateStat(GetStat("L1SlotsUsed"), StatOf("L1Slots"));
+  CHECK_EQ(EvalCode("1 ^SlotsLeft"), 0);
+  EvalCode("1 1 ^RestoreSlots");
+  CHECK_EQ(EvalCode("1 ^SlotsLeft"), 1);
+  EvalCode("9 1 ^RestoreSlots");
+  CHECK_EQ(StatOf("L1SlotsUsed"), 0);
 }
 
 /* §H.10 Damage and HP */

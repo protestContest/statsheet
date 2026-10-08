@@ -18,7 +18,9 @@ setup: { { "Artisan's Tools" [
       { "tools" ^GetState [1] ^Each } ^RevertStats
       : "tools" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
     ] 0 1 {"tools"} } }
-longrest.rows: { { "Fast Crafting" [
+longrest.rows: { [ "Crafter" ^GetState 0 = [] ?
+      { "Crafter" ^GetState "Fast Crafting: your %s falls apart" ^Format [ 0 ] 0 0 {} } ] .
+  { "Fast Crafting" [
       { { {"CarpentersToolsProf" "Carpenter's Tools" {"Ladder" "Torch"}}
           {"LeatherworkersToolsProf" "Leatherworker's Tools"
             {"Crossbow Bolt Case" "Map or Scroll Case" "Pouch"}}
@@ -31,7 +33,7 @@ longrest.rows: { { "Fast Crafting" [
           {"WoodcarversToolsProf" "Woodcarver's Tools" {"Club" "Greatclub" "Quarterstaff"}} }
         [ : 0 @ ^GetStat \ : 1 @ ^HasItem ; & 0 = [ _ ] ? 2 @ [] ^Each ] ^Each }
       : # 0 = [ _ "No tools you can use" ^Alert 0 ] ?
-      : ^Menu : 0 < [ _ _ 0 ] ? @
+      : "Fast Crafting" \ ^Menu : 0 < [ _ _ 0 ] ? @
       [ "made" ^GetState : 0 = [ _ ] ? 0 1 ; ^RemoveItem ] .
       : "made" ^SetState 0 1 ; ^AddItem _ 1
     ] [ "made" ^GetState ] 1 {"made"} } }

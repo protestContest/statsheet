@@ -15,11 +15,13 @@ Using a Higher-Level Spell Slot. The damage increases by 1d8 for every slot leve
 
 =E Spiritual Weapon
 category: Spell Effects
-state: { origin: {} }
+state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
-bonusaction.list: { { "Spiritual Weapon: attack" [ ^UseSelf ] "move 20 ft" 1 } }
+turn.start: 1 "later" ^SetState
+bonusaction.list: "later" ^GetState 0 = [ {} ] ?
+  { { "Spiritual Weapon: attack" [ ^UseSelf ] "move 20 ft" 1 } }
 onuse: "origin" ^GetState [ "Spiritual Weapon" "melee"
-  "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] . 1 - 8 SpellMod "Force" ^SpellAttack _
+  "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] . 1 - 8 SpellMod "Force" ^SpellAttack 0 < 0 =
   ] ^WithContext
 
 A spectral weapon floats near you. Bonus Action (or Trigger): move it up to 20 feet and repeat its melee spell attack (1d8 Force plus your spellcasting modifier, +1d8 per slot level above 2).

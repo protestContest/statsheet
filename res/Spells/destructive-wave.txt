@@ -6,7 +6,8 @@ classes: Paladin
 range: Self
 duration: Inst
 flags: V
-onuse: _ {"Radiant" "Necrotic"} : ^Menu 0 ^Max @
+onuse: _ "Destructive Wave: the second damage type" "Necrotic" "Radiant" ^Confirm
+  {"Radiant" "Necrotic"} \ @
   ( SpellSaveDC "CON save DC %d; half damage on a success, Prone on a failure" ^Alert
   { {5 6 0 "Thunder"} {5 6 0 ) } } ^DamageRolls _
 

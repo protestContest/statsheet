@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: a sliver of glass
+material: sliver of glass
 onuse: 2 * 4 0 "Slashing" ^DamageRoll _  0 "Cloud of Daggers" ^AddDependent
 
 You conjure spinning daggers in a 5-foot Cube centered on a point within range. Each creature in that area takes 4d4 Slashing damage. A creature also takes this damage if it enters the Cube or ends its turn there or if the Cube moves into its space. A creature takes this damage only once per turn.
@@ -15,12 +15,14 @@ Using a Higher-Level Spell Slot. The damage increases by 2d4 for each spell slot
 
 =E Cloud of Daggers
 category: Spell Effects
-state: { origin: {} }
+state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
-  2 * 4 0 "Slashing" ^DamageRoll _ ] ^WithContext
-action.list: { { "Cloud of Daggers: move" [
-    "Did the Cube move into a creature's space?" "Yes" "No" ^Confirm 0 = [] ? ^UseSelf ]
+  2 * 4 0 "Slashing" ^DamageRoll _ ] ^WithContext 1
+turn.start: 1 "later" ^SetState
+action.list: "later" ^GetState 0 = [ {} ] ?
+  { { "Cloud of Daggers: move" [
+    "Did the Cube move into a creature's space?" "Yes" "No" ^Confirm 0 = [ 1 ] ? ^UseSelf ]
   "Magic action, 30 ft" 1 } }
 
-Trigger: roll the damage for a creature that enters the Cube or ends its turn there (once per turn). In combat, the Action list moves the Cube.
+Trigger: roll the damage for a creature that enters the Cube or ends its turn there (once per turn). In combat, the Action list moves the Cube on your later turns.

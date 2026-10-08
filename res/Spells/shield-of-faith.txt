@@ -6,10 +6,9 @@ classes: Cleric Paladin
 range: 60 ft
 duration: 10 min
 flags: VSC
-material: a prayer scroll
+material: prayer scroll
 onuse: _ "Stored" ^Context [ 0 "Shield of Faith" ^AddDependent ] ?
-  "Cast on yourself?" "You" "Other" ^Confirm
-  0 = [ "Shield of Faith" "Spell" ^AddDependent ] ?
+  "Cast on yourself?" "Other" "You" ^Confirm [] ?
   0 "Shield of Faith" ^AddDependent
 
 A shimmering field surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.
@@ -18,5 +17,9 @@ A shimmering field surrounds a creature of your choice within range, granting it
 category: Spell Effects
 onadd: ACBonus 2 + "ACBonus" ^SetStat
 onremove: ACBonus 2 - "ACBonus" ^SetStat
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Shield of Faith ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Shield of Faith ends" [ 0 ] 0 0 {} } }
 
-You have a +2 bonus to AC.
+You have a +2 bonus to AC. Lasts up to 10 minutes (ends at your next rest).

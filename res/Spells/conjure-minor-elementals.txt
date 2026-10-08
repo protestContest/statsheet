@@ -18,8 +18,8 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   "Minor Elementals" ^Applied [ {} ] ?
-  { { "Minor Elementals" [ {"Acid" "Cold" "Fire" "Lightning"} : ^Menu : 0 < [ _ _ ] ?
-    @ ( "Minor Elementals" ^SetApplied
+  { { "Minor Elementals" [ "Minor Elementals: damage type" {"Acid" "Cold" "Fire" "Lightning"} ^Menu
+    : 0 < [ _ ] ? {"Acid" "Cold" "Fire" "Lightning"} \ @ ( "Minor Elementals" ^SetApplied
     "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . ] ^WithContext
     2 - 8 0 ) ^AddDice ] "target in the aura" 1 } }
 

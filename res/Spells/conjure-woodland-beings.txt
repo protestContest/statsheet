@@ -17,7 +17,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "WIS save DC %d; half damage on a success" ^Alert
-  "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . 1 + 8 0 "Force" ^DamageRoll _ ] ^WithContext
-bonusaction.list: { { "Disengage" [] "Woodland Beings" 1 } }
+  "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . 1 + 8 0 "Force" ^DamageRoll _ ] ^WithContext 1
+bonusaction.list: { { "Disengage" [ 1 ] "Woodland Beings" 1 } }
 
 Nature spirits fill a 10-ft Emanation around you. Trigger when it enters a creature's space, or a creature enters it or ends its turn there (once per turn): its WIS save, 5d8 Force (+1d8 per slot level above 4), half on a success. You can Disengage as a Bonus Action.

@@ -1,7 +1,7 @@
 =I Sickle
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d4 Slashing simple light
+weapon: 1d4 Slashing simple light mastery(nick)
 price: 1
 
 A Simple Melee weapon with the Light property. Deals 1d4 Slashing damage. Mastery: Nick.

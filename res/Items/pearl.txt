@@ -1,0 +1,7 @@
+=I Pearl
+category: Adventuring Gear
+policy: many
+price: 100
+tags: {"Gem" "Jewel"}
+
+A pearl used as a spell component. Identify needs one worth 100+ GP. It also counts as a gem or jewel for spells that take any gem.

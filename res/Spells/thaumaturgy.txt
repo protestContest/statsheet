@@ -6,10 +6,11 @@ classes: Cleric
 range: 30 ft
 duration: 1 min
 flags: V
-onuse: _ {"Booming Voice" "Altered Eyes" "Fire Play" "Tremors" "Invisible Hand" "Phantom Sound"}
-  : ^Menu : 0 < [ _ _ ] ? : 3 > [ _ _ ] ?
+onuse: _ "Thaumaturgy: which wonder?"
+  {"Booming Voice" "Altered Eyes" "Fire Play" "Tremors" "Invisible Hand" "Phantom Sound"} ^Menu
+  : 0 < [ _ ] ? : 3 > [ _ ] ?
   [ "Thaumaturgy" ^HasEffect 2 > [ "Up to three 1-minute effects: end one" ^Alert ] ? ] .
-  @ "Thaumaturgy" ^AddDependent
+  {"Booming Voice" "Altered Eyes" "Fire Play" "Tremors"} \ @ "Thaumaturgy" ^AddDependent
 
 You manifest a minor wonder within range. You create one of the effects below within range. If you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time.
 Altered Eyes. You alter the appearance of your eyes for 1 minute.
@@ -25,6 +26,12 @@ policy: many
 variants: {"Booming Voice" "Altered Eyes" "Fire Play" "Tremors"}
 roll.before: "Skill" ^Context "Intimidation" = ^Variant "Booming Voice" = &
   [ "Advantage" ^SetFlag ] ?
-combat.end: ^Variant "Remove Thaumaturgy (%s)?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Thaumaturgy ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Thaumaturgy ends" [ 0 ] 0 0 {} } }
 
-A 1-minute minor wonder. Booming Voice gives you Advantage on Charisma (Intimidation) checks.
+A 1-minute minor wonder (10 of your turns in combat; out of combat, until your next rest). Booming Voice gives you Advantage on Charisma (Intimidation) checks.

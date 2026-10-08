@@ -1,0 +1,7 @@
+=I Black Pearl
+category: Adventuring Gear
+policy: many
+price: 500
+tags: {"Pearl" "Gem" "Jewel"}
+
+A rare dark pearl used as a spell component. Circle of Death needs the powder of a crushed black pearl worth 500+ GP. It also counts as a pearl, and as a gem or jewel for spells that take any gem.

@@ -89,6 +89,19 @@ bool SpellCastable(Card *spell);
 
 
 
+/*
+A spell's material component (card authoring.md §C.3): `[name] [price]
+[consumed]`, every part optional; the name runs up to the first number.
+*/
+typedef struct {
+  char name[40];  // "" when none
+  i32 price;      // the least GP it must be worth; 0 = not checked
+  bool consumed;
+} Material;
+bool MaterialOf(Card *spell, Material *m);  // false when the spell has none
+// "Diamond worth 300+ GP, consumed"; into out
+void DescribeMaterial(Material *m, char *out, u32 size);
+
 // spellbook traps (guide §H.7)
 void TrapSpells(CalcState *state);           // ^Spells -- list
 void TrapSpellInfo(CalcState *state);        // spell field ^SpellInfo -- value
@@ -96,3 +109,5 @@ void TrapLearnSpells(CalcState *state);      // ability list ^LearnSpells
 void TrapForgetSpells(CalcState *state);     // list ^ForgetSpells
 void TrapPrepareSpells(CalcState *state);    // list ^PrepareSpells
 void TrapUnprepareSpells(CalcState *state);  // list ^UnprepareSpells
+void TrapSlotsLeft(CalcState *state);        // level ^SlotsLeft -- n
+void TrapRestoreSlots(CalcState *state);     // n level ^RestoreSlots

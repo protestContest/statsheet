@@ -6,7 +6,7 @@ classes: Warlock Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: a pinch of phosphorus
+material: pinch of phosphorus
 onuse: 0 "Storm of Radiance" ^AddDependent
   ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
   { { ) 3 - : ( 10 0 "Radiant" } { ) 10 0 "Thunder" } } ^DamageRolls _
@@ -21,6 +21,6 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
   "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] . 3 - ( { { ) : ( 10 0 "Radiant" } { ) 10 0 "Thunder" } }
-  ^DamageRolls _ ] ^WithContext
+  ^DamageRolls 0 < 0 = ] ^WithContext
 
 Creatures in the storm are Blinded and Deafened and can't cast Verbal spells. Trigger when a creature enters it for the first time on a turn or ends its turn there (once per turn): your CON save DC and the damage.

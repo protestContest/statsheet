@@ -16,12 +16,14 @@ Minor physical damage to the stone doesn't harm you, but its partial destruction
 category: Spell Effects
 onadd: 0 "Can't Move" ^AddDependent
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Meld into Stone ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Perception" = & 0 = [] ?
   "ReliesOn" ^Ask {"Hearing" "Both"} ^Contains [ "Disadvantage" ^SetFlag ] ?
-onuse: {"Leave the stone" "Expelled: stone damaged" "Expelled: stone destroyed"} ^Menu
-  : 1 < [ 0 = [ ^EndSpell ] ? ] ?
+onuse: "Meld into Stone" {"Leave the stone" "Expelled: stone damaged" "Expelled: stone destroyed"} ^Menu
+  : 0 < [ _ 0 ] ?
+  : 0 = [ _ ^EndSpell 1 ] ?
   [ 1 = [ { {6 6 0} } "Meld into Stone: 6d6 Force" ^RollPool ] ? 50 ] .
-  : 0 < [ _ ] ?
-  "Force" 0 ^Damage 0 "Prone" ^AddEffect ^EndSpell
+  : 0 < [ _ 0 ] ?
+  "Force" 0 ^Damage 0 "Prone" ^AddEffect ^EndSpell 1
 
 You're merged with stone: you can't move or see outside it, and you have Disadvantage on Perception checks to hear. Trigger to leave the stone, or when it expels you (6d6 Force if damaged, 50 Force if destroyed; you're Prone).

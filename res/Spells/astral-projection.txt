@@ -6,7 +6,7 @@ classes: Cleric Warlock Wizard
 range: 10 ft
 duration: Until dispelled
 flags: VS
-material: for each of the spell's targets, one jacinth worth 1,000+ GP and one silver bar worth 100+ GP, all of which the spell consumes
+material: Jacinth 1000 consumed
 onuse: _ 0 "Astral Projection" ^AddDependent
 
 You and up to eight willing creatures within range project your astral bodies into the Astral Plane (the spell ends instantly if you are already on that plane). Each target's body is left behind in a state of suspended animation; it has the Unconscious condition, doesn't need food or air, and doesn't age.
@@ -19,9 +19,9 @@ When the spell ends for a target who isn't dead, the target reappears in its bod
 category: Spell Effects
 state: { body: 0 }
 onadd: HP "body" ^SetState
-action.list: { { "Dismiss Astral Projection" [ ^RemoveSelf ] 0 1 } }
+action.list: { { "Dismiss Astral Projection" [ ^RemoveSelf 1 ] 0 1 } }
 damage.zero: _ ^RemoveSelf 1
-onremove: "body" ^GetState "Back in your body, which had %d Hit Points: set your HP in the Health menu" ^Alert
+onremove: "body" ^GetState "Back in your body, which had %d Hit Points: correct your HP on the Stats page" ^Alert
 viewdef: "Body HP" ^Label [ "body" ^GetState ] ^Value
 
 You are your astral form; your body lies Unconscious in suspended animation, and harm to one doesn't affect the other. The spell ends for you if your form or body drops to 0 Hit Points, or for everyone if you dismiss it (a Magic action). You then return to your body.

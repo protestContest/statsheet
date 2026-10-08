@@ -21,7 +21,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC
   "Creature: STR save DC %d or you move it 30 ft; Restrained until the end of your next turn. Held object: its holder saves. Loose object: it moves" ^Alert
-  ] ^WithContext
+  ] ^WithContext 1
 action.list: { { "Telekinesis: move" [ ^UseSelf ] "Magic action" 1 } }
 
 Magic action (or Trigger): move or manipulate a Huge or smaller creature or object within 60 feet.

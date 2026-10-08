@@ -21,10 +21,14 @@ static bool seeded = false;
 #define Push(state, v) do { Assert((state)->top < ArrayCount((state)->stack)); \
   (state)->stack[(state)->top++] = (v); } while (0)
 
-// the innermost open roll, for the verbs and readers
+// the innermost open roll the verbs change: nil, with an alert, when none
+// is open or it's closing (roll.verdict)
 static Roll *Innermost(void)
 {
-  AssertMsg(top, "no roll is open");
+  if (!top || top->closing) {
+    Alert("No roll is open");
+    return nil;
+  }
   return top;
 }
 
@@ -34,6 +38,7 @@ Roll *OpenRoll(u32 kind, char *title)
     Alert("Too many rolls inside each other");
     return nil;
   }
+  NotePrompt();  // a roll is a question too (a damage change's own)
   Roll *roll = Alloc(sizeof(Roll));
   *roll = (Roll){0};
   roll->below = top;
@@ -59,6 +64,8 @@ void CloseRoll(Roll *roll)
   FreeVec(roll->groups);
   FreeVec(roll->dice);
   FreeVec(roll->offers);
+  FreeVec(roll->flagBits);
+  FreeVec(roll->flagCards);
   Free(roll);
 }
 
@@ -66,6 +73,17 @@ void SetRollField(Roll *roll, char *key, i32 value)
 {
   SetField(roll->frame, HashStr(key), value);
   if (StrEq(key, "DC")) roll->dc = value;
+}
+
+void SetRollFlag(Roll *roll, u32 bit, u32 card)
+{
+  roll->flags |= bit;
+  for (u32 i = 0; i < VecCount(roll->flagBits); i++) {
+    if (roll->flagBits[i] == bit && roll->flagCards[i] == card) return;
+  }
+  if (!card) return;
+  VecPush(roll->flagBits, bit);
+  VecPush(roll->flagCards, card);
 }
 
 static void AddGroupFrom(Roll *roll, i16 num, i16 die, i16 mod, u32 type,
@@ -188,9 +206,11 @@ i32 RollTotal(Roll *roll, i32 *suggest)
   for (u32 g = 0; g < VecCount(roll->groups); g++) total += roll->groups[g].mod;
 
   i32 nat = kept >= 0 ? roll->dice[kept].value : 0;
-  *suggest = -1;
-  if (roll->judge == JUDGE_DC) *suggest = total >= roll->dc ? 1 : 0;
+  *suggest = -1;  // a DC the app doesn't know: nothing to suggest
+  if (roll->judge == JUDGE_DC && roll->dc) *suggest = total >= roll->dc ? 1 : 0;
   if (roll->judge == JUDGE_HIT) *suggest = nat == 1 ? 0 : nat == 20 ? 2 : 1;
+  // a death save's natural 20 and 1 are the rule's (model.md "Death saves")
+  if (roll->kind == HashStr("DeathSave") && (nat == 20 || nat == 1)) *suggest = nat == 20;
   return total;
 }
 
@@ -261,20 +281,41 @@ void RunRollOffer(Roll *roll, RollOffer *offer)
   SetCurrentEntity(prev);
 }
 
+// a known DC shows in the info line ("Keep Concentration on Bless, DC 10")
+static void ShowDC(Roll *roll)
+{
+  if (roll->judge != JUDGE_DC || !roll->dc || roll->kind == HashStr("DeathSave")) return;
+  char buf[96];
+  char *end = buf + sizeof buf - 1;
+  char *c = buf;
+  if (roll->info) c = StrAppend(StrAppend(c, end, roll->info), end, ", ");
+  c = StrAppend(c, end, "DC ");
+  c = NumToString(roll->dc, c);
+  roll->info = GetString(InternString(buf, (u32)(c - buf)));
+}
+
 i32 RunRoll(Roll *roll)
 {
   ReconcileDice(roll);
   // worn armor with the stealth property: Disadvantage on Stealth checks
   i32 skill;
+  u32 armor;
   if (roll->kind == HashStr("Check") && ChainField(HashStr("Skill"), &skill)
-      && (u32)skill == HashStr("Stealth") && WearingStealthyArmor()) {
-    roll->flags |= ROLL_DISADV;
+      && (u32)skill == HashStr("Stealth") && (armor = WearingStealthyArmor())) {
+    SetRollFlag(roll, ROLL_DISADV, armor);
   }
+  ShowDC(roll);
   bool outer = BeginVeto();
   FireHook("roll.before");
   if (EndVeto(outer)) roll->dismissed = true;  // ^Prevent cancels the roll
   if (!roll->ended && !roll->dismissed) RunRollDialog(roll);
   if (roll->dismissed) return -1;
+  // the verdict's rules (Circle of Power on a pass, Graze on a miss): in the
+  // roll's context, once it's picked, whether by a button or ^EndRoll
+  if (roll->judge != JUDGE_NONE && roll->ended && roll->verdict >= 0) {
+    roll->closing = true;
+    FireHook1("roll.verdict", roll->verdict);
+  }
   i32 suggest;
   return RollTotal(roll, &suggest);
 }
@@ -289,6 +330,7 @@ void TrapAddDice(CalcState *state)
   u32 type = (u32)Pop(state);
   i32 mod = Pop(state), die = Pop(state), num = Pop(state);
   Roll *roll = Innermost();
+  if (!roll) return;
   AddRollGroup(roll, (i16)num, (i16)die, (i16)mod, type);
   ReconcileDice(roll);
 }
@@ -304,7 +346,9 @@ void TrapSetDie(CalcState *state)
 {
   Assert(state->top >= 2);
   i32 value = Pop(state), index = Pop(state);
-  RollDie *die = DieAt(Innermost(), index);
+  Roll *roll = Innermost();
+  if (!roll) return;
+  RollDie *die = DieAt(roll, index);
   die->value = Max(1, Min(die->size, value));
 }
 
@@ -312,7 +356,10 @@ void TrapSetDie(CalcState *state)
 void TrapUnrollDie(CalcState *state)
 {
   Assert(state->top >= 1);
-  RollDie *die = DieAt(Innermost(), Pop(state));
+  i32 index = Pop(state);
+  Roll *roll = Innermost();
+  if (!roll) return;
+  RollDie *die = DieAt(roll, index);
   die->value = 0;
   die->fresh = false;
 }
@@ -326,34 +373,40 @@ static u32 FlagBit(u32 hash)
   return 0;
 }
 
-// flag ^SetFlag: set-only
+// flag ^SetFlag: set-only, recording Self's card as a source ("Set by")
 void TrapSetFlag(CalcState *state)
 {
   Assert(state->top >= 1);
+  u32 bit = FlagBit((u32)Pop(state));
   Roll *roll = Innermost();
-  roll->flags |= FlagBit((u32)Pop(state));
+  if (!roll) return;
+  SetRollFlag(roll, bit, EntityCardId(CurrentEntity()));
   ReconcileDice(roll);
 }
 
 void TrapRollDice(CalcState *state)
 {
   (void)state;
-  RollDiceNow(Innermost());
+  Roll *roll = Innermost();
+  if (roll) RollDiceNow(roll);
 }
 
 // verdict ^EndRoll: close the innermost roll with that verdict
 void TrapEndRoll(CalcState *state)
 {
   Assert(state->top >= 1);
+  i32 verdict = Pop(state);
   Roll *roll = Innermost();
-  roll->verdict = Pop(state);
+  if (!roll) return;
+  roll->verdict = verdict;
   roll->ended = true;
 }
 
 // ^PickDie -- die: the player picks a rolled die (-1 cancelled)
 void TrapPickDie(CalcState *state)
 {
-  Push(state, RunDiePicker(Innermost()));
+  Roll *roll = Innermost();
+  Push(state, roll ? RunDiePicker(roll) : -1);
 }
 
 // readers ----------------------------------------------------------------
@@ -376,8 +429,10 @@ void TrapDieInfo(CalcState *state)
 {
   Assert(state->top >= 2);
   u32 field = (u32)Pop(state);
-  Roll *roll = Innermost();
-  RollDie *die = DieAt(roll, Pop(state));
+  i32 index = Pop(state);
+  Roll *roll = top;
+  if (!roll || index < 0 || (u32)index >= VecCount(roll->dice)) { Push(state, 0); return; }
+  RollDie *die = DieAt(roll, index);
   i32 v = 0;
   if (field == HashStr("value")) v = die->value;
   else if (field == HashStr("size")) v = die->size;
@@ -433,7 +488,7 @@ i32 SaveRoll(u32 ability, i32 dc, u32 info)
   Roll *roll = OpenRoll(HashStr("Save"), Interned(ab, " Save"));
   if (!roll) return -1;
   roll->info = InfoText(info);
-  roll->judge = dc ? JUDGE_DC : JUDGE_NONE;
+  roll->judge = JUDGE_DC;  // every save ends Pass or Fail; a DC only suggests
   SetRollField(roll, "Ability", (i32)ability);
   if (dc) SetRollField(roll, "DC", dc);
   AddRollGroup(roll, 1, 20, (i16)StatValue(Interned("Save", ab)), 0);
@@ -494,7 +549,8 @@ i32 CheckRoll(u32 skill, i32 dc, u32 info)
   Roll *roll = OpenRoll(HashStr("Check"), title);
   if (!roll) return -1;
   roll->info = InfoText(info);
-  roll->judge = dc ? JUDGE_DC : JUDGE_NONE;
+  // every check ends Pass or Fail; initiative ends OK
+  roll->judge = skill == HashStr("Initiative") ? JUDGE_NONE : JUDGE_DC;
   // the Skill field is the skill's name ("Sleight of Hand")
   SetRollField(roll, "Skill", skill ? (i32)HashStr(title) : 0);
   SetRollField(roll, "Ability", (i32)ability);
@@ -509,7 +565,7 @@ i32 ToolRoll(char *title, u32 tool, u32 ability, i16 mod, i32 dc, char *info)
   Roll *roll = OpenRoll(HashStr("Check"), title);
   if (!roll) return -1;
   roll->info = info;
-  roll->judge = dc ? JUDGE_DC : JUDGE_NONE;
+  roll->judge = JUDGE_DC;
   SetRollField(roll, "Skill", (i32)tool);
   SetRollField(roll, "Ability", (i32)ability);
   if (dc) SetRollField(roll, "DC", dc);
@@ -664,6 +720,32 @@ void TrapDamageRolls(CalcState *state)
   Push(state, Pooled(roll));
 }
 
+// groups title ^RollValues -- {values}: the same roll as ^RollPool, shown,
+// returning each die's value (0 when dismissed), for rules that read the
+// dice (Mirror Image's "a 3 or higher")
+void TrapRollValues(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 title = (u32)Pop(state);
+  i32 *groups = GetList(state, Pop(state));
+  Roll *roll = OpenRoll(HashStr("Generic"), title ? GetString(title) : "Roll");
+  if (!roll) { Push(state, 0); return; }
+  for (u32 i = 0; i < VecCount(groups); i++) {
+    i32 *g = GetList(state, groups[i]);
+    Assert(VecCount(g) >= 3);
+    AddRollGroup(roll, (i16)g[0], (i16)g[1], (i16)g[2], 0);
+  }
+  i32 result = 0;
+  if (RunRoll(roll) >= 0) {
+    i32 *values = 0;
+    VecMakeRoom(values, 1);
+    for (u32 i = 0; i < VecCount(roll->dice); i++) VecPush(values, roll->dice[i].value);
+    result = (i32)AddList(state, values);
+  }
+  CloseRoll(roll);
+  Push(state, result);
+}
+
 void TrapRollPool(CalcState *state)
 {
   Assert(state->top >= 2);
@@ -692,11 +774,13 @@ i32 RunAttackSpec(AttackSpec *a)
   if (a->attackKind) SetField(frame, HashStr("AttackKind"), (i32)a->attackKind);
   if (a->weapon) SetField(frame, HashStr("Weapon"), (i32)a->weapon);
   if (a->ability) SetField(frame, HashStr("Ability"), (i32)a->ability);
+  if (a->from) SetField(frame, HashStr("AttackFrom"), (i32)a->from);
   i32 verdict = -1;
   Roll *roll = OpenRoll(HashStr("Attack"), a->name);
   if (roll) {
     roll->judge = JUDGE_HIT;
-    if (a->disadvantage) roll->flags |= ROLL_DISADV;
+    // Heavy under 13: its weapon set it
+    if (a->disadvantage) SetRollFlag(roll, ROLL_DISADV, InstanceById(a->weapon) ? InstanceById(a->weapon)->def->id : 0);
     AddRollGroup(roll, 1, 20, a->toHit, 0);
     verdict = Judged(roll);
   }

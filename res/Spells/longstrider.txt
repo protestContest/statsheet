@@ -6,10 +6,10 @@ classes: Bard Druid Ranger Wizard
 range: Touch
 duration: 1 hr
 flags: VS
-material: a pinch of dirt
-onuse: [ "Stored" ^Context [ _ 1 ] ? "Longstrider: %d target(s). Are you one of them?" "Yes" "No"
+material: pinch of dirt
+onuse: [ "Stored" ^Context [ _ 0 ] ? "Longstrider: %d target(s). Are you one of them?" "No" "Yes"
   ^Confirm ] .
-  0 = [ "Longstrider" "Spell" ^AddDependent ] ?
+  [ "Longstrider" "Spell" ^AddDependent ] ?
   0 "Longstrider" ^AddDependent
 
 You touch a creature. The target's Speed increases by 10 feet until the spell ends.
@@ -21,5 +21,7 @@ onadd: SpeedBonus 10 + "SpeedBonus" ^SetStat
 onremove: SpeedBonus 10 - "SpeedBonus" ^SetStat
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Longstrider ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Longstrider ends" [ 0 ] 0 0 {} } }
 
 Your Speed is 10 feet higher. Ends after 1 hour (at your next rest).

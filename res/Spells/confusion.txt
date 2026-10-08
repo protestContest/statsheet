@@ -16,3 +16,26 @@ Each creature in a 10-foot-radius Sphere centered on a point you choose within r
 9-10: The target chooses its behavior.
 At the end of each of its turns, an affected target repeats the save, ending the spell on itself on a success.
 Using a Higher-Level Spell Slot. The Sphere's radius increases by 5 feet for each spell slot level above 4.
+
+=E Confusion
+category: Spell Effects
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > 0 = [ ^RemoveSelf ] ?
+  { {1 10 0} } "Confused: this turn" ^RollPool : 1 < [ _ ] ?
+  : 1 = [ _ {"north" "east" "south" "west"} 4 ^Rand 1 - @
+    "Confused (1): no action; use all your movement to move %s" ^Remind ] ?
+  : 7 < [ _ "Confused (2-6): you don't move or take actions" ^Remind ] ?
+  9 < [ "Confused (7-8): don't move; take the Attack action for one melee attack against a random creature in reach (none: no action)" ^Remind ] ?
+  "Confused (9-10): you choose what you do" ^Remind
+turn.end: {"SaveSource" "Spell" "SaveCondition" 0} [ "WIS" 0 "Confusion: repeat the save" ^SaveRoll ] ^WithContext
+  1 = [ ^RemoveSelf ] ?
+bonusaction.list: { { "Confused: no Bonus Actions" [ 0 ] 0 0 } }
+reaction.list: { { "Confused: no Reactions" [ 0 ] 0 0 } }
+defend.list: { { "Confused: no Reactions" [ 0 ] 0 0 } }
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Confusion ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Confusion ends" [ 0 ] 0 0 {} } }
+
+Someone's Confusion (add it by hand when you fail its save): you can't take Bonus Actions or Reactions. At the start of each of your turns, a d10 decides what you do (1: no action, move all your Speed in a random direction; 2-6: no move, no action; 7-8: no move, one melee attack against a random creature in reach; 9-10: your choice). At the end of each of your turns, a WIS save ends it. Lasts 1 minute.

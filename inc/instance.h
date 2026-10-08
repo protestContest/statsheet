@@ -30,6 +30,8 @@ typedef struct Instance {
   u16 flags;      // INST_*
   u16 count;      // a stacking item's count (policy many); 1 otherwise
   u8 level;       // a feature's: the character level it was granted at
+  u8 time;        // an item's own Use time (ITEM_TIME_*)
+  u32 price;      // an item's own price in Gold
   i32 *state;     // vec, parallel to def->slots
   View *view;     // the built row, or nil
   bool removing;  // its removal has begun: lookups and hooks skip it
@@ -73,6 +75,8 @@ Instance *NewInstance(Card *def, u32 variant, u32 source);
 Instance *PlaceInstance(Card *def, u32 id, u32 variant, u32 source);
 // run code as the instance (it is the current entity); leaves nothing
 void RunInstanceCode(Instance *inst, char *code);
+// a feature's or effect's Use: its onuse as the instance, `-- done`
+bool RunInstanceUse(Instance *inst, char *code);
 
 // the card's policy (model.md "Instances"): many = every add is a new
 // instance (stacking with a count, for items); unique = one per name

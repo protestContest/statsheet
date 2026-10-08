@@ -9,7 +9,7 @@ setup: { { "Ability Score" [
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
-onuse: 1 "restore" ^Spend 0 = [] ? MaxHP 2 / ^Heal
+onuse: 1 "restore" ^Spend 0 = [ 0 ] ? MaxHP 2 / ^Heal 1
 bonusaction.list: { { "Restore Health" [ ^UseSelf ]
   "Regain half your HP max" "restore" ^Remaining 0 > } }
 roll.after: "HealSource" ^Context "HitDie" = 0 = [] ?

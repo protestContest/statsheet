@@ -58,7 +58,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRAPS = {
     'GetState': (1, 1), 'Remaining': (1, 1), 'Spend': (2, 1), 'Restore': (2, 0),
     'Self': (0, 1), 'SetState': (2, 0), 'SetStat': (2, 0), 'GetStat': (1, 1),
-    'Confirm': (3, 1), 'Menu': (1, 1),
+    'Confirm': (3, 1), 'Menu': (2, 1),
     'Applied': (1, 1), 'SetApplied': (1, 0),
     'Context': (1, 1), 'Ask': (1, 1),
     'Choose': (4, 1), 'Granted': (2, 1), 'SetVariant': (1, 0),
@@ -86,14 +86,16 @@ TRAPS = {
     'Resist': (1, 0), 'Vulnerable': (1, 0), 'Immune': (1, 0),
     'AddDependent': (2, 0), 'RemoveDependent': (1, 0),
     'HasEffect': (1, 1), 'RemoveSelf': (0, 0),
-    'RemoveEffect': (2, 0), 'EndSpell': (0, 0), 'UseSelf': (0, 0), 'SpendHitDie': (0, 1), 'Prevent': (0, 0),
+    'RemoveEffect': (2, 0), 'EndSpell': (0, 0), 'UseSelf': (0, 1), 'SpendHitDie': (0, 1), 'Prevent': (0, 0),
     'AddEffect': (2, 0),
+    'SpendTime': (1, 0), 'SetTime': (1, 0), 'RollValues': (2, 1), 'WeaponAttack': (1, 1),
+    'SlotsLeft': (1, 1), 'RestoreSlots': (2, 0),
     'Variant': (0, 1), 'Rand': (1, 1), 'Min': (2, 1), 'Max': (2, 1), 'Contains': (2, 1),
     # widget traps (view expressions): each pops binding args, pushes a view
     'Label': (1, 1), 'Tile': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),
     'Spent': (1, 1), 'Charges': (1, 1), 'Fraction': (1, 1), 'Options': (2, 1),
 }
-VARIADIC = {'Alert': 0, 'Format': 1}  # extra outputs beyond consuming fmt+args
+VARIADIC = {'Alert': 0, 'Remind': 0, 'Format': 1}  # extra outputs beyond consuming fmt+args
 
 # single-char ops with a fixed (inputs, outputs); stack ops that also reorder
 # or move descriptors (`: _ \ ; ( )`) and the control ops (`? . $`) are
@@ -115,8 +117,16 @@ CONTRACTS = {
     ('*', 'levelup.before'): (0, {0}), ('*', 'levelup.after'): (0, {0}),
     ('*', 'shortrest.start'): (0, {0}), ('*', 'shortrest.end'): (0, {0}),
     ('*', 'longrest.start'): (0, {0}), ('*', 'longrest.end'): (0, {0}),
-    ('F', 'onuse'): (0, {0}), ('E', 'onuse'): (0, {0}),
+    # a feature's or effect's Use `-- done`; an item's `-- consumed`
+    ('F', 'onuse'): (0, {1}), ('E', 'onuse'): (0, {1}), ('I', 'onuse'): (0, {1}),
     ('S', 'onuse'): (1, {-1}),
+    ('*', 'turn.start'): (0, {0}), ('*', 'turn.end'): (0, {0}),
+    ('*', 'combat.start'): (0, {0}), ('*', 'combat.end'): (0, {0}),
+    ('*', 'turn.rows'): (0, {1}),
+    # the lists: `-- offers`, each entry's action `-- done`
+    ('*', 'action.list'): (0, {1}), ('*', 'bonusaction.list'): (0, {1}),
+    ('*', 'reaction.list'): (0, {1}), ('*', 'defend.list'): (0, {1}),
+    ('*', 'roll.verdict'): (1, {-1}),
     # every actions callback answers exactly one list of option records
     # ({} for none)
     ('*', 'setup'): (0, {1}),
@@ -464,6 +474,9 @@ def run_contract(C, lo, hi, seed, allowed, where, problems):
 # row keys whose built list holds `{label [action] detail enabled {slots}}`
 ACTIONS_KEYS = {'setup', 'shortrest.rows', 'longrest.rows'}
 
+# the lists whose entries' actions return done
+LIST_KEYS = ('attack.list', 'action.list', 'bonusaction.list', 'reaction.list', 'defend.list')
+
 def sub_quotes(C, key):
     """Yield (lo, hi, seed, allowed, tag) for each action/value quote to
     lint under an actions/offers key, found structurally in the
@@ -486,22 +499,24 @@ def sub_quotes(C, key):
                 depth += 1
             elif kind == 'brk' and tok == ']':
                 depth -= 1
-    elif key in ('roll.actions', 'cast.methods', 'attack.list'):
+    elif key in ('roll.actions', 'cast.methods') + LIST_KEYS:
         # an offer is `{ "Label" [action] … }`: the action quote follows the
         # label string just inside the offer's `{`. A cast method's action
-        # is `spell -- level`
+        # is `spell -- level`; a list entry's `-- done`; a roll offer's `--`
         seed = 1 if key == 'cast.methods' else 0
+        net = {1} if key in LIST_KEYS else {0}
         for j, (kind, tok) in enumerate(toks):
             if kind == 'brk' and tok == '[' and j > 1 and toks[j-1][0] == 'str' \
                and toks[j-2] == ('brk', '{'):
-                yield (j + 1, match[j], seed, {0}, 'offer action')
+                yield (j + 1, match[j], seed, net, 'offer action')
 
 KEYLINE = re.compile(
     r'^(setup|shortrest\.rows|longrest\.rows|levelup\.before|levelup\.after'
     r'|shortrest\.start|shortrest\.end|longrest\.start|longrest\.end'
     r'|onadd|onremove|onuse|onedit|onequip'
     r'|onunequip|onattune|onunattune'
-    r'|roll\.before|roll\.after|roll\.actions|attack\.list|equip\.before|equip\.after|cast\.methods|cast\.before|cast\.after'
+    r'|roll\.before|roll\.after|roll\.actions|roll\.verdict|attack\.list|action\.list|bonusaction\.list'
+    r'|reaction\.list|defend\.list|turn\.start|turn\.end|turn\.rows|combat\.start|combat\.end|equip\.before|equip\.after|cast\.methods|cast\.before|cast\.after'
     r'|damage\.before|damage\.absorb|damage\.zero|damage\.after'
     r'|heal\.before|heal\.after|effect\.before|effect\.after|spells\.prepared|viewdef|prereq|state)'
     r'(,\s*\w+)?:')

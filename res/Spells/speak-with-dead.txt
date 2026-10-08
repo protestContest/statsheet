@@ -15,8 +15,10 @@ Until the spell ends, you can ask the corpse up to five questions. The corpse kn
 =E Speak with Dead
 category: Spell Effects
 state: { asks: pool [5] never }
-onuse: 1 "asks" ^Spend _
+onuse: 1 "asks" ^Spend
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "Speak with Dead ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Speak with Dead ends" [ 0 ] 0 0 {} } }
 
 The corpse answers up to five questions (Trigger asks one) for 10 minutes.

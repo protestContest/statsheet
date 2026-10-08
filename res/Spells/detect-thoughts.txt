@@ -6,7 +6,7 @@ classes: Bard Sorcerer Wizard
 range: Self
 duration: 1 min
 flags: VSC
-material: 1 Copper Piece
+material: copper piece
 onuse: _ 0 "Detect Thoughts" ^AddDependent
 
 You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.
@@ -21,7 +21,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC :
   "Probe: WIS save DC %d (fail: you learn its reasoning, emotions and a looming concern). It can then try INT (Arcana) vs DC %d to end the spell. Did the save succeed?"
-  "Yes, ends" "No" ^Confirm [ ^EndSpell ] ? ] ^WithContext
+  "Yes, ends" "No" ^Confirm [ ^EndSpell ] ? ] ^WithContext 1
 action.list: { { "Detect Thoughts: probe" [ ^UseSelf ] 0 1 } }
 
 Sense or read thoughts within 30 ft as a Magic action. Probe deeper (Magic action, or Trigger): the target makes a WIS save against your DC; on a success the spell ends.

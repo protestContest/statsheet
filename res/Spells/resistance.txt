@@ -6,10 +6,9 @@ classes: Cleric Druid
 range: Touch
 duration: 1 min
 flags: VSC
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Resistance" "Spell" ^AddDependent ] ?
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic" "Piercing" "Poison"
-  "Radiant" "Slashing" "Thunder"} : ^Menu
+  "Radiant" "Slashing" "Thunder"} : "Resistance: which type?" \ ^Menu
   : 0 < [ _ _ ] ?
   @ "Resistance (Cantrip)" ^AddDependent
 
@@ -19,10 +18,16 @@ You touch a willing creature and choose a damage type: Acid, Bludgeoning, Cold, 
 category: Spell Effects
 policy: many
 variants: {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic" "Piercing" "Poison" "Radiant" "Slashing" "Thunder"}
-state: { used: pool [1] turn }
+state: { used: pool [1] turn, turns: 10 }
 damage.before: "DamageType" ^Ask ^Variant = 0 = [ _ 0 ] ?
   "used" ^Remaining 1 < [ _ 0 ] ?
   { { 1 4 0 } } "Resistance: less damage" ^RollPool : 1 < [ _ _ 0 ] ?
   1 "used" ^Spend _ ^Min 0 \ -
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Resistance (Cantrip) ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Resistance (Cantrip) ends" [ 0 ] 0 0 {} } }
 
-Damage of the chosen type is reduced by 1d4, once per turn.
+Damage of the chosen type is reduced by 1d4, once per turn. Lasts 1 minute (10 of your turns in combat; out of combat, until your next rest), or until the caster's Concentration ends.

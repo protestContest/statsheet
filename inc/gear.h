@@ -24,6 +24,7 @@ typedef struct {
   i16 versatile;  // the two-handed die size, or 0
   i16 thrown;     // the normal range thrown, or 0
   i16 ranged;     // the normal range of a ranged weapon, or 0 (a melee one)
+  u32 mastery;    // its mastery property, capitalized ("Nick"), or 0
 } WeaponData;
 
 enum { ARMOR_NONE, ARMOR_LIGHT, ARMOR_MEDIUM, ARMOR_HEAVY, ARMOR_SHIELD };
@@ -39,9 +40,10 @@ bool WeaponDataOf(Card *def, WeaponData *w);  // false when the card has none
 bool ArmorDataOf(Card *def, ArmorData *a);
 i32 MagicBonus(Instance *item);               // the +N of a magic variant, else 0
 void ApplyArmor(Instance *item, i32 sign);    // +1 equipped, -1 off
-bool WearingStealthyArmor(void);
+u32 WearingStealthyArmor(void);  // the worn stealth armor's card, or 0
 void TrapItemInfo(CalcState *state);          // item field ^ItemInfo -- value
 bool ItemIsTool(Card *def);
 bool ItemIsMagic(Card *def);  // Magical, or attunable
-void UseTool(Instance *item);                 // the Utilize menu and the check
-i32 ItemPrice(Card *def, u32 variant);        // in Gold
+bool UseTool(Instance *item);                 // the Utilize menu and the check; went ahead
+i32 ItemPrice(Card *def, u32 variant);        // a new instance's price, in Gold
+bool WeaponMastered(Instance *item);          // its kind's <Name>Mastery stat is set

@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: 150 ft
 duration: Inst
 flags: VS
-material: a ball of bat guano and sulfur
+material: ball of bat guano and sulfur
 onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 5 + 6 0 "Fire" ^DamageRoll _
 

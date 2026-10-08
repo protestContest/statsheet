@@ -9,27 +9,38 @@ setup: { { "Ability Score Increase" [
     {"DEX" "INT"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
-shortrest.end: "Poisoner's Kit" ^HasItem [ PB "doses" ^SetState ] ?
-longrest.end: "Poisoner's Kit" ^HasItem [ PB "doses" ^SetState ] ?
-bonusaction.list: { { "Apply Poison" [ ^UseSelf ]
+bonusaction.list: { { "Apply Poison" [ "doses" ^GetState 1 - "doses" ^SetState
+      [ "asi" ^GetState : # 0 = [ _ ModDEX ModINT ^Max ] ? 0 @ "INTBase" = [ ModINT ] ? ModDEX ] .
+      PB 8 + + "DC %d" ^Format "Poisoned Weapon" ^AddDependent 1 ]
     "doses" ^GetState "%d doses" ^Format "doses" ^GetState 0 > } }
-onuse: "doses" ^GetState : 0 = [ _ "No doses of poison: make them during a rest, with a Poisoner's Kit" ^Alert ] ?
-  1 - "doses" ^SetState 0 "Poisoned Weapon" ^AddDependent
-onedit: "Doses of poison" 0 PB ^AskNumber : 0 < [ _ ] ? "doses" ^SetState
-viewdef: [ "doses" ^GetState ] ^Value
+onuse: "Poisoner's Kit" ^HasItem 0 = [ "Brew Poison needs a Poisoner's Kit" ^Alert 0 ] ?
+  50 ^Pay 0 = [ 0 ] ?
+  "doses" ^GetState PB + "doses" ^SetState
+  PB "Brew Poison: an hour's work with the kit makes %d doses" ^Alert 1
+onedit: "Doses of poison" 0 99 ^AskNumber : 0 < [ _ ] ? "doses" ^SetState
+viewdef: [ "doses" ^GetState ] ^Value " doses" ^Label
 
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Dexterity or Intelligence score by 1, to a maximum of 20.
-Poisoner's Kit. You gain proficiency with the Poisoner's Kit if you don't already have it.
-Potent Poison. When you make a creature ingest or otherwise take poison from you, ignore its Resistance to Poison damage.
-Prepare Poison. During a Short or Long Rest, you can produce a number of doses of potent poison equal to your Proficiency Bonus if you have a Poisoner's Kit. As a Bonus Action, you can apply one dose to a weapon or piece of ammunition. On a hit, the target takes an extra 2d8 Poison damage and has the Poisoned condition until the end of your next turn (Constitution saving throw, DC 8 plus your Proficiency Bonus and Dexterity or Intelligence modifier, negates the extra damage and condition).
+Prerequisite: Level 4+
+Ability Score Increase: +1 to Dexterity or Intelligence (max 20).
+Potent Poison: Poison damage from your damage rolls ignores Resistance to Poison.
+Brew Poison: proficiency with the Poisoner's Kit. 1 hour with the kit and 50 GP of materials yields PB doses. Bonus Action: coat a weapon or piece of ammunition with a dose; it lasts 1 minute or until the item deals damage, whichever ends first. A creature it damages makes a Constitution save (DC 8 + PB + modifier of the ability this feat raised); on a failure, 2d8 Poison damage and Poisoned until the end of your next turn.
 
 =E Poisoned Weapon
 category: Feature Effects
 policy: many
+state: { turns: 10 }
+viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Poisoned Weapon ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Poisoned Weapon ends" [ 0 ] 0 0 {} } }
 roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & 0 = [ {} ] ?
-  { { "Potent Poison" [ 2 8 0 "Poison" ^AddDice ^RollDice
-      ModDEX ModINT ^Max PB + 8 + "CON save DC %d negates; on a failure, Poisoned until the end of your next turn. Ignores Poison Resistance" ^Alert
-      ^RemoveSelf ] "+2d8 Poison" 1 } }
+  "Poisoned Weapon" ^Applied [ {} ] ?
+  { { "Poisoned Weapon" [ "Poisoned Weapon" ^SetApplied ^RemoveSelf
+      ^Variant "Poison: the target makes a CON save (%s). Did it fail?" "Failed" "Saved" ^Confirm 0 = [] ?
+      2 8 0 "Poison" ^AddDice ^RollDice
+      "Poisoned Weapon: the target is Poisoned until the end of your next turn" ^Alert ]
+    ^Variant "%s save, +2d8 Poison" ^Format 1 } }
 
-A weapon or piece of ammunition coated with a dose of potent poison (Poisoner). On a hit, the target takes an extra 2d8 Poison damage and has the Poisoned condition until the end of your next turn; a successful Constitution saving throw negates both.
+Poisoned Weapon (Poisoner): a weapon or piece of ammunition coated with a dose, good for 1 minute or until it deals damage. Its target makes a Constitution save against the DC shown; on a failure, +2d8 Poison damage (ignoring Poison Resistance) and Poisoned until the end of your next turn.

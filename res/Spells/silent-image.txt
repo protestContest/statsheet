@@ -6,7 +6,7 @@ classes: Bard Sorcerer Wizard
 range: 60 ft
 duration: 10 min
 flags: VSC
-material: a bit of fleece
+material: bit of fleece
 onuse: _ SpellSaveDC "Silent Image: a Study and an INT (Investigation) check against DC %d sees through it" ^Alert
 
 You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 15-foot Cube. The image appears at a spot within range and lasts for the duration. The image is purely visual; it isn't accompanied by sound, smell, or other sensory effects.

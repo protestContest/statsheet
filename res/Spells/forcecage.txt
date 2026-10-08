@@ -5,8 +5,8 @@ time: Action
 classes: Bard Warlock Wizard
 range: 100 ft
 duration: 1 hr
-flags: VSE
-material: ruby dust worth 1,500+ GP, which the spell consumes
+flags: VSC
+material: Ruby Dust 1500 consumed
 onuse: _ SpellSaveDC "A trapped creature that uses teleportation or interplanar travel to leave first makes a CHA save DC %d" ^Alert
 
 An immobile, Invisible, Cube-shaped prison composed of magical force springs into existence around an area you choose within range. The prison can be a cage or a solid box, as you choose.

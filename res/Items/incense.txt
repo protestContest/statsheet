@@ -1,0 +1,7 @@
+=I Incense
+category: Adventuring Gear
+policy: many
+variants: {"10 GP" "25 GP" "250 GP" "1,000 GP"}
+price: 10 25 250 1000
+
+Incense used as a spell component; pick the variant for its value (or edit the price). Each of these spells consumes it: Find Familiar (burning incense worth 10+ GP), Divination (25+ GP), Legend Lore (250+ GP), and Hallow (1,000+ GP).

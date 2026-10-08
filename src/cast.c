@@ -4,6 +4,7 @@
 #include "effect.h"
 #include "hooks.h"
 #include "instance.h"
+#include "item.h"
 #include "kit.h"
 #include "spells.h"
 #include "stats.h"
@@ -33,7 +34,6 @@ static char *slotLabels[] = {
   "Level 7", "Level 8", "Level 9",
 };
 
-static u32 hMaterial;
 
 static void AddBuiltins(Method **methods, Card *spell, i16 maxLevel)
 {
@@ -47,7 +47,8 @@ static void AddBuiltins(Method **methods, Card *spell, i16 maxLevel)
     if (SlotsTotal(n) <= 0) continue;
     VecPush(*methods, ((Method){slotLabels[n], n, true, SlotsAvailable(n) > 0, nil, nil}));
   }
-  if ((SpellAttrs(spell) & SPELL_RITUAL) && SpellPrepared(spell->id)) {
+  // a ritual takes 10 minutes longer: not in a fight
+  if ((SpellAttrs(spell) & SPELL_RITUAL) && SpellPrepared(spell->id) && !InCombat()) {
     VecPush(*methods, ((Method){"Ritual", level, false, true, nil, nil}));
   }
 }
@@ -143,18 +144,89 @@ static bool ChooseMethod(Card *spell, i16 maxLevel, Method *out)
   return choice >= 0;
 }
 
-static bool PricedInGP(char *text)
+static bool SameText(char *a, char *b)  // whatever their case
 {
-  for (; *text; text++) {
-    if (text[0] == 'G' && text[1] == 'P') return true;
+  for (; *a && *b; a++, b++) {
+    char x = *a >= 'A' && *a <= 'Z' ? *a + 32 : *a, y = *b >= 'A' && *b <= 'Z' ? *b + 32 : *b;
+    if (x != y) return false;
+  }
+  return !*a && !*b;
+}
+
+// an item counts as the material when its name or a tag matches and its own
+// price is at least the material's
+static bool Qualifies(Item *item, Material *m)
+{
+  if (item->removing || (i32)item->price < m->price) return false;
+  if (SameText(GetString(item->def->id), m->name)) return true;
+  u32 n;
+  i32 *tags = CardList(item->def, HashStr("tags"), &n);
+  for (u32 i = 0; i < n; i++) {
+    if (SameText(GetString((u32)tags[i]), m->name)) return true;
   }
   return false;
 }
 
-// the gate: the cards' cast.before first (they can set the NoConcentration
-// mark the built-ins read), then the built-in confirms
-static bool Gate(Card *spell, i16 level, bool fromSlot)
+/*
+A priced material (model.md "Spellcasting", the gate): not consumed,
+carrying one that qualifies passes silently, else a confirm. Consumed, a menu
+of the qualifying items with their prices plus Skip; the pick is removed once
+the cast is paid (*consume). Returns false to cancel the cast.
+*/
+static bool MaterialGate(Card *spell, u32 *consume)
 {
+  Material m;
+  *consume = 0;
+  if (!MaterialOf(spell, &m) || !m.price || MarkedUpChain(HashStr("NoMaterial"))) return true;
+  Item *found[16];
+  u32 n = 0;
+  for (u32 i = 0; i < NumItems() && n < ArrayCount(found); i++) {
+    if (Qualifies(ItemAt(i), &m)) found[n++] = ItemAt(i);
+  }
+  static char msg[80];
+  char *end = msg + sizeof msg - 1;
+  if (!n) {
+    char *c = StrAppend(StrAppend(msg, end, "No "), end, m.name);
+    c = StrAppend(c, end, " worth ");
+    c = NumToString(m.price, c);
+    StrAppend(c, end, "+ GP. Cast anyway?");
+    return RunConfirm(msg, "Cast", "Don't Cast");
+  }
+  if (!m.consumed) return true;
+  MenuItem items[ArrayCount(found) + 1] = {0};
+  static char prices[ArrayCount(found)][12];
+  for (u32 i = 0; i < n; i++) {
+    items[i].label = InstanceLabel(found[i]);
+    char *c = NumToString((i32)found[i]->price, prices[i]);
+    StrAppend(c, prices[i] + sizeof prices[i] - 1, " GP");
+    items[i].detail = prices[i];
+  }
+  items[n].label = "Skip";
+  char *c = StrAppend(msg, end, m.name);
+  StrAppend(c, end, " (consumed)");
+  Menu menu;
+  InitMenuTitled(&menu, msg, items, n + 1);
+  i32 pick = RunMenu(&menu);
+  if (pick < 0) return false;
+  if ((u32)pick < n) *consume = found[pick]->id;
+  return true;
+}
+
+// the material the gate picked, used up once the cast went ahead
+static void ConsumeMaterial(u32 id)
+{
+  Item *item = ItemById(id);
+  if (!item) return;
+  if (item->count > 1) { item->count--; NotifyItemState(); }
+  else RemoveItemInstance(item);
+}
+
+// the gate: the cards' cast.before first (they can set the NoConcentration
+// mark the built-ins read), then the built-in confirms; *consume is a
+// material item to use up once the cast is paid
+static bool Gate(Card *spell, i16 level, bool fromSlot, u32 *consume)
+{
+  *consume = 0;
   bool outer = BeginVeto();
   FireHook2("cast.before", (i32)spell->id, level);
   if (EndVeto(outer)) return false;
@@ -192,15 +264,7 @@ static bool Gate(Card *spell, i16 level, bool fromSlot)
     StrAppend(StrAppend(msg, end, GetString(spell->id)), end, " isn't prepared!");
     if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
   }
-  if (!hMaterial) hMaterial = HashStr("material");
-  // a costly component (one the text prices in GP) confirms; the rest are
-  // the M flag's plain business
-  u32 material = CardStringHash(spell, hMaterial);
-  if (material && PricedInGP(GetString(material)) && !MarkedUpChain(HashStr("NoMaterial"))) {
-    StrAppend(StrAppend(msg, end, "Requires "), end, GetString(material));
-    if (!RunConfirm(msg, "Cast", "Don't Cast")) return false;
-  }
-  return true;
+  return MaterialGate(spell, consume);
 }
 
 // a card's method pays as its owner and returns the level (-1 cancels)
@@ -334,10 +398,14 @@ static i16 RunCast(Card *spell, i16 maxLevel, bool resolve)
   CastScope c = OpenCast(spell);
   Method m;
   i32 level = -1;
+  u32 consume;
   if (ChooseMethod(spell, maxLevel, &m)
-      && Gate(spell, m.action ? (i16)SpellLevel(spell) : m.level, m.slot)) {
+      && Gate(spell, m.action ? (i16)SpellLevel(spell) : m.level, m.slot, &consume)) {
     level = Pay(spell, &m);
-    if (level >= 0) SpendTime(SpellTime(spell));  // unless an entry paid already
+    // the casting time, unless an entry paid already; a prepaid spell isn't
+    // cast now (Contingency's casting pays)
+    if (level >= 0 && resolve) SpendTime(SpellTime(spell));
+    if (level >= 0) ConsumeMaterial(consume);
     if (level >= 0) {
       Announce(c.frame, spell, (i16)level, m.slot ? (i16)level : 0);
       if (resolve) ResolveIn(spell, c.self, (i16)level);
@@ -361,9 +429,10 @@ i16 CastAt(Card *spell, i16 level)
 {
   level = (i16)Max(level, SpellLevel(spell));
   CastScope c = OpenCast(spell);
-  bool ok = Gate(spell, level, false);
-  if (ok) {
-    SpendTime(SpellTime(spell));
+  u32 consume;
+  bool ok = Gate(spell, level, false, &consume);
+  if (ok) {  // no time: whatever called it pays (an item's Use, nothing for a glyph)
+    ConsumeMaterial(consume);
     Announce(c.frame, spell, level, 0);
     ResolveIn(spell, c.self, level);
   }

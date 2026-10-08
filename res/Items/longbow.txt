@@ -1,7 +1,7 @@
 =I Longbow
 category: Weapons
 variants: {"+1" "+2" "+3"}
-weapon: 1d8 Piercing martial ranged(150/600) ammunition heavy two-handed
+weapon: 1d8 Piercing martial ranged(150/600) ammunition heavy two-handed mastery(slow)
 price: 50
 
 A Martial Ranged weapon with the Ammunition (Range 150/600; Arrow), Heavy, and Two-Handed properties. Deals 1d8 Piercing damage. Mastery: Slow.

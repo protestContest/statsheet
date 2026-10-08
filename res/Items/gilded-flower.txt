@@ -1,0 +1,5 @@
+=I Gilded Flower
+category: Adventuring Gear
+price: 300
+
+A gilded flower used as a spell component. Summon Fey needs one worth 300+ GP.

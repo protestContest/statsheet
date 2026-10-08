@@ -422,9 +422,10 @@ static void SpellMeta(Card *spell, char *left, char *right)
 static char *SpellDescription(Card *spell)
 {
   char *desc = CardDescription(spell);
-  u32 material = CardStringHash(spell, HashStr("material"));
-  if (!material) return desc;
-  char *m = GetString(material);
+  Material mat;
+  if (!MaterialOf(spell, &mat)) return desc;
+  char m[96];
+  DescribeMaterial(&mat, m, sizeof m);
   u32 len = StrLen(m) + (desc ? StrLen(desc) : 0) + 16;
   char *out = Alloc(len);
   char *end = out + len - 1;

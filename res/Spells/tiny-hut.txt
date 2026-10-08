@@ -6,7 +6,7 @@ classes: Bard Wizard
 range: Self
 duration: 8 hr
 flags: VSR
-material: a crystal bead
+material: crystal bead
 onuse: _ 0 "Tiny Hut" ^AddDependent
 
 A 10-foot Emanation springs into existence around you and remains stationary for the duration. The spell fails when you cast it if the Emanation isn't big enough to fully encapsulate all creatures in its area.
@@ -17,5 +17,6 @@ The spell ends early if you leave the Emanation or if you cast it again.
 =E Tiny Hut
 category: Spell Effects
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Tiny Hut ends" [ 0 ] 0 0 {} } }
 
 A 10-foot dome around you for 8 hours (until your next long rest). Ends early if you leave it or cast it again.

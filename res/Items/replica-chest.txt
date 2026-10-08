@@ -1,0 +1,6 @@
+=I Replica Chest
+category: Adventuring Gear
+price: 50
+tags: {"Tiny Replica"}
+
+A Tiny replica of a chest, used as a spell component. Secret Chest needs a replica worth 50+ GP and the chest it copies, worth 5,000+ GP (a Chest item with its price edited).

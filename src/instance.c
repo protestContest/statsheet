@@ -150,6 +150,8 @@ static Instance *MakeInstance(Card *def, u32 id, u32 variant, u32 source)
   inst->variant = variant;
   inst->source = source;
   inst->level = 0;
+  inst->time = 0;
+  inst->price = 0;
   inst->flags = 0;
   inst->count = 1;
   inst->state = 0;
@@ -246,6 +248,22 @@ void RunInstanceCode(Instance *inst, char *code)
   Assert(st.auxTop == 0);
   FreeContext(&st);
   SetCurrentEntity(prev);
+}
+
+bool RunInstanceUse(Instance *inst, char *code)
+{
+  if (!code) return false;
+  void *prev = SetCurrentEntity(inst);
+  CalcState st;
+  InitCalcState(&st);
+  st.pc = (u8*)code;
+  Eval(&st);
+  Assert(st.top == 1 && st.auxTop == 0);
+  bool done = st.stack[0] != 0;
+  st.top = 0;
+  FreeContext(&st);
+  SetCurrentEntity(prev);
+  return done;
 }
 
 bool HasPools(Card *def)

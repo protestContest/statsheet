@@ -6,7 +6,7 @@ classes: Cleric Druid Sorcerer
 range: 500 ft
 duration: 1 min
 flags: VSC
-material: a fractured rock
+material: fractured rock
 onuse: _ 0 "Earthquake" ^AddDependent
   SpellSaveDC "Earthquake: creatures on the ground make a DEX save DC %d or are Prone and lose Concentration. Structures take 50 Bludgeoning" ^Alert
   { { 1 6 0 } } "Earthquake: fissures (each 1d10 x 10 ft deep)" ^RollPool _
@@ -22,8 +22,8 @@ A creature within a distance from a collapsing structure equal to half the struc
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-turn.end: "origin" ^GetState [ SpellSaveDC "Earthquake: creatures on the ground make a DEX save DC %d or are Prone and lose Concentration. Structures take 50 Bludgeoning" ^Alert ] ^WithContext
+turn.end: "origin" ^GetState [ SpellSaveDC "Earthquake: creatures on the ground make a DEX save DC %d or are Prone and lose Concentration. Structures take 50 Bludgeoning" ^Remind ] ^WithContext
 onuse: "origin" ^GetState [ SpellSaveDC "Collapse: DEX save DC %d. Fail: Prone and buried (DC 20 Athletics to escape). Success: half damage" ^Alert
-  12 6 0 "Bludgeoning" ^DamageRoll _ ] ^WithContext
+  12 6 0 "Bludgeoning" ^DamageRoll 0 < 0 = ] ^WithContext
 
 A 100-ft-radius tremor of Difficult Terrain. At the end of each of your turns, reminds you of the DEX save and the structure damage. Use when a structure collapses: shows the save DC and rolls 12d6 Bludgeoning.

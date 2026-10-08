@@ -6,7 +6,7 @@ classes: Druid
 range: 120 ft
 duration: 10 min
 flags: VSC
-material: a handful of thorns
+material: handful of thorns
 onuse: 0 "Wall of Thorns" ^AddDependent
   ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 1 + 8 0 "Piercing" ^DamageRoll _
@@ -21,6 +21,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] . 1 +
-  SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert 8 0 "Slashing" ^DamageRoll _ ] ^WithContext
+  SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert 8 0 "Slashing" ^DamageRoll 0 < 0 = ] ^WithContext
 
 A wall of thorns that blocks line of sight; each foot of movement through it costs 4 feet. Trigger when a creature first enters it on a turn or ends its turn there (once per turn): shows the DC and rolls the Slashing damage.

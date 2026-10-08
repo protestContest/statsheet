@@ -259,10 +259,10 @@ u32 EffectCount(u32 nameHash)
   return count;
 }
 
-// the effect's Use, run from the row's menu; leaves nothing
-void RunEffectUse(Effect *effect)
+// the effect's Use (its Trigger), run from the row's menu: done
+bool RunEffectUse(Effect *effect)
 {
-  RunInstanceCode(effect, CardCode(effect->def, hOnUse));
+  return RunInstanceUse(effect, CardCode(effect->def, hOnUse));
 }
 
 bool EffectHasUse(Card *def)
@@ -359,14 +359,15 @@ void TrapEndSpell(CalcState *state)
   else if (self->def->type == 'E') RemoveInstance(self);
 }
 
-// ^UseSelf: run Self's onuse, so an offer can share the card's Trigger or Use
+// ^UseSelf -- done: run Self's onuse, so an entry can share the card's
+// Trigger or Use
 void TrapUseSelf(CalcState *state)
 {
-  (void)state;
   Instance *self = SelfInstance();
-  if (!self) return;
-  if (self->def->type == 'E') RunEffectUse(self);
-  else if (self->def->type == 'F') UseFeature(self);
+  bool done = false;
+  if (self && self->def->type == 'E') done = RunEffectUse(self);
+  else if (self && self->def->type == 'F') done = UseFeature(self);
+  state->stack[state->top++] = done;
 }
 
 // name ^HasEffect -- count

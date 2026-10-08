@@ -18,9 +18,9 @@ Using a Higher-Level Spell Slot. The creature's Slam damage increases by 1d4 (Me
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-bonusaction.list: { { "Command objects" [] "within 500 ft" 1 } }
-onuse: {"Medium or smaller" "Large" "Huge"} ^Menu : 0 < [ _ ] ?
+bonusaction.list: { { "Command objects" [ 1 ] "within 500 ft" 1 } }
+onuse: "Animate Objects: which object slams?" {"Medium or smaller" "Large" "Huge"} ^Menu : 0 < [ _ 0 ] ?
   "origin" ^GetState [ ( "Slam" "melee" "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] . 3 -
-  ) : ( 0 = - ) : ( {4 6 12} \ @ ) 0 > SpellMod * 3 + "Force" ^SpellAttack _ ] ^WithContext
+  ) : ( 0 = - ) : ( {4 6 12} \ @ ) 0 > SpellMod * 3 + "Force" ^SpellAttack 0 < 0 = ] ^WithContext
 
 Your animated objects (AC 15; HP 10 Medium or smaller, 20 Large, 40 Huge) act right after you. Bonus Action: command any within 500 feet; with no command they Dodge. Trigger: one object's Slam, with your spell attack modifier: 1d4 + 3 Force (Medium or smaller), 2d6 + 3 + your spellcasting modifier (Large) or 2d12 + 3 + your spellcasting modifier (Huge), one more die per slot level above 5.

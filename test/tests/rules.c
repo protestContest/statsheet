@@ -41,21 +41,21 @@ static Feature *GrantNamed(char *name)
 
 TEST(remove_effect_takes_a_count)
 {
-  for (u32 i = 0; i < 3; i++) AddEffect(HashStr("Exhaustion"), 0, 0);
-  EvalCode("1 \"Exhaustion\" ^RemoveEffect");
-  CHECK_EQ(EffectCount(HashStr("Exhaustion")), 2);
-  EvalCode("\"Exhaustion\" ^HasEffect \"Exhaustion\" ^RemoveEffect");
-  CHECK_EQ(EffectCount(HashStr("Exhaustion")), 0);
+  for (u32 i = 0; i < 3; i++) AddEffect(HashStr("Poisoned"), 0, 0);
+  EvalCode("1 \"Poisoned\" ^RemoveEffect");
+  CHECK_EQ(EffectCount(HashStr("Poisoned")), 2);
+  EvalCode("\"Poisoned\" ^HasEffect \"Poisoned\" ^RemoveEffect");
+  CHECK_EQ(EffectCount(HashStr("Poisoned")), 0);
 }
 
 // a child ends its spell with ^EndSpell; removing itself from code doesn't
 TEST(end_spell_from_a_child)
 {
-  Answer(1); Answer(1);  // Bless: the Holy Symbol, you're a target
+  Answer(1); Answer(0);  // Bless: cast without a Holy Symbol, you're a target
   EvalCode("\"Bless\" 1 ^CastAt");
   EvalAs(Named("Bless"), "^RemoveSelf");
   CHECK(ConcentratingOn() == HashStr("Bless"));
-  Answer(1); Answer(1); Answer(1);  // and replace the standing Concentration
+  Answer(1); Answer(1); Answer(0);  // and replace the standing Concentration
   EvalCode("\"Bless\" 1 ^CastAt");
   EvalAs(Named("Bless"), "^EndSpell");
   CHECK(ConcentratingOn() == 0);
@@ -88,7 +88,7 @@ TEST(use_self_runs_the_cards_use)
 {
   LoadTestCard("use-twice");
   Feature *f = GrantNamed("Use Twice");
-  EvalAs(f, "^UseSelf ^UseSelf");
+  EvalAs(f, "^UseSelf _ ^UseSelf _");
   CHECK_EQ(EvalAs(f, "\"uses\" ^GetState"), 2);
 }
 

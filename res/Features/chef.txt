@@ -14,14 +14,14 @@ shortrest.rows: { { "Replenishing Meal" [ 1 "meal" ^SetState 1 ]
 roll.before: "Kind" ^Context "Heal" = "HealSource" ^Context "HitDie" = &
   "Rest" ^Context "Short" = & "meal" ^GetState 1 = & 0 = [] ?
   2 "meal" ^SetState  1 8 0 0 ^AddDice
-bonusaction.list: { { "Eat a Bolstering Treat" [ 1 "treats" ^Spend [ PB ^GainTempHP ] ? ]
+bonusaction.list: { { "Eat a Bolstering Treat" [ 1 "treats" ^Spend 0 = [ 0 ] ? PB ^GainTempHP 1 ]
     "treats" ^Remaining "%d left" ^Format "treats" ^Remaining 0 > } }
-onuse: 1 "treats" ^Spend 0 = [] ?
-  "Who eats the treat?" "Me" "Another" ^Confirm [ PB ^GainTempHP ] ?
-  PB "Bolstering Treat: the eater gains %d Temporary HP (Bonus Action to eat)" ^Alert
+onuse: 1 "treats" ^Spend 0 = [ 0 ] ?
+  "Who eats the treat?" "Another" "You" ^Confirm 0 = [ PB ^GainTempHP 1 ] ?
+  PB "Bolstering Treat: the eater gains %d Temporary HP (Bonus Action to eat)" ^Alert 1
 
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Constitution or Wisdom score by 1, to a maximum of 20.
-Cook's Utensils. You gain proficiency with Cook's Utensils if you don't already have it.
-Replenishing Meal. As part of a Short Rest, you can cook special food if you have ingredients and Cook's Utensils. Up to a number of creatures equal to 4 plus your Proficiency Bonus can eat it; a creature that does can expend one Hit Point Die and regain an extra 1d8 Hit Points.
-Bolstering Treats. With one hour of work during a Long Rest, you can make treats equal to your Proficiency Bonus. A creature can eat one as a Bonus Action to gain Temporary Hit Points equal to your Proficiency Bonus. The treats last until you finish your next Long Rest.
+Prerequisite: Level 4+
+Ability Score Increase: +1 to Constitution or Wisdom (max 20).
+Cook's Utensils: gain proficiency (if you lack it).
+Replenishing Meal: during a Short Rest, with ingredients and Cook's Utensils, cook food for up to 4 + PB creatures. When the rest ends, each one who ate it and spends at least one Hit Point Die to heal gets an extra 1d8 HP.
+Bolstering Treats: with ingredients and Cook's Utensils, spend 1 hour or finish a Long Rest to make PB treats, which keep for 8 hours. Eating one takes a Bonus Action and grants Temporary HP equal to your PB.

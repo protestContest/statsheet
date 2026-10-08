@@ -15,7 +15,7 @@ cast.methods: "Detect Thoughts" = 0 = [ {} ] ?
   { { "Telepathic: free" [ 1 "free" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
     0 "free" ^Remaining } }
 
-General feat (Prerequisite: Level 4+).
-Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20.
-Telepathy. You can speak telepathically to any creature you can see within 60 feet of yourself. Your telepathic utterances are in a language you know, and the creature understands you only if it knows that language. Your communication doesn't give the creature the ability to respond to you telepathically.
-Detect Thoughts. You always have the Detect Thoughts spell prepared. You can cast it without expending a spell slot; once you cast it in this way, you can't do so again until you finish a Long Rest. You can also cast it using spell slots you have. Your spellcasting ability for it is the ability increased by this feat.
+Prerequisite: Level 4+
+Ability Score Increase: +1 to Intelligence, Wisdom, or Charisma (max 20).
+Telepathic Utterance: talk mind-to-mind with any creature you can see within 60 ft, in a language you know. It understands only if it knows that language, and this gives it no way to answer telepathically.
+Detect Thoughts: always prepared. Once per Long Rest, cast it with no spell slot and no components; you can also cast it with spell slots. Spellcasting ability: the ability this feat raised.

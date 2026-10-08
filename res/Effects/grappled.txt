@@ -2,6 +2,10 @@
 category: Conditions
 policy: many
 onadd: 0 "Can't Move" ^AddDependent
+onuse: "Escape the grapple" { Athletics "Athletics %+d" ^Format Acrobatics "Acrobatics %+d"
+  ^Format } ^Menu : 0 < [ _ 0 ] ? {"Athletics" "Acrobatics"} \ @ 0 "Escape the grapple"
+  ^CheckRoll : 1 = [ ^RemoveSelf ] ? 0 < 0 =
+action.list: { { "Escape the grapple" [ ^UseSelf ] "STR or DEX check" 1 } }
 roll.before: "Kind" ^Context "Attack" = 0 = [] ?
   "Grappled: is the target your grappler?" "Grappler" "Other" ^Confirm
   0 = [ "Disadvantage" ^SetFlag ] ?
@@ -10,3 +14,4 @@ While you have the Grappled condition, you experience the following effects.
 Speed 0. Your Speed is 0 and can't increase.
 Attacks Affected. You have Disadvantage on attack rolls against any target other than the grappler.
 Movable. The grappler can drag or carry you when it moves, but every foot of movement costs it 1 extra foot unless you are Tiny or two or more sizes smaller than it.
+Escape. On your turn, you can take an action to make a Strength (Athletics) or Dexterity (Acrobatics) check against the grapple's escape DC; on a success, the condition ends. It also ends if the grappler is Incapacitated, if you end up farther apart than the grapple's range, or if the grappler lets you go: remove it by hand.

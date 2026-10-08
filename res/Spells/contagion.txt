@@ -6,9 +6,10 @@ classes: Cleric Druid
 range: Touch
 duration: 7 days
 flags: VS
-onuse: _ SpellSaveDC "CON save DC %d. Did the target fail?" "Failed" "Saved" ^Confirm 0 = [] ?
+onuse: _ SpellSaveDC "Contagion: CON save DC %d. Did the target fail?" "Failed" "Saved" ^Confirm 0 = [] ?
   11 8 0 "Necrotic" ^DamageRoll _
-  {"STR" "DEX" "CON" "INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 "Contagion" ^AddDependent ] ? @ "Contagion" ^AddDependent
+  "Poisoned: name an ability; it has Disadvantage on those saves while Poisoned, and repeats the CON save at the end of its turns" ^Alert
+  "Contagion" "Spell" ^AddDependent
 
 Your touch inflicts a magical contagion. The target must succeed on a Constitution saving throw or take 11d8 Necrotic damage and have the Poisoned condition. Also, choose one ability when you cast the spell. While Poisoned, the target has Disadvantage on saving throws made with the chosen ability.
 The target must repeat the saving throw at the end of each of its turns until it gets three successes or failures. If the target succeeds on three of these saves, the spell ends on the target. If the target fails three of the saves, the spell lasts for 7 days on it.
@@ -16,7 +17,19 @@ Whenever the Poisoned target receives an effect that would end the Poisoned cond
 
 =E Contagion
 category: Spell Effects
-policy: many
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
+state: { pass: 0, fail: 0 }
+viewdef: [ "pass" ^GetState ] ^Value " passed " ^Label [ "fail" ^GetState ] ^Value " failed" ^Label
+onadd: 0 "Poisoned" ^AddDependent
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context ^Variant = & 0 = [] ?
+  "Poisoned" ^HasEffect 0 = [] ? "Disadvantage" ^SetFlag
+turn.end: "pass" ^GetState 3 < "fail" ^GetState 3 < & 0 = [] ?
+  {"SaveSource" "Spell" "SaveCondition" "Poisoned"} [ "CON" 0 "Contagion: repeat the save" ^SaveRoll ]
+  ^WithContext : 0 < [ _ ] ?
+  : [ _ "pass" ^GetState 1 + : "pass" ^SetState 3 < [] ? ^RemoveSelf ] ? _
+  "fail" ^GetState 1 + : "fail" ^SetState 3 < [] ?
+  "Contagion: three failed saves; it lasts 7 days" ^Alert
+onedit: "Contagion: saves passed" 0 3 ^AskNumber : 0 < [ _ ] ? "pass" ^SetState
+  "Contagion: saves failed" 0 3 ^AskNumber : 0 < [ _ ] ? "fail" ^SetState
 
-Your target is Poisoned, with Disadvantage on saves of this ability. It repeats the CON save at the end of each of its turns: three successes end the spell, three failures make it last 7 days.
+Someone's Contagion (add it by hand when you fail its save; the variant is the ability they chose): you're Poisoned, and while Poisoned you have Disadvantage on saves with that ability. At the end of each of your turns you repeat the CON save: three successes end it, three failures make it last 7 days (remove it by hand). While it lasts, an effect that would end your Poisoned condition works only if you pass a CON save.

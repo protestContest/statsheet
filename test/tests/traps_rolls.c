@@ -60,12 +60,20 @@ TEST(saveroll_pass_fail_dismissed)
   CHECK_EQ(EvalCode("\"CON\" 10 0 ^SaveRoll"), -1);
 }
 
-// with no DC there is nothing to judge: the trap returns the total
-TEST(saveroll_without_dc_returns_total)
+// a save always ends Pass or Fail: with no DC nothing is suggested, and the
+// player presses what the DM rules
+TEST(saveroll_without_dc_asks)
 {
   Lenient(true);
   RollAs(7);
-  CHECK_EQ(EvalCode("\"DEX\" 0 0 ^SaveRoll"), 7 + StatOf("SaveDEX"));
+  Answer(0);  // Roll
+  Answer(1);  // Pass
+  CHECK_EQ(EvalCode("\"DEX\" 0 0 ^SaveRoll"), 1);
+  CHECK(Transcript("DEX Save buttons: [Fail] [Pass]"));
+  RollAs(20);
+  Answer(0);
+  Answer(0);  // Fail
+  CHECK_EQ(EvalCode("\"DEX\" 0 0 ^SaveRoll"), 0);
 }
 
 TEST(checkroll_skill_and_ability)
@@ -189,18 +197,34 @@ TEST(attack_runs_an_attack_record)
 TEST(pickattack_returns_a_weapon_record)
 {
   Lenient(true);
-  CHECK_EQ(EvalCode("\"weapon\" ^PickAttack"), 0);  // no weapon
+  CHECK_EQ(EvalCode("0 ^PickAttack"), 0);  // no weapon
   u32 club = AddItem(HashStr("Club"), 1, 0);
-  CHECK_EQ(EvalCode("\"weapon\" ^PickAttack 0 @"), HashStr("weapon"));
-  CHECK_EQ(EvalCode("\"weapon\" ^PickAttack 1 @"), club);
-  CHECK_EQ(EvalCode("\"weapon\" ^PickAttack 2 @"), HashStr("STR"));
-  CHECK_EQ(EvalCode("\"weapon\" ^PickAttack 3 @"), HashStr("melee"));
-  CHECK_EQ(EvalCode("\"weapon\" ^PickAttack 4 @ 1 @"), 4);
-  CHECK_EQ(EvalCode("\"weapon\" ^PickAttack 4 @ 2 @"), HashStr("Bludgeoning"));
+  CHECK_EQ(EvalCode("0 ^PickAttack 0 @"), HashStr("weapon"));
+  CHECK_EQ(EvalCode("0 ^PickAttack 1 @"), club);
+  CHECK_EQ(EvalCode("0 ^PickAttack 2 @"), HashStr("STR"));
+  CHECK_EQ(EvalCode("0 ^PickAttack 3 @"), HashStr("melee"));
+  CHECK_EQ(EvalCode("0 ^PickAttack 4 @ 1 @"), 4);
+  CHECK_EQ(EvalCode("0 ^PickAttack 4 @ 2 @"), HashStr("Bludgeoning"));
   RollAs(10);
-  CHECK_EQ(EvalCode("\"weapon\" ^PickAttack ^Attack"), 1);
+  CHECK_EQ(EvalCode("0 ^PickAttack ^Attack"), 1);
   CHECK(Transcript("roll: Club: 1d20"));
   CHECK(Transcript("roll: Club: 1d4"));
+}
+
+// a filter offers each weapon it keeps once (its first grip: the Dagger's
+// thrown entry isn't offered again); ^WeaponAttack gives one's record
+TEST(pickattack_filter_and_weaponattack)
+{
+  Lenient(true);
+  AddItem(HashStr("Club"), 1, 0);
+  u32 dagger = AddItem(HashStr("Dagger"), 1, 0);
+  char code[96];
+  snprintf(code, sizeof code, "[ %u = ] ^PickAttack 1 @", (unsigned)dagger);
+  CHECK_EQ(EvalCode(code), dagger);  // the only one kept: no menu
+  CHECK(!Transcript("[Dagger (thrown)]"));
+  snprintf(code, sizeof code, "%u ^WeaponAttack 3 @", (unsigned)dagger);
+  CHECK_EQ(EvalCode(code), HashStr("melee"));
+  CHECK_EQ(EvalCode("0 ^WeaponAttack"), 0);
 }
 
 // verbs ------------------------------------------------------------------

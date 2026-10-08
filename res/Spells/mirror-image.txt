@@ -14,15 +14,22 @@ A creature is unaffected by this spell if it has the Blinded condition, Blindsig
 
 =E Mirror Image
 category: Spell Effects
-state: { dups: 3 }
-viewdef: [ 3 3 "dups" ^GetState - ] ^Charges
-damage.before: _ "dups" ^GetState : 1 < [ _ 0 ] ?
-  "DamageAttack" ^Ask 0 = [ _ 0 ] ?
-  0 \ [ _ 6 ^Rand 2 > | ] ^Times 0 = [ "No duplicate rolled 3+" ^Alert 0 ] ?
-  "A duplicate is hit instead (not if the attacker is Blinded or has Blindsight or Truesight)"
-  "Duplicate" "Me" ^Confirm 0 = [ 0 ] ?
-  0 ^Immune "dups" ^GetState 1 - : "dups" ^SetState 0 = [ 0 ^EndSpell ] ? 0
+state: { dups: 3, turns: 10 }
+viewdef: [ 3 3 "dups" ^GetState - ] ^Charges [ "turns" ^GetState ] ^Value " turns" ^Label
+onuse: "dups" ^GetState : 1 < [ _ ^RemoveSelf 0 ] ?
+  ( { { ) 6 0 } } "Mirror Image: any 3+ is hit instead" ^RollValues
+  : 0 = [ _ 0 ] ?
+  [ 2 > ] ^Filter # 0 = [ 1 ] ?
+  "dups" ^GetState 1 - : "dups" ^SetState
+  : 0 = [ _ "Mirror Image: the last duplicate is hit instead of you, and the spell ends" ^Alert ^RemoveSelf 1 ] ?
+  "Mirror Image: a duplicate is hit instead of you and destroyed (%d left)" ^Alert 1
+defend.list: { { "dups" ^GetState "Mirror Image (%d left)" ^Format [ ^UseSelf ]
+  "not vs Blinded, Blindsight, Truesight" 1 } }
 onedit: "Duplicates left" 0 3 ^AskNumber : 0 < [ _ ] ? "dups" ^SetState
-combat.end: "Remove Mirror Image?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Mirror Image ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Mirror Image ends" [ 0 ] 0 0 {} } }
 
-Rolls your duplicates' d6s when an attack's damage reaches you. Edit sets how many are left.
+Three duplicates protect you. When an attack hits you, use Defend (or Trigger): it rolls a d6 per duplicate left, and if any rolls 3 or higher a duplicate is hit and destroyed instead of you. Attackers that are Blinded or have Blindsight or Truesight ignore them. Edit sets how many are left. Lasts 1 minute (10 of your turns in combat; out of combat, until your next rest), or until the last duplicate is destroyed.

@@ -2,8 +2,8 @@
 category: General Feats
 prereq: Level 3 > LightArmorTraining 0 > &
 state: { asi: {} }
-onadd: {"MediumArmorTraining" 1 "ShieldTraining" 1} ^ApplyStats
-onremove: {"MediumArmorTraining" 1 "ShieldTraining" 1} ^RevertStats
+onadd: {"MediumArmorTraining" 1} ^ApplyStats
+onremove: {"MediumArmorTraining" 1} ^RevertStats
   "asi" ^GetState ^RevertStats
 setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats
@@ -11,6 +11,6 @@ setup: { { "Ability Score Increase" [
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
 
-General feat (Prerequisite: Level 4+, proficiency with Light armor).
-Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.
-Training with Medium Armor and Shields. You gain proficiency with Medium armor and Shields.
+Prerequisite: Level 4+, Light Armor Training
+Ability Score Increase: +1 to Strength or Dexterity (max 20).
+Armor Training: Medium armor.

@@ -6,7 +6,7 @@ classes: Druid Sorcerer Wizard
 range: Self
 duration: Inst
 flags: VS
-material: a small crystal or glass cone
+material: small crystal or glass cone
 onuse: ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
   ) 3 + 8 0 "Cold" ^DamageRoll _
 

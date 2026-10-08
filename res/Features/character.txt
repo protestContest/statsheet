@@ -1,5 +1,8 @@
 =F Character
-onadd: 0 "Heroic Inspiration" ^GrantFeature
-levelup.after: 0 "Heroic Inspiration" ^GrantFeature
+onadd: {"Heroic Inspiration" "Light Weapons" "Mastery: Cleave" "Mastery: Graze" "Mastery: Push"
+    "Mastery: Sap" "Mastery: Slow" "Mastery: Topple" "Mastery: Vex"} [ 0 \ ^GrantFeature ] ^Each
+levelup.after: {"Heroic Inspiration" "Light Weapons" "Mastery: Cleave" "Mastery: Graze"
+    "Mastery: Push" "Mastery: Sap" "Mastery: Slow" "Mastery: Topple" "Mastery: Vex"}
+  [ 0 \ ^GrantFeature ] ^Each
 
-The root of every character, granted once at creation before the Class, Background and Species picks. It grants what every character has: Heroic Inspiration.
+The root of every character, granted once at creation before the Class, Background and Species picks. It grants what every character has: Heroic Inspiration, the Light property's extra attack (with Nick), and the weapon mastery properties, which work only for the weapon kinds whose mastery you have.

@@ -11,9 +11,12 @@ applies: the total is read to the table.
 
 // The attack list. A nil owner is the action menu's full list, Unarmed
 // Strike appended; an item's menu passes the instance to collect only its
-// own offers, and a single offer runs directly.
-void RunAttackList(void *owner);
-// the action menu's list, split so the attack runs once the menus close:
+// own offers, and a single offer runs directly. `from` is what the list's
+// weapon attacks are part of: "Attack" (the Attack action, counted against
+// `Attacks`), "Opportunity", or 0. Returns done: 1 when an attack (or the
+// entry picked) went ahead.
+bool RunAttackList(void *owner, u32 from);
+// Combat -> Attack, split so the attack runs once the menus close:
 // ChooseAttack runs the menu (false on [B]); RunChosenAttack runs the pick
 bool ChooseAttack(void);
 void RunChosenAttack(void);
@@ -24,6 +27,8 @@ bool OffersAttacks(void *owner);
 // record ^Attack -- verdict
 void TrapAttack(CalcState *state);
 
-// "weapon" ^PickAttack -- record: one of your weapons' records, unrun; 0 on
-// cancel
+// filter ^PickAttack -- record: one of your weapons' records, unrun; 0 on
+// cancel or when none qualifies
 void TrapPickAttack(CalcState *state);
+// item ^WeaponAttack -- record: the weapon's first-grip record (0: not a weapon)
+void TrapWeaponAttack(CalcState *state);

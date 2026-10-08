@@ -42,7 +42,7 @@ Effect *EffectById(u32 id);
 u32 ConcentratingOn(void);
 
 // the row menu's Use and Edit
-void RunEffectUse(Effect *effect);
+bool RunEffectUse(Effect *effect);  // -- done
 bool EffectHasUse(Card *def);
 void RunEffectEdit(Effect *effect);
 bool EffectHasEdit(Card *def);

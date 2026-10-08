@@ -17,6 +17,6 @@ category: Spell Effects
 onadd: 0 "Invisible" ^AddDependent
 roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | [ "Invisible" ^RemoveDependent ] ?
 cast.after: _ _ "Invisible" ^RemoveDependent
-action.list: { { "Mislead: move your double" [ Speed 2 * "Your double moves up to %d ft and acts as you choose" ^Alert ] 0 1 } }
+action.list: { { "Mislead: move your double" [ 1 ] Speed 2 * "up to %d ft" ^Format 1 } }
 
 You're Invisible until you make an attack roll, deal damage or cast a spell. Your illusory double lasts; as a Magic action, move it up to twice your Speed. You see and hear through it.

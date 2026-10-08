@@ -6,9 +6,13 @@ classes: Warlock
 range: 90 ft
 duration: 1 hr
 flags: VSC
-material: the petrified eye of a newt
-onuse: _ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} : ^Menu : 0 < [ _ _ 0 "Hex" ^AddDependent ] ?
-  @ "Hex" ^AddDependent
+material: petrified eye of a newt
+cast.before: \ "Hex" = 0 = [ _ ] ?
+  [ : 2 < [] ? : 3 < [ "4 hr" "Duration" ^SetContext ] ? : 5 < [ "8 hr" "Duration" ^SetContext ] ?
+    "24 hr" "Duration" ^SetContext ] . _
+  "Hex: Disadvantage on checks with" {"STR" "DEX" "CON" "INT" "WIS" "CHA"} ^Menu : 0 < [ _ ^Prevent ] ?
+  {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "ability" ^SetContext
+onuse: _ "ability" ^Context "Hex" ^AddDependent
 
 You place a curse on a creature that you can see within range. Until the spell ends, you deal an extra 1d6 Necrotic damage to the target whenever you hit it with an attack roll. Also, choose one ability when you cast the spell. The target has Disadvantage on ability checks made with the chosen ability.
 If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a later turn to curse a new creature.
@@ -16,9 +20,10 @@ Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell
 
 =E Hex
 category: Spell Effects
+variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   "Hex" ^Applied [ {} ] ?
   { { "Hex" [ "Hex" ^SetApplied 1 6 0 "Necrotic" ^AddDice ] "cursed target" 1 } }
-bonusaction.list: { { "Hex: new target" [] "old one at 0 HP" 1 } }
+bonusaction.list: { { "Hex: new target" [ 1 ] "old one at 0 HP" 1 } }
 
 You've cursed a creature: your attacks that hit it deal an extra 1d6 Necrotic damage, and it has Disadvantage on ability checks with the ability named on this row. If it drops to 0 Hit Points, a Bonus Action moves the curse.

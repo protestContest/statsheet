@@ -1,0 +1,8 @@
+=I Diamond Dust
+category: Adventuring Gear
+policy: many
+variants: {"25 GP" "100 GP" "200 GP" "1,000 GP"}
+price: 25 100 200 1000
+tags: {"Powdered Diamond"}
+
+Powdered diamond used as a spell component; pick the variant for its value (or edit the price). Each of these spells consumes it: Nondetection (a pinch worth 25+ GP), Greater Restoration and Stoneskin (100+ GP), Glyph of Warding (200+ GP), and Symbol (1,000+ GP).

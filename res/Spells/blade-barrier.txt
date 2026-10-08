@@ -17,6 +17,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
-  6 10 0 "Force" ^DamageRoll _ ] ^WithContext
+  6 10 0 "Force" ^DamageRoll 0 < 0 = ] ^WithContext
 
 A wall of whirling blades: Three-Quarters Cover, and its space is Difficult Terrain. Trigger when a creature enters the wall or ends its turn there (a creature saves only once per turn).

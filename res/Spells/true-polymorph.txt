@@ -6,12 +6,11 @@ classes: Bard Warlock Wizard
 range: 30 ft
 duration: 1 hr
 flags: VSC
-material: a drop of mercury, a dollop of gum arabic, and a wisp of smoke
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ SpellSaveDC "An unwilling creature makes a WIS save DC %d" ^Alert
-    "True Polymorph" "Spell" ^AddDependent ] ?
-  "Hit Points of your new form" 1 999 ^AskNumber 0 ^Max ^GainTempHP
-  0 "True Polymorph" ^AddDependent
+material: drop of mercury, a dollop of gum arabic, and a wisp of smoke
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
+  [ SpellSaveDC "An unwilling creature makes a WIS save DC %d" ^Alert ] ?
+  "Hit Points of your new form" 1 999 ^AskNumber : 1 < [ _ 0 "True Polymorph" ^AddDependent ] ?
+  0 "TmpHP" ^SetStat ^GainTempHP 0 "True Polymorph" ^AddDependent
 
 Choose one creature or nonmagical object that you can see within range. The creature shape-shifts into a different creature or a nonmagical object, or the object shape-shifts into a creature (the object must be neither worn nor carried). The transformation lasts for the duration or until the target dies or is destroyed, but if you maintain Concentration on this spell for the full duration, the spell lasts until dispelled.
 An unwilling creature can make a Wisdom saving throw, and if it succeeds, it isn't affected by this spell.
@@ -25,10 +24,19 @@ Creature into Object. If you turn a creature into an object, it transforms along
 
 =E True Polymorph
 category: Spell Effects
+variants: {"Until dispelled"}
 state: { kept: 0 }
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent
-onuse: "Held Concentration for the full hour? The form then lasts until dispelled"
-  "Keep the form" "Cancel" ^Confirm 0 = [] ? 1 "kept" ^SetState ^EndSpell 0 "True Polymorph" ^AddEffect
+onuse: ^Variant 0 = 0 = [ "True Polymorph: the form already lasts until dispelled" ^Alert 0 ] ?
+  "Held Concentration for the full hour? The form then lasts until dispelled"
+  "Cancel" "Keep the form" ^Confirm [ 0 ] ?
+  1 "kept" ^SetState ^EndSpell "Until dispelled" "True Polymorph" ^AddEffect 1
 onremove: "kept" ^GetState [] ? 0 "TmpHP" ^SetStat
+shortrest.end: ^Variant 0 = [ ^RemoveSelf ] ?
+longrest.end: ^Variant 0 = [ ^RemoveSelf ] ?
+shortrest.rows: ^Variant 0 = 0 = [ {} ] ?
+  { { "True Polymorph: held the full hour" [ ^UseSelf ] "keep the form" 1 {} } }
+longrest.rows: ^Variant 0 = 0 = [ {} ] ?
+  { { "True Polymorph: held the full hour" [ ^UseSelf ] "keep the form" 1 {} } }
 
-You're transformed: use the new form's stat block, but keep your Hit Points, Hit Point Dice, alignment and personality; its Hit Points are your Temporary HP. You can't speak or cast spells, and your gear melds into the form. Trigger once you've held Concentration for the full hour, to make it last until dispelled. Temporary HP left when it ends vanish.
+You're transformed: use the new form's stat block, but keep your Hit Points, Hit Point Dice, alignment and personality; its Hit Points are your Temporary HP. You can't speak or cast spells, and your gear melds into the form. Once you've held Concentration for the full hour, Trigger it (or tick its row when you rest) to make it last until dispelled. Temporary HP left when it ends vanish.

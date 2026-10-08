@@ -12,7 +12,7 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Equipment" [
-      {"A: Gear and 16 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
+      "Starting equipment" {"A: Gear and 16 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
       [ "kit" ^GetState 1 = 0 = [] ?
         {"Thieves' Tools" "Bedroll" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
         "set" ^GetState 1 "Gaming Set" ^RemoveItem
@@ -21,7 +21,7 @@ setup: {
       : 1 + "kit" ^SetState
       1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
       {"Thieves' Tools" "Bedroll" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
-      [ {"Dice" "Dragonchess Set" "Playing Cards" "Three-Dragon Ante Set"} : ^Menu
+      [ {"Dice" "Dragonchess Set" "Playing Cards" "Three-Dragon Ante Set"} : "Gaming Set" \ ^Menu
         : 0 < [ _ _ 0 ] ? @ ] . : "set" ^SetState 1 "Gaming Set" ^AddItem _
       0 2 "Dagger" ^AddItem _  0 2 "Pouch" ^AddItem _  Gold 16 + "Gold" ^SetStat 1
     ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }

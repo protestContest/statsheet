@@ -6,7 +6,7 @@ classes: Cleric
 range: 60 ft
 duration: Inst
 flags: VS
-material: a pinch of sulfur
+material: pinch of sulfur
 onuse: : ( ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   { { ) 6 0 "Fire" } { ) 6 0 "Radiant" } } ^DamageRolls _
 

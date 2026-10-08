@@ -6,7 +6,7 @@ classes: Druid Sorcerer Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: a piece of charcoal
+material: piece of charcoal
 onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 1 + 8 0 "Fire" ^DamageRoll _  0 "Wall of Fire" ^AddDependent
 
@@ -20,4 +20,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] .
-  1 + 8 0 "Fire" ^DamageRoll _ ] ^WithContext
+  1 + 8 0 "Fire" ^DamageRoll 0 < 0 = ] ^WithContext
+
+The wall's burning side. Trigger when a creature ends its turn within 10 feet of that side or inside the wall, or enters the wall for the first time on a turn: rolls its 5d8 Fire damage (more if upcast).

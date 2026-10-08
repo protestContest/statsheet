@@ -1,0 +1,5 @@
+=I Lockbox
+category: Adventuring Gear
+price: 400
+
+A lockbox used as a spell component. Summon Construct needs one worth 400+ GP.

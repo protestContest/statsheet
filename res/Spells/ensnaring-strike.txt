@@ -22,6 +22,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 1 ] ? ] .
-  6 0 "Piercing" ^DamageRoll _ ] ^WithContext
+  6 0 "Piercing" ^DamageRoll 0 < 0 = ] ^WithContext
 
 A creature is Restrained by your vines. Trigger at the start of each of its turns: 1d6 Piercing per slot level.

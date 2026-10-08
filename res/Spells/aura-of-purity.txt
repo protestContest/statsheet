@@ -14,7 +14,10 @@ An aura radiates from you in a 30-foot Emanation for the duration. While in the 
 category: Spell Effects
 onadd: "Poison" "Resistance" ^AddDependent
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
-  "SaveCondition" ^Ask {"Blinded" "Charmed" "Deafened" "Frightened" "Paralyzed" "Poisoned" "Stunned"}
+  "SaveCondition" ^Context {"Blinded" "Charmed" "Deafened" "Frightened" "Paralyzed" "Poisoned" "Stunned"}
   ^Contains [ "Advantage" ^SetFlag ] ?
+roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ? "SaveCondition" ^Context [ {} ] ?
+  "Advantage" ^HasFlag [ {} ] ? ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo [ {} ] ?
+  { { "Aura of Purity: Advantage" [ "Advantage" ^SetFlag ] "vs Blinded, Charmed, Poisoned..." 1 } }
 
-In the 30-ft aura you have Resistance to Poison damage, and Advantage on saves to avoid or end Blinded, Charmed, Deafened, Frightened, Paralyzed, Poisoned or Stunned.
+In the 30-ft aura you have Resistance to Poison damage, and Advantage on saves to avoid or end Blinded, Charmed, Deafened, Frightened, Paralyzed, Poisoned or Stunned (automatic when the save names the condition, otherwise an offer on the save).

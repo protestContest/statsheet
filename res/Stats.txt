@@ -1,4 +1,4 @@
-Level = 6
+Level = 0
 
 MaxHP = HitDieType 2 / 1 + ModCON + MaxHPPerLevel + Level * HitDieType 2 / 1 - + MaxHPBonus +
 MaxHPPerLevel = 0
@@ -34,11 +34,11 @@ SpellMod = SpellAbility "STR" = ModSTR * SpellAbility "DEX" = ModDEX * + SpellAb
 SpellAttackMod = SpellMod PB +
 SpellSaveDC = 8 SpellMod + PB +
 
-STRBase = 9
-DEXBase = 12
-CONBase = 14
-INTBase = 18
-WISBase = 14
+STRBase = 10
+DEXBase = 10
+CONBase = 10
+INTBase = 10
+WISBase = 10
 CHABase = 10
 STRFloor = 0
 DEXFloor = 0
@@ -102,14 +102,14 @@ Survival = ModWIS SurvivalProf 0 > PB * + SurvivalExp 0 > PB * +
 
 AcrobaticsProf = 0
 AnimalHandlingProf = 0
-ArcanaProf = 1
+ArcanaProf = 0
 AthleticsProf = 0
 DeceptionProf = 0
-HistoryProf = 1
+HistoryProf = 0
 InsightProf = 0
 InitiativeProf = 0
 IntimidationProf = 0
-InvestigationProf = 1
+InvestigationProf = 0
 MedicineProf = 0
 NatureProf = 0
 PerceptionProf = 0
@@ -177,7 +177,7 @@ L9SlotsUsed = 0
 
 CantripBonus = 1 Level 4 > + Level 10 > + Level 16 > +
 
-Gold = 25
+Gold = 0
 MaxAttuned = 3
 Subclass = 0
 Class = 0
@@ -186,7 +186,7 @@ Background = 0
 
 CantWalk = 0
 WieldingShield = 0
-HeroicInspiration = 1
+HeroicInspiration = 0
 
 LangCommon = 0
 LangCommonSign = 0
@@ -203,6 +203,8 @@ DeathFails = 0
 DeathPasses = 0
 Dying = 0
 
+# attacks per Attack action (Extra Attack raises it)
+Attacks = 1
 GrappleDC = 8 ModSTR + PB +
 ShoveDC = 8 ModSTR + PB +
 SimpleWeaponProf = 0
@@ -212,6 +214,45 @@ LightArmorTraining = 0
 MediumArmorTraining = 0
 HeavyArmorTraining = 0
 ShieldTraining = 0
+# weapon masteries: one per weapon kind with a mastery property
+BattleaxeMastery = 0
+BlowgunMastery = 0
+ClubMastery = 0
+DaggerMastery = 0
+DartMastery = 0
+FlailMastery = 0
+GlaiveMastery = 0
+GreataxeMastery = 0
+GreatclubMastery = 0
+GreatswordMastery = 0
+HalberdMastery = 0
+HandCrossbowMastery = 0
+HandaxeMastery = 0
+HeavyCrossbowMastery = 0
+JavelinMastery = 0
+LanceMastery = 0
+LightCrossbowMastery = 0
+LightHammerMastery = 0
+LongbowMastery = 0
+LongswordMastery = 0
+MaceMastery = 0
+MaulMastery = 0
+MorningstarMastery = 0
+MusketMastery = 0
+PikeMastery = 0
+PistolMastery = 0
+QuarterstaffMastery = 0
+RapierMastery = 0
+ScimitarMastery = 0
+ShortbowMastery = 0
+ShortswordMastery = 0
+SickleMastery = 0
+SlingMastery = 0
+SpearMastery = 0
+TridentMastery = 0
+WarPickMastery = 0
+WarhammerMastery = 0
+WhipMastery = 0
 AlchemistsSuppliesProf = 0
 BagpipesProf = 0
 BrewersSuppliesProf = 0

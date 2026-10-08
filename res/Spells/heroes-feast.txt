@@ -6,9 +6,9 @@ classes: Bard Cleric Druid
 range: Self
 duration: Inst
 flags: VS
-material: a gem-encrusted bowl worth 1,000+ GP, which the spell consumes
-onuse: _ "Up to 12 creatures partake. Are you one of them?" "Yes" "No" ^Confirm
-  0 = [] ?
+material: Gem-Encrusted Bowl 1000 consumed
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Up to 12 creatures partake. Are you one of them?" "No" "Yes" ^Confirm ] .
+  [] ?
   {{2 10 0}} "Hit Point maximum increase" ^RollPool "bonus" ^SetContext
   0 "Heroes' Feast" ^AddDependent
 
@@ -27,6 +27,7 @@ onedit: "Hit Point maximum increase" 2 20 ^AskNumber : 0 < [ _ ] ?
   : "hp" ^GetState - : MaxHPBonus + "MaxHPBonus" ^SetStat 0 ^Max ^Heal "hp" ^SetState
 effect.before: _ : "Frightened" = \ "Poisoned" = | [ "Immune to Frightened and Poisoned. Add anyway?"
   "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
-longrest.end: ^RemoveSelf
+longrest.end: "Heroes' Feast: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+longrest.rows: { { "Heroes' Feast ends if over 24 hours old" [ 0 ] 0 0 {} } }
 
-Until your next long rest (24 hours): Resistance to Poison damage, Immunity to Frightened and Poisoned, and 2d10 more Hit Point maximum and Hit Points (Edit sets it).
+For 24 hours (a long rest asks whether they're over): Resistance to Poison damage, Immunity to Frightened and Poisoned, and 2d10 more Hit Point maximum and Hit Points (Edit sets it).

@@ -8,8 +8,10 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Lucky" [ 1 "luck" ^Spend _ "Advantage" ^SetFlag ^RollDice ]
     "luck" ^Remaining "%d left" ^Format 1 } }
-onuse: 1 "luck" ^Spend 0 = [] ?
-  "luck" ^Remaining "Lucky: the attack roll against you has Disadvantage. %d Luck Points left" ^Alert
+onuse: 1 "luck" ^Spend 0 = [ 0 ] ?
+  "luck" ^Remaining "Lucky: the attack roll against you has Disadvantage. %d Luck Points left" ^Alert 1
+defend.list: "luck" ^Remaining 1 < [ {} ] ?
+  { { "Lucky: Disadvantage on the attack" [ ^UseSelf ] "luck" ^Remaining "%d left" ^Format 1 } }
 
 You gain the following benefits.
 Luck Points. You have a number of Luck Points equal to your Proficiency Bonus and can spend the points on the benefits below. You regain your expended Luck Points when you finish a Long Rest.

@@ -15,8 +15,8 @@ For the duration, no sound can be created within or pass through a 20-foot-radiu
 category: Spell Effects
 state: { in: 0 }
 onadd: "in" ^Context [ 1 "in" ^SetState 0 "Deafened" ^AddDependent 0 "Can't Speak" ^AddDependent ] ?
-onuse: "in" ^GetState [ 0 "in" ^SetState "Deafened" ^RemoveDependent "Can't Speak" ^RemoveDependent ] ?
-  1 "in" ^SetState 0 "Deafened" ^AddDependent 0 "Can't Speak" ^AddDependent
+onuse: "in" ^GetState [ 0 "in" ^SetState "Deafened" ^RemoveDependent "Can't Speak" ^RemoveDependent 1 ] ?
+  1 "in" ^SetState 0 "Deafened" ^AddDependent 0 "Can't Speak" ^AddDependent 1
 damage.before: "in" ^GetState 0 = [ _ 0 ] ? _ "Thunder" ^Immune 0
 
 A Silence Sphere is up. While you're inside it, you're Deafened, you can't cast spells with a Verbal component, and you have Immunity to Thunder damage. Trigger when you enter or leave the Sphere.

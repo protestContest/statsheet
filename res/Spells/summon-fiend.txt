@@ -6,8 +6,8 @@ classes: Warlock Wizard
 range: 90 ft
 duration: 1 hr
 flags: VSC
-material: a bloody vial worth 600+ GP
-onuse: _ {"Demon" "Devil" "Yugoloth"} : ^Menu : 0 < [ _ _ 0 "Summon Fiend" ^AddDependent ] ?
+material: Bloody Vial 600
+onuse: _ {"Demon" "Devil" "Yugoloth"} : "Summon Fiend: type" \ ^Menu : 0 < [ _ _ 0 "Summon Fiend" ^AddDependent ] ?
   @ "Summon Fiend" ^AddDependent
 
 You call forth a fiendish spirit. It manifests in an unoccupied space that you can see within range and uses the Fiendish Spirit stat block. When you cast the spell, choose Demon, Devil, or Yugoloth. The creature resembles a Fiend of the chosen type, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
@@ -27,8 +27,8 @@ onuse: "origin" ^GetState [ "lvl" ^GetState 2 / [ _
     ^Variant "Demon" = [ "Bite" "melee" 1 12 "lvl" ^GetState 3 + "Necrotic" ^SpellAttack _ ] ?
     ^Variant "Yugoloth" = [ "Claws" "melee" 1 8 "lvl" ^GetState 3 + "Slashing" ^SpellAttack
       0 < [] ? "Claws: the spirit can teleport up to 30 ft to an unoccupied space it can see" ^Alert ] ?
-    {"Fiery Strike: melee (5 ft)" "Fiery Strike: ranged (150 ft)"} ^Menu : 0 < [ _ ] ?
-    {"melee" "ranged"} \ @ "Fiery Strike" \ 2 6 "lvl" ^GetState 3 + "Fire" ^SpellAttack _ ] ^Times ] ^WithContext
+    "Fiery Strike" {"Melee (5 ft)" "Ranged (150 ft)"} ^Menu : 0 < [ _ ] ?
+    {"melee" "ranged"} \ @ "Fiery Strike" \ 2 6 "lvl" ^GetState 3 + "Fire" ^SpellAttack _ ] ^Times 1 ] ^WithContext
 onremove: ^Variant "Demon" = 0 = [] ?
   "lvl" ^GetState "Death Throes: the Demon explodes. Roll 2d10 + %d Fire?" "Roll" "Skip" ^Confirm 0 = [] ?
   "origin" ^GetState [ SpellSaveDC "Death Throes, 10-ft Emanation: DEX save DC %d; half damage on a success" ^Alert

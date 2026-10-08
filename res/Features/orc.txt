@@ -2,8 +2,8 @@
 category: Species
 state: { rush: pool [PB] short, endure: pool [1] long }
 onadd: "120 ft" "Darkvision" ^AddDependent
-bonusaction.list: { { "Adrenaline Rush" [ 1 "rush" ^Spend 0 = [] ?
-      PB ^GainTempHP  Speed PB "Dash: %d ft more movement this turn. +%d temporary HP" ^Alert ]
+bonusaction.list: { { "Adrenaline Rush" [ 1 "rush" ^Spend 0 = [ 0 ] ?
+      PB ^GainTempHP  Speed PB "Dash: %d ft more movement this turn. +%d temporary HP" ^Alert 1 ]
     "rush" ^Remaining "%d left" ^Format "rush" ^Remaining 0 > } }
 damage.zero: MaxHP < 0 = [ 0 ] ?
   "endure" ^Remaining 0 = [ 0 ] ?

@@ -1,0 +1,6 @@
+=I Divination Tools
+category: Adventuring Gear
+price: 25
+tags: {"Divinatory Tokens"}
+
+Specially marked sticks, bones, cards, runes or other divinatory tokens used as a spell component (edit the price for a costlier set). Augury needs tokens worth 25+ GP; Find the Path a set worth 100+ GP.

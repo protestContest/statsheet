@@ -6,6 +6,6 @@ classes: Druid Ranger Sorcerer Wizard
 range: 30 ft
 duration: 24 hr
 flags: VSRE
-material: a short reed
+material: short reed
 
 This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.

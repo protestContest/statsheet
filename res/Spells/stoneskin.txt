@@ -6,9 +6,8 @@ classes: Druid Ranger Sorcerer Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-material: diamond dust worth 100+ GP, which the spell consumes
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Stoneskin" "Spell" ^AddDependent ] ?
+material: Diamond Dust 100 consumed
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   0 "Stoneskin" ^AddDependent
 
 Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.
@@ -16,5 +15,9 @@ Until the spell ends, one willing creature you touch has Resistance to Bludgeoni
 =E Stoneskin
 category: Spell Effects
 damage.before: _ "Bludgeoning" ^Resist "Piercing" ^Resist "Slashing" ^Resist 0
+shortrest.end: ^RemoveSelf
+longrest.end: ^RemoveSelf
+shortrest.rows: { { "Stoneskin ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Stoneskin ends" [ 0 ] 0 0 {} } }
 
-You have Resistance to Bludgeoning, Piercing, and Slashing damage.
+You have Resistance to Bludgeoning, Piercing, and Slashing damage. Lasts up to 1 hour (ends at your next rest).

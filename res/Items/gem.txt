@@ -1,0 +1,8 @@
+=I Gem
+category: Adventuring Gear
+policy: many
+variants: {"500 GP" "1,000 GP"}
+price: 500 1000
+tags: {"Jewel"}
+
+A gemstone of no particular kind, for spells that take any gem or jewel; pick the variant for its value (or edit the price). Magic Jar needs a gem, crystal or reliquary worth 500+ GP to hold your soul; Planar Binding a jewel worth 1,000+ GP, which the spell consumes. A named gem (Diamond, Pearl, Agate…) counts too.

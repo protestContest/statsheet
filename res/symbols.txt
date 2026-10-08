@@ -4,18 +4,20 @@
 trap Context
 trap Self
 trap SetApplied
-trap SetContext
+trap WithContext
 trap Applied
+trap SetContext
 trap Ask
 trap CaptureContext
-trap WithContext
 trap SetStat
 trap GetStat
 trap ApplyStats
 trap RevertStats
+trap SpendTime
 trap GetState
 trap SetState
 trap Variant
+trap SetTime
 trap SetVariant
 trap Equipped
 trap Attuned
@@ -44,33 +46,38 @@ trap PrepareSpells
 trap UnprepareSpells
 trap Choose
 trap Each
+trap RollValue
+trap HasFlag
+trap Dice
+trap AddDice
+trap SetDie
 trap SaveRoll
 trap CheckRoll
 trap DamageRoll
 trap DamageRolls
 trap HealRoll
 trap RollPool
+trap RollValues
 trap SpellAttack
-trap RollValue
 trap Attack
+trap WeaponAttack
 trap PickAttack
-trap AddDice
-trap SetDie
+trap ItemInfo
 trap UnrollDie
 trap SetFlag
 trap RollDice
 trap EndRoll
 trap PickDie
-trap Dice
 trap DieInfo
 trap TestDice
-trap HasFlag
 trap Rand
 trap Cast
 trap CastAt
 trap Prepay
 trap Resolve
 trap ExpendSlot
+trap SlotsLeft
+trap RestoreSlots
 trap PickSlots
 trap Damage
 trap Heal
@@ -85,12 +92,12 @@ trap HasItem
 trap PutItemIn
 trap RemoveItem
 trap Pay
-trap ItemInfo
 trap Min
 trap Max
 trap Contains
 trap Times
 trap Alert
+trap Remind
 trap Confirm
 trap Menu
 trap AbilityBumps
@@ -106,25 +113,38 @@ trap Fraction
 trap Options
 trap Tile
 stat Level
-stat PB
-stat Class
-stat Subclass
-stat Species
-stat Background
-stat HP
 stat MaxHP
-stat HitDieType
-stat ModCON
 stat MaxHPPerLevel
 stat MaxHPBonus
+stat HP
 stat TmpHP
 stat NumHitDie
-stat STR
-stat DEX
-stat CON
-stat INT
-stat WIS
-stat CHA
+stat HitDieType
+stat SpellAbility
+stat ReactionUsed
+stat BonusActionUsed
+stat SaveBonus
+stat AC
+stat ArmorBase
+stat ArmorDexCap
+stat ACBonus
+stat ACFloor
+stat ArmorType
+stat Speed
+stat SpeedBonus
+stat FlySpeed
+stat ClimbSpeed
+stat SwimSpeed
+stat PB
+stat PasvPercep
+stat Initiative
+stat MeleeAttackMod
+stat RangeAttackMod
+stat FinesseMod
+stat FinesseAttackMod
+stat SpellMod
+stat SpellAttackMod
+stat SpellSaveDC
 stat STRBase
 stat DEXBase
 stat CONBase
@@ -137,8 +157,15 @@ stat CONFloor
 stat INTFloor
 stat WISFloor
 stat CHAFloor
+stat STR
+stat DEX
+stat CON
+stat INT
+stat WIS
+stat CHA
 stat ModSTR
 stat ModDEX
+stat ModCON
 stat ModINT
 stat ModWIS
 stat ModCHA
@@ -148,7 +175,6 @@ stat SaveCON
 stat SaveINT
 stat SaveWIS
 stat SaveCHA
-stat SaveBonus
 stat SaveSTRProf
 stat SaveDEXProf
 stat SaveCONProf
@@ -186,6 +212,7 @@ stat AthleticsProf
 stat DeceptionProf
 stat HistoryProf
 stat InsightProf
+stat InitiativeProf
 stat IntimidationProf
 stat InvestigationProf
 stat MedicineProf
@@ -215,6 +242,98 @@ stat ReligionExp
 stat SleightOfHandExp
 stat StealthExp
 stat SurvivalExp
+stat KnownCantrips
+stat PreparedSpells
+stat L1Slots
+stat L2Slots
+stat L3Slots
+stat L4Slots
+stat L5Slots
+stat L6Slots
+stat L7Slots
+stat L8Slots
+stat L9Slots
+stat MaxSpellLevel
+stat L1SlotsUsed
+stat L2SlotsUsed
+stat L3SlotsUsed
+stat L4SlotsUsed
+stat L5SlotsUsed
+stat L6SlotsUsed
+stat L7SlotsUsed
+stat L8SlotsUsed
+stat L9SlotsUsed
+stat CantripBonus
+stat Gold
+stat MaxAttuned
+stat Subclass
+stat Class
+stat Species
+stat Background
+stat CantWalk
+stat WieldingShield
+stat HeroicInspiration
+stat LangCommon
+stat LangCommonSign
+stat LangDraconic
+stat LangDwarvish
+stat LangElvish
+stat LangGiant
+stat LangGnomish
+stat LangGoblin
+stat LangHalfling
+stat LangOrc
+stat DeathFails
+stat DeathPasses
+stat Dying
+stat Attacks
+stat GrappleDC
+stat ShoveDC
+stat SimpleWeaponProf
+stat MartialWeaponProf
+stat ImprovisedWeaponProf
+stat LightArmorTraining
+stat MediumArmorTraining
+stat HeavyArmorTraining
+stat ShieldTraining
+stat BattleaxeMastery
+stat BlowgunMastery
+stat ClubMastery
+stat DaggerMastery
+stat DartMastery
+stat FlailMastery
+stat GlaiveMastery
+stat GreataxeMastery
+stat GreatclubMastery
+stat GreatswordMastery
+stat HalberdMastery
+stat HandCrossbowMastery
+stat HandaxeMastery
+stat HeavyCrossbowMastery
+stat JavelinMastery
+stat LanceMastery
+stat LightCrossbowMastery
+stat LightHammerMastery
+stat LongbowMastery
+stat LongswordMastery
+stat MaceMastery
+stat MaulMastery
+stat MorningstarMastery
+stat MusketMastery
+stat PikeMastery
+stat PistolMastery
+stat QuarterstaffMastery
+stat RapierMastery
+stat ScimitarMastery
+stat ShortbowMastery
+stat ShortswordMastery
+stat SickleMastery
+stat SlingMastery
+stat SpearMastery
+stat TridentMastery
+stat WarPickMastery
+stat WarhammerMastery
+stat WhipMastery
 stat AlchemistsSuppliesProf
 stat BagpipesProf
 stat BrewersSuppliesProf
@@ -252,79 +371,7 @@ stat TinkersToolsProf
 stat ViolProf
 stat WeaversToolsProf
 stat WoodcarversToolsProf
-stat SimpleWeaponProf
-stat MartialWeaponProf
-stat ImprovisedWeaponProf
-stat LightArmorTraining
-stat MediumArmorTraining
-stat HeavyArmorTraining
-stat ShieldTraining
-stat AC
-stat ArmorBase
-stat ArmorDexCap
-stat ACBonus
-stat ACFloor
-stat ArmorType
-stat Speed
-stat SpeedBonus
-stat FlySpeed
-stat ClimbSpeed
-stat SwimSpeed
-stat CantWalk
-stat Initiative
-stat InitiativeProf
-stat PasvPercep
-stat GrappleDC
-stat ShoveDC
-stat MeleeAttackMod
-stat RangeAttackMod
-stat FinesseMod
-stat FinesseAttackMod
-stat SpellAbility
-stat SpellAttackMod
-stat SpellSaveDC
-stat SpellMod
-stat KnownCantrips
-stat PreparedSpells
-stat CantripBonus
-stat MaxSpellLevel
-stat L1Slots
-stat L2Slots
-stat L3Slots
-stat L4Slots
-stat L5Slots
-stat L6Slots
-stat L7Slots
-stat L8Slots
-stat L9Slots
-stat L1SlotsUsed
-stat L2SlotsUsed
-stat L3SlotsUsed
-stat L4SlotsUsed
-stat L5SlotsUsed
-stat L6SlotsUsed
-stat L7SlotsUsed
-stat L8SlotsUsed
-stat L9SlotsUsed
-stat WieldingShield
-stat Gold
-stat MaxAttuned
-stat HeroicInspiration
-stat ReactionUsed
-stat BonusActionUsed
-stat LangCommon
-stat LangCommonSign
-stat LangDraconic
-stat LangDwarvish
-stat LangElvish
-stat LangGiant
-stat LangGnomish
-stat LangGoblin
-stat LangHalfling
-stat LangOrc
-stat DeathFails
-stat DeathPasses
-stat Dying
+string  turns
 string %d
 string %d left
 string %s, %s
@@ -335,6 +382,7 @@ string 1 hr
 string 1 mile
 string 1 min
 string 1 round
+string 1,000 GP
 string 10 days
 string 10 ft
 string 10 min
@@ -342,6 +390,7 @@ string 120 ft
 string 150 ft
 string 24 hours
 string 24 hr
+string 25 GP
 string 30 days
 string 30 ft
 string 300 ft
@@ -357,7 +406,6 @@ string Ability Score
 string Ability Score Increase
 string Ability Scores
 string Abjuration
-string Abjurer
 string Acid
 string Acrobatics
 string AcrobaticsProf
@@ -375,18 +423,22 @@ string AnimalHandlingProf
 string Arcana
 string ArcanaExp
 string ArcanaProf
+string Arcane Ward
 string Armor
 string Arrows
 string Athletics
 string AthleticsProf
 string Attack
+string AttackFrom
 string AttackKind
 string AttackType
+string Attacks vs you
 string B: 50 GP
 string Background
 string Bagpipes
 string BagpipesProf
 string Bedroll
+string Bestow Curse
 string Blinded
 string Bludgeoning
 string Bonus Action
@@ -412,11 +464,8 @@ string CartographersToolsProf
 string Cast
 string Cast on yourself?
 string CastLevel
-string Caster's DC
-string Caster's spell save DC
 string Charmed
 string Check
-string Chill Touch
 string Choose a Gaming Set
 string Choose a Wizard cantrip
 string Choose a skill
@@ -436,7 +485,6 @@ string Cook's Utensils
 string CooksUtensilsProf
 string Costume
 string Crit
-string DC %d
 string DEX
 string DEX save DC %d; half damage on a success
 string DEXBase
@@ -457,7 +505,6 @@ string Dice
 string DiceProf
 string Disadvantage
 string Divination
-string Diviner
 string Dodge
 string Dragonchess Set
 string DragonchessSetProf
@@ -465,13 +512,13 @@ string Drum
 string DrumProf
 string Dulcimer
 string DulcimerProf
+string Duration
 string Earth
 string Enchantment
 string End
 string Epic Boons
 string Equipment
 string Evocation
-string Evoker
 string Exhaustion
 string Faerie Fire
 string Fail
@@ -480,17 +527,17 @@ string Fear
 string Feature Effects
 string Fine Clothes
 string Fire
-string Fire Bolt
 string Fire Play
 string Flute
 string FluteProf
 string FlySpeed
+string Forbiddance
 string Force
 string Forgery Kit
 string Frightened
 string Gaming Set
+string Gem
 string General Feats
-string Glaive
 string Glassblower's Tools
 string GlassblowersToolsProf
 string Gold
@@ -499,21 +546,23 @@ string Greatclub
 string Greater Comprehension
 string Gust of Wind
 string HP
-string Halberd
 string Hand Crossbow
 string Heal
 string Healer's Kit
 string Hearing
+string Heavy Crossbow
 string Herbalism Kit
 string History
 string HistoryExp
 string HistoryProf
+string Hold Person
+string Holy Symbol
 string Horn
 string HornProf
 string INT
 string INTBase
 string Illusion
-string Illusionist
+string Illusory Reality
 string Immune
 string Incapacitated
 string Initiative
@@ -530,6 +579,7 @@ string Invisibility
 string Invisible
 string Iron Pot
 string Item Effects
+string Jewel
 string Jeweler's Tools
 string JewelersToolsProf
 string Keep
@@ -538,10 +588,10 @@ string Lamp
 string Leatherworker's Tools
 string LeatherworkersToolsProf
 string Level 3
-string Level 5
 string Light
 string Light Crossbow
 string Lightning
+string Longbow
 string Longstrider
 string Lucky
 string Lute
@@ -578,7 +628,6 @@ string No
 string NoConcentration
 string NoMaterial
 string NoVerbal
-string Not on your class's spell list: the scroll is unintelligible. Read it anyway?
 string Oil
 string Option A
 string Option B
@@ -597,30 +646,29 @@ string PerceptionProf
 string Performance
 string PerformanceProf
 string Perfume
+string Permanent
 string Persuasion
 string PersuasionProf
 string Petrified
 string Piercing
-string Pike
 string Playing Cards
 string PlayingCardsProf
 string Poison
 string Poisoned
 string Poisoner's Kit
+string PotentMiss
 string Potion of Climbing
 string Potter's Tools
 string PottersToolsProf
 string Pouch
 string Prestidigitation
-string Produce Flame
+string Projected Ward
 string Prone
 string Psychic
 string Quarterstaff
 string Quiver
 string Radiant
 string Reaction
-string ReactionUsed
-string Read
 string Reduce
 string ReliesOn
 string Religion
@@ -631,6 +679,7 @@ string Resistance
 string Rest
 string Restrained
 string Robe
+string Roll
 string Roll anyway
 string Rope
 string STR
@@ -648,15 +697,16 @@ string Shield
 string Shortbow
 string Shovel
 string Sickle
-string Sight
 string Skill
 string Skilled
+string Skip
 string Slam
 string Slashing
 string Sleep
 string Sleight of Hand
 string SleightOfHand
 string SleightOfHandProf
+string Slow
 string Smith's Tools
 string SmithsToolsProf
 string Spear
@@ -665,13 +715,11 @@ string SpeedBonus
 string Spell
 string Spell Effects
 string Spell level
-string SpellAttackMod
-string SpellSaveDC
 string Spellbook
+string Starting equipment
 string Stealth
 string StealthProf
 string Stinking Cloud
-string Stop
 string Stored
 string Stunned
 string Suggestion
@@ -681,6 +729,7 @@ string Survival
 string SurvivalProf
 string Tent
 string Thaumaturgy
+string The Third Eye
 string Thieves' Tools
 string ThievesToolsProf
 string Three-Dragon Ante Set
@@ -713,16 +762,17 @@ string Woodcarver's Tools
 string WoodcarversToolsProf
 string Yes
 string You
-string a bit of fleece
 string ab
 string ability
 string asi
+string attack
 string bonus
+string castable
 string casts
 string classes
+string cursed target
 string d
-string dc
-string extra
+string damage
 string feat
 string flags
 string free
@@ -730,9 +780,13 @@ string fresh
 string hp
 string kit
 string known
+string later
 string learned
 string level
+string light
 string lvl
+string mastered
+string mastery
 string melee
 string n
 string name
@@ -750,9 +804,11 @@ string spell
 string spells
 string time
 string tool
+string turns
 string type
 string unarmed
 string used
 string uses
 string value
+string w
 string weapon

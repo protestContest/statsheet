@@ -6,8 +6,8 @@ classes: Bard Wizard
 range: Touch
 duration: 24 hr
 flags: VS
-onuse: _ [ "Stored" ^Context [ 1 ] ? "Cast on yourself?" "You" "Other" ^Confirm ] .
-  0 = [ "Mind Blank" "Spell" ^AddDependent ] ?
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
+  [ "Mind Blank" "Spell" ^AddDependent ] ?
   0 "Mind Blank" ^AddDependent
 
 Until the spell ends, one willing creature you touch has Immunity to Psychic damage and the Charmed condition. The target is also unaffected by anything that would sense its emotions or alignment, read its thoughts, or magically detect its location, and no spell—not even Wish—can gather information about the target, observe it remotely, or control its mind.
@@ -15,8 +15,9 @@ Until the spell ends, one willing creature you touch has Immunity to Psychic dam
 =E Mind Blank
 category: Spell Effects
 onadd: "Psychic" "Immunity" ^AddDependent "Charmed" ^HasEffect "Charmed" ^RemoveEffect
-longrest.end: ^RemoveSelf
+longrest.end: "Mind Blank: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+longrest.rows: { { "Mind Blank ends if over 24 hours old" [ 0 ] 0 0 {} } }
 effect.before: _ "Charmed" = [ "Mind Blank: immune to Charmed. Add anyway?" "Add" "Immune"
   ^Confirm 0 = [ ^Prevent ] ? ] ?
 
-Immunity to Psychic damage and the Charmed condition. Nothing can sense your emotions, read your thoughts, locate, observe or control your mind. Ends at your next long rest (24 hours).
+Immunity to Psychic damage and the Charmed condition. Nothing can sense your emotions, read your thoughts, locate, observe or control your mind. Lasts 24 hours: each long rest asks whether it has run out.
