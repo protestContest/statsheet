@@ -367,10 +367,12 @@ static void PushHeading(void *owner, char *text, u32 depth)
   run->entries[VecCount(run->entries) - 1].heading = true;
 }
 
-// f belongs under node (nil: the tree's top) in the open level's tree
+// f belongs under node (nil: the tree's top) in the open level's tree; the
+// Character root's core rules have nothing to choose and their own section
+// on the Features page, so no level's tree lists them
 static bool InTree(Feature *f, Feature *node)
 {
-  if (f->removing || f->level != treeLevel || IsCharacterRoot(f)) return false;
+  if (f->removing || f->level != treeLevel || IsCharacterRoot(f) || FromCharacter(f)) return false;
   if (node) return f->source == node->id;
   Feature *parent = f->source ? FeatureById(f->source) : nil;
   return !parent || parent->level != treeLevel || IsCharacterRoot(parent);

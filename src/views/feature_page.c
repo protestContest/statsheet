@@ -61,16 +61,6 @@ the Light property, the weapon masteries), so core rules don't crowd level 1.
 
 #define characterLabel (-1)  // rowLevels: the Character section's label
 
-// granted by the Character root, directly or down its Source chain
-static bool FromCharacter(Feature *f)
-{
-  for (u32 guard = 0; f && guard < 32; guard++) {
-    Feature *up = f->source ? FeatureById(f->source) : nil;
-    if (IsCharacterRoot(up)) return true;
-    f = up;
-  }
-  return false;
-}
 static u32 RowRank(Feature *f)
 {
   if (IsOriginCard(f->def)) return 2;

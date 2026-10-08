@@ -313,6 +313,16 @@ Feature *GrantCharacter(void)
 
 bool IsCharacterRoot(Feature *f) { return f && f->def->id == HashStr("Character"); }
 
+bool FromCharacter(Feature *f)
+{
+  for (u32 guard = 0; f && guard < 32; guard++) {
+    Feature *up = f->source ? FeatureById(f->source) : nil;
+    if (IsCharacterRoot(up)) return true;
+    f = up;
+  }
+  return false;
+}
+
 // <variant> <name> ^GrantFeature: grant a defined feature by name, owned by
 // Self, with a variant (0 for none): a class's features, a background's
 // origin feat, Sage's Magic Initiate (Wizard). Idempotent and per level

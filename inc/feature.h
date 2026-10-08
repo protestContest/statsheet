@@ -29,6 +29,9 @@ Feature *GrantFeatureQuiet(Card *def, u32 variant);
 Feature *GrantFeatureFrom(Card *def, u32 variant, u32 source);  // with that Source
 Feature *GrantCharacter(void);  // the root, granted at creation
 bool IsCharacterRoot(Feature *f);
+// granted by the Character root, directly or down its Source chain: the core
+// rules every character has (the Features page's Character section)
+bool FromCharacter(Feature *f);
 // Levels: a lowered Level drops the features above it at the flow's next
 // boundary; a level-up gives parentless `levels` features their new level
 void RunPendingLevelChange(void);
