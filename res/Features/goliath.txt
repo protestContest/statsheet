@@ -30,7 +30,7 @@ roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] 
       [ 1 "boon" ^Spend 0 = [] ? "Giant" ^SetApplied
         ^Variant "Fire Giant" = [ 1 10 0 "Fire" ^AddDice ^RollDice ] ?
         ^Variant "Frost Giant" = [ 1 6 0 "Cold" ^AddDice ^RollDice ] ?
-        "Target Prone if Large or smaller" ^Alert ]
+        ^Variant "Hill Giant" = [ "Target Prone if Large or smaller" ^Alert ] ? ]
       "boon" ^Remaining "%d left" ^Format "boon" ^Remaining 0 > } }
 damage.before: ^Variant "Stone Giant" = 0 = [ _ 0 ] ?
   : 1 < [ _ 0 ] ?

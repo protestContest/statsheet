@@ -1,0 +1,4 @@
+=F Guard Offer
+roll.actions: { { "Guarded" [ 1 [] ? "unreached" ^Alert ] "" 1 } }
+
+A test feature whose roll offer's guard returns before an alert.

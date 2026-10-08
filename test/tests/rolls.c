@@ -112,6 +112,20 @@ TEST(portent_then_inspiration)
   CHECK_EQ(EvalAs(portent, "\"d1\" ^GetState"), 0);
 }
 
+// a guard's body in a host-called offer action returns from the action
+TEST(guard_in_offer_returns)
+{
+  Lenient(true);
+  LoadTestCard("guard-offer");
+  Grant("Guard Offer");
+  Answer(0);  // Guarded
+  Answer(1);  // Roll
+  Answer(0);  // OK
+  CheckRoll(HashStr("Arcana"), 0, 0);
+  CHECK(Transcript("Guarded"));
+  CHECK(!Transcript("unreached"));
+}
+
 // Elemental Adept: fresh 1s of its type on spell damage become 2s; a die that
 // wasn't rolled this step keeps its 1, and so does a die of another type
 TEST(elemental_adept_fixes_fresh_ones)
