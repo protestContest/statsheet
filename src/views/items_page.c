@@ -374,7 +374,7 @@ static void RunItemMenu(ItemsPage *page)
     items[count].label = "Use";
     acts[count++] = actUse;
   }
-  if (InstanceHasEdit(def)) {
+  {  // every item has its own price to correct
     items[count].label = "Edit";
     acts[count++] = actEdit;
   }

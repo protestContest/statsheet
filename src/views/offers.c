@@ -55,6 +55,7 @@ typedef struct {
   bool isDone;            // the closing row
   i32 pool;               // an Edit menu pool entry: its slot + 1, or 0
   bool onedit;            // an Edit menu entry that runs the card's onedit
+  bool price;             // an Edit menu entry: an item's own price
   bool info;              // a tree's info row: a card's header, a stat
   bool collapsed;         // a finished subtree folded into its card's row
   char text[40];          // the row label (owned)
@@ -859,7 +860,10 @@ static void PoolEntry(OfferEntry *e, Instance *inst, u32 slot)
 
 static void RunEditEntry(Instance *inst, OfferEntry *e)
 {
-  if (e->pool) {
+  if (e->price) {
+    i32 n = RunNumberPrompt("Price (GP)", (i32)inst->price, 0, 999999);
+    if (n >= 0) { inst->price = (u32)n; InstanceChanged(inst); }
+  } else if (e->pool) {
     u32 slot = (u32)e->pool - 1;
     i32 n = RunNumberPrompt(e->text, PoolRemaining(inst, slot), 0, PoolMax(inst, slot));
     if (n >= 0) SetPoolRemaining(inst, slot, n);
@@ -895,6 +899,16 @@ void RunInstanceEdit(Instance *inst)
       e.owner = inst;
       e.onedit = true;
       SetEntryText(&e, GetString(inst->def->id));
+      VecPush(run->entries, e);
+    }
+    if (inst->def->type == 'I') {  // its own worth: a 50 GP diamond, a 300 GP one
+      OfferEntry e = {0};
+      static char gp[16];
+      e.owner = inst;
+      e.price = true;
+      SetEntryText(&e, "Price");
+      StrAppend(NumToString((i32)inst->price, gp), gp + sizeof gp - 1, " GP");
+      e.value = gp;
       VecPush(run->entries, e);
     }
     run = prev;

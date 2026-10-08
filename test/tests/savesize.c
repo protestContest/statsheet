@@ -157,3 +157,22 @@ TEST(level20_save_size)
       len, compLen, kinds[0], kinds[1], kinds[2], kinds[3], NumKnown(), SaveSpaceFree());
   CHECK(len > 0 && len < 0x8000);
 }
+
+// the heap a level 20 Wizard needs, loaded with its pages built: the GBA's
+// heap is 256 KB, which the harness's matches
+TEST(level20_heap)
+{
+  Played("Wizard 20", 20, true);
+  u32 booted = HeapUsed();
+  ResetCharacter();
+  u32 empty = HeapUsed();
+  CHECK(LoadSaveAt(0));
+  u32 loaded = HeapUsed();
+  static StatPage stat;
+  static FeaturePage feat;
+  InitStatPage(&stat);
+  u32 stats = HeapUsed();
+  InitFeaturePage(&feat);
+  fprintf(stderr, "    heap: played %u, empty %u, loaded %u, stats page %u (+%u), features page %u\n",
+      booted, empty, loaded, stats, stats - loaded, HeapUsed());
+}

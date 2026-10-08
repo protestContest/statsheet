@@ -2,6 +2,9 @@
 #include "kit.h"
 #include "sprite.h"
 #include "stats.h"
+#include "card.h"
+#include "gear.h"
+#include "item.h"
 
 #define cursorTile  512
 #define cellMargin  10
@@ -27,8 +30,9 @@ skills with their tier — separated by half-line gaps.
 
 typedef struct StatCell {
   View *view;        // drawn; bounds = cursor target
-  View *editor;      // run on [A] (the num view or the selector)
-  u8 row;
+  View *editor;      // run on [A] (the num view or the selector); nil: read-only
+  u16 row;
+  bool toggle;       // an on/off stat: [A] flips it
   char *statName;    // observed for repaint
   char *statName2;   // second observed stat (a selector's Exp flag), or nil
 } StatCell;
@@ -160,6 +164,9 @@ static void StatGridDraw(View *view)
   StatGrid *grid = (StatGrid*)view;
   StatPage *page = grid->page;
 
+  for (u32 i = 0; i < VecCount(page->headers); i++) {
+    if (RectVisible(&page->headers[i]->bounds)) DrawView(page->headers[i]);
+  }
   for (u32 i = 0; i < VecCount(page->cells); i++) {
     View *cell = page->cells[i].view;
     if (RectVisible(&cell->bounds)) DrawView(cell);
@@ -228,7 +235,13 @@ static bool StatPageInput(View *view, u16 input)
     if (next >= 0) MoveSelection(page, (u32)next);
   }
   if (KeyPressed(BTN_A)) {
-    RunCellEditor(page, &page->cells[page->selected]);
+    StatCell *cell = &page->cells[page->selected];
+    if (cell->toggle) {
+      Stat *s = GetStat(cell->statName);
+      UpdateStat(s, StatEffective(s) > 0 ? 0 : 1);
+    } else if (cell->editor) {
+      RunCellEditor(page, cell);
+    }
   }
   return false;
 }
@@ -314,11 +327,61 @@ static const SelectOption profOptions[] = {
 
 // builders -----------------------------------------------------------------
 
+// an on/off stat's cell: its label and a box, checked while it's above 0
+typedef struct {
+  View asView;
+  char *label;
+  char *stat;
+} CheckStatView;
+
+static void DrawCheckStatView(View *view)
+{
+  CheckStatView *v = (CheckStatView*)view;
+  FontInfo info;
+  GetFontInfo(&info);
+  SetColor(BLACK);
+  MoveTo(view->bounds.left, view->bounds.top + info.ascent);
+  Print(v->label);
+  i16 sz = LineHeight() - 4;
+  Rect box;
+  SetRect(&box, view->bounds.right - sz - 2, view->bounds.top + 2, view->bounds.right - 2,
+      view->bounds.top + 2 + sz);
+  SetBackground(WIN_BG);
+  EraseRect(&box);
+  FrameRect(&box);
+  if (StatValue(v->stat) > 0) {
+    MoveTo(box.left + 1, box.top + 1); LineTo(box.right - 2, box.bottom - 2);
+    MoveTo(box.right - 2, box.top + 1); LineTo(box.left + 1, box.bottom - 2);
+  }
+}
+
+// a name-valued stat (Class, Species, the spellcasting ability): read-only
+typedef struct {
+  View asView;
+  char *label;
+  char *stat;
+} TextStatView;
+
+static void DrawTextStatView(View *view)
+{
+  TextStatView *v = (TextStatView*)view;
+  FontInfo info;
+  GetFontInfo(&info);
+  SetColor(BLACK);
+  MoveTo(view->bounds.left, view->bounds.top + info.ascent);
+  Print(v->label);
+  i32 value = StatValue(v->stat);
+  char *text = value ? LookupString((u32)value) : nil;
+  if (!text) text = "-";
+  MoveTo(view->bounds.right - (i16)TextWidth(text) - 2, view->bounds.top + info.ascent);
+  Print(text);
+}
+
 static void AddNumCell(StatPage *page, u32 row, Rect *bounds, char *label,
     char *stat, bool adj, bool signedDisplay)
 {
   StatCell cell = {0};
-  cell.row = (u8)row;
+  cell.row = (u16)row;
   cell.statName = stat;
   EditStatView *num = NewEditStatView(label, stat, adj, bounds);
   num->numView.signedDisplay = signedDisplay;
@@ -327,12 +390,39 @@ static void AddNumCell(StatPage *page, u32 row, Rect *bounds, char *label,
   VecPush(page->cells, cell);
 }
 
+static void AddCheckCell(StatPage *page, u32 row, Rect *bounds, char *label, char *stat)
+{
+  StatCell cell = {0};
+  cell.row = (u16)row;
+  cell.statName = stat;
+  cell.toggle = true;
+  CheckStatView *v = Alloc(sizeof(CheckStatView));
+  InitView((View*)v, bounds, DrawCheckStatView, nil, nil, nil);
+  v->label = label;
+  v->stat = stat;
+  cell.view = (View*)v;
+  VecPush(page->cells, cell);
+}
+
+static void AddTextCell(StatPage *page, u32 row, Rect *bounds, char *label, char *stat)
+{
+  StatCell cell = {0};
+  cell.row = (u16)row;
+  cell.statName = stat;
+  TextStatView *v = Alloc(sizeof(TextStatView));
+  InitView((View*)v, bounds, DrawTextStatView, nil, nil, nil);
+  v->label = label;
+  v->stat = stat;
+  cell.view = (View*)v;
+  VecPush(page->cells, cell);
+}
+
 static SelectView *NewSelCell(StatPage *page, u32 row, Rect *bounds,
     GetNumFn get, SetNumFn set, void *data, char *stat, char *stat2,
     const SelectOption *options, i16 numOptions)
 {
   StatCell cell = {0};
-  cell.row = (u8)row;
+  cell.row = (u16)row;
   cell.statName = stat;
   cell.statName2 = stat2;
   SelectView *sel = Alloc(sizeof(SelectView));
@@ -354,7 +444,7 @@ static void AddLabeledSelCell(StatPage *page, u32 row, Rect *bounds,
     const SelectOption *options, i16 numOptions)
 {
   StatCell cell = {0};
-  cell.row = (u8)row;
+  cell.row = (u16)row;
   cell.statName = stat;
   cell.statName2 = stat2;
   SelStatView *v = Alloc(sizeof(SelStatView));
@@ -400,6 +490,129 @@ static ProfPair skillPairs[] = {
   {"SurvivalProf", "SurvivalExp"},
 };
 
+/*
+The layout: sections (design.md "The stats page"), each a header label, then
+its cells flowing two to a row; a cell too wide for half the row (a long
+tool name with its box) takes the whole row. The builder's state is the
+next cell's place.
+*/
+typedef struct {
+  StatPage *page;
+  i16 y;
+  u32 row;
+  i16 col;     // 0 or 1: the next cell's column
+  i16 pairW;   // a column's width
+  i16 fullW;   // a full row's width
+} Layout;
+
+static i16 Col(Layout *l, i16 i) { return cellMargin + i*(l->pairW + cellMargin); }
+
+static void EndRow(Layout *l)
+{
+  if (l->col == 0) return;
+  l->col = 0;
+  l->y += LineHeight();
+  l->row++;
+}
+
+static void Header(Layout *l, char *text)
+{
+  EndRow(l);
+  l->y += LineHeight()/2;
+  LabelView *v = NewLabelView(text);
+  SetRect(&v->asView.bounds, cellMargin - 6, l->y, cellMargin + l->fullW, l->y + LineHeight());
+  VecPush(l->page->headers, (View*)v);
+  l->y += LineHeight();
+}
+
+// the next cell's bounds: half a row, or a whole one when `wide`
+static void Place(Layout *l, bool wide, Rect *r)
+{
+  if (wide) EndRow(l);
+  SetRect(r, Col(l, l->col), l->y, Col(l, l->col) + (wide ? l->fullW : l->pairW), l->y + LineHeight());
+  if (wide || l->col == 1) {
+    l->col = 0;
+    l->y += LineHeight();
+    l->row++;
+  } else {
+    l->col = 1;
+  }
+}
+
+static bool Derived(char *stat) { return GetStat(stat)->numDeps > 0; }
+
+// a number: derived stats edit as an adjustment on their formula, the rest
+// as the value itself
+static void Num(Layout *l, char *label, char *stat, bool sign)
+{
+  Rect r;
+  u32 row = l->row;
+  Place(l, false, &r);
+  AddNumCell(l->page, row, &r, label, stat, Derived(stat), sign);
+}
+
+static void Check(Layout *l, char *label, char *stat)
+{
+  Rect r;
+  bool wide = (i16)TextWidth(label) + LineHeight() + 4 > l->pairW;
+  u32 row = wide && l->col ? l->row + 1 : l->row;
+  Place(l, wide, &r);
+  AddCheckCell(l->page, row, &r, label, stat);
+}
+
+static void Text(Layout *l, char *label, char *stat)
+{
+  Rect r;
+  u32 row = l->col ? l->row + 1 : l->row;
+  Place(l, true, &r);
+  AddTextCell(l->page, row, &r, label, stat);
+}
+
+// "Leatherworker's Tools" -> LeatherworkersToolsProf: a card's name with
+// spaces, apostrophes and hyphens removed, plus the suffix
+static char *StatFromName(char *name, char *suffix)
+{
+  char buf[48];
+  u32 k = 0;
+  for (char *c = name; *c && k < sizeof buf - 12; c++) {
+    if (*c != ' ' && *c != '\'' && *c != '-') buf[k++] = *c;
+  }
+  char *end = StrAppend(buf + k, buf + sizeof buf - 1, suffix);
+  return GetString(InternString(buf, (u32)(end - buf)));
+}
+
+// the weapon masteries: one per weapon card with a mastery property
+static void Masteries(Layout *l)
+{
+  for (u32 i = 0; i < NumCardsOfType('I'); i++) {
+    Card *c = CardOfTypeAt('I', i);
+    WeaponData w;
+    if (!WeaponDataOf(c, &w) || !w.mastery) continue;
+    char *stat = StatFromName(GetString(c->id), "Mastery");
+    if (StatExists(stat)) Check(l, GetString(c->id), stat);
+  }
+}
+
+// the tools: one per tool card, or per variant for a tool with variants
+static void Tools(Layout *l)
+{
+  for (u32 i = 0; i < NumCardsOfType('I'); i++) {
+    Card *c = CardOfTypeAt('I', i);
+    if (!ItemIsTool(c)) continue;
+    u32 n = 0;
+    i32 *variants = CardList(c, HashStr("variants"), &n);
+    if (!n) {
+      char *stat = StatFromName(GetString(c->id), "Prof");
+      if (StatExists(stat)) Check(l, GetString(c->id), stat);
+    }
+    for (u32 k = 0; k < n; k++) {
+      char *name = GetString((u32)variants[k]);
+      char *stat = StatFromName(name, "Prof");
+      if (StatExists(stat)) Check(l, name, stat);
+    }
+  }
+}
+
 void InitStatPage(StatPage *page)
 {
   i16 lineHeight = LineHeight();
@@ -409,76 +622,149 @@ void InitStatPage(StatPage *page)
   page->asView.shown = StatPageShown;
   page->title = "Stats";
   page->cells = 0;
+  page->headers = 0;
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
   page->grid.page = page;
 
   i16 W = SCREEN_W - SCROLL_BAR_WIDTH;
   i16 pairW = (W - 3*cellMargin)/2;
-  i16 topW = 78;  // the top blocks' cells: value pulled in beside the label
-  i16 y = 0;
-  u32 row = 0;
+  Layout lay = {page, 0, 0, 0, pairW, (i16)(W - 2*cellMargin)};
+  Layout *l = &lay;
   Rect r;
-
-#define COL2(i) (cellMargin + (i16)(i)*(pairW + cellMargin))
 
   // adj (see NewEditStatView): stats with a constant base edit as totals;
   // derived stats edit as adjustments on top of their calculated value
 
-  // identity — two-column rows
-  SetRect(&r, COL2(0), y, COL2(0) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "Level", "Level", false, false);
-  SetRect(&r, COL2(1), y, COL2(1) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "Prof Bonus", "PB", true, true);
-  y += lineHeight; row++;
+  Header(l, "Character");
+  Num(l, "Level", "Level", false);
+  Num(l, "Prof Bonus", "PB", true);
+  Num(l, "Gold", "Gold", false);
+  Check(l, "Inspiration", "HeroicInspiration");
+  Text(l, "Class", "Class");
+  Text(l, "Subclass", "Subclass");
+  Text(l, "Species", "Species");
+  Text(l, "Background", "Background");
 
-  SetRect(&r, COL2(0), y, COL2(0) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "Speed", "Speed", false, false);
-  SetRect(&r, COL2(1), y, COL2(1) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "Initiative", "Initiative", true, true);
-  y += lineHeight; row++;
-
-  SetRect(&r, COL2(0), y, COL2(0) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "Pasv Percep", "PasvPercep", true, false);
-  y += lineHeight + lineHeight/2; row++;
-
-  // health
-  SetRect(&r, COL2(0), y, COL2(0) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "HP", "HP", false, false);
-  SetRect(&r, COL2(1), y, COL2(1) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "Max HP", "MaxHP", true, false);
-  y += lineHeight; row++;
-
-  SetRect(&r, COL2(0), y, COL2(0) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "Temp HP", "TmpHP", false, false);
-  SetRect(&r, COL2(1), y, COL2(1) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "AC", "AC", true, false);
-  y += lineHeight; row++;
-
-  SetRect(&r, COL2(0), y, COL2(0) + topW, y + lineHeight);
-  AddNumCell(page, row, &r, "Hit Dice", "NumHitDie", true, false);
-  SetRect(&r, COL2(1), y, COL2(1) + topW, y + lineHeight);
-  AddLabeledSelCell(page, row, &r, "Hit Die", 26,
+  Header(l, "Health");
+  Num(l, "HP", "HP", false);
+  Num(l, "Max HP", "MaxHP", false);
+  Num(l, "Temp HP", "TmpHP", false);
+  Num(l, "Hit Dice", "NumHitDie", false);
+  Place(l, false, &r);
+  AddLabeledSelCell(page, l->col ? l->row : l->row - 1, &r, "Hit Die", 26,
       SelStatGet, SelStatSet, "HitDieType", "HitDieType", nil,
       dieOptions, (i16)ArrayCount(dieOptions));
-  y += lineHeight + lineHeight/2; row++;
+  Num(l, "HP / level", "MaxHPPerLevel", false);
+  Num(l, "Max HP bonus", "MaxHPBonus", false);
+  Num(l, "Death passes", "DeathPasses", false);
+  Num(l, "Death fails", "DeathFails", false);
+  Check(l, "Dying", "Dying");
 
-  // attacks and DCs — two columns
-  struct {char *label; char *stat; bool sign;} atk[] = {
-    {"Melee Atk", "MeleeAttackMod", true}, {"Range Atk", "RangeAttackMod", true},
-    {"Spell Atk", "SpellAttackMod", true}, {"Spell DC", "SpellSaveDC", false},
-    {"Grapple DC", "GrappleDC", false},    {"Shove DC", "ShoveDC", false},
+  Header(l, "Defense");
+  Num(l, "AC", "AC", false);
+  Num(l, "Armor base", "ArmorBase", false);
+  Num(l, "DEX cap", "ArmorDexCap", false);
+  Num(l, "AC bonus", "ACBonus", true);
+  Num(l, "AC floor", "ACFloor", false);
+  Num(l, "Armor type", "ArmorType", false);
+  Num(l, "Shields", "WieldingShield", false);
+
+  Header(l, "Movement");
+  Num(l, "Speed", "Speed", false);
+  Num(l, "Speed bonus", "SpeedBonus", true);
+  Num(l, "Fly", "FlySpeed", false);
+  Num(l, "Climb", "ClimbSpeed", false);
+  Num(l, "Swim", "SwimSpeed", false);
+  Num(l, "Can't walk", "CantWalk", false);
+
+  // abilities: score, modifier, save tier — two to a row; then each base
+  // score and floor
+  Header(l, "Abilities");
+  EndRow(l);
+  struct {char *label; char *score; char *mod;} abl[] = {
+    {"STR", "STR", "ModSTR"}, {"DEX", "DEX", "ModDEX"},
+    {"CON", "CON", "ModCON"}, {"INT", "INT", "ModINT"},
+    {"WIS", "WIS", "ModWIS"}, {"CHA", "CHA", "ModCHA"},
   };
-  for (u32 i = 0; i < ArrayCount(atk); i++) {
+  // the modifier column shares the skills' value column (right edge at
+  // pairW - 22), and the score column sits one column-pitch left of it,
+  // so the three ability columns read at an even rhythm
+  for (u32 i = 0; i < ArrayCount(abl); i++) {
     i16 col = (i16)(i % 2);
-    SetRect(&r, COL2(col), y, COL2(col) + topW, y + lineHeight);
-    AddNumCell(page, row, &r, atk[i].label, atk[i].stat, true, atk[i].sign);
-    if (col == 1) { y += lineHeight; row++; }
+    i16 left = Col(l, col);
+    SetRect(&r, left, l->y, left + pairW - 44, l->y + lineHeight);
+    AddNumCell(page, l->row, &r, abl[i].label, abl[i].score, false, false);
+    SetRect(&r, left + pairW - 42, l->y, left + pairW - 22, l->y + lineHeight);
+    AddNumCell(page, l->row, &r, "", abl[i].mod, true, true);
+    SetRect(&r, left + pairW - 14, l->y, left + pairW, l->y + lineHeight);
+    NewSelCell(page, l->row, &r, ProfGet, ProfSet, &savePairs[i],
+        savePairs[i].prof, savePairs[i].exp,
+        profOptions, (i16)ArrayCount(profOptions));
+    if (col == 1) { l->y += lineHeight; l->row++; }
   }
-  y += lineHeight/2;
+  static char *bases[] = {"STRBase", "DEXBase", "CONBase", "INTBase", "WISBase", "CHABase"};
+  static char *floors[] = {"STRFloor", "DEXFloor", "CONFloor", "INTFloor", "WISFloor", "CHAFloor"};
+  static char *baseLabels[] = {"STR base", "DEX base", "CON base", "INT base", "WIS base", "CHA base"};
+  static char *floorLabels[] = {"STR floor", "DEX floor", "CON floor", "INT floor", "WIS floor", "CHA floor"};
+  for (u32 i = 0; i < 6; i++) {
+    Num(l, baseLabels[i], bases[i], false);
+    Num(l, floorLabels[i], floors[i], false);
+  }
 
-  // spell slots: used/max per level, two levels to a row (used edits the
-  // raw count, max an adjustment on the level formula)
+  // skills: total + proficiency tier, two to a row
+  Header(l, "Skills");
+  EndRow(l);
+  struct {char *label; char *stat;} skl[] = {
+    {"Acrobatics", "Acrobatics"},   {"Animal Hndl", "AnimalHandling"},
+    {"Arcana", "Arcana"},           {"Athletics", "Athletics"},
+    {"Deception", "Deception"},     {"History", "History"},
+    {"Insight", "Insight"},         {"Intimidation", "Intimidation"},
+    {"Investig", "Investigation"},  {"Medicine", "Medicine"},
+    {"Nature", "Nature"},           {"Perception", "Perception"},
+    {"Performance", "Performance"}, {"Persuasion", "Persuasion"},
+    {"Religion", "Religion"},       {"Sleight", "SleightOfHand"},
+    {"Stealth", "Stealth"},         {"Survival", "Survival"},
+  };
+  for (u32 i = 0; i < ArrayCount(skl); i++) {
+    i16 col = (i16)(i % 2);
+    i16 left = Col(l, col);
+    SetRect(&r, left, l->y, left + pairW - 22, l->y + lineHeight);
+    AddNumCell(page, l->row, &r, skl[i].label, skl[i].stat, true, true);
+    SetRect(&r, left + pairW - 14, l->y, left + pairW, l->y + lineHeight);
+    NewSelCell(page, l->row, &r, ProfGet, ProfSet, &skillPairs[i],
+        skillPairs[i].prof, skillPairs[i].exp,
+        profOptions, (i16)ArrayCount(profOptions));
+    if (col == 1) { l->y += lineHeight; l->row++; }
+  }
+  Num(l, "Pasv Percep", "PasvPercep", false);
+  Num(l, "Initiative", "Initiative", true);
+  Check(l, "Initiative prof", "InitiativeProf");
+
+  Header(l, "Combat");
+  Num(l, "Melee Atk", "MeleeAttackMod", true);
+  Num(l, "Range Atk", "RangeAttackMod", true);
+  Num(l, "Finesse mod", "FinesseMod", true);
+  Num(l, "Finesse Atk", "FinesseAttackMod", true);
+  Num(l, "Grapple DC", "GrappleDC", false);
+  Num(l, "Shove DC", "ShoveDC", false);
+  Num(l, "Attacks", "Attacks", false);
+  Num(l, "Save bonus", "SaveBonus", true);
+  Check(l, "Reaction used", "ReactionUsed");
+  Check(l, "Bonus Act used", "BonusActionUsed");
+
+  // spellcasting: the numbers, then slots as used/max per level, two levels
+  // to a row (used edits the raw count, max an adjustment on the formula)
+  Header(l, "Spellcasting");
+  Text(l, "Ability", "SpellAbility");
+  Num(l, "Spell Atk", "SpellAttackMod", true);
+  Num(l, "Spell DC", "SpellSaveDC", false);
+  Num(l, "Spell mod", "SpellMod", true);
+  Num(l, "Highest level", "MaxSpellLevel", false);
+  Num(l, "Cantrips", "KnownCantrips", false);
+  Num(l, "Prepared", "PreparedSpells", false);
+  Num(l, "Cantrip dice", "CantripBonus", false);
+  EndRow(l);
   static char *slotLabels[9] = {
     "L1 Spells", "L2 Spells", "L3 Spells", "L4 Spells", "L5 Spells",
     "L6 Spells", "L7 Spells", "L8 Spells", "L9 Spells",
@@ -494,70 +780,42 @@ void InitStatPage(StatPage *page)
   };
   for (u32 i = 0; i < 9; i++) {
     i16 col = (i16)(i % 2);
-    i16 left = COL2(col);
-    SetRect(&r, left, y, left + pairW - 34, y + lineHeight);
-    AddNumCell(page, row, &r, slotLabels[i], slotUsed[i], false, false);
-    SetRect(&r, left + pairW - 28, y, left + pairW, y + lineHeight);
-    AddNumCell(page, row, &r, "/", slotMax[i], true, false);
-    if (col == 1) { y += lineHeight; row++; }
+    i16 left = Col(l, col);
+    SetRect(&r, left, l->y, left + pairW - 34, l->y + lineHeight);
+    AddNumCell(page, l->row, &r, slotLabels[i], slotUsed[i], false, false);
+    SetRect(&r, left + pairW - 28, l->y, left + pairW, l->y + lineHeight);
+    AddNumCell(page, l->row, &r, "/", slotMax[i], true, false);
+    if (col == 1) { l->y += lineHeight; l->row++; }
   }
-  y += lineHeight; row++;  // the odd ninth level half-fills the last row
-  y += lineHeight/2;
+  l->y += lineHeight; l->row++;  // the odd ninth level half-fills the last row
 
-  // abilities: score, modifier, save tier — two to a row
-  struct {char *label; char *score; char *mod;} abl[] = {
-    {"STR", "STR", "ModSTR"}, {"DEX", "DEX", "ModDEX"},
-    {"CON", "CON", "ModCON"}, {"INT", "INT", "ModINT"},
-    {"WIS", "WIS", "ModWIS"}, {"CHA", "CHA", "ModCHA"},
+  Header(l, "Proficiencies");
+  Check(l, "Simple weapons", "SimpleWeaponProf");
+  Check(l, "Martial weapons", "MartialWeaponProf");
+  Check(l, "Improvised", "ImprovisedWeaponProf");
+  Check(l, "Light armor", "LightArmorTraining");
+  Check(l, "Medium armor", "MediumArmorTraining");
+  Check(l, "Heavy armor", "HeavyArmorTraining");
+  Check(l, "Shields", "ShieldTraining");
+  Num(l, "Max attuned", "MaxAttuned", false);
+  Header(l, "Weapon masteries");
+  Masteries(l);
+  Header(l, "Tools");
+  Tools(l);
+  Header(l, "Languages");
+  static char *langs[][2] = {
+    {"Common", "LangCommon"}, {"Common Sign", "LangCommonSign"}, {"Draconic", "LangDraconic"},
+    {"Dwarvish", "LangDwarvish"}, {"Elvish", "LangElvish"}, {"Giant", "LangGiant"},
+    {"Gnomish", "LangGnomish"}, {"Goblin", "LangGoblin"}, {"Halfling", "LangHalfling"},
+    {"Orc", "LangOrc"},
   };
-  // the modifier column shares the skills' value column (right edge at
-  // pairW - 22), and the score column sits one column-pitch left of it,
-  // so the three ability columns read at an even rhythm
-  for (u32 i = 0; i < ArrayCount(abl); i++) {
-    i16 col = (i16)(i % 2);
-    i16 left = COL2(col);
-    SetRect(&r, left, y, left + pairW - 44, y + lineHeight);
-    AddNumCell(page, row, &r, abl[i].label, abl[i].score, false, false);
-    SetRect(&r, left + pairW - 42, y, left + pairW - 22, y + lineHeight);
-    AddNumCell(page, row, &r, "", abl[i].mod, true, true);
-    SetRect(&r, left + pairW - 14, y, left + pairW, y + lineHeight);
-    NewSelCell(page, row, &r, ProfGet, ProfSet, &savePairs[i],
-        savePairs[i].prof, savePairs[i].exp,
-        profOptions, (i16)ArrayCount(profOptions));
-    if (col == 1) { y += lineHeight; row++; }
-  }
-  y += lineHeight/2;
+  for (u32 i = 0; i < ArrayCount(langs); i++) Check(l, langs[i][0], langs[i][1]);
+  EndRow(l);
 
-  // skills: total + proficiency tier, two to a row
-  struct {char *label; char *stat;} skl[] = {
-    {"Acrobatics", "Acrobatics"},   {"Animal Hndl", "AnimalHandling"},
-    {"Arcana", "Arcana"},           {"Athletics", "Athletics"},
-    {"Deception", "Deception"},     {"History", "History"},
-    {"Insight", "Insight"},         {"Intimidation", "Intimidation"},
-    {"Investig", "Investigation"},  {"Medicine", "Medicine"},
-    {"Nature", "Nature"},           {"Perception", "Perception"},
-    {"Performance", "Performance"}, {"Persuasion", "Persuasion"},
-    {"Religion", "Religion"},       {"Sleight", "SleightOfHand"},
-    {"Stealth", "Stealth"},         {"Survival", "Survival"},
-  };
-  for (u32 i = 0; i < ArrayCount(skl); i++) {
-    i16 col = (i16)(i % 2);
-    i16 left = COL2(col);
-    SetRect(&r, left, y, left + pairW - 22, y + lineHeight);
-    AddNumCell(page, row, &r, skl[i].label, skl[i].stat, true, true);
-    SetRect(&r, left + pairW - 14, y, left + pairW, y + lineHeight);
-    NewSelCell(page, row, &r, ProfGet, ProfSet, &skillPairs[i],
-        skillPairs[i].prof, skillPairs[i].exp,
-        profOptions, (i16)ArrayCount(profOptions));
-    if (col == 1) { y += lineHeight; row++; }
-  }
-
-#undef COL2
-
-  Rect gridBounds = {0, 0, W, y};
+  Rect gridBounds = {0, 0, W, l->y};
   InitView((View*)&page->grid, &gridBounds, StatGridDraw, nil, nil, nil);
 
   Rect scrollBounds = {0, lineHeight + 2, SCREEN_W, SCREEN_H};
   InitScrollView(&page->scroll, &scrollBounds, (View*)&page->grid,
-      y + 4);  // a little bottom padding past the last row
+      l->y + 4);  // a little bottom padding past the last row
 }

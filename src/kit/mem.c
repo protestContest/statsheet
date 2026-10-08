@@ -115,7 +115,13 @@ void *Alloc(u32 bytes)
   i32 size = Align(bytes, 4)/4;  // convert size to words
   i32 *block = Seek(FirstBlock, size);  // find block big enough
   if (!block) {
-    Error("Out of memory");
+    // the numbers, for the log: what was asked, what's allocated
+    static char msg[48] = "Out of memory: ";
+    char *c = NumToString((i32)bytes, msg + 15);
+    c = StrAppend(c, msg + sizeof msg - 1, " asked, ");
+    c = NumToString((i32)HeapUsed(), c);
+    StrAppend(c, msg + sizeof msg - 1, " used");
+    Error(msg);
     return 0;
   }
 

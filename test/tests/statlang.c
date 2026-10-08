@@ -67,3 +67,11 @@ TEST(stat_propagation)
   CHECK(StatOf("PB") >= pb);
   CHECK_EQ(StatOf("SpellSaveDC"), 8 + StatOf("ModINT") + StatOf("PB"));
 }
+
+// the aux stack carries a value into nested braces (Mirror Image's
+// `( { { ) 6 0 } }`)
+TEST(aux_stack_into_nested_lists)
+{
+  CHECK_EQ(EvalCode("3 ( { { ) 6 0 } } 0 @ 0 @"), 3);
+  CHECK_EQ(EvalCode("3 ( { { ) 6 0 } } 0 @ #"), 3);
+}
