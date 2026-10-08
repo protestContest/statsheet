@@ -1178,7 +1178,11 @@ subclass at level 9 grants the new subclass's level 3, 6 and 9 features.
 The creation and level-up checklists show that level's features as a tree built
 from the Source chain (a feature whose parent came at an earlier level heads its own
 branch):
-- every card is a header with its `setup` rows beneath it;
+- every card with something to choose is a header with its `setup` rows beneath it;
+  a card with nothing to choose (no rows, none under it) is listed instead under a
+  **Passive features** row at the bottom, whose [A] lists them (each card's detail on
+  [A] or [Select]); the Character root's core rules aren't listed at all (the Features
+  page's Character section has them);
 - a card granted *by a row* (the Feat row granting Magic Initiate) nests under that
   row; a card granted by another card's `onadd` (Sage → Magic Initiate) nests under
   that card;

@@ -57,6 +57,7 @@ typedef struct {
   bool onedit;            // an Edit menu entry that runs the card's onedit
   bool price;             // an Edit menu entry: an item's own price
   bool info;              // a tree's info row: a card's header, a stat
+  bool passive;           // the tree's Passive features row: [A] lists them
   bool heading;           // an info row that heads rows: a card, "Stats",
                           // "Passive effects" (the lines under them are to
                           // read: dimmed, never checked)
@@ -378,6 +379,13 @@ static bool InTree(Feature *f, Feature *node)
   return !parent || parent->level != treeLevel || IsCharacterRoot(parent);
 }
 
+/*
+A card with nothing to choose (no setup rows, none under it) isn't a node:
+it's listed under the tree's Passive features row instead, so the checklist
+holds only what asks something of the player.
+*/
+static Feature **passiveCards;  // vec: the open tree's cards with no rows
+
 static void PushSubtree(Feature *node, u32 depth)
 {
   // the top level reads origin cards first (background, species, class);
@@ -404,6 +412,11 @@ static void PushSubtree(Feature *node, u32 depth)
         }
       }
       PushSubtree(f, depth + 1);
+      if (VecCount(run->entries) == header + 1 && run->entries[header].heading) {
+        VecTrunc(run->entries, header);  // nothing to choose: a passive feature
+        VecPush(passiveCards, f);
+        continue;
+      }
       // a finished subtree collapses to its card's row, its value the first
       // row's; [A] opens it again
       bool done = true, open = false;
@@ -467,8 +480,42 @@ static void NoteChangedStats(void)
 
 static void BuildTree(void)
 {
+  VecTrunc(passiveCards, 0);
   PushStatsNode();
   PushSubtree(nil, 0);
+  if (VecCount(passiveCards)) {
+    static char count[8];
+    *NumToString((i32)VecCount(passiveCards), count) = 0;
+    PushHeading(nil, "Passive features", 0);
+    run->entries[VecCount(run->entries) - 1].passive = true;
+    run->entries[VecCount(run->entries) - 1].value = count;
+  }
+}
+
+// the Passive features row: the cards with nothing to choose, each card's
+// detail on [A] or [Select]
+static void PassiveSelect(Menu *menu, i32 index)
+{
+  (void)menu;
+  ShowCardDetail(passiveCards[index]);
+}
+
+static void RunPassiveList(void)
+{
+  u32 n = VecCount(passiveCards);
+  MenuItem *items = NewMenuItems(n);
+  for (u32 i = 0; i < n; i++) {
+    items[i].label = GetString(InternString(DisplayName(passiveCards[i]), StrLen(DisplayName(passiveCards[i]))));
+  }
+  Menu menu;
+  InitMenuTitled(&menu, "Passive features", items, n);
+  menu.onSelect = PassiveSelect;
+  for (;;) {
+    i32 pick = RunMenu(&menu);
+    if (pick < 0) break;
+    ShowCardDetail(passiveCards[pick]);
+  }
+  Free(items);
 }
 
 void PushLevelTree(i32 level, bool withStats)
@@ -701,6 +748,10 @@ static void RunEntry(u32 i)
     RebuildTree();
     RebuildAndGrow();
     run->cl.selected = i;
+    return;
+  }
+  if (run->entries[i].passive) {
+    RunPassiveList();
     return;
   }
   if (run->entries[i].info) {  // a header or a stat: read its card
