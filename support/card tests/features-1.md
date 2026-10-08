@@ -96,15 +96,16 @@ it's offered again.
 6. Ward row → Edit → 4. Long Rest; cast Shield.
 7. At Level 6 (Projected Ward granted): React → Projected Ward → 10 (ward at 4).
 
-*Expected:* the ward can be created only with a slot-cast Abjuration spell: "Create your
-Arcane Ward?" for Shield; Not now and the ritual create nothing. Create adds an "Arcane
-Ward" row at its maximum, 2 × Wizard level + INT modifier = 9. Damage 5 goes to the ward
-(4), HP unchanged; a slot-cast Abjuration spell regains 2 × slot level: Shield → 6; the
-Bonus Action recharge spends a 2nd-level slot and regains 4, capped at 9. Damage 12: ward
-0, you take the remaining 3; the row stays (its magic remains) and the next Shield
-regains 2 without asking again (once per Long Rest). Edit sets 4. The long rest ends the
-ward; the next Shield asks again. Projected Ward ("Ward: 4 HP") absorbs 4 and alerts
-"Projected Ward: the creature takes 6"; the ward is at 0 and the entry dimmed.
+*Expected:* the ward can be created only with a slot-cast Abjuration spell: "Create
+Arcane Ward?" (Create preselected) for Shield; Not now and the ritual create nothing.
+Create adds an "Arcane Ward" row at its maximum, 2 × Wizard level + INT modifier = 9.
+Damage 5 goes to the ward (4), HP unchanged; a slot-cast Abjuration spell regains 2 ×
+slot level: Shield → 6; the Bonus Action recharge spends a 2nd-level slot and regains
+4, capped at 9. Damage 12: ward 0, you take the remaining 3; the row stays (its magic
+remains) and the next Shield regains 2 without asking again (once per Long Rest). Edit
+sets 4. The long rest ends the ward; the next Shield asks again. Projected Ward
+("Ward: 4 HP") absorbs 4 and alerts "The creature takes 6"; the ward is at 0 and the
+entry dimmed.
 *Covers:* Arcane Ward (F) `cast.after` (slot 0, non-Abjuration, exists/used, no, yes);
 Arcane Ward (E) `onadd`, `damage.absorb`, `cast.after`, `bonusaction.list`,
 `reaction.list` (and its not-granted branch at Level 3: no React entry), `onedit`,
@@ -172,10 +173,10 @@ spell": one pick up to level 3 (Fireball, Lightning Bolt), detail the one name.
 4. Cast Detect Magic at 1st, and as a Ritual.
 
 *Expected:* a Divination spell cast with a level 2+ slot regains one expended slot of a
-lower level (5 at most). Step 1: a menu of "Level 1"; picking it alerts "Expert
-Divination: regained a level 1 slot" and L1 used drops back. Step 2 offers "Level 2" only
+lower level (5 at most). Step 1: a menu of "Level 1"; picking it restores the slot
+with no alert: L1 used drops back. Step 2 offers "Level 2" only
 (no 1st-level slot is spent); [B] changes nothing. Step 3: nothing lower is expended, so
-"Expert Divination: no lower expended slot to regain". Step 4: nothing (1st-level slot,
+no menu and nothing happens. Step 4: nothing (1st-level slot,
 or no slot).
 *Covers:* `cast.after` (slot < 2, non-Divination, none to regain, cancel, regain).
 
@@ -200,28 +201,24 @@ already have changes nothing: INT stays 19 and ASI's row stays checked.
 
 *Expected:* a third foretelling d20, used like Portent's: chosen before the roll, it
 replaces the d20 with N (the dice close) and is then spent (row 0, offer gone). Edit
-sets 15. Use (for another creature's roll) alerts "Portent: the creature's d20 roll
-becomes 15. Declare it before the roll" and spends it; the second Use alerts "That
-foretelling roll is used". No offer once the d20 has rolled. The long rest rolls a new
-number (unused ones are lost).
+sets 15. Use (for another creature's roll) alerts "Their d20 becomes 15; declare
+before the roll" and spends it; the second Use alerts "That roll is used". No offer
+once the d20 has rolled. The long rest rolls a new number (unused ones are lost).
 *Covers:* `onadd`, `longrest.end`, `roll.actions` (unrolled, used, rolled), `onuse`
 (both branches), `onedit`, `viewdef`.
 
 ### Heroic Inspiration
-*Prereq:* Fresh Wizard. If the pinned box is checked, Use → Expend first.
-1. Features: Heroic Inspiration → Use. Use again → Keep.
-2. Dice Check → Check → Arcana: look before rolling; Roll; Heroic Inspiration → pick
-   the d20; Roll.
-3. Use; Use → Expend.
+*Prereq:* Fresh Wizard. If the pinned box is checked (spent), Use first.
+1. Features: Heroic Inspiration → Use. Use again.
+2. Dice Check → Check → Arcana: look before rolling; Roll; Heroic Inspiration; Roll.
+3. Use.
 
-*Expected:* Use gains it: "You gain Heroic Inspiration" and the box checks. Gaining it
-while you have it asks "You have Heroic Inspiration; a new one can go to another player.
-Expend yours?": Keep is the rules' case (yours stays, the new one goes to another player
-or is lost); Expend clears the box (a correction). On the check the offer ("reroll a
-die") appears only after a die rolls; it rerolls the picked die (you must use the new
-roll), clears the box, and disappears. Picking an unrolled die alerts "Pick a die that has
-been rolled".
-*Covers:* `roll.actions`, `onuse` (gain, keep, expend), `viewdef`.
+*Expected:* the box means spent: unchecked, you have Heroic Inspiration (the stat holds
+1). Use toggles it with no question or alert: the first Use spends it (box checked), the
+second regains it (unchecked). On the check the offer ("reroll a die") appears only
+after a die rolls; the d20, the only rolled die, picks itself; it is rerolled (you must
+use the new roll), the box checks, and the offer disappears. Step 3 regains it.
+*Covers:* `roll.actions`, `onuse` (spend, regain), `viewdef`.
 
 ### Illusion Savant
 *Prereq:* Level 2 Wizard; Level Up to 3, pick Illusionist.
@@ -241,30 +238,32 @@ swap removes Mirror Image. Level 5: "Choose an Illusion spell", one pick up to l
 1. Combat → Begin Combat → Take Turn. Cast Minor Illusion; open Bonus Action.
 2. Cast Silent Image from a slot; Bonus Action → Illusory Reality.
 3. Cast Silent Image again; End Turn; Take Turn; open Bonus Action.
-4. End Combat → Keep. Begin and End Combat again → Remove.
+4. End Combat; Short Rest.
 
 *Expected:* only an Illusion spell cast with a slot qualifies: no entry after the
-cantrip. After Silent Image: "Illusory Reality — Silent Image"; it adds an "Illusory
-Reality (Silent Image)" row and alerts "Illusory Reality: one nonmagical object in the
-illusion is real for 1 minute…" (it can't deal damage or give conditions), and the entry
-is gone. It must be used on that turn: after End Turn the second cast's entry is gone.
-The object lasts 1 minute: End Combat asks "Remove Illusory Reality?".
-*Covers:* `cast.after` (no slot, non-Illusion, Illusion), `bonusaction.list`,
-`turn.end`, `combat.end`; Illusory Reality (E) `combat.end`.
+cantrip. After Silent Image: "Illusory Reality — Silent Image, while it lasts"; it
+adds an "Illusory Reality (Silent Image)" row with no alert, and the entry is gone. It
+must be used on that turn: after End Turn the second cast's entry is gone. The object
+lasts 1 minute: the row reads "10 turns", counted down at each turn's start (9 after
+step 3); End Combat leaves it and the short rest ends it.
+*Covers:* `cast.after` (no slot, non-Illusion, Illusion), `bonusaction.list`; Illusory
+Reality (E) `turn.start`, `shortrest.end`, `longrest.end`.
 
 ### Illusory Self
 *Prereq:* Level 10 Wizard (Illusionist).
 1. Combat → React → Illusory Self.
-2. React → Illusory Self → [B] the number.
-3. React → Illusory Self → 2.
-4. Short Rest; React.
+2. React → Illusory Self → [B] the menu.
+3. React → Illusory Self → Level 2 slot.
+4. Spend every level 2+ slot; React (look). Features: Illusory Self → Use.
+5. Short Rest; React.
 
-*Expected:* first: "when hit" detail, alert "Illusory Self: the attack misses you" (the
-reaction is spent). Used, the detail reads "when hit; level 2+ slot" and it asks
-"Illusory Self is used. Expend a spell slot of level" (2 to your highest); [B] ends with
-"No uses left" and spends nothing; 2 spends a 2nd-level slot and the attack misses. A
-short rest restores the use.
-*Covers:* `reaction.list` (both details), `onuse` (unused, slot restore, cancel).
+*Expected:* first: detail "the attack misses"; it spends the use and the reaction with
+no alert. Used, the detail reads "level 2+ slot" and it asks "Illusory Self is used:
+expend a slot" (Level 2 to your highest); [B] spends nothing; Level 2 spends a
+2nd-level slot and the attack misses. With no level 2+ slot the React entry is dimmed
+and Use alerts "No level 2+ slot". A short rest restores the use.
+*Covers:* `reaction.list` (both details, dimmed), `onuse` (unused, slot restore, cancel,
+no slot).
 
 ## Backgrounds
 
@@ -390,31 +389,32 @@ proficiencies, the bumps, and the equipment and Gold.
 
 ### Aasimar
 *Prereq:* Fresh Wizard made with Aasimar.
-1. Effects and Spells pages. Features: Aasimar → Use → Celestial Revelation.
-2. Use → Healing Hands; answer Other. Use → Healing Hands again.
+1. Effects and Spells pages. Features: Aasimar → Use: look at the menu; [B].
+2. Use → Healing Hands; answer Other. Use again.
 3. Level Up to 3. Combat → Begin Combat → Take Turn → Bonus Action: look at Celestial
    Revelation. End Combat; Long Rest. Use → Celestial Revelation → Necrotic Shroud.
 4. Begin Combat → Take Turn; Attack → Fire Bolt; Hit; on the damage roll pick
-   Celestial Revelation; look at it again. End Turn; Take Turn; End Combat → End.
+   Celestial Revelation; look at it again. End Turn; Take Turn; End Combat.
 5. Long Rest. Begin Combat → Take Turn → Bonus Action → Celestial Revelation → Heavenly
-   Wings; check Fly Speed. End Combat → Keep; remove the row by hand.
+   Wings; check Fly Speed. End Combat; remove the row by hand.
 6. Add Effect → Celestial Revelation → Inner Radiance. Begin Combat → Take Turn → End Turn.
 
 *Expected:* Darkvision (60 ft), Resistance (Necrotic), Resistance (Radiant); Light
-known (already known through Magic Initiate here, so no duplicate). Step 1 alerts
-"Celestial Revelation starts at character level 3". Healing Hands (a Magic action) rolls
-PB d4s (2d4) and asks the target; it's once per Long Rest: the second time "No uses left"
-and the Action list's Healing Hands is dimmed. Step 3: reaching level 3 makes the
-transformation usable at once: the Bonus Action entry is enabled before any rest. Necrotic
-Shroud adds "Celestial Revelation (Necrotic Shroud)" and alerts its CHA save, DC 8 + CHA
-mod + PB = 10. The damage offer reads "+2, once per turn", adds a flat 2 Necrotic group,
-then dims until your next turn. Heavenly Wings: Fly Speed 30 (your Speed), back to 0 when
-removed; its extra damage would be Radiant. It lasts 1 minute: End Combat asks "End
-Celestial Revelation?". Inner Radiance: End Turn alerts "…each creature within 10 ft of
-you takes 2 Radiant damage".
+known (already known through Magic Initiate here, so no duplicate). Step 1: the menu's
+Celestial Revelation is dimmed (it starts at character level 3). Healing Hands (a
+Magic action) rolls PB d4s (2d4) and asks the target; it's once per Long Rest: the
+second Use's menu has Healing Hands dimmed, and so is the Action list's. Step 3:
+reaching level 3 makes the transformation usable at once: the Bonus Action entry is
+enabled before any rest. Necrotic Shroud adds "Celestial Revelation (Necrotic Shroud)"
+and alerts "Non-allies in 10 ft: CHA save DC 10 or Frightened" (8 + CHA mod + PB). The
+damage offer reads "+2, once per turn", adds a flat 2 Necrotic group, then dims until
+your next turn. Heavenly Wings: Fly Speed 30 (your Speed), back to 0 when removed; its
+extra damage would be Radiant. It lasts 1 minute: the row reads "10 turns", counted
+down at each turn's start; End Combat leaves it. Inner Radiance: End Turn reminds
+"Each creature in 10 ft takes 2 Radiant".
 *Covers:* `onadd`, `onuse` (both items, level gate, cancel), `action.list`,
 `bonusaction.list`; Celestial Revelation `onadd`, `onremove`, `roll.actions`,
-`turn.end`, `combat.end`.
+`turn.start`, `turn.end`.
 
 ### Dragonborn
 *Prereq:* Fresh Wizard made with Dragonborn.
@@ -425,15 +425,14 @@ you takes 2 Radiant damage".
    rest); check Fly Speed.
 5. Add Effect → Stunned. Remove Stunned; Long Rest; Use; Short Rest.
 
-*Expected:* Darkvision (60 ft). Red: "Dragonborn (Red)", detail "Red, Fire", Resistance
-(Fire); Silver replaces it with Resistance (Cold), "Silver, Cold". Breath Weapon ("2
-left": PB uses per Long Rest) alerts "Breath Weapon (15-ft Cone or 30-ft Line): DEX save
-DC 12, half damage on a success" (8 + CON 2 + PB 2) and rolls 1d10 Cold; after two the
-entry is dimmed ("0 left"). Use at Level 1 alerts "Draconic Flight starts at character
-level 5" and the Bonus Action list has no entry. At 5: Breath Weapon DC 13 and 2d10;
-Draconic Flight is usable right away: it adds a Draconic Flight row, Fly Speed 30. It ends
-with Incapacitated (Stunned brings it): Fly 0. It lasts 10 minutes: the short rest ends
-it too.
+*Expected:* Darkvision (60 ft). Red: "Dragonborn (Red)", detail "Red, Fire",
+Resistance (Fire); Silver replaces it with Resistance (Cold), "Silver, Cold". Breath
+Weapon ("2 left": PB uses per Long Rest) alerts "15-ft Cone/30-ft Line: DEX DC 12,
+half on save" (8 + CON 2 + PB 2) and rolls 1d10 Cold; after two the entry is dimmed
+("0 left"). Use at Level 1 alerts "Draconic Flight: level 5" and the Bonus Action list
+has no entry. At 5: Breath Weapon DC 13 and 2d10; Draconic Flight is usable right
+away: it adds a Draconic Flight row, Fly Speed 30. It ends with Incapacitated (Stunned
+brings it): Fly 0. It lasts 10 minutes: the short rest ends it too.
 *Covers:* `onadd`, `setup` (pick, re-pick), `attack.list` (no ancestry, uses),
 `onuse`, `bonusaction.list`; Draconic Flight `onadd`, `onremove`, `effect.after`,
 `shortrest.end`, `longrest.end`.
@@ -467,15 +466,16 @@ Stonecunning and its Tremorsense.
 5. Reopen → Wood Elf, WIS. Level Up to 5; cast Pass without Trace.
 
 *Expected:* Drow: Darkvision 120 replaces 60; Dancing Lights learned (CHA); detail
-"Drow, CHA"; Survival proficient. Level 3 learns Faerie Fire, always prepared, with one
-free cast available at once: "Elven Lineage: free" spends no slot, then dims until a Long
-Rest (slot methods remain); after the rest it's free once more. Charmed save: Advantage.
-Unconscious confirms "Trance: magic can't put you to sleep…"; Immune adds nothing. High
-Elf forgets Dancing Lights and Faerie Fire, Darkvision back to 60; Prestidigitation and
-Detect Magic were already known, so nothing new is learned. First swap learns Shocking
-Grasp and leaves Prestidigitation (Magic Initiate's); the second forgets Shocking Grasp.
-Wood Elf: Speed 35, Druidcraft and Longstrider; Level 5 adds Pass without Trace, always
-prepared, with its own free cast available at once.
+"Drow, CHA"; Survival proficient. Level 3 learns Faerie Fire, always prepared, with
+one free cast available at once: "Elven Lineage: free" spends no slot, then dims until
+a Long Rest (slot methods remain); after the rest it's free once more. Charmed save:
+Advantage. Unconscious confirms "Trance: immune to magical sleep" (Immune
+preselected); Immune adds nothing. High Elf forgets Dancing Lights and Faerie Fire,
+Darkvision back to 60; Prestidigitation and Detect Magic were already known, so
+nothing new is learned. First swap learns Shocking Grasp and leaves Prestidigitation
+(Magic Initiate's); the second forgets Shocking Grasp. Wood Elf: Speed 35, Druidcraft
+and Longstrider; Level 5 adds Pass without Trace, always prepared, with its own free
+cast available at once.
 *Covers:* `onadd`, `setup` (both rows), `levelup.after`, `spells.prepared`,
 `cast.methods` (both free pools), `roll.before`, `effect.before`, `longrest.rows`
 (High Elf only, cancel, swap); `onremove` by switching Species on the rail (Speed and
@@ -492,10 +492,10 @@ skill revert).
 (INT), Speak with Animals always prepared; detail "Forest Gnome, INT". "Forest Gnome:
 free" ("2 left") casts without a slot PB times from the start, then dims (slots still
 offered); the long rest restores both. INT/WIS/CHA saves get Advantage, DEX doesn't.
-Forest Use alerts "Only a Rock Gnome builds clockwork devices". Rock: Minor Illusion and
+Forest Use alerts "Rock Gnome only". Rock: Minor Illusion and
 Speak with Animals forgotten, Mending learned (Prestidigitation already known), no free
-method; three "Clockwork Device (Fire Play)" rows (×3), the fourth alerts "You already
-have three clockwork devices"; they fall apart after 8 hours: the long rest removes all
+method; three "Clockwork Device (Fire Play)" rows (×3), the fourth alerts "Three devices
+already"; they fall apart after 8 hours: the long rest removes all
 three.
 *Covers:* `onadd`, `setup`, `roll.before`, `spells.prepared`, `cast.methods`, `onuse`
 (Forest, full, menu); Clockwork Device `longrest.end`.
@@ -506,22 +506,23 @@ three.
 2. Ancestry → Frost Giant: same attack, Frost's Chill. Hill Giant: Hill's Tumble.
 3. Stone Giant: Take Damage 10 → Reduce. Take Damage 10 → No.
 4. Storm Giant: Take Damage 3 → Strike.
-5. Cloud Giant: Use → Cloud's Jaunt; Use → Large Form.
+5. Cloud Giant: Use → Cloud's Jaunt; Use again (look at Large Form). Fire Giant: Use.
 6. Add Effect → Grappled; Check → Athletics → Yes; Check → Arcana.
 7. Level Up to 5; Begin Combat → Take Turn → Bonus Action → Large Form (before any
    rest). Check → Athletics. Short Rest.
 
 *Expected:* Speed 35. The ancestry boon has PB uses per Long Rest, shared. Fire's Burn
-("2 left") adds and rolls 1d10 Fire, then is gone from that roll; Frost adds 1d6 Cold and
-alerts the 10 ft Speed drop; Hill alerts Prone (Large or smaller). Stone asks "Stone's
-Endurance: take a Reaction to reduce the 10 damage by 1d12 + CON?"; Reduce rolls 1d12+2,
+("2 left") adds and rolls 1d10 Fire, then is gone from that roll; Frost adds and rolls
+1d6 Cold (the 10 ft Speed drop is the target's); Hill alerts "Target Prone if Large or
+smaller". Stone asks "Reaction: reduce 10 damage by 1d12+CON?"; Reduce rolls 1d12+2,
 cuts the damage by it (not below 0) and spends the reaction; No takes 10. Storm asks
-"Storm's Thunder…", Strike rolls 1d8 Thunder and spends the reaction. Cloud: the Use menu;
-Jaunt alerts the 30 ft teleport (the Bonus Action list shows "Cloud's Jaunt" only for
-Cloud); Large Form at Level 1 alerts "Large Form starts at character level 5" (bonus entry
-dimmed, detail "Level 5"). Grappled Athletics asks "Powerful Build…", Yes gives
-Advantage; Arcana asks nothing. At Level 5 Large Form is usable at once: Speed 45, STR
-checks with Advantage; it lasts 10 minutes, so the short rest ends it (Speed 35).
+"Reaction: 1d8 Thunder to the attacker in 60 ft?", Strike rolls 1d8 Thunder and spends
+the reaction. Cloud: the Use menu; Jaunt spends a use with no alert (the Bonus Action
+list shows "Cloud's Jaunt" only for Cloud); at Level 1 the menu's Large Form is
+dimmed, and another ancestry's Use alerts "Large Form: level 5" (bonus entry dimmed,
+detail "Level 5"). Grappled Athletics asks "Powerful Build…", Yes gives Advantage;
+Arcana asks nothing. At Level 5 Large Form is usable at once: Speed 45, STR checks
+with Advantage; it lasts 10 minutes, so the short rest ends it (Speed 35).
 *Covers:* `onadd`, `onremove` (rail switch: Speed 30), `setup`, `onuse`,
 `bonusaction.list`, `roll.actions`, `damage.before`, `damage.after`, `roll.before`;
 Large Form `onadd`, `onremove`, `roll.before`, `shortrest.end`, `longrest.end`.
@@ -532,8 +533,8 @@ Large Form `onadd`, `onremove`, `roll.before`, `shortrest.end`, `longrest.end`.
 2. Attack → Fire Bolt; Hit; type 1 on the damage die.
 3. Saving Throw → WIS → answer Frightened; again → none.
 
-*Expected:* a 1 on a D20 Test's d20 is rerolled at once and the new roll stands: "Luck:
-you rolled a 1 and rerolled it: N" (N stands even if 1); the damage die's 1 stays.
+*Expected:* a 1 on a D20 Test's d20 is rerolled at once and the new roll stands, with
+no alert (even if it's a 1); the damage die's 1 stays.
 Frightened adds Advantage; none doesn't.
 *Covers:* `roll.before`, `roll.after`.
 
@@ -575,7 +576,7 @@ you're Incapacitated (Stunned) no swap is offered; back to Lucky Initiative is +
 5. Versatile → Lucky.
 
 *Expected:* the row needs three picks: two change nothing; three add the proficiencies.
-Step 2 alerts "No tools you can use" (no tools carried; Calligrapher's isn't on the
+Step 2 alerts "No usable tools" (no tools carried; Calligrapher's isn't on the
 table) and the row stays open. Step 3: buying nonmagical gear gets the 20% discount (the
 price prompt should show it or remind); the menu lists Smith's Tools' items: Ball
 Bearings, Bucket, Caltrops, Grappling Hook, Iron Pot; Caltrops is added (row detail
@@ -589,15 +590,15 @@ the three tool proficiencies revert.
 *Prereq:* Fresh Wizard, 5 HP down; Versatile → Healer; Cure Wounds learned and prepared.
 1. Features: Healer → Use. Combat → Begin Combat → Take Turn → Action (look).
 2. Add Item Healer's Kit. Use → Yourself. Use → d8.
-3. Spend every Hit Die (Short Rest); Use → Yourself.
+3. Spend every Hit Die (Short Rest); Use: look at Yourself.
 4. Cast Cure Wounds; type 1 on a die. Drink a Potion of Healing; type 1.
 
-*Expected:* Battle Medic needs a Healer's Kit: "Battle Medic needs a Healer's Kit", Action
-(Utilize) entry dimmed. Yourself: you spend a Hit Die and one heal roll gives the die
-plus PB (1d6+2, no CON), then the reminder "Expend one of the Healer's Kit's uses (its
-Edit)". d8: a 1d8+2 heal roll for Other (your HP unchanged) and the same reminder. With no
-Hit Dice: "You have no Hit Point Dice left". Healing Rerolls: a 1 on Battle Medic's or
-Cure Wounds' dice is rerolled at once; the potion's stays.
+*Expected:* Battle Medic needs a Healer's Kit: Use alerts "Needs a Healer's Kit",
+Action (Utilize) entry dimmed. Yourself: you spend a Hit Die and one heal roll gives
+the die plus PB (1d6+2, no CON), then the reminder "Spend a Healer's Kit use (its
+Edit)". d8: a 1d8+2 heal roll for Other (your HP unchanged) and the same reminder.
+With no Hit Dice, the menu's Yourself is dimmed. Healing Rerolls: a 1 on Battle
+Medic's or Cure Wounds' dice is rerolled at once; the potion's stays.
 *Covers:* `action.list`, `onuse` (no kit, menu cancel, Yourself, die), `roll.after`
 (spell, own roll, other source).
 
@@ -622,9 +623,9 @@ instead).
 3. Features: Actor → Use. Feat row → ASI.
 
 *Expected:* CHA 14 with no setup row. Deception and Performance offer "Impersonation —
-while disguised" (the table knows if you are), which adds Advantage and rolls; no offer
-once Advantage is on, none on Persuasion. Use alerts "Mimicry: a listener needs a DC 12
-Insight check to tell it's faked" (8 + CHA 2 + PB 2). ASI: CHA 13.
+while disguised" (the table knows if you are), which adds Advantage and rolls; no
+offer once Advantage is on, none on Persuasion. Use alerts "Insight DC 12 to tell it's
+faked" (8 + CHA 2 + PB 2). ASI: CHA 13.
 *Covers:* `prereq`, `onadd`, `onremove`, `roll.actions`, `onuse`.
 
 ### Athlete
@@ -635,7 +636,7 @@ Insight check to tell it's faked" (8 + CHA 2 + PB 2). ASI: CHA 13.
 3. Feat row → ASI.
 
 *Expected:* Climb Speed equals Speed: 30; 20 in Plate (Speed 20), 30 again unequipped.
-With Prone the turn alerts "Athlete: standing up from Prone costs only 5 ft of movement";
+With Prone the turn reminds "Athlete: standing up costs only 5 ft";
 without, nothing. ASI: Climb 0, DEX 13.
 *Covers:* `prereq`, `setup`, `onadd`, `onremove`, `equip.after`, `turn.start`.
 
@@ -646,10 +647,11 @@ without, nothing. ASI: Climb 0, DEX 13.
 3. End Turn; Take Turn; Attack → Unarmed Strike; Hit; Charge Attack → Push.
 4. Attack → Fire Bolt; Hit.
 
-*Expected:* Dash gains Speed + 10 ft: "Improved Dash: 40 ft of extra movement". Charge
+*Expected:* Dash gains Speed + 10 ft: the entry reads "+40 ft of movement" and takes the
+action with no alert. Charge
 Attack ("moved 10 ft straight first") on a melee hit offers +1d8 / push; +1d8 adds and
 rolls 1d8 of the weapon's type (Bludgeoning); once per turn, so the second hit has no
-offer. Next turn Push alerts "Charge Attack: push the target up to 10 feet away". Fire
+offer. Next turn Push spends the use with no alert (the push is the table's). Fire
 Bolt (not a melee attack): no offer.
 *Covers:* `prereq`, `setup`, `onremove`, `action.list`, `roll.actions` (both choices,
 once per turn, spell attack).
@@ -661,11 +663,11 @@ once per turn, spell attack).
 3. Features: Chef → Use → Another. Bonus Action list again.
 4. Long Rest; Take Damage 2 (clear temp HP); Use → Me.
 
-*Expected:* Cook's Utensils proficient; the meal row reads "feeds up to 6" (4 + PB) and
-checks. Eating it, you spend one Hit Die for an extra 1d8: the first Hit Die heal roll
-carries an extra 1d8, the second doesn't. A treat gives PB (2) temp HP ("2 left" → "1
-left"); Another alerts "Bolstering Treat: the eater gains 2 Temporary HP (Bonus Action to
-eat)" and the entry dims at 0. The long rest makes new treats; Me: 2 temp HP, no alert.
+*Expected:* Cook's Utensils proficient; the meal row reads "feeds up to 6" (4 + PB)
+and checks. Eating it, you spend one Hit Die for an extra 1d8: the first Hit Die heal
+roll carries an extra 1d8, the second doesn't. A treat gives PB (2) temp HP ("2 left"
+→ "1 left"); Another alerts "The eater gains 2 Temp HP" and the entry dims at 0. The
+long rest makes new treats; Me: 2 temp HP, no alert.
 *Covers:* `setup`, `onadd`, `onremove`, `shortrest.rows`, `roll.before`,
 `bonusaction.list`, `onuse` (Me, Another, none left).
 
@@ -683,26 +685,27 @@ model Loading or the 5-ft Disadvantage.)
 
 ### Crusher
 *Prereq:* Level 4 Wizard; Feat row → Crusher, +1 STR.
-1. Begin Combat → Take Turn; Attack → Quarterstaff; Hit; damage: Crusher: push.
+1. Begin Combat → Take Turn; Attack → Quarterstaff; Hit; damage: Crusher: push 5 ft.
 2. Attack → Quarterstaff; type 20 (Hit, Crit).
 3. Attack → Dagger; type 20.
 4. End Turn; Take Turn; Attack → Unarmed Strike; Hit.
 
-*Expected:* push ("once per turn") alerts "Crusher: move the target 5 ft…" and isn't
-offered again that turn. The Quarterstaff crit (Bludgeoning) opens its damage roll with a
-"Crusher Crit" row and "Crusher: attack rolls against that creature have Advantage until
-the start of your next turn"; the Dagger crit (Piercing) does neither. The new turn
-removes Crusher Crit and offers push again, also on the Unarmed Strike.
+*Expected:* push ("once per turn") spends the use with no alert and isn't offered
+again that turn. The Quarterstaff crit (Bludgeoning) opens its damage roll with a
+"Crusher Crit" row and "Attacks vs. it have Advantage until your next turn"; the
+Dagger crit (Piercing) does neither. The new turn removes Crusher Crit and offers push
+again, also on the Unarmed Strike.
 *Covers:* `setup`, `onremove`, `roll.before`, `roll.actions`; Crusher Crit
 `turn.start` (and `combat.end`: End Combat with it present).
 
 ### Defensive Duelist
 *Prereq:* Level 4 Wizard with DEX 13; Feat row → Defensive Duelist.
-1. Stat page: DEX, AC. Combat → React → Parry.
+1. Stat page: DEX, AC. Combat → React → Parry. Combat → Defend.
 
-*Expected:* DEX 14, AC 12; Parry ("holding a Finesse weapon") alerts "Parry: your AC is
-14 against this attack" (AC + PB) and spends the reaction.
-*Covers:* `prereq`, `onadd`, `onremove`, `reaction.list`.
+*Expected:* DEX 14, AC 12; Parry ("+2 AC vs melee, Finesse held") spends the reaction
+and adds a Parry row, no alert. Defend shows "Parry: AC 14 against melee attacks" (AC +
+PB) and no second Parry offer.
+*Covers:* `prereq`, `onadd`, `onremove`, `reaction.list`, `onuse`; Parry `defend.list`.
 
 ### Dual Wielder
 *Prereq:* Level 4 Wizard; Feat row → Dual Wielder, +1 DEX; Add Item Light Crossbow.
@@ -725,7 +728,7 @@ keeps its −1 and gets no extra group; the Action's Dagger keeps its +1.
 
 *Expected:* CON 15, no setup row. Speedy Recovery ("spend 1 Hit Point Die") spends a Hit
 Die and heals the roll: a 1d6 heal roll with no CON modifier; dimmed once none are left;
-Use then alerts "Speedy Recovery: no Hit Point Dice left". Defy Death: the death save has
+Use then alerts "No Hit Point Dice". Defy Death: the death save has
 Advantage (two d20s).
 *Covers:* `onadd`, `onremove`, `roll.before`, `bonusaction.list`, `onuse`.
 
@@ -767,11 +770,11 @@ Step, the pick, other spells), `onremove`.
 2. Attack → Unarmed Strike; Roll, then look; Hit; damage.
 3. Attack → Quarterstaff; Hit; damage.
 
-*Expected:* "Grappler — target Grappled by you" adds Advantage before the roll (gone once
-the d20 rolls or Advantage is on). Punch and Grab ("once per turn") applies the Grapple
-too: "…the target makes a STR or DEX save (its choice), DC N, or is Grappled" with your
-Grapple DC (8 + STR mod + PB); not offered on the second unarmed hit that turn; the
-Quarterstaff damage has none.
+*Expected:* "Grappler — target Grappled by you" adds Advantage before the roll (gone
+once the d20 rolls or Advantage is on). Punch and Grab ("once per turn") applies the
+Grapple too: "STR or DEX save DC N or Grappled" with your Grapple DC (8 + STR mod +
+PB); not offered on the second unarmed hit that turn; the Quarterstaff damage has
+none.
 *Covers:* `setup`, `onremove`, `roll.actions` (damage and attack branches).
 
 ### Great Weapon Master
@@ -832,7 +835,7 @@ away: INT −1.
 2. Next turn: Attack → Quarterstaff; Hit.
 
 *Expected:* in combat, right after the Attack action or the Magic action you're reminded
-"Blink Steps: … you can teleport up to 30 ft…": Magic Missile and Fire Bolt (Magic
+"You can teleport up to 30 ft": Magic Missile and Fire Bolt (Magic
 actions) and the Quarterstaff attack (Attack action) each alert; Shield (a Reaction)
 doesn't. Out of combat nothing (positioning is the table's).
 *Covers:* `setup`, `cast.after`, `onremove`.
@@ -843,11 +846,11 @@ doesn't. Out of combat nothing (positioning is the table's).
 2. Take Damage 10 → Fire → Redirect. Take Damage 10 → Fire → No. Take Damage 10 → Acid.
 3. Damage Types → Cold and Lightning. Long Rest.
 
-*Expected:* one pick: nothing. Resistance (Fire) and (Cold) rows. Fire takes 5, then asks
-"Energy Redirection: take a Reaction to deal 2d12 Fire to a creature within 30 ft?";
-Redirect rolls 2d12 Fire and spends the reaction; No ends; Acid takes 10, no question.
-The re-pick drops Fire and adds Lightning (Cold once). The long rest reminds that the
-types can change ("Energy Resistance types: Edit"), checked when pressed.
+*Expected:* one pick: nothing. Resistance (Fire) and (Cold) rows. Fire takes 5, then
+asks "Reaction: 2d12 Fire to a creature in 30 ft?"; Redirect rolls 2d12 Fire and
+spends the reaction; No ends; Acid takes 10, no question. The re-pick drops Fire and
+adds Lightning (Cold once). The long rest reminds that the types can change ("Energy
+Resistance types: Edit"), checked when pressed.
 *Covers:* `setup` (both rows), `damage.after`, `longrest.rows`, `onremove`.
 
 ### Boon of Fate
@@ -919,8 +922,8 @@ Switching away: only the original proficiencies remain.
 1. Speed. Begin Combat → Take Turn → Bonus Action → Disengage (Quickened).
 2. Action → Dash (Nimble). End Turn; Take Turn. Dash (Nimble) again; End Combat.
 
-*Expected:* Speed 60 (+30). Disengage as a Bonus Action alerts "Your movement doesn't
-provoke Opportunity Attacks this turn". Dash adds a Nimble row (Opportunity Attacks have
+*Expected:* Speed 60 (+30). Disengage as a Bonus Action takes the Bonus Action with no
+alert. Dash adds a Nimble row (Opportunity Attacks have
 Disadvantage), removed at the start of your next turn and at End Combat. Switching away:
 Speed 30.
 *Covers:* `setup`, `onadd`, `onremove`, `bonusaction.list`, `action.list`; Nimble
@@ -933,9 +936,8 @@ Speed 30.
 3. Cast at 5th; cast Fire Bolt; Detect Magic as a Ritual.
 
 *Expected:* each cast with a 1st–4th-level slot rolls 1d4: about one cast in four at a
-given level alerts "Free Casting: you rolled a 1, so the level 1 slot isn't expended" (a
-2 for level 2) and that slot's used count doesn't rise for it. Level 5 slots, cantrips and
-rituals never alert.
+given level (a 1 for level 1, a 2 for level 2) restores the slot with no alert: that
+slot's used count doesn't rise for it. Level 5 slots, cantrips and rituals never do.
 *Covers:* `prereq` (sweep), `setup`, `cast.after`, `onremove`.
 
 ### Boon of the Night Spirit
@@ -984,6 +986,9 @@ None: every card in this range has code.
   with variant 0, so the pool fills at 0; once the setup row makes it a Forest Gnome the
   max is PB but the free Speak with Animals casts read 0 until the first long rest.
   The description gives PB free casts from the start.
+- **Goliath**, `roll.actions`: "Target Prone if Large or smaller" follows every
+  ancestry's damage boon, not only Hill's Tumble: Fire's Burn and Frost's Chill alert it
+  too.
 - **Durable**, `onuse`: Speedy Recovery regains "a number of Hit Points equal to the
   roll"; `^SpendHitDie` (roll.c `SpendHitDie`) rolls the Hit Die plus the CON modifier.
 - **Healer**, `onuse` (Yourself): Battle Medic heals the Hit Die roll plus PB (no CON).
@@ -1004,9 +1009,6 @@ None: every card in this range has code.
   is replaced on the creation rail (items have no Source, so nothing cascades), against
   "reverse everything in onremove"; the replacement background then adds its own kit on
   top.
-- **Boon of Dimensional Travel**, `cast.after`: only casts of `time: Action` spells
-  remind; Blink Steps after the Attack action (weapon attacks, Unarmed Strike) never
-  does.
 - **Boon of the Night Spirit**, Merge with Shadows (E) `roll.after`: the Invisible ends
   only after an attack roll; casting a non-attack spell (Magic Missile), Dash, another
   Bonus Action or a Reaction leaves Merge with Shadows and Invisible up with no reminder,

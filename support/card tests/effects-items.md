@@ -24,10 +24,10 @@ listed in the last section.
 
 *Expected:* your attack rolls have Disadvantage (two d20s, lower kept). A check that
 requires sight fails automatically: Perception asks "Does the check rely on..." once,
-and Sight (or Both) brings "Blinded: checks that require sight fail automatically";
-Fail closes the roll as failed with no dice rolled, Roll anyway (the table's call)
-rolls normally. A hearing check, Initiative and saves are unaffected. Advantage on
-attacks against you is the attacker's roll (row text only).
+and Sight (or Both) brings "Blinded: check auto-fails"; Fail closes the roll as failed
+with no dice rolled, Roll anyway (the table's call) rolls normally. A hearing check,
+Initiative and saves are unaffected. Advantage on attacks against you is the
+attacker's roll (row text only).
 *Covers:* `roll.before` (attack branch, non-check exit, Initiative exit, ReliesOn ask,
 both Confirm answers).
 
@@ -59,14 +59,16 @@ left Speed is still 0; with none it's 30 again.
 1. Combat → Attack → Dagger; answer Charmer.
 2. Attack → Dagger again; answer Other.
 3. Dice Check → Check → Persuasion.
-4. Cast Magic Missile.
+4. Cast Magic Missile; answer Charmer. Cast Fire Bolt; answer Other.
 
-*Expected:* you can't attack the charmer: each attack first asks "Charmed: is the
-target your charmer? You can't attack it"; Charmer cancels the roll (no dialog),
-Other opens a normal attack. Your own checks are unaffected (the charmer's social
-Advantage is its roll). You also can't target the charmer with damaging abilities or
-magical effects, so a damaging spell should remind you of that before it resolves.
-*Covers:* `roll.before` (non-attack exit, both answers, `^Prevent`).
+*Expected:* you can't attack the charmer: each attack first asks "Charmed: attacking
+your charmer?"; Charmer cancels the roll (no dialog), Other opens a normal attack. Your
+own checks are unaffected (the charmer's social Advantage is its roll). You also can't
+target the charmer with damaging abilities or magical effects: each cast first asks
+"Charmed: targeting your charmer?"; Charmer cancels the cast, Other casts, and Fire
+Bolt's attack doesn't ask again.
+*Covers:* `cast.before` (both answers), `roll.before` (non-attack exit, both answers,
+the Applied latch, `^Prevent`).
 
 ### Concentration
 *Prereq:* Fresh Wizard; cast Detect Magic (a "Concentration (Detect Magic)" row).
@@ -90,12 +92,12 @@ dismiss), `longrest.end`.
 *Prereq:* Fresh Wizard (AC 11).
 1. Add Cover → Half. Dice Check → Save → DEX.
 2. Add Cover → Three-Quarters. Save → DEX again; Save → CON.
-3. Combat → Begin Combat; End Combat; answer Keep. Begin and End again; answer Remove.
+3. Combat → Begin Combat; End Combat.
 
 *Expected:* Half Cover is +2 to AC and DEX saves: AC 13, the DEX save shows a flat +2
 group. Three-Quarters is +5 and only one degree applies, so it replaces Half (one
-Cover row): AC 16, DEX save +5; the CON save gets nothing. Each End Combat asks
-"Combat over: remove Cover?"; Keep leaves it, Remove takes it and AC is 11 again.
+Cover row): AC 16, DEX save +5; the CON save gets nothing. End Combat removes it
+unasked: AC 11 again.
 *Covers:* `onadd` (both variants), `onremove`, `roll.before`, `combat.end`.
 
 ### Deafened
@@ -105,8 +107,8 @@ Cover row): AC 16, DEX save +5; the CON save gets nothing. Each End Combat asks
 3. Check → Insight; answer Sight. Then Combat → Begin Combat; Save → WIS.
 
 *Expected:* a check that requires hearing fails automatically: Hearing and Both bring
-"Deafened: checks that require hearing fail automatically"; Fail ends the roll failed,
-Roll anyway rolls normally. A sight-only check, Initiative and saves are unaffected.
+"Deafened: check auto-fails"; Fail ends the roll failed, Roll anyway rolls normally. A
+sight-only check, Initiative and saves are unaffected.
 *Covers:* `roll.before` (non-check and Initiative exits, ReliesOn, both answers).
 
 ### Dodging
@@ -143,10 +145,9 @@ level opens the death-save screen dead.
 3. Combat → Begin Combat; Take Turn.
 
 *Expected:* Disadvantage on ability checks and attack rolls while the source of fear
-is in line of sight: checks and attacks ask "Frightened: Disadvantage while the source
-of fear is in sight" (In sight preselected); In sight adds Disadvantage, Not in sight
-doesn't. Saves are unaffected. Your turn starts with "Frightened: you can't willingly
-move closer to the source of fear".
+is in line of sight: checks and attacks ask "Frightened: source of fear in sight?" (In
+sight preselected); In sight adds Disadvantage, Not in sight doesn't. Saves are
+unaffected. Your turn starts with "Can't move closer to the source of fear".
 *Covers:* `roll.before` (both answers, save exit), `turn.start`.
 
 ### Grappled
@@ -157,7 +158,7 @@ move closer to the source of fear".
 
 *Expected:* Speed 0: a Can't Move row appears under it and Speed shows 0.
 Disadvantage on attacks against anyone but the grappler: each attack asks
-"Grappled: is the target your grappler?"; Grappler rolls normally, Other with
+"Grappled: attacking your grappler?"; Grappler rolls normally, Other with
 Disadvantage. Removing Grappled takes Can't Move; Speed 30.
 *Covers:* `onadd`, `roll.before`.
 
@@ -172,10 +173,10 @@ Disadvantage. Removing Grappled takes Can't Move; Speed 30.
 
 *Expected:* a successful Hide leaves you Hidden with the Invisible condition (an
 Invisible row under it). A spell without a Verbal component doesn't reveal you:
-Message leaves both. A Verbal spell does: Fire Bolt alerts "Hidden: the Verbal
-component reveals you" and both rows go. Your attack has Advantage (Invisible's
-question) and reveals you: once the d20s roll, Hidden and Invisible are gone. End
-Combat asks "Combat over: remove Hidden?". Noise louder than a whisper is the table's.
+Message leaves both. A Verbal spell does: casting Fire Bolt takes both rows. Your
+attack has Advantage (Invisible's question) and reveals you: once the d20s roll,
+Hidden and Invisible are gone. End Combat asks "Remove Hidden?". Noise louder than a
+whisper is the table's.
 *Covers:* `onadd`, `roll.after`, `cast.after` (V and non-V), `combat.end`.
 
 ### Immunity
@@ -193,11 +194,10 @@ Combat asks "Combat over: remove Hidden?". Noise louder than a whisper is the ta
 3. Combat → Begin Combat; Take Turn.
 4. Remove Incapacitated.
 
-*Expected:* Concentration is broken: the add alerts "Incapacitated: your
-Concentration ends" and Concentration and Detect Magic's rows go. You can't speak or
-take actions: Can't Speak and Can't Cast rows appear under Incapacitated, and casting
-confirms "Can't cast spells" first. Initiative has Disadvantage (Surprised). The turn
-starts with "Incapacitated: you can't take any action, Bonus Action, or Reaction".
+*Expected:* Concentration is broken: the add takes Concentration and Detect Magic's
+rows. You can't speak or take actions: Can't Speak and Can't Cast rows appear under
+Incapacitated, and casting confirms "Can't cast spells" first. Initiative has
+Disadvantage (Surprised). The turn starts with "No action, Bonus Action, or Reaction".
 Removing it takes both dependents.
 *Covers:* `onadd` (dependents, Concentration branch), `roll.before`, `turn.start`.
 
@@ -220,7 +220,7 @@ Advantage, Sees you doesn't. Checks are unaffected.
 
 *Expected:* you're Incapacitated and your Speed is 0: Incapacitated and Can't Move rows
 appear under it; Speed 0. STR and DEX saves fail automatically: they ask "Paralyzed:
-STR and DEX saves fail automatically"; Fail closes the roll failed without rolling,
+STR/DEX saves auto-fail"; Fail closes the roll failed without rolling,
 Roll anyway rolls. CON asks nothing. Removal takes both dependents.
 *Covers:* `onadd`, `roll.before`.
 
@@ -235,8 +235,8 @@ Roll anyway rolls. CON asks nothing. Removal takes both dependents.
 *Expected:* Petrified brings Incapacitated, Speed 0, Resistance to all damage and
 immunity to Poisoned: adding it ends Poisoned and adds Incapacitated, Can't Move and
 Resistance rows. The damage asks no type and deals 3. Poisoned is refused first
-("Petrified: immune to Poisoned. Add anyway?"): Immune adds nothing, Add adds it. The
-DEX save offers the auto-fail confirm. Removal takes the three dependents; the
+("Petrified: immune to Poisoned", Immune preselected): Immune adds nothing, Add adds
+it. The DEX save offers the auto-fail confirm. Removal takes the three dependents; the
 Poisoned you added stays.
 *Covers:* `onadd`, `effect.before` (both answers), `roll.before`.
 
@@ -250,17 +250,15 @@ Poisoned you added stays.
 ### Prone
 *Prereq:* Fresh Wizard.
 1. Add Prone twice. Attack → Dagger.
-2. Prone row → Trigger; answer Stay. Trigger again; answer Stand.
+2. Prone row → Trigger.
 3. Add Prone and Grappled. Trigger. Combat → Begin Combat; Take Turn.
 4. Remove Grappled; End Turn; Take Turn.
 
-*Expected:* "Prone ×2"; your attack has Disadvantage. Righting yourself costs half your
-Speed: Trigger asks "Stand up for 15 ft of movement?"; Stay keeps both, Stand ends the
-condition (both rows go). With Speed 0 you can't right yourself: Trigger alerts
-"Prone: your Speed is 0, so you can't right yourself" and the turn alerts "…so you
-can't stand up". At Speed 30 the turn alerts "Prone: crawl, or Trigger to stand up
-(15 ft of movement)".
-*Covers:* `onuse` (Speed 0, both answers), `turn.start` (both branches), `roll.before`.
+*Expected:* "Prone ×2"; your attack has Disadvantage. Trigger stands you up unasked,
+ending the condition (both rows go). With Speed 0 you can't right yourself: Trigger
+alerts "Speed 0: can't stand" (the row stays) and the turn starts with no reminder. At
+Speed 30 the turn reminds "Standing up costs 15 ft" (half your Speed).
+*Covers:* `onuse` (Speed 0, stand), `turn.start` (both branches), `roll.before`.
 
 ### Resistance
 *Prereq:* Fresh Wizard; Resistance → Fire added twice.
@@ -304,7 +302,7 @@ lasts 1 round.
 2. Remove Stunned.
 
 *Expected:* you're Incapacitated (a row under it; Speed unchanged). STR and DEX saves
-fail automatically: the DEX save asks "Stunned: STR and DEX saves fail automatically"
+fail automatically: the DEX save asks "Stunned: STR/DEX saves auto-fail"
 and Fail ends it failed; WIS asks nothing. Removal takes Incapacitated.
 *Covers:* `onadd`, `roll.before`.
 
@@ -325,7 +323,7 @@ passed. Checks have no button.
 3. Remove Unconscious.
 
 *Expected:* you drop what you hold, and are Incapacitated, Prone and at Speed 0: the
-add alerts "Unconscious: you drop whatever you're holding"; Incapacitated, Can't Move
+add alerts "Drop whatever you're holding"; Incapacitated, Can't Move
 and Prone rows appear. STR and DEX saves fail automatically (the auto-fail confirm).
 When it ends you remain Prone: removal takes Incapacitated and Can't Move; Prone
 stays.
@@ -355,22 +353,23 @@ with". Taking the armor off removes the row.
 
 ### Acid
 *Prereq:* Fresh Wizard; Add Item Acid ×2.
-1. Combat → Attack → Throw Acid; Cancel.
-2. Throw Acid; Throw. Then throw the second.
+1. Combat → Attack → Throw Acid; answer Saved.
+2. Throw Acid; answer Failed; dismiss the damage roll. Throw again; Failed; roll.
 
 *Expected:* the target makes a DEX save, DC 8 + DEX + PB, or takes 2d6 Acid: the
-confirm reads "Acid: DEX save DC 11; 2d6 Acid on a failure". Cancel keeps both. Throw
-spends a vial (count 1) and opens a 2d6 Acid damage roll; the second throw removes the
-row.
-*Covers:* `attack.list` (cancel and throw, `^RemoveItem` of Self).
+entry's detail is "DEX save DC 11" and throwing asks "Target's DEX save, DC 11"
+(Failed preselected). Saved spends a vial (count 1) and rolls nothing. Failed opens a
+2d6 Acid damage roll: dismissed, the vial is kept; rolled, it's spent and the row goes.
+*Covers:* `attack.list` (both answers, dismissed roll, `^RemoveItem` of Self).
 
 ### Alchemist's Fire
-*Prereq:* Fresh Wizard; Add Item Alchemist's Fire.
-1. Attack → Throw Alchemist's Fire; Cancel. Again; Throw.
+*Prereq:* Fresh Wizard; Add Item Alchemist's Fire ×2.
+1. Attack → Throw Alchemist's Fire; answer Saved. Again; answer Failed; roll.
 
-*Expected:* DEX save DC 11, or 1d4 Fire and the target starts burning: "Alchemist's
-Fire: DEX save DC 11; 1d4 Fire and burning on a failure". Cancel keeps it; Throw spends
-the flask and rolls 1d4 Fire. The burning is the target's: no Burning row on you.
+*Expected:* DEX save DC 11, or 1d4 Fire and the target starts burning: "Target's DEX
+save, DC 11". Saved spends a flask and rolls nothing; Failed rolls 1d4 Fire, alerts
+"Burning: 1d4 Fire each turn until put out" and spends the flask. The burning is the
+target's: no Burning row on you.
 *Covers:* `attack.list`.
 
 ### Amulet of Health
@@ -395,14 +394,14 @@ is over by the rest's end: the short rest removes the row (a long rest would too
 
 ### Ball Bearings
 *Prereq:* Fresh Wizard; Add Item Ball Bearings.
-1. Use; dismiss the menu. Use → Spill them.
-2. Use → Save: you entered them; until you have both outcomes.
+1. Use.
+2. Spilled Ball Bearings row → Trigger: you entered them; until you have both outcomes.
 
-*Expected:* dismissing does nothing. Spilling reminds "A creature entering the area: DC
-10 DEX save or Prone". Entering them yourself is a DC 10 DEX save titled "Ball
-Bearings": failing adds Prone, passing adds nothing. The bearings are recovered, not
-used up: the item stays.
-*Covers:* `onuse` (all menu branches, save pass/fail).
+*Expected:* spilling alerts "Entering: DC 10 DEX save or Prone" and leaves a Spilled
+Ball Bearings row. Entering them yourself is a DC 10 DEX save titled "Ball Bearings":
+failing adds Prone, passing adds nothing. The bearings are recovered, not used up: the
+item stays.
+*Covers:* item `onuse`; Spilled Ball Bearings `onuse` (save pass/fail).
 
 ### Basic Poison
 *Prereq:* Fresh Wizard; Add Item Basic Poison ×2; Combat → Begin Combat.
@@ -410,15 +409,17 @@ used up: the item stays.
 2. Attack → Dagger; Hit; on the damage roll press "Basic Poison: +1d4"; answer Ammo left.
 3. Attack → Quarterstaff; Hit. Attack → Fire Bolt; Hit.
 4. Attack → Dagger; Hit; press it; answer Used up.
-5. Use the second; End Combat; answer Remove.
+5. Use the second; Take Turn; End Combat; Short rest.
 
 *Expected:* coating spends a vial and adds a Basic Poison row. Piercing or Slashing
 damage from the coated weapon deals an extra 1d4 Poison: the Dagger's damage roll
 offers the button, which adds a rolled 1d4 Poison group, goes for that roll, and asks
-"Is the poison used up?" (Ammo left keeps the row, Used up removes it). The
-Quarterstaff (Bludgeoning) and Fire Bolt (a spell) get no button. The poison lasts 1
-minute: End Combat asks "Combat over: remove Basic Poison?".
-*Covers:* item `onuse`; effect `roll.actions` (each gate, both answers), `combat.end`.
+"Poison used up?" (Ammo left preselected; Ammo left keeps the row, Used up removes it).
+The Quarterstaff (Bludgeoning) and Fire Bolt (a spell) get no button. The poison lasts
+1 minute: the row reads "10 turns" and your turn's start lowers it to 9; End Combat
+leaves it, and the short rest ends it.
+*Covers:* item `onuse`; effect `roll.actions` (each gate, both answers), `turn.start`,
+`shortrest.end`, `longrest.end`.
 
 ### Bedroll
 *Prereq:* Fresh Wizard; Add Item Bedroll.
@@ -465,16 +466,17 @@ gives 13 from the bracers. Dropping the worn Shield gives 13 too (the +2 returns
 
 ### Caltrops
 *Prereq:* Fresh Wizard; Add Item Caltrops.
-1. Use → Spread them.
-2. Use → Save: you entered them; until you fail.
+1. Use.
+2. Spread Caltrops row → Trigger: you entered them; until you fail.
 3. Combat → Begin Combat; Take Turn.
 
-*Expected:* spreading reminds of the DC 15 DEX save, 1 Piercing and Speed 0; the
-caltrops are recovered later, so the item stays. Entering them yourself is a DC 15
-DEX save ("Caltrops"): a failure deals 1 Piercing and Speed 0 until the start of your
-next turn (a Caltrops effect row with Can't Move); a pass does nothing. Your turn's
-start removes it (End Combat would too).
-*Covers:* item `onuse` (all branches); effect `onadd`, `turn.start`, `combat.end`.
+*Expected:* spreading alerts "Entering: DC 15 DEX save; fail: 1 Piercing, Speed 0" and
+leaves a Spread Caltrops row; the caltrops are recovered later, so the item stays.
+Entering them yourself is a DC 15 DEX save ("Caltrops"): a failure deals 1 Piercing
+and Speed 0 until the start of your next turn (a Caltrops effect row with Can't Move);
+a pass does nothing. Your turn's start removes it (End Combat would too).
+*Covers:* item `onuse`; Spread Caltrops `onuse` (pass, fail); Caltrops `onadd`,
+`turn.start`, `combat.end`.
 
 ### Chain
 *Prereq:* Fresh Wizard; Add Item Chain.
@@ -483,11 +485,10 @@ start removes it (End Combat would too).
 3. Combat → Begin Combat; Take Turn; Action → "Escape the Chain".
 
 *Expected:* binding a creature is a DC 13 Athletics check "Chain: bind a creature"; a
-pass alerts "Bound. Escape: DC 18 DEX (Acrobatics); burst: DC 20 STR (Athletics)". The
-item stays. Chained is put on you by someone else, so you add it by hand: it brings
-Restrained; escaping is a DC 18 Acrobatics check and bursting a DC 20 Athletics check,
-either one removing it (and Restrained) on a pass; the Action list offers "Escape the
-Chain".
+pass alerts "Escape DC 18 Acrobatics; burst DC 20 Athletics". The item stays. Chained
+is put on you by someone else, so you add it by hand: it brings Restrained; escaping
+is a DC 18 Acrobatics check and bursting a DC 20 Athletics check, either one removing
+it (and Restrained) on a pass; the Action list offers "Escape the Chain".
 *Covers:* `onuse`; Chained's `onadd`, `onuse`, `action.list`.
 
 ### Climber's Kit
@@ -563,37 +564,38 @@ ledge or catch"); the hook stays.
 *Prereq:* Fresh Wizard; Add Item Healer's Kit.
 1. Use. Edit the uses to 1. Use.
 
-*Expected:* ten uses (ten pips). Each Use expends one and reminds that it stabilizes an
-Unconscious creature at 0 HP with no Medicine check: "...Uses left: 9", kit kept; with
-1 left, "Uses left: 0" and the spent kit goes.
+*Expected:* ten uses (ten pips). Each Use expends one with no alert: nine pips, kit
+kept; with 1 left, the spent kit goes.
 *Covers:* `onuse` (both consumed outcomes), the `uses` pool.
 
 ### Holy Water
-*Prereq:* Fresh Wizard; Add Item Holy Water.
-1. Attack → Throw Holy Water; Cancel. Again; Throw.
+*Prereq:* Fresh Wizard; Add Item Holy Water ×2.
+1. Attack → Throw Holy Water; answer Saved. Again; answer Failed; roll.
 
-*Expected:* DEX save DC 11, or a Fiend or Undead takes 2d8 Radiant: "Holy Water: DEX
-save DC 11; a Fiend or Undead takes 2d8 Radiant on a failure"; Cancel keeps it; Throw
-spends the flask and rolls 2d8 Radiant.
+*Expected:* DEX save DC 11, or a Fiend or Undead takes 2d8 Radiant: "Target's DEX save,
+DC 11; Fiend/Undead only". Saved spends a flask and rolls nothing; Failed rolls 2d8
+Radiant and spends the flask.
 *Covers:* `attack.list`.
 
 ### Hunting Trap
 *Prereq:* Fresh Wizard; Add Item Hunting Trap.
-1. Use → Set it. Use → Sprung: roll damage.
-2. Use → Free a creature (try until you fail once).
-3. Use → Save: you stepped on it (until you fail); dismiss the damage roll once.
+1. Use → Set it. Set Hunting Trap row → Trigger → Sprung: roll its damage.
+2. Use → Free a trapped creature (try until you fail once).
+3. Use → Set it; its row → Trigger → You stepped on it (until you fail); dismiss the
+   damage roll once.
 4. Trapped row → Trigger (until you fail, then pass). Re-trap; Combat → Begin Combat;
    Take Turn; Action → Free yourself (DC 13 Athletics).
 
-*Expected:* setting it reminds of the DC 13 DEX save, 1d4 Piercing and Speed 0. Sprung
-rolls 1d4 Piercing for the victim and changes nothing on you. Freeing a creature is a
-DC 13 Athletics check; a failure alerts "Failed: the trapped creature takes 1
-Piercing damage". Stepping on it yourself: a DC 13 DEX save; on a failure you take
-the 1d4 as Piercing and have Speed 0 (Trapped with Can't Move; dismissing the damage
-roll adds nothing). Freeing yourself takes an action and a DC 13 Athletics check: a
-failure deals you 1 Piercing, a pass removes Trapped; the Action list offers it. The
-trap is never used up.
-*Covers:* item `onuse` (all five branches); Trapped `onadd`, `onuse`, `action.list`.
+*Expected:* setting it alerts "DC 13 DEX save; fail: 1d4 Piercing, trapped" and leaves
+a Set Hunting Trap row. Sprung rolls 1d4 Piercing for the victim, changes nothing on
+you, and the row goes. Freeing a creature is a DC 13 Athletics check; a failure alerts
+"It takes 1 Piercing damage". Stepping on it yourself: a DC 13 DEX save; on a failure
+you take the 1d4 as Piercing and have Speed 0 (Trapped with Can't Move; the set row
+goes; dismissing the damage roll adds nothing). Freeing yourself takes an action and a
+DC 13 Athletics check: a failure deals you 1 Piercing, a pass removes Trapped; the
+Action list offers it. The trap is never used up.
+*Covers:* item `onuse` (every menu branch); Set Hunting Trap `onuse`; Trapped `onadd`,
+`onuse`, `action.list`.
 
 ### Iron Spikes
 *Prereq:* Fresh Wizard; Add Item Iron Spikes.
@@ -635,12 +637,13 @@ a flat +5 once; Nature has none.
 
 ### Net
 *Prereq:* Fresh Wizard; Add Item Net.
-1. Combat → Attack; pick Net.
+1. Combat → Attack → Throw Net; answer Saved. Again; answer Failed.
 2. Start → Add Effect → Item Effects → Netted. Trigger (until you fail, then pass).
 
 *Expected:* the target makes a DEX save, DC 8 + DEX + PB, or is Restrained: the
-entry's detail is "DEX save DC 11"; it alerts "Net: DEX save DC 11 or Restrained; Huge
-or larger succeed. Escape: DC 10 STR (Athletics)". The Net stays. Netted is put on you
+entry's detail is "DEX save DC 11"; throwing asks "Target's DEX save, DC 11; Huge+
+succeed". Saved does nothing more; Failed alerts "Restrained; escape: action, DC 10
+Athletics". The Net stays. Netted is put on you
 by someone else, so you add it by hand: it brings Restrained; escaping takes an action
 and a DC 10 Athletics check, a pass removing it; the Action list offers "Escape the
 Net".
@@ -651,16 +654,17 @@ Net".
 1. Use; dismiss. Use → Pour on a 5-foot square.
 2. Attack → Throw Oil; Throw; answer Saved. Again; answer Failed.
 3. Attack → Quarterstaff; Hit. Attack → Fire Bolt; Hit; press "Burning oil: +5 Fire".
-4. Throw again (Failed); End Combat; answer Remove.
+4. Throw again (Failed); Take Turn; End Combat; Short rest.
 
-*Expected:* dismissing keeps 10. Pouring spends a flask (9) and reminds that once lit
-it burns for 2 rounds, dealing 5 Fire to a creature that enters or ends its turn
-there (once per turn). Each throw ("Oil: DEX save DC 11; covered in oil on a failure")
-spends a flask; Saved adds nothing, Failed adds an Oiled Target row. The target's
-next Fire damage within 1 minute deals 5 extra: the Quarterstaff's damage has no
-button; Fire Bolt's has one, adding a flat 5 Fire group and removing the row. End
-Combat asks "Has the oil dried (1 minute)?".
-*Covers:* item `onuse`, `attack.list`; Oiled Target `roll.actions`, `combat.end`.
+*Expected:* dismissing keeps 10. Pouring spends a flask (9) and alerts "Lit: 2 rounds;
+5 Fire on entering or ending turn". Each throw ("Target's DEX save, DC 11") spends a
+flask; Saved adds nothing, Failed adds an Oiled Target row. The target's next Fire
+damage within 1 minute deals 5 extra: the Quarterstaff's damage has no button; Fire
+Bolt's has one, adding a flat 5 Fire group and removing the row. The new row reads
+"10 turns" and your turn's start lowers it to 9; End Combat leaves it, and the short
+rest ends it.
+*Covers:* item `onuse`, `attack.list`; Oiled Target `roll.actions`, `turn.start`,
+`shortrest.end`, `longrest.end`.
 
 ### Perfume
 *Prereq:* Fresh Wizard; Add Item Perfume.
@@ -689,7 +693,7 @@ hour is over by the rest: the short rest removes the row.
 
 *Expected:* +4 to the STR check to break a door, and Advantage with a helper: the STR
 check offers "Portable Ram" ("+4, break a door") before rolling; it adds a flat +4 and
-asks "Is someone helping with the ram?"; Yes adds Advantage. Once per roll. Arcana has
+asks "Someone helping?"; Yes adds Advantage. Once per roll. Arcana has
 none.
 *Covers:* `roll.actions` (latch, both answers).
 
@@ -753,33 +757,33 @@ check, escaping a DC 15 Acrobatics check, each titled "Rope"; the Rope stays.
 4. Edit a fresh Level 3 scroll's row after picking a spell.
 5. Add Item → Spell Scroll → Level 1; pick Cure Wounds; Use; Stop. Use; Read.
 
-*Expected:* the picker lists only 3rd-level spells. An unpicked scroll alerts "Choose
-the scroll's spell first (Edit)"; picked, it becomes a second "Spell Scroll
-(Fireball)". A spell above the level you can cast needs a spellcasting-ability check
-DC 10 + its level: Using Fireball rolls an INT check DC 13 "Spell Scroll above your
-level"; a failure alerts "The spell disappears from the scroll" and the scroll goes;
-a pass casts Fireball at the scroll's numbers ("DEX save DC 15", 8d6 Fire), no slot,
-and the scroll crumbles. Re-editing keeps the scroll's level: the picker still lists
-only 3rd-level spells. A spell off your class's list is unintelligible: Cure Wounds
-asks "Not on your class's spell list..."; Stop keeps it; Read asks "Heal whom?" and
+*Expected:* the picker lists only 3rd-level spells. An unpicked scroll reads "No
+spell" and its Use alerts "Pick its spell first (Edit)"; picked, the row shows
+Fireball. A spell above the level you can cast needs a spellcasting-ability check DC
+10 + its level: Using Fireball rolls an INT check DC 13 "Spell Scroll above your
+level"; a failure uses the scroll up with nothing cast; a pass casts Fireball at the
+scroll's numbers ("DEX save DC 15", 8d6 Fire), no slot, and the scroll crumbles.
+Re-editing keeps the scroll's level: the picker still lists only 3rd-level spells. A
+spell off your class's list is unintelligible: Cure Wounds asks "Not on your spell
+list: read anyway?" (Stop preselected); Stop keeps it; Read asks "Heal whom?" and
 rolls 2d8 + INT mod with no slot, using the scroll up.
-*Covers:* `setup` (level filter, cancel, fallback), `onuse` (no spell, class confirm both
-ways, above-level check pass/fail/within level, DC/attack table, `^CastAt`).
+*Covers:* `setup` (level filter, cancel), `onuse` (no spell, class confirm both ways,
+above-level check pass/fail/within level, DC/attack table, `^CastAt`).
 
 ### Spell Scroll (Cantrip)
 *Prereq:* Level 5 Wizard (spell save DC 14+).
-1. Add Item Spell Scroll (Cantrip); dismiss the picker; Use.
+1. Add Item → Spell Scroll → Cantrip; dismiss the picker; Use.
 2. Edit; pick Sacred Flame. Use; Stop. Use; Read.
 
-*Expected:* the blank scroll alerts "Choose the scroll's cantrip first (Edit)". The
-picker lists only cantrips; the row then shows Sacred Flame. Off the Wizard list, so
-the class confirm: Stop keeps it; Read casts at the scroll's DC 13, not yours: "DEX
+*Expected:* the blank scroll's Use alerts "Pick its spell first (Edit)". The picker
+lists only cantrips; the row then shows Sacred Flame. Off the Wizard list, so the
+class confirm: Stop keeps it; Read casts at the scroll's DC 13, not yours: "DEX
 save DC 13…", 2d8 Radiant (level 5), and the scroll goes.
 *Covers:* `setup`, `onuse` (blank, class confirm both ways, scroll DC).
 
 ### Spell Scroll (Level 1)
 *Prereq:* Level 5 Wizard (spell attack +6 or more).
-1. Add Item Spell Scroll (Level 1); pick Identify; Use.
+1. Add Item → Spell Scroll → Level 1; pick Identify; Use.
 2. Add another; pick Guiding Bolt; Use; Read.
 3. Add another; pick Magic Missile; add Can't Cast; Use; Cancel.
 
@@ -797,13 +801,13 @@ up.
 3. Use; enter 3. Use; enter 3. Use (the max is now 1); enter 1.
 4. Use. Long rest.
 
-*Expected:* it works while held: unheld it asks "You aren't holding the wand. Use it
-anyway?". Dismissing the "Charges to expend (spell level)" prompt or cancelling the
-cast spends nothing. Up to 3 charges, one per spell level: three cast Magic Missile at
-level 3, "5 darts…" and 5d4+5 Force, no slot; pips 7 → 4 → 1, and the last Use offers
-at most 1. Expending the last charge rolls a d20 ("Last charge: on a 1, the wand
-crumbles"): on a 1 it alerts and the wand goes; otherwise the next Use alerts "The
-wand has no charges", and the long rest (dawn) restores 1d6 + 1 (2–7).
+*Expected:* it works while held: unheld it asks "Not holding the wand: use anyway?"
+(Cancel preselected). Dismissing the "Charges to expend (spell level)" prompt or
+cancelling the cast spends nothing. Up to 3 charges, one per spell level: three cast
+Magic Missile at level 3, "5 darts…" and 5d4+5 Force, no slot; pips 7 → 4 → 1, and the
+last Use offers at most 1. Expending the last charge rolls a d20 ("Last charge: on a
+1, the wand crumbles"): on a 1 the wand goes; otherwise, with no charges, Use alerts
+"No charges", and the long rest (dawn) restores 1d6 + 1 (2–7).
 *Covers:* `onuse` (every branch), the `charges` pool and its `regain`.
 
 ## Data-only cards
@@ -880,26 +884,6 @@ wand has no charges", and the long rest (dawn) restores 1d6 + 1 (2–7).
 
 ## Where the code differs from the description
 
-- **Spell Scroll, Spell Scroll (Cantrip), Spell Scroll (Level 1)** (`setup`,
-  `0 @ ^SetVariant`): the spell is stored as the variant, and `^SetVariant`
-  (`TrapSetVariant` in `src/traps.c`) refuses a (name, variant) that already exists.
-  So a second scroll of the same spell can't be set: it alerts "You already have Spell
-  Scroll (Fireball)" and stays blank, while the row still reads as done (the action
-  returns 1).
-- **Spell Scroll** (`setup`): the level filter matches the variant against
-  `"Cantrip"`…`"Level 9"`; once a spell is picked the variant is the spell, nothing
-  matches, and re-editing lists every spell. The description ties the spell to the
-  scroll's level (and its price), but the scroll can then become any level.
-- **Spell Scroll (Cantrip), Spell Scroll (Level 1)**: these duplicate the generic Spell
-  Scroll's `Cantrip` and `Level 1` variants, so Add Item shows the same scroll three
-  ways.
-- **Charmed** (`roll.before`): the description also says you can't target the charmer
-  with damaging abilities or magical effects, but only attack rolls ask; a save or
-  auto-hit spell (Magic Missile, Burning Hands) cast at the charmer gets no reminder
-  (no `cast.before`).
-- **Oil** (`onuse`, "Pour on a 5-foot square"): the description's lit-oil rule (burns
-  for 2 rounds, 5 Fire to a creature that enters or ends its turn there, once per
-  turn) gets no alert; pouring only spends the flask silently.
 - **Potion of Climbing** (effect `onadd`): the description gives a Climb Speed equal to
   your Speed for the hour; the code copies Speed once when you drink (`d`), so a later
   Speed change (Exhaustion removed, Speed 25 → 30) leaves Climb Speed at the old value.

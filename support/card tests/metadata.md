@@ -152,20 +152,18 @@ widget). After the use, 1 of 2; the short rest doesn't refill it (the descriptio
 remaining stays 1 (§D.1: the extra comes back at the next refill or by Edit). The long
 rest refills it to 3 of 3. Edit sets the remaining count (model.md "State type: pool").
 
-### `state`: pool, `short` reset with a `regain` quote
-*Card:* Poisoner (`doses: pool [PB] short ["Poisoner's Kit" ^HasItem 0 > PB *]`).
-*Prereq:* Level 3 Wizard.
-1. Level up to 4; Feat row → Poisoner (+1 INT).
-2. Use Poisoner twice from its Features row.
-3. Short Rest (Done); check the doses.
-4. Add Item → Tools → Poisoner's Kit (Free). Short Rest again.
-5. Use it once; Long Rest; check the doses.
+### `state`: pool, `short` reset
+*Card:* Orc (`rush: pool [PB] short`).
+*Prereq:* New Game: Wizard, Sage, Orc.
+1. Combat → Begin Combat; Take Turn → Bonus Action → Adrenaline Rush, twice; look at the
+   entry. End Combat.
+2. Short Rest (Done); look at the entry again (Begin Combat, Take Turn).
+3. Use it once; End Combat; Long Rest; look again.
 
-*Expected:* the pool starts full, 2 of 2 (§D.1: a new instance's pools fill), and two
-Uses leave 0. The description makes doses "during a Short or Long Rest … if you have a
-Poisoner's Kit": the first short rest regains none (still 0), the one with the kit
-regains PB (2 of 2), and the long rest refills a `short` pool too (§D.1), through the
-same regain quote: 2 of 2.
+*Expected:* the pool starts full, 2 of 2 (§D.1: a new instance's pools fill): the entry
+reads "2 left", and two uses leave 0, the entry dimmed. The description: "you regain all
+expended uses when you finish a Short or Long Rest": the short rest refills it ("2
+left"), and the long rest refills a `short` pool too (§D.1): "2 left".
 
 ### `state`: pool, `long` reset with a random `regain`
 *Card:* Wand of Magic Missiles (`charges: pool [7] long [6 ^Rand 1 +]`).
@@ -225,7 +223,7 @@ Arcane Recovery (pools, no viewdef), Ritual Adept (neither).
 1. Features page: look at each row's right side; Use Heroic Inspiration on a roll.
 2. Look at the order of the rows under Level 1.
 
-*Expected:* Heroic Inspiration shows a checkbox that clears when spent; Portent shows
+*Expected:* Heroic Inspiration shows a checkbox that checks when spent; Portent shows
 its two numbers; Lucky and Arcane Recovery show pips from their pools (§H.14: "Pools get
 a charges widget automatically"); Ritual Adept shows just its name. Within Level 1,
 rows with something to do or see (an `onuse` or a widget, pips included) come first,
@@ -404,8 +402,8 @@ Scroll, Spellcasting Spells (filters on it).
 *Expected:* the level-up row offers only Wizard spells (Spellcasting's "two Wizard
 spells"): no Cure Wounds. Learn Spell lists it (any class). The scroll's description:
 "If the spell is on your spell list, you can read the scroll … Otherwise, the scroll is
-unintelligible": the Cure Wounds scroll says it's unintelligible before anything is
-cast; the Magic Missile scroll casts.
+unintelligible": the Cure Wounds scroll first asks "Not on your spell list: read
+anyway?", before anything is cast; the Magic Missile scroll casts.
 
 ## Features
 
@@ -650,6 +648,8 @@ Re-checked against res/ and src/ on 2026-10-07.
   **`"Gold" n`** in a manifest: no ROM card uses them (the Wizard and backgrounds give
   gear from `setup` and Gold with `^SetStat`).
 - **`state` plain string slot** (`form: "Bear"`): no ROM card declares one.
+- **A `regain` quote on a `short` pool**: no ROM card has one (the Wand's random
+  `regain` is on a `long` pool).
 - **Spell row expiry for `1 round` and `2 hr`**: the generic Spell card handles them,
   but no `E` spell has those durations (the ROM's `E` durations: 1 min, 10 min, 1 hr,
   8 hr, 24 hr, 10 days, Until dispelled, Special). `6 rounds` (Tsunami) is

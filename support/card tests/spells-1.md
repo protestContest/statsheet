@@ -21,7 +21,7 @@ should show it; where the card's code falls short, the last section says how.
 3. Cast at 3rd; Hit; Trigger the row. Then cast at 2nd and Miss; cast again and dismiss the attack roll.
 4. Cast at 3rd, Hit; Begin Combat; End Combat.
 
-*Expected:* the attack list offers Acid Arrow, a ranged spell attack at your spell attack modifier. A hit rolls 4d4 Acid and leaves an "Acid Arrow" row for the 2d4 Acid due at the end of the target's next turn; its Trigger rolls 2d4 Acid and the row goes. At 3rd both grow by 1d4: 5d4, then 3d4. A miss deals half the initial damage only: an alert says the target takes half, the 4d4 Acid roll opens, and no row is added. A dismissed attack does nothing more. The later damage can't outlast the combat: End Combat removes the row.
+*Expected:* the attack list offers Acid Arrow, a ranged spell attack at your spell attack modifier. A hit rolls 4d4 Acid and leaves an "Acid Arrow" row for the 2d4 Acid due at the end of the target's next turn; its Trigger rolls 2d4 Acid and the row goes. At 3rd both grow by 1d4: 5d4, then 3d4. A miss deals half the initial damage only: an alert "Miss: half damage", the 4d4 Acid roll opens, and no row is added. A dismissed attack does nothing more. The later damage can't outlast the combat: End Combat removes the row.
 *Covers:* `attack.list`, `onuse` (hit, miss, dismissed, upcast); Acid Arrow (effect) `onadd`, `onuse`, `combat.end`.
 
 ### Acid Splash
@@ -57,7 +57,7 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Fresh Wizard.
 1. Cast at 1st. Short rest; long rest.
 
-*Expected:* an alert: one Beast (one more per slot level above 1), WIS save DC 13 or Charmed, and the spell ends if you or an ally damages it. The 24-hour spell leaves a "Spell (Animal Friendship)" row that survives the short rest and goes at the long rest.
+*Expected:* an alert "Up to 1 Beasts: WIS save DC 13 or Charmed" (one more per slot level above 1). The 24-hour spell leaves a "Spell (Animal Friendship)" row that survives the short rest and goes at the long rest.
 *Covers:* `onuse`.
 
 ### Animal Messenger
@@ -65,7 +65,7 @@ should show it; where the card's code falls short, the last section says how.
 1. Cast as a Ritual. Long rest.
 2. Cast at 3rd. Long rest.
 
-*Expected:* the alert gives the CHA save DC, says a Beast whose CR isn't 0 succeeds automatically, and gives the duration: 24 hours, plus 48 per slot level above 2. The ritual spends no slot; its "Spell (Animal Messenger)" row goes at the long rest. At 3rd the alert says 72 hours, and the row outlasts the next long rest (removed by hand). (See the last section.)
+*Expected:* the alert "CHA save DC (DC); above CR 0 succeeds". The ritual spends no slot; its "Spell (Animal Messenger)" row goes at the long rest. At 3rd the spell lasts 72 hours (48 more per slot level above 2), and the row outlasts the next long rest (removed by hand).
 *Covers:* `onuse` (ritual, upcast).
 
 ### Animal Shapes
@@ -85,7 +85,7 @@ should show it; where the card's code falls short, the last section says how.
 3. Cast at 3rd → Reassert control. Cast at 4th and dismiss the menu.
 4. Long rest.
 
-*Expected:* the alert says "Up to 1 Undead, each from a different corpse or pile of bones"; an "Animate Dead" row showing "Undead 1". The Bonus Action list has "Command Undead" (detail "within 60 ft"), which only spends the Bonus Action. Edit sets the count to 3; dismissing keeps it. Reassert renews control over up to 4 (two more per slot level above 3); at 4th, a new animation (the dismissed menu's default) is up to 3. Control lasts 24 hours from each cast, so the long rest removes every Animate Dead row. (See the last section.)
+*Expected:* the alert says "Up to 1 Undead"; an "Animate Dead" row showing "Undead 1". The Bonus Action list has "Command Undead" (detail "within 60 ft"), which only spends the Bonus Action. Edit sets the count to 3; dismissing keeps it. Reassert renews control over up to 4 (two more per slot level above 3); at 4th, a new animation (the dismissed menu's default) is up to 3. Control lasts 24 hours from each cast, so the long rest removes every Animate Dead row. (See the last section.)
 *Covers:* `onuse` (new, reassert, dismissed, upcast); Animate Dead (effect) `onadd`, `onedit`, `viewdef`, `bonusaction.list`, `longrest.end`.
 
 ### Animate Objects
@@ -136,7 +136,7 @@ should show it; where the card's code falls short, the last section says how.
 3. Cast at 6th → Grasping Hand; then the Bonus Action → Clenched Fist; Crush.
 4. Long rest; cast at 5th → Forceful Hand; recast at 5th → Interposing Hand.
 
-*Expected:* Concentration and an "Arcane Hand" row each cast; the cast and each later Bonus Action pick one effect. Clenched Fist: a melee spell attack, 5d8 Force (2d8 more per slot level above 5: 7d8 at 6th). Forceful Hand: STR save DC, or pushed up to 5 + 5 × mod ft. Grasping Hand: DEX save DC, or Grappled with an escape DC equal to your spell save DC. Interposing Hand: you have Half Cover against attacks and effects from or through its space. Crush (Bonus Action only): 4d6 + mod Bludgeoning (6d6 + mod at 6th). A dismissed menu does nothing; the row stays.
+*Expected:* Concentration and an "Arcane Hand" row each cast; the cast and each later Bonus Action pick one effect. Clenched Fist: a melee spell attack, 5d8 Force (2d8 more per slot level above 5: 7d8 at 6th). Forceful Hand: STR save DC, or pushed up to 5 + 5 × mod ft. Grasping Hand: DEX save DC, or Grappled with an escape DC equal to your spell save DC. Interposing Hand: "Half Cover vs. anything through its space". Crush (Bonus Action only): 4d6 + mod Bludgeoning (6d6 + mod at 6th). A dismissed menu does nothing; the row stays.
 *Covers:* `onuse` (all four options, dismissed, upcast); Arcane Hand (effect) `onadd`, `bonusaction.list` (all five options, dismissed).
 
 ### Arcane Sword
@@ -151,9 +151,9 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Level 5 Wizard below max HP, 5 Hit Dice left.
 1. Cast at 2nd; prompt "Arcane Vigor: Hit Point Dice to roll": enter 2; answer the heal.
 2. Cast at 3rd; dismiss the prompt.
-3. Stat page: Edit NumHitDie to 0. Cast; Cancel. Cast; Cast anyway.
+3. Stat page: Edit NumHitDie to 0. Cast; Cancel. Cast; Cast.
 
-*Expected:* you roll one or two unexpended Hit Dice (one more per slot level above 2: the prompt allows 1–2, then 1–3) and regain their total + mod: a 2d6 + mod heal on you, and NumHitDie drops by 2. Dismissed: nothing healed or spent but the slot. With no Hit Dice the cast first asks "Arcane Vigor: you have no Hit Point Dice to spend. Cast anyway?"; Cancel spends nothing; Cast anyway spends the slot and alerts "Arcane Vigor: no Hit Point Dice to spend".
+*Expected:* you roll one or two unexpended Hit Dice (one more per slot level above 2: the prompt allows 1–2, then 1–3) and regain their total + mod: a 2d6 + mod heal on you, and NumHitDie drops by 2. Dismissed: nothing healed or spent but the slot. With no Hit Dice the cast first asks "No Hit Point Dice. Cast anyway?"; Cancel spends nothing; Cast spends the slot and does nothing more (no prompt, no alert).
 *Covers:* `cast.before` (both answers), `onuse` (roll, dismissed, no dice, upcast).
 
 ### Armor of Agathys
@@ -169,7 +169,7 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Level 3 Wizard.
 1. Cast at 1st; then at 2nd.
 
-*Expected:* an alert gives the STR save DC, half damage on a success, and that a failed target can't take Reactions until the start of its next turn; 2d6 Necrotic, then 3d6 at 2nd.
+*Expected:* an alert "STR save DC (DC); half on success; fail: no Reactions"; 2d6 Necrotic, then 3d6 at 2nd.
 *Covers:* `onuse`.
 
 ### Astral Projection
@@ -178,7 +178,7 @@ should show it; where the card's code falls short, the last section says how.
 2. Take Damage 5. Then Take Damage more than your HP.
 3. Long rest; cast again; Take Turn → Action → "Dismiss Astral Projection".
 
-*Expected:* the confirm reads the whole component: "Requires for each of the spell's targets, one jacinth worth 1,000+ GP and one silver bar worth 100+ GP, all of which the spell consumes". An "Astral Projection" row showing "Body HP" = your HP at the cast. Damage to the astral form lowers HP but not Body HP. At 0 HP the spell ends for you: you aren't dying (HP 1 until you set it), the row goes, and an alert says you're back in your body with (Body HP) Hit Points, to set in the Health menu. Dismissing (a Magic action) shows the same alert. The spell lasts until dismissed: the long rest keeps it.
+*Expected:* the confirm reads the whole component: "Requires for each of the spell's targets, one jacinth worth 1,000+ GP and one silver bar worth 100+ GP, all of which the spell consumes". An "Astral Projection" row showing "Body HP" = your HP at the cast. Damage to the astral form lowers HP but not Body HP. At 0 HP the spell ends for you: you aren't dying (HP 1 until you set it), the row goes, and an alert says "Back in body: set HP to (Body HP)". Dismissing (a Magic action) shows the same alert. The spell lasts until dismissed: the long rest keeps it.
 *Covers:* `onuse`; Astral Projection (effect) `onadd`, `viewdef`, `action.list`, `damage.zero`, `onremove`.
 
 ### Augury
@@ -188,7 +188,7 @@ should show it; where the card's code falls short, the last section says how.
 3. Spells → Augury → Edit: enter 0. Cast.
 4. Long rest; cast once.
 
-*Expected:* the first cast since a long rest always gets an omen: "Augury: the DM gives an omen (Weal, Woe, Weal and woe, or Indifference)". Each later cast before a long rest has a cumulative 25% chance of "Augury: no answer (cast again since your last Long Rest)": 25%, 50%, 75%, and the fifth cast always. Editing the count to 0 makes the next cast a first one (an omen). After the long rest the first cast answers again.
+*Expected:* the first cast since a long rest always gets an omen (no alert; the DM gives it). Each later cast before a long rest has a cumulative 25% chance of "No answer (repeat casting)": 25%, 50%, 75%, and the fifth cast always. Editing the count to 0 makes the next cast a first one (no alert). After the long rest the first cast answers again.
 *Covers:* `onuse` (answer, no answer), `onedit`, `longrest.end`.
 
 ### Aura of Life
@@ -219,13 +219,6 @@ should show it; where the card's code falls short, the last section says how.
 *Expected:* Concentration and an "Aura of Vitality" row; creating the aura restores 2d6 HP to one creature in it (You raises your HP, Other doesn't). Outside combat the Trigger offers the same heal. At the start of each of your turns the app offers the 2d6 heal; it takes no action, so the Bonus Action stays unspent. (See the last section.)
 *Covers:* `onuse`; Aura of Vitality (effect) `onadd`, `onuse`, `bonusaction.list`.
 
-### Awaken
-*Prereq:* Level 9 Wizard.
-1. Cast (8-hour casting).
-
-*Expected:* confirm "Requires an agate worth 1,000+ GP, which the spell consumes"; then an alert: the target is Charmed by you for 30 days, or until you or your allies damage it. Instantaneous: no row.
-*Covers:* `onuse`.
-
 ## B
 
 ### Bane
@@ -243,14 +236,14 @@ should show it; where the card's code falls short, the last section says how.
 2. Attack with Fire Bolt; Hit. Attack with Unarmed Strike; Hit.
 3. Spells → Banishing Smite → Cast.
 
-*Expected:* a hit with a melee weapon or an Unarmed Strike offers "Banishing Smite" on its damage roll (Fire Bolt's doesn't). Casting it alerts: at 50 HP or fewer after this attack, the target makes a CHA save DC (DC) or is banished (Incapacitated) while the spell lasts; it adds 5d10 Force to the open roll, and the offer is gone. Each cast leaves Concentration. Cast outright: the alert, then its own 5d10 Force roll.
+*Expected:* a hit with a melee weapon or an Unarmed Strike offers "Banishing Smite" on its damage roll (Fire Bolt's doesn't). Casting it alerts "50 HP or less after hit: CHA save DC (DC) or banished"; it adds 5d10 Force to the open roll, and the offer is gone. Each cast leaves Concentration. Cast outright: the alert, then its own 5d10 Force roll.
 *Covers:* `roll.actions` (melee weapon, unarmed, ranged spell, applied), `onuse` (in a damage roll, alone).
 
 ### Banishment
 *Prereq:* Level 9 Wizard.
 1. Cast at 4th; then at 5th.
 
-*Expected:* an alert: up to 1 creature (one more per slot level above 4: 2 at 5th), CHA save DC, or banished to a demiplane, Incapacitated, while the spell lasts. A Concentration row.
+*Expected:* an alert "Up to 1 creatures: CHA save DC (DC) or banished" (one more per slot level above 4: 2 at 5th). A Concentration row.
 *Covers:* `onuse`.
 
 ### Barkskin
@@ -277,7 +270,7 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Level 15 Wizard.
 1. Cast.
 
-*Expected:* an alert gives the INT save DC: on a failure, 10d12 Psychic and the target can't cast spells or take the Magic action (it repeats the save every 30 days); on a success, half damage only. Then 10d12 Psychic. No row.
+*Expected:* an alert "INT save DC (DC); success: half; fail: no spells or Magic action". Then 10d12 Psychic. No row.
 *Covers:* `onuse`.
 
 ### Bestow Curse
@@ -287,18 +280,18 @@ should show it; where the card's code falls short, the last section says how.
 3. Cast at 3rd; answer Saved.
 4. Cast Detect Magic; cast Bestow Curse at 5th; Cursed; dismiss the menu. Long rest.
 5. Add Effect → Cursed → WIS. Save → WIS; Check → Insight; Save → INT.
-6. Add Effect → Cursed → Attacks. Attack with Fire Bolt; before rolling, pick "Cursed: vs the caster".
+6. Add Effect → Cursed → Attacks. Attack with Fire Bolt; at "Cursed: attacking the caster?" pick Yes.
 7. Add Effect → Cursed → Dodge; on its "Caster's DC" row enter 14. Begin Combat; Take Turn.
 8. Add Effect → Cursed → Necrotic; Trigger it. Trigger the WIS row.
 
-*Expected:* the cast asks "WIS save DC (DC). Is the target cursed?". Step 1: Concentration (replacing Detect Magic's) and a "Bestow Curse (Necrotic)" row; your damage roll against the target offers an extra 1d8 Necrotic (detail "cursed target"), once per roll. Saved: the spell ends (no Concentration, no row). At 5th the spell needs no Concentration (no break confirm; Detect Magic stays) and lasts 8 hours: a "Bestow Curse (STR)" row (the menu's first option), gone at the long rest. Cursed on you: WIS gives Disadvantage on WIS saves and checks (Insight), not on INT; Attacks offers Disadvantage before the d20 rolls; Dodge: its row shows "DC 14", and your turn's start rolls a WIS save "Cursed" against 14, a failure alerting "Cursed: take the Dodge action this turn"; Necrotic: Trigger rolls 1d8 "Cursed: extra Necrotic" and you take it. The WIS row's Trigger does nothing.
+*Expected:* the cast asks "WIS save DC (DC); did it fail?" (Cursed/Saved). Step 1: Concentration (replacing Detect Magic's) and a "Bestow Curse (Necrotic)" row; your damage roll against the target offers an extra 1d8 Necrotic (detail "cursed target"), once per roll. Saved: the spell ends (no Concentration, no row). At 5th the spell needs no Concentration (no break confirm; Detect Magic stays) and lasts 8 hours: a "Bestow Curse (STR)" row (the menu's first option), gone at the long rest. Cursed on you: WIS gives Disadvantage on WIS saves and checks (Insight), not on INT; Attacks asks before the d20 rolls, Yes giving Disadvantage; Dodge: its row shows "DC 14", and your turn's start rolls a WIS save "Cursed" against 14, a failure alerting "Cursed: take the Dodge action"; Necrotic: Trigger rolls 1d8 "Cursed: extra Necrotic" and you take it. The WIS row's Trigger does nothing.
 *Covers:* `cast.before` (level 3, 5+), `onuse` (cursed, saved, dismissed); Bestow Curse (effect) `onadd`, `longrest.end`, `roll.actions`; Cursed `setup`, `roll.before`, `roll.actions`, `turn.start`, `onuse`.
 
 ### Black Tentacles
 *Prereq:* Level 7 Wizard.
 1. Cast. Trigger the row.
 
-*Expected:* Concentration; an alert: each creature in the 20-ft square makes a STR save DC (DC), or takes 3d6 Bludgeoning and is Restrained; escaping takes an action and a STR (Athletics) check against your DC. 3d6 Bludgeoning; a "Black Tentacles" row. Trigger (a creature entering or ending its turn there): the same STR save and 3d6 Bludgeoning.
+*Expected:* Concentration; an alert "STR save DC (DC); fail: damage, Restrained (escape DC (DC))". 3d6 Bludgeoning; a "Black Tentacles" row. Trigger (a creature entering or ending its turn there): "STR save DC (DC); fail: damage, Restrained" and 3d6 Bludgeoning.
 *Covers:* `onuse`; Black Tentacles (effect) `onadd`, `onuse`.
 
 ### Blade Barrier
@@ -338,7 +331,7 @@ should show it; where the card's code falls short, the last section says how.
 2. Attack with Fire Bolt; Hit.
 3. Spells → Blinding Smite → Cast at 3rd.
 
-*Expected:* a melee weapon hit offers "Blinding Smite"; casting it alerts that the target is Blinded and makes a CON save DC (DC) at the end of each of its turns to end it, and adds 3d8 Radiant to the open roll (4d8 at 4th); the offer goes once used. No offer on Fire Bolt. Cast outright: the alert and its own 3d8 Radiant roll. Concentration each time.
+*Expected:* a melee weapon hit offers "Blinding Smite"; casting it alerts "Blinded; CON save DC (DC) at the end of its turns", and adds 3d8 Radiant to the open roll (4d8 at 4th); the offer goes once used. No offer on Fire Bolt. Cast outright: the alert and its own 3d8 Radiant roll. Concentration each time.
 *Covers:* `roll.actions`, `onuse` (in a damage roll, alone, upcast).
 
 ### Blindness/Deafness
@@ -347,7 +340,7 @@ should show it; where the card's code falls short, the last section says how.
 2. Begin Combat; Take Turn; End Turn (repeat until the save succeeds).
 3. Add Effect → Blindness/Deafness → Blinded; Caster's DC 12. End Combat.
 
-*Expected:* no Concentration. The alert: 1 creature (one more per slot level above 2: 2 at 3rd), CON save DC (DC) or Blinded or Deafened, repeating the save at the end of each of its turns. Not you: a "Spell (Blindness/Deafness)" row. You: Deafened: a "Blindness/Deafness (Deafened)" row with Deafened, its DC yours. Each End Turn rolls a CON save "Blindness/Deafness" against it; a success ends it (the row and Deafened go). Hand-added: the row shows "DC 12" and adds Blinded. The 1-minute spell asks at End Combat "Remove Blindness/Deafness?": Remove ends it, Keep keeps it.
+*Expected:* no Concentration. The alert: "1 creature(s): CON save DC (DC); fail: Blinded/Deafened" (one more per slot level above 2: 2 at 3rd). Not you: a "Spell (Blindness/Deafness)" row. You: Deafened: a "Blindness/Deafness (Deafened)" row with Deafened, its DC yours. Each End Turn rolls a CON save "Blindness/Deafness" against it; a success ends it (the row and Deafened go). Hand-added: the row shows "DC 12" and adds Blinded. The 1-minute spell asks at End Combat "Remove Blindness/Deafness?": Remove ends it, Keep keeps it.
 *Covers:* `onuse` (not you, you); Blindness/Deafness (effect) `setup`, `onadd` (cast, by hand), `turn.end`, `combat.end`.
 
 ### Blink
@@ -355,7 +348,7 @@ should show it; where the card's code falls short, the last section says how.
 1. Cast. Begin Combat; Take Turn; End Turn. Repeat until the d6 lands 4–6, then Take Turn.
 2. End Combat; Keep. End Combat again (after Begin Combat); Remove.
 
-*Expected:* a "Blink" row, no Concentration. Each End Turn rolls 1d6 "Blink"; on 4–6 an alert says you're on the Ethereal Plane until your next turn, and the next Take Turn alerts that you return to a space within 10 ft of where you left; 1–3 says nothing. The 1-minute spell asks at End Combat "Remove Blink?".
+*Expected:* a "Blink" row, no Concentration. Each End Turn rolls 1d6 "Blink"; on 4–6 you're on the Ethereal Plane until your next turn (no alert; the roll shows it), and the next Take Turn alerts "Blink: reappear within 10 ft"; after 1–3 it says nothing. The 1-minute spell asks at End Combat "Remove Blink?".
 *Covers:* `onuse`; Blink (effect) `turn.end`, `turn.start`, `combat.end`.
 
 ### Bubbling Cauldron
@@ -365,7 +358,7 @@ should show it; where the card's code falls short, the last section says how.
 3. Begin Combat; Take Turn → Bonus Action → "Bubbling Cauldron: take a potion"; repeat until it's empty.
 4. Long rest; cast again (Potion of Healing); check Items. Long rest; cast again; dismiss the menu; Trigger; short rest.
 
-*Expected:* a "Bubbling Cauldron (Potion of Healing)" row with (mod, at least 1) potions as pips. You adds a Potion of Healing to Items, Ally adds nothing; each spends a pip. Taking one is a Bonus Action. The last one alerts "That was the last potion: the cauldron disappears" and the row goes. Casting again makes the cauldron's unconsumed potions from the earlier cast disappear: the Potions of Healing it gave you leave Items. Dismissed: a plain row whose Trigger asks nothing and spends a pip. The 10-minute spell ends at the short rest.
+*Expected:* a "Bubbling Cauldron (Potion of Healing)" row with (mod, at least 1) potions as pips. You adds a Potion of Healing to Items, Ally adds nothing; each spends a pip. Taking one is a Bonus Action. Taking the last one ends the spell: the row goes, with no alert. Casting again makes the cauldron's unconsumed potions from the earlier cast disappear: the Potions of Healing it gave you leave Items. Dismissed: a plain row whose Trigger asks nothing and spends a pip. The 10-minute spell ends at the short rest.
 *Covers:* `onuse` (pick, dismissed); Bubbling Cauldron (effect) `state` pool, `onadd`, `onuse` (you, ally, other potion, last), `bonusaction.list`, `shortrest.end`, `longrest.end`.
 
 ### Burning Hands
@@ -404,7 +397,7 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Level 9 Wizard.
 1. Cast at 4th; then at 5th. Short rest.
 
-*Expected:* an alert: up to 1 creature (2 at 5th), WIS save DC (DC) with Advantage if you or your allies are fighting it, or Charmed until the spell ends or you or your allies damage it. "Spell (Charm Monster)" rows; the 1-hour spell ends at the short rest.
+*Expected:* an alert "Up to 1 creatures: WIS save DC (DC); Adv. if fighting you" (2 at 5th). "Spell (Charm Monster)" rows; the 1-hour spell ends at the short rest.
 *Covers:* `onuse`.
 
 ### Charm Person
@@ -429,7 +422,7 @@ should show it; where the card's code falls short, the last section says how.
 4. Cast at 2nd; Cold; Hit with a pair; Leap; Hit with a pair; Leap; Hit with a pair.
 5. Cast once more and dismiss the type menu.
 
-*Expected:* a ranged spell attack, 3d8 Fire on a hit (1d8 more per slot level above 1). Two matching d8s ask "Matching d8s: the orb leaps to a creature within 30 ft it hasn't targeted. Attack it?" (Leap/Stop); Leap makes a new attack and damage roll. The orb leaps at most as many times as the slot's level: at 1st the second pair doesn't ask; at 2nd, 4d8 Cold and two leaps, the third pair not asking. No pair, a miss or Stop ends the cast. A dismissed type menu ends it (the slot is spent).
+*Expected:* a ranged spell attack, 3d8 Fire on a hit (1d8 more per slot level above 1). Two matching d8s ask "Matching d8s: leap to a new target?" (Stop/Leap, Leap preselected); Leap makes a new attack and damage roll. The orb leaps at most as many times as the slot's level: at 1st the second pair doesn't ask; at 2nd, 4d8 Cold and two leaps, the third pair not asking. No pair, a miss or Stop ends the cast. A dismissed type menu ends it (the slot is spent).
 *Covers:* `attack.list`, `state`, `onuse` (leap loop, leaps left, stop, miss, dismissed), `roll.after`.
 
 ### Circle of Death
@@ -462,10 +455,10 @@ should show it; where the card's code falls short, the last section says how.
 ### Cloud of Daggers
 *Prereq:* Level 5 Wizard.
 1. Cast at 2nd. Trigger the row.
-2. Take Turn → Action → "Cloud of Daggers: move" → Yes. Repeat → No.
+2. Take Turn → Action → "Cloud of Daggers: move" → Damage. Repeat → No.
 3. Cast at 3rd; Trigger.
 
-*Expected:* Concentration; 4d4 Slashing at the cast and on each Trigger; a "Cloud of Daggers" row. Moving the Cube is a Magic action (detail "Magic action, 30 ft"); it asks "Did the Cube move into a creature's space?": Yes rolls 4d4, No only spends the Action. At 3rd, 6d4 (2d4 per slot level above 2) both times.
+*Expected:* Concentration; 4d4 Slashing at the cast and on each Trigger; a "Cloud of Daggers" row. Moving the Cube is a Magic action (detail "Magic action, 30 ft"); it asks "Into a creature's space?": Damage rolls 4d4, No only spends the Action. At 3rd, 6d4 (2d4 per slot level above 2) both times.
 *Covers:* `onuse` (upcast); Cloud of Daggers (effect) `onadd`, `onuse`, `action.list` (yes, no).
 
 ### Cloudkill
@@ -481,14 +474,14 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Fresh Wizard.
 1. Cast.
 
-*Expected:* an alert: CON save DC 13, or Blinded until the end of your next turn; no row.
+*Expected:* an alert "CON save DC 13; fail: Blinded"; no row.
 *Covers:* `onuse`.
 
 ### Command
 *Prereq:* Level 3 Wizard.
 1. Cast at 1st; then at 2nd.
 
-*Expected:* an alert: up to 1 creature (2 at 2nd), WIS save DC (DC), or it follows the command on its next turn.
+*Expected:* an alert "Up to 1 creatures: WIS save DC (DC)" (2 at 2nd).
 *Covers:* `onuse`.
 
 ### Commune
@@ -497,26 +490,26 @@ should show it; where the card's code falls short, the last section says how.
 2. Spells → Commune → Edit: enter 0. Cast.
 3. Long rest; cast once.
 
-*Expected:* the first cast since a long rest always answers: "Commune: ask up to three yes-or-no questions"; later casts risk "Commune: no answer (cast again since your last Long Rest)" at a cumulative 25% each: 25%, 50%, 75%, then always. Editing the count to 0 makes the next cast answer. After the long rest it answers again.
+*Expected:* the first cast since a long rest always answers (no alert: you ask your questions); later casts risk "No answer (repeat casting)" at a cumulative 25% each: 25%, 50%, 75%, then always. Editing the count to 0 makes the next cast answer. After the long rest it answers again.
 *Covers:* `onuse`, `onedit`, `longrest.end`.
 
 ### Compelled Duel
 *Prereq:* Level 5 Wizard.
 1. Cast; Saved.
 2. Cast; Failed.
-3. Combat → Attack → Fire Bolt: at "Compelled Duel ends if you cast a spell on an enemy other than its target" pick Keep; on the attack roll pick "End Compelled Duel".
+3. Combat → Attack → Fire Bolt: at "Compelled Duel: spell on another enemy?" pick Keep; on the attack roll pick "End Compelled Duel".
 4. Cast; Failed. Cast Magic Missile → End.
 5. Cast; Failed. Cast Detect Magic.
 6. Cast; Failed. Begin Combat; Take Turn; End Turn → Keep; Take Turn; End Turn → End.
 
-*Expected:* the cast asks for the WIS save (DC), naming the failure's effects. Saved: the spell ends (no Concentration). Failed: Concentration and a "Compelled Duel" row. The spell ends if you attack another creature (the attack roll's offer, detail "attacking another creature"), cast a spell on another enemy (asked after a cast; End ends it), or end your turn more than 30 ft from the target (asked at End Turn). A Concentration spell ends it anyway: Detect Magic asks only "Breaks concentration on Compelled Duel".
+*Expected:* the cast asks "WIS save DC (DC); did it fail?". Saved: the spell ends (no Concentration). Failed: Concentration and a "Compelled Duel" row. The spell ends if you attack another creature (the attack roll's offer, detail "attacking another creature"), cast a spell on another enemy (asked after a cast, "Compelled Duel: spell on another enemy?"; End ends it), or end your turn more than 30 ft from the target (asked at End Turn, "Compelled Duel: ending over 30 ft away?"). A Concentration spell ends it anyway: Detect Magic asks only "Breaks concentration on Compelled Duel".
 *Covers:* `onuse` (failed, saved); Compelled Duel (effect) `roll.actions`, `cast.after` (keep, end, concentration spell), `turn.end`.
 
 ### Compulsion
 *Prereq:* Level 7 Wizard.
 1. Cast. Take Turn → Bonus Action → "Compulsion: direction".
 
-*Expected:* an alert: creatures of your choice make a WIS save DC (DC) or are Charmed, each repeating the save after its forced move; Concentration and a "Compulsion" row; designating a direction is a Bonus Action (detail "Charmed targets") that only spends it.
+*Expected:* an alert "WIS save DC (DC) or Charmed"; Concentration and a "Compulsion" row; designating a direction is a Bonus Action (detail "Charmed targets") that only spends it.
 *Covers:* `onuse`; Compulsion (effect) `bonusaction.list`.
 
 ### Cone of Cold
@@ -530,7 +523,7 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Level 9 Wizard.
 1. Cast at 4th; then at 5th.
 
-*Expected:* Concentration; an alert: each creature in a 10-ft-radius Sphere makes a WIS save DC (DC) or is confused (the 1d10 table), repeating the save at the end of each of its turns; at 5th the radius is 15 ft.
+*Expected:* Concentration; an alert "10-ft radius: WIS save DC (DC)"; at 5th, "15-ft radius".
 *Covers:* `onuse`.
 
 ### Conjure Animals
@@ -553,7 +546,7 @@ should show it; where the card's code falls short, the last section says how.
 1. Cast at 7th. Trigger → Healing Light → You. Trigger → Searing Light. Trigger and dismiss.
 2. Cast at 8th; Trigger each light.
 
-*Expected:* Concentration, a "Conjure Celestial" row, and an alert to Trigger the row to bathe each creature in the Cylinder in a light. Healing Light: a 4d12 + mod heal (asking the target; You heals you); Searing Light: the DEX save DC, half damage on a success, 6d12 Radiant; dismissed: nothing. At 8th: 5d12 + mod and 7d12.
+*Expected:* Concentration and a "Conjure Celestial" row, with no alert. Healing Light: a 4d12 + mod heal (asking the target; You heals you); Searing Light: the DEX save DC, half damage on a success, 6d12 Radiant; dismissed: nothing. At 8th: 5d12 + mod and 7d12.
 *Covers:* `onuse`; Conjure Celestial (effect) `onadd`, `onuse` (both lights, dismissed, upcast).
 
 ### Conjure Elemental
@@ -605,7 +598,7 @@ should show it; where the card's code falls short, the last section says how.
 3. Cast; dismiss the save.
 4. Long rest.
 
-*Expected:* the cast rolls your DC 15 INT save. A pass alerts that you can ask up to five questions, each answered in one word, and adds nothing. A failure: you take 6d6 Psychic (a roll "Psychic damage to you", taken as damage) and are Incapacitated until you finish a long rest: a "Contact Other Plane" row with Incapacitated. A dismissed save does nothing. The long rest removes the row and Incapacitated.
+*Expected:* the cast rolls your DC 15 INT save. A pass adds nothing and alerts nothing (you ask your questions). A failure: you take 6d6 Psychic (a roll "Psychic damage to you", taken as damage) and are Incapacitated until you finish a long rest: a "Contact Other Plane" row with Incapacitated. A dismissed save does nothing. The long rest removes the row and Incapacitated.
 *Covers:* `onuse` (pass, fail, dismissed); Contact Other Plane (effect) `onadd`, `longrest.end`.
 
 ### Contagion
@@ -613,19 +606,19 @@ should show it; where the card's code falls short, the last section says how.
 1. Cast at 5th; Saved.
 2. Cast at 5th; Failed; pick CON. Long rest. Cast; Failed; dismiss the ability menu.
 
-*Expected:* the cast asks "CON save DC (DC). Did the target fail?". Saved: nothing. Failed: 11d8 Necrotic, then the chosen ability: a "Contagion (CON)" row tracking the Poisoned target. The 7-day spell survives the long rest. After a dismissed ability menu the contagion still needs its row (a plain "Contagion"). (See the last section.)
+*Expected:* the cast asks "CON save DC (DC); did it fail?". Saved: nothing. Failed: 11d8 Necrotic, then the chosen ability: a "Contagion (CON)" row tracking the Poisoned target. The 7-day spell survives the long rest. After a dismissed ability menu the contagion still needs its row (a plain "Contagion"). (See the last section.)
 *Covers:* `onuse` (saved, failed, dismissed); Contagion (effect) variants.
 
 ### Contingency
 *Prereq:* Level 11 Wizard (Magic Missile and Shield prepared, Burning Hands not).
 1. Cast at 6th; dismiss the "Contingent spell (level 5 or lower, an Action to cast)" picker.
 2. Cast at 6th; pick Magic Missile; confirm the statuette; pick 2nd for Magic Missile.
-3. Trigger the row → Cancel; Trigger → Trigger.
+3. Trigger the row.
 4. Long rest; cast at 6th; pick Magic Missile; dismiss its slot menu.
 5. Add Effect → Contingency; Trigger it.
 
-*Expected:* the picker lists the spells of level 5 or lower you can cast now with a casting time of an action: prepared ones, cantrips included (Magic Missile, Mage Armor, Fire Bolt…), not Shield (a Reaction) nor Burning Hands (unprepared). An empty pick cancels with no slot spent. Step 2 spends slots for both spells (a 6th and a 2nd) and adds "Contingency (Magic Missile)". Its Trigger asks "Magic Missile takes effect on you now?": Cancel keeps it; Trigger resolves Magic Missile at 2nd (four darts) with no slot, and Contingency ends. Step 4 alerts "The contingent spell wasn't paid for" (the 6th is spent, no row). The hand-added row alerts "No contingent spell is stored".
-*Covers:* `cast.before` (pick, empty), `onuse` (stored, not paid); Contingency (effect) `onadd`, `onuse` (none stored, cancel, trigger).
+*Expected:* the picker lists the spells of level 5 or lower you can cast now with a casting time of an action: prepared ones, cantrips included (Magic Missile, Mage Armor, Fire Bolt…), not Shield (a Reaction) nor Burning Hands (unprepared). An empty pick cancels with no slot spent. Step 2 spends slots for both spells (a 6th and a 2nd) and adds "Contingency (Magic Missile)". Its Trigger resolves Magic Missile at 2nd (four darts) with no slot, with no confirm, and Contingency ends. Step 4 spends the 6th and adds no row, with no alert. The hand-added row's Trigger alerts "No spell stored".
+*Covers:* `cast.before` (pick, empty), `onuse` (stored, not paid); Contingency (effect) `onadd`, `onuse` (none stored, trigger).
 
 ### Control Water
 *Prereq:* Level 9 Wizard.
@@ -633,16 +626,15 @@ should show it; where the card's code falls short, the last section says how.
 2. Take Turn → Action → "Control Water: effect" → Flood; Trigger the row. Again → Flood; again, dismiss.
 3. Cast again; dismiss the menu.
 
-*Expected:* Concentration and a "Control Water (Whirlpool)" row. Whirlpool's Trigger alerts the STR save DC (DC), half damage on a success, and that swimming away takes an action and a STR (Athletics) check against your DC; it rolls 2d8 Bludgeoning. Changing the effect is a Magic action (detail "Magic action"): the row turns to (Flood), and Flood deals no damage, so its Trigger rolls nothing. Flood again and a dismissal change nothing, with no alert. A dismissed cast menu adds a plain row.
+*Expected:* Concentration and a "Control Water (Whirlpool)" row. Whirlpool's Trigger alerts "STR save DC (DC); half on success. Swim out: Athletics DC (DC)"; it rolls 2d8 Bludgeoning. Changing the effect is a Magic action (detail "Magic action"): the row turns to (Flood), and Flood deals no damage, so its Trigger only alerts "Whirlpool only". Flood again and a dismissal change nothing, with no alert. A dismissed cast menu adds a plain row.
 *Covers:* `onuse` (pick, dismissed); Control Water (effect) `onadd`, `action.list` (change, same, dismissed), `onuse`.
 
 ### Control Weather
 *Prereq:* Level 15 Wizard.
-1. Cast; at "Control Weather: you must be outdoors. Cast anyway?" pick Cancel.
-2. Cast; Cast. Trigger the row.
+1. Cast. Trigger the row.
 
-*Expected:* Cancel spends nothing. Casting adds Concentration and a "Control Weather" row, alerts "Change precipitation, temperature or wind by one stage" and rolls 1d4 "Control Weather: tens of minutes until it takes effect" (1d4 × 10 minutes); Trigger (a later change) repeats both.
-*Covers:* `cast.before` (both answers), `onuse`; Control Weather (effect) `onuse`.
+*Expected:* the cast asks nothing first. It adds Concentration and a "Control Weather" row and rolls 1d4 "Control Weather: tens of minutes until it takes effect" (1d4 × 10 minutes), with no alert; Trigger (a later change) repeats the roll.
+*Covers:* `onuse`; Control Weather (effect) `onuse`.
 
 ### Cordon of Arrows
 *Prereq:* Level 5 Wizard.
@@ -657,30 +649,29 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Level 5 Wizard; Can't Speak added.
 1. Begin Combat; React → Magic → Counterspell.
 
-*Expected:* no Can't Speak confirm (Somatic only); an alert: the caster makes a CON save DC (DC), and on a failure the spell dissipates and its slot isn't expended. A 3rd-level slot and the reaction are spent.
+*Expected:* no Can't Speak confirm (Somatic only); an alert "CON save DC (DC); fail: no effect, slot kept". A 3rd-level slot and the reaction are spent.
 *Covers:* `onuse`.
 
 ### Create or Destroy Water
 *Prereq:* Level 3 Wizard.
 1. Cast at 1st; then at 2nd.
 
-*Expected:* an alert: create or destroy up to 10 gallons of water, or rain or clear fog in a 30-foot Cube; at 2nd, 20 gallons or a 35-foot Cube.
+*Expected:* an alert "Up to 10 gallons, or a 30-ft Cube (rain, fog)"; at 2nd, "Up to 20 gallons, or a 35-ft Cube (rain, fog)".
 *Covers:* `onuse`.
 
 ### Create Undead
 *Prereq:* Level 13 Wizard.
-1. Cast at 6th; at "You can cast this only at night. Is it night?" pick Cancel.
-2. Cast at 6th; Cast; confirm the onyx. Take Turn → Bonus Action.
-3. Cast at 7th. Long rest.
+1. Cast at 6th; confirm the onyx. Take Turn → Bonus Action.
+2. Cast at 7th. Long rest.
 
-*Expected:* Cancel spends nothing. Then "Requires one 150+ GP black onyx stone for each corpse", and an alert to animate, or reassert control over, up to 3 Ghouls for 24 hours; a "Create Undead" row; commanding them is a Bonus Action ("Create Undead: command"). At 7th, up to 4 Ghouls. Control lasts 24 hours: the long rest removes the row.
-*Covers:* `cast.before` (both answers), `onuse` (6th, 7th); Create Undead (effect) `bonusaction.list`, `longrest.end`.
+*Expected:* the cast asks nothing about the time of day. "Requires one 150+ GP black onyx stone for each corpse", then an alert "Up to 3 Ghouls"; a "Create Undead" row; commanding them is a Bonus Action ("Create Undead: command"). At 7th, "Up to 4 Ghouls". Control lasts 24 hours: the long rest removes the row.
+*Covers:* `onuse` (6th, 7th); Create Undead (effect) `bonusaction.list`, `longrest.end`.
 
 ### Creation
 *Prereq:* Level 11 Wizard.
 1. Cast at 5th; then at 6th. Long rest.
 
-*Expected:* an alert: an object up to a 5-foot Cube, then 10-foot at 6th. Its duration depends on the material (24 hours down to 1 minute), so the "Spell (Creation)" rows (Special duration) stay until removed by hand; they survive the long rest.
+*Expected:* an alert "Up to a 5-ft Cube", then "Up to a 10-ft Cube" at 6th. Its duration depends on the material (24 hours down to 1 minute), so the "Spell (Creation)" rows (Special duration) stay until removed by hand; they survive the long rest.
 *Covers:* `onuse`.
 
 ### Crown of Madness
@@ -690,7 +681,7 @@ should show it; where the card's code falls short, the last section says how.
 3. Take Turn → Action → "Crown of Madness: maintain"; End Turn.
 4. Take Turn; End Turn → End.
 
-*Expected:* an alert: WIS save DC (DC) or Charmed (a non-Humanoid succeeds), repeating the save at the end of its turns; Concentration and a "Crown of Madness" row. The Magic action to maintain is due only on later turns: on the casting turn the entry is dimmed and End Turn asks nothing. On later turns it's enabled (detail "Magic action"); a turn ended without it asks "Crown of Madness: you didn't take the Magic action. End the spell?": Keep keeps it, End removes Concentration and the row. After taking it, End Turn asks nothing.
+*Expected:* an alert "WIS save DC (DC); non-Humanoids succeed"; Concentration and a "Crown of Madness" row. The Magic action to maintain is due only on later turns: on the casting turn the entry is dimmed and End Turn asks nothing. On later turns it's enabled (detail "Magic action"); a turn ended without it asks "Crown of Madness: no Magic action. End it?": Keep keeps it, End removes Concentration and the row. After taking it, End Turn asks nothing.
 *Covers:* `onuse`; Crown of Madness (effect) `state`, `turn.start`, `action.list`, `turn.end` (keep, end, maintained).
 
 ### Crusader's Mantle
@@ -713,25 +704,23 @@ should show it; where the card's code falls short, the last section says how.
 *Prereq:* Fresh Wizard.
 1. Cast. Take Turn → Bonus Action → "Move Dancing Lights".
 
-*Expected:* no slot spent; Concentration and a "Dancing Lights" row. Moving the lights is a Bonus Action: the entry alerts "Move the lights up to 60 ft; each stays within 20 ft of another and within 120 ft of you".
+*Expected:* no slot spent; Concentration and a "Dancing Lights" row. Moving the lights is a Bonus Action: the entry only spends it, with no alert.
 *Covers:* `onuse`; Dancing Lights (effect) `bonusaction.list`.
 
 ## Data-only cards
 
 | Card | Check |
 |---|---|
+| Awaken | Confirms "Requires an agate worth 1,000+ GP, which the spell consumes"; instantaneous: no alert, no row. |
 | Contagion (effect) | Add Effect → Contagion offers STR to CHA (the ability whose saves the Poisoned target has Disadvantage on), and the row reads "Contagion (CON)" (also reached from the spell above). |
 
 ## Where the code differs from the description
 
-- **Animal Messenger** (flags `VSRE`, `duration: 24 hr`): the description adds 48 hours per slot level above 2, and the alert says so (72 hours at 3rd), but the generic "Spell (Animal Messenger)" row follows the card's fixed `24 hr` and goes at the next long rest even when the spell lasts 72 hours or more.
 - **Animal Shapes** (the effect has no `action.list`): "On later turns, you can take a Magic action to transform the targets again" has no Action entry, and neither the cast nor the row's text mentions it.
 - **Animate Dead (effect)** (`policy: many` with `longrest.end: ^RemoveSelf`): control from every cast lasts 24 hours, but only the oldest instance of the group reacts, so after several casts a long rest removes one row and the others survive another day. The stacked row ("Animate Dead x3") shows only the oldest's Undead count, and a "Reassert control" cast adds another row (Undead 4) though it renews creatures already counted rather than adding new ones. The guide's group idiom (`"Animate Dead" ^HasEffect "Animate Dead" ^RemoveEffect`) would end them together.
 - **Aura of Vitality (effect)** (`bonusaction.list: { { "Aura of Vitality: heal" [ ^UseSelf ] … } }`, no `turn.start`): the description heals "at the start of each of your turns", which takes no action. Nothing is offered at the turn's start, and the Bonus Action entry spends your Bonus Action. A `turn.start` confirm (or an offer that spends nothing) would match.
-- **Befuddlement** (`onuse`: `"INT save DC %d; half damage only on a success" ^Alert`): the failed save's lasting effect (the target can't cast spells or take the Magic action; it repeats the save every 30 days; Greater Restoration, Heal or Wish end it) isn't shown anywhere.
 - **Bestow Curse (effect)** (`longrest.end: "lvl" ^GetState 9 < [ ^RemoveSelf ] ?`, `policy: many`): two curses of the same variant hit the one-reactor rule; worse, an older 9th-level row (kept) is the reactor, so a newer 5th–8th-level row of that variant (8 or 24 hours) is never removed at a long rest.
 - **Blindness/Deafness (effect)** (`turn.end: "CON" "dc" ^GetState … ^SaveRoll 1 = …`) and **Cursed** (`turn.start: "WIS" "dc" ^GetState "Cursed" ^SaveRoll 0 = …`): when the Caster's DC row is left unset (hand-added and dismissed), dc is 0 and `^SaveRoll` returns an unjudged total. Blindness/Deafness then ends only on a total of exactly 1, and Cursed never alerts.
 - **Bubbling Cauldron** (`onuse` of the effect: `0 1 ^Variant ^AddItem`): "Potions obtained from the cauldron that aren't consumed disappear when you cast this spell again", but the potions it gives you become ordinary Items that nothing marks or removes; a recast leaves them in Items.
 - **Circle of Power (effect)** (`roll.before: … "Advantage" ^SetFlag 1 "pending" ^SetState`): the no-damage rule is for a save you succeed on against a half-damage effect, but every magical save sets `pending`, including failed saves, saves with no damage, and the Concentration save that follows each hit. Out of combat nothing clears it (`turn.start` only fires in Take Turn), so the next unrelated damage asks "half damage from a save you succeeded on?".
 - **Contagion** (`onuse`: `{"STR" … "CHA"} : ^Menu : 0 < [ _ _ ] ?`): after a failed save and the 11d8, dismissing the ability menu adds no row, so the 7-day contagion isn't tracked at all (other cards, Antipathy/Sympathy and Control Water, add a plain row for a dismissed menu).
-- **Control Water (effect)** (`onuse` always alerts the Whirlpool's save and rolls `2 8 0 "Bludgeoning" ^DamageRoll`): only the Whirlpool deals damage, but Trigger rolls the Whirlpool's save and 2d8 whatever effect the row shows (Flood, Part Water, Redirect Flow, or none).

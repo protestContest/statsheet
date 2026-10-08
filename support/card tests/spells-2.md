@@ -31,7 +31,7 @@ the last section.
 3. Cast again; answer You; on the Effects page, Trigger the Death Ward row.
 4. Cast again; answer Other. Cast once more; answer You. Long rest.
 
-*Expected:* step 2: the first drop to 0 HP becomes 1 HP and the spell ends: "Death Ward: you drop to 1 Hit Point instead, and the ward ends"; HP 1, no death-save screen, the row is gone. Step 3: an instant-death effect is negated and the spell ends: "Death Ward negates the instant-death effect, and the ward ends"; the row goes. Step 4: Other gives "Spell (Death Ward)" and no ward on you; the long rest (8 hours) removes both rows.
+*Expected:* step 2: the first drop to 0 HP becomes 1 HP and the spell ends: HP 1, no death-save screen, the row is gone. Step 3: an instant-death effect is negated and the spell ends: the row goes, no alert. Step 4: Other gives "Spell (Death Ward)" and no ward on you; the long rest (8 hours) removes both rows.
 *Covers:* `onuse` (You, Other), E `damage.zero`, `onuse`, `longrest.end`.
 
 ### Delayed Blast Fireball
@@ -42,7 +42,7 @@ the last section.
 4. Cast at 8th. Remove its Concentration row by hand; answer Skip.
 5. Add Effect → Delayed Blast Fireball.
 
-*Expected:* step 1: Concentration (Delayed Blast Fireball) and a bead row whose widget reads "12 d6" (the base 12d6); "A creature that touches the bead makes a DEX save DC N. Trigger the row to detonate it". Step 2: +1d6 each time your turn ends: 14. Step 3: the widget shows 20; detonating ends the spell (both rows go) and the bead explodes: "The bead explodes: roll 20d6 Fire?"; Roll shows "DEX save DC N; half damage on a success" and opens 20d6 Fire. Step 4: at 8th the bead starts at 13 (+1d6 per slot level above 7); ending Concentration ends the spell, so the bead explodes: the same question with 13d6 (Skip is the player's override: nothing rolls). Step 5: a hand-added bead starts at 12.
+*Expected:* step 1: Concentration (Delayed Blast Fireball) and a bead row whose widget reads "12 d6" (the base 12d6); "Touching the bead: DEX save DC N". Step 2: +1d6 each time your turn ends: 14. Step 3: the widget shows 20; detonating ends the spell (both rows go) and the bead explodes: "Bead explodes: roll 20d6 Fire?" (Roll pre-selected); Roll shows "DEX save DC N; half damage on a success" and opens 20d6 Fire. Step 4: at 8th the bead starts at 13 (+1d6 per slot level above 7); ending Concentration ends the spell, so the bead explodes: the same question with 13d6 (Skip is the player's override: nothing rolls). Step 5: a hand-added bead starts at 12.
 *Covers:* `onuse`, E `onadd` (cast level, hand-added fallback), `turn.end`, `onuse`, `onremove` (Roll, Skip), `onedit`, `viewdef`.
 
 ### Destructive Wave
@@ -50,7 +50,7 @@ the last section.
 1. Cast; pick Necrotic.
 2. Cast again; dismiss the menu ([B]).
 
-*Expected:* "CON save DC N; half damage on a success, Prone on a failure", then one damage roll with two groups: 5d6 Thunder and 5d6 of the chosen type, Necrotic. Step 2 falls back to Radiant (the other allowed type). No row (Instantaneous).
+*Expected:* "CON save DC N; half on success; fail: Prone", then one damage roll with two groups: 5d6 Thunder and 5d6 of the chosen type, Necrotic. Step 2 falls back to Radiant (the other allowed type). No row (Instantaneous).
 *Covers:* `onuse` (pick, dismiss).
 
 ### Detect Magic
@@ -59,16 +59,16 @@ the last section.
 2. Combat → Begin Combat; Take Turn → Action → "See magic auras".
 3. Remove the Concentration row.
 
-*Expected:* Concentration (Detect Magic) and a Detect Magic row. Seeing auras is a Magic action: it alerts "You see an aura on each visible creature or object within 30 ft that bears magic, and learn the school of any spell effect" and checks Action. Step 3 ends the spell: the Detect Magic row goes too.
+*Expected:* Concentration (Detect Magic) and a Detect Magic row. Seeing auras is a Magic action: it just checks Action. Step 3 ends the spell: the Detect Magic row goes too.
 *Covers:* `onuse`, E `action.list`.
 
 ### Detect Thoughts
 *Prereq:* Level 3 Wizard; in combat.
 1. Cast Detect Thoughts.
-2. Take Turn → Action → "Detect Thoughts: probe"; answer No.
-3. Trigger the row; answer "Yes, ends".
+2. Take Turn → Action → "Detect Thoughts: probe"; answer Failed.
+3. Trigger the row; answer Saved.
 
-*Expected:* no material confirm (1 Copper Piece isn't a GP cost). Concentration and a Detect Thoughts row. Probing is a Magic action: the target makes a WIS save against your DC, and can later end the spell with INT (Arcana) against it: "Probe: WIS save DC N (…). It can then try INT (Arcana) vs DC N to end the spell. Did the save succeed?" with your DC in both places. No (a failed save) keeps the rows; "Yes, ends" (a success ends the spell) removes both.
+*Expected:* no material confirm (1 Copper Piece isn't a GP cost). Concentration and a Detect Thoughts row. Probing is a Magic action: the target makes a WIS save against your DC, and can later end the spell with INT (Arcana) against it: "WIS save DC N; Arcana DC N ends it. Saved?" with your DC in both places. Failed keeps the rows; Saved (a success ends the spell) removes both.
 *Covers:* `onuse`, E `onadd`, `onuse` (both answers), `action.list`.
 
 ### Disguise Self
@@ -76,14 +76,14 @@ the last section.
 1. Cast Disguise Self; Trigger its row.
 2. Short rest. Cast again; long rest.
 
-*Expected:* a Disguise Self row, no Concentration. Trigger: "Seeing through it: Study, INT (Investigation) vs DC N". The spell lasts 1 hour: each rest removes the row.
+*Expected:* a Disguise Self row, no Concentration. Trigger: "See through: INT (Investigation) DC N". The spell lasts 1 hour: each rest removes the row.
 *Covers:* `onuse`, E `onuse`, `shortrest.end`, `longrest.end`.
 
 ### Disintegrate
 *Prereq:* Level 13 Wizard.
 1. Cast at 6th; then at 7th.
 
-*Expected:* "DEX save DC N; no damage on a success. At 0 HP the target is dust", then 10d6+40 Force; at 7th, 13d6+40 (+3d6 per slot level above 6).
+*Expected:* "DEX save DC N; success: no damage; 0 HP: dust", then 10d6+40 Force; at 7th, 13d6+40 (+3d6 per slot level above 6).
 *Covers:* `onuse` (upcast).
 
 ### Dispel Evil and Good
@@ -103,14 +103,14 @@ the last section.
 3. Cancel the prompt ([B]).
 4. Cast at 4th; enter 4; then cancel.
 
-*Expected:* a spell of level 3 or lower ends: 2 alerts "The level 2 spell ends" and the prompt asks for the next one. A level 4+ spell needs an ability check with your spellcasting ability (INT for a Wizard), DC 10 + its level: 5 opens an INT check, DC 15, info "Dispel a level 5 spell" (Pass: it ends); after it closes the prompt returns. Cancel ends the cast. At 4th, a level 4 spell ends without a check.
+*Expected:* a spell of level 3 or lower ends: 2 alerts "Level 2 spell ends" and the prompt asks for the next one. A level 4+ spell needs an ability check with your spellcasting ability (INT for a Wizard), DC 10 + its level: 5 opens an INT check, DC 15, info "Dispel a level 5 spell" (Pass: it ends); after it closes the prompt returns. Cancel ends the cast. At 4th, a level 4 spell ends without a check.
 *Covers:* `onuse` (at or below the cast level, above it, cancel).
 
 ### Dissonant Whispers
 *Prereq:* Level 3 Wizard.
 1. Cast at 1st; then at 2nd.
 
-*Expected:* "WIS save DC N. Fail: it uses its Reaction to move away from you. Success: half damage", then 3d6 Psychic; at 2nd, 4d6 (+1d6 per slot level above 1).
+*Expected:* "WIS save DC N; half on success; fail: flees", then 3d6 Psychic; at 2nd, 4d6 (+1d6 per slot level above 1).
 *Covers:* `onuse` (upcast).
 
 ### Divination
@@ -120,8 +120,8 @@ the last section.
 3. Edit the spell; enter 4; cast again.
 4. Unprepare Divination; long rest; prepare it; cast twice.
 
-*Expected:* step 1: the first cast since a long rest always gets an answer: nothing beyond the cast (no roll). Step 2: each later cast adds a 25% chance of no answer: a d100 pool titled "Divination: no answer on 25 or lower"; over 25 alerts "Divination: you get an answer", else "Divination: no answer this time". Dismissing the roll alerts nothing. Step 3: this is the fifth cast: "no answer on 100 or lower", always no answer. Step 4: finishing a long rest resets the count though the spell is unprepared: the first cast rolls nothing, the second "25 or lower" again.
-*Covers:* `onuse` (first cast, answer, no answer, dismiss), `longrest.end` (assigned), `onedit`.
+*Expected:* step 1: the first cast since a long rest always gets an answer: nothing beyond the cast (no roll). Step 2: each later cast adds a 25% chance of no answer: a d100 pool titled "Divination: no answer on 25 or lower"; its total is the verdict, with no alert after it. Step 3: this is the fifth cast: "no answer on 100 or lower", always no answer. Step 4: finishing a long rest resets the count though the spell is unprepared: the first cast rolls nothing, the second "25 or lower" again.
+*Covers:* `onuse` (first cast, later cast), `longrest.end` (assigned), `onedit`.
 
 ### Divine Favor
 *Prereq:* Fresh Wizard; in combat.
@@ -139,14 +139,14 @@ the last section.
 3. Attack → Light Crossbow; Hit.
 4. Out of an attack: Spells → Divine Smite → Cast; answer No.
 
-*Expected:* step 1: the offer appears on the damage roll of a melee weapon hit; casting spends the Bonus Action and a slot, asks "Is the target a Fiend or an Undead?", adds a 2d8 Radiant group to the same roll, and the offer goes. Step 2: 4d8 (2d8, +1d8 for the slot level above 1, +1d8 for a Fiend or Undead). Step 3: no offer (ranged). Step 4: the same question, then its own 2d8 Radiant damage roll.
+*Expected:* step 1: the offer appears on the damage roll of a melee weapon hit; casting spends the Bonus Action and a slot, asks "Fiend or Undead?", adds a 2d8 Radiant group to the same roll, and the offer goes. Step 2: 4d8 (2d8, +1d8 for the slot level above 1, +1d8 for a Fiend or Undead). Step 3: no offer (ranged). Step 4: the same question, then its own 2d8 Radiant damage roll.
 *Covers:* `roll.actions` (melee gate, once), `onuse` (inside a damage roll, standalone, Fiend answer).
 
 ### Divine Word
 *Prereq:* Level 13 Wizard.
 1. Cast Divine Word.
 
-*Expected:* it spends the Bonus Action in combat; "CHA save DC N. On a failure, use the Divine Word Effects table (current HP); a Celestial, Elemental, Fey or Fiend is sent home for 24 hours". No row (Instantaneous).
+*Expected:* it spends the Bonus Action in combat; "CHA save DC N; fail: Effects table; planars sent home". No row (Instantaneous).
 *Covers:* `onuse`.
 
 ### Dominate Beast
@@ -156,7 +156,7 @@ the last section.
 3. Take Turn → React → "Command the beast's Reaction".
 4. Trigger; answer Saved.
 
-*Expected:* "WIS save DC N (Advantage if you or your allies are fighting it) or Charmed"; Concentration and a Dominate Beast row. On damage the beast repeats the save: Trigger asks "The beast took damage and repeats the WIS save (DC N). Did it succeed?"; Failed keeps the rows. Commanding its Reaction costs yours: React spends the reaction. A success ends the spell: Saved removes both rows.
+*Expected:* "WIS save DC N or Charmed (Adv. if fighting you)"; Concentration and a Dominate Beast row. On damage the beast repeats the save: Trigger asks "Damaged: WIS save DC N. Saved?"; Failed keeps the rows. Commanding its Reaction costs yours: React spends the reaction. A success ends the spell: Saved removes both rows.
 *Covers:* `onuse`, E `onadd`, `onuse` (both answers), `reaction.list`.
 
 ### Dominate Monster
@@ -164,34 +164,34 @@ the last section.
 1. Cast at 8th. Trigger; answer Failed. React → "Command its Reaction".
 2. Cast at 9th. Trigger; answer Saved.
 
-*Expected:* step 1: the WIS save alert, Concentration and a row; "It took damage and repeats the WIS save (DC N). Did it succeed?"; the reaction is spent and alerts "Your dominated creature takes its Reaction". Step 2: a level 9 slot extends Concentration: "Level 9 slot: your Concentration can last up to 8 hours"; Saved ends the spell.
+*Expected:* step 1: the WIS save alert, Concentration and a row; "Damaged: WIS save DC N. Saved?"; the reaction is spent, no alert. Step 2: a level 9 slot extends Concentration: "Level 9 slot: your Concentration can last up to 8 hours"; Saved ends the spell.
 *Covers:* `onuse` (8th, 9th), E `onadd`, `onuse`, `reaction.list`.
 
 ### Dominate Person
 *Prereq:* Level 9 Wizard; in combat.
 1. Cast Dominate Person. Trigger; Failed. React → "Dominate: command its Reaction". Trigger; Saved.
 
-*Expected:* "WIS save DC N (Advantage if you or allies fight it), or Charmed; it repeats the save on taking damage"; the same Trigger question as Dominate Monster; the reaction is spent and alerts "The dominated creature takes the Reaction you command"; Saved ends the spell.
+*Expected:* "WIS save DC N or Charmed (Adv. if fighting you)"; the same Trigger question as Dominate Monster; the reaction is spent, no alert; Saved ends the spell.
 *Covers:* `onuse`, E `onadd`, `onuse`, `reaction.list`.
 
 ### Dragon's Breath
 *Prereq:* Level 5 Wizard; in combat.
 1. Cast at 2nd; answer You; pick Fire.
 2. Take Turn → Action → "Dragon's Breath: exhale".
-3. Cast at 3rd; answer Other.
+3. Cast at 3rd; answer Other; pick Fire.
 4. Cast; You; dismiss the type menu.
 5. Remove the Concentration row; Add Effect → Dragon's Breath → Cold; Trigger it.
 
-*Expected:* step 1: Concentration and "Dragon's Breath (Fire)". Step 2: exhaling is a Magic action: "15-ft Cone: DEX save DC N; half damage on a success", then 3d6 Fire. Step 3: +1d6 per slot level above 2: "Dragon's Breath: a Magic action exhales a 15-ft Cone: DEX save DC N, 4d6, half on a success" and a "Spell (Dragon's Breath)" row. Step 4: Concentration only. Step 5: 3d6 Cold.
+*Expected:* step 1: Concentration and "Dragon's Breath (Fire)". Step 2: exhaling is a Magic action: "DEX save DC N; half damage on a success", then 3d6 Fire. Step 3: +1d6 per slot level above 2: "15-ft Cone: DEX save DC N, 4d6 Fire, half on success" and a "Spell (Dragon's Breath)" row. Step 4: Concentration only. Step 5: 3d6 Cold.
 *Covers:* `onuse` (You, Other, dismiss), E `onadd`, `onuse` (cast level, hand-added fallback), `action.list`.
 
 ### Dream
 *Prereq:* Level 9 Wizard.
-1. Cast Dream; answer You to "Are you the dream messenger?".
+1. Cast Dream; answer You to "Are you the messenger?".
 2. Trigger the row; answer Failed. Trigger again; answer Saved.
 3. Long rest. Cast again; answer Other.
 
-*Expected:* step 1: the messenger is in a trance, Incapacitated with Speed 0: "Dream (You)" with Incapacitated and Can't Move (Speed 0), no Concentration. Failed: "Terrifying message: WIS save DC N. Did it fail? …" then 3d6 Psychic (taken on waking); Saved: no roll. The long rest (8 hours) removes all three rows. Other: "Dream (Other)" alone, nothing on you.
+*Expected:* step 1: the messenger is in a trance, Incapacitated with Speed 0: "Dream (You)" with Incapacitated and Can't Move (Speed 0), no Concentration. Failed: "WIS save DC N (fail: no rest benefit). Failed?" then 3d6 Psychic (taken on waking); Saved: no roll. The long rest (8 hours) removes all three rows. Other: "Dream (Other)" alone, nothing on you.
 *Covers:* `onuse` (both answers), E `onadd` (both variants), `onuse` (both answers), `longrest.end`.
 
 ## E
@@ -202,7 +202,7 @@ the last section.
 2. Take Turn; End Turn.
 3. Trigger the row.
 
-*Expected:* step 1: "Earthquake: creatures on the ground make a DEX save DC N or are Prone and lose Concentration. Structures take 50 Bludgeoning", then a 1d6 pool "Earthquake: fissures (each 1d10 x 10 ft deep)"; Concentration and an Earthquake row. Step 2: the save and structure damage repeat at the end of each of your turns: the same alert at End Turn. Step 3: a collapse: "Collapse: DEX save DC N. Fail: Prone and buried (DC 20 Athletics to escape). Success: half damage", then 12d6 Bludgeoning.
+*Expected:* step 1: "DEX save DC N or Prone, Conc. broken; structures: 50", then a 1d6 pool "Earthquake: fissures (each 1d10 x 10 ft deep)"; Concentration and an Earthquake row. Step 2: the save and structure damage repeat at the end of each of your turns: End Turn reminds "Earthquake: DEX save DC N or Prone; structures: 50". Step 3: a collapse: "DEX save DC N, half on success; fail: buried (DC 20)", then 12d6 Bludgeoning.
 *Covers:* `onuse`, E `onadd`, `turn.end`, `onuse`.
 
 ### Eldritch Blast
@@ -231,7 +231,7 @@ the last section.
 3. Cast at 3rd; answer No.
 4. Cast; Yes; dismiss the ability menu.
 
-*Expected:* step 1: one target at 2nd: "Enhance Ability: 1 creature(s), an ability each. Are you one of them?"; Concentration and "Enhance Ability (DEX)". Step 2: Advantage on checks with the chosen ability: Stealth (DEX) has it, Athletics (STR) doesn't. Step 3: one more target per slot level above 2: "2 creature(s)"; a "Spell (Enhance Ability)" row. Step 4: Concentration only.
+*Expected:* step 1: one target at 2nd: "Up to 1 targets. Are you one?"; Concentration and "Enhance Ability (DEX)". Step 2: Advantage on checks with the chosen ability: Stealth (DEX) has it, Athletics (STR) doesn't. Step 3: one more target per slot level above 2: "Up to 2 targets"; a "Spell (Enhance Ability)" row. Step 4: Concentration only.
 *Covers:* `onuse` (count, Yes, No, dismiss), E `roll.before`.
 
 ### Enlarge/Reduce
@@ -240,7 +240,7 @@ the last section.
 2. Cast; You; Reduce. Repeat the Quarterstaff attack (repeat until the damage dice roll low) and the STR save.
 3. Cast; answer Other.
 
-*Expected:* Enlarge: weapon and Unarmed Strike hits deal 1d4 extra: the Quarterstaff damage gets a 1d4 Bludgeoning group, the Unarmed Strike too; Fire Bolt nothing; STR checks (Athletics) and STR saves have Advantage. Reduce: 1d4 less (a −1d4 group), but never below 1 damage (the Fresh Wizard's 1d6−1 Quarterstaff rolling 1 against a 4 still deals 1); the STR save has Disadvantage. Other: "Enlarge/Reduce: an unwilling creature makes a CON save DC N; on a success, no effect" and a "Spell (Enlarge/Reduce)" row.
+*Expected:* Enlarge: weapon and Unarmed Strike hits deal 1d4 extra: the Quarterstaff damage gets a 1d4 Bludgeoning group, the Unarmed Strike too; Fire Bolt nothing; STR checks (Athletics) and STR saves have Advantage. Reduce: 1d4 less (a −1d4 group), but never below 1 damage (the Fresh Wizard's 1d6−1 Quarterstaff rolling 1 against a 4 still deals 1); the STR save has Disadvantage. Other: "Unwilling: CON save DC N negates" and a "Spell (Enlarge/Reduce)" row.
 *Covers:* `onuse` (You, Other), E `roll.before` (Enlarge, Reduce, weapon type, unarmed, STR checks and saves).
 
 ### Ensnaring Strike
@@ -250,21 +250,21 @@ the last section.
 3. Remove the Concentration row. Attack again; pick it; cast at 2nd; answer Failed; Trigger.
 4. Remove the Concentration row. Attack again; pick it; cast at 1st; answer Saved.
 
-*Expected:* the offer appears on weapon damage rolls only, once. The cast asks "STR save DC N (Large+: Advantage) or Restrained; escape: STR (Athletics) vs DC N. Did it save?". Failed: Concentration and an Ensnaring Strike row; the Trigger (start of the target's turn) rolls 1d6 Piercing; at 2nd, 2d6 (+1d6 per slot level above 1). Saved: the vines shrivel and the spell ends: the Concentration row disappears as the cast ends; no Ensnaring row.
+*Expected:* the offer appears on weapon damage rolls only, once. The cast asks "STR save DC N (Large+: Adv.); escape DC N. Saved?". Failed: Concentration and an Ensnaring Strike row; the Trigger (start of the target's turn) rolls 1d6 Piercing; at 2nd, 2d6 (+1d6 per slot level above 1). Saved: the vines shrivel and the spell ends: the Concentration row disappears as the cast ends; no Ensnaring row.
 *Covers:* `roll.actions`, `onuse` (both answers), E `onadd`, `onuse` (cast level).
 
 ### Entangle
 *Prereq:* Fresh Wizard.
 1. Cast Entangle.
 
-*Expected:* "Each creature in the 20-ft square but you: STR save DC N or Restrained. Escape: an action, STR (Athletics) vs DC N" (your DC twice); Concentration (Entangle) only.
+*Expected:* "STR save DC N or Restrained; escape: Athletics DC N" (your DC twice); Concentration (Entangle) only.
 *Covers:* `onuse`.
 
 ### Enthrall
 *Prereq:* Level 3 Wizard; in combat.
 1. Cast Enthrall. End Combat; answer Remove.
 
-*Expected:* "Enthrall: chosen creatures make a WIS save DC N (any you're fighting succeed); on a failure, -10 to Wisdom (Perception) checks and Passive Perception"; a "Spell (Enthrall)" row, no Concentration. The spell lasts 1 minute: End Combat asks "Remove Enthrall?" and Remove removes the row.
+*Expected:* "WIS save DC N (foes pass); fail: -10 Perception"; a "Spell (Enthrall)" row, no Concentration. The spell lasts 1 minute: End Combat asks "Remove Enthrall?" and Remove removes the row.
 *Covers:* `onuse`.
 
 ### Etherealness
@@ -273,7 +273,7 @@ the last section.
 2. Remove the Etherealness row; enter 5.
 3. Cast at 8th. Long rest; enter 0.
 
-*Expected:* step 1: an Etherealness row, no alert. Step 2: on return, being shunted out of an occupied space deals 2 Force per foot: "Etherealness ends. Feet shunted out of an occupied space (0 = none)?"; 5 deals 10 Force damage to you. Step 3: three willing creatures per slot level above 7: "Up to 3 willing creatures, you included, within 10 ft of you"; the long rest (8 hours) removes the row and asks the same; 0 deals nothing.
+*Expected:* step 1: an Etherealness row, no alert. Step 2: on return, being shunted out of an occupied space deals 2 Force per foot: "Etherealness ends. Feet shunted out of an occupied space (0 = none)?"; 5 deals 10 Force damage to you. Step 3: three willing creatures per slot level above 7: "Up to 3 creatures (you included) within 10 ft"; the long rest (8 hours) removes the row and asks the same; 0 deals nothing.
 *Covers:* `onuse` (7th, upcast), E `longrest.end`, `onremove` (damage, none).
 
 ### Expeditious Retreat
@@ -281,14 +281,14 @@ the last section.
 1. Take Turn → Bonus Action → Magic → Expeditious Retreat.
 2. End Turn; Take Turn → Bonus Action → "Dash (Expeditious Retreat)".
 
-*Expected:* casting takes the Dash action: "You take the Dash action: +30 ft of movement this turn" (your Speed); Concentration and an Expeditious Retreat row; on later turns Dash is a Bonus Action: the offer alerts "Dash: +30 ft of movement this turn" and checks Bonus Action.
+*Expected:* casting takes the Dash action (no alert); Concentration and an Expeditious Retreat row; on later turns Dash is a Bonus Action: the offer just checks Bonus Action.
 *Covers:* `onuse`, E `bonusaction.list`.
 
 ### Eyebite
 *Prereq:* Level 11 Wizard; in combat.
 1. Cast Eyebite. Take Turn → Action → "Eyebite: new target".
 
-*Expected:* "WIS save DC N or Asleep, Panicked or Sickened"; Concentration and an Eyebite row; a new target is a Magic action: it alerts "WIS save DC N or Asleep, Panicked or Sickened (not a creature that saved)" and checks Action.
+*Expected:* "WIS save DC N or Asleep, Panicked or Sickened"; Concentration and an Eyebite row; a new target is a Magic action: it alerts the same "WIS save DC N or Asleep, Panicked or Sickened" and checks Action.
 *Covers:* `onuse`, E `onadd`, `action.list`.
 
 ## F
@@ -300,7 +300,7 @@ the last section.
 3. Attack again; Roll first.
 4. Dice Check → Save → DEX.
 
-*Expected:* "Each creature in the 20-ft Cube: DEX save DC N or outlined"; Concentration and a Faerie Fire row. Attacks against an outlined creature have Advantage: the offer adds Advantage (a second d20) and goes; it's absent once dice are rolled, when Advantage is already ticked, and on the save.
+*Expected:* "DEX save DC N or outlined"; Concentration and a Faerie Fire row. Attacks against an outlined creature have Advantage: the offer adds Advantage (a second d20) and goes; it's absent once dice are rolled, when Advantage is already ticked, and on the save.
 *Covers:* `onuse`, E `roll.actions` (attack gate, unrolled, Advantage).
 
 ### Faithful Hound
@@ -310,7 +310,7 @@ the last section.
 3. Action → "Move Faithful Hound".
 4. Long rest.
 
-*Expected:* a Faithful Hound row, no Concentration. At the start of each of your turns the hound bites an enemy within 5 ft: "Faithful Hound: is an enemy within 5 ft of the hound?"; Bite alerts "The hound bites: DEX save DC N or 4d8 Force" and rolls 4d8 Force; No does nothing. Moving it is a Magic action: it just checks Action. The long rest (8 hours) removes the row.
+*Expected:* a Faithful Hound row, no Concentration. At the start of each of your turns the hound bites an enemy within 5 ft: "Faithful Hound: enemy within 5 ft?"; Bite alerts "DEX save DC N; success: no damage" and rolls 4d8 Force; No does nothing. Moving it is a Magic action: it just checks Action. The long rest (8 hours) removes the row.
 *Covers:* `onuse`, E `onadd`, `turn.start` (both answers), `action.list`, `longrest.end`.
 
 ### False Life
@@ -325,7 +325,7 @@ the last section.
 *Prereq:* Level 5 Wizard.
 1. Cast Fear.
 
-*Expected:* "Each creature in the Cone: WIS save DC N or drop what it holds and be Frightened"; Concentration (Fear) only.
+*Expected:* "WIS save DC N or drops held items, Frightened"; Concentration (Fear) only.
 *Covers:* `onuse`.
 
 ### Feather Fall
@@ -355,7 +355,7 @@ the last section.
 2. Take Turn → Bonus Action → "Familiar's senses".
 3. Cast it again.
 
-*Expected:* a Find Familiar row (Instantaneous: it stays). Seeing through it is a Bonus Action: the offer alerts "Until the start of your next turn, you see and hear through your familiar, with its special senses" and checks Bonus Action. One familiar only: recasting leaves one row.
+*Expected:* a Find Familiar row (Instantaneous: it stays). Seeing through it is a Bonus Action: the offer just checks Bonus Action. One familiar only: recasting leaves one row.
 *Covers:* `onuse`, E `bonusaction.list`.
 
 ### Find Steed
@@ -364,14 +364,14 @@ the last section.
 2. Cast at 3rd; pick Fiend.
 3. Cast; dismiss the menu.
 
-*Expected:* the stat block uses the slot's level: "Find Steed: use spell level 2 in the Otherworldly Steed stat block", then "Find Steed (Fey)". Step 2: "level 3"; a new steed replaces the old: the row becomes "Find Steed (Fiend)". Step 3: a plain "Find Steed" row replaces it.
+*Expected:* the stat block uses the slot's level: "Steed stat block: level 2", then "Find Steed (Fey)". Step 2: "level 3"; a new steed replaces the old: the row becomes "Find Steed (Fiend)". Step 3: a plain "Find Steed" row replaces it.
 *Covers:* `onuse` (pick, dismiss); E Find Steed's `variants`.
 
 ### Finger of Death
 *Prereq:* Level 15 Wizard.
 1. Cast at 7th; then at 8th.
 
-*Expected:* "CON save DC N; half damage on a success. A Humanoid it kills rises as your Zombie at the start of your next turn", then 7d8+30 Necrotic both times (no higher-level clause).
+*Expected:* "CON save DC N, half on success; slain Humanoid: Zombie", then 7d8+30 Necrotic both times (no higher-level clause).
 *Covers:* `onuse`.
 
 ### Fire Bolt
@@ -390,7 +390,7 @@ the last section.
 4. Short rest. Cast again; pick Chill. Take Damage 6; Fire; Melee.
 5. Long rest. Cast; dismiss the menu.
 
-*Expected:* step 1: Fire Shield (Warm) and Resistance (Cold), no Concentration. Step 2: 3 damage; a melee hit makes the shield erupt: "Fire Shield: if the attacker is within 5 ft, it takes 2d8 Fire" and a 2d8 Fire roll. Step 3: 6 damage, no alert (ranged). Step 4: the spell lasts 10 minutes, so the rest removes both rows; Chill gives Resistance (Fire), 3 damage, and 2d8 Cold. Step 5: Warm.
+*Expected:* step 1: Fire Shield (Warm) and Resistance (Cold), no Concentration. Step 2: 3 damage; a melee hit makes the shield erupt: a 2d8 Fire roll, no alert. Step 3: 6 damage, no alert (ranged). Step 4: the spell lasts 10 minutes, so the rest removes both rows; Chill gives Resistance (Fire), 3 damage, and 2d8 Cold. Step 5: Warm.
 *Covers:* `onuse` (pick, dismiss), E `onadd` (both variants), `damage.after` (melee, not), `shortrest.end`, `longrest.end`.
 
 ### Fire Storm
@@ -429,7 +429,7 @@ the last section.
 2. Take Turn → Bonus Action → "Flaming Sphere: move"; answer Yes. Next turn, the same; answer No.
 3. Cast at 3rd; Trigger.
 
-*Expected:* Concentration and a Flaming Sphere row. Trigger (a creature ends its turn near it): "Flaming Sphere: DEX save DC N; half damage on a success" and 2d6 Fire. Moving is a Bonus Action: "Roll the sphere up to 30 ft. Into a creature's space?"; Yes does the same save and roll; No only checks Bonus Action. At 3rd, 3d6.
+*Expected:* Concentration and a Flaming Sphere row. Trigger (a creature ends its turn near it): "DEX save DC N; half damage on a success" and 2d6 Fire. Moving is a Bonus Action: "Into a creature's space?"; Yes does the same save and roll; No only checks Bonus Action. At 3rd, 3d6.
 *Covers:* `onuse`, E `onadd`, `onuse`, `bonusaction.list` (both answers).
 
 ### Flesh to Stone
@@ -439,7 +439,7 @@ the last section.
 3. Edit: Successes 2, Failures 0. Trigger → "Target saved".
 4. Cast again; Trigger; dismiss the menu.
 
-*Expected:* "CON save DC N (Constructs succeed). Fail: Restrained. Success: Speed 0 until your next turn starts"; Concentration and a row reading "Saved 0 Failed 0". Failures count up; the third alerts "Three failures: the target is Petrified" and the rows stay (Petrified for the duration). After the Edit the widget shows 2 and 0; a third success ends the spell: "Three successes: the spell ends" and both rows go. Dismissing changes nothing.
+*Expected:* "CON save DC N; fail: Restrained; success: Speed 0"; Concentration and a row reading "Saved 0 Failed 0". Failures count up; the third alerts "Target Petrified" and the rows stay (Petrified for the duration). After the Edit the widget shows 2 and 0; a third success ends the spell: both rows go, no alert. Dismissing changes nothing.
 *Covers:* `onuse`, E `onuse` (save, fail, both thresholds, dismiss), `onedit`, `viewdef`.
 
 ### Fly
@@ -449,14 +449,14 @@ the last section.
 3. Cast at 4th; Yes. Long rest.
 4. Cast; answer No.
 
-*Expected:* "Fly: up to 1 creatures. Are you one of them?"; a Fly row and Fly Speed 60. Step 2: when the spell ends you fall if aloft: "Fly ends: you fall if you're still aloft"; Fly Speed back to 0. Step 3: one more creature per slot level above 3: "up to 2"; the long rest ends it with no alert (no one is aloft after a rest). Step 4: a "Spell (Fly)" row under the Concentration.
+*Expected:* "Up to 1 targets. Are you one?"; a Fly row and Fly Speed 60. Step 2: when the spell ends you fall if aloft: "Fly: if aloft, you fall"; Fly Speed back to 0. Step 3: one more creature per slot level above 3: "Up to 2 targets"; the long rest ends it with no alert (no one is aloft after a rest). Step 4: a "Spell (Fly)" row under the Concentration.
 *Covers:* `onuse` (count, Yes, No), E `onadd`, `onremove` (by hand, at a rest).
 
 ### Fog Cloud
 *Prereq:* Level 3 Wizard.
 1. Cast at 1st; then at 2nd.
 
-*Expected:* "A 20-foot-radius Sphere of fog, Heavily Obscured", then 40 (+20 ft per slot level above 1); Concentration only.
+*Expected:* "Fog radius: 20 ft", then 40 (+20 ft per slot level above 1); Concentration only.
 *Covers:* `onuse` (upcast).
 
 ### Forbiddance
@@ -474,7 +474,7 @@ the last section.
 *Prereq:* Level 13 Wizard.
 1. Cast Forcecage; accept "Requires ruby dust worth 1,500+ GP…". Short rest.
 
-*Expected:* "A trapped creature that uses teleportation or interplanar travel to leave first makes a CHA save DC N"; a "Spell (Forcecage)" row, no Concentration; the spell lasts 1 hour, so the short rest removes it.
+*Expected:* "Teleporting out: CHA save DC N"; a "Spell (Forcecage)" row, no Concentration; the spell lasts 1 hour, so the short rest removes it.
 *Covers:* `onuse`.
 
 ### Foresight
@@ -494,7 +494,7 @@ the last section.
 3. Take Damage 2 (keep Concentration); answer React.
 4. Take Damage 2.
 
-*Expected:* Concentration, Fount of Moonlight and Resistance (Radiant). Step 1: 1 damage, no reaction offer (out of combat). Step 2: melee hits deal 2d6 Radiant extra: the Quarterstaff damage has it; Fire Bolt (ranged) doesn't. Step 3: "Fount of Moonlight: use your Reaction on the creature that damaged you?"; React spends the reaction and alerts "CON save DC N or Blinded until the end of your next turn". Step 4: no offer (reaction used).
+*Expected:* Concentration, Fount of Moonlight and Resistance (Radiant). Step 1: 1 damage, no reaction offer (out of combat). Step 2: melee hits deal 2d6 Radiant extra: the Quarterstaff damage has it; Fire Bolt (ranged) doesn't. Step 3: "Fount of Moonlight: blind the attacker?"; React spends the reaction and alerts "CON save DC N or Blinded until your next turn ends". Step 4: no offer (reaction used).
 *Covers:* `onuse`, E `onadd`, `roll.before`, `damage.after` (out of combat, React, reaction used).
 
 ### Freedom of Movement
@@ -505,7 +505,7 @@ the last section.
 4. Trigger the row; answer Escape. Trigger again.
 5. Short rest. Cast at 5th; answer No.
 
-*Expected:* "Freedom of Movement: 1 creature(s). Are you one of them?"; a row; Swim Speed 30 (your Speed). Step 2: magic can't reduce your Speed: under Slow it stays 30 (Slow's other penalties apply). Step 3: magic can't Restrain you: "Freedom of Movement: is it from a spell or other magical effect?": Magical adds nothing, Not adds it. Step 4: Trigger (5 ft of movement) removes Grappled, then "Also escape nonmagical restraints (Restrained)?"; Escape removes Restrained; the second Trigger asks nothing. The spell lasts 1 hour: the rest removes the row (Swim Speed 0). Step 5: one more creature per slot level above 4: "2 creature(s)"; a "Spell (Freedom of Movement)" row.
+*Expected:* "Up to 1 targets. Are you one?"; a row; Swim Speed 30 (your Speed). Step 2: magic can't reduce your Speed: under Slow it stays 30 (Slow's other penalties apply). Step 3: magic can't Restrain you: "Freedom of Movement: magical source?": Magical adds nothing, Not adds it. Step 4: Trigger (5 ft of movement) removes Grappled, then "Also end Restrained?"; Escape removes Restrained; the second Trigger asks nothing. The spell lasts 1 hour: the rest removes the row (Swim Speed 0). Step 5: one more creature per slot level above 4: "Up to 2 targets"; a "Spell (Freedom of Movement)" row.
 *Covers:* `onuse` (count, Yes, No), E `onadd`, `onremove`, `effect.before`, `onuse` (with and without Restrained), `shortrest.end`, `longrest.end`.
 
 ### Freezing Sphere
@@ -515,17 +515,17 @@ the last section.
 3. Trigger the row; then Trigger it again.
 4. Cast at 6th; Hold. Begin Combat; End Combat.
 
-*Expected:* Fire: "CON save DC N; half damage on a success", then 10d6 Cold. Hold: no roll; "Freezing Sphere ×2". Each Trigger shows the same alert and rolls that globe's own level (10d6 for the 6th, 11d6 for the 7th: +1d6 per slot level above 6), and that globe goes (×1, then none). Step 4: a held globe explodes after 1 minute: End Combat offers to detonate it (or remove the row).
+*Expected:* Fire: "CON save DC N; half damage on a success", then 10d6 Cold. Hold: no roll; "Freezing Sphere ×2". Each Trigger alerts "Globe: CON save DC N; half on success" and rolls that globe's own level (10d6 for the 6th, 11d6 for the 7th: +1d6 per slot level above 6), and that globe goes (×1, then none). Step 4: a held globe explodes after 1 minute: End Combat offers to detonate it (or remove the row).
 *Covers:* `onuse` (Fire, Hold), E `onadd`, `onuse` (cast level kept, removal).
 
 ### Friends
 *Prereq:* Fresh Wizard; in combat.
 1. Cast Friends.
-2. Cast Magic Missile; answer Keep; on its damage roll answer Keep.
-3. Attack → Fire Bolt; answer End.
+2. Cast Magic Missile; answer Keep.
+3. Cast Friends again; Attack → Fire Bolt.
 
-*Expected:* "WIS save DC N or Charmed. Succeeds if not Humanoid…"; Concentration (Friends) and a Friends row. The spell ends early if you force a save, attack or deal damage: casting asks "Friends ends if this spell forces a saving throw. End it?"; a damage or attack roll asks "Friends ends if you attack or deal damage. End it?". End removes both rows. (The target taking damage is the table's: remove the row.)
-*Covers:* `onuse`, E `cast.after`, `roll.before` (attack, damage).
+*Expected:* "WIS save DC N or Charmed"; Concentration (Friends) and a Friends row. The spell ends early if you force a save, attack or deal damage: casting asks "Forces a save? (ends Friends)" (End removes both rows); Keep keeps them, and Magic Missile's damage roll ends the spell with no question: both rows go. Step 3: the attack roll ends it the same way. (The target taking damage is the table's: remove the row.)
+*Covers:* `onuse`, E `cast.after`, `roll.after` (attack, damage).
 
 ## G
 
@@ -537,7 +537,7 @@ the last section.
 4. Begin Combat; Take Turn → Action → "End Gaseous Form".
 5. Remove the Concentration row. Add Effect → Gaseous Form; Take Damage current HP.
 
-*Expected:* "Gaseous Form: up to 1 creatures. Are you one of them?"; Gaseous Form, Can't Speak and Can't Cast rows; Speed 0, Fly Speed 10. Resistance to Bludgeoning, Piercing and Slashing: damage halved to 2; Advantage on STR, DEX and CON saves: the DEX save has it; immune to Prone: Prone is refused. You can't attack: "Gaseous Form: you can't attack" (Stop ends the roll as a miss); or cast: the gate asks "Can't cast spells". Step 4: a Magic action ends it on you: the three rows go, Speed 30 and Fly Speed 0 return; Concentration (Gaseous Form) stays. Step 5: it ends at 0 HP: the hand-added row goes.
+*Expected:* "Up to 1 targets. Are you one?"; Gaseous Form, Can't Speak and Can't Cast rows; Speed 0, Fly Speed 10. Resistance to Bludgeoning, Piercing and Slashing: damage halved to 2; Advantage on STR, DEX and CON saves: the DEX save has it; immune to Prone: Prone is refused. You can't attack: "Gaseous Form: you can't attack" (Stop ends the roll as a miss); or cast: the gate asks "Can't cast spells". Step 4: a Magic action ends it on you: the three rows go, Speed 30 and Fly Speed 0 return; Concentration (Gaseous Form) stays. Step 5: it ends at 0 HP: the hand-added row goes.
 *Covers:* `onuse` (count, Yes), E `onadd`, `onremove`, `damage.before`, `damage.after`, `effect.before`, `roll.before` (attack, saves), `action.list`.
 
 ### Geas
@@ -545,7 +545,7 @@ the last section.
 1. Cast Geas; answer Failed. Trigger the row.
 2. Cast again; answer Saved. Cast again; answer Failed.
 
-*Expected:* "WIS save DC N (it succeeds if it can't understand you). Did it fail?"; Failed adds a Geas row (no Concentration; 30 days, so it stays until removed by hand); Trigger (acting against the command) rolls 5d10 Psychic. Saved adds nothing. Two failed casts show "Geas ×2".
+*Expected:* "WIS save DC N. Failed?"; Failed adds a Geas row (no Concentration; 30 days, so it stays until removed by hand); Trigger (acting against the command) rolls 5d10 Psychic. Saved adds nothing. Two failed casts show "Geas ×2".
 *Covers:* `onuse` (both answers), E `onadd`, `onuse`.
 
 ### Giant Insect
@@ -574,7 +574,7 @@ the last section.
 3. Save → WIS; Spell; "No effect". Save → WIS; Magic.
 4. Cast at 7th; Take Damage 5; Spell.
 
-*Expected:* Concentration and a Globe row. Spells of level 5 or lower cast from outside have no effect: damage asks its source; Spell asks "Globe: from a spell of level 5 or lower cast outside the barrier?": Blocked takes 0, No takes 5; Nonmagical takes 5 without asking. The Spell-source save asks "Globe: a spell of level 5 or lower cast outside the barrier has no effect on you"; "No effect" ends the roll as a success unrolled; Magic rolls normally. At 7th the questions say level 6 (one higher per slot level above 6).
+*Expected:* Concentration and a Globe row. Spells of level 5 or lower cast from outside have no effect: damage asks its source; Spell asks "Globe: level 5 or lower spell, from outside?": Blocked takes 0, No takes 5; Nonmagical takes 5 without asking. The Spell-source save asks "Globe: a spell of level 5 or lower cast outside the barrier has no effect on you"; "No effect" ends the roll as a success unrolled; Magic rolls normally. At 7th the questions say level 6 (one higher per slot level above 6).
 *Covers:* `onuse`, E `onadd` (cast level), `damage.before` (both answers, not a spell), `roll.before` (both answers, not a spell).
 
 ### Glyph of Warding
@@ -601,14 +601,14 @@ the last section.
 2. Next turn: Bonus Action → "Vine attack"; Hit. Trigger the row; Miss.
 3. Cast at 5th; Hit.
 
-*Expected:* Concentration and a Grasping Vine row; a melee spell attack with 4d8 Bludgeoning, then "Hit: pull it up to 30 ft toward the vine; Grappled if Huge or smaller (escape DC N). The vine holds up to 1". The repeat attack (a Bonus Action) alerts without the count; a miss alerts nothing. At 5th, "up to 2" (one more per slot level above 4); the damage stays 4d8.
+*Expected:* Concentration and a Grasping Vine row; a melee spell attack with 4d8 Bludgeoning, then "Pull 30 ft; Grappled (escape DC N), up to 1". The repeat attack (a Bonus Action) alerts without the count: "Pull 30 ft; Grappled (escape DC N)"; a miss alerts nothing. At 5th, "up to 2" (one more per slot level above 4); the damage stays 4d8.
 *Covers:* `onuse` (hit, miss, upcast), E `onadd`, `onuse`, `bonusaction.list`.
 
 ### Grease
 *Prereq:* Fresh Wizard; in combat.
 1. Cast Grease. End Combat; answer Remove.
 
-*Expected:* "Grease: DEX save DC N or Prone, for each creature in the area, …"; a "Spell (Grease)" row, no Concentration. The spell lasts 1 minute: End Combat asks "Remove Grease?" and Remove removes it.
+*Expected:* "DEX save DC N or Prone; also on entry, turn end"; a "Spell (Grease)" row, no Concentration. The spell lasts 1 minute: End Combat asks "Remove Grease?" and Remove removes it.
 *Covers:* `onuse`.
 
 ### Greater Invisibility
@@ -625,7 +625,7 @@ the last section.
 2. Cast: Charmed; then Petrified; then "Curse or reduction".
 3. Cast; You; dismiss the menu. Cast; Other.
 
-*Expected:* one effect removed per cast: Exhaustion ×1; Charmed gone; Petrified gone (with its Incapacitated); a curse or a reduction of an ability score or the HP maximum is the player's to undo: "Remove the curse or reduction by hand (its row, or the stat's Edit)". Dismissed and Other change nothing.
+*Expected:* one effect removed per cast: Exhaustion ×1; Charmed gone; Petrified gone (with its Incapacitated); a curse or a reduction of an ability score or the HP maximum is the player's to undo: "Remove it by hand (its row or stat Edit)". Dismissed and Other change nothing.
 *Covers:* `onuse` (each option, dismiss, Other).
 
 ### Guardian of Faith
@@ -635,7 +635,7 @@ the last section.
 3. Edit; enter 50. Trigger; enter 20.
 4. Cast again; long rest.
 
-*Expected:* a row reading "Dealt 0/60"; the prompt reads "DEX save DC N. Damage dealt (20, or 10 on a success)?"; 20/60, then 30/60; Edit 50/60; it vanishes after dealing 60 in all: the next 20 alerts "The guardian has dealt 60 damage and vanishes" and the row goes. The long rest (8 hours) removes the new one.
+*Expected:* a row reading "Dealt 0/60"; the prompt reads "DEX save DC N. Damage dealt (20, or 10 on a success)?"; 20/60, then 30/60; Edit 50/60; it vanishes after dealing 60 in all: the next 20 removes the row, no alert. The long rest (8 hours) removes the new one.
 *Covers:* `onuse`, E `onadd`, `viewdef`, `onuse` (below and at 60), `onedit`, `longrest.end`.
 
 ### Guards and Wards
@@ -660,14 +660,14 @@ the last section.
 1. Attack → Guiding Bolt; cast at 1st; Hit.
 2. Again at 2nd; Hit. Again at 1st; Miss.
 
-*Expected:* a ranged spell attack; a hit rolls 4d6 Radiant, then "Guiding Bolt: the next attack roll against the target before the end of your next turn has Advantage". At 2nd, 5d6 (+1d6 per slot level above 1). A miss alerts nothing. No row (1 round).
+*Expected:* a ranged spell attack; a hit rolls 4d6 Radiant, no alert. At 2nd, 5d6 (+1d6 per slot level above 1). A miss rolls nothing. No row (1 round).
 *Covers:* `attack.list`, `onuse` (hit, miss, upcast).
 
 ### Gust of Wind
 *Prereq:* Level 3 Wizard.
 1. Cast Gust of Wind.
 
-*Expected:* "Gust of Wind: each creature in the 60-ft Line makes a STR save DC N or is pushed 15 ft; …"; Concentration only.
+*Expected:* "STR save DC N or pushed 15 ft; also at turn end"; Concentration only.
 *Covers:* `onuse`.
 
 ## H
@@ -678,21 +678,21 @@ the last section.
 2. Attack → Quarterstaff; Hit.
 3. Crossbow again; pick it; cast at 2nd.
 
-*Expected:* step 1: the offer appears on a ranged weapon's damage roll; the cast spends the Bonus Action and alerts "The target and each creature within 5 ft of it: DEX save DC N; half damage on a success", then opens its own 1d10 Piercing roll with no Hail of Thorns offer; back on the crossbow roll the offer is gone. Step 2: no offer (melee). Step 3: 2d10 (+1d10 per slot level above 1).
+*Expected:* step 1: the offer appears on a ranged weapon's damage roll; the cast spends the Bonus Action and alerts "DEX save DC N; half damage on a success", then opens its own 1d10 Piercing roll with no Hail of Thorns offer; back on the crossbow roll the offer is gone. Step 2: no offer (melee). Step 3: 2d10 (+1d10 per slot level above 1).
 *Covers:* `roll.actions` (ranged weapon gate, own roll, once), `onuse`.
 
 ### Hallucinatory Terrain
 *Prereq:* Level 7 Wizard.
 1. Cast; short rest; long rest.
 
-*Expected:* "Disbelieve: Study action, INT (Investigation) DC N"; a "Spell (Hallucinatory Terrain)" row (24 hours) that survives the short rest and goes at the long rest.
+*Expected:* "Disbelieve: INT (Investigation) DC N"; a "Spell (Hallucinatory Terrain)" row (24 hours) that survives the short rest and goes at the long rest.
 *Covers:* `onuse`.
 
 ### Harm
 *Prereq:* Level 11 Wizard.
 1. Cast Harm.
 
-*Expected:* "CON save DC N. Fail: its HP maximum drops by the damage (not below 1). Success: half damage", then 14d6 Necrotic.
+*Expected:* "CON save DC N, half on success; fail: HP max drops too", then 14d6 Necrotic.
 *Covers:* `onuse`.
 
 ### Haste
@@ -711,7 +711,7 @@ the last section.
 1. Cast at 6th; answer You.
 2. Cast at 7th; answer Other.
 
-*Expected:* step 1: a heal roll of a flat 70 heals you (to max); Blinded and both Poisoned go. Step 2: a flat 80 roll (+10 per slot level above 6) that doesn't heal you, then "Heal also ends Blinded, Deafened and Poisoned on the target".
+*Expected:* step 1: a heal roll of a flat 70 heals you (to max); Blinded and both Poisoned go. Step 2: a flat 80 roll (+10 per slot level above 6) that doesn't heal you, no alert.
 *Covers:* `onuse` (You, Other, upcast).
 
 ### Healing Word
@@ -728,7 +728,7 @@ the last section.
 2. Take Turn → Bonus Action → "Heat Metal: again".
 3. Cast at 3rd; Trigger the row.
 
-*Expected:* "Heat Metal: CON save DC N or drop it; if it doesn't, Disadvantage on attacks and checks until your next turn" and 2d8 Fire, then Concentration and a Heat Metal row. The Bonus Action on later turns repeats both. At 3rd, 3d8 both times (+1d8 per slot level above 2).
+*Expected:* "CON save DC N or drop it; else Disadv. on attacks, checks" and 2d8 Fire, then Concentration and a Heat Metal row. The Bonus Action on later turns repeats both. At 3rd, 3d8 both times (+1d8 per slot level above 2).
 *Covers:* `onuse`, E `onadd`, `onuse`, `bonusaction.list`.
 
 ### Hellish Rebuke
@@ -738,7 +738,7 @@ the last section.
 3. Take Damage 1.
 4. Take Turn; Take Damage of current HP.
 
-*Expected:* step 1: no offer. Step 2: "Hellish Rebuke the creature that damaged you?"; Cast shows "DEX save DC N; half damage on a success", rolls 3d10 Fire (2d10, +1d10 per slot level above 1), spends the reaction and the slot. Step 3: no offer (reaction used). Step 4: no offer at 0 HP (you can't take a Reaction).
+*Expected:* step 1: no offer. Step 2: "Hellish Rebuke the attacker?"; Cast shows "DEX save DC N; half damage on a success", rolls 3d10 Fire (2d10, +1d10 per slot level above 1), spends the reaction and the slot. Step 3: no offer (reaction used). Step 4: no offer at 0 HP (you can't take a Reaction).
 *Covers:* `damage.after` (out of combat, reaction used, 0 HP, Cast), `onuse` (upcast).
 
 ### Heroes' Feast
@@ -789,7 +789,7 @@ no card code; their keys are metadata.md's.
 - **Enhance Ability, Enlarge/Reduce, Greater Invisibility, Greater Restoration,
   Guidance, Haste** (`onuse`, line 1): all are Action spells of level 5 or lower that
   Contingency can store, whose stored spell takes effect on you, but all ask "Cast on
-  yourself?" or "Are you one of them?" even when Stored (an Other answer then wastes
+  yourself?" or "Up to N targets. Are you one?" even when Stored (an Other answer then wastes
   the spell). Guide §K.1 says to skip the question then, as Darkvision, Death Ward,
   Feign Death, Fly, Freedom of Movement and Gaseous Form in this range do.
 - **Enlarge/Reduce** (=E `roll.before`, `0 1 - 4 0 0 ^AddDice`): Reduce deals "1d4
