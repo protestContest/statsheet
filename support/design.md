@@ -29,11 +29,25 @@ The full stat namespace is card authoring.md §I.
 
 ### The stats page
 
-The stats page shows a curated, player-facing list of stats, chosen at pack time. Any of
-them can be adjusted at any time; this is the correction surface for table events the
-app can't otherwise express. Internal stats (proficiency flags, counters, formula
-intermediates) stay off the page on purpose: cards maintain them, and a desync is fixed
-on the card (its Edit), not by a stat edit.
+The stats page shows every stat, in sections, so it answers any question the DM asks
+("do you speak Elvish?", "can you fly?") and corrects anything the app can't otherwise
+express. Any stat can be adjusted at any time.
+
+| Section | Stats |
+|---|---|
+| Character | Level, Class, Subclass, Species, Background, Proficiency Bonus, Heroic Inspiration, Gold |
+| Health | HP, Max HP, Temp HP, Hit Dice and die, the Max HP bonuses, the death-save tallies, Dying |
+| Defense | AC and its parts: armor base, DEX cap, AC bonus, AC floor, armor type, wielding a shield |
+| Movement | Speed and its bonus, Fly, Climb, Swim, CantWalk |
+| Abilities | each score with its modifier, save and save tier, base score and floor |
+| Skills | each skill with its tier, Passive Perception, Initiative |
+| Combat | the attack modifiers, Grapple and Shove DCs, Attacks, reaction and Bonus Action used, save bonus |
+| Spellcasting | spellcasting ability, spell attack, save DC and modifier, L1–L9 slots used/max, highest spell level, cantrips known, prepared spells, cantrip dice |
+| Proficiencies | weapons, armor training, weapon masteries, tools, languages, max attuned |
+
+On/off stats (proficiencies, training, masteries, languages) show as checkboxes.
+Counters show their count: editing one is how a desync gets fixed when a card's own
+Edit can't.
 
 ### Stat calculation
 
@@ -323,7 +337,7 @@ effect; if it is already active, it opens that row's menu instead.
 
 [A] opens the **item menu**, each entry shown only when it applies: Attack (a weapon's
 attack-list entries), Use, Edit, Equip / Unequip, Attune / Unattune, Put item in, Take
-out, Drop. Attuning is refused at the limit (the `MaxAttuned` stat, 3 by default); the
+out, Drop. Edit includes the item's own price (a gem's worth). Attuning is refused at the limit (the `MaxAttuned` stat, 3 by default); the
 page shows the live count against it. **Add Item** adds a defined item (asking "Pay X
 Gold?" from its `price`; model.md "Equipment") or a custom item by name, with no
 behavior.
@@ -494,7 +508,9 @@ editing, offers) is model.md "The roll flow". The layout:
 - **The button row,** right-aligned: the primary buttons, then the offers. When the
   offers don't fit, they collapse into one "Use Feature" button that opens them as a
   menu; the primaries always stay direct.
-- [Select] on a group or offer opens its source card, read-only. The dialog fills
+- [Select] on a group or offer opens its source card, read-only; on a flag's checkbox
+  it lists who set the flag ("Set by: Dodging").
+- A known DC (Concentration's, a tool's) shows in the info line. The dialog fills
   the screen; the rows' box takes the height the buttons and results leave.
 
 ### The death-save screen

@@ -65,7 +65,7 @@ One per character, in the order they were created:
 | Size | Field |
 |---|---|
 | 2 | record length, header included |
-| 1 | version: 15 |
+| 1 | version: 1 |
 | 16 | name: up to 15 bytes, NUL-padded |
 | 4 | checksum: the hash of the payload (the record's bytes after this field) |
 | … | payload |
@@ -123,6 +123,7 @@ Each instance:
 | 2 | flags |
 | 2 | count: a stack's size (items, stacked effects); 0 reads as 1 |
 | 1 | level: the character level a feature was granted at (the Features page groups by it, and lowering the level removes the features above it); 0 for the other kinds |
+| 4 | items only (kind `I`): price, the item's own value in whole GP (set from its card's `price` when added, editable); the other kinds omit it |
 | 1 | slot count |
 | … | each slot: u32 slot name hash, u8 n, then n u32 values |
 
@@ -180,7 +181,7 @@ left to fill. HP is set to Max HP, and the next save writes the full record.
 
 ## Versions
 
-The record version (15) covers the payload's layout and meaning. A change
+The record version (1; it stays 1 until the format is published) covers the payload's layout and meaning. A change
 to either bumps it, and the app then refuses older records: there's no
 migration. The magic covers the image's outer layout (the pool and the
 record header) and changes with it, and the app then reads the chip as

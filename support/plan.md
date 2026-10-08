@@ -513,6 +513,39 @@ level behave as before in the host tests and sessions; Ritual Caster's extra pic
 shows on levels 5, 9, 13 and 17's checklists; a record with no instances loads as a
 built character.
 
+## Stage 15. The principles audit
+
+Every flow played out at the table against the model's two principles (audit.md).
+- **Rolls:** every check and save ends with Pass or Fail, a known DC shown and
+  pre-selecting; `roll.verdict`; flags record who set them ("Set by"); `^EndRoll` from
+  `roll.after` closes the roll; death saves honor the verdict on a 1 or 20.
+- **Combat:** Defend and `defend.list`; Begin Combat clears the turn state;
+  `^SpendTime`; `AttackFrom`; the `Attacks` count and "Attack 1/2" on the Action row;
+  the Movement row's Speed; Search, Study and Influence pick a skill; an entry spends
+  when it goes ahead; a cast inside an item's Use doesn't spend twice; rituals aren't
+  offered in combat; the death-save Roll is a turn.
+- **Damage:** the confirm listing what the cards changed; the attack question's own
+  title.
+- **Equipment:** `mastery(…)` in weapon data, `"mastery" ^ItemInfo`, the `<Kind>Mastery`
+  stats; the untrained-armor and STR confirm; each item's own price (save version 1 while unpublished,
+  `"price" ^ItemInfo`); `tags` (key 33); `material` as `[name] [price] [consumed]`,
+  checked by the casting gate (a qualifying item carried, or picked and consumed).
+- **Contracts:** entries in the attack, Action, Bonus Action, React and Defend lists
+  return `done`, as does a feature's or effect's Use (`^UseSelf` passes it on; an item's
+  Use returns -1 when backed out); `^RollValues`; `item ^WeaponAttack`; hooks 36
+  `roll.verdict`, 37 `defend.list`.
+- **Character building and pages:** Add Feature and scans open setup rows (a feature
+  on its level's checklist); Add Feature's prerequisite override; every stat on the
+  Stats page; the rest's Passive effects node.
+- **Cards (Statpack):** audit.md D, plus `Character` granting the Light property and
+  mastery cards, a spell's duration ending its Concentration (1 minute as 10 turns),
+  item cards for every costly material with `tags`, every `material` rewritten, and
+  every list entry returning `done`.
+
+**Visible result:** a save from the menu ends with Pass or Fail; Circle of Power's
+reminder comes on Pass; Defend lists Blur and Shield; Bless ends after 10 turns;
+"Resistance (Fire): damage halved" confirms; the Stats page shows languages.
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and

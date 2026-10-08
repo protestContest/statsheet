@@ -109,7 +109,7 @@ checks uniqueness across every folder it packs.
   no nesting.
 - **Pool (4):** see "Slot".
 - **Text (5):** NUL-terminated text the engine parses with its own grammar:
-  `contains`, `weapon`, `armor`, `tool` (guide §E.6–E.8). The
+  `contains`, `weapon`, `armor`, `tool`, `material` (guide §C.3, §E.6–E.8). The
   loader registers every `"…"` literal in it.
 
 ### Attribute (8 bytes)
@@ -262,7 +262,8 @@ packer error.
 | 9 | `damage.zero` | 21 | `combat.end` | 33 | `levelup.after` |
 | 10 | `damage.after` | 22 | `attack.list` | 34 | `setup` |
 | 11 | `heal.before` | 23 | `action.list` | 35 | `spells.prepared` |
-| 12 | `heal.after` | 24 | `bonusaction.list` | | |
+| 12 | `heal.after` | 24 | `bonusaction.list` | 36 | `roll.verdict` |
+| | | | | 37 | `defend.list` |
 
 An optional `, scope` on the entry sets the scope byte (`assigned`,
 `equipped`, `attuned`, `prepared`); an unknown scope word or a scope on a
@@ -287,9 +288,9 @@ non-hook key is a packer error.
 | 20 | `time` | S, I | 1 | an item's: when its Use happens (absent = Action) |
 | 21 | `range` | S | 1 | |
 | 22 | `duration` | S | 1 | |
-| 23 | `material` | S | 1 | the material component; the packer sets the M flag from it |
+| 23 | `material` | S | 5 | the material component, `[name] [price] [consumed]` (guide §C.3); the packer sets the M flag from it |
 | 24 | `flags` | S, I | 0 | bitmask, below |
-| 25 | `price` | I | 0 or 3 | whole GP, or one per variant in `variants` order (`price: 2 30 35`) |
+| 25 | `price` | I | 0 or 3 | the default price: whole GP, or one per variant in `variants` order (`price: 2 30 35`); each instance keeps its own (save format) |
 | 26 | `classes` | S | 3 | list of class names (the class spell lists it's on) |
 | 27 | `contains` | I, F | 5 | the manifest |
 | 28 | `weapon` | I | 5 | guide §E.6 |
@@ -297,6 +298,7 @@ non-hook key is a packer error.
 | 30 | `tool` | I | 5 | guide §E.8 |
 | 31 | `variant` | F, E, I | 1 | the variant an instance takes when this card itself is assigned (a scanned "Resistance (Fire)") |
 | 32 | `levels` | F | 0 or 3 | the levels a feature is granted at: one integer, or a list (`levels: 4 8 12 16`) |
+| 33 | `tags` | I | 3 | list of strings: what else the item counts as for a spell's material (`{"Holy Symbol"}`) |
 
 **`state`** isn't an attribute: it becomes the slot table.
 
