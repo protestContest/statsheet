@@ -486,7 +486,7 @@ static void Boot(void)
   InitItems();
   InitDamage();
   InitSaves();
-  ReserveStrings(512);
+  FreezeStrings(256);
   Fixture();
 
   Menu probe;

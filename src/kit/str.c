@@ -141,25 +141,52 @@ i32 CompareStr(char *s1, char *s2)
 }
 
 /*
-Interned strings: one map from a string's hash to its address, wherever the
-bytes live. The Strings resource — the ROM's strings, NUL-terminated back to
-back — is walked into the map on first use; card strings and C literals
-register through RegisterString.
+Interned strings: a string's hash to its address, wherever the bytes live.
+The Strings resource — the ROM's strings, NUL-terminated back to back — is
+walked in on first use; card strings and C literals register through
+RegisterString. Once boot has registered its strings (the ROM's, the cards',
+the saved pool's), FreezeStrings packs them into an array sorted by hash,
+exactly sized and binary-searched, and the map holds only what play adds: a
+map keeps a quarter of its buckets empty and doubles to grow, so the boot
+strings in it cost three times as much.
 */
+typedef struct { u32 hash; char *str; } FrozenString;
+static FrozenString *frozen;  // sorted by hash; nil before FreezeStrings
+static u32 numFrozen;
 static HashMap strMap = EmptyHashMap;
 static bool strsLoaded = false;
+
+static char *FindFrozen(u32 hash)
+{
+  u32 lo = 0, hi = numFrozen;
+  while (lo < hi) {
+    u32 mid = (lo + hi)/2;
+    if (frozen[mid].hash == hash) return frozen[mid].str;
+    if (frozen[mid].hash < hash) lo = mid + 1; else hi = mid;
+  }
+  return nil;
+}
+
+// the text for a hash: play's strings, then boot's
+static char *Find(u32 hash)
+{
+  u32 addr;
+  if (HashMapFetch(&strMap, hash, &addr)) return (char*)addr;
+  return FindFrozen(hash);
+}
 
 // maps a resident string's hash to it (no copy); a string already known
 // keeps its first text. True when it was new.
 bool RegisterString(char *str)
 {
   u32 hash = Hash(str, StrLen(str));
-  if (HashMapContains(&strMap, hash)) return false;
+  if (Find(hash)) return false;
   HashMapSet(&strMap, hash, (u32)str);
   return true;
 }
 
-// forgets a registered string whose text is going away
+// forgets a registered string whose text is going away (a discarded scan's:
+// registered during play, so never a boot string)
 void UnregisterString(u32 hash)
 {
   HashMapDelete(&strMap, hash);
@@ -186,7 +213,7 @@ u32 InternString(char *str, u32 len)
 {
   EnsureStrings();
   u32 hash = Hash(str, len);
-  if (!HashMapContains(&strMap, hash)) {
+  if (!Find(hash)) {
     char *copy = Alloc(len + 1);
     Copy(str, copy, len);
     copy[len] = 0;
@@ -198,8 +225,9 @@ u32 InternString(char *str, u32 len)
 char *GetString(u32 hash)
 {
   EnsureStrings();
+  char *found = Find(hash);
   u32 addr;
-  if (!HashMapFetch(&strMap, hash, &addr)) {
+  if (!found) {
     // an unregistered hash must never crash the table over a display
     // string (this was an Assert — every GetString site was a potential
     // crash). Register a hex placeholder UNDER the hash: a stable
@@ -221,16 +249,37 @@ char *GetString(u32 hash)
     HashMapSet(&placeholders, hash, (u32)ph);
     return ph;
   }
-  return (char*)addr;
+  return found;
 }
 
-// Grows the string table once, to fit `extra` more strings than it holds:
-// called after boot registration, while the heap is unfragmented, so play
-// rarely needs the doubled table as one new block while the old is live.
-void ReserveStrings(u32 extra)
+/*
+Packs the strings registered so far (boot's) into the sorted array, and
+leaves the map empty with room for `extra` more: called once boot has
+registered everything, while the heap is unfragmented. Strings frozen here
+are never unregistered (only a discarded scan's are, which play adds).
+*/
+void FreezeStrings(u32 extra)
 {
   EnsureStrings();
-  HashMapReserve(&strMap, strMap.count + extra);
+  Assert(!frozen);
+  numFrozen = strMap.count;
+  frozen = Alloc((numFrozen ? numFrozen : 1) * sizeof(FrozenString));
+  u32 cursor = 0, key, value, n = 0;
+  while (HashMapNext(&strMap, &cursor, &key, &value)) {
+    frozen[n++] = (FrozenString){key, (char*)value};
+  }
+  // a shell sort: a few thousand entries, once
+  static const u32 gaps[] = {701, 301, 132, 57, 23, 10, 4, 1};
+  for (u32 g = 0; g < ArrayCount(gaps); g++) {
+    for (u32 i = gaps[g]; i < numFrozen; i++) {
+      FrozenString e = frozen[i];
+      u32 j = i;
+      for (; j >= gaps[g] && frozen[j - gaps[g]].hash > e.hash; j -= gaps[g]) frozen[j] = frozen[j - gaps[g]];
+      frozen[j] = e;
+    }
+  }
+  DestroyHashMap(&strMap);
+  HashMapReserve(&strMap, extra);
 }
 
 // GetString's non-asserting sibling: the text for a hash, or nil when
@@ -238,6 +287,5 @@ void ReserveStrings(u32 extra)
 char *LookupString(u32 hash)
 {
   EnsureStrings();
-  u32 addr;
-  return HashMapFetch(&strMap, hash, &addr) ? (char*)addr : nil;
+  return Find(hash);
 }

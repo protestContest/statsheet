@@ -171,6 +171,19 @@ void HashMapDelete(HashMap *map, u32 key)
   }
 }
 
+// walks the entries: *cursor starts at 0; false past the last
+bool HashMapNext(HashMap *map, u32 *cursor, u32 *key, u32 *value)
+{
+  for (; *cursor < map->capacity; (*cursor)++) {
+    if (IsEmpty(map->buckets[*cursor])) continue;
+    *key = map->buckets[*cursor].key;
+    *value = map->buckets[*cursor].value;
+    (*cursor)++;
+    return true;
+  }
+  return false;
+}
+
 u32 HashMapKey(HashMap *map, u32 key_num)
 {
   u32 i, count = 0;

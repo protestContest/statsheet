@@ -278,7 +278,7 @@ bool RegisterString(char *str);  // true when new; known strings keep their text
 void UnregisterString(u32 hash);
 u32 InternString(char *str, u32 len);
 char *LookupString(u32 hash);  // GetString without the assert; nil if unknown
-void ReserveStrings(u32 extra);  // grow the table once, after boot
+void FreezeStrings(u32 extra);  // after boot: the boot strings packed, room for extra more
 char *GetString(u32 hash);
 
 // Hashmap
@@ -300,6 +300,7 @@ bool HashMapFetch(HashMap *map, u32 key, u32 *value);
 void HashMapDelete(HashMap *map, u32 key);
 void HashMapReserve(HashMap *map, u32 count);  // size for count entries
 u32 HashMapKey(HashMap *map, u32 n);
+bool HashMapNext(HashMap *map, u32 *cursor, u32 *key, u32 *value);  // cursor from 0
 
 // Graphics
 
