@@ -22,7 +22,7 @@ variants: {"Radiant" "Necrotic"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] .
-  SpellSaveDC "WIS save DC %d; half damage on a success" ^Alert
+  SpellSaveDC "WIS save DC %d; half on success" ^Alert
   8 0 ^Variant ^DamageRoll 0 < 0 = ] ^WithContext
 
 Other creatures' Speed is halved in your 15-foot Emanation. Trigger when it enters a creature's space, or a creature enters it or ends its turn there (once per turn): your WIS save DC and the damage, of the type on this row.

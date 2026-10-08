@@ -6,7 +6,7 @@ classes: Bard Warlock Wizard
 range: Special
 duration: 8 hr
 flags: VS
-onuse: _ "Are you the dream messenger?" "Other" "You" ^Confirm {"You" "Other"} \ @ "Dream" ^AddDependent
+onuse: _ "Are you the messenger?" "Other" "You" ^Confirm {"You" "Other"} \ @ "Dream" ^AddDependent
 
 You target a creature you know on the same plane of existence. You or a willing creature you touch enters a trance state to act as a dream messenger. While in the trance, the messenger is Incapacitated and has a Speed of 0.
 If the target is asleep, the messenger appears in the target's dreams and can converse with the target as long as it remains asleep, through the spell's duration. The messenger can also shape the dream's environment, creating landscapes, objects, and other images. The messenger can emerge from the trance at any time, ending the spell. The target recalls the dream perfectly upon waking.
@@ -20,7 +20,7 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
   ^Variant "You" = [ 0 "Incapacitated" ^AddDependent 0 "Can't Move" ^AddDependent ] ?
 onuse: "origin" ^GetState [ SpellSaveDC
-  "Terrifying message: WIS save DC %d. Did it fail? (No benefit from its rest; 3d6 Psychic on waking)"
+  "WIS save DC %d (fail: no rest benefit). Failed?"
   "Failed" "Saved" ^Confirm 0 = [] ? 3 6 0 "Psychic" ^DamageRoll _ ] ^WithContext 1
 longrest.end: ^RemoveSelf
 longrest.rows: { { "Dream ends" [ 0 ] 0 0 {} } }

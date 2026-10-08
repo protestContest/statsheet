@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 30 ft
 duration: 1 min
 flags: S
-onuse: _ SpellSaveDC "A creature that Studies it discerns the illusion with INT (Investigation) DC %d" ^Alert
+onuse: _ SpellSaveDC "Study action: INT (Investigation) DC %d reveals it" ^Alert
   0 "Minor Illusion" ^AddDependent
 
 You create a sound or an image of an object within range that lasts for the duration. See the descriptions below for the effects of each. The illusion ends if you cast this spell again.

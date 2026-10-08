@@ -6,7 +6,7 @@ classes: Bard
 range: 30 ft
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC "Creatures of your choice: WIS save DC %d, or Charmed. Each repeats the save after its forced move" ^Alert
+onuse: _ SpellSaveDC "WIS save DC %d or Charmed" ^Alert
   0 "Compulsion" ^AddDependent
 
 Each creature of your choice that you can see within range must succeed on a Wisdom saving throw or have the Charmed condition until the spell ends.

@@ -7,7 +7,7 @@ range: 60 ft
 duration: Inst
 flags: VS
 onuse: _ "Mass Heal: Hit Points you regain (of 700)" 0 700 ^AskNumber 0 ^Max
-  : 700 \ - "%d Hit Points left to divide among the others" ^Alert
+  : 700 \ - [ : 0 = [ _ ] ? "%d HP left for the others" ^Alert ] .
   : 0 = [ _ ] ? ^Heal
   "Blinded" ^HasEffect "Blinded" ^RemoveEffect "Deafened" ^HasEffect "Deafened" ^RemoveEffect "Poisoned" ^HasEffect "Poisoned" ^RemoveEffect
 

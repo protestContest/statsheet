@@ -3,7 +3,7 @@ category: Consumable
 policy: many
 price: 25
 attack.list: { { "Throw Holy Water" [
-      8 ModDEX + PB + "Holy Water: the target makes a DEX save, DC %d (only a Fiend or Undead takes damage). Did it fail?" "Saved" "Failed" ^Confirm
+      8 ModDEX + PB + "Target's DEX save, DC %d; Fiend/Undead only" "Saved" "Failed" ^Confirm
       [ ^UseAttack 0 1 "Holy Water" ^RemoveItem 1 ] ?
       2 8 0 "Radiant" ^DamageRoll 0 < [ 0 ] ?
       ^UseAttack 0 1 "Holy Water" ^RemoveItem 1

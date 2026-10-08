@@ -26,12 +26,12 @@ viewdef: "AC" ^Label [ "lvl" ^GetState 12 + ] ^Value
 onuse: "origin" ^GetState [ "lvl" ^GetState 2 / [ _
     ^Variant "Demon" = [ "Bite" "melee" 1 12 "lvl" ^GetState 3 + "Necrotic" ^SpellAttack _ ] ?
     ^Variant "Yugoloth" = [ "Claws" "melee" 1 8 "lvl" ^GetState 3 + "Slashing" ^SpellAttack
-      0 < [] ? "Claws: the spirit can teleport up to 30 ft to an unoccupied space it can see" ^Alert ] ?
+      0 < [] ? "Claws: spirit may teleport 30 ft" ^Alert ] ?
     "Fiery Strike" {"Melee (5 ft)" "Ranged (150 ft)"} ^Menu : 0 < [ _ ] ?
     {"melee" "ranged"} \ @ "Fiery Strike" \ 2 6 "lvl" ^GetState 3 + "Fire" ^SpellAttack _ ] ^Times 1 ] ^WithContext
 onremove: ^Variant "Demon" = 0 = [] ?
-  "lvl" ^GetState "Death Throes: the Demon explodes. Roll 2d10 + %d Fire?" "Roll" "Skip" ^Confirm 0 = [] ?
-  "origin" ^GetState [ SpellSaveDC "Death Throes, 10-ft Emanation: DEX save DC %d; half damage on a success" ^Alert
+  "Death Throes: roll the explosion?" "Skip" "Roll" ^Confirm [] ?
+  "origin" ^GetState [ SpellSaveDC "10 ft around it: DEX save DC %d, half on success" ^Alert
     2 10 "lvl" ^GetState "Fire" ^DamageRoll _ ] ^WithContext
 
 Your Fiendish Spirit, of the type on this row: AC 12 plus the spell's level; HP 50 (Demon), 40 (Devil) or 60 (Yugoloth), plus 15 per spell level above 6. Trigger on its turn for its Multiattack: attacks equal to half the spell's level, with your spell attack modifier: Bite 1d12 Necrotic (Demon), Fiery Strike 2d6 Fire, melee or ranged as you pick for each (Devil), or Claws 1d8 Slashing (Yugoloth), each + 3 + the spell's level. After each Claws attack, hit or miss, a Yugoloth can teleport up to 30 feet to an unoccupied space it can see. Every spirit has Advantage on saves against spells and other magical effects (Magic Resistance); a Devil's Darkvision sees through magical Darkness. When a Demon drops to 0 HP or the spell ends, it explodes (Death Throes): each creature in a 10-foot Emanation makes a DEX save against your spell save DC, taking 2d10 + the spell's level Fire on a failure, half on a success; removing this row offers the roll.

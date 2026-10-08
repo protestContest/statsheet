@@ -24,6 +24,6 @@ onuse: "Conjure Elemental: which save?" {"Engulf (8d8)" "Restrained, fails again
   : 0 < [ _ 0 ] ?
   "origin" ^GetState [ 0 = 4 * 4 + "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] . 5 - + 8 0
   [ ^Variant : "Air" = [ _ "Lightning" ] ? : "Earth" = [ _ "Thunder" ] ? : "Water" = [ _ "Cold" ] ? _ "Fire" ] .
-  ( SpellSaveDC "DEX save DC %d; on a failure, damage and Restrained" ^Alert ) ^DamageRoll _ ] ^WithContext 1
+  ( SpellSaveDC "DEX save DC %d; fail: damage, Restrained" ^Alert ) ^DamageRoll _ ] ^WithContext 1
 
 Your elemental spirit (the variant): Air deals Lightning, Earth Thunder, Fire Fire, Water Cold. Trigger when a creature you can see enters its space or starts its turn within 5 feet, and nothing is Restrained by it: a DEX save, 8d8 and Restrained on a failure. The Restrained creature repeats the save at the start of each of its turns: 4d8 on a failure, free on a success. One more d8 per slot level above 5.

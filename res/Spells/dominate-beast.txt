@@ -10,7 +10,7 @@ cast.before: \ "Dominate Beast" = 0 = [ _ ] ?
   : 7 < 0 = [ _ "8 hr" "Duration" ^SetContext ] ?
   : 6 = [ _ "1 hr" "Duration" ^SetContext ] ?
   5 = [ "10 min" "Duration" ^SetContext ] ?
-onuse: _ SpellSaveDC "WIS save DC %d (Advantage if you or your allies are fighting it) or Charmed" ^Alert
+onuse: _ SpellSaveDC "WIS save DC %d or Charmed (Adv. if fighting you)" ^Alert
   0 "Dominate Beast" ^AddDependent
 
 One Beast you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target has Advantage on the save if you or your allies are fighting it. Whenever the target takes damage, it repeats the save, ending the spell on itself on a success.
@@ -23,7 +23,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
-  "The beast took damage and repeats the WIS save (DC %d). Did it succeed?" "Saved" "Failed" ^Confirm
+  "Damaged: WIS save DC %d. Saved?" "Saved" "Failed" ^Confirm
   [ ^EndSpell 1 ] ? 1
 reaction.list: { { "Command the beast's Reaction" [ 1 ] 0 1 } }
 

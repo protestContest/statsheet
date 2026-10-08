@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: 300 ft
 duration: Inst
 flags: VS
-onuse: "Fire the globe now, or hold it?" "Hold" "Fire" ^Confirm
+onuse: "Hold the globe?" "Hold" "Fire" ^Confirm
   [ _ 0 "Freezing Sphere" ^AddDependent ] ?
   ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
   ) 4 + 6 0 "Cold" ^DamageRoll _
@@ -23,10 +23,10 @@ state: { origin: {}, turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] .
-  SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
+  SpellSaveDC "Globe: CON save DC %d; half on success" ^Alert
   4 + 6 0 "Cold" ^DamageRoll ] ^WithContext 0 < [ 0 ] ? ^RemoveSelf 1
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ?
-  "Freezing Sphere: the held globe explodes (1 minute)" ^Remind ^UseSelf _ ^RemoveSelf
+  ^UseSelf _ ^RemoveSelf
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Freezing Sphere (held globe) ends" [ 0 ] 0 0 {} } }

@@ -15,8 +15,8 @@ If the spell is still in effect when the target is subjected to an effect that w
 
 =E Death Ward
 category: Spell Effects
-damage.zero: _ "Death Ward: you drop to 1 Hit Point instead, and the ward ends" ^Alert 1 ^RemoveSelf
-onuse: "Death Ward negates the instant-death effect, and the ward ends" ^Alert ^RemoveSelf 1
+damage.zero: _ 1 ^RemoveSelf
+onuse: ^RemoveSelf 1
 longrest.end: ^RemoveSelf
 longrest.rows: { { "Death Ward ends" [ 0 ] 0 0 {} } }
 

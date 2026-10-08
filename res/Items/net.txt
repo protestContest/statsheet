@@ -2,9 +2,9 @@
 category: Adventuring Gear
 price: 1
 attack.list: { { "Throw Net" [
-      8 ModDEX + PB + "Net: the target makes a DEX save, DC %d (Huge or larger succeed). Did it fail?" "Saved" "Failed" ^Confirm
+      8 ModDEX + PB + "Target's DEX save, DC %d; Huge+ succeed" "Saved" "Failed" ^Confirm
       [ ^UseAttack 1 ] ?
-      "Net: the target is Restrained until it escapes (an action, DC 10 STR (Athletics), by it or a creature within 5 ft) or the Net is destroyed" ^Alert
+      "Restrained; escape: action, DC 10 Athletics" ^Alert
       ^UseAttack 1
     ] 8 ModDEX + PB + "DEX save DC %d" ^Format 1 } }
 

@@ -7,7 +7,7 @@ range: 120 ft
 duration: 10 min
 flags: VSC
 onuse: 0 "Wall of Ice" ^AddDependent
-  ( SpellSaveDC "DEX save DC %d; half damage on a success. You pick the side each creature is pushed to" ^Alert
+  ( SpellSaveDC "DEX save DC %d, half on success; you pick push side" ^Alert
   ) 6 - 2 * 10 + 6 0 "Cold" ^DamageRoll _
 
 You create a wall of ice on a solid surface within range. You can form it into a hemispherical dome or a globe with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-square panels. Each panel must be contiguous with another panel. In any form, the wall is 1 foot thick and lasts for the duration.
@@ -21,6 +21,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] . 1 -
-  SpellSaveDC "Frigid air: CON save DC %d; half damage on a success" ^Alert 6 0 "Cold" ^DamageRoll 0 < 0 = ] ^WithContext
+  SpellSaveDC "CON save DC %d; half on success" ^Alert 6 0 "Cold" ^DamageRoll 0 < 0 = ] ^WithContext
 
 A wall of ice (AC 12, 30 HP per 10-foot section; Vulnerability to Fire). Trigger when a creature first moves through the frigid air of a destroyed section on a turn: shows the DC and rolls the Cold damage.

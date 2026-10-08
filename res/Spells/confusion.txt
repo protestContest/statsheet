@@ -6,7 +6,7 @@ classes: Bard Druid Sorcerer Wizard
 range: 90 ft
 duration: 1 min
 flags: VSC
-onuse: 5 * 10 - SpellSaveDC "Each creature in a %d-ft-radius Sphere: WIS save DC %d, or confused (see the 1d10 table). It repeats the save at the end of each of its turns" ^Alert
+onuse: 5 * 10 - SpellSaveDC "%d-ft radius: WIS save DC %d" ^Alert
 
 Each creature in a 10-foot-radius Sphere centered on a point you choose within range must succeed on a Wisdom saving throw, or that target can't take Bonus Actions or Reactions and must roll 1d10 at the start of each of its turns to determine its behavior for that turn, consulting the table below.
 1: The target doesn't take an action, and it uses all its movement to move. Roll 1d4 for the direction: 1, north; 2, east; 3, south; or 4, west.
@@ -23,10 +23,9 @@ viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > 0 = [ ^RemoveSelf ] ?
   { {1 10 0} } "Confused: this turn" ^RollPool : 1 < [ _ ] ?
   : 1 = [ _ {"north" "east" "south" "west"} 4 ^Rand 1 - @
-    "Confused (1): no action; use all your movement to move %s" ^Remind ] ?
-  : 7 < [ _ "Confused (2-6): you don't move or take actions" ^Remind ] ?
-  9 < [ "Confused (7-8): don't move; take the Attack action for one melee attack against a random creature in reach (none: no action)" ^Remind ] ?
-  "Confused (9-10): you choose what you do" ^Remind
+    "No action; use all movement to move %s" ^Remind ] ?
+  : 7 < [ _ "No movement or actions this turn" ^Remind ] ?
+  9 < [ "No move; melee attack a random creature in reach" ^Remind ] ?
 turn.end: {"SaveSource" "Spell" "SaveCondition" 0} [ "WIS" 0 "Confusion: repeat the save" ^SaveRoll ] ^WithContext
   1 = [ ^RemoveSelf ] ?
 bonusaction.list: { { "Confused: no Bonus Actions" [ 0 ] 0 0 } }

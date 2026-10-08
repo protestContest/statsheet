@@ -6,7 +6,7 @@ classes: Bard Cleric
 range: 60 ft
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC "Calm Emotions: each Humanoid in the Sphere makes a CHA save DC %d" ^Alert
+onuse: _ SpellSaveDC "Each Humanoid: CHA save DC %d" ^Alert
 
 Each Humanoid in a 20-foot-radius Sphere centered on a point you choose within range must succeed on a Charisma saving throw or be affected by one of the following effects (choose for each creature):
 The creature has Immunity to the Charmed and Frightened conditions until the spell ends. If the creature was already Charmed or Frightened, those conditions are suppressed for the duration.

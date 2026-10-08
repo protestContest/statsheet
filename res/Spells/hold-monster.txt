@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 90 ft
 duration: 1 min
 flags: VSC
-onuse: 4 - SpellSaveDC "Up to %d creatures: WIS save DC %d, or Paralyzed; each repeats the save at the end of each of its turns" ^Alert
+onuse: 4 - SpellSaveDC "Up to %d creatures: WIS save DC %d or Paralyzed" ^Alert
 
 Choose a creature that you can see within range. The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 5.

@@ -14,7 +14,7 @@ roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & 0 = 
   "Basic Poison" ^Applied [ {} ] ?
   ^Dice [ "type" ^DieInfo : "Piercing" = \ "Slashing" = | ] ^Filter # 0 = [ {} ] ?
   { { "Basic Poison: +1d4" [ "Basic Poison" ^SetApplied 1 4 0 "Poison" ^AddDice ^RollDice
-      "Is the poison used up?" "Used up" "Ammo left" ^Confirm [ ^RemoveSelf ] ? ] 0 1 } }
+      "Poison used up?" "Used up" "Ammo left" ^Confirm [ ^RemoveSelf ] ? ] 0 1 } }
 state: { turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf

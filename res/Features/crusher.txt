@@ -12,13 +12,12 @@ roll.before: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & "Crit" ^HasF
   ^Dice [ "type" ^DieInfo "Bludgeoning" = ] ^Filter # "AttackType" ^Context "unarmed" = |
   0 = [] ?
   0 "Crusher Crit" ^AddDependent
-  "Crusher: attack rolls against that creature have Advantage until the start of your next turn" ^Alert
+  "Attacks vs. it have Advantage until your next turn" ^Alert
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   "push" ^Remaining 0 = [ {} ] ?
   ^Dice [ "type" ^DieInfo "Bludgeoning" = ] ^Filter # "AttackType" ^Context "unarmed" = |
   0 = [ {} ] ?
-  { { "Crusher: push" [ 1 "push" ^Spend _
-      "Crusher: move the target 5 ft to an unoccupied space (if it's no more than one size larger than you)" ^Alert ]
+  { { "Crusher: push 5 ft" [ 1 "push" ^Spend _ ]
     "once per turn" 1 } }
 
 General feat (Prerequisite: Level 4+).

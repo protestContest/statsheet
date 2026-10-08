@@ -1,10 +1,10 @@
 =E Charmed
 category: Conditions
 policy: many
-cast.before: _ _ "Charmed: is your charmer a target? You can't target it" "Charmer" "Other"
+cast.before: _ _ "Charmed: targeting your charmer?" "Charmer" "Other"
   ^Confirm [ ^Prevent ] ?  "Charmed" ^SetApplied
 roll.before: "Kind" ^Context "Attack" = 0 = [] ?  "Charmed" ^Applied [] ?
-  "Charmed: is the target your charmer? You can't attack it" "Charmer" "Other"
+  "Charmed: attacking your charmer?" "Charmer" "Other"
   ^Confirm [ ^Prevent ] ?
 
 While you have the Charmed condition, you experience the following effects.

@@ -7,7 +7,7 @@ shortrest.rows: { { "Memorize Spell" [
         ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ 0 ] ?
       : ^UnprepareSpells
-      : 0 @ "prepared" ^SpellInfo [ 0 @ "%s is always prepared: pick a spell you prepared" ^Alert 0 ] ?
+      : 0 @ "prepared" ^SpellInfo [ 0 @ "%s is always prepared" ^Alert 0 ] ?
       "Prepare which spell from your book?" { { "minlevel" 1 "maxlevel" MaxSpellLevel "known" 1 "prepared" 0 }
         ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ ^PrepareSpells 0 ] ?

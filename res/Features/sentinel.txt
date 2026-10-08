@@ -13,7 +13,7 @@ reaction.list: { { "Guardian" [ 0 [ "Guardian" ^SetApplied
     "Opportunity Attack" 1 } }
 roll.verdict: "Kind" ^Context "Attack" = 0 = [ _ ] ? 1 < [] ?
   "AttackFrom" ^Context "Opportunity" = "Guardian" ^Applied | 0 = [] ?
-  "Halt: the creature's Speed is 0 for the rest of the current turn" ^Alert
+  "Target: Speed 0 for the rest of this turn" ^Alert
 
 Prerequisite: Level 4+, Strength or Dexterity 13+
 Ability Score Increase: +1 to Strength or Dexterity (max 20).

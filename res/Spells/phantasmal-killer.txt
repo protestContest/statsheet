@@ -7,7 +7,7 @@ range: 120 ft
 duration: 1 min
 flags: VSC
 onuse: ( SpellSaveDC "WIS save DC %d; half damage on a success" ^Alert
-  ) 10 0 "Psychic" ^DamageRoll _ "Did it succeed (the spell ends)?" "Saved" "Failed" ^Confirm
+  ) 10 0 "Psychic" ^DamageRoll _ "Did it save?" "Saved" "Failed" ^Confirm
   [ ^EndSpell ] ? 0 "Phantasmal Killer" ^AddDependent
 
 You tap into the nightmares of a creature you can see within range and create an illusion of its deepest fears, visible only to that creature. The target makes a Wisdom saving throw. On a failed save, the target takes 4d10 Psychic damage and has Disadvantage on ability checks and attack rolls for the duration. On a successful save, the target takes half as much damage, and the spell ends.
@@ -19,7 +19,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
-  "End of its turn: WIS save DC %d. Did it succeed?" "Saved" "Failed" ^Confirm
+  "WIS save DC %d" "Saved" "Failed" ^Confirm
   [ ^EndSpell 1 ] ?
   "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . 10 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
 

@@ -9,18 +9,20 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
   "d1" ^GetState "d2" ^GetState + 0 = [ {} ] ?
   { { "Portent" [
-    "Portent: replace the d20 with" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
+    "Portent: replace the d20 with" { { "d1" ^GetState "%d" ^Format "d1" ^GetState 0 > }
+      { "d2" ^GetState "%d" ^Format "d2" ^GetState 0 > } } ^Menu
     : 0 < [ _ ] ?
     { "d1" "d2" } \ @
-    : ^GetState : 0 = [ _ _ "That foretelling roll is used" ^Alert ] ?
+    : ^GetState : 0 = [ _ _ ] ?
     ( 0 \ ^SetState
     ^TestDice [ ) : ( ^SetDie ] ^Each
     ) _ ^RollDice ] "once per turn" 1 } }
-onuse: "Portent: a creature's d20 becomes" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
+onuse: "Portent: a creature's d20 becomes" { { "d1" ^GetState "%d" ^Format "d1" ^GetState 0 > }
+    { "d2" ^GetState "%d" ^Format "d2" ^GetState 0 > } } ^Menu
   : 0 < [ _ 0 ] ?
   { "d1" "d2" } \ @
-  : ^GetState : 0 = [ _ _ "That foretelling roll is used" ^Alert 0 ] ?
-  "Portent: the creature's d20 roll becomes %d. Declare it before the roll (once per turn)" ^Alert
+  : ^GetState : 0 = [ _ _ 0 ] ?
+  "Their d20 becomes %d; declare before the roll" ^Alert
   0 \ ^SetState 1
 onedit: "Portent: correct which roll?" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
   : 0 < [ _ ] ?

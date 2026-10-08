@@ -11,8 +11,7 @@ cast.before: _ "Imprisonment" = 0 = [] ?
   "Imprisonment: the restraint" { "Burial" "Chaining" "Hedged Prison" "Minimus Containment" "Slumber" } ^Menu
   : 0 < [ _ ^Prevent ] ?
   { "Burial" "Chaining" "Hedged Prison" "Minimus Containment" "Slumber" } \ @ "restraint" ^SetContext
-onuse: _ SpellSaveDC "WIS save DC %d; on a success it's unaffected and immune for 24 hours" ^Alert
-  "Did the target fail its save?" "Failed" "Saved" ^Confirm 0 = [] ?
+onuse: _ SpellSaveDC "WIS save DC %d" "Failed" "Saved" ^Confirm 0 = [] ?
   "restraint" ^Context "Imprisonment" ^AddDependent
 
 You create a magical restraint to hold a creature that you can see within range. The target must make a Wisdom saving throw. On a successful save, the target is unaffected, and it is immune to this spell for the next 24 hours. On a failed save, the target is imprisoned. While imprisoned, the target doesn't need to breathe, eat, or drink, and it doesn't age. Divination spells can't locate or perceive the imprisoned target, and the target can't teleport.

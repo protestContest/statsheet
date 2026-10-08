@@ -7,7 +7,7 @@ range: 120 ft
 duration: 10 min
 flags: VSC
 onuse: 0 "Wall of Thorns" ^AddDependent
-  ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
+  ( SpellSaveDC "DEX save DC %d; half on success" ^Alert
   ) 1 + 8 0 "Piercing" ^DamageRoll _
 
 You create a wall of tangled brush bristling with needle-sharp thorns. The wall appears within range on a solid surface and lasts for the duration. You choose to make the wall up to 60 feet long, 10 feet high, and 5 feet thick or a circle that has a 20-foot diameter and is up to 20 feet high and 5 feet thick. The wall blocks line of sight.
@@ -20,6 +20,6 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] . 1 +
-  SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert 8 0 "Slashing" ^DamageRoll 0 < 0 = ] ^WithContext
+  SpellSaveDC "DEX save DC %d; half on success" ^Alert 8 0 "Slashing" ^DamageRoll 0 < 0 = ] ^WithContext
 
 A wall of thorns that blocks line of sight; each foot of movement through it costs 4 feet. Trigger when a creature first enters it on a turn or ends its turn there (once per turn): shows the DC and rolls the Slashing damage.

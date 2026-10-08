@@ -27,7 +27,7 @@ shortrest.rows: { { "Holy Aura ends" [ 0 ] 0 0 {} } }
 longrest.rows: { { "Holy Aura ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context : "Save" = \ "DeathSave" = | [ "Advantage" ^SetFlag ] ?
 damage.after: _ "DamageAttack" ^Ask "Melee" = 0 = [] ?
-  "dc" ^GetState : 0 = [ _ "Holy Aura: if a Fiend or Undead hit you, it makes a CON save against the caster's DC or is Blinded until the end of its next turn" ^Alert ] ?
-  "Holy Aura: if a Fiend or Undead hit you, it makes a CON save DC %d or is Blinded until the end of its next turn" ^Alert
+  "dc" ^GetState : 0 = [ _ "Holy Aura: if Fiend/Undead, CON save (caster's DC) or Blinded" ^Alert ] ?
+  "Holy Aura: if Fiend/Undead, CON save DC %d or Blinded" ^Alert
 
 You have Advantage on saving throws, and attack rolls against you have Disadvantage. A Fiend or Undead that hits you with a melee attack must save against the caster's DC or be Blinded (when someone else cast it on you, adding the row asks their DC). Up to 1 minute: 10 of your turns, or until a rest.

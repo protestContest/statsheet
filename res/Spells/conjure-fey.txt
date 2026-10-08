@@ -8,7 +8,7 @@ duration: 10 min
 flags: VSC
 onuse: 0 "Conjure Fey" ^AddDependent
   "Conjure Fey" "melee" ; 3 - 12 SpellMod "Psychic" ^SpellAttack 0 >
-  [ "Hit: Frightened until the start of your next turn" ^Alert ] ?
+  [ "Hit: Frightened until start of your next turn" ^Alert ] ?
 
 You conjure a Medium spirit from the Feywild in an unoccupied space you can see within range. The spirit lasts for the duration, and it looks like a Fey creature of your choice. When the spirit appears, you can make one melee spell attack against a creature within 5 feet of it. On a hit, the target takes Psychic damage equal to 3d12 plus your spellcasting ability modifier, and the target has the Frightened condition until the start of your next turn, with both you and the spirit as the source of the fear.
 As a Bonus Action on your later turns, you can teleport the spirit to an unoccupied space you can see within 30 feet of the space it left and make the attack against a creature within 5 feet of it.
@@ -22,7 +22,7 @@ turn.start: 1 "later" ^SetState
 bonusaction.list: "later" ^GetState 0 = [ {} ] ?
   { { "Conjure Fey: attack" [ "origin" ^GetState [ "Conjure Fey" "melee"
   "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] . 3 - 12 SpellMod "Psychic" ^SpellAttack ] ^WithContext
-  : [ 0 > [ "Hit: Frightened until the start of your next turn" ^Alert ] ? ] . 0 < 0 = ]
+  : [ 0 > [ "Hit: Frightened until start of your next turn" ^Alert ] ? ] . 0 < 0 = ]
   "teleport 30 ft, then attack" 1 } }
 
 A Fey spirit. On your later turns, a Bonus Action teleports it and attacks again.

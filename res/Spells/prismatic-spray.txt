@@ -6,12 +6,12 @@ classes: Bard Sorcerer Wizard
 range: Self
 duration: Inst
 flags: VS
-onuse: _ SpellSaveDC "DEX save DC %d (rays 1-5: half damage on a success). Roll a ray for each target" ^Alert
+onuse: _ SpellSaveDC "DEX save DC %d; rays 1-5: half on a success" ^Alert
   [ { { 1 8 0 } } "Prismatic Spray: ray (1d8)" ^RollPool : 1 < [ _ ] ?
     [ : 6 < [ 1 - { "Fire" "Acid" "Lightning" "Poison" "Cold" } \ @ ( 12 6 0 ) ^DamageRoll _ ] ?
-      : 6 = [ _ SpellSaveDC "Indigo: on a failed save, Restrained; CON save DC %d at the end of each of its turns: three successes end it, three failures Petrify it" ^Alert ] ?
-      7 = [ SpellSaveDC "Violet: on a failed save, Blinded; WIS save DC %d at the start of your next turn: a success ends it, a failure sends it to another plane" ^Alert ] ?
-      "Special: two rays strike this target. Roll two more rays for it, rerolling any 8" ^Alert ] .
+      : 6 = [ _ SpellSaveDC "Indigo; fail: Restrained; CON save DC %d: 3 fails Petrify" ^Alert ] ?
+      7 = [ SpellSaveDC "Violet; fail: Blinded, then WIS save DC %d or banished" ^Alert ] ?
+      "Special: roll two more rays for it, rerolling 8s" ^Alert ] .
     "Roll another ray?" "Roll" "Done" ^Confirm 0 = [] ? $ ] .
 
 Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table.

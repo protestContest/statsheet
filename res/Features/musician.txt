@@ -11,13 +11,9 @@ setup: { { "Musical Instruments" [
       { "inst" ^GetState [1] ^Each } ^RevertStats
       : "inst" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
     ] 0 1 {"inst"} } }
-shortrest.rows: { { "Encouraging Song" [ PB
-      "Encouraging Song (an instrument you're proficient with): up to %d allies who hear it gain Heroic Inspiration"
-      "Play" "Not now" ^Confirm 0 = [ 0 ] ? 1 "sung" ^SetState 1 ] [ PB "%d allies" ^Format ]
+shortrest.rows: { { "Encouraging Song" [ 1 "sung" ^SetState 1 ] [ PB "%d allies" ^Format ]
     "Musical Instrument" ^HasItem 0 > {"sung"} } }
-longrest.rows: { { "Encouraging Song" [ PB
-      "Encouraging Song (an instrument you're proficient with): up to %d allies who hear it gain Heroic Inspiration"
-      "Play" "Not now" ^Confirm 0 = [ 0 ] ? 1 "sung" ^SetState 1 ] [ PB "%d allies" ^Format ]
+longrest.rows: { { "Encouraging Song" [ 1 "sung" ^SetState 1 ] [ PB "%d allies" ^Format ]
     "Musical Instrument" ^HasItem 0 > {"sung"} } }
 
 Origin feat.

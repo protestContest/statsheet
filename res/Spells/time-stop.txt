@@ -16,8 +16,7 @@ This spell ends if one of the actions you use during this period, or any effects
 category: Spell Effects
 state: { left: 0 }
 onadd: "turns" ^Context "left" ^SetState
-turn.start: "left" ^GetState 1 - 0 ^Max : "left" ^SetState
-  0 = [ "Time Stop: this is your last turn before time resumes" ^Remind ] ?
+turn.start: "left" ^GetState 1 - 0 ^Max "left" ^SetState
 turn.end: "left" ^GetState 0 = [ ^RemoveSelf ] ?
 combat.end: ^RemoveSelf
 onedit: "Time Stop: turns left after this one" 0 5 ^AskNumber : 0 < [ _ ] ? "left" ^SetState

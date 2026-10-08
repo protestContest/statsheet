@@ -6,7 +6,7 @@ classes: Cleric Druid Sorcerer Wizard
 range: 150 ft
 duration: Inst
 flags: VS
-onuse: _ SpellSaveDC "CON save DC %d. Fail: Blinded for 1 minute (a CON save at the end of each of its turns ends it). Success: half damage only" ^Alert
+onuse: _ SpellSaveDC "CON save DC %d, half on success; fail: Blinded" ^Alert
   12 6 0 "Radiant" ^DamageRoll _
 
 Brilliant sunlight flashes in a 60-foot-radius Sphere centered on a point you choose within range. Each creature in the Sphere makes a Constitution saving throw. On a failed save, a creature takes 12d6 Radiant damage and has the Blinded condition for 1 minute. On a successful save, it takes half as much damage only.

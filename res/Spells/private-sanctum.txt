@@ -6,7 +6,7 @@ classes: Wizard
 range: 120 ft
 duration: 24 hr
 flags: VSE
-onuse: 3 - 100 * "Private Sanctum: a Cube 5 to %d feet on a side" ^Alert
+onuse: : 5 < [ _ ] ? 3 - 100 * "Cube up to %d ft on a side" ^Alert
 
 You make an area within range magically secure. The area is a Cube that can be as small as 5 feet to as large as 100 feet on each side. The spell lasts for the duration.
 When you cast the spell, you decide what sort of security the spell provides, choosing any of the following properties:

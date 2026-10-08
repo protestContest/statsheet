@@ -6,7 +6,7 @@ classes: Cleric
 range: 30 ft
 duration: 1 min
 flags: VS
-onuse: _ SpellSaveDC "Sanctuary: WIS save DC %d to target the warded creature" ^Alert
+onuse: _ SpellSaveDC "To target the ward: WIS save DC %d" ^Alert
   [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ "Sanctuary" "Spell" ^AddDependent ] ?
   0 "Sanctuary" ^AddDependent
@@ -19,8 +19,8 @@ category: Spell Effects
 state: { turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 roll.before: "Kind" ^Context : "Attack" = \ "Damage" = |
-  [ "Sanctuary ends: you attacked or dealt damage" ^Alert ^EndSpell ] ?
-cast.after: _ _ "Sanctuary ends: you cast a spell" ^Alert ^EndSpell
+  [ ^EndSpell ] ?
+cast.after: _ _ ^EndSpell
 defend.list: { { "Sanctuary: the attacker makes a WIS save" [ 0 ] "or must change target" 0 } }
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf

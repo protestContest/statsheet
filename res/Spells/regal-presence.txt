@@ -15,7 +15,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC
-  "WIS save DC %d: 4d6 Psychic, Prone and a 10-ft push on a failure; half damage only on a success" ^Alert
+  "WIS save DC %d; fail: Prone, push 10 ft; success: half" ^Alert
   4 6 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
 
 Your 10-foot Emanation of majesty. Trigger when it enters a creature's space, or a creature enters it or ends its turn there (once per turn): your WIS save DC and the 4d6 Psychic damage.

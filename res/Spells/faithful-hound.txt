@@ -17,8 +17,8 @@ On your later turns, you can take a Magic action to move the hound up to 30 feet
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-turn.start: "Faithful Hound: is an enemy within 5 ft of the hound?" "Bite" "No" ^Confirm 0 = [] ?
-  "origin" ^GetState [ SpellSaveDC "The hound bites: DEX save DC %d or 4d8 Force" ^Alert
+turn.start: "Faithful Hound: enemy within 5 ft?" "Bite" "No" ^Confirm 0 = [] ?
+  "origin" ^GetState [ SpellSaveDC "DEX save DC %d; success: no damage" ^Alert
     4 8 0 "Force" ^DamageRoll _ ] ^WithContext
 action.list: { { "Move Faithful Hound" [ 1 ] 0 1 } }
 longrest.end: ^RemoveSelf

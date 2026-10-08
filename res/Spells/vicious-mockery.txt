@@ -6,7 +6,7 @@ classes: Bard
 range: 60 ft
 duration: Inst
 flags: V
-onuse: _ SpellSaveDC "WIS save DC %d. On a failure: the damage, and Disadvantage on its next attack roll before the end of its next turn" ^Alert
+onuse: _ SpellSaveDC "WIS save DC %d; fail: damage, Disadvantage on next attack" ^Alert
   CantripBonus 6 0 "Psychic" ^DamageRoll _
 
 You unleash a string of insults laced with subtle enchantments at one creature you can see or hear within range. The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have Disadvantage on the next attack roll it makes before the end of its next turn.

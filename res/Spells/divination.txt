@@ -11,9 +11,7 @@ state: { casts: 0 }
 onuse: _ "casts" ^GetState 1 + : "casts" ^SetState
   1 - 25 * : 0 = [ _ ] ?
   : "Divination: no answer on %d or lower" ^Format { { 1 100 0 } } \ ^RollPool
-  : 0 < [ _ _ ] ?
-  < [ "Divination: you get an answer" ^Alert ] ?
-  "Divination: no answer this time" ^Alert
+  _ _
 longrest.end, assigned: 0 "casts" ^SetState
 onedit: "Divination casts since your last Long Rest" 0 9 ^AskNumber : 0 < [ _ ] ? "casts" ^SetState
 

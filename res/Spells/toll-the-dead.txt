@@ -6,7 +6,7 @@ classes: Cleric Warlock Wizard
 range: 60 ft
 duration: Inst
 flags: VS
-onuse: _ SpellSaveDC "WIS save DC %d; no damage on a success. Is the target missing any Hit Points?"
+onuse: _ SpellSaveDC "WIS save DC %d; no damage on success. Target missing HP?"
   "Yes (d12)" "No (d8)" ^Confirm 4 * 8 + CantripBonus \ 0 "Necrotic" ^DamageRoll _
 
 You point at one creature you can see within range, and the single chime of a dolorous bell is audible within 10 feet of the target. The target must succeed on a Wisdom saving throw or take 1d8 Necrotic damage. If the target is missing any of its Hit Points, it instead takes 1d12 Necrotic damage.

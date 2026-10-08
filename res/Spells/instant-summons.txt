@@ -16,7 +16,7 @@ If another creature is holding or carrying the object, crushing the sapphire doe
 =E Instant Summons
 category: Spell Effects
 policy: many
-onuse: "The object appears in your hand, or you learn who holds it and where" ^Alert ^EndSpell 1
+onuse: ^EndSpell 1
 action.list: { { "Crush the sapphire" [ ^UseSelf ] "Instant Summons" 1 } }
 
 A marked object. Take a Magic action (Trigger, outside combat) to crush the sapphire: the object appears in your hand, or you learn who holds it and where they are. The spell then ends.

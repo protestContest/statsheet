@@ -21,8 +21,7 @@ onuse: "dups" ^GetState : 1 < [ _ ^RemoveSelf 0 ] ?
   : 0 = [ _ 0 ] ?
   [ 2 > ] ^Filter # 0 = [ 1 ] ?
   "dups" ^GetState 1 - : "dups" ^SetState
-  : 0 = [ _ "Mirror Image: the last duplicate is hit instead of you, and the spell ends" ^Alert ^RemoveSelf 1 ] ?
-  "Mirror Image: a duplicate is hit instead of you and destroyed (%d left)" ^Alert 1
+  0 = [ ^RemoveSelf 1 ] ? 1
 defend.list: { { "dups" ^GetState "Mirror Image (%d left)" ^Format [ ^UseSelf ]
   "not vs Blinded, Blindsight, Truesight" 1 } }
 onedit: "Duplicates left" 0 3 ^AskNumber : 0 < [ _ ] ? "dups" ^SetState

@@ -19,9 +19,9 @@ onadd: ^CaptureContext "origin" ^SetState "Radiant" "Resistance" ^AddDependent
 roll.before: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
   [ 2 6 0 "Radiant" ^AddDice ] ?
 damage.after: _ "Combat" ^Context 0 = ReactionUsed | [] ?
-  "Fount of Moonlight: use your Reaction on the creature that damaged you?" "React" "No" ^Confirm
+  "Fount of Moonlight: blind the attacker?" "React" "No" ^Confirm
   0 = [] ? "Reaction" ^SpendTime
   "origin" ^GetState [ SpellSaveDC ] ^WithContext
-  "CON save DC %d or Blinded until the end of your next turn" ^Alert
+  "CON save DC %d or Blinded until your next turn ends" ^Alert
 
 Resistance to Radiant; your melee hits deal an extra 2d6 Radiant. After a creature within 60 ft damages you, your Reaction can force a CON save or Blind it.

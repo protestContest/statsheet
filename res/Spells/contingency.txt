@@ -11,8 +11,8 @@ cast.before, prepared: _ "Contingency" = 0 = [] ?
   "Contingent spell (level 5 or lower, an Action to cast)" { { "maxlevel" 5 "castable" 1 "time" "Action" }
     ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
   : # 0 = [ _ ^Prevent ] ? 0 @ "contingent" ^SetContext
-onuse: _ "contingent" ^Context : 0 = [ _ "No contingent spell was chosen" ^Alert ] ?
-  : 5 ^Prepay : 0 < [ _ _ "The contingent spell wasn't paid for" ^Alert ] ?
+onuse: _ "contingent" ^Context : 0 = [ _ ] ?
+  : 5 ^Prepay : 0 < [ _ _ ] ?
   "lvl" ^SetContext "Contingency" ^AddDependent
 
 Choose a spell of level 5 or lower that you can cast, that has a casting time of an action, and that can target you. You cast that spell—called the contingent spell—as part of casting Contingency, expending spell slots for both, but the contingent spell doesn't come into effect. Instead, it takes effect when a certain trigger occurs. You describe that trigger when you cast the two spells. For example, a Contingency cast with Water Breathing might stipulate that Water Breathing comes into effect when you are engulfed in water or a similar liquid.
@@ -23,8 +23,7 @@ The contingent spell takes effect only on you, even if it can normally target ot
 category: Spell Effects
 state: { lvl: 0 }
 onadd: "lvl" ^Context "lvl" ^SetState
-onuse: ^Variant 0 = [ "No contingent spell is stored" ^Alert 0 ] ?
-  ^Variant "%s takes effect on you now?" "Trigger" "Cancel" ^Confirm 0 = [ 0 ] ?
+onuse: ^Variant 0 = [ 0 ] ?
   ^Variant : "lvl" ^GetState \ "level" ^SpellInfo ^Max ^Resolve ^RemoveSelf 1
 
 A contingent spell (the variant) waits for its trigger. Trigger when it happens: the spell takes effect on you and Contingency ends. Contingency ends if its statuette isn't on your person.

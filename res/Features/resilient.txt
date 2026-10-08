@@ -5,13 +5,18 @@ variants: {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charis
 state: { asi: {}, save: {} }
 onremove: "save" ^GetState ^RevertStats  "asi" ^GetState ^RevertStats
 setup: { { "Ability" [
-    [ ^Variant 0 = "save" ^GetState # | [ "Resilient: which ability?" {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} ^Menu ] ?
+    [ ^Variant 0 = "save" ^GetState # | [ "Resilient: which ability?" {
+        {"Strength" SaveSTRProf 0 = "SaveSTRProf" "save" ^GetState ^Contains |}
+        {"Dexterity" SaveDEXProf 0 = "SaveDEXProf" "save" ^GetState ^Contains |}
+        {"Constitution" SaveCONProf 0 = "SaveCONProf" "save" ^GetState ^Contains |}
+        {"Intelligence" SaveINTProf 0 = "SaveINTProf" "save" ^GetState ^Contains |}
+        {"Wisdom" SaveWISProf 0 = "SaveWISProf" "save" ^GetState ^Contains |}
+        {"Charisma" SaveCHAProf 0 = "SaveCHAProf" "save" ^GetState ^Contains |} } ^Menu ] ?
       0 6 [ : {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] .
     : 0 < [ _ 0 ] ?
     "save" ^GetState ^RevertStats
     : {"SaveSTRProf" "SaveDEXProf" "SaveCONProf" "SaveINTProf" "SaveWISProf" "SaveCHAProf"} \ @
-    : ^GetStat [ _ _ "save" ^GetState ^ApplyStats
-      "You already have that saving throw proficiency" ^Alert 0 ] ?
+    : ^GetStat [ _ _ "save" ^GetState ^ApplyStats 0 ] ?
     ( { ) 1 } : "save" ^SetState ^ApplyStats
     : {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} \ @
     [ : ^Variant = [ _ ] ? ^SetVariant ] .

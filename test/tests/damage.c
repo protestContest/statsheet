@@ -166,7 +166,7 @@ TEST(relentless_endurance)
   Lenient(true);
   Healthy();
   Feature *orc = Grant("Orc");
-  Answer(1);  // use it
+  Answer(0);  // "1 HP", the right button
   TakeDamage(25, 0, 0);
   CHECK_EQ(StatOf("HP"), 1);
   CHECK_EQ(StatOf("Dying"), 0);

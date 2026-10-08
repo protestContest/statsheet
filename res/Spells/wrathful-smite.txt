@@ -10,7 +10,7 @@ roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee"
   "AttackType" ^Context : "weapon" = \ "unarmed" = | & 0 = [ {} ] ?
   "Wrathful Smite" ^Applied [ {} ] ?
   { { "Wrathful Smite" [ "Wrathful Smite" ^Cast 0 < [] ? "Wrathful Smite" ^SetApplied ] 0 1 } }
-onuse: ( [ SpellSaveDC "Wrathful Smite: WIS save DC %d or Frightened. Did the target fail?" "Failed" "Saved"
+onuse: ( [ SpellSaveDC "WIS save DC %d or Frightened. Failed?" "Failed" "Saved"
     ^Confirm [ 0 "Wrathful Smite" ^AddDependent ] ? ] .
   "Kind" ^Context "Damage" = [ ) 6 0 "Necrotic" ^AddDice ] ?
   ) 6 0 "Necrotic" ^DamageRoll _
@@ -23,7 +23,7 @@ category: Spell Effects
 state: { origin: {}, turns: 10 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC
-  "Wrathful Smite: the target repeats its WIS save (DC %d). Did it succeed?" "Yes, end it" "No"
+  "Target: WIS save DC %d. Succeeded?" "Yes, end it" "No"
   ^Confirm [ ^EndSpell ] ? ] ^WithContext 1
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf

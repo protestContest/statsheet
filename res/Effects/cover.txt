@@ -7,7 +7,7 @@ onadd: ^Variant "Three-Quarters" = {2 5} \ @ : "bonus" ^SetState
 onremove: ACBonus "bonus" ^GetState - "ACBonus" ^SetStat
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
   [ 0 0 "bonus" ^GetState 0 ^AddDice ] ?
-combat.end: "Combat over: remove Cover?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
+combat.end: ^RemoveSelf
 
 Half Cover. A target with Half Cover has a +2 bonus to AC and Dexterity saving throws. A target has Half Cover if an obstacle - such as another creature or an object that covers at least half of the target - blocks part of it.
 Three-Quarters Cover. A target with Three-Quarters Cover has a +5 bonus to AC and Dexterity saving throws. A target has Three-Quarters Cover if an object covers at least three-quarters of it.

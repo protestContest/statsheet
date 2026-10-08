@@ -6,7 +6,7 @@ classes: Paladin
 range: 30 ft
 duration: 1 min
 flags: VC
-onuse: _ SpellSaveDC "WIS save DC %d. On a failure, Disadvantage on attacks against others, and it can't willingly move more than 30 ft from you. Did it fail?" "Failed" "Saved" ^Confirm
+onuse: _ SpellSaveDC "WIS save DC %d; did it fail?" "Failed" "Saved" ^Confirm
   0 = [ ^EndSpell ] ? 0 "Compelled Duel" ^AddDependent
 
 You try to compel a creature into a duel. One creature that you can see within range makes a Wisdom saving throw. On a failed save, the target has Disadvantage on attack rolls against creatures other than you, and it can't willingly move to a space that is more than 30 feet away from you.
@@ -17,9 +17,7 @@ category: Spell Effects
 roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   { { "End Compelled Duel" [ ^EndSpell ] "attacking another creature" 1 } }
 cast.after: _ "flags" ^SpellInfo 4 & [] ?
-  "Compelled Duel ends if you cast a spell on an enemy other than its target" "End" "Keep"
-  ^Confirm [ ^EndSpell ] ?
-turn.end: "Compelled Duel ends if you end your turn more than 30 ft from its target" "End"
-  "Keep" ^Confirm [ ^EndSpell ] ?
+  "Compelled Duel: spell on another enemy?" "End" "Keep" ^Confirm [ ^EndSpell ] ?
+turn.end: "Compelled Duel: ending over 30 ft away?" "End" "Keep" ^Confirm [ ^EndSpell ] ?
 
 You're dueling a creature. The spell ends if you attack another creature or cast a spell on another enemy, if an ally damages the target, or if you end your turn more than 30 feet from it.

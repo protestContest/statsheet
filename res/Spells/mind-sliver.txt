@@ -6,7 +6,7 @@ classes: Sorcerer Warlock Wizard
 range: 60 ft
 duration: 1 rnd
 flags: V
-onuse: _ SpellSaveDC "INT save DC %d; on a failure it also subtracts 1d4 from its next save before the end of your next turn" ^Alert
+onuse: _ SpellSaveDC "INT save DC %d; fail: -1d4 on its next save" ^Alert
   CantripBonus 6 0 "Psychic" ^DamageRoll _
 
 You try to temporarily sliver the mind of one creature you can see within range. The target must succeed on an Intelligence saving throw or take 1d6 Psychic damage and subtract 1d4 from the next saving throw it makes before the end of your next turn.

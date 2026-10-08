@@ -16,7 +16,7 @@ equip.after: _ _ ClimbSpeed "climb" ^GetState - : ( Speed \ - 0 ^Max : "climb" ^
 turn.start: ClimbSpeed "climb" ^GetState - : ( Speed \ - 0 ^Max : "climb" ^SetState ) +
   "ClimbSpeed" ^SetStat
   "Prone" ^HasEffect 0 = [] ?
-  "Athlete: standing up from Prone costs only 5 ft of movement" ^Remind
+  "Athlete: standing up costs only 5 ft" ^Remind
 
 General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
 Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.

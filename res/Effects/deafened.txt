@@ -4,7 +4,7 @@ policy: many
 roll.before: "Kind" ^Context "Check" = 0 = [] ?
   "Skill" ^Context "Initiative" = [] ?
   "ReliesOn" ^Ask : "Hearing" = \ "Both" = |
-  [ "Deafened: checks that require hearing fail automatically" "Roll anyway" "Fail"
+  [ "Deafened: check auto-fails" "Roll anyway" "Fail"
     ^Confirm 0 = [ 0 ^EndRoll ] ? ] ?
 
 While you have the Deafened condition, you experience the following effect.

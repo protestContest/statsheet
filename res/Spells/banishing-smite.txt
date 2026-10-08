@@ -10,7 +10,7 @@ roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee"
   "AttackType" ^Context : "weapon" = \ "unarmed" = | & 0 = [ {} ] ?
   "Banishing Smite" ^Applied [ {} ] ?
   { { "Banishing Smite" [ "Banishing Smite" ^Cast 0 < [] ? "Banishing Smite" ^SetApplied ] 0 1 } }
-onuse: _ SpellSaveDC "At 50 HP or fewer after this attack, the target makes a CHA save DC %d or is banished (Incapacitated) until the spell ends" ^Alert
+onuse: _ SpellSaveDC "50 HP or less after hit: CHA save DC %d or banished" ^Alert
   "Kind" ^Context "Damage" = [ 5 10 0 "Force" ^AddDice ] ?
   5 10 0 "Force" ^DamageRoll _
 

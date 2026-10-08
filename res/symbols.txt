@@ -428,6 +428,7 @@ string Arcana
 string ArcanaExp
 string ArcanaProf
 string Arcane Ward
+string Are you one of the targets?
 string Armor
 string Arrows
 string Athletics
@@ -454,7 +455,9 @@ string BrewersSuppliesProf
 string CHA
 string CHABase
 string CON
+string CON save DC %d, half on success; fail: Blinded
 string CON save DC %d; half damage on a success
+string CON save DC %d; half on success
 string Calligrapher's Supplies
 string CalligraphersSuppliesProf
 string Caltrops
@@ -494,11 +497,13 @@ string DC %d
 string DEX
 string DEX save DC %d
 string DEX save DC %d; half damage on a success
+string DEX save DC %d; half on success
 string DEXBase
 string Dagger
 string Damage
 string DamageAttack
 string DamageType
+string Damaged: WIS save DC %d. Saved?
 string Dancing Lights
 string Darkness
 string Darkvision
@@ -663,7 +668,6 @@ string PlayingCardsProf
 string Poison
 string Poisoned
 string Poisoner's Kit
-string PotentMiss
 string Potion of Climbing
 string Potter's Tools
 string PottersToolsProf
@@ -729,12 +733,14 @@ string Stealth
 string StealthProf
 string Stinking Cloud
 string Stored
+string Study action: INT (Investigation) DC %d reveals it
 string Stunned
 string Suggestion
 string Summon Beast
 string Summon Fey
 string Survival
 string SurvivalProf
+string Target's DEX save, DC %d
 string Tent
 string Thaumaturgy
 string The Third Eye
@@ -754,9 +760,14 @@ string Traveler's Clothes
 string Truesight
 string Unconscious
 string Until dispelled
+string Up to %d targets. Are you one?
+string Up to %d targets; are you one?
 string Viol
 string ViolProf
 string WIS
+string WIS save DC %d
+string WIS save DC %d or Charmed
+string WIS save DC %d or Charmed (Adv. if fighting you)
 string WIS save DC %d; half damage on a success
 string WISBase
 string Water

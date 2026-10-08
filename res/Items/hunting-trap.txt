@@ -2,10 +2,10 @@
 category: Adventuring Gear
 price: 5
 onuse: "Hunting Trap" {"Set it" "Free a trapped creature"} ^Menu : 0 < [ _ 0 1 - ] ?
-  0 = [ "A creature stepping on it: DC 13 DEX save, or 1d4 Piercing damage and Speed 0 until the start of its next turn, then held by the chain" ^Alert
+  0 = [ "DC 13 DEX save; fail: 1d4 Piercing, trapped" ^Alert
     0 "Set Hunting Trap" ^AddDependent 0 ] ?
   "Athletics" 13 "Free the trapped creature" ^CheckRoll : 0 < [ _ 0 1 - ] ?
-  0 = [ "Failed: the trapped creature takes 1 Piercing damage" ^Alert 0 ] ? 0
+  0 = [ "It takes 1 Piercing damage" ^Alert 0 ] ? 0
 
 As a Utilize action, set this sawtooth steel ring, chained to an immobile object. A creature that steps on it must succeed on a DC 13 Dexterity saving throw or take 1d4 Piercing damage and have its Speed reduced to 0 until the start of its next turn; after that, the chain (typically 3 feet) limits its movement until it breaks free. A trapped creature, or one within its reach, can take an action to make a DC 13 Strength (Athletics) check to free it; each failed check deals 1 Piercing damage to the trapped creature.
 

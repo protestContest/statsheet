@@ -22,7 +22,7 @@ longrest.rows: { { "Energy Resistance: change types" [
     [ "types" ^GetState : # 2 = 0 = [ _ 0 ] ? : 0 @ \ 1 @ "%s, %s" ^Format ] 1 {} } }
 damage.after: _ "Combat" ^Context 0 = ReactionUsed | [] ?
   "DamageType" ^Ask : "types" ^GetState ^Contains 0 = [ _ ] ?
-  : "Energy Redirection: take a Reaction to deal 2d12 %s to a creature within 30 ft?"
+  : "Reaction: 2d12 %s to a creature in 30 ft?"
   "Redirect" "No" ^Confirm 0 = [ _ ] ?
   "Reaction" ^SpendTime ( 2 12 0 ) ^DamageRoll _
 

@@ -7,7 +7,7 @@ range: 150 ft
 duration: 1 min
 flags: VSC
 onuse: _ 0 "Delayed Blast Fireball" ^AddDependent
-  SpellSaveDC "A creature that touches the bead makes a DEX save DC %d. Trigger the row to detonate it" ^Alert
+  SpellSaveDC "Touching the bead: DEX save DC %d" ^Alert
 
 A beam of yellow light flashes from you, then condenses at a chosen point within range as a glowing bead for the duration. When the spell ends, the bead explodes, and each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw. A creature takes Fire damage equal to the total accumulated damage on a failed save or half as much damage on a successful one.
 The spell's base damage is 12d6, and the damage increases by 1d6 whenever your turn ends and the spell hasn't ended.
@@ -22,7 +22,7 @@ onadd: ^CaptureContext "origin" ^SetState
   "CastLevel" ^Context [ : 0 = [ _ 7 ] ? ] . 5 + "dice" ^SetState
 turn.end: "dice" ^GetState 1 + "dice" ^SetState
 onuse: ^EndSpell 1
-onremove: "dice" ^GetState "The bead explodes: roll %dd6 Fire?" "Roll" "Skip" ^Confirm 0 = [] ?
+onremove: "dice" ^GetState "Bead explodes: roll %dd6 Fire?" "Skip" "Roll" ^Confirm [] ?
   "origin" ^GetState [ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
     "dice" ^GetState 6 0 "Fire" ^DamageRoll _ ] ^WithContext
 onedit: "Bead damage (d6)" 1 99 ^AskNumber : 1 < [ _ ] ? "dice" ^SetState

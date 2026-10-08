@@ -4,7 +4,7 @@ policy: many
 onadd: 0 "Incapacitated" ^AddDependent 0 "Can't Move" ^AddDependent
 roll.before: "Kind" ^Context "Save" =
   "Ability" ^Context : "STR" = \ "DEX" = | &
-  [ "Paralyzed: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
+  [ "Paralyzed: STR/DEX saves auto-fail" "Roll anyway" "Fail" ^Confirm
     0 = [ 0 ^EndRoll ] ? ] ?
 defend.list: { { "Paralyzed: attackers have Advantage" [ 0 ] "a hit within 5 ft crits" 0 } }
 

@@ -22,7 +22,7 @@ onedit: "Spell level" 2 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
 viewdef: "AC" ^Label [ "lvl" ^GetState 11 + ] ^Value
   "HP" ^Label [ [ ^Variant "Air" = [ 20 ] ? 30 ] . "lvl" ^GetState 2 - 5 * + ] ^Value
 onuse: "origin" ^GetState [
-  [ ^Variant "Air" = [] ? "Pack Tactics: Advantage on a Rend if an ally of the spirit that isn't Incapacitated is within 5 ft of the target" ^Alert ] .
+  [ ^Variant "Air" = [] ? "Pack Tactics: Advantage with an ally next to the target" ^Alert ] .
   "lvl" ^GetState 2 /
   [ _ "Rend" "melee" 1 8 "lvl" ^GetState 4 + "Piercing" ^SpellAttack _ ] ^Times 1 ] ^WithContext
 

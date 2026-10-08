@@ -10,11 +10,11 @@ setup: { { "Ability Score Increase" [
     ] 0 1 {"asi"} } }
 roll.before: "Kind" ^Context "Damage" = "Crit" ^HasFlag & 0 = [] ?
   ^Dice [ "type" ^DieInfo "Slashing" = ] ^Filter # 0 = [] ?
-  "Daze: the target has Disadvantage on attack rolls until the start of your next turn" ^Alert
+  "Its attacks have Disadvantage until your next turn" ^Alert
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   ^Dice [ "type" ^DieInfo "Slashing" = ] ^Filter # 0 = [ {} ] ?
   { { "Slasher: Slow" [ 1 "slow" ^Spend 0 = [] ?
-      "Slow: the target's Speed drops by 10 ft until the start of your next turn" ^Alert ]
+      "Target: Speed -10 ft until your next turn" ^Alert ]
     "once per turn" "slow" ^Remaining 0 > } }
 
 General feat (Prerequisite: Level 4+).

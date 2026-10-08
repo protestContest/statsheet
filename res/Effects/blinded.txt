@@ -5,7 +5,7 @@ roll.before: "Kind" ^Context "Attack" = [ "Disadvantage" ^SetFlag ] ?
   "Kind" ^Context "Check" = 0 = [] ?
   "Skill" ^Context "Initiative" = [] ?
   "ReliesOn" ^Ask : "Sight" = \ "Both" = |
-  [ "Blinded: checks that require sight fail automatically" "Roll anyway" "Fail"
+  [ "Blinded: check auto-fails" "Roll anyway" "Fail"
     ^Confirm 0 = [ 0 ^EndRoll ] ? ] ?
 defend.list: { { "Blinded: attackers have Advantage" [ 0 ] 0 0 } }
 

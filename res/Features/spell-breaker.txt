@@ -10,9 +10,8 @@ roll.before: "Kind" ^Context "Check" = "Spell" ^Context "Dispel Magic" = &
   [ 0 0 PB 0 ^AddDice ] ?
 cast.after: : 0 = [ _ _ ] ? \ : "Counterspell" = \ "Dispel Magic" = | 0 = [ _ ] ?
   "slot" ^SetState
-  "Spell Breaker: if it fails to stop a spell, Use Spell Breaker to regain the slot" ^Alert
-onuse: "slot" ^GetState : 0 = [ _ "No Counterspell or Dispel Magic slot to regain" ^Alert 0 ] ?
-  : "Regain the level %d slot?" "Regain" "No" ^Confirm 0 = [ _ 0 ] ?
+  "If it fails, Use Spell Breaker to regain the slot" ^Alert
+onuse: "slot" ^GetState : 0 = [ _ 0 ] ?
   1 \ ^RestoreSlots  0 "slot" ^SetState 1
 longrest.end: 0 "slot" ^SetState
 

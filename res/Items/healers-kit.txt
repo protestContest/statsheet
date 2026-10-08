@@ -3,7 +3,6 @@ category: Adventuring Gear
 price: 5
 state: { uses: pool [10] never }
 onuse: 1 "uses" ^Spend 0 = [ 0 1 - ] ?
-  "uses" ^Remaining : "Stabilize an Unconscious creature at 0 HP, no Medicine check needed. Uses left: %d" ^Alert
-  0 =
+  "uses" ^Remaining 0 =
 
 Has ten uses. As a Utilize action, expend one use to stabilize an Unconscious creature that has 0 Hit Points without needing a Wisdom (Medicine) check.

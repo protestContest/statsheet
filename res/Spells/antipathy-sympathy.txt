@@ -6,7 +6,7 @@ classes: Bard Druid Wizard
 range: 60 ft
 duration: 10 day
 flags: VS
-onuse: _ "Antipathy/Sympathy: which?" "Sympathy" "Antipathy" ^Confirm
+onuse: _ "Antipathy or Sympathy?" "Sympathy" "Antipathy" ^Confirm
   { "Antipathy" "Sympathy" } \ @ "Antipathy/Sympathy" ^AddDependent
 
 As you cast the spell, choose whether it creates antipathy or sympathy, and target one creature or object that is Huge or smaller. Then specify a kind of creature, such as red dragons, goblins, or vampires. A creature of the chosen kind makes a Wisdom saving throw when it comes within 120 feet of the target. Your choice of antipathy or sympathy determines what happens to a creature when it fails that save:
@@ -20,6 +20,6 @@ policy: many
 variants: { "Antipathy" "Sympathy" }
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "origin" ^GetState [ SpellSaveDC "Antipathy/Sympathy: WIS save DC %d" ^Alert 1 ] ^WithContext
+onuse: "origin" ^GetState [ SpellSaveDC "WIS save DC %d" ^Alert 1 ] ^WithContext
 
 A creature or object you enchanted: Antipathy frightens and repels the chosen kind of creature, Sympathy charms and draws it in. Use when one comes within 120 ft of the target, ends its turn more than 120 ft away, or (Sympathy) is damaged by the target, to show the save DC.

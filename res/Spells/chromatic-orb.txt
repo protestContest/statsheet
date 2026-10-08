@@ -18,8 +18,7 @@ onuse: "left" ^SetState "orbtype" ^Context "type" ^SetState
     "Chromatic Orb" "ranged" "CastLevel" ^Context 2 + 8 0 "type" ^GetState ^SpellAttack
     0 > "leap" ^GetState & 0 = [] ?
     "left" ^GetState : 0 = [ _ ] ? 1 - "left" ^SetState
-    "Matching d8s: the orb leaps to a creature within 30 ft it hasn't targeted. Attack it?"
-    "Leap" "Stop" ^Confirm 0 = [] ?
+    "Matching d8s: leap to a new target?" "Stop" "Leap" ^Confirm [] ?
     $ ] .
 roll.after, prepared: "Spell" ^Context "Chromatic Orb" = "Kind" ^Context "Damage" = & 0 = [] ?
   { ^Dice [ : "size" ^DieInfo 8 = [ "value" ^DieInfo ] ? _ ] ^Each } "vals" ^SetState

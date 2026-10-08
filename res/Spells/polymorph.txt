@@ -7,7 +7,7 @@ range: 60 ft
 duration: 1 hr
 flags: VSC
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
-  [ SpellSaveDC "Polymorph: WIS save DC %d" ^Alert ] ?
+  [ SpellSaveDC "WIS save DC %d" ^Alert ] ?
   "Hit Points of your Beast form" 1 999 ^AskNumber 0 ^Max
   0 "TmpHP" ^SetStat : ^GainTempHP "pmHP" ^SetContext 0 "Polymorph" ^AddDependent
 
@@ -20,7 +20,7 @@ The target's gear melds into the new form. The creature can't use or otherwise b
 category: Spell Effects
 state: { hp: 0 }
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent "pmHP" ^Context "hp" ^SetState
-damage.after: _ TmpHP 0 = [ "Polymorph ends: your form's Temporary HP are gone" ^Alert ^EndSpell ] ?
+damage.after: _ TmpHP 0 = [ ^EndSpell ] ?
 onremove: "hp" ^GetState : TmpHP < \ 0 = 0 = & [] ? 0 "TmpHP" ^SetStat
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

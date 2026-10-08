@@ -7,7 +7,7 @@ range: 120 ft
 duration: Inst
 flags: VS
 attack.list, prepared: { { "Scorching Ray" {"spell" "Scorching Ray"} 0 1 } }
-onuse: 1 + : "%d rays: an attack roll for each" ^Alert
+onuse: 1 + : "%d rays" ^Alert
   [ : 1 < [ _ ] ? 1 - "Scorching Ray" "ranged" 2 6 0 "Fire" ^SpellAttack 0 < [ _ ] ? $ ] .
 
 You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage.

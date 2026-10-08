@@ -10,7 +10,7 @@ roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee"
   "AttackType" ^Context : "weapon" = \ "unarmed" = | & 0 = [ {} ] ?
   "Staggering Smite" ^Applied [ {} ] ?
   { { "Staggering Smite" [ "Staggering Smite" ^Cast 0 < [] ? "Staggering Smite" ^SetApplied ] 0 1 } }
-onuse: ( SpellSaveDC "WIS save DC %d or Stunned until the end of your next turn" ^Alert
+onuse: ( SpellSaveDC "WIS save DC %d or Stunned to end of your next turn" ^Alert
   "Kind" ^Context "Damage" = [ ) 6 0 "Psychic" ^AddDice ] ?
   ) 6 0 "Psychic" ^DamageRoll _
 

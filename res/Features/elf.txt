@@ -53,7 +53,7 @@ roll.before: "Kind" ^Context "Save" = "SaveCondition" ^Context "Charmed" = &
 roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
   "SaveCondition" ^Context 0 = 0 = "Advantage" ^HasFlag | [ {} ] ?
   { { "Fey Ancestry" [ "Advantage" ^SetFlag ] "Advantage vs Charmed" 1 } }
-effect.before: _ "Unconscious" = [ "Trance: magic can't put you to sleep. Add Unconscious anyway?"
+effect.before: _ "Unconscious" = [ "Trance: immune to magical sleep"
   "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
 longrest.rows: ^Variant "High Elf" = 0 = [ {} ] ?
   { { "High Elf: swap cantrip" [

@@ -18,10 +18,10 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
-  ( SpellSaveDC "Flaming Sphere: DEX save DC %d; half damage on a success" ^Alert
+  ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 6 0 "Fire" ^DamageRoll 0 < 0 = ] ^WithContext
 bonusaction.list: { { "Flaming Sphere: move" [
-  "Roll the sphere up to 30 ft. Into a creature's space?" "Yes" "No" ^Confirm 0 = [ 1 ] ?
+  "Into a creature's space?" "Yes" "No" ^Confirm 0 = [ 1 ] ?
   ^UseSelf ] 0 1 } }
 
 Trigger when a creature ends its turn within 5 ft of the sphere: DEX save against your DC, 2d6 Fire (+1d6 per slot level above 2), half on a success. Bonus Action: move it up to 30 ft; a creature whose space it enters makes the save.

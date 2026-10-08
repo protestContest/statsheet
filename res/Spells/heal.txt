@@ -7,7 +7,7 @@ range: 60 ft
 duration: Inst
 flags: VS
 onuse: 6 - 10 * 70 + [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
-  [ 0 0 ; "Other" ^HealRoll _ "Heal also ends Blinded, Deafened and Poisoned on the target" ^Alert ] ?
+  [ 0 0 ; "Other" ^HealRoll _ ] ?
   0 0 ; "You" ^HealRoll _
   {"Blinded" "Deafened" "Poisoned"} [ : ^HasEffect \ ^RemoveEffect ] ^Each
 

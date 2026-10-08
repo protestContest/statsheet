@@ -9,7 +9,7 @@ flags: VS
 attack.list, prepared: { { "Acid Arrow" {"spell" "Acid Arrow"} 0 1 } }
 onuse: : ( 2 + "Acid Arrow" "ranged" ; 4 0 "Acid" ^SpellAttack
   : 0 < [ _ ) _ ] ?
-  0 = [ ) 2 + "Miss: the target takes half of this damage" ^Alert 4 0 "Acid" ^DamageRoll _ ] ?
+  0 = [ ) 2 + "Miss: half damage" ^Alert 4 0 "Acid" ^DamageRoll _ ] ?
   ) _ 0 "Acid Arrow" ^AddDependent
 
 A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only.

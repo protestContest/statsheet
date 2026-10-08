@@ -2,7 +2,7 @@
 category: Adventuring Gear
 policy: many
 price: 1
-onuse: "A creature entering the area: DC 10 DEX save or Prone" ^Alert
+onuse: "Entering: DC 10 DEX save or Prone" ^Alert
   0 "Spilled Ball Bearings" ^AddDependent 0
 
 As a Utilize action, spill them to cover a level 10-foot-square area within 10 feet. A creature that enters it for the first time on a turn must succeed on a DC 10 Dexterity saving throw or have the Prone condition. It takes 10 minutes to recover them.

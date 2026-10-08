@@ -23,9 +23,9 @@ category: Spell Effects
 state: { mod: 1, potions: pool ["mod" ^GetState] never }
 onadd: SpellMod 1 ^Max "mod" ^SetState
 onuse: 1 "potions" ^Spend 0 = [ 0 ] ?
-  [ ^Variant 0 = [] ? "Is the potion for you?" "Ally" "You" ^Confirm
+  [ ^Variant 0 = [] ? "Potion for you?" "Ally" "You" ^Confirm
     [] ? "Cauldron" 1 ^Variant ^AddItem _ ] .
-  "potions" ^Remaining 0 = [ "That was the last potion: the cauldron disappears" ^Alert ^EndSpell 1 ] ? 1
+  "potions" ^Remaining 0 = [ ^EndSpell 1 ] ? 1
 bonusaction.list: { { "Bubbling Cauldron: take a potion" [ ^UseSelf ] 0 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

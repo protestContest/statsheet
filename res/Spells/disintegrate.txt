@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: 60 ft
 duration: Inst
 flags: VS
-onuse: ( SpellSaveDC "DEX save DC %d; no damage on a success. At 0 HP the target is dust" ^Alert
+onuse: ( SpellSaveDC "DEX save DC %d; success: no damage; 0 HP: dust" ^Alert
   ) 3 * 8 - 6 40 "Force" ^DamageRoll _
 
 You launch a green ray at a target you can see within range. The target can be a creature, a nonmagical object, or a creation of magical force, such as the wall created by Wall of Force.

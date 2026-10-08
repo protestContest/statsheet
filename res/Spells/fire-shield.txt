@@ -6,7 +6,7 @@ classes: Druid Sorcerer Wizard
 range: Self
 duration: 10 min
 flags: VS
-onuse: _ "Fire Shield: which shield?" "Warm" "Chill" ^Confirm
+onuse: _ "Which shield?" "Warm" "Chill" ^Confirm
   {"Chill" "Warm"} \ @ "Fire Shield" ^AddDependent
 
 Wispy flames wreathe your body for the duration, shedding Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
@@ -21,7 +21,6 @@ onadd: ^CaptureContext "origin" ^SetState
   [ ^Variant "Warm" = [ "Cold" ] ? "Fire" ] . "Resistance" ^AddDependent
 damage.after: _ "DamageAttack" ^Ask "Melee" = 0 = [] ?
   "origin" ^GetState [ [ ^Variant "Warm" = [ "Fire" ] ? "Cold" ] .
-    : "Fire Shield: if the attacker is within 5 ft, it takes 2d8 %s" ^Alert
     ( 2 8 0 ) ^DamageRoll _ ] ^WithContext
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

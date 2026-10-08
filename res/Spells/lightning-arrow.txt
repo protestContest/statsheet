@@ -14,17 +14,17 @@ roll.actions, prepared: "Kind" ^Context "Attack" = "AttackKind" ^Context "ranged
     "rolls at Hit/Miss" 1 } }
 roll.verdict, prepared: "Kind" ^Context "Attack" = "Lightning Arrow" ^Applied &
   "Spell" ^Context 0 = & 0 = [ _ ] ?
-  "origin" ^GetState [ [ 0 = [ "Lightning Arrow missed: the target takes half" ^Alert ] ? ] .
+  "origin" ^GetState [ [ 0 = [ "Missed: half damage to the target" ^Alert ] ? ] .
     "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . : ( 1 + 8 0 "Lightning" ^DamageRoll _
-    SpellSaveDC "Within 10 ft of the target: DEX save DC %d; half damage on a success" ^Alert
+    SpellSaveDC "Within 10 ft of it: DEX save DC %d; half on a success" ^Alert
     ) 1 - 8 0 "Lightning" ^DamageRoll _ ] ^WithContext
 roll.before, prepared: "Kind" ^Context "Damage" = "Lightning Arrow" ^Applied &
   "Spell" ^Context 0 = & [ ^Prevent ] ?
 onuse: ^CaptureContext "origin" ^SetState "Kind" ^Context "Attack" = [ _ ] ?
-  ( [ "Lightning Arrow: did the attack hit?" "Hit" "Miss" ^Confirm [] ?
-    "Lightning Arrow missed: the target takes half" ^Alert ] .
+  ( [ "Did the attack hit?" "Miss" "Hit" ^Confirm 0 = [] ?
+    "Missed: half damage to the target" ^Alert ] .
   ) : ( 1 + 8 0 "Lightning" ^DamageRoll _
-  SpellSaveDC "Within 10 ft of the target: DEX save DC %d; half damage on a success" ^Alert
+  SpellSaveDC "Within 10 ft of it: DEX save DC %d; half on a success" ^Alert
   ) 1 - 8 0 "Lightning" ^DamageRoll _
 
 As your attack hits or misses the target, the weapon or ammunition you're using transforms into a lightning bolt. Instead of taking any damage or other effects from the attack, the target takes 4d8 Lightning damage on a hit or half as much damage on a miss. Each creature within 10 feet of the target then makes a Dexterity saving throw, taking 2d8 Lightning damage on a failed save or half as much damage on a successful one.

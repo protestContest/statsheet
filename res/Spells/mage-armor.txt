@@ -6,9 +6,9 @@ classes: Sorcerer Wizard
 range: Touch
 duration: 8 hr
 flags: VS
-onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
+onuse: _ [ "Stored" ^Context [ 0 ] ? ArmorType 0 > [ 1 ] ?
+  "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ "Mage Armor" "Spell" ^AddDependent ] ?
-  ArmorType 0 > [ "You're wearing armor, so Mage Armor has no effect on you" ^Alert ] ?
   0 "Mage Armor" ^AddDependent
 
 You touch a willing creature who isn't wearing armor. Until the spell ends, the target's base AC becomes 13 plus its Dexterity modifier. The spell ends early if the target dons armor.

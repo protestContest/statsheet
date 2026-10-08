@@ -25,7 +25,7 @@ viewdef: "AC" ^Label [ "lvl" ^GetState 13 + ] ^Value
 onuse: "origin" ^GetState [
   [ ^Variant "Clay" = [ "Construct Spirit" {"Multiattack" "Berserk Lashing"} ^Menu ] ?
     ^Variant "Metal" = [ "Construct Spirit" {"Multiattack" "Heated Body"} ^Menu ] ?
-    ^Variant "Stone" = [ SpellSaveDC "Stony Lethargy: a creature it sees that starts its turn within 10 ft: WIS save DC %d or, until the start of its next turn, Speed halved and no Opportunity Attacks" ^Alert 0 ] ? 0 ] .
+    ^Variant "Stone" = [ SpellSaveDC "Stony Lethargy: WIS save DC %d or half Speed, no Opportunity Attacks" ^Alert 0 ] ? 0 ] .
   : 0 < [ _ 0 ] ?
   [ 1 = [ ^Variant "Clay" = [ 1 ] ? 1 10 0 "Fire" ^DamageRoll _ 0 ] ? "lvl" ^GetState 2 / ] .
   [ _ "Slam" "melee" 1 8 "lvl" ^GetState 4 + "Bludgeoning" ^SpellAttack _ ] ^Times 1 ] ^WithContext

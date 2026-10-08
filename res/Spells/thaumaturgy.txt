@@ -6,10 +6,10 @@ classes: Cleric
 range: 30 ft
 duration: 1 min
 flags: V
-onuse: _ "Thaumaturgy: which wonder?"
-  {"Booming Voice" "Altered Eyes" "Fire Play" "Tremors" "Invisible Hand" "Phantom Sound"} ^Menu
+onuse: _ "Thaumaturgy" ^HasEffect 3 < ( "Thaumaturgy: which wonder?"
+  { { "Booming Voice" ) : ( } { "Altered Eyes" ) : ( } { "Fire Play" ) : ( } { "Tremors" ) : ( }
+    "Invisible Hand" "Phantom Sound" } ) _ ^Menu
   : 0 < [ _ ] ? : 3 > [ _ ] ?
-  [ "Thaumaturgy" ^HasEffect 2 > [ "Up to three 1-minute effects: end one" ^Alert ] ? ] .
   {"Booming Voice" "Altered Eyes" "Fire Play" "Tremors"} \ @ "Thaumaturgy" ^AddDependent
 
 You manifest a minor wonder within range. You create one of the effects below within range. If you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time.

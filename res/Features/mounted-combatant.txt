@@ -8,9 +8,7 @@ setup: { { "Ability Score Increase" [
     {"STR" "DEX" "WIS"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
-onuse: "mounted" ^GetState 0 = : "mounted" ^SetState
-  0 = [ "Dismounted" ^Alert 1 ] ?
-  "Mounted: Mounted Strike is offered on attack rolls; remember Veer and Leap Aside" ^Alert 1
+onuse: "mounted" ^GetState 0 = "mounted" ^SetState 1
 viewdef: "Mounted" ^Label [ "mounted" ^GetState ] ^Check
 roll.actions: "mounted" ^GetState 0 = [ {} ] ?
   "Kind" ^Context "Attack" = 0 = [ {} ] ?

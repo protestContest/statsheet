@@ -9,10 +9,10 @@ setup: { { "Ability Score" [
   ] 0 1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
 cast.after: _ "time" ^SpellInfo "Action" = "Combat" ^Context & 0 = [] ?
-  "Blink Steps: after this Magic action, you can teleport up to 30 ft to an unoccupied space you can see" ^Alert
+  "You can teleport up to 30 ft" ^Alert
 roll.verdict: _ "Kind" ^Context "Attack" = "AttackFrom" ^Context "Attack" = & 0 = [] ?
   "Combat" ^Context 0 = "told" ^GetState | [] ?  1 "told" ^SetState
-  "Blink Steps: after this Attack action, you can teleport up to 30 ft to an unoccupied space you can see" ^Alert
+  "You can teleport up to 30 ft" ^Alert
 turn.start: 0 "told" ^SetState
 combat.end: 0 "told" ^SetState
 

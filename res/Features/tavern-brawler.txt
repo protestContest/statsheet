@@ -11,9 +11,8 @@ roll.after: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [
 roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [ {} ] ?
   "AttackFrom" ^Context "Attack" = 0 = [ {} ] ?
   "Push" ^Applied [ {} ] ?
-  { { "Tavern Brawler: Push" [ "Push" ^SetApplied
-      [ "Combat" ^Context 0 = [] ? 1 "push" ^Spend _ ] .
-      "Push: the target is also pushed 5 feet away from you" ^Alert ]
+  { { "Tavern Brawler: Push 5 ft" [ "Push" ^SetApplied
+      [ "Combat" ^Context 0 = [] ? 1 "push" ^Spend _ ] . ]
     0 "push" ^Remaining 0 > "Combat" ^Context 0 = | } }
 
 You gain the following benefits.

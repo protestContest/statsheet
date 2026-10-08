@@ -7,9 +7,9 @@ range: Touch
 duration: Inst
 flags: VS
 cast.before: _ "Lesser Restoration" = 0 = [] ?
-  [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   {"Blinded" "Deafened" "Paralyzed" "Poisoned"} [ ^HasEffect ] ^Filter
-  : # 0 = [ _ "You have none of these conditions" ^Alert ] ?
+  : # 0 = [ _ ] ?
+  [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [ _ ] ?
   : "Lesser Restoration: end which condition?" \ ^Menu : 0 < [ _ _ ^Prevent ] ?
   @ "condition" ^SetContext
 onuse: _ "condition" ^Context : 0 = [ _ ] ? : ^HasEffect \ ^RemoveEffect

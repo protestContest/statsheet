@@ -2,7 +2,7 @@
 category: Adventuring Gear
 price: 5
 onuse: "Athletics" 13 "Chain: bind a creature" ^CheckRoll : 0 < [ _ 0 1 - ] ? 1 = [
-    "Bound. Escape: DC 18 DEX (Acrobatics); burst: DC 20 STR (Athletics)" ^Alert 0 ] ? 0
+    "Escape DC 18 Acrobatics; burst DC 20 Athletics" ^Alert 0 ] ? 0
 
 As a Utilize action, wrap it around a Grappled, Incapacitated, or Restrained creature within 5 feet on a DC 13 Strength (Athletics) check to Restrain it. Escape is a DC 18 Dexterity (Acrobatics) check; bursting it is a DC 20 Strength (Athletics) check.
 

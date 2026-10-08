@@ -6,8 +6,7 @@ classes: Bard Sorcerer Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC "INT save DC %d. Did the target succeed (the spell fails)?" "Saved" "Failed"
-  ^Confirm [ ^EndSpell ] ? 0 "Phantasmal Force" ^AddDependent
+onuse: _ SpellSaveDC "INT save DC %d" "Saved" "Failed" ^Confirm [ ^EndSpell ] ? 0 "Phantasmal Force" ^AddDependent
 
 You attempt to craft an illusion in the mind of a creature you can see within range. The target makes an Intelligence saving throw. On a failed save, you create a phantasmal object, creature, or other phenomenon that is no larger than a 10-foot Cube and that is perceivable only to the target for the duration. The phantasm includes sound, temperature, and other stimuli.
 The target can take a Study action to examine the phantasm with an Intelligence (Investigation) check against your spell save DC. If the check succeeds, the target realizes that the phantasm is an illusion, and the spell ends.
@@ -19,7 +18,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ 2 8 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
-turn.start: "origin" ^GetState [ SpellSaveDC "Phantasmal Force (Study DC %d): does the phantasm harm the target this turn?"
+turn.start: "origin" ^GetState [ SpellSaveDC "Phantasmal Force (Study DC %d): harm it?"
   "Roll 2d8" "No" ^Confirm 0 = [] ? 2 8 0 "Psychic" ^DamageRoll _ ] ^WithContext
 
 On each of your turns the phantasm can deal 2d8 Psychic damage to the target (asked at the start of your turn; Trigger rolls it out of combat).

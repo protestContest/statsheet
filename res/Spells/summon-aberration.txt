@@ -25,10 +25,10 @@ viewdef: "AC" ^Label [ "lvl" ^GetState 11 + ] ^Value
 onuse: "origin" ^GetState [
   [ ^Variant "Mind Flayer" = [ SpellSaveDC "Whispering Aura: WIS save DC %d" ^Alert
     2 6 0 "Psychic" ^DamageRoll _ ] ?
-    ^Variant "Slaad" = [ "Regeneration: the spirit regains 5 HP if it has at least 1 HP" ^Alert ] ? ] .
+    ^Variant "Slaad" = [ "Regeneration: +5 HP if it has 1 HP or more" ^Alert ] ? ] .
   "lvl" ^GetState 2 / [ _
     ^Variant "Slaad" = [ "Claw" "melee" 1 10 "lvl" ^GetState 3 + "Slashing" ^SpellAttack
-      0 > [ "Claw: the target can't regain HP until the start of the spirit's next turn" ^Alert ] ? ] ?
+      0 > [ "Claw: target can't regain HP till spirit's next turn" ^Alert ] ? ] ?
     ^Variant "Beholderkin" = [ "Eye Ray" "ranged" 1 8 "lvl" ^GetState 3 + "Psychic" ^SpellAttack _ ] ?
     "Psychic Slam" "melee" 1 8 "lvl" ^GetState 3 + "Psychic" ^SpellAttack _ ] ^Times 1 ] ^WithContext
 

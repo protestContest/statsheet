@@ -6,7 +6,7 @@ classes: Druid
 range: 1 mile
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC "CON save DC %d. Failure: 2d6 Thunder and Deafened for the duration" ^Alert
+onuse: _ SpellSaveDC "CON save DC %d; fail: damage, Deafened" ^Alert
   2 6 0 "Thunder" ^DamageRoll _  0 "Storm of Vengeance" ^AddDependent
 
 A churning storm cloud forms for the duration, centered on a point within range and spreading to a radius of 300 feet. Each creature under the cloud when it appears must succeed on a Constitution saving throw or take 2d6 Thunder damage and have the Deafened condition for the duration.
@@ -21,14 +21,14 @@ category: Spell Effects
 state: { origin: {}, turn: 1 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: "turn" ^GetState 1 + : "turn" ^SetState
-  : 10 > [ _ ] ? 5 ^Min 2 - { "Storm, turn 2: acid rain, 4d6 Acid to each creature and object under the cloud"
-    "Storm, turn 3: six lightning bolts at six targets, 10d6 Lightning (Trigger for the save DC)"
-    "Storm, turn 4: hail, 2d6 Bludgeoning to each creature under the cloud"
-    "Storm: gusts and freezing rain, 1d6 Cold to each creature under the cloud" } \ @ ^Remind
+  : 10 > [ _ ] ? 5 ^Min 2 - { "Storm, turn 2: 4d6 Acid to all under it"
+    "Storm, turn 3: six bolts, DEX save, 10d6 Lightning"
+    "Storm, turn 4: 2d6 Bludgeoning to all under it"
+    "Storm: 1d6 Cold to all under it" } \ @ ^Remind
 onuse: "origin" ^GetState [ "turn" ^GetState
   : 2 < [ _ SpellSaveDC "CON save DC %d" ^Alert 2 6 0 "Thunder" ^DamageRoll 0 < 0 = ] ?
   : 2 = [ _ 4 6 0 "Acid" ^DamageRoll 0 < 0 = ] ?
-  : 3 = [ _ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
+  : 3 = [ _ SpellSaveDC "DEX save DC %d; half on success" ^Alert
     10 6 0 "Lightning" ^DamageRoll 0 < 0 = ] ?
   4 = [ 2 6 0 "Bludgeoning" ^DamageRoll 0 < 0 = ] ?
   1 6 0 "Cold" ^DamageRoll 0 < 0 = ] ^WithContext

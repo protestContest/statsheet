@@ -17,7 +17,7 @@ roll.before: "Kind" ^Context "Save" = 0 = [] ?
   "Advantage" ^SetFlag
 roll.verdict: "Kind" ^Context "Save" = 0 = [ _ ] ? 1 = 0 = [] ?
   "SaveSource" ^Ask "Nonmagical" = [] ?
-  "Circle of Power: a save for half damage takes none" ^Alert
+  "Circle of Power: no damage instead of half" ^Alert
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Circle of Power ends" [ 0 ] 0 0 {} } }

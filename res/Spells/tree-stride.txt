@@ -15,6 +15,6 @@ You can use this transportation ability only once on each of your turns. You mus
 category: Spell Effects
 state: { used: pool [1] turn }
 onuse: 1 "used" ^Spend
-turn.end: "used" ^Remaining 0 = [ "Tree Stride: end your turn outside a tree" ^Remind ] ?
+turn.end: "used" ^Remaining 0 = [ "End your turn outside a tree" ^Remind ] ?
 
 Once on each of your turns (Trigger marks it), use 5 feet of movement to enter a tree and step out of another of the same kind within 500 feet. End each turn outside a tree.

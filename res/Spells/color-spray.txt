@@ -6,6 +6,6 @@ classes: Bard Sorcerer Wizard
 range: Self
 duration: Inst
 flags: VS
-onuse: _ SpellSaveDC "CON save DC %d, or Blinded until the end of your next turn" ^Alert
+onuse: _ SpellSaveDC "CON save DC %d; fail: Blinded" ^Alert
 
 You launch a dazzling array of flashing, colorful light. Each creature in a 15-foot Cone originating from you must succeed on a Constitution saving throw or have the Blinded condition until the end of your next turn.

@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC "Crown of Madness: WIS save DC %d or Charmed (non-Humanoids succeed); it repeats the save at the end of its turns" ^Alert
+onuse: _ SpellSaveDC "WIS save DC %d; non-Humanoids succeed" ^Alert
   0 "Crown of Madness" ^AddDependent
 
 One creature that you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The creature succeeds automatically if it isn't Humanoid.
@@ -19,7 +19,7 @@ state: { due: 0 }
 turn.start: 1 "due" ^SetState
 action.list: { { "Crown of Madness: maintain" [ 0 "due" ^SetState 1 ] "Magic action" "due" ^GetState } }
 turn.end: "due" ^GetState 0 = [] ?
-  "Crown of Madness: you didn't take the Magic action. End the spell?" "End" "Keep" ^Confirm
+  "Crown of Madness: no Magic action. End it?" "End" "Keep" ^Confirm
   [ ^EndSpell ] ?
 
 Take the Magic action (Action list) on each of your later turns, or the spell ends.
@@ -30,7 +30,7 @@ state: { turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: 0 "Charmed" ^AddDependent
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > 0 = [ ^RemoveSelf ] ?
-  "Crown of Madness: before moving, use your action for a melee attack against a creature the caster picks (none picked or in reach: act normally)" ^Remind
+  "Before moving: melee attack the caster's pick" ^Remind
 turn.end: {"SaveSource" "Spell" "SaveCondition" "Charmed"}
   [ "WIS" 0 "Crown of Madness: repeat the save" ^SaveRoll ] ^WithContext 1 = [ ^RemoveSelf ] ?
 shortrest.end: ^RemoveSelf

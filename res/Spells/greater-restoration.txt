@@ -14,8 +14,8 @@ cast.before: \ "Greater Restoration" = 0 = [ _ ] ? _
 onuse: _ "GRPick" ^Context 1 -
   : 1 = [ _ "Charmed" ^HasEffect "Charmed" ^RemoveEffect ] ?
   : 2 = [ _ "Petrified" ^HasEffect "Petrified" ^RemoveEffect ] ?
-  : 0 = [ _ "Exhaustion" ^HasEffect [ "Lower your Exhaustion by one level (its row's Edit)" ^Alert ] ? ] ?
-  3 = [ "Remove the curse or reduction by hand (its row, or the stat's Edit)" ^Alert ] ?
+  : 0 = [ _ "Exhaustion" ^HasEffect [ "Lower Exhaustion by 1 (its row's Edit)" ^Alert ] ? ] ?
+  3 = [ "Remove it by hand (its row or stat Edit)" ^Alert ] ?
 
 You touch a creature and magically remove one of the following effects from it:
 1 Exhaustion level

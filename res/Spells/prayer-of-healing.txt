@@ -6,9 +6,9 @@ classes: Cleric Paladin
 range: 30 ft
 duration: Inst
 flags: V
-onuse: ( [ "Stored" ^Context [ 1 ] ? 5 "Up to %d creatures. Are you one of them?" "No" "Yes" ^Confirm 0 = ] .
-  [ [ "Prayer of Healing" ^HasEffect [ "You can't be affected again until you finish a Long Rest" ^Alert "Other" ] ?
-    "You also gain a Short Rest's benefits: take a Short Rest to spend Hit Dice" ^Alert
+onuse: ( [ "Prayer of Healing" ^HasEffect [ 0 ] ? "Stored" ^Context [ 1 ] ?
+    "Are you one of the targets?" "No" "Yes" ^Confirm 0 = ] .
+  [ [ "Take a Short Rest now for its benefits" ^Alert
     0 "Prayer of Healing" ^AddDependent "Both" ] ? "Other" ] .
   ) \ ( 8 0 ) ^HealRoll _
 

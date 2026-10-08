@@ -7,7 +7,7 @@ range: 120 ft
 duration: 1 min
 flags: VE
 onuse: 1 - SpellSaveDC
-  "Blindness/Deafness: %d creature(s), CON save DC %d or Blinded or Deafened; each repeats it at the end of its turns" ^Alert
+  "%d creature(s): CON save DC %d; fail: Blinded/Deafened" ^Alert
 
 One creature that you can see within range must succeed on a Constitution saving throw, or it has the Blinded or Deafened condition (your choice) for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.
 Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.

@@ -8,7 +8,7 @@ duration: 1 min
 flags: VR
 onuse: _ {"SaveSource" "Spell" "SaveCondition" "Incapacitated"} [ "INT" 15 "Failure: 6d6 Psychic, Incapacitated" ^SaveRoll ]
   ^WithContext : 0 < [ _ ] ?
-  [ "Ask up to five questions; the DM answers each in one word" ^Alert ] ?
+  [] ?
   0 "Contact Other Plane" ^AddDependent
   { {6 6 0} } "Psychic damage to you" ^RollPool : 0 < [ _ ] ? "Psychic" 0 ^Damage
 

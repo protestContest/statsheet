@@ -6,7 +6,7 @@ classes: Cleric
 range: 60 ft
 duration: Inst
 flags: VS
-onuse: _ SpellSaveDC "CON save DC %d. Fail: its HP maximum drops by the damage (not below 1). Success: half damage" ^Alert
+onuse: _ SpellSaveDC "CON save DC %d, half on success; fail: HP max drops too" ^Alert
   14 6 0 "Necrotic" ^DamageRoll _
 
 You unleash virulent magic on a creature you can see within range. The target makes a Constitution saving throw. On a failed save, it takes 14d6 Necrotic damage, and its Hit Point maximum is reduced by an amount equal to the Necrotic damage it took. On a successful save, it takes half as much damage only. This spell can't reduce a target's Hit Point maximum below 1.

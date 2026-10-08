@@ -9,8 +9,8 @@ setup: { { "Ability Score Increase" [
   ] 0 1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
 onuse: Level [ "asi" ^GetState : # 0 = [ _ ModCHA ] ? 0 @ "WISBase" = [ ModWIS ] ? ModCHA ] . +
-  : "Bolstering Performance: up to six allies within 30 ft gain %d Temporary HP. You too?"
-  "Yes" "No" ^Confirm [ ^GainTempHP 1 ] ? _ 0
+  : "Up to 6 allies in 30 ft gain %d Temp HP. You too?"
+  "No" "Yes" ^Confirm 0 = [ ^GainTempHP 1 ] ? _ 0
 shortrest.end: ^UseSelf _
 longrest.end: ^UseSelf _
 

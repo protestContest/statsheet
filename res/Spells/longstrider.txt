@@ -6,8 +6,7 @@ classes: Bard Druid Ranger Wizard
 range: Touch
 duration: 1 hr
 flags: VS
-onuse: [ "Stored" ^Context [ _ 0 ] ? "Longstrider: %d target(s). Are you one of them?" "No" "Yes"
-  ^Confirm ] .
+onuse: [ "Stored" ^Context [ _ 0 ] ? "Up to %d targets; are you one?" "No" "Yes" ^Confirm ] .
   [ "Longstrider" "Spell" ^AddDependent ] ?
   0 "Longstrider" ^AddDependent
 

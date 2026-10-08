@@ -9,16 +9,15 @@ setup: { { "Giant Ancestry" [
       : "Giant Ancestry" \ ^Menu : 0 < [ _ _ 0 ] ?
       @ : "ancestry" ^SetState [ : ^Variant = [ _ ] ? ^SetVariant ] . 1
     ] [ "ancestry" ^GetState ] 1 {"ancestry"} } }
-onuse: ^Variant "Cloud Giant" = [ "Goliath" {"Large Form" "Cloud's Jaunt"} ^Menu : 0 < [ _ 0 ] ?
-    1 = [ 1 "boon" ^Spend 0 = [ 0 ] ?
-      "Cloud's Jaunt: teleport up to 30 ft to an unoccupied space you can see" ^Alert 1 ] ?
-    Level 5 < [ "Large Form starts at character level 5" ^Alert 0 ] ?
+onuse: ^Variant "Cloud Giant" = [ "Goliath" { {"Large Form" "large" ^Remaining 0 >}
+      {"Cloud's Jaunt" "boon" ^Remaining 0 >} } ^Menu : 0 < [ _ 0 ] ?
+    1 = [ 1 "boon" ^Spend 0 = [ 0 ] ? 1 ] ?
+    Level 5 < [ 0 ] ?
     1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1 ] ?
-  Level 5 < [ "Large Form starts at character level 5" ^Alert 0 ] ?
+  Level 5 < [ 0 ] ?
   1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1
 bonusaction.list: {
-    [ ^Variant "Cloud Giant" = 0 = [] ? { "Cloud's Jaunt" [ 1 "boon" ^Spend 0 = [ 0 ] ?
-      "Cloud's Jaunt: teleport up to 30 ft to an unoccupied space you can see" ^Alert 1 ]
+    [ ^Variant "Cloud Giant" = 0 = [] ? { "Cloud's Jaunt" [ 1 "boon" ^Spend 0 = [ 0 ] ? 1 ]
       "boon" ^Remaining "%d left" ^Format "boon" ^Remaining 0 > } ] .
     { "Large Form" [ 1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1 ]
       [ Level 5 < [ "Level 5" ] ? 0 ] . Level 4 > "large" ^Remaining 0 > & } }
@@ -30,21 +29,20 @@ roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] 
         "Hill's Tumble" ] .
       [ 1 "boon" ^Spend 0 = [] ? "Giant" ^SetApplied
         ^Variant "Fire Giant" = [ 1 10 0 "Fire" ^AddDice ^RollDice ] ?
-        ^Variant "Frost Giant" = [ 1 6 0 "Cold" ^AddDice ^RollDice
-          "Frost's Chill: the target's Speed drops by 10 ft until the start of your next turn" ^Alert ] ?
-        "Hill's Tumble: if the target is Large or smaller, it has the Prone condition" ^Alert ]
+        ^Variant "Frost Giant" = [ 1 6 0 "Cold" ^AddDice ^RollDice ] ?
+        "Target Prone if Large or smaller" ^Alert ]
       "boon" ^Remaining "%d left" ^Format "boon" ^Remaining 0 > } }
 damage.before: ^Variant "Stone Giant" = 0 = [ _ 0 ] ?
   : 1 < [ _ 0 ] ?
   "Combat" ^Context 0 = ReactionUsed | "boon" ^Remaining 0 = | [ _ 0 ] ?
-  : "Stone's Endurance: take a Reaction to reduce the %d damage by 1d12 + CON?" "Reduce" "No"
+  : "Reaction: reduce %d damage by 1d12+CON?" "Reduce" "No"
   ^Confirm 0 = [ _ 0 ] ?
   1 "boon" ^Spend 0 = [ _ 0 ] ?  "Reaction" ^SpendTime
   { {1 12 ModCON} } "Stone's Endurance" ^RollPool : 0 < [ _ _ 0 ] ?
   ^Min 0 \ -
 damage.after: ^Variant "Storm Giant" = 0 = [ _ ] ?
   _ "Combat" ^Context 0 = ReactionUsed | "boon" ^Remaining 0 = | [] ?
-  "Storm's Thunder: did a creature within 60 ft deal it? Take a Reaction to deal 1d8 Thunder?"
+  "Reaction: 1d8 Thunder to the attacker in 60 ft?"
   "Strike" "No" ^Confirm 0 = [] ?
   1 "boon" ^Spend 0 = [] ? "Reaction" ^SpendTime 1 8 0 "Thunder" ^DamageRoll _
 

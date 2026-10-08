@@ -6,7 +6,7 @@ classes: Bard
 range: 60 ft
 duration: Inst
 flags: V
-onuse: ( SpellSaveDC "WIS save DC %d. Fail: it uses its Reaction to move away from you. Success: half damage" ^Alert
+onuse: ( SpellSaveDC "WIS save DC %d; half on success; fail: flees" ^Alert
   ) 2 + 6 0 "Psychic" ^DamageRoll _
 
 One creature of your choice that you can see within range hears a discordant melody in its mind. The target makes a Wisdom saving throw. On a failed save, it takes 3d6 Psychic damage and must immediately use its Reaction, if available, to move as far away from you as it can, using the safest route. On a successful save, the target takes half as much damage only.

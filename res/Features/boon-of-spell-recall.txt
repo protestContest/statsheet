@@ -10,8 +10,7 @@ setup: { { "Ability Score" [
 onremove: "asi" ^GetState ^RevertStats
 cast.after: \ _ : 1 < [ _ ] ? : 4 > [ _ ] ?
   : 4 ^Rand = 0 = [ _ ] ?
-  : ( 1 \ ^RestoreSlots ) :
-  "Free Casting: you rolled a %d, so the level %d slot isn't expended" ^Alert
+  1 \ ^RestoreSlots
 
 Epic Boon feat (Prerequisite: Level 19+, Spellcasting feature).
 You gain the following benefits.

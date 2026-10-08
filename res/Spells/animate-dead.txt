@@ -6,9 +6,9 @@ classes: Cleric Wizard
 range: 10 ft
 duration: Inst
 flags: VS
-onuse: 2 * 6 - "Animate Dead: new Undead, or reassert control over yours?" "Reassert" "Animate"
+onuse: 2 * 6 - "New Undead, or reassert control?" "Reassert" "Animate"
   ^Confirm : ( 3 * 1 + +
-  : "Up to %d Undead, each from a different corpse or pile of bones" ^Alert
+  : "Up to %d Undead" ^Alert
   ) "Animate Dead" ^HasEffect 0 > & [ _ ] ?
   "undead" ^SetContext 0 "Animate Dead" ^AddDependent
 
@@ -24,7 +24,7 @@ state: { n: 1 }
 onadd: "undead" ^Context : 0 = [ _ ] ? "n" ^SetState
 onedit: "Undead under your control" 1 99 ^AskNumber : 0 < [ _ ] ? "n" ^SetState
 viewdef: "Undead" ^Label [ "n" ^GetState ] ^Value
-longrest.end: "n" ^GetState "Animate Dead (%d Undead): over 24 hours since you cast it?" "Remove" "Keep"
+longrest.end: "n" ^GetState "Animate Dead (%d Undead): over 24 hours?" "Remove" "Keep"
   ^Confirm [ ^RemoveSelf ] ?
 bonusaction.list: { { "Command Undead" [ 1 ] "within 60 ft" 1 } }
 

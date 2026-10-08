@@ -10,7 +10,7 @@ roll.actions, prepared: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon
   "Ensnaring Strike" ^Applied 0 = & 0 = [ {} ] ?
   { { "Ensnaring Strike" [ "Ensnaring Strike" ^Cast 0 < [] ? "Ensnaring Strike" ^SetApplied ] 0 1 } }
 onuse: _ SpellSaveDC :
-  "STR save DC %d (Large+: Advantage) or Restrained; escape: STR (Athletics) vs DC %d. Did it save?"
+  "STR save DC %d (Large+: Adv.); escape DC %d. Saved?"
   "Saved" "Failed" ^Confirm [ ^EndSpell ] ? 0 "Ensnaring Strike" ^AddDependent
 
 As you hit the target, grasping vines appear on it, and it makes a Strength saving throw. A Large or larger creature has Advantage on this save. On a failed save, the target has the Restrained condition until the spell ends. On a successful save, the vines shrivel away, and the spell ends.

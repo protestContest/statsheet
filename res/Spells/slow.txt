@@ -6,7 +6,7 @@ classes: Bard Sorcerer Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC "Slow: up to six creatures, WIS save DC %d; they repeat it at the end of each of their turns" ^Alert
+onuse: _ SpellSaveDC "WIS save DC %d; repeats at the end of each turn" ^Alert
 
 You alter time around up to six creatures of your choice in a 40-foot Cube within range. Each target must succeed on a Wisdom saving throw or be affected by this spell for the duration.
 An affected target's Speed is halved, it takes a -2 penalty to AC and Dexterity saving throws, and it can't take Reactions. On its turns, it can take either an action or a Bonus Action, not both, and it can make only one attack if it takes the Attack action. If it casts a spell with a Somatic component, there is a 25 percent chance the spell fails as a result of the target making the spell's gestures too slowly.
@@ -36,6 +36,6 @@ roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
   [ 0 0 0 2 - 0 ^AddDice ] ?
 cast.before: _ "flags" ^SpellInfo 2 & 0 = [] ?
   4 ^Rand 1 = 0 = [] ?
-  "Slowed: the 1-in-4 roll says this spell fails" "Fail" "Cast" ^Confirm [ ^Prevent ] ?
+  "Slowed: spell fails (1 in 4)" "Fail" "Cast" ^Confirm [ ^Prevent ] ?
 
 You're Slowed: your Speed is halved, you take a -2 penalty to AC and DEX saves, and you can't take reactions. On your turn, take an action or a Bonus Action, not both, and only one attack. A spell with a Somatic component has a 1-in-4 chance to fail. Repeat the WIS save at the end of each of your turns. Lasts up to 1 minute.

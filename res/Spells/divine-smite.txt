@@ -9,7 +9,7 @@ flags: V
 roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
   "AttackType" ^Context : "weapon" = \ "unarmed" = | & "Divine Smite" ^Applied 0 = & 0 = [ {} ] ?
   { { "Divine Smite" [ "Divine Smite" ^Cast 0 < [] ? "Divine Smite" ^SetApplied ] 0 1 } }
-onuse: 1 + "Is the target a Fiend or an Undead?" "Yes" "No" ^Confirm +
+onuse: 1 + "Fiend or Undead?" "Yes" "No" ^Confirm +
   ( "Kind" ^Context "Damage" = [ ) 8 0 "Radiant" ^AddDice ] ?
   ) 8 0 "Radiant" ^DamageRoll _
 

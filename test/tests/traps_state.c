@@ -298,9 +298,7 @@ TEST(useself_runs_a_features_use)
 TEST(useself_runs_an_effects_trigger)
 {
   Effect *prone = AddEffect(HashStr("Prone"), 0, 0);
-  Answer(0);  // Stand
   EvalAs(prone, "^UseSelf");
-  CHECK(Transcript("Stand up for"));
   CHECK_EQ(EffectCount(HashStr("Prone")), 0);
 }
 

@@ -9,8 +9,6 @@ roll.actions: "Spell" ^Context : 0 = [ _ {} ] ?
     { { "Potent Cantrip" [ 1 "PotentMiss" ^SetContext 1 ^EndRoll ] "missed: roll half damage" 1 } } ] ?
   "Kind" ^Context "Damage" = 0 = [ {} ] ?
   "Attack" ^Context 0 = 0 = "PotentMiss" ^Context 0 = & [ {} ] ?
-  { { "Potent Cantrip" [ ^RollValue 2 /
-      "Potent Cantrip: the target takes %d (half) and no other effect" ^Alert ]
-    ^RollValue 2 / "half: %d" ^Format 1 } }
+  { { "Potent Cantrip" [ ] ^RollValue 2 / "half: %d" ^Format 0 } }
 
 Your damaging cantrips affect even creatures that avoid the brunt of the effect. When you cast a cantrip at a creature and you miss with the attack roll or the target succeeds on a saving throw against the cantrip, the target takes half the cantrip's damage (if any) but suffers no additional effect from the cantrip.

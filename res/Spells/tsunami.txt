@@ -6,7 +6,7 @@ classes: Druid
 range: 1 mile
 duration: 6 rnd
 flags: VSC
-onuse: _ SpellSaveDC "STR save DC %d; half damage on a success" ^Alert
+onuse: _ SpellSaveDC "STR save DC %d; half on success" ^Alert
   6 10 0 "Bludgeoning" ^DamageRoll _  0 "Tsunami" ^AddDependent
 
 A wall of water springs into existence at a point you choose within range. You can make the wall up to 300 feet long, 300 feet high, and 50 feet thick. The wall lasts for the duration.
@@ -19,7 +19,7 @@ category: Spell Effects
 state: { origin: {}, dice: 5, moved: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: 1 "moved" ^SetState  "origin" ^GetState [ SpellSaveDC ] ^WithContext "dice" ^GetState
-  "Tsunami moves 50 ft away from you. Huge or smaller creatures in it or in its way: STR save DC %d or %dd10 Bludgeoning, once per round (Trigger rolls)" ^Remind
+  "Tsunami moves 50 ft: STR save DC %d or %dd10" ^Remind
 turn.end: "moved" ^GetState 0 = [] ?
   "dice" ^GetState : 1 < [ _ ^EndSpell ] ? 1 - "dice" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "STR save DC %d" ^Alert

@@ -9,8 +9,7 @@ flags: VSR
 material: Divinatory Tokens 25
 state: { casts: 0 }
 onuse: _ "casts" ^GetState : 1 + "casts" ^SetState 25 * 1 + 100 ^Rand \ <
-  [ "Augury: no answer (cast again since your last Long Rest)" ^Alert ] ?
-  "Augury: the DM gives an omen (Weal, Woe, Weal and woe, or Indifference)" ^Alert
+  [ "No answer (repeat casting)" ^Alert ] ?
 onedit: "Augury casts since your last Long Rest" 0 20 ^AskNumber : 0 < [ _ ] ? "casts" ^SetState
 longrest.end, assigned: 0 "casts" ^SetState
 longrest.rows, assigned: "casts" ^GetState 0 = [ {} ] ? { { "Augury: casts since your last Long Rest reset" [ 0 ] 0 0 {} } }

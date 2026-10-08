@@ -6,7 +6,7 @@ classes: Wizard
 range: 90 ft
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC : "Each creature in the 20-ft square: STR save DC %d, or 3d6 Bludgeoning and Restrained. Escape: an action, STR (Athletics) vs DC %d" ^Alert
+onuse: _ SpellSaveDC : "STR save DC %d; fail: damage, Restrained (escape DC %d)" ^Alert
   3 6 0 "Bludgeoning" ^DamageRoll _  0 "Black Tentacles" ^AddDependent
 
 Squirming, ebony tentacles fill a 20-foot square on ground that you can see within range. For the duration, these tentacles turn the ground in that area into Difficult Terrain.
@@ -17,7 +17,7 @@ A Restrained creature can take an action to make a Strength (Athletics) check ag
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "origin" ^GetState [ SpellSaveDC "STR save DC %d, or 3d6 Bludgeoning and Restrained" ^Alert
+onuse: "origin" ^GetState [ SpellSaveDC "STR save DC %d; fail: damage, Restrained" ^Alert
   3 6 0 "Bludgeoning" ^DamageRoll 0 < 0 = ] ^WithContext
 
 Tentacles fill a 20-ft square of Difficult Terrain. Trigger when a creature enters it or ends its turn there (once per turn): its STR save, 3d6 Bludgeoning and Restrained on a fail.

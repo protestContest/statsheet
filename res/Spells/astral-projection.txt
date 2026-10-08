@@ -21,7 +21,7 @@ state: { body: 0 }
 onadd: HP "body" ^SetState
 action.list: { { "Dismiss Astral Projection" [ ^RemoveSelf 1 ] 0 1 } }
 damage.zero: _ ^RemoveSelf 1
-onremove: "body" ^GetState "Back in your body, which had %d Hit Points: correct your HP on the Stats page" ^Alert
+onremove: "body" ^GetState "Back in body: set HP to %d" ^Alert
 viewdef: "Body HP" ^Label [ "body" ^GetState ] ^Value
 
 You are your astral form; your body lies Unconscious in suspended animation, and harm to one doesn't affect the other. The spell ends for you if your form or body drops to 0 Hit Points, or for everyone if you dismiss it (a Magic action). You then return to your body.

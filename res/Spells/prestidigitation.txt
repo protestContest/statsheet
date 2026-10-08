@@ -6,9 +6,10 @@ classes: Bard Sorcerer Warlock Wizard
 range: 10 ft
 duration: 1 hr
 flags: VS
-onuse: _ {"Instantaneous" "Minor Sensation" "Magic Mark" "Minor Creation"} : "Prestidigitation" \ ^Menu
+onuse: _ {"Instantaneous" "Minor Sensation" "Magic Mark" "Minor Creation"}
+  "Prestidigitation" ^HasEffect 3 < ( "Prestidigitation" { "Instantaneous" { "Minor Sensation" ) : ( }
+  { "Magic Mark" ) : ( } { "Minor Creation" ) : ( } } ) _ ^Menu
   : 1 < [ _ _ ] ?
-  [ "Prestidigitation" ^HasEffect 2 > [ "Up to three lasting effects at a time: end one" ^Alert ] ? ] .
   @ "Prestidigitation" ^AddDependent
 
 You create a magical effect within range. Choose the effect from the options below. If you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time.

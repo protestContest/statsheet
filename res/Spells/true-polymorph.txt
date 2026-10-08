@@ -7,7 +7,7 @@ range: 30 ft
 duration: 1 hr
 flags: VSC
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
-  [ SpellSaveDC "An unwilling creature makes a WIS save DC %d" ^Alert ] ?
+  [ SpellSaveDC "Unwilling: WIS save DC %d" ^Alert ] ?
   "Hit Points of your new form" 1 999 ^AskNumber : 1 < [ _ 0 "True Polymorph" ^AddDependent ] ?
   0 "TmpHP" ^SetStat ^GainTempHP 0 "True Polymorph" ^AddDependent
 
@@ -26,9 +26,8 @@ category: Spell Effects
 variants: {"Until dispelled"}
 state: { kept: 0 }
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent
-onuse: ^Variant 0 = 0 = [ "True Polymorph: the form already lasts until dispelled" ^Alert 0 ] ?
-  "Held Concentration for the full hour? The form then lasts until dispelled"
-  "Cancel" "Keep the form" ^Confirm [ 0 ] ?
+onuse: ^Variant 0 = 0 = [ 0 ] ?
+  "Held Concentration the full hour?" "Cancel" "Keep the form" ^Confirm [ 0 ] ?
   1 "kept" ^SetState ^EndSpell "Until dispelled" "True Polymorph" ^AddEffect 1
 onremove: "kept" ^GetState [] ? 0 "TmpHP" ^SetStat
 shortrest.end: ^Variant 0 = [ ^RemoveSelf ] ?

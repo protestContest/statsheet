@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 60 ft
 duration: Inst
 flags: V
-onuse: _ SpellSaveDC "150 HP or fewer: Stunned (a CON save DC %d at the end of each of its turns ends it). Otherwise its Speed is 0 until the start of your next turn" ^Alert
+onuse: _ SpellSaveDC "150 HP or fewer: Stunned, CON save DC %d ends; else Speed 0" ^Alert
 
 You overwhelm the mind of one creature you can see within range. If the target has 150 Hit Points or fewer, it has the Stunned condition. Otherwise, its Speed is 0 until the start of your next turn.
 The Stunned target makes a Constitution saving throw at the end of each of its turns, ending the condition on itself on a success.

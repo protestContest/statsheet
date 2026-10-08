@@ -8,7 +8,7 @@ duration: Inst
 flags: VS
 damage.after, prepared: _ "Combat" ^Context 0 = ReactionUsed | HP 1 < | [] ?
   "Hellish Rebuke" "castable" ^SpellInfo 0 = [] ?
-  "Hellish Rebuke the creature that damaged you?" "Cast" "No" ^Confirm 0 = [] ?
+  "Hellish Rebuke the attacker?" "Cast" "No" ^Confirm 0 = [] ?
   "Hellish Rebuke" ^Cast _
 onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 1 + 10 0 "Fire" ^DamageRoll _

@@ -8,7 +8,7 @@ onuse: "Escape the grapple" { Athletics "Athletics %+d" ^Format Acrobatics "Acro
   : 1 = [ ^RemoveSelf ] ? 0 < 0 =
 action.list: { { "Escape the grapple" [ ^UseSelf ] "STR or DEX check" 1 } }
 roll.before: "Kind" ^Context "Attack" = 0 = [] ?
-  "Grappled: is the target your grappler?" "Grappler" "Other" ^Confirm
+  "Grappled: attacking your grappler?" "Grappler" "Other" ^Confirm
   0 = [ "Disadvantage" ^SetFlag ] ?
 
 While you have the Grappled condition, you experience the following effects.

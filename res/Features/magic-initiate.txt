@@ -21,31 +21,31 @@ setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
       : ^ForgetSpells [ "known" ^SpellInfo 0 = ] ^Filter "abil" ^GetState \ ^LearnSpells 1
     ] [ "abil" ^GetState ] 1 {"abil"} }
   { "Cantrips" [
-      ^Variant 0 = [ "Choose the spell list first" ^Alert 0 ] ?
-      "abil" ^GetState 0 = [ "Choose the spellcasting ability first" ^Alert 0 ] ?
+      ^Variant 0 = "abil" ^GetState 0 = | [ 0 ] ?
       "Magic Initiate: two cantrips"
       { { "level" 0 "class" ^Variant "known" 0 "also" "cants" ^GetState } ^SpellQuery [ ( { ) : } ] ^Each }
       2 "cants" ^GetState ^Choose
       : # 2 = 0 = [ _ 0 ] ?
       "cants" ^GetState ^ForgetSpells
       : "cants" ^SetState "abil" ^GetState \ ^LearnSpells 1
-    ] [ "cants" ^GetState # "%d/2" ^Format ] 1 {"cants"} }
+    ] [ "cants" ^GetState # "%d/2" ^Format ]
+    ^Variant 0 = "abil" ^GetState 0 = | 0 = {"cants"} }
   { "Level 1 Spell" [
-      ^Variant 0 = [ "Choose the spell list first" ^Alert 0 ] ?
-      "abil" ^GetState 0 = [ "Choose the spellcasting ability first" ^Alert 0 ] ?
+      ^Variant 0 = "abil" ^GetState 0 = | [ 0 ] ?
       "Magic Initiate: a level 1 spell"
       { { "level" 1 "class" ^Variant } ^SpellQuery [ ( { ) : } ] ^Each }
       1 "spell" ^GetState ^Choose
       : # 1 = 0 = [ _ 0 ] ?
       "spell" ^GetState ^ForgetSpells
       : "spell" ^SetState [ "known" ^SpellInfo 0 = ] ^Filter "abil" ^GetState \ ^LearnSpells 1
-    ] [ "spell" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"spell"} } }
+    ] [ "spell" ^GetState : # 0 = [ _ 0 ] ? 0 @ ]
+    ^Variant 0 = "abil" ^GetState 0 = | 0 = {"spell"} } }
 spells.prepared: "spell" ^GetState
 cast.methods: : "spell" ^GetState ^Contains 0 = [ _ {} ] ? _
   { { "Magic Initiate: free" [ 1 "free" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
     0 "free" ^Remaining 0 > } }
 levelup.after: ^Variant
-  "Magic Initiate (%s): you can replace one of its spells with another of the same level (Edit)"
+  "Magic Initiate (%s): may swap a spell (Edit)"
   ^Alert
 
 You gain the following benefits.

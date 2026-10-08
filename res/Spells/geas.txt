@@ -6,7 +6,7 @@ classes: Bard Cleric Druid Paladin Wizard
 range: 60 ft
 duration: 30 day
 flags: V
-onuse: _ SpellSaveDC "WIS save DC %d (it succeeds if it can't understand you). Did it fail?" "Failed" "Saved" ^Confirm
+onuse: _ SpellSaveDC "WIS save DC %d. Failed?" "Failed" "Saved" ^Confirm
   0 = [] ? 0 "Geas" ^AddDependent
 
 You give a verbal command to a creature that you can see within range, ordering it to carry out some service or refrain from an action or a course of activity as you decide. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target automatically succeeds if it can't understand your command.

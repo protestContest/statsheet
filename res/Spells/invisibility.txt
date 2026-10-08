@@ -6,8 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-onuse: [ "Stored" ^Context [ _ 0 ] ? 1 - "Invisibility: %d creature(s). Are you one of them?" "No"
-  "Yes" ^Confirm ] . [] ?
+onuse: [ "Stored" ^Context [ _ 0 ] ? 1 - "Up to %d targets; are you one?" "No" "Yes" ^Confirm ] . [] ?
   0 "Invisibility" ^AddDependent
 
 A creature you touch has the Invisible condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell.

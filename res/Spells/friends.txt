@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 10 ft
 duration: 1 min
 flags: SC
-onuse: _ SpellSaveDC "WIS save DC %d or Charmed. Succeeds if not Humanoid, if you're fighting it, or if you cast Friends on it in the past 24 hours" ^Alert
+onuse: _ SpellSaveDC "WIS save DC %d or Charmed" ^Alert
   0 "Friends" ^AddDependent
 
 You magically emanate a sense of friendship toward one creature you can see within range. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target succeeds automatically if it isn't a Humanoid, if you're fighting it, or if you have cast this spell on it within the past 24 hours.
@@ -15,7 +15,7 @@ The spell ends early if the target takes damage or if you make an attack roll, d
 =E Friends
 category: Spell Effects
 roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | 0 = [] ? ^EndSpell
-cast.after: _ _ "Friends ends if this spell forces a saving throw. End it?" "End" "Keep" ^Confirm
+cast.after: _ _ "Forces a save? (ends Friends)" "End" "Keep" ^Confirm
   [ ^EndSpell ] ?
 
 A creature is Charmed by you. Ends early if it takes damage, or if you attack, deal damage, or force a saving throw.

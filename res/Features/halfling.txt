@@ -9,7 +9,7 @@ roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
       ^TestDice : # [ 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] ? _ ]
     "vs Frightened: Advantage" 1 } }
 roll.after: ^TestDice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter
-  [ 20 ^Rand : ( ^SetDie ) "Luck: you rolled a 1 and rerolled it: %d" ^Alert ] ^Each
+  [ 20 ^Rand ^SetDie ] ^Each
 
 Brave. You have Advantage on saving throws you make to avoid or end the Frightened condition.
 Halfling Nimbleness. You can move through the space of any creature that is a size larger than you, but you can't stop in the same space.

@@ -6,7 +6,7 @@ classes: Bard Sorcerer Wizard
 range: 90 ft
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC "Stinking Cloud: a creature starting its turn in it makes a CON save DC %d or is Poisoned that turn, with no action or Bonus Action" ^Alert
+onuse: _ SpellSaveDC "CON save DC %d or Poisoned: no action, no Bonus Action" ^Alert
 
 You create a 20-foot-radius Sphere of yellow, nauseating gas centered on a point within range. The cloud is Heavily Obscured. The cloud lingers in the air for the duration or until a strong wind (such as the one created by Gust of Wind) disperses it.
 Each creature that starts its turn in the Sphere must succeed on a Constitution saving throw or have the Poisoned condition until the end of the current turn. While Poisoned in this way, the creature can't take an action or a Bonus Action.

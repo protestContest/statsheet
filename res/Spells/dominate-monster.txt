@@ -7,7 +7,7 @@ range: 60 ft
 duration: 1 hr
 flags: VSC
 cast.before: \ "Dominate Monster" = 0 = [ _ ] ? 9 = [ "8 hr" "Duration" ^SetContext ] ?
-onuse: _ SpellSaveDC "WIS save DC %d (Advantage if you or your allies are fighting it) or Charmed" ^Alert
+onuse: _ SpellSaveDC "WIS save DC %d or Charmed (Adv. if fighting you)" ^Alert
   0 "Dominate Monster" ^AddDependent
 
 One creature you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target has Advantage on the save if you or your allies are fighting it. Whenever the target takes damage, it repeats the save, ending the spell on itself on a success.
@@ -20,8 +20,8 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
-  "It took damage and repeats the WIS save (DC %d). Did it succeed?" "Saved" "Failed" ^Confirm
+  "Damaged: WIS save DC %d. Saved?" "Saved" "Failed" ^Confirm
   [ ^EndSpell 1 ] ? 1
-reaction.list: { { "Command its Reaction" [ "Your dominated creature takes its Reaction" ^Alert 1 ] 0 1 } }
+reaction.list: { { "Command its Reaction" [ 1 ] 0 1 } }
 
 A creature is Charmed by you and obeys your telepathic commands (no action). Trigger when it takes damage: it repeats the WIS save, and a success ends the spell. Commanding it to take a Reaction takes yours.

@@ -15,7 +15,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ 2 6 0 0 ^HealRoll 0 < 0 = ] ^WithContext
-turn.start: "Aura of Vitality: restore 2d6 HP to a creature in the aura?" "Skip" "Heal" ^Confirm [] ?
+turn.start: "Aura of Vitality: heal 2d6?" "Skip" "Heal" ^Confirm [] ?
   ^UseSelf _
 
 At the start of each of your turns, you can restore 2d6 Hit Points to one creature in your 30-foot aura, with no action: your turn's start offers it in combat, Trigger outside it.

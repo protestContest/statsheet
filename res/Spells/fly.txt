@@ -6,7 +6,7 @@ classes: Sorcerer Warlock Wizard
 range: Touch
 duration: 10 min
 flags: VSC
-onuse: [ "Stored" ^Context [ _ 0 ] ? 2 - "Fly: up to %d creature(s). Are you one of them?" "No" "Yes"
+onuse: [ "Stored" ^Context [ _ 0 ] ? 2 - "Up to %d targets. Are you one?" "No" "Yes"
   ^Confirm ] . [] ?
   0 "Fly" ^AddDependent
 
@@ -18,7 +18,7 @@ category: Spell Effects
 state: { d: 0 }
 onadd: 60 FlySpeed - 0 ^Max : "d" ^SetState FlySpeed + "FlySpeed" ^SetStat
 onremove: FlySpeed "d" ^GetState - "FlySpeed" ^SetStat
-  "Rest" ^Context [] ? "Fly ends: you fall if you're still aloft" ^Alert
+  "Rest" ^Context [] ? "Fly: if aloft, you fall" ^Alert
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Fly ends" [ 0 ] 0 0 {} } }

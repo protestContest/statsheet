@@ -6,7 +6,7 @@ classes: Bard Paladin
 range: Touch
 duration: 1 min
 flags: VSC
-onuse: [ "Stored" ^Context [ _ 0 ] ? "Heroism on up to %d creature(s). Are you one of them?"
+onuse: [ "Stored" ^Context [ _ 0 ] ? "Up to %d targets. Are you one?"
   "No" "Yes" ^Confirm ] . [] ?
   0 "Heroism" ^AddDependent
 

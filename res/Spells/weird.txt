@@ -6,7 +6,7 @@ classes: Warlock Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-onuse: _ SpellSaveDC "WIS save DC %d. Failure: Frightened for the duration. Success: half damage" ^Alert
+onuse: _ SpellSaveDC "WIS save DC %d; fail: Frightened; success: half" ^Alert
   10 10 0 "Psychic" ^DamageRoll _  0 "Weird" ^AddDependent
 
 You try to create illusory terrors in others' minds. Each creature of your choice in a 30-foot-radius Sphere centered on a point within range makes a Wisdom saving throw. On a failed save, a target takes 10d10 Psychic damage and has the Frightened condition for the duration. On a successful save, a target takes half as much damage only.
@@ -16,7 +16,7 @@ A Frightened target makes a Wisdom saving throw at the end of each of its turns.
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "origin" ^GetState [ SpellSaveDC "WIS save DC %d; on a success the spell ends on it" ^Alert
+onuse: "origin" ^GetState [ SpellSaveDC "WIS save DC %d; a success ends it" ^Alert
   5 10 0 "Psychic" ^DamageRoll 0 < 0 = ] ^WithContext
 
 Your illusory terrors. A Frightened target makes a WIS save at the end of each of its turns: Trigger when it fails, to roll its 5d10 Psychic damage. On a success the spell ends on that target.

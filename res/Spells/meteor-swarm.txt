@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: 1 mile
 duration: Inst
 flags: VS
-onuse: _ SpellSaveDC "DEX save DC %d; half damage on a success. A creature in several Spheres is affected once" ^Alert
+onuse: _ SpellSaveDC "DEX save DC %d; half on a success; overlaps hit once" ^Alert
   { { 20 6 0 "Fire" } { 20 6 0 "Bludgeoning" } } ^DamageRolls _
 
 Blazing orbs of fire plummet to the ground at four different points you can see within range. Each creature in a 40-foot-radius Sphere centered on each of those points makes a Dexterity saving throw. A creature takes 20d6 Fire damage and 20d6 Bludgeoning damage on a failed save or half as much damage on a successful one. A creature in the area of more than one fiery Sphere is affected only once.

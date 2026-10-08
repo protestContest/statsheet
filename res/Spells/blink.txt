@@ -15,10 +15,9 @@ You return to the other plane at the start of your next turn and when the spell 
 category: Spell Effects
 state: { away: 0, turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.end: { {1 6 0} } "Blink (4-6: Ethereal)" ^RollPool 3 > [ 1 "away" ^SetState
-  "Blink: Ethereal until your next turn" ^Alert ] ?
+turn.end: { {1 6 0} } "Blink (4-6: Ethereal)" ^RollPool 3 > [ 1 "away" ^SetState ] ?
 turn.start: [ "away" ^GetState [ 0 "away" ^SetState
-  "Blink: return within 10 ft of where you left" ^Alert ] ? ] .
+  "Blink: reappear within 10 ft" ^Alert ] ? ] .
   "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

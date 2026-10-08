@@ -6,7 +6,7 @@ classes: Bard Cleric Druid Paladin Ranger
 range: 30 ft
 duration: 8 hr
 flags: VS
-onuse: 1 - 5 * "Aid: up to 3 creatures gain %d max and current HP. Are you one of them?" "No" "Yes" ^Confirm
+onuse: 1 - 5 * "Up to 3 get +%d max HP. Are you one?" "No" "Yes" ^Confirm
   [ "Aid" "Spell" ^AddDependent ] ?
   0 "Aid" ^AddDependent
 

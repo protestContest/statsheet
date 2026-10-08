@@ -6,7 +6,7 @@ classes: Warlock
 range: 150 ft
 duration: 1 min
 flags: VSC
-onuse: 3 > [ "Hunger of Hadar: the upcast increases" "Cold" "Acid" ^Confirm
+onuse: 3 > [ "Upcast increases?" "Cold" "Acid" ^Confirm
     {"Acid" "Cold"} \ @ "Hunger of Hadar" ^AddDependent ] ?
   0 "Hunger of Hadar" ^AddDependent
 
@@ -22,7 +22,7 @@ onadd: ^CaptureContext "origin" ^SetState
 onuse: "Hunger of Hadar: a creature" {"Starts its turn in it: Cold" "Ends its turn in it: Acid"} ^Menu
   : 0 < [ _ 0 ] ?
   {"Cold" "Acid"} \ @ "origin" ^GetState [
-    [ : "Acid" = [ SpellSaveDC "DEX save DC %d or take the Acid damage" ^Alert ] ? ] .
+    [ : "Acid" = [ SpellSaveDC "DEX save DC %d; success: no damage" ^Alert ] ? ] .
     ( "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 3 - ) : ^Variant = \ ( * 2 + 6 0 )
     ^DamageRoll 0 < 0 = ] ^WithContext
 

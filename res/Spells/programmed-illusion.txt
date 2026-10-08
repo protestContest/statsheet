@@ -20,6 +20,6 @@ policy: many
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC
-  "Programmed Illusion: a creature that Studies it sees through it on an INT (Investigation) check against DC %d" ^Alert ] ^WithContext 1
+  "Study action: INT (Investigation) DC %d reveals it" ^Alert ] ^WithContext 1
 
 A dormant illusion that performs when its trigger occurs, then rests for 10 minutes. Trigger shows the DC to discern it.

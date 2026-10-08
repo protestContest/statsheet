@@ -8,7 +8,6 @@ duration: 1 rnd
 flags: VS
 defend.list, prepared: { { "Shield" [ "Shield" ^Cast 0 < 0 = ] "+5 AC" 1 } }
 onuse: _ 0 "Shield" ^AddDependent
-  AC "Shield: your AC is %d until the start of your next turn" ^Alert
 
 An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from Magic Missile.
 
@@ -18,7 +17,7 @@ onadd: ACBonus 5 + "ACBonus" ^SetStat
 onremove: ACBonus 5 - "ACBonus" ^SetStat
 turn.start: ^RemoveSelf
 combat.end: ^RemoveSelf
-damage.before: "DamageType" ^Ask "Force" = [ _ "Shield: is this Magic Missile?" "Yes" "No"
+damage.before: "DamageType" ^Ask "Force" = [ _ "Shield: Magic Missile?" "Yes" "No"
   ^Confirm [ 0 ^Immune 0 ] ? 0 ] ? _ 0
 
 You have +5 AC until the start of your next turn, and take no damage from Magic Missile.

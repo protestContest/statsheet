@@ -6,7 +6,7 @@ classes: Bard Druid Warlock Wizard
 range: 150 ft
 duration: Inst
 flags: VS
-onuse: _ SpellSaveDC "INT save DC %d. Fail: it can't cast spells or take the Magic action (save again every 30 days; Greater Restoration, Heal or Wish end it). Success: half damage only" ^Alert
+onuse: _ SpellSaveDC "INT save DC %d; success: half; fail: no spells or Magic action" ^Alert
   10 12 0 "Psychic" ^DamageRoll _
 
 You blast the mind of a creature that you can see within range. The target makes an Intelligence saving throw.

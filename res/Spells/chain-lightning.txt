@@ -6,7 +6,7 @@ classes: Sorcerer Wizard
 range: 150 ft
 duration: Inst
 flags: VS
-onuse: 2 - SpellSaveDC "Up to %d targets, DEX save DC %d; half damage on a success" ^Alert
+onuse: 2 - SpellSaveDC "Up to %d targets: DEX save DC %d; half on success" ^Alert
   10 8 0 "Lightning" ^DamageRoll _
 
 You launch a lightning bolt toward a target you can see within range. Three bolts then leap from that target to as many as three other targets of your choice, each of which must be within 30 feet of the first target. A target can be a creature or an object and can be targeted by only one of the bolts.

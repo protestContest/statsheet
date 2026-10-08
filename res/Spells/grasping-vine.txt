@@ -8,7 +8,7 @@ duration: 1 min
 flags: VSC
 onuse: 3 - ( 0 "Grasping Vine" ^AddDependent
   "Grasping Vine" "melee" 4 8 0 "Bludgeoning" ^SpellAttack 0 > [ ) SpellSaveDC \
-  "Hit: pull it up to 30 ft toward the vine; Grappled if Huge or smaller (escape DC %d). The vine holds up to %d" ^Alert ] ?
+  "Pull 30 ft; Grappled (escape DC %d), up to %d" ^Alert ] ?
   ) _
 
 You conjure a vine that sprouts from a surface in an unoccupied space that you can see within range. The vine lasts for the duration.
@@ -22,7 +22,7 @@ state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [
     "Grasping Vine" "melee" 4 8 0 "Bludgeoning" ^SpellAttack [ : 0 > [ SpellSaveDC
-    "Hit: pull it up to 30 ft toward the vine; Grappled if Huge or smaller (escape DC %d)" ^Alert ] ? ] .
+    "Pull 30 ft; Grappled (escape DC %d)" ^Alert ] ? ] .
     0 < 0 = ] ^WithContext
 turn.start: 1 "later" ^SetState
 bonusaction.list: "later" ^GetState 0 = [ {} ] ? { { "Vine attack" [ ^UseSelf ] 0 1 } }

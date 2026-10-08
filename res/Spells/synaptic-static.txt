@@ -7,7 +7,7 @@ range: 120 ft
 duration: Inst
 flags: VS
 onuse: _ SpellSaveDC
-  "INT save DC %d; half damage on a success. On a failure, muddled for 1 min: -1d6 to attacks, checks and Concentration saves" ^Alert
+  "INT save DC %d, half on success; fail: -1d6 attacks, checks, Concentration" ^Alert
   8 6 0 "Psychic" ^DamageRoll _
 
 You cause psychic energy to erupt at a point within range. Each creature in a 20-foot-radius Sphere centered on that point makes an Intelligence saving throw, taking 8d6 Psychic damage on a failed save or half as much damage on a successful one.

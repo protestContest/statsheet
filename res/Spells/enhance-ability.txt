@@ -7,7 +7,7 @@ range: Touch
 duration: 1 hr
 flags: VSC
 cast.before: \ "Enhance Ability" = 0 = [ _ ] ?
-  1 - "Enhance Ability: %d creature(s), an ability each. Are you one of them?" "No" "Yes" ^Confirm [] ?
+  1 - "Up to %d targets. Are you one?" "No" "Yes" ^Confirm [] ?
   {"STR" "DEX" "INT" "WIS" "CHA"} "Enhance Ability: your ability" \ : ( \ ) ^Menu
   : 0 < [ _ _ ^Prevent ] ? @ "EAAbility" ^SetContext
 onuse: _ "EAAbility" ^Context : [ "Enhance Ability" ^AddDependent ] ? _

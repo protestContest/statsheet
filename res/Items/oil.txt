@@ -3,9 +3,9 @@ category: Consumable
 policy: many
 price: 1
 onuse: "Oil" {"Pour on a 5-foot square" "Fuel a Lamp or Lantern"} ^Menu : 0 < [ _ 0 1 - ] ?
-  0 = [ "Once lit, it burns for 2 rounds: 5 Fire damage to a creature that enters it or ends its turn there, once per turn" ^Alert 1 ] ? 1
+  0 = [ "Lit: 2 rounds; 5 Fire on entering or ending turn" ^Alert 1 ] ? 1
 attack.list: { { "Throw Oil" [
-      8 ModDEX + PB + "Oil: the target makes a DEX save, DC %d, or is covered in oil. Did it fail?" "Saved" "Failed" ^Confirm
+      8 ModDEX + PB + "Target's DEX save, DC %d" "Saved" "Failed" ^Confirm
       [ ^UseAttack 0 1 "Oil" ^RemoveItem 1 ] ?
       0 "Oiled Target" ^AddEffect
       ^UseAttack 0 1 "Oil" ^RemoveItem 1

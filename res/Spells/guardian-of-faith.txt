@@ -19,7 +19,7 @@ viewdef: "Dealt" ^Label [ 60 "dealt" ^GetState ] ^Fraction
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "DEX save DC %d. Damage dealt (20, or 10 on a success)?" ^Format 0 60 ^AskNumber
   : 0 < [ _ 0 ] ? "dealt" ^GetState + : "dealt" ^SetState
-  59 > [ "The guardian has dealt 60 damage and vanishes" ^Alert ^RemoveSelf 1 ] ? 1
+  59 > [ ^RemoveSelf 1 ] ? 1
 onedit: "Damage the guardian has dealt" 0 60 ^AskNumber : 0 < [ _ ] ? "dealt" ^SetState
 longrest.end: ^RemoveSelf
 longrest.rows: { { "Guardian of Faith ends" [ 0 ] 0 0 {} } }

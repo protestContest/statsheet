@@ -18,7 +18,7 @@ bonusaction.list: { { "Eat a Bolstering Treat" [ 1 "treats" ^Spend 0 = [ 0 ] ? P
     "treats" ^Remaining "%d left" ^Format "treats" ^Remaining 0 > } }
 onuse: 1 "treats" ^Spend 0 = [ 0 ] ?
   "Who eats the treat?" "Another" "You" ^Confirm 0 = [ PB ^GainTempHP 1 ] ?
-  PB "Bolstering Treat: the eater gains %d Temporary HP (Bonus Action to eat)" ^Alert 1
+  PB "The eater gains %d Temp HP" ^Alert 1
 
 Prerequisite: Level 4+
 Ability Score Increase: +1 to Constitution or Wisdom (max 20).

@@ -7,7 +7,7 @@ range: Self
 duration: Inst
 flags: VS
 material: Gem-Encrusted Bowl 1000 consumed
-onuse: _ [ "Stored" ^Context [ 0 ] ? "Up to 12 creatures partake. Are you one of them?" "No" "Yes" ^Confirm ] .
+onuse: _ [ "Stored" ^Context [ 0 ] ? "Up to 12 partake. Are you one?" "No" "Yes" ^Confirm ] .
   [] ?
   {{2 10 0}} "Hit Point maximum increase" ^RollPool "bonus" ^SetContext
   0 "Heroes' Feast" ^AddDependent

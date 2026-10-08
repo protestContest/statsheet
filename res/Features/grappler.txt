@@ -12,7 +12,7 @@ roll.actions: "Kind" ^Context "Damage" = [
     "AttackType" ^Context "unarmed" = "AttackFrom" ^Context "Attack" = & 0 = [ {} ] ?
     "grab" ^Remaining 0 = [ {} ] ?
     { { "Punch and Grab" [ 1 "grab" ^Spend _ GrappleDC
-        "Punch and Grab: the target makes a STR or DEX save (its choice), DC %d, or is Grappled"
+        "STR or DEX save DC %d or Grappled"
         ^Alert ] "once per turn" 1 } } ] ?
   "Kind" ^Context "Attack" = 0 = [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?

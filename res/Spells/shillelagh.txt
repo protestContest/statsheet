@@ -18,10 +18,10 @@ state: { ab: 0, turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: "Ability" ^Context "ab" ^SetState
 attack.list: { { "Shillelagh" [ [ "name" ^ItemInfo : "Club" = \ "Quarterstaff" = | ] ^PickAttack
-  : 0 = [ _ "Shillelagh: hold a Club or Quarterstaff" ^Alert 0 ] ? 1 @
+  : 0 = [ _ 0 ] ? 1 @
   : "damage" ^ItemInfo ( "Shillelagh: Force damage?" "Force" "Normal" ^Confirm { ) "Force" } \ @
   ( ( { "weapon" ) "ab" ^GetState [ : 0 = [ _ SpellAbility ] ? ] . "melee"
-  { CantripBonus 4 / 1 + {8 10 12 6} CantripBonus 1 - @ ) } } ^Attack 0 < 0 = ] 0 1 } }
+  { CantripBonus 4 / 1 + {8 10 12 6} CantripBonus 1 - @ ) } } ^Attack 0 < 0 = ] 0 "Club" ^HasItem "Quarterstaff" ^HasItem + 0 > } }
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

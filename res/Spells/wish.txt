@@ -8,7 +8,7 @@ duration: Inst
 flags: V
 state: { lost: 0 }
 cast.before, prepared: _ "Wish" = "lost" ^GetState & 0 = [] ?
-  "Wish Stress: you can't cast Wish ever again. Cast anyway?" "Cast" "Cancel" ^Confirm
+  "Wish is lost to Stress. Cast anyway?" "Cast" "Cancel" ^Confirm
   0 = [ ^Prevent ] ?
 onedit: "Can you still cast Wish?" "Yes" "No (lost to Stress)" ^Confirm 0 = "lost" ^SetState
 onuse: _ "Wish: which use?" { "Duplicate a spell" "Instant Health" "Resistance" "Another effect" } ^Menu
@@ -17,8 +17,8 @@ onuse: _ "Wish: which use?" { "Duplicate a spell" "Instant Health" "Resistance" 
       [ ( { ) : } ] ^Each } 1 {} ^Choose
     : # 0 = [ _ ] ? 0 @ "NoMaterial" ^SetApplied : "level" ^SpellInfo ^CastAt _ ] ?
   [ : 1 = [ _ MaxHP HP - ^Heal "Charmed" ^HasEffect "Charmed" ^RemoveEffect "Petrified" ^HasEffect "Petrified" ^RemoveEffect
-      1 "Exhaustion" ^RemoveEffect "Also end a curse, or an ability score or Hit Point maximum reduction, by hand" ^Alert ] ?
-    : 2 = [ _ "Are you one of the ten creatures?" "No" "Yes" ^Confirm [] ?
+      1 "Exhaustion" ^RemoveEffect "End curses and stat or HP max reductions by hand" ^Alert ] ?
+    : 2 = [ _ "Include you in the ten?" "No" "Yes" ^Confirm [] ?
       { "Acid" "Bludgeoning" "Cold" "Fire" "Force" "Lightning" "Necrotic" "Piercing"
         "Poison" "Psychic" "Radiant" "Slashing" "Thunder" } : "Wish: Resistance to which type?" \ ^Menu
       : 0 < [ _ _ ] ? @ "Resistance" ^AddEffect ] ?
@@ -26,7 +26,7 @@ onuse: _ "Wish: which use?" { "Duplicate a spell" "Instant Health" "Resistance" 
   { { 2 4 0 } } "Wish Stress: days your Strength is 3" ^RollPool
   [ : 1 < [ _ 5 ] ? ] . "days" ^SetContext  0 "Wish Stress" ^AddDependent
   { { 1 100 0 } } "Wish Stress: 33 or lower and Wish is lost" ^RollPool
-  : 0 > \ 34 < & [ 1 "lost" ^SetState "You can never cast Wish again" ^Alert ] ?
+  : 0 > \ 34 < & [ 1 "lost" ^SetState "Wish is lost for good" ^Alert ] ?
 
 Wish is the mightiest spell a mortal can cast. By simply speaking aloud, you can alter reality itself.
 The basic use of this spell is to duplicate any other spell of level 8 or lower. If you use it this way, you don't need to meet any requirements to cast that spell, including costly components. The spell simply takes effect.
@@ -52,9 +52,9 @@ cast.after: _ _ "rested" ^GetState [] ? "CastLevel" ^Context : 1 < [ _ ] ?
 longrest.rows: "rested" ^GetState [ { { "Wish Stress: the days count down" [ 0 ] 0 0 {} } } ] ?
   { { "Wish Stress: casting stops hurting; the days count down" [ 0 ] 0 0 {} } }
 longrest.end: 1 "rested" ^SetState
-  "Wish Stress: did you spend the day resting?" "Rested" "No" ^Confirm 1 +
+  "Wish Stress: rested all day?" "Rested" "No" ^Confirm 1 +
   "days" ^GetState \ - : "days" ^SetState
-  1 < [ "Wish Stress is over: your Strength returns" ^Alert ^RemoveSelf ] ?
+  1 < [ ^RemoveSelf ] ?
 onedit: "Wish Stress: days left" 0 8 ^AskNumber : 0 < [ _ ] ? "days" ^SetState
 viewdef: "Days left" ^Label [ "days" ^GetState ] ^Value
 

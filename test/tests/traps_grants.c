@@ -201,7 +201,7 @@ TEST(endspell_in_onuse)
   Lenient(true);
   Answer(1);  // the target saved
   EvalCode("\"Ray of Enfeeblement\" 2 ^CastAt");
-  CHECK(Transcript("Did it save?"));
+  CHECK(Transcript("CON save DC"));
   CHECK(ConcentratingOn() == 0);
   CHECK_EQ(EffectCount(HashStr("Concentration")), 0);
 }

@@ -6,7 +6,7 @@ classes: Bard Druid
 range: 60 ft
 duration: 1 min
 flags: VSC
-onuse: ( SpellSaveDC "Heat Metal: CON save DC %d or drop it; if it doesn't, Disadvantage on attacks and checks until your next turn" ^Alert
+onuse: ( SpellSaveDC "CON save DC %d or drop it; else Disadv. on attacks, checks" ^Alert
   ) 8 0 "Fire" ^DamageRoll _  0 "Heat Metal" ^AddDependent
 
 Choose a manufactured metal object, such as a metal weapon or a suit of Heavy or Medium metal armor, that you can see within range. You cause the object to glow red-hot. Any creature in physical contact with the object takes 2d8 Fire damage when you cast the spell. Until the spell ends, you can take a Bonus Action on each of your later turns to deal this damage again if the object is within range.
@@ -18,7 +18,7 @@ category: Spell Effects
 state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
-  ( SpellSaveDC "Heat Metal: CON save DC %d or drop it; if it doesn't, Disadvantage on attacks and checks until your next turn" ^Alert
+  ( SpellSaveDC "CON save DC %d or drop it; else Disadv. on attacks, checks" ^Alert
   ) 8 0 "Fire" ^DamageRoll 0 < 0 = ] ^WithContext
 turn.start: 1 "later" ^SetState
 bonusaction.list: "later" ^GetState 0 = [ {} ] ? { { "Heat Metal: again" [ ^UseSelf ] 0 1 } }

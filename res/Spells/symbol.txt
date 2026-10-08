@@ -7,7 +7,7 @@ range: Touch
 duration: Until dispelled or triggered
 flags: VS
 material: Powdered Diamond 1000 consumed
-onuse: _ SpellSaveDC "Symbol: noticing the glyph takes a WIS (Perception) check DC %d" ^Alert
+onuse: _ SpellSaveDC "Noticing the glyph: WIS (Perception) DC %d" ^Alert
   {"Death" "Discord" "Fear" "Pain" "Sleep" "Stunning"} : "Symbol: the glyph's effect" \ ^Menu 0 ^Max @
   "Symbol" ^AddDependent
 
@@ -31,12 +31,12 @@ variants: {"Death" "Discord" "Fear" "Pain" "Sleep" "Stunning"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ^Variant
-    : "Death" = [ _ "CON save DC %d; half damage on a success" ^Alert
+    : "Death" = [ _ "CON save DC %d; half on success" ^Alert
       10 10 0 "Necrotic" ^DamageRoll 0 < 0 = ] ?
-    : "Pain" = [ _ "CON save DC %d or Incapacitated for 1 minute" ^Alert 1 ] ?
-    : "Discord" = [ _ "WIS save DC %d or it argues for 1 minute: no meaningful communication, Disadvantage on attack rolls and ability checks" ^Alert 1 ] ?
-    : "Fear" = [ _ "WIS save DC %d or Frightened for 1 minute, moving at least 30 ft from the glyph each turn" ^Alert 1 ] ?
-    "Sleep" = [ "WIS save DC %d or Unconscious for 10 minutes; it wakes on damage or when shaken awake" ^Alert 1 ] ?
-    "WIS save DC %d or Stunned for 1 minute" ^Alert 1 ] ^WithContext
+    : "Pain" = [ _ "CON save DC %d or Incapacitated, 1 min" ^Alert 1 ] ?
+    : "Discord" = [ _ "WIS save DC %d or argues; Disadvantage on attacks, checks" ^Alert 1 ] ?
+    : "Fear" = [ _ "WIS save DC %d or Frightened, fleeing 30 ft a turn" ^Alert 1 ] ?
+    "Sleep" = [ "WIS save DC %d or Unconscious 10 min; wakes on damage" ^Alert 1 ] ?
+    "WIS save DC %d or Stunned, 1 min" ^Alert 1 ] ^WithContext
 
 Your inscribed glyph (the row names its effect). Trigger it for each creature it targets: those in the 60-foot Sphere when it activates, and any that enter it or end a turn there (once per turn). Once triggered it sheds Dim Light for 10 minutes, then the spell ends: remove this row.

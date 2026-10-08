@@ -11,14 +11,14 @@ roll.actions: "Kind" ^Context "Damage" = "AttackFrom" ^Context "Attack" = &
   "Combat" ^Context "bash" ^Remaining 0 = & [ {} ] ?
   { { "Shield Bash" [ "Shield Bash" ^SetApplied
       [ "Combat" ^Context 0 = [] ? 1 "bash" ^Spend _ ] .
-      ModSTR PB 8 + + "Shield Bash: STR save DC %d; on a failure, push 5 ft or Prone (your choice)" ^Alert ]
+      ModSTR PB 8 + + "STR save DC %d; fail: push 5 ft or Prone" ^Alert ]
     "target within 5 ft" 1 } }
 roll.verdict: 1 = 0 = [] ?
   "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & WieldingShield 0 > & 0 = [] ?
   "Combat" ^Context ReactionUsed & [] ?
-  "Interpose Shield: was this a save for half damage? Take a Reaction to take none" "No" "Interpose"
+  "Save for half damage?" "No" "Interpose"
   ^Confirm [] ?
-  "Reaction" ^SpendTime  "Interpose Shield: you take no damage" ^Alert
+  "Reaction" ^SpendTime
 
 Prerequisite: Level 4+, Shield Training
 Ability Score Increase: +1 to Strength (max 20).

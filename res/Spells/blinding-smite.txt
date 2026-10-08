@@ -10,7 +10,7 @@ roll.actions, prepared: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee"
   "AttackType" ^Context : "weapon" = \ "unarmed" = | & 0 = [ {} ] ?
   "Blinding Smite" ^Applied [ {} ] ?
   { { "Blinding Smite" [ "Blinding Smite" ^Cast 0 < [] ? "Blinding Smite" ^SetApplied ] 0 1 } }
-onuse: ( SpellSaveDC "Target Blinded; CON save DC %d at the end of each of its turns ends it" ^Alert
+onuse: ( SpellSaveDC "Blinded; CON save DC %d at the end of its turns" ^Alert
   "Kind" ^Context "Damage" = [ ) 8 0 "Radiant" ^AddDice ] ?
   ) 8 0 "Radiant" ^DamageRoll _
 

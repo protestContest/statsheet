@@ -17,7 +17,7 @@ state: { lvl: 1 }
 onadd: "CastLevel" ^Context 1 ^Max : "lvl" ^SetState 5 * ^GainTempHP
 onedit: "Armor of Agathys: cast level" 1 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
 damage.after: _ [ "DamageAttack" ^Ask "Melee" = [ "lvl" ^GetState 5 *
-  "Armor of Agathys: the attacker takes %d Cold damage" ^Alert ] ? ] .
+  "Attacker takes %d Cold damage" ^Alert ] ? ] .
   TmpHP 0 = [ ^RemoveSelf ] ?
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

@@ -37,14 +37,14 @@ setup: {
       : "skills" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
     ] 0 1 {"skills"} }
   { "Starting Equipment" [
-      "gear" ^GetState [ "Starting equipment is already taken" ^Alert 1 ] ?
+      "gear" ^GetState [ 1 ] ?
       "Starting equipment" {"A: Gear and 5 GP" "B: 55 GP"} ^Menu : 0 < [ _ 0 ] ?
       : 1 + "gear" ^SetState
       0 = [ 0 2 "Dagger" ^AddItem _  0 1 "Quarterstaff" ^AddItem _  0 1 "Robe" ^AddItem _
         0 1 "Spellbook" ^AddItem _  0 1 "Scholar's Pack" ^AddItem _
         Gold 5 + "Gold" ^SetStat 1 ] ?
       Gold 55 + "Gold" ^SetStat 1
-    ] [ {0 "A" "B"} "gear" ^GetState @ ] 1 {"gear"} } }
+    ] [ {0 "A" "B"} "gear" ^GetState @ ] "gear" ^GetState 0 = {"gear"} } }
 
 Primary Ability: Intelligence
 Hit Point Die: D6 per Wizard level

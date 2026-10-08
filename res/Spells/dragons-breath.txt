@@ -11,7 +11,7 @@ cast.before: \ "Dragon's Breath" = 0 = [ _ ] ? _
   : 0 < [ _ _ ^Prevent ] ? @ "DBType" ^SetContext
 onuse: [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ 1 + SpellSaveDC \ "DBType" ^Context
-    "Dragon's Breath: the target's Magic action exhales a 15-ft Cone, DEX save DC %d, %dd6 %s, half on a success" ^Alert ] ?
+    "15-ft Cone: DEX save DC %d, %dd6 %s, half on success" ^Alert ] ?
   _ "DBType" ^Context "Dragon's Breath" ^AddDependent
 
 You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one.
@@ -32,8 +32,8 @@ setup: { { "Caster's spell save DC" [ "Caster's spell save DC" 1 30 ^AskNumber
     [ "lvl" ^GetState : 0 = [ _ 0 ] ? "Level %d" ^Format ] 1 {"lvl"} } }
 onuse: "origin" ^GetState [ [ "lvl" ^GetState : 0 = [ _ "CastLevel" ^Context ] ? ] .
   [ : 0 = [ _ 2 ] ? ] . 1 +
-  [ "dc" ^GetState : 0 = [ _ "15-ft Cone: DEX save (the caster's DC); half damage on a success" ^Alert ] ?
-    "15-ft Cone: DEX save DC %d; half damage on a success" ^Alert ] .
+  [ "dc" ^GetState : 0 = [ _ "DEX save (caster's DC); half damage on a success" ^Alert ] ?
+    "DEX save DC %d; half damage on a success" ^Alert ] .
   6 0 ^Variant ^DamageRoll 0 < 0 = ] ^WithContext
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf

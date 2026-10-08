@@ -6,7 +6,7 @@ classes: Bard Cleric Paladin
 range: 60 ft
 duration: Inst
 flags: V
-onuse: SpellSaveDC "Up to %d creatures: WIS save DC %d, or follow the command on its next turn" ^Alert
+onuse: SpellSaveDC "Up to %d creatures: WIS save DC %d" ^Alert
 
 You speak a one-word command to a creature you can see within range. The target must succeed on a Wisdom saving throw or follow the command on its next turn. Choose the command from these options:
 Approach. The target moves toward you by the shortest and most direct route, ending its turn if it moves within 5 feet of you.

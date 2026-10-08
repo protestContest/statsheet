@@ -13,10 +13,10 @@ bonusaction.list: { { "Apply Poison" [ "doses" ^GetState 1 - "doses" ^SetState
       [ "asi" ^GetState : # 0 = [ _ ModDEX ModINT ^Max ] ? 0 @ "INTBase" = [ ModINT ] ? ModDEX ] .
       PB 8 + + "DC %d" ^Format "Poisoned Weapon" ^AddDependent 1 ]
     "doses" ^GetState "%d doses" ^Format "doses" ^GetState 0 > } }
-onuse: "Poisoner's Kit" ^HasItem 0 = [ "Brew Poison needs a Poisoner's Kit" ^Alert 0 ] ?
+onuse: "Poisoner's Kit" ^HasItem 0 = [ 0 ] ?
   50 ^Pay 0 = [ 0 ] ?
   "doses" ^GetState PB + "doses" ^SetState
-  PB "Brew Poison: an hour's work with the kit makes %d doses" ^Alert 1
+  1
 onedit: "Doses of poison" 0 99 ^AskNumber : 0 < [ _ ] ? "doses" ^SetState
 viewdef: [ "doses" ^GetState ] ^Value " doses" ^Label
 
@@ -38,9 +38,9 @@ longrest.rows: { { "Poisoned Weapon ends" [ 0 ] 0 0 {} } }
 roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & 0 = [ {} ] ?
   "Poisoned Weapon" ^Applied [ {} ] ?
   { { "Poisoned Weapon" [ "Poisoned Weapon" ^SetApplied ^RemoveSelf
-      ^Variant "Poison: the target makes a CON save (%s). Did it fail?" "Failed" "Saved" ^Confirm 0 = [] ?
+      ^Variant "Target's CON save, %s" "Saved" "Failed" ^Confirm [] ?
       2 8 0 "Poison" ^AddDice ^RollDice
-      "Poisoned Weapon: the target is Poisoned until the end of your next turn" ^Alert ]
+      "Target Poisoned until your next turn ends" ^Alert ]
     ^Variant "%s save, +2d8 Poison" ^Format 1 } }
 
 Poisoned Weapon (Poisoner): a weapon or piece of ammunition coated with a dose, good for 1 minute or until it deals damage. Its target makes a Constitution save against the DC shown; on a failure, +2d8 Poison damage (ignoring Poison Resistance) and Poisoned until the end of your next turn.

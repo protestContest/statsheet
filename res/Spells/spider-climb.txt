@@ -7,7 +7,7 @@ range: Touch
 duration: 1 hr
 flags: VSC
 onuse: "Stored" ^Context [ _ 0 "Spider Climb" ^AddDependent ] ?
-  1 - "Spider Climb on %d creature(s). Are you one of them?" "No" "Yes" ^Confirm [] ?
+  1 - "Targets: %d. Include you?" "No" "Yes" ^Confirm [] ?
   0 "Spider Climb" ^AddDependent
 
 Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and along ceilings, while leaving its hands free. The target also gains a Climb Speed equal to its Speed.

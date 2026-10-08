@@ -9,7 +9,7 @@ flags: VS
 material: Powdered Silver 100 consumed
 cast.before, prepared: \ "Magic Circle" = 0 = [ _ ] ? : 3 > 0 = [ _ ] ?
   2 - "%d hr" ^Format "Duration" ^SetContext
-onuse: 2 - SpellSaveDC "Magic Circle lasts %d hr. Chosen creature types: CHA save DC %d to teleport or travel across it" ^Alert
+onuse: _ SpellSaveDC "Teleport or planar travel across: CHA save DC %d" ^Alert
   0 "Magic Circle" ^AddDependent
 
 You create a 10-foot-radius, 20-foot-tall Cylinder of magical energy centered on a point on the ground that you can see within range. Glowing runes appear wherever the Cylinder intersects with the floor or other surface.

@@ -6,7 +6,7 @@ classes: Bard Sorcerer Warlock Wizard
 range: 60 ft
 duration: Inst
 flags: VS
-onuse: ( SpellSaveDC "CON save DC %d; half damage on a success. Constructs have Disadvantage" ^Alert
+onuse: ( SpellSaveDC "CON save DC %d, half on success; Constructs: Disadvantage" ^Alert
   ) 1 + 8 0 "Thunder" ^DamageRoll _
 
 A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save.

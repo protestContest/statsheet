@@ -5,9 +5,9 @@ onadd: 0 "Incapacitated" ^AddDependent 0 "Can't Move" ^AddDependent
   0 "Resistance" ^AddDependent "Poisoned" ^HasEffect "Poisoned" ^RemoveEffect
 roll.before: "Kind" ^Context "Save" =
   "Ability" ^Context : "STR" = \ "DEX" = | &
-  [ "Petrified: STR and DEX saves fail automatically" "Roll anyway" "Fail" ^Confirm
+  [ "Petrified: STR/DEX saves auto-fail" "Roll anyway" "Fail" ^Confirm
     0 = [ 0 ^EndRoll ] ? ] ?
-effect.before: _ "Poisoned" = [ "Petrified: immune to Poisoned. Add anyway?" "Add"
+effect.before: _ "Poisoned" = [ "Petrified: immune to Poisoned" "Add"
   "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
 defend.list: { { "Petrified: attackers have Advantage" [ 0 ] 0 0 } }
 

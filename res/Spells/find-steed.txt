@@ -9,7 +9,7 @@ flags: VS
 cast.before: _ "Find Steed" = 0 = [] ?
   "Find Steed: the steed's creature type" {"Celestial" "Fey" "Fiend"} ^Menu : 0 < [ _ ^Prevent ] ?
   {"Celestial" "Fey" "Fiend"} \ @ "type" ^SetContext
-onuse: "Find Steed: use spell level %d in the Otherworldly Steed stat block" ^Alert
+onuse: "Steed stat block: level %d" ^Alert
   "type" ^Context "Find Steed" ^AddDependent
 
 You summon an otherworldly being that appears as a loyal steed in an unoccupied space of your choice within range. This creature uses the Otherworldly Steed stat block. If you already have a steed from this spell, the steed is replaced by the new one.

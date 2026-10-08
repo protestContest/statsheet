@@ -6,11 +6,7 @@ classes: Cleric Druid Wizard
 range: Self
 duration: 8 hr
 flags: VSC
-cast.before, prepared: _ "Control Weather" = 0 = [] ?
-  "Control Weather: you must be outdoors. Cast anyway?" "Cast" "Cancel" ^Confirm
-  0 = [ ^Prevent ] ?
 onuse: _ 0 "Control Weather" ^AddDependent
-  "Change precipitation, temperature or wind by one stage" ^Alert
   { { 1 4 0 } } "Control Weather: tens of minutes until it takes effect" ^RollPool _
 
 You take control of the weather within 5 miles of you for the duration. You must be outdoors to cast this spell, and it ends early if you go indoors.
@@ -38,7 +34,6 @@ Wind:
 
 =E Control Weather
 category: Spell Effects
-onuse: "Change precipitation, temperature or wind by one stage" ^Alert
-  { { 1 4 0 } } "Control Weather: tens of minutes until it takes effect" ^RollPool 0 < 0 =
+onuse: { { 1 4 0 } } "Control Weather: tens of minutes until it takes effect" ^RollPool 0 < 0 =
 
 You control the weather within 5 miles. Use to change it again once the last change has taken effect. The spell ends if you go indoors.

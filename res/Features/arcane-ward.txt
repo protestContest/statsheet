@@ -4,7 +4,7 @@ levels: 3
 state: { made: pool [1] long }
 cast.after: 0 = [ _ ] ? "school" ^SpellInfo "Abjuration" = 0 = [] ?
   "Arcane Ward" ^HasEffect "made" ^Remaining 0 = | [] ?
-  "Create your Arcane Ward?" "Create" "Not now" ^Confirm 0 = [] ?
+  "Create Arcane Ward?" "Not now" "Create" ^Confirm [] ?
   1 "made" ^Spend _ 0 "Arcane Ward" ^AddDependent
 
 You can weave magic around yourself for protection. When you cast an Abjuration spell with a spell slot, you can simultaneously use a strand of the spell's magic to create a magical ward on yourself that lasts until you finish a Long Rest. The ward has a Hit Point maximum equal to twice your Wizard level plus your Intelligence modifier. Whenever you take damage, the ward takes the damage instead, and if you have any Resistances or Vulnerabilities, apply them before reducing the ward's Hit Points. If the damage reduces the ward to 0 Hit Points, you take any remaining damage. While the ward has 0 Hit Points, it can't absorb damage, but its magic remains.
@@ -19,16 +19,16 @@ damage.absorb: "hp" ^GetState ^Min : "hp" ^GetState \ - "hp" ^SetState
 cast.after: : 0 = [ _ _ ] ? \ "school" ^SpellInfo "Abjuration" = 0 = [ _ ] ?
   2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState
 bonusaction.list: { { "Recharge Arcane Ward" [
-      { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter # 0 = [ "No spell slots left" ^Alert 0 ] ?
+      { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter # 0 = [ 0 ] ?
       "Arcane Ward: expend a slot"
       { MaxSpellLevel [ 1 + : "Level %d slot" ^Format \ ^SlotsLeft 0 > ( ( { ) ) } ] ^Times } ^Menu
       : 0 < [ _ 0 ] ? 1 + : ^ExpendSlot 0 = [ _ 0 ] ?
       2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState 1 ]
-    "2 HP per slot level" 1 } }
+    "2 HP per slot level" { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter # 0 > } }
 reaction.list: 0 "Projected Ward" ^Granted 0 = [ {} ] ?
   { { "Projected Ward" [ "Damage the other creature takes" 0 999 ^AskNumber : 0 < [ _ 0 ] ?
       : "hp" ^GetState ^Min : "hp" ^GetState \ - "hp" ^SetState
-      - "Projected Ward: the creature takes %d" ^Alert 1 ]
+      - "The creature takes %d" ^Alert 1 ]
     "hp" ^GetState "Ward: %d HP" ^Format "hp" ^GetState 0 > } }
 longrest.rows: { { "Arcane Ward ends" [ 0 ] 0 0 {} } }
 onedit: "Arcane Ward HP" 0 Level 2 * ModINT + ^AskNumber : 0 < [ _ ] ? "hp" ^SetState

@@ -3,7 +3,7 @@ category: Consumable
 policy: many
 price: 25
 attack.list: { { "Throw Acid" [
-      8 ModDEX + PB + "Acid: the target makes a DEX save, DC %d. Did it fail?" "Saved" "Failed" ^Confirm
+      8 ModDEX + PB + "Target's DEX save, DC %d" "Saved" "Failed" ^Confirm
       [ ^UseAttack 0 1 "Acid" ^RemoveItem 1 ] ?
       2 6 0 "Acid" ^DamageRoll 0 < [ 0 ] ?
       ^UseAttack 0 1 "Acid" ^RemoveItem 1

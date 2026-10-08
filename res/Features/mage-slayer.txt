@@ -10,7 +10,7 @@ setup: { { "Ability Score Increase" [
 onremove: "asi" ^GetState ^RevertStats
 roll.actions: "Kind" ^Context "Damage" = [
     { { "Concentration Breaker" [
-        "Concentration Breaker: the target has Disadvantage on its save to keep Concentration"
+        "Its Concentration save has Disadvantage"
         ^Alert ] "target concentrating" 1 } } ] ?
   "Kind" ^Context "Save" = 0 = [ {} ] ?
   "Ability" ^Context {"INT" "WIS" "CHA"} ^Contains 0 = [ {} ] ?

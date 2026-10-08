@@ -2,11 +2,10 @@
 category: Conditions
 policy: many
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent
-  "Concentration" ^HasEffect [ "Incapacitated: your Concentration ends" ^Alert
-    1 "Concentration" ^RemoveEffect ] ?
+  "Concentration" ^HasEffect [ 1 "Concentration" ^RemoveEffect ] ?
 roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Initiative" = &
   [ "Disadvantage" ^SetFlag ] ?
-turn.start: "Incapacitated: you can't take any action, Bonus Action, or Reaction" ^Remind
+turn.start: "No action, Bonus Action, or Reaction" ^Remind
 reaction.list: { { "Incapacitated: no Reactions" [ 0 ] 0 0 } }
 defend.list: { { "Incapacitated: no Reactions" [ 0 ] 0 0 } }
 

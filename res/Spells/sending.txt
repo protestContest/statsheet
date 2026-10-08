@@ -6,11 +6,10 @@ classes: Bard Cleric Wizard
 range: Unlimited
 duration: Inst
 flags: VS
-onuse: _ "Is the target on another plane?" "Yes" "No" ^Confirm 0 = [] ?
+onuse: _ "Target on another plane?" "Yes" "No" ^Confirm 0 = [] ?
   { {1 100 0} } "Sending: fails on 1 to 5" ^RollPool
   : 0 < [ _ ] ?
-  6 < [ "The message doesn't arrive, and you know it" ^Alert ] ?
-  "The message arrives" ^Alert
+  6 < [ "Message doesn't arrive" ^Alert ] ?
 
 You send a short message of 25 words or fewer to a creature you have met or a creature described to you by someone who has met it. The target hears the message in its mind, recognizes you as the sender if it knows you, and can answer in a like manner immediately. The spell enables targets to understand the meaning of your message.
 You can send the message across any distance and even to other planes of existence, but if the target is on a different plane than you, there is a 5 percent chance that the message doesn't arrive. You know if the delivery fails.

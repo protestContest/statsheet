@@ -7,9 +7,9 @@ range: Self
 duration: Inst
 flags: VS
 cast.before, prepared: _ "Arcane Vigor" = NumHitDie 1 < & 0 = [] ?
-  "Arcane Vigor: you have no Hit Point Dice to spend. Cast anyway?" "Cast" "Cancel"
+  "No Hit Point Dice. Cast anyway?" "Cast" "Cancel"
   ^Confirm 0 = [ ^Prevent ] ?
-onuse: NumHitDie ^Min : 1 < [ _ "Arcane Vigor: no Hit Point Dice to spend" ^Alert ] ?
+onuse: NumHitDie ^Min : 1 < [ _ ] ?
   ( "Arcane Vigor: Hit Point Dice to roll" 1 ) ^AskNumber : 1 < [ _ ] ?
   : HitDieType SpellMod "You" ^HealRoll 0 < [ _ ] ?
   NumHitDie \ - "NumHitDie" ^SetStat

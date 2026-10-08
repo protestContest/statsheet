@@ -11,7 +11,7 @@ cast.before, prepared: \ "Bestow Curse" = 0 = [ _ ] ?
   ^Menu : 0 < [ _ _ ^Prevent ] ?
   {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"} \ @ "curse" ^SetContext
   : 4 = [ _ "10 min" "Duration" ^SetContext ] ? 4 > [ "NoConcentration" ^SetApplied ] ?
-onuse: ( SpellSaveDC "WIS save DC %d. Is the target cursed?" "Cursed" "Saved" ^Confirm
+onuse: ( SpellSaveDC "WIS save DC %d; did it fail?" "Cursed" "Saved" ^Confirm
   0 = [ ) 5 < [ ^EndSpell ] ? ] ?
   ) "curse" ^Context \ [ 8 > [ "Permanent Curse" ] ? "Bestow Curse" ] . ^AddDependent
 
@@ -60,10 +60,10 @@ variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks" "Dodge" "Necrotic"}
 roll.before: "Kind" ^Context : "Check" = \ "Save" = | "Ability" ^Context ^Variant = &
   [ "Disadvantage" ^SetFlag ] ?
   ^Variant "Attacks" = "Kind" ^Context "Attack" = & 0 = [] ?
-  "Cursed: is this attack against the caster?" "Yes" "No" ^Confirm [ "Disadvantage" ^SetFlag ] ?
+  "Cursed: attacking the caster?" "Yes" "No" ^Confirm [ "Disadvantage" ^SetFlag ] ?
 turn.start: ^Variant "Dodge" = 0 = [] ?
   {"SaveSource" "Spell"} [ "WIS" 0 "Cursed: or take the Dodge action" ^SaveRoll ] ^WithContext
-  0 = [ "Cursed: take the Dodge action this turn" ^Alert ] ?
+  0 = [ "Cursed: take the Dodge action" ^Alert ] ?
 onuse: ^Variant "Necrotic" = 0 = [ 0 ] ?
   { {1 8 0} } "Cursed: extra Necrotic" ^RollPool : 0 < [ _ 0 ] ? "Necrotic" 0 ^Damage 1
 

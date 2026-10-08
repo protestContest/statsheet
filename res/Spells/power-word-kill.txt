@@ -6,7 +6,6 @@ classes: Bard Sorcerer Warlock Wizard
 range: 60 ft
 duration: Inst
 flags: V
-onuse: _ "Does the target have more than 100 Hit Points? (100 or fewer: it dies)" "More" "100 or fewer"
-  ^Confirm 0 = [] ? 12 12 0 "Psychic" ^DamageRoll _
+onuse: _ "Target's HP?" "Over 100" "100 or fewer" ^Confirm 0 = [] ? 12 12 0 "Psychic" ^DamageRoll _
 
 You compel one creature you can see within range to die. If the target has 100 Hit Points or fewer, it dies. Otherwise, it takes 12d12 Psychic damage.
