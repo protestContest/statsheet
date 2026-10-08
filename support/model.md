@@ -863,7 +863,8 @@ after that many of your turns (1 round: at the start of your next turn; the row 
 the turns left); out of combat, at the next rest or by hand; End Combat doesn't end
 it, since a fight can be shorter. Up to 1 hour: at the next rest. Up to 8 hours: at
 the next long rest. Up to 24 hours: the long rest asks whether it's over (Keep
-pre-selected). Longer, or Until dispelled: by hand. A
+pre-selected). Longer, or Until dispelled: by hand. Concentration always ends at a
+long rest, since you're Unconscious while you sleep through it. A
 spell that lasts longer when upcast (Hunter's Mark at level 3+) sets the cast's
 `Duration` field in `cast.before`, and that's the duration used. A non-Concentration
 spell's effects take the row as their Source, so they end with it (Darkvision's 8

@@ -1284,7 +1284,9 @@ next long rest; up to 14400, the long rest asks; more, or 0 (a keyword), by hand
 The generic Spell row follows this table by its spell's `duration`, by itself: the
 card's own `duration`. So does **Concentration**: a concentration spell's duration ends
 its Concentration, which takes everything the spell added with it; the spell's own
-effects need no expiry of their own. **A spell that lasts longer when upcast** (Hunter's
+effects need no expiry of their own. Concentration also always ends at a long rest:
+you sleep through one, and "during sleep, you have the Unconscious condition"
+(free rules, Long Rest). **A spell that lasts longer when upcast** (Hunter's
 Mark: 8 hours at levels 3–4, 24 at 5+; Magic Circle) sets `Duration` on its cast in
 `cast.before` (any length of time, §C.3), which every cast fires, so it checks its own name first:
 ```
