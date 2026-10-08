@@ -1,5 +1,5 @@
 =F Mastery: Push
-category: Other
+category: Rules
 roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
   "Weapon" ^Context : "mastery" ^ItemInfo "Push" = \ "mastered" ^ItemInfo & 0 = [ {} ] ?
   { { "Push: 10 ft straight away" [ ] "if Large or smaller" 0 } }

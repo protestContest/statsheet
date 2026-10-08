@@ -1,5 +1,5 @@
 =F Mastery: Vex
-category: Other
+category: Rules
 state: { vex: 0 }
 roll.verdict: 1 < [] ? "Kind" ^Context "Attack" = 0 = [] ?
   "Weapon" ^Context : "mastery" ^ItemInfo "Vex" = \ "mastered" ^ItemInfo & 0 = [] ?

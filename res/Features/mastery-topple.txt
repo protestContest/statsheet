@@ -1,5 +1,5 @@
 =F Mastery: Topple
-category: Other
+category: Rules
 roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
   "Weapon" ^Context : "mastery" ^ItemInfo "Topple" = \ "mastered" ^ItemInfo & 0 = [ {} ] ?
   { { { 6 [] ^Times } [ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "Ability" ^Context = ] ^Filter

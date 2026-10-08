@@ -1,5 +1,5 @@
 =F Mastery: Graze
-category: Other
+category: Rules
 roll.verdict: 0 = 0 = [] ? "Kind" ^Context "Attack" = 0 = [] ?
   "Weapon" ^Context : "mastery" ^ItemInfo "Graze" = \ "mastered" ^ItemInfo & 0 = [] ?
   { 6 [] ^Times } [ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "Ability" ^Context = ] ^Filter 0 @

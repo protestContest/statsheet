@@ -689,6 +689,7 @@ string Robe
 string Roll
 string Roll anyway
 string Rope
+string Rules
 string STR
 string STRBase
 string Save

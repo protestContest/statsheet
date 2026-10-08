@@ -1,5 +1,5 @@
 =F Light Weapons
-category: Other
+category: Rules
 state: { w: 0, used: 0 }
 roll.verdict: _ "Kind" ^Context "Attack" = "AttackFrom" ^Context "Attack" = & "Combat" ^Context &
   0 = [] ?  "Off-hand" ^Applied [] ?

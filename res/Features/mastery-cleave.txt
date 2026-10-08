@@ -1,5 +1,5 @@
 =F Mastery: Cleave
-category: Other
+category: Rules
 state: { w: 0, used: 0 }
 roll.verdict: 1 < [] ? "Kind" ^Context "Attack" = "AttackKind" ^Context "melee" = & 0 = [] ?
   "Cleave" ^Applied [] ?  "used" ^GetState [] ?

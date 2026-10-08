@@ -1,5 +1,5 @@
 =F Mastery: Slow
-category: Other
+category: Rules
 roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
   "Weapon" ^Context : "mastery" ^ItemInfo "Slow" = \ "mastered" ^ItemInfo & 0 = [ {} ] ?
   { { "Slow: its Speed drops 10 ft" [ ] "until your next turn" 0 } }
