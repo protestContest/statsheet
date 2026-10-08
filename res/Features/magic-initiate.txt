@@ -2,35 +2,43 @@
 category: Origin Feats
 policy: many
 variants: {"Cleric" "Druid" "Wizard"}
-state: { list: 0, abil: 0, cants: {}, spell: {}, learned: {}, free: pool [1] long }
+state: { list: 0, abil: 0, cants: {}, spell: {}, free: pool [1] long }
 setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
-        "Magic Initiate: spell list" {"Cleric" "Druid" "Wizard"} ^Menu : 0 < [ _ 0 ] ?
-        {"Cleric" "Druid" "Wizard"} \ @
+        {"Cleric" "Druid" "Wizard"} [ : "Magic Initiate" ^Granted 0 = \ ^Variant = | ] ^Filter
+        : ( "Magic Initiate: spell list" \ ^Menu : 0 < [ _ ) _ 0 ] ?
+        ) \ @
         : ^Variant = [ "list" ^SetState 1 ] ?
         : ^SetVariant ^Variant = 0 = [ 0 ] ?
         ^Variant "list" ^SetState
-        "learned" ^GetState ^ForgetSpells
-        {} "learned" ^SetState {} "cants" ^SetState {} "spell" ^SetState 1
+        "cants" ^GetState ^ForgetSpells "spell" ^GetState ^ForgetSpells
+        {} "cants" ^SetState {} "spell" ^SetState 1
       ] [ ^Variant ] 1 {"list"} } ] .
   { "Spellcasting Ability" [
       "Magic Initiate: spellcasting ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ 0 ] ?
       {"INT" "WIS" "CHA"} \ @ "abil" ^SetState
-      "learned" ^GetState : ^ForgetSpells "abil" ^GetState \ ^LearnSpells 1
+      { "cants" ^GetState [] ^Each "spell" ^GetState [] ^Each }
+      : ^ForgetSpells [ "known" ^SpellInfo 0 = ] ^Filter "abil" ^GetState \ ^LearnSpells 1
     ] [ "abil" ^GetState ] 1 {"abil"} }
-  { "Spells" [
+  { "Cantrips" [
       ^Variant 0 = [ "Choose the spell list first" ^Alert 0 ] ?
       "abil" ^GetState 0 = [ "Choose the spellcasting ability first" ^Alert 0 ] ?
-      "learned" ^GetState ^ForgetSpells
-      "Choose two cantrips" { ^Spells [ : "level" ^SpellInfo 0 = \ : "classes" ^SpellInfo
-          ^Variant \ ^Contains \ : "known" ^SpellInfo 0 = \ "cants" ^GetState ^Contains | & & ]
-        ^Filter [ ( { ) : } ] ^Each } 2 "cants" ^GetState ^Choose
-      : # 2 = 0 = [ _ "learned" ^GetState "abil" ^GetState \ ^LearnSpells 0 ] ? "cants" ^SetState
-      "Choose a level 1 spell" { ^Spells [ : "level" ^SpellInfo 1 = \ "classes" ^SpellInfo
-          ^Variant \ ^Contains & ] ^Filter [ ( { ) : } ] ^Each } 1 "spell" ^GetState ^Choose
-        "spell" ^SetState
-      { "cants" ^GetState [] ^Each "spell" ^GetState [] ^Each } [ "known" ^SpellInfo 0 = ] ^Filter
-      : "learned" ^SetState "abil" ^GetState \ ^LearnSpells 1
-    ] [ "spell" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"cants" "spell"} } }
+      "Magic Initiate: two cantrips"
+      { { "level" 0 "class" ^Variant "known" 0 "also" "cants" ^GetState } ^SpellQuery [ ( { ) : } ] ^Each }
+      2 "cants" ^GetState ^Choose
+      : # 2 = 0 = [ _ 0 ] ?
+      "cants" ^GetState ^ForgetSpells
+      : "cants" ^SetState "abil" ^GetState \ ^LearnSpells 1
+    ] [ "cants" ^GetState # "%d/2" ^Format ] 1 {"cants"} }
+  { "Level 1 Spell" [
+      ^Variant 0 = [ "Choose the spell list first" ^Alert 0 ] ?
+      "abil" ^GetState 0 = [ "Choose the spellcasting ability first" ^Alert 0 ] ?
+      "Magic Initiate: a level 1 spell"
+      { { "level" 1 "class" ^Variant } ^SpellQuery [ ( { ) : } ] ^Each }
+      1 "spell" ^GetState ^Choose
+      : # 1 = 0 = [ _ 0 ] ?
+      "spell" ^GetState ^ForgetSpells
+      : "spell" ^SetState [ "known" ^SpellInfo 0 = ] ^Filter "abil" ^GetState \ ^LearnSpells 1
+    ] [ "spell" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"spell"} } }
 spells.prepared: "spell" ^GetState
 cast.methods: : "spell" ^GetState ^Contains 0 = [ _ {} ] ? _
   { { "Magic Initiate: free" [ 1 "free" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]

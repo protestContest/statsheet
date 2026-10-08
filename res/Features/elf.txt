@@ -57,8 +57,8 @@ effect.before: _ "Unconscious" = [ "Trance: magic can't put you to sleep. Add Un
   "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
 longrest.rows: ^Variant "High Elf" = 0 = [ {} ] ?
   { { "High Elf: swap cantrip" [
-      "Choose a Wizard cantrip" { ^Spells [ : "level" ^SpellInfo 0 = \ : "known" ^SpellInfo 0 = \
-        "classes" ^SpellInfo "Wizard" \ ^Contains & & ] ^Filter [ ( { ) : } ] ^Each }
+      "Choose a Wizard cantrip" { { "level" 0 "class" "Wizard" "known" 0 }
+        ^SpellQuery [ ( { ) : } ] ^Each }
       1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @
       "spells" ^GetState 0 @ [ : "learned" ^GetState ^Contains 0 = [ _ ] ? ( { ) } ^ForgetSpells ] .
       "learned" ^GetState [ "spells" ^GetState 0 @ = 0 = ] ^Filter "learned" ^SetState

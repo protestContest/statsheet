@@ -15,9 +15,8 @@ setup: {
     ] 0 1 {"asi"} }
   { "Level 1 spell" [
       "learned" ^GetState ^ForgetSpells
-      "Level 1 Illusion or Necromancy spell" { ^Spells [ : "level" ^SpellInfo 1 = \
-        "school" ^SpellInfo : "Illusion" = \ "Necromancy" = | & ] ^Filter
-        [ ( { ) : } ] ^Each } 1 "spell" ^GetState ^Choose
+      "Level 1 Illusion or Necromancy spell" { { "level" 1 "school" "Illusion" "school" "Necromancy" }
+        ^SpellQuery [ ( { ) : } ] ^Each } 1 "spell" ^GetState ^Choose
       : "spell" ^SetState ( { "Invisibility" ) [] ^Each }
       [ "known" ^SpellInfo 0 = ] ^Filter : "learned" ^SetState
       "ab" ^GetState \ ^LearnSpells 1

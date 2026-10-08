@@ -774,6 +774,7 @@ string asi
 string bonus
 string castable
 string casts
+string class
 string classes
 string cursed target
 string d
@@ -791,7 +792,9 @@ string light
 string lvl
 string mastered
 string mastery
+string maxlevel
 string melee
+string minlevel
 string n
 string name
 string on

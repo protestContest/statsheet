@@ -8,7 +8,7 @@ viewdef: "spell" ^GetState [ : 0 = [ _ "No spell" ] ? ] . ^Label
 setup: { { "Scroll's spell" [ "Scroll's spell"
       0 1 - ( 10 [ : {"Cantrip" "Level 1" "Level 2" "Level 3" "Level 4" "Level 5" "Level 6"
         "Level 7" "Level 8" "Level 9"} \ @ ^Variant = [ ) _ ( ] ? _ ] ^Times
-      ^Spells [ "level" ^SpellInfo ) : ( = ] ^Filter [ ) 0 < [ _ ^Spells ] ? ] .
+      { "minlevel" 0 [ ) : 0 < [ _ ] ? "level" \ ] . } ^SpellQuery
       ( { ) [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ 0 ] ? 0 @ "spell" ^SetState
       "spell" ^GetState "time" ^SpellInfo [ : {"Bonus Action" "Reaction"} ^Contains [] ? _ "Action" ] .

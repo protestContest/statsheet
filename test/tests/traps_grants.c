@@ -492,3 +492,15 @@ TEST(spellquery_matches_its_filter)
   CHECK_EQ(EvalCode("\"Fire Bolt\" {\"level\" 0 \"known\" 0} ^SpellQuery ^Contains"), 0);
   CHECK_EQ(EvalCode("\"Fire Bolt\" {\"level\" 0 \"known\" 0 \"also\" {\"Fire Bolt\"}} ^SpellQuery ^Contains"), 1);
 }
+
+// a query built with the aux stack and a quote inside its braces (Spell
+// Scroll: "level" n only when the parked level isn't negative); {} is every spell
+TEST(spellquery_built_with_aux_and_quotes)
+{
+  static i32 a[1024];
+  CHECK_EQ(EvalCode("3 ( { \"level\" ) : ( \"known\" 0 } ^SpellQuery 0 @ \"level\" ^SpellInfo ) _"), 3);
+  u32 n3 = EvalList("3 ( { \"minlevel\" 0 [ ) : 0 < [ _ ] ? \"level\" \\ ] . } ^SpellQuery", a, 1024);
+  for (u32 i = 0; i < n3; i++) CHECK_EQ(SpellLevel(FindSpell((u32)a[i])), 3);
+  CHECK_EQ(EvalList("0 1 - ( { \"minlevel\" 0 [ ) : 0 < [ _ ] ? \"level\" \\ ] . } ^SpellQuery", a, 1024), NumSpells());
+  CHECK_EQ(EvalList("{} ^SpellQuery", a, 1024), NumSpells());
+}

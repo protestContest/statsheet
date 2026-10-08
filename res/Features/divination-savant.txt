@@ -7,9 +7,7 @@ levelup.after: 0 "Divination Savant Spell" ^GrantFeature
 setup: { { "Divination Spells" [
       "picks" ^GetState ^ForgetSpells
       "Choose two level 1-2 Divination spells"
-      { ^Spells [ : "known" ^SpellInfo 0 = \ : "school" ^SpellInfo "Divination" =
-          \ : "classes" ^SpellInfo "Wizard" \ ^Contains
-          \ "level" ^SpellInfo : 0 > \ 2 > 0 = & & & & ] ^Filter
+      { { "minlevel" 1 "maxlevel" 2 "school" "Divination" "class" "Wizard" "known" 0 } ^SpellQuery
         [ ( { ) : } ] ^Each }
       2 "picks" ^GetState ^Choose
       : # 2 = 0 = [ _ "picks" ^GetState 0 \ ^LearnSpells 0 ] ?
@@ -27,12 +25,9 @@ policy: many
 state: { picks: {} }
 setup: { { "Divination Spell" [
       "picks" ^GetState ^ForgetSpells
-      MaxSpellLevel (
       "Choose a Divination spell"
-      { ^Spells [ : "known" ^SpellInfo 0 = \ : "school" ^SpellInfo "Divination" =
-          \ : "classes" ^SpellInfo "Wizard" \ ^Contains
-          \ "level" ^SpellInfo : 0 > \ ) : ( > 0 = & & & & ] ^Filter
-        [ ( { ) : } ] ^Each } ) _
+      { { "minlevel" 1 "maxlevel" MaxSpellLevel "school" "Divination" "class" "Wizard" "known" 0 } ^SpellQuery
+        [ ( { ) : } ] ^Each }
       1 "picks" ^GetState ^Choose
       : # 1 = 0 = [ _ "picks" ^GetState 0 \ ^LearnSpells 0 ] ?
       : "picks" ^SetState 0 \ ^LearnSpells 1

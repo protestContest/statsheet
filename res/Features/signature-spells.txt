@@ -5,7 +5,7 @@ pinned: 1
 state: { s1: 0, s2: 0, u1: pool [1] short, u2: pool [1] short }
 setup: { { "Signature spells" [
       "Choose two level 3 spells from your book"
-      { ^Spells [ : "level" ^SpellInfo 3 = \ "known" ^SpellInfo & ] ^Filter [ ( { ) : } ] ^Each }
+      { { "level" 3 "known" 1 } ^SpellQuery [ ( { ) : } ] ^Each }
       2 { "s1" ^GetState "s2" ^GetState } [ 0 = 0 = ] ^Filter ^Choose
       : # 2 < [ _ "Choose two spells" ^Alert 0 ] ?
       : 0 @ "s1" ^SetState 1 @ "s2" ^SetState 1

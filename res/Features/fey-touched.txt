@@ -14,9 +14,8 @@ setup: {
       "learned" ^GetState : ^ForgetSpells "ability" ^GetState \ ^LearnSpells 1
     ] [ "ability" ^GetState ] 1 {"asi"} }
   { "Fey Magic" [
-      "Choose a level 1 Divination or Enchantment spell" { ^Spells [ : "level" ^SpellInfo 1 = \
-          "school" ^SpellInfo : "Divination" = \ "Enchantment" = | & ] ^Filter
-        [ ( { ) : } ] ^Each }
+      "Choose a level 1 Divination or Enchantment spell" { { "level" 1 "school" "Divination" "school" "Enchantment" }
+        ^SpellQuery [ ( { ) : } ] ^Each }
       1 { "spell" ^GetState } [ 0 = 0 = ] ^Filter ^Choose
       : # 0 = [ _ 0 ] ? 0 @ "spell" ^SetState
       "learned" ^GetState ^ForgetSpells

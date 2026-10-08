@@ -6,8 +6,8 @@ state: { m1: 0, m2: 0 }
 setup: { { "Mastered spells" [
       { 0 1 } [ : {"m1" "m2"} \ @ \ 1 + (
         ) : ( "Choose a level %d spell (Action) from your book" ^Format
-        { ^Spells [ : : "level" ^SpellInfo ) : ( = \ "known" ^SpellInfo &
-          \ "time" ^SpellInfo "Action" = & ] ^Filter [ ( { ) : } ] ^Each }
+        { { "level" ) : ( "known" 1 "time" "Action" }
+          ^SpellQuery [ ( { ) : } ] ^Each }
         1 {} ^Choose ) _
         : # 0 = [ _ _ ] ? 0 @ \ ^SetState ] ^Each
       "m1" ^GetState 0 = "m2" ^GetState 0 = | 0 =

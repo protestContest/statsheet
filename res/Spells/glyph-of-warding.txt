@@ -13,8 +13,7 @@ cast.before: \ "Glyph of Warding" = 0 = [ _ ] ?
   : 0 < [ _ ) _ ^Prevent ] ?
   : 1 + "GlyphKind" ^SetContext
   5 = 0 = [ ) _ ] ?
-  "Glyph: store which prepared spell?" { ^Spells
-    [ : "level" ^SpellInfo ) : ( > 0 = \ "prepared" ^SpellInfo & ] ^Filter
+  "Glyph: store which prepared spell?" { { "maxlevel" ) : ( "prepared" 1 } ^SpellQuery
     [ ( { ) : } ] ^Each } 1 {} ^Choose
   : # 0 = [ _ ) _ ^Prevent ] ?
   0 @ "GlyphSpell" ^SetContext ) _
