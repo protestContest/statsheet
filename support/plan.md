@@ -559,6 +559,52 @@ attack that isn't an attack roll; Concentration always ends at a long rest; the
 Stats page lists every stat; `Stats.txt` starts at no character (Level 0). 283 host
 tests pass and the emulator sessions run.
 
+## Stage 16. Proficiencies
+
+Proficiency becomes its own system, a set of named entries, rather than about 140 stats
+fixed in the ROM (36 skill and 12 save Prof/Exp stats, 37 tools, 38 masteries, 10
+languages, 7 weapon and armor categories). A tool, weapon or language that's new to the
+ROM (a scanned or homebrew card) works by name.
+
+- **The set:** the character holds entries of a kind, a name, and counts of proficiency
+  and expertise grants. Kinds: `Skill`, `Save`, `Weapon`, `Armor`, `Tool`, `Language`,
+  `Mastery`. Names are names: "Sleight of Hand", "DEX", "Simple Weapons", "Longsword",
+  "Light Armor", "Shields", "Thieves' Tools", "Draconic", "Dagger". An entry's
+  **tier** is 2 with any expertise grant, else 1 with any proficiency grant, else 0;
+  two sources granting the same skill survive losing one, as the summed stats do now.
+- **Verbs:**
+  - `kind name ^Prof -- tier`;
+  - `kind name tier ^GainProf`: one grant (tier 1 proficiency, 2 expertise);
+  - `kind name tier ^LoseProf`: revert one, for `onremove` and re-picks.
+
+  `^ApplyStats`/`^RevertStats` stay for real stats.
+- **Formulas stay declarative.** Stats computed from proficiency keep their
+  `Stats.txt` formulas, reading the tier: `Arcana = ModINT "Skill" "Arcana" ^Prof PB *
+  +`, `SaveDEX = ModDEX "Save" "DEX" ^Prof PB * + SaveBonus +`. The packer records which
+  stats call `^Prof`, and a change to the set recalculates them as a stat change does
+  its dependents.
+- **The engine reads the set:** weapon proficiency (the weapon's category or its own
+  name), armor training (the casting and STR confirms), a weapon's mastery, a tool's
+  proficiency in Utilize, the creation step's languages.
+- **Hand edits:** the player judges. A hand edit sets an entry's tier as an
+  adjustment on top of its grants, as a stat's `adj` sits on its formula, so later
+  grants and reverts still count.
+- **Stats page:** Skills and Saves keep a fixed row each with its tier selector (-/P/E).
+  Weapons, Armor, Tools, Languages and Masteries list the entries held, then an Add
+  row: every matching card or known name (the PHB's languages, the weapon and armor
+  categories), or a typed name.
+- **Save format:** the set goes in the character record (version 2): each entry's kind,
+  name hash (the name's string where it isn't in the ROM), grant counts and adjustment.
+- **Lint:** `Skill`, `Save` and `Armor` names come from fixed lists and are checked;
+  a `Tool`, `Weapon` or `Mastery` name with no card warns.
+- **Cards (Statpack):** every card that sets or reads these stats (41 feature files:
+  backgrounds, species, classes, feats) moves to the verbs.
+
+**Visible result:** a new character's background skills show P on the Stats page; a
+Rogue's Expertise shows E and doubles the bonus; a scanned homebrew tool appears under
+Tools' Add, and once checked its Utilize adds the Proficiency Bonus; removing a feat
+removes only its own grants.
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and
@@ -568,6 +614,10 @@ tests pass and the emulator sessions run.
 - **Hardware checks** from stage 12: waking from idle sleep, and the GBA SP backlight.
 
 ## Open questions
+
+- **Initiative:** `InitiativeProf` (the Alert feat adds the Proficiency Bonus to
+  Initiative) isn't a proficiency kind. It could stay a stat, or join the set as a
+  `Check` kind.
 
 - **Harness scope:** C scenario files are the least work. A small script format would
   let card tests sit next to the cards. Start with C; revisit after stage 6.
