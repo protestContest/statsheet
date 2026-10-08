@@ -45,6 +45,8 @@ typedef struct {
   bool leaf;       // handler is a LEAF action: the whole menu chain
                    // closes first, and it runs over the main screen
   bool dimmed;     // drawn dim but choosable (a feat past its prerequisite)
+  bool heading;    // a checklist's section heading (a card, "Stats"): plain
+                   // text, never shown checked; the cursor passes it by
 } MenuItem;
 
 MenuItem *NewMenuItems(u32 n);  // cleared items, Free'd by the caller
