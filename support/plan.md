@@ -580,7 +580,15 @@ ROM (a scanned or homebrew card) works by name.
     Instrument"). Other kinds have none. A homebrew category isn't on the list: its
     card checks both rows;
   - `kind name tier ^GainProf`: one grant (tier 1 proficiency, 2 expertise);
-  - `kind name tier ^LoseProf`: revert one, for `onremove` and re-picks.
+  - `kind name tier ^LoseProf`: revert one, for `onremove` and re-picks;
+  - `{key value …} ^ItemQuery -- list`: the names of the item cards that match, as
+    `^SpellQuery` does for spells (a repeated key is any of; `{}` is every item).
+    Keys: `type` (`weapon`, `armor`, `tool`), `category` (`simple`, `martial`, or an
+    armor type), `parent` (a tool's card: its variants). A tool with variants lists
+    each variant. Choices that list weapons or tools build from it, so a homebrew
+    weapon or tool appears in them: Weapon Master's
+    `{type weapon} ^ItemQuery [ "Weapon" swap ^Prof 0 > ] ^Filter`, the backgrounds'
+    Artisan's Tools, Gaming Set and instrument picks, Skilled, Crafter, Musician.
 
   `^ApplyStats`/`^RevertStats` stay for real stats.
 - **Formulas stay declarative.** Stats computed from proficiency keep their
@@ -607,7 +615,8 @@ ROM (a scanned or homebrew card) works by name.
 
 **Visible result:** a new character's background skills show P on the Stats page; a
 Rogue's Expertise shows E and doubles the bonus; a scanned homebrew tool appears under
-Tools' Add, and once checked its Utilize adds the Proficiency Bonus; removing a feat
+Tools' Add and in Crafter's choices, and once checked its Utilize adds the
+Proficiency Bonus; removing a feat
 removes only its own grants.
 
 ## Where the code differs from the docs
