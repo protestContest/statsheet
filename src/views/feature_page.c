@@ -12,6 +12,7 @@
 #define topPad      4
 
 #define rowPitch (LineHeight() + 2)
+#define sectionGap  6  // extra space above a section's header, for its line
 
 /*
 The features page: one row per granted feature in a scroll view, laid out on
@@ -49,8 +50,8 @@ void InvalFeatureRow(View *row)
 }
 
 /*
-The display order (model.md "The Features page"): Pinned (a label, then the
-pinned features), then each Level, newest first: its header (the Level
+The display order (model.md "The Features page"): the pinned features (no
+label), then each Level, newest first: its header (the Level
 instance: [A] reopens its checklist), then the features it brought: rows with
 something to do or see (a Use or a widget) first, then passive ones, then
 origin cards (class, background, species); ties keep grant order. Features
@@ -74,7 +75,7 @@ static void PushRow(FeaturePage *page, Feature *f, i32 level)
   VecPush(page->rowLevels, level);
 }
 
-// a row the cursor stops on: a feature or a level header (not a section label)
+// a row the cursor stops on: a feature or a level header (not the Character label)
 static bool IsStop(FeaturePage *page, u32 i)
 {
   return page->rows[i] || page->rowLevels[i] > 0;
@@ -105,11 +106,8 @@ static void RebuildRows(FeaturePage *page)
   }
   n = shown;
 
-  bool anyPinned = false;
   for (u32 i = 0; i < n; i++) {
     if (IsCharacterRoot(fs[i]) || !(fs[i]->flags & INST_PINNED)) continue;
-    if (!anyPinned) PushRow(page, nil, 0);  // the Pinned label
-    anyPinned = true;
     PushRow(page, fs[i], 0);
   }
   // each level, newest first, under its header
@@ -138,6 +136,13 @@ static void RebuildRows(FeaturePage *page)
   Free(core);
 }
 
+// a section's header (a level's, or the Character label) below other rows:
+// a dividing line in a wider gap above it
+static bool HasDivider(FeaturePage *page, u32 i)
+{
+  return i > 0 && !page->rows[i];
+}
+
 static void LayoutRows(FeaturePage *page)
 {
   RebuildRows(page);
@@ -145,20 +150,22 @@ static void LayoutRows(FeaturePage *page)
   u32 count = VecCount(feats);
   FreeVec(page->rowRects);
   page->rowRects = 0;
+  i16 y = topPad;
   for (u32 i = 0; i < count; i++) {
     Point proposed;
     proposed.h = SCREEN_W - SCROLL_BAR_WIDTH - 2*sideMargin;
     proposed.v = LineHeight();
+    if (HasDivider(page, i)) y += sectionGap;
     Rect rect;
-    SetRect(&rect, sideMargin, topPad + i*rowPitch, sideMargin + proposed.h,
-        topPad + i*rowPitch + LineHeight());
+    SetRect(&rect, sideMargin, y, sideMargin + proposed.h, y + LineHeight());
+    y += rowPitch;
     VecPush(page->rowRects, rect);
     if (!feats[i]) continue;
     PlaceView(feats[i]->view, rect.left, rect.top);
     LayoutView(feats[i]->view, proposed);
   }
 
-  i16 contentHeight = topPad + count*rowPitch + topPad;  // padded both ends
+  i16 contentHeight = y + topPad;  // padded both ends
   SetRect(&page->list.bounds, 0, 0, SCREEN_W - SCROLL_BAR_WIDTH, contentHeight);
   page->scroll.contentHeight = contentHeight;
   // fewer rows: don't leave the view scrolled past the end
@@ -279,8 +286,13 @@ static void FeatureListDraw(View *view)
   Feature **feats = featurePage->rows;
   for (u32 i = 0; i < VecCount(feats); i++) {
     Rect *r = &featurePage->rowRects[i];
+    if (HasDivider(featurePage, i)) {  // centered in the gap above
+      i16 y = (i16)(r->top - 1 - sectionGap/2);
+      Rect line = { .left = r->left, .right = r->right, .top = y, .bottom = y + 1 };
+      if (RectVisible(&line)) FillRect(&line, DK_GRAY);
+    }
     if (!RectVisible(r)) continue;
-    if (!feats[i]) {  // a label: Pinned or Character (grey), or a level's header
+    if (!feats[i]) {  // a label: a level's header, or Character (grey)
       FontInfo info;
       GetFontInfo(&info);
       i32 level = featurePage->rowLevels[i];
@@ -288,7 +300,7 @@ static void FeatureListDraw(View *view)
       MoveTo(r->left, r->top + info.ascent);
       char text[12] = "Level ";
       if (level > 0) *NumToString(level, text + 6) = 0;
-      Print(level > 0 ? text : level == characterLabel ? "Character" : "Pinned");
+      Print(level > 0 ? text : "Character");
       SetColor(BLACK);
       continue;
     }
@@ -321,7 +333,7 @@ static bool FeaturePageInput(View *view, u16 input)
   u32 sel = page->selected;
 
   // autokey stops at the ends; wrapping around takes a fresh press. The
-  // Pinned label isn't a stop.
+  // Character label isn't a stop.
   if (KeyFired(BTN_UP)) {
     if (sel > 0) sel--;
     else if (KeyPressed(BTN_UP)) sel = count - 1;
@@ -370,7 +382,7 @@ static bool FeaturePageInput(View *view, u16 input)
       feat->flags ^= INST_PINNED;
       LayoutRows(page);
       for (u32 i = 0; i < VecCount(page->rows); i++) {
-        if (page->rows[i] == feat) page->selected = i;  // the first: Pinned's
+        if (page->rows[i] == feat) page->selected = i;  // the last: its level's
       }
       ScrollSelectionVisible(page);
       PlaceCursor(page);
@@ -608,7 +620,7 @@ static void FeaturePageActivate(View *view, bool active)
   LayoutRows(page);
   u32 count = VecCount(page->rows);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
-  if (count > 1 && !IsStop(page, page->selected)) page->selected++;  // past the Pinned label
+  if (count > 1 && !IsStop(page, page->selected)) page->selected++;  // past a label
   if (count > 0) ScrollSelectionVisible(page);
   PlaceCursor(page);
 }

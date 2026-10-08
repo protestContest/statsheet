@@ -47,7 +47,7 @@ run(function()
   shot("after-bumps")
   press("START") press("A") wait(60)        -- close the level
   shot("features")
-  press("DOWN") wait(5)                     -- the Level 4 row, under Pinned
+  press("DOWN") wait(5)                     -- the Level 4 row, under the pinned
   press("A") wait(60)                       -- its checklist again
   shot("reopened")                          -- the finished Feat collapsed
   press("UP") wait(5) press("A") wait(30)  -- open it

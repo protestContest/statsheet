@@ -1241,19 +1241,25 @@ card's hooks read the variant.
 ### The Features page
 
 ```
-Pinned
-  Heroic Inspiration          [■]
-  Portent                     14  7
+Heroic Inspiration            [■]
+Portent                       14  7
+──────────────────────────────────
 Level 5
-  …
-Level 4
-  Feat (Level 4): Lucky       ■■□
-Level 3
-  Portent                     14  7
 …
+──────────────────────────────────
+Level 4
+Feat (Level 4): Lucky         ■■□
+──────────────────────────────────
+Level 3
+Portent                       14  7
+…
+──────────────────────────────────
 Character
-  Heroic Inspiration          [■]
+Heroic Inspiration            [■]
 ```
+
+- **Pinned features first**, with no header; each also shows in its own level.
+- **A line divides each section** from the one above it.
 
 - **Grouped by level (each feature's level), newest first.** [A] on a level header
   reopens that level's checklist, with every choice remembered, to fix a forgotten row or change a

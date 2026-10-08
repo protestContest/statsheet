@@ -324,8 +324,8 @@ ends.
    feature's detail → Pin.
 2. [A] on the Level 3 header.
 
-*Expected:* Pinned first (Heroic Inspiration, Lucky, Portent by default), then levels
-newest first; within a level, usable or widget rows, then passive, then class,
+*Expected:* the pinned features first, with no header (Heroic Inspiration, Lucky, Portent by default),
+then levels newest first, a line above each level's header; within a level, usable or widget rows, then passive, then class,
 background and species. A pinned feature shows in both places; pins survive a save.
 The header reopens that level's checklist with its choices.
 
