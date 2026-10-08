@@ -263,8 +263,10 @@ struct StatCell;
 typedef struct StatPage {
   View asView;
   char *title;
-  struct StatCell *cells;  // vec, final after init (observer ctx stability)
+  struct StatCell *cells;  // vec, rebuilt when the proficiencies change
   View **headers;          // vec: the section labels, drawn between the cells
+  u32 profsSeen;           // ProfsVersion() the cells were built at
+  bool observing;          // shown: the cells observe their stats
   u32 selected;
   u32 cursorSprite;
   StatGrid grid;

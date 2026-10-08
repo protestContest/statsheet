@@ -8,6 +8,7 @@
 #include "item.h"
 #include "save.h"
 #include "views.h"
+#include "prof.h"
 
 /*
 The create-character view (design.md "Character Creation"): the onboarding
@@ -57,11 +58,7 @@ static char *rowLabels[NUM_ROWS] = {
 };
 
 // the Choose-2 standard languages (Common is automatic, set at view open)
-static char *langLabels[] = {"Common Sign", "Draconic", "Dwarvish",
-    "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"};
-static char *langStats[] = {"LangCommonSign", "LangDraconic", "LangDwarvish",
-    "LangElvish", "LangGiant", "LangGnomish", "LangGoblin", "LangHalfling",
-    "LangOrc"};
+static char **langLabels = stdLanguages + 1;
 #define NUM_LANGS 9
 
 typedef struct {
@@ -191,12 +188,13 @@ static bool RunPickStep(char *title, char *category, char *originStat, Card **sl
 }
 
 /*
-Languages: the Choose-2 over the standard table (Common is automatic). The
-Lang* stats are COUNTERS — positive = known, stacking with any species /
-background grant — so the step applies DELTAS against its own remembered
-picks (cv->langPicked), never absolute writes. Returns completed once two
-are chosen.
+Languages: the Choose-2 over the standard table (Common is automatic). Each
+pick is one Language grant, stacking with any species or background grant, so
+the step grants and reverts against its own remembered picks
+(cv->langPicked). Returns completed once two are chosen.
 */
+static u32 Lang(u32 i) { return InternString(langLabels[i], StrLen(langLabels[i])); }
+
 static bool RunLanguages(CreateView *cv)
 {
   bool checked[NUM_LANGS + 1];
@@ -214,8 +212,7 @@ static bool RunLanguages(CreateView *cv)
   u32 count = 0;
   for (u32 i = 0; i < NUM_LANGS; i++) {
     if (checked[i] != cv->langPicked[i]) {
-      Stat *s = GetStat(langStats[i]);
-      UpdateStat(s, StatEffective(s) + (checked[i] ? 1 : -1));
+      GainProf(PROF_LANGUAGE, Lang(i), 1, checked[i] ? 1 : -1);
       cv->langPicked[i] = checked[i];
     }
     if (cv->langPicked[i]) count++;
@@ -357,9 +354,9 @@ bool RunCreateCharacter(void)
   RunPendingLevelChange();
   GrantCharacter();
   UpdateStat(GetStat("Gold"), 0);  // the class and background bring their own
-  // Common is automatic (a counter delta, reverted on abandon)
-  Stat *common = GetStat("LangCommon");
-  UpdateStat(common, StatEffective(common) + 1);
+  // Common is automatic (a Language grant, reverted on abandon)
+  u32 common = InternString("Common", 6);
+  GainProf(PROF_LANGUAGE, common, 1, 1);
 
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
   InitView(&cv.asView, &bounds, DrawCreate, CreateInput, CreateActivate, nil);
@@ -379,11 +376,9 @@ bool RunCreateCharacter(void)
     UpdateStat(GetStat("Subclass"), 0);
     UpdateStat(GetStat("Species"), 0);
     UpdateStat(GetStat("Background"), 0);
-    UpdateStat(common, StatEffective(common) - 1);
+    GainProf(PROF_LANGUAGE, common, 1, -1);
     for (u32 i = 0; i < NUM_LANGS; i++) {
-      if (!cv.langPicked[i]) continue;
-      Stat *s = GetStat(langStats[i]);
-      UpdateStat(s, StatEffective(s) - 1);
+      if (cv.langPicked[i]) GainProf(PROF_LANGUAGE, Lang(i), 1, -1);
     }
   }
   return cv.created;

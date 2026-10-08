@@ -2,8 +2,10 @@
 category: Background
 state: { asi: {}, kit: 0 }
 onadd: "Druid" "Magic Initiate" ^GrantFeature
-  {"StealthProf" 1 "SurvivalProf" 1 "CartographersToolsProf" 1} ^ApplyStats
-onremove: {"StealthProf" 1 "SurvivalProf" 1 "CartographersToolsProf" 1} ^RevertStats
+  "Skill" "Stealth" 1 ^GainProf  "Skill" "Survival" 1 ^GainProf
+  "Tool" "Cartographer's Tools" 1 ^GainProf
+onremove: "Skill" "Stealth" 1 ^LoseProf  "Skill" "Survival" 1 ^LoseProf
+  "Tool" "Cartographer's Tools" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
   [ "kit" ^GetState 1 = 0 = [] ?
     {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}

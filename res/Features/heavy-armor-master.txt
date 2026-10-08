@@ -1,6 +1,6 @@
 =F Heavy Armor Master
 category: General Feats
-prereq: Level 3 > HeavyArmorTraining 0 > &
+prereq: Level 3 > "Armor" "Heavy Armor" ^Prof 0 > &
 state: { asi: {} }
 setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats

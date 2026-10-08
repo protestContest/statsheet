@@ -3,16 +3,14 @@ category: General Feats
 prereq: Level 3 > INT 12 > &
 state: { asi: {}, skill: {} }
 onadd: INTBase 20 < [ {"INTBase" 1} : "asi" ^SetState ^ApplyStats ] ?
-onremove: "asi" ^GetState ^RevertStats  { "skill" ^GetState [1] ^Each } ^RevertStats
+onremove: "asi" ^GetState ^RevertStats  "skill" ^GetState [ : # 0 = [ _ ] ? "Skill" \ : 0 @ \ 1 @ ^LoseProf ] .
 setup: { { "Lore Knowledge" [
-      { "skill" ^GetState [1] ^Each } ^RevertStats
-      { "Choose a skill"
-        { { {"ArcanaProf" "ArcanaExp" "Arcana"} {"HistoryProf" "HistoryExp" "History"}
-            {"InvestigationProf" "InvestigationExp" "Investigation"}
-            {"NatureProf" "NatureExp" "Nature"} {"ReligionProf" "ReligionExp" "Religion"} }
-          [ ( { ) : : 0 @ ^GetStat 0 > @ \ 2 @ } ] ^Each }
-        1 "skill" ^GetState ^Choose
-        : "skill" ^SetState [1] ^Each } ^ApplyStats 1
+      "skill" ^GetState [ : # 0 = [ _ ] ? "Skill" \ : 0 @ \ 1 @ ^LoseProf ] .
+      "Choose a skill" { {"Arcana" "History" "Investigation" "Nature" "Religion"} [ ( { ) : } ] ^Each }
+        1 { "skill" ^GetState [ : # 0 = [ _ ] ? 0 @ ] . } ^Choose
+      : # 0 = [ "skill" ^SetState 1 ] ? 0 @
+      ( { ) : "Skill" \ ^Prof 0 > 1 + } : "skill" ^SetState
+      "Skill" \ : 0 @ \ 1 @ ^GainProf 1
     ] 0 1 {"skill"} } }
 bonusaction.list: { { "Quick Study" [ {"Arcana" "History" "Investigation" "Nature" "Religion"}
       "Study (Bonus Action)" { Arcana "Arcana %+d" ^Format History "History %+d" ^Format

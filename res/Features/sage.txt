@@ -2,8 +2,10 @@
 category: Background
 state: { asi: {}, kit: 0 }
 onadd: "Wizard" "Magic Initiate" ^GrantFeature
-  {"ArcanaProf" 1 "HistoryProf" 1 "CalligraphersSuppliesProf" 1} ^ApplyStats
-onremove: {"ArcanaProf" 1 "HistoryProf" 1 "CalligraphersSuppliesProf" 1} ^RevertStats
+  "Skill" "Arcana" 1 ^GainProf  "Skill" "History" 1 ^GainProf
+  "Tool" "Calligrapher's Supplies" 1 ^GainProf
+onremove: "Skill" "Arcana" 1 ^LoseProf  "Skill" "History" 1 ^LoseProf
+  "Tool" "Calligrapher's Supplies" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
 setup: {
   { "Ability Scores" [

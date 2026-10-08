@@ -2,5 +2,6 @@
 category: Tools
 tool: DEX {"Mend a tear in clothing" 10} {"Sew a Tiny design" 10}
 price: 1
+tags: {"Artisan's Tools"}
 
 Artisan's Tools. Ability: Dexterity. Utilize: Mend a tear in clothing (DC 10), or sew a Tiny design (DC 10). Craft: Padded Armor, Basket, Bedroll, Blanket, Fine Clothes, Net, Robe, Rope, Sack, String, Tent, Traveler's Clothes.

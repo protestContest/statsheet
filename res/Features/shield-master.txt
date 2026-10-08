@@ -1,6 +1,6 @@
 =F Shield Master
 category: General Feats
-prereq: Level 3 > ShieldTraining 0 > &
+prereq: Level 3 > "Armor" "Shields" ^Prof 0 > &
 state: { asi: {}, bash: pool [1] turn }
 onadd: STRBase 20 < [ {"STRBase" 1} : "asi" ^SetState ^ApplyStats ] ?
 onremove: "asi" ^GetState ^RevertStats

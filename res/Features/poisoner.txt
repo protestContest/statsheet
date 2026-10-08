@@ -2,8 +2,8 @@
 category: General Feats
 prereq: Level 3 >
 state: { asi: {}, doses: 0 }
-onadd: {"PoisonersKitProf" 1} ^ApplyStats
-onremove: {"PoisonersKitProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats
+onadd: "Tool" "Poisoner's Kit" 1 ^GainProf
+onremove: "Tool" "Poisoner's Kit" 1 ^LoseProf  "asi" ^GetState ^RevertStats
 setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats
     {"DEX" "INT"} 1 1 20 "asi" ^GetState ^AbilityBumps

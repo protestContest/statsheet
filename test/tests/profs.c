@@ -11,16 +11,17 @@ grants; ^Prof reads a row or its fixed parent; ^ItemQuery lists item names.
 // grants count: two sources of one skill survive losing one; expertise is 2
 TEST(prof_grants_count)
 {
-  EvalCode("\"Skill\" \"Arcana\" 1 ^GainProf \"Skill\" \"Arcana\" 1 ^GainProf");
-  CHECK_EQ(EvalCode("\"Skill\" \"Arcana\" ^Prof"), 1);
-  EvalCode("\"Skill\" \"Arcana\" 1 ^LoseProf");
-  CHECK_EQ(EvalCode("\"Skill\" \"Arcana\" ^Prof"), 1);
-  EvalCode("\"Skill\" \"Arcana\" 2 ^GainProf");
-  CHECK_EQ(EvalCode("\"Skill\" \"Arcana\" ^Prof"), 2);
-  EvalCode("\"Skill\" \"Arcana\" 2 ^LoseProf");
-  EvalCode("\"Skill\" \"Arcana\" 1 ^LoseProf");
-  CHECK_EQ(EvalCode("\"Skill\" \"Arcana\" ^Prof"), 0);
-  CHECK_EQ(NumProfRows(), 0);  // an empty row goes
+  u32 rows = NumProfRows();  // the fixture's skills
+  EvalCode("\"Skill\" \"Nature\" 1 ^GainProf \"Skill\" \"Nature\" 1 ^GainProf");
+  CHECK_EQ(EvalCode("\"Skill\" \"Nature\" ^Prof"), 1);
+  EvalCode("\"Skill\" \"Nature\" 1 ^LoseProf");
+  CHECK_EQ(EvalCode("\"Skill\" \"Nature\" ^Prof"), 1);
+  EvalCode("\"Skill\" \"Nature\" 2 ^GainProf");
+  CHECK_EQ(EvalCode("\"Skill\" \"Nature\" ^Prof"), 2);
+  EvalCode("\"Skill\" \"Nature\" 2 ^LoseProf");
+  EvalCode("\"Skill\" \"Nature\" 1 ^LoseProf");
+  CHECK_EQ(EvalCode("\"Skill\" \"Nature\" ^Prof"), 0);
+  CHECK_EQ(NumProfRows(), rows);  // an empty row goes
 }
 
 // kinds are separate: a Dagger mastery isn't a Dagger proficiency
@@ -86,4 +87,19 @@ TEST(itemquery_lists_item_names)
   CHECK(Has(armor, "Chain Mail"));
   CHECK(Has(armor, "Shield"));
   CHECK(!Has(armor, "Leather Armor"));
+}
+
+// the skill and save formulas read the set, and a change recalculates them
+TEST(formulas_follow_the_set)
+{
+  i32 nature = StatOf("Nature"), pb = StatOf("PB");
+  GiveProf("Skill", "Nature");
+  CHECK_EQ(StatOf("Nature"), nature + pb);
+  EvalCode("\"Skill\" \"Nature\" 2 ^GainProf");
+  CHECK_EQ(StatOf("Nature"), nature + 2*pb);
+  i32 save = StatOf("SaveDEX");
+  GiveProf("Save", "DEX");
+  CHECK_EQ(StatOf("SaveDEX"), save + pb);
+  ClearProfs();
+  CHECK_EQ(StatOf("Nature"), nature);
 }

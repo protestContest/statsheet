@@ -2,8 +2,10 @@
 category: Background
 state: { asi: {}, kit: 0 }
 onadd: 0 "Healer" ^GrantFeature
-  {"MedicineProf" 1 "ReligionProf" 1 "HerbalismKitProf" 1} ^ApplyStats
-onremove: {"MedicineProf" 1 "ReligionProf" 1 "HerbalismKitProf" 1} ^RevertStats
+  "Skill" "Medicine" 1 ^GainProf  "Skill" "Religion" 1 ^GainProf
+  "Tool" "Herbalism Kit" 1 ^GainProf
+onremove: "Skill" "Medicine" 1 ^LoseProf  "Skill" "Religion" 1 ^LoseProf
+  "Tool" "Herbalism Kit" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
   [ "kit" ^GetState 1 = 0 = [] ?
     {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Traveler's Clothes"}

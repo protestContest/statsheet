@@ -2,8 +2,10 @@
 category: Background
 state: { asi: {}, set: 0, kit: 0 }
 onadd: 0 "Lucky" ^GrantFeature
-  {"InsightProf" 1 "StealthProf" 1 "ThievesToolsProf" 1} ^ApplyStats
-onremove: {"InsightProf" 1 "StealthProf" 1 "ThievesToolsProf" 1} ^RevertStats
+  "Skill" "Insight" 1 ^GainProf  "Skill" "Stealth" 1 ^GainProf
+  "Tool" "Thieves' Tools" 1 ^GainProf
+onremove: "Skill" "Insight" 1 ^LoseProf  "Skill" "Stealth" 1 ^LoseProf
+  "Tool" "Thieves' Tools" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
 setup: {
   { "Ability Scores" [
@@ -21,7 +23,7 @@ setup: {
       : 1 + "kit" ^SetState
       1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
       {"Thieves' Tools" "Bedroll" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
-      [ {"Dice" "Dragonchess Set" "Playing Cards" "Three-Dragon Ante Set"} : "Gaming Set" \ ^Menu
+      [ {"parent" "Gaming Set"} ^ItemQuery : "Gaming Set" \ ^Menu
         : 0 < [ _ _ 0 ] ? @ ] . : "set" ^SetState 1 "Gaming Set" ^AddItem _
       0 2 "Dagger" ^AddItem _  0 2 "Pouch" ^AddItem _  Gold 16 + "Gold" ^SetStat 1
     ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }

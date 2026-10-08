@@ -5,9 +5,17 @@
 #include "ui.h"
 
 static ProfRow *rows = 0;
+static u32 version = 0;
 
 char *profKinds[NUM_PROF_KINDS] = {
   "Skill", "Save", "Weapon", "Armor", "Tool", "Language", "Mastery",
+};
+
+// the standard languages: Common (every character's), then the ones
+// creation offers two of
+char *stdLanguages[NUM_STD_LANGUAGES] = {
+  "Common", "Common Sign", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish",
+  "Goblin", "Halfling", "Orc",
 };
 
 i32 ProfKindOf(u32 hash)
@@ -88,8 +96,11 @@ i32 ProfTier(u32 kind, u32 name)
 // it), so a change recalculates them through it
 static void Changed(void)
 {
+  version++;
   RecalcDependents(GetStat("Proficiencies"));
 }
+
+u32 ProfsVersion(void) { return version; }
 
 // a row with no grants and no hand edit goes
 static void Prune(ProfRow *row)

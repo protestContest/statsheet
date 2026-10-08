@@ -5,6 +5,7 @@
 #include "card.h"
 #include "gear.h"
 #include "item.h"
+#include "prof.h"
 
 #define cursorTile  512
 #define cellMargin  10
@@ -32,9 +33,13 @@ typedef struct StatCell {
   View *view;        // drawn; bounds = cursor target
   View *editor;      // run on [A] (the num view or the selector); nil: read-only
   u16 row;
-  bool toggle;       // an on/off stat: [A] flips it
-  char *statName;    // observed for repaint
-  char *statName2;   // second observed stat (a selector's Exp flag), or nil
+  bool toggle;       // an on/off stat or proficiency row: [A] flips it
+  char *statName;    // observed for repaint, or nil
+  char *statName2;   // second observed stat, or nil
+  u8 profKind;       // a proficiency row's cell (statName nil): its kind…
+  u32 profName;      // …and name
+  u8 addKind;        // an Add row: the kind it adds (PROF_*) + 1, else 0
+  void *owned;       // freed with the cell (a selector's ProfRef)
 } StatCell;
 
 // a labeled selector: EditStatView's shape with a SelectView inside
@@ -203,6 +208,10 @@ static void RunCellEditor(StatPage *page, StatCell *cell)
   PlaceCursor(page);
 }
 
+static void SyncCells(StatPage *page);
+static void Observe(StatPage *page, bool on);
+static u32 RunAddProf(u32 kind);
+
 static bool StatPageInput(View *view, u16 input)
 {
   StatPage *page = (StatPage*)view;
@@ -238,9 +247,26 @@ static bool StatPageInput(View *view, u16 input)
   }
   if (KeyPressed(BTN_A)) {
     StatCell *cell = &page->cells[page->selected];
-    if (cell->toggle) {
+    if (cell->toggle && cell->statName) {
       Stat *s = GetStat(cell->statName);
       UpdateStat(s, StatEffective(s) > 0 ? 0 : 1);
+    } else if (cell->toggle) {
+      // a proficiency row: unchecked with no grants, it leaves the list
+      SetProfTier(cell->profKind, cell->profName,
+          ProfRowTier(cell->profKind, cell->profName) > 0 ? 0 : 1);
+      Rect r = cell->view->bounds;
+      Rect *sb = &page->scroll.asView.bounds;
+      OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
+      InvalRect(&r);
+    } else if (cell->addKind) {
+      u32 kind = cell->addKind - 1;
+      u32 name = RunAddProf(kind);
+      SyncCells(page);
+      for (u32 i = 0; name && i < VecCount(page->cells); i++) {
+        StatCell *c = &page->cells[i];
+        if (c->profName == name && c->profKind == kind) { page->selected = i; break; }
+      }
+      MoveSelection(page, page->selected);
     } else if (cell->editor) {
       RunCellEditor(page, cell);
     }
@@ -253,22 +279,15 @@ static bool StatPageInput(View *view, u16 input)
 static void StatPageShown(View *view, bool shown)
 {
   StatPage *page = (StatPage*)view;
-  for (u32 i = 0; i < VecCount(page->cells); i++) {
-    StatCell *cell = &page->cells[i];
-    if (shown) {
-      ObserveStat(HashStr(cell->statName), StatChanged, cell);
-      if (cell->statName2) ObserveStat(HashStr(cell->statName2), StatChanged, cell);
-    } else {
-      UnobserveStat(HashStr(cell->statName), cell);
-      if (cell->statName2) UnobserveStat(HashStr(cell->statName2), cell);
-    }
-  }
+  Observe(page, shown);
+  page->observing = shown;
 }
 
 static void StatPageActivate(View *view, bool active)
 {
   StatPage *page = (StatPage*)view;
 
+  if (active) SyncCells(page);  // a grant elsewhere changed the set
   if (active && VecCount(page->cells) > 0) {
     PlaceCursor(page);
     ShowSprite(page->cursorSprite);
@@ -293,30 +312,23 @@ static void SelStatSet(View *view, i32 value)
   UpdateStat(GetStat((char*)sv->data), value);
 }
 
-// a proficiency selector: data is a (Prof, Exp) stat-name pair; the value
-// is the tier — 0 none, 1 proficient, 2 expertise (Prof and Exp both set,
-// matching the formulas' Prof PB * + Exp PB * + shape)
+// a proficiency selector: data is the row's kind and name; the value is
+// its tier (0 none, 1 proficient, 2 expertise), set as a hand edit
 typedef struct {
-  char *prof;
-  char *exp;
-} ProfPair;
+  u32 kind;
+  u32 name;
+} ProfRef;
 
 static i32 ProfGet(View *view)
 {
-  SelectView *sv = (SelectView*)view;
-  ProfPair *pair = (ProfPair*)sv->data;
-  Stat *exp = GetStat(pair->exp);
-  if (exp->value + exp->adj > 0) return 2;
-  Stat *prof = GetStat(pair->prof);
-  return prof->value + prof->adj > 0 ? 1 : 0;
+  ProfRef *ref = (ProfRef*)((SelectView*)view)->data;
+  return ProfRowTier(ref->kind, ref->name);
 }
 
 static void ProfSet(View *view, i32 value)
 {
-  SelectView *sv = (SelectView*)view;
-  ProfPair *pair = (ProfPair*)sv->data;
-  UpdateStat(GetStat(pair->prof), value >= 1 ? 1 : 0);
-  UpdateStat(GetStat(pair->exp), value == 2 ? 1 : 0);
+  ProfRef *ref = (ProfRef*)((SelectView*)view)->data;
+  SetProfTier(ref->kind, ref->name, value);
 }
 
 static const SelectOption dieOptions[] = {
@@ -329,11 +341,13 @@ static const SelectOption profOptions[] = {
 
 // builders -----------------------------------------------------------------
 
-// an on/off stat's cell: its label and a box, checked while it's above 0
+// an on/off cell: its label and a box, checked while the stat is above 0
+// (or, with no stat, while the proficiency row's tier is)
 typedef struct {
   View asView;
   char *label;
   char *stat;
+  u32 kind, name;
 } CheckStatView;
 
 static void DrawCheckStatView(View *view)
@@ -351,7 +365,7 @@ static void DrawCheckStatView(View *view)
   SetBackground(BG);
   EraseRect(&box);
   FrameRect(&box);
-  if (StatValue(v->stat) > 0) {
+  if ((v->stat ? StatValue(v->stat) : ProfRowTier(v->kind, v->name)) > 0) {
     MoveTo(box.left + 1, box.top + 1); LineTo(box.right - 2, box.bottom - 2);
     MoveTo(box.right - 2, box.top + 1); LineTo(box.left + 1, box.bottom - 2);
   }
@@ -402,6 +416,38 @@ static void AddCheckCell(StatPage *page, u32 row, Rect *bounds, char *label, cha
   InitView((View*)v, bounds, DrawCheckStatView, nil, nil, nil);
   v->label = label;
   v->stat = stat;
+  cell.view = (View*)v;
+  VecPush(page->cells, cell);
+}
+
+// a proficiency row's check cell (statName nil): [A] flips its tier between 0
+// and 1
+static void AddProfCheckCell(StatPage *page, u32 row, Rect *bounds, char *label,
+    u32 kind, u32 name)
+{
+  StatCell cell = {0};
+  cell.row = (u16)row;
+  cell.toggle = true;
+  cell.profKind = (u8)kind;
+  cell.profName = name;
+  CheckStatView *v = Alloc(sizeof(CheckStatView));
+  InitView((View*)v, bounds, DrawCheckStatView, nil, nil, nil);
+  v->label = label;
+  v->stat = nil;
+  v->kind = kind;
+  v->name = name;
+  cell.view = (View*)v;
+  VecPush(page->cells, cell);
+}
+
+// a section's Add row: [A] offers that kind's names
+static void AddAddCell(StatPage *page, u32 row, Rect *bounds, u32 kind)
+{
+  StatCell cell = {0};
+  cell.row = (u16)row;
+  cell.addKind = (u8)(kind + 1);
+  LabelView *v = NewLabelView("Add...");
+  v->asView.bounds = *bounds;
   cell.view = (View*)v;
   VecPush(page->cells, cell);
 }
@@ -462,35 +508,6 @@ static void AddLabeledSelCell(StatPage *page, u32 row, Rect *bounds,
   cell.editor = (View*)&v->sel;
   VecPush(page->cells, cell);
 }
-
-// the (Prof, Exp) pairs the selectors point at — static, since the cells
-// keep the pointers for the page's lifetime
-static ProfPair savePairs[] = {
-  {"SaveSTRProf", "SaveSTRExp"}, {"SaveDEXProf", "SaveDEXExp"},
-  {"SaveCONProf", "SaveCONExp"}, {"SaveINTProf", "SaveINTExp"},
-  {"SaveWISProf", "SaveWISExp"}, {"SaveCHAProf", "SaveCHAExp"},
-};
-
-static ProfPair skillPairs[] = {
-  {"AcrobaticsProf", "AcrobaticsExp"},
-  {"AnimalHandlingProf", "AnimalHandlingExp"},
-  {"ArcanaProf", "ArcanaExp"},
-  {"AthleticsProf", "AthleticsExp"},
-  {"DeceptionProf", "DeceptionExp"},
-  {"HistoryProf", "HistoryExp"},
-  {"InsightProf", "InsightExp"},
-  {"IntimidationProf", "IntimidationExp"},
-  {"InvestigationProf", "InvestigationExp"},
-  {"MedicineProf", "MedicineExp"},
-  {"NatureProf", "NatureExp"},
-  {"PerceptionProf", "PerceptionExp"},
-  {"PerformanceProf", "PerformanceExp"},
-  {"PersuasionProf", "PersuasionExp"},
-  {"ReligionProf", "ReligionExp"},
-  {"SleightOfHandProf", "SleightOfHandExp"},
-  {"StealthProf", "StealthExp"},
-  {"SurvivalProf", "SurvivalExp"},
-};
 
 /*
 The layout: sections (design.md "The stats page"), each a header label, then
@@ -567,65 +584,137 @@ static void Text(Layout *l, char *label, char *stat)
   AddTextCell(l->page, row, &r, label, stat);
 }
 
-// "Leatherworker's Tools" -> LeatherworkersToolsProf: a card's name with
-// spaces, apostrophes and hyphens removed, plus the suffix
-static char *StatFromName(char *name, char *suffix)
+// a selector cell for a proficiency row (a skill's or save's tier), its
+// ProfRef owned by the cell; it repaints with `stat`
+static void ProfSel(StatPage *page, u32 row, Rect *r, u32 kind, char *name, char *stat)
 {
-  char buf[48];
-  u32 k = 0;
-  for (char *c = name; *c && k < sizeof buf - 12; c++) {
-    if (*c != ' ' && *c != '\'' && *c != '-') buf[k++] = *c;
-  }
-  char *end = StrAppend(buf + k, buf + sizeof buf - 1, suffix);
-  return GetString(InternString(buf, (u32)(end - buf)));
+  ProfRef *ref = Alloc(sizeof(ProfRef));
+  ref->kind = kind;
+  ref->name = InternString(name, StrLen(name));
+  NewSelCell(page, row, r, ProfGet, ProfSet, ref, stat, nil,
+      profOptions, (i16)ArrayCount(profOptions));
+  StatCell *cell = &page->cells[VecCount(page->cells) - 1];
+  cell->owned = ref;
+  cell->profKind = (u8)kind;
+  cell->profName = ref->name;
 }
 
-// the weapon masteries: one per weapon card with a mastery property
-static void Masteries(Layout *l)
+/*
+A kind's section (model.md "Proficiencies"): the rows held, in the order they
+were made (a tool's with its tier, the rest a box), then an Add row.
+*/
+static void ProfSection(Layout *l, u32 kind, char *title)
 {
+  Header(l, title);
+  for (u32 i = 0; i < NumProfRows(); i++) {
+    ProfRow *row = ProfRowAt(i);
+    if (row->kind != kind) continue;
+    char *label = LookupString(row->name);
+    if (!label) label = "?";
+    Rect r;
+    if (kind == PROF_TOOL) {
+      bool wide = (i16)TextWidth(label) + 14 + 6 > l->pairW;
+      u32 cellRow = wide && l->col ? l->row + 1 : l->row;
+      Place(l, wide, &r);
+      ProfRef *ref = Alloc(sizeof(ProfRef));
+      *ref = (ProfRef){kind, row->name};
+      AddLabeledSelCell(l->page, cellRow, &r, label, 14, ProfGet, ProfSet, ref, nil, nil,
+          profOptions, (i16)ArrayCount(profOptions));
+      StatCell *cell = &l->page->cells[VecCount(l->page->cells) - 1];
+      cell->owned = ref;
+      cell->profKind = (u8)kind;
+      cell->profName = row->name;
+      continue;
+    }
+    bool wide = (i16)TextWidth(label) + LineHeight() + 4 > l->pairW;
+    u32 cellRow = wide && l->col ? l->row + 1 : l->row;
+    Place(l, wide, &r);
+    AddProfCheckCell(l->page, cellRow, &r, label, kind, row->name);
+  }
+  Rect r;
+  u32 cellRow = l->row;
+  Place(l, false, &r);
+  AddAddCell(l->page, cellRow, &r, kind);
+}
+
+// the Add row's names: a kind's known names not already held
+static void PushName(char ***names, u32 kind, char *name)
+{
+  u32 h = InternString(name, StrLen(name));
+  for (u32 i = 0; i < NumProfRows(); i++) {
+    if (ProfRowAt(i)->kind == kind && ProfRowAt(i)->name == h) return;
+  }
+  for (u32 i = 0; i < VecCount(*names); i++) {
+    if ((*names)[i] == GetString(h)) return;
+  }
+  VecPush(*names, GetString(h));
+}
+
+static void KnownNames(u32 kind, char ***names)
+{
+  if (kind == PROF_SKILL || kind == PROF_SAVE) return;
+  if (kind == PROF_WEAPON) {
+    PushName(names, kind, "Simple Weapons");
+    PushName(names, kind, "Martial Weapons");
+    PushName(names, kind, "Improvised Weapons");
+  }
+  if (kind == PROF_ARMOR) {
+    static char *armor[] = {"Light Armor", "Medium Armor", "Heavy Armor", "Shields"};
+    for (u32 i = 0; i < ArrayCount(armor); i++) PushName(names, kind, armor[i]);
+  }
+  if (kind == PROF_LANGUAGE) {
+    for (u32 i = 0; i < NUM_STD_LANGUAGES; i++) PushName(names, kind, stdLanguages[i]);
+  }
   for (u32 i = 0; i < NumCardsOfType('I'); i++) {
     Card *c = CardOfTypeAt('I', i);
     WeaponData w;
-    if (!WeaponDataOf(c, &w) || !w.mastery) continue;
-    char *stat = StatFromName(GetString(c->id), "Mastery");
-    if (StatExists(stat)) Check(l, GetString(c->id), stat);
-  }
-}
-
-// the tools: one per tool card, or per variant for a tool with variants
-static void Tools(Layout *l)
-{
-  for (u32 i = 0; i < NumCardsOfType('I'); i++) {
-    Card *c = CardOfTypeAt('I', i);
-    if (!ItemIsTool(c)) continue;
+    bool weapon = WeaponDataOf(c, &w);
+    if ((kind == PROF_WEAPON && weapon) || (kind == PROF_MASTERY && weapon && w.mastery)) {
+      PushName(names, kind, GetString(c->id));
+    }
+    if (kind != PROF_TOOL || !ItemIsTool(c)) continue;
     u32 n = 0;
     i32 *variants = CardList(c, HashStr("variants"), &n);
-    if (!n) {
-      char *stat = StatFromName(GetString(c->id), "Prof");
-      if (StatExists(stat)) Check(l, GetString(c->id), stat);
-    }
-    for (u32 k = 0; k < n; k++) {
-      char *name = GetString((u32)variants[k]);
-      char *stat = StatFromName(name, "Prof");
-      if (StatExists(stat)) Check(l, name, stat);
-    }
+    if (!n) PushName(names, kind, GetString(c->id));
+    for (u32 k = 0; k < n; k++) PushName(names, kind, GetString((u32)variants[k]));
   }
 }
 
-void InitStatPage(StatPage *page)
+// [A] on an Add row: a menu of the kind's names, or Other to type one;
+// the pick becomes a row at tier 1 (a hand edit). Its name, or 0.
+static u32 RunAddProf(u32 kind)
+{
+  char **names = 0;
+  KnownNames(kind, &names);
+  u32 n = VecCount(names);
+  MenuItem *items = NewMenuItems(n + 1);
+  for (u32 i = 0; i < n; i++) items[i].label = names[i];
+  items[n].label = "Other...";
+  Menu menu;
+  InitMenuTitled(&menu, profKinds[kind], items, n + 1);
+  i32 pick = RunMenu(&menu);
+  u32 name = 0;
+  if (pick >= 0 && (u32)pick < n) {
+    name = HashStr(names[pick]);
+  } else if (pick == (i32)n) {
+    char text[24] = {0};
+    if (RunKeyboard(profKinds[kind], text, sizeof text - 1) && text[0]) {
+      name = InternString(text, StrLen(text));
+    }
+  }
+  Free(items);
+  FreeVec(names);
+  if (name) SetProfTier(kind, name, 1);
+  return name;
+}
+
+/*
+The cells, built from the stats and the proficiency set: the held rows vary,
+so a change to the set rebuilds them (on activation, or after an edit here).
+*/
+static void BuildCells(StatPage *page)
 {
   i16 lineHeight = LineHeight();
-  Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
-  statPage = page;
-  InitView(&page->asView, &bounds, StatPageDraw, StatPageInput, StatPageActivate, nil);
-  page->asView.shown = StatPageShown;
-  page->title = "Stats";
-  page->cells = 0;
-  page->headers = 0;
-  page->selected = 0;
-  page->cursorSprite = NewSprite(&cursorDef);
-  page->grid.page = page;
-
   i16 W = SCREEN_W - SCROLL_BAR_WIDTH;
   i16 pairW = (W - 3*cellMargin)/2;
   Layout lay = {page, 0, 0, 0, pairW, (i16)(W - 2*cellMargin)};
@@ -637,6 +726,7 @@ void InitStatPage(StatPage *page)
   Num(l, "Prof Bonus", "PB", true);
   Num(l, "Gold", "Gold", false);
   Check(l, "Inspiration", "HeroicInspiration");
+  Num(l, "Max attuned", "MaxAttuned", false);
   Text(l, "Class", "Class");
   Text(l, "Subclass", "Subclass");
   Text(l, "Species", "Species");
@@ -678,6 +768,7 @@ void InitStatPage(StatPage *page)
   // score and floor
   Header(l, "Abilities");
   EndRow(l);
+  static char *saves[] = {"SaveSTR", "SaveDEX", "SaveCON", "SaveINT", "SaveWIS", "SaveCHA"};
   struct {char *label; char *score; char *mod;} abl[] = {
     {"STR", "STR", "ModSTR"}, {"DEX", "DEX", "ModDEX"},
     {"CON", "CON", "ModCON"}, {"INT", "INT", "ModINT"},
@@ -694,9 +785,7 @@ void InitStatPage(StatPage *page)
     SetRect(&r, left + pairW - 42, l->y, left + pairW - 22, l->y + lineHeight);
     AddNumCell(page, l->row, &r, "", abl[i].mod, true);
     SetRect(&r, left + pairW - 14, l->y, left + pairW, l->y + lineHeight);
-    NewSelCell(page, l->row, &r, ProfGet, ProfSet, &savePairs[i],
-        savePairs[i].prof, savePairs[i].exp,
-        profOptions, (i16)ArrayCount(profOptions));
+    ProfSel(page, l->row, &r, PROF_SAVE, abl[i].label, saves[i]);
     if (col == 1) { l->y += lineHeight; l->row++; }
   }
   static char *bases[] = {"STRBase", "DEXBase", "CONBase", "INTBase", "WISBase", "CHABase"};
@@ -728,9 +817,7 @@ void InitStatPage(StatPage *page)
     SetRect(&r, left, l->y, left + pairW - 22, l->y + lineHeight);
     AddNumCell(page, l->row, &r, skl[i].label, skl[i].stat, true);
     SetRect(&r, left + pairW - 14, l->y, left + pairW, l->y + lineHeight);
-    NewSelCell(page, l->row, &r, ProfGet, ProfSet, &skillPairs[i],
-        skillPairs[i].prof, skillPairs[i].exp,
-        profOptions, (i16)ArrayCount(profOptions));
+    ProfSel(page, l->row, &r, PROF_SKILL, Skills[i].label, skl[i].stat);
     if (col == 1) { l->y += lineHeight; l->row++; }
   }
   Num(l, "Pasv Percep", "PasvPercep", false);
@@ -785,33 +872,75 @@ void InitStatPage(StatPage *page)
   }
   l->y += lineHeight; l->row++;  // the odd ninth level half-fills the last row
 
-  Header(l, "Proficiencies");
-  Check(l, "Simple weapons", "SimpleWeaponProf");
-  Check(l, "Martial weapons", "MartialWeaponProf");
-  Check(l, "Improvised", "ImprovisedWeaponProf");
-  Check(l, "Light armor", "LightArmorTraining");
-  Check(l, "Medium armor", "MediumArmorTraining");
-  Check(l, "Heavy armor", "HeavyArmorTraining");
-  Check(l, "Shields", "ShieldTraining");
-  Num(l, "Max attuned", "MaxAttuned", false);
-  Header(l, "Weapon masteries");
-  Masteries(l);
-  Header(l, "Tools");
-  Tools(l);
-  Header(l, "Languages");
-  static char *langs[][2] = {
-    {"Common", "LangCommon"}, {"Common Sign", "LangCommonSign"}, {"Draconic", "LangDraconic"},
-    {"Dwarvish", "LangDwarvish"}, {"Elvish", "LangElvish"}, {"Giant", "LangGiant"},
-    {"Gnomish", "LangGnomish"}, {"Goblin", "LangGoblin"}, {"Halfling", "LangHalfling"},
-    {"Orc", "LangOrc"},
-  };
-  for (u32 i = 0; i < ArrayCount(langs); i++) Check(l, langs[i][0], langs[i][1]);
+  ProfSection(l, PROF_WEAPON, "Weapons");
+  ProfSection(l, PROF_ARMOR, "Armor");
+  ProfSection(l, PROF_MASTERY, "Weapon masteries");
+  ProfSection(l, PROF_TOOL, "Tools");
+  ProfSection(l, PROF_LANGUAGE, "Languages");
   EndRow(l);
 
-  Rect gridBounds = {0, 0, W, l->y};
-  InitView((View*)&page->grid, &gridBounds, StatGridDraw, nil, nil, nil);
+  SetRect(&page->grid.asView.bounds, 0, 0, W, l->y);
+  page->scroll.contentHeight = l->y + 4;  // a little bottom padding past the last row
+  i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
+  i16 maxOffset = page->scroll.contentHeight > viewH ? page->scroll.contentHeight - viewH : 0;
+  if (page->scroll.offset > maxOffset) page->scroll.offset = maxOffset;
+  if (page->selected >= VecCount(page->cells)) page->selected = VecCount(page->cells) - 1;
+  page->profsSeen = ProfsVersion();
+}
 
-  Rect scrollBounds = {0, lineHeight + 2, SCREEN_W, SCREEN_H};
-  InitScrollView(&page->scroll, &scrollBounds, (View*)&page->grid,
-      l->y + 4);  // a little bottom padding past the last row
+static void Observe(StatPage *page, bool on)
+{
+  for (u32 i = 0; i < VecCount(page->cells); i++) {
+    StatCell *cell = &page->cells[i];
+    char *names[] = {cell->statName, cell->statName2};
+    for (u32 k = 0; k < 2; k++) {
+      if (!names[k]) continue;
+      if (on) ObserveStat(HashStr(names[k]), StatChanged, cell);
+      else UnobserveStat(HashStr(names[k]), cell);
+    }
+  }
+}
+
+static void FreeCells(StatPage *page)
+{
+  for (u32 i = 0; i < VecCount(page->cells); i++) {
+    Free(page->cells[i].owned);
+    Free(page->cells[i].view);
+  }
+  for (u32 i = 0; i < VecCount(page->headers); i++) Free(page->headers[i]);
+  FreeVec(page->cells);
+  FreeVec(page->headers);
+  page->cells = 0;
+  page->headers = 0;
+}
+
+// the proficiency set changed since the cells were built: build them again
+static void SyncCells(StatPage *page)
+{
+  if (page->profsSeen == ProfsVersion()) return;
+  if (page->observing) Observe(page, false);
+  FreeCells(page);
+  BuildCells(page);
+  if (page->observing) Observe(page, true);
+  RedrawPage();
+}
+
+void InitStatPage(StatPage *page)
+{
+  Rect bounds = {0, 0, SCREEN_W, SCREEN_H};
+  statPage = page;
+  InitView(&page->asView, &bounds, StatPageDraw, StatPageInput, StatPageActivate, nil);
+  page->asView.shown = StatPageShown;
+  page->title = "Stats";
+  page->cells = 0;
+  page->headers = 0;
+  page->selected = 0;
+  page->observing = false;
+  page->cursorSprite = NewSprite(&cursorDef);
+  page->grid.page = page;
+  Rect zero = {0, 0, 0, 0};
+  InitView((View*)&page->grid, &zero, StatGridDraw, nil, nil, nil);
+  Rect scrollBounds = {0, LineHeight() + 2, SCREEN_W, SCREEN_H};
+  InitScrollView(&page->scroll, &scrollBounds, (View*)&page->grid, 0);
+  BuildCells(page);
 }

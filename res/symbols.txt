@@ -183,18 +183,6 @@ stat SaveCON
 stat SaveINT
 stat SaveWIS
 stat SaveCHA
-stat SaveSTRProf
-stat SaveDEXProf
-stat SaveCONProf
-stat SaveINTProf
-stat SaveWISProf
-stat SaveCHAProf
-stat SaveSTRExp
-stat SaveDEXExp
-stat SaveCONExp
-stat SaveINTExp
-stat SaveWISExp
-stat SaveCHAExp
 stat Acrobatics
 stat AnimalHandling
 stat Arcana
@@ -213,43 +201,7 @@ stat Religion
 stat SleightOfHand
 stat Stealth
 stat Survival
-stat AcrobaticsProf
-stat AnimalHandlingProf
-stat ArcanaProf
-stat AthleticsProf
-stat DeceptionProf
-stat HistoryProf
-stat InsightProf
 stat InitiativeProf
-stat IntimidationProf
-stat InvestigationProf
-stat MedicineProf
-stat NatureProf
-stat PerceptionProf
-stat PerformanceProf
-stat PersuasionProf
-stat ReligionProf
-stat SleightOfHandProf
-stat StealthProf
-stat SurvivalProf
-stat AcrobaticsExp
-stat AnimalHandlingExp
-stat ArcanaExp
-stat AthleticsExp
-stat DeceptionExp
-stat HistoryExp
-stat InsightExp
-stat IntimidationExp
-stat InvestigationExp
-stat MedicineExp
-stat NatureExp
-stat PerceptionExp
-stat PerformanceExp
-stat PersuasionExp
-stat ReligionExp
-stat SleightOfHandExp
-stat StealthExp
-stat SurvivalExp
 stat KnownCantrips
 stat PreparedSpells
 stat L1Slots
@@ -281,104 +233,12 @@ stat Background
 stat CantWalk
 stat WieldingShield
 stat HeroicInspiration
-stat LangCommon
-stat LangCommonSign
-stat LangDraconic
-stat LangDwarvish
-stat LangElvish
-stat LangGiant
-stat LangGnomish
-stat LangGoblin
-stat LangHalfling
-stat LangOrc
 stat DeathFails
 stat DeathPasses
 stat Dying
 stat Attacks
 stat GrappleDC
 stat ShoveDC
-stat SimpleWeaponProf
-stat MartialWeaponProf
-stat ImprovisedWeaponProf
-stat LightArmorTraining
-stat MediumArmorTraining
-stat HeavyArmorTraining
-stat ShieldTraining
-stat BattleaxeMastery
-stat BlowgunMastery
-stat ClubMastery
-stat DaggerMastery
-stat DartMastery
-stat FlailMastery
-stat GlaiveMastery
-stat GreataxeMastery
-stat GreatclubMastery
-stat GreatswordMastery
-stat HalberdMastery
-stat HandCrossbowMastery
-stat HandaxeMastery
-stat HeavyCrossbowMastery
-stat JavelinMastery
-stat LanceMastery
-stat LightCrossbowMastery
-stat LightHammerMastery
-stat LongbowMastery
-stat LongswordMastery
-stat MaceMastery
-stat MaulMastery
-stat MorningstarMastery
-stat MusketMastery
-stat PikeMastery
-stat PistolMastery
-stat QuarterstaffMastery
-stat RapierMastery
-stat ScimitarMastery
-stat ShortbowMastery
-stat ShortswordMastery
-stat SickleMastery
-stat SlingMastery
-stat SpearMastery
-stat TridentMastery
-stat WarPickMastery
-stat WarhammerMastery
-stat WhipMastery
-stat AlchemistsSuppliesProf
-stat BagpipesProf
-stat BrewersSuppliesProf
-stat CalligraphersSuppliesProf
-stat CarpentersToolsProf
-stat CartographersToolsProf
-stat CobblersToolsProf
-stat CooksUtensilsProf
-stat DiceProf
-stat DisguiseKitProf
-stat DragonchessSetProf
-stat DrumProf
-stat DulcimerProf
-stat FluteProf
-stat ForgeryKitProf
-stat GlassblowersToolsProf
-stat HerbalismKitProf
-stat HornProf
-stat JewelersToolsProf
-stat LeatherworkersToolsProf
-stat LuteProf
-stat LyreProf
-stat MasonsToolsProf
-stat NavigatorsToolsProf
-stat PaintersSuppliesProf
-stat PanFluteProf
-stat PlayingCardsProf
-stat PoisonersKitProf
-stat PottersToolsProf
-stat ShawmProf
-stat SmithsToolsProf
-stat ThievesToolsProf
-stat ThreeDragonAnteSetProf
-stat TinkersToolsProf
-stat ViolProf
-stat WeaversToolsProf
-stat WoodcarversToolsProf
 string  turns
 string %d
 string %d left
@@ -417,27 +277,21 @@ string Ability Scores
 string Abjuration
 string Acid
 string Acrobatics
-string AcrobaticsProf
 string Action
 string Add
 string Advantage
 string Adventuring Gear
 string Air
-string Alchemist's Supplies
-string AlchemistsSuppliesProf
 string Alert
 string Ammunition
 string Animal Handling
-string AnimalHandlingProf
 string Arcana
-string ArcanaExp
-string ArcanaProf
 string Arcane Ward
 string Are you one of the targets?
 string Armor
 string Arrows
+string Artisan's Tools
 string Athletics
-string AthleticsProf
 string Attack
 string AttackFrom
 string AttackKind
@@ -445,8 +299,6 @@ string AttackType
 string Attacks vs you
 string B: 50 GP
 string Background
-string Bagpipes
-string BagpipesProf
 string Ball Bearings
 string Bedroll
 string Bestow Curse
@@ -455,8 +307,6 @@ string Bludgeoning
 string Bonus Action
 string Book
 string Both
-string Brewer's Supplies
-string BrewersSuppliesProf
 string CHA
 string CHABase
 string CON
@@ -464,16 +314,12 @@ string CON save DC %d, half on success; fail: Blinded
 string CON save DC %d; half damage on a success
 string CON save DC %d; half on success
 string Calligrapher's Supplies
-string CalligraphersSuppliesProf
 string Caltrops
 string Can't Cast
 string Can't Move
 string Can't Speak
 string Cancel
 string Carpenter's Tools
-string CarpentersToolsProf
-string Cartographer's Tools
-string CartographersToolsProf
 string Cast
 string Cast on yourself?
 string CastLevel
@@ -485,8 +331,6 @@ string Choose a skill
 string Claws
 string ClimbSpeed
 string Club
-string Cobbler's Tools
-string CobblersToolsProf
 string Cold
 string Combat
 string Concentration
@@ -494,8 +338,6 @@ string Conditions
 string Conjuration
 string Consumable
 string Containers
-string Cook's Utensils
-string CooksUtensilsProf
 string Costume
 string Crit
 string DC %d
@@ -515,20 +357,11 @@ string Darkvision
 string Deafened
 string DeathSave
 string Deception
-string DeceptionProf
 string Detect Magic
 string Detect Thoughts
-string Dice
-string DiceProf
 string Disadvantage
 string Divination
 string Dodge
-string Dragonchess Set
-string DragonchessSetProf
-string Drum
-string DrumProf
-string Dulcimer
-string DulcimerProf
 string Duration
 string Earth
 string Enchantment
@@ -545,20 +378,14 @@ string Feature Effects
 string Fine Clothes
 string Fire
 string Fire Play
-string Flute
-string FluteProf
 string FlySpeed
 string Forbiddance
 string Force
-string Forgery Kit
 string Frightened
 string Gaming Set
 string Gem
 string General Feats
-string Glassblower's Tools
-string GlassblowersToolsProf
 string Gold
-string Greatclub
 string Greater Comprehension
 string Gust of Wind
 string HP
@@ -567,14 +394,9 @@ string Heal
 string Healer's Kit
 string Hearing
 string Heavy Crossbow
-string Herbalism Kit
 string History
-string HistoryExp
-string HistoryProf
 string Hold Person
 string Holy Symbol
-string Horn
-string HornProf
 string INT
 string INTBase
 string Illusion
@@ -583,36 +405,23 @@ string Immune
 string Incapacitated
 string Initiative
 string Insight
-string InsightExp
-string InsightProf
 string Inst
 string Intimidation
-string IntimidationProf
 string Investigation
-string InvestigationExp
-string InvestigationProf
 string Invisibility
 string Invisible
 string Iron Pot
 string Item Effects
 string Jewel
-string Jeweler's Tools
-string JewelersToolsProf
 string Keep
 string Kind
 string Lamp
-string Leatherworker's Tools
-string LeatherworkersToolsProf
 string Light
 string Light Crossbow
 string Lightning
 string Longbow
 string Longstrider
 string Lucky
-string Lute
-string LuteProf
-string Lyre
-string LyreProf
 string Mage Hand
 string Magic Initiate
 string Magic Mark
@@ -620,12 +429,9 @@ string Magic Mouth
 string Magic action
 string Magical
 string Manacles
-string Mason's Tools
-string MasonsToolsProf
 string MaxHPBonus
 string Medicine
-string MedicineExp
-string MedicineProf
+string Medium Armor
 string Melee
 string Minor Creation
 string Minor Illusion
@@ -633,10 +439,7 @@ string Minor Sensation
 string Misty Step
 string Musical Instrument
 string Nature
-string NatureExp
-string NatureProf
 string Navigator's Tools
-string NavigatorsToolsProf
 string Necromancy
 string Necrotic
 string No
@@ -650,32 +453,19 @@ string Option A
 string Option B
 string Origin Feats
 string Other
-string Painter's Supplies
-string PaintersSuppliesProf
-string Pan Flute
-string PanFluteProf
 string Paralyzed
 string Parchment
 string Pass without Trace
 string Perception
-string PerceptionExp
-string PerceptionProf
 string Performance
-string PerformanceProf
 string Perfume
 string Permanent
 string Persuasion
-string PersuasionProf
 string Petrified
 string Piercing
-string Playing Cards
-string PlayingCardsProf
 string Poison
 string Poisoned
-string Poisoner's Kit
 string Potion of Climbing
-string Potter's Tools
-string PottersToolsProf
 string Pouch
 string Prestidigitation
 string Projected Ward
@@ -688,8 +478,6 @@ string Reaction
 string Reduce
 string ReliesOn
 string Religion
-string ReligionExp
-string ReligionProf
 string Remove
 string Resistance
 string Rest
@@ -708,8 +496,6 @@ string Saved
 string See Invisibility
 string Self
 string Senses
-string Shawm
-string ShawmProf
 string Shield
 string Shortbow
 string Shovel
@@ -722,10 +508,7 @@ string Slashing
 string Sleep
 string Sleight of Hand
 string SleightOfHand
-string SleightOfHandProf
 string Slow
-string Smith's Tools
-string SmithsToolsProf
 string Spear
 string Species
 string SpeedBonus
@@ -735,7 +518,6 @@ string Spell level
 string Spellbook
 string Starting equipment
 string Stealth
-string StealthProf
 string Stinking Cloud
 string Stored
 string Study action: INT (Investigation) DC %d reveals it
@@ -744,19 +526,14 @@ string Suggestion
 string Summon Beast
 string Summon Fey
 string Survival
-string SurvivalProf
 string Target's DEX save, DC %d
 string Tent
 string Thaumaturgy
 string The Third Eye
 string Thieves' Tools
-string ThievesToolsProf
-string Three-Dragon Ante Set
-string ThreeDragonAnteSetProf
 string Thunder
-string Tinker's Tools
-string TinkersToolsProf
 string TmpHP
+string Tool
 string Tool Proficiency
 string Tools
 string Touch
@@ -767,8 +544,6 @@ string Unconscious
 string Until dispelled
 string Up to %d targets. Are you one?
 string Up to %d targets; are you one?
-string Viol
-string ViolProf
 string WIS
 string WIS save DC %d
 string WIS save DC %d or Charmed
@@ -778,11 +553,7 @@ string WISBase
 string Water
 string Weapon
 string Weapons
-string Weaver's Tools
-string WeaversToolsProf
 string Wizard
-string Woodcarver's Tools
-string WoodcarversToolsProf
 string Yes
 string You
 string ab
@@ -817,6 +588,7 @@ string name
 string on
 string once per turn
 string origin
+string parent
 string picks
 string prepared
 string ranged

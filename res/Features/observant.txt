@@ -2,7 +2,7 @@
 category: General Feats
 prereq: Level 3 > INT 12 > WIS 12 > | &
 state: { asi: {}, skill: {} }
-onremove: "asi" ^GetState ^RevertStats  "skill" ^GetState ^RevertStats
+onremove: "asi" ^GetState ^RevertStats  "skill" ^GetState [ : # 0 = [ _ ] ? "Skill" \ : 0 @ \ 1 @ ^LoseProf ] .
 setup: {
   { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
@@ -10,12 +10,12 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Keen Observer" [
-      "skill" ^GetState ^RevertStats
+      "skill" ^GetState [ : # 0 = [ _ ] ? "Skill" \ : 0 @ \ 1 @ ^LoseProf ] .
       "Keen Observer" {"Insight" "Investigation" "Perception"} ^Menu
-      : 0 < [ _ "skill" ^GetState ^ApplyStats 0 ] ?
-      : {"InsightProf" "InvestigationProf" "PerceptionProf"} \ @ : ^GetStat 0 >
-      [ [ _ {"InsightExp" "InvestigationExp" "PerceptionExp"} \ @ ] ? \ _ ] .
-      ( { ) 1 } : "skill" ^SetState ^ApplyStats 1
+      : 0 < [ _ "skill" ^GetState [ : # 0 = [ _ ] ? "Skill" \ : 0 @ \ 1 @ ^GainProf ] . 0 ] ?
+      {"Insight" "Investigation" "Perception"} \ @
+      ( { ) : "Skill" \ ^Prof 0 > 1 + } : "skill" ^SetState
+      "Skill" \ : 0 @ \ 1 @ ^GainProf 1
     ] 0 1 {"skill"} } }
 bonusaction.list: { { "Quick Search" [ {"Insight" "Medicine" "Perception" "Survival"}
       "Search (Bonus Action)" { Insight "Insight %+d" ^Format Medicine "Medicine %+d" ^Format

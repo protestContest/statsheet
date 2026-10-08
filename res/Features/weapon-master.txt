@@ -2,7 +2,7 @@
 category: General Feats
 prereq: Level 3 >
 state: { asi: {}, kind: {} }
-onremove: "asi" ^GetState ^RevertStats  { "kind" ^GetState [1] ^Each } ^RevertStats
+onremove: "asi" ^GetState ^RevertStats  "kind" ^GetState [ "Mastery" \ 1 ^LoseProf ] ^Each
 setup: {
   { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
@@ -11,25 +11,10 @@ setup: {
     ] 0 1 {"asi"} }
   { "Mastery Property" [
       "Choose a kind of weapon"
-      { { {"ClubMastery" "Club"} {"DaggerMastery" "Dagger"} {"GreatclubMastery" "Greatclub"}
-          {"HandaxeMastery" "Handaxe"} {"JavelinMastery" "Javelin"} {"LightHammerMastery" "Light Hammer"}
-          {"MaceMastery" "Mace"} {"QuarterstaffMastery" "Quarterstaff"} {"SickleMastery" "Sickle"}
-          {"SpearMastery" "Spear"} {"DartMastery" "Dart"} {"LightCrossbowMastery" "Light Crossbow"}
-          {"ShortbowMastery" "Shortbow"} {"SlingMastery" "Sling"} }
-        [ _ SimpleWeaponProf 0 > ] ^Filter [] ^Each
-        { {"BattleaxeMastery" "Battleaxe"} {"FlailMastery" "Flail"} {"GlaiveMastery" "Glaive"}
-          {"GreataxeMastery" "Greataxe"} {"GreatswordMastery" "Greatsword"} {"HalberdMastery" "Halberd"}
-          {"LanceMastery" "Lance"} {"LongswordMastery" "Longsword"} {"MaulMastery" "Maul"}
-          {"MorningstarMastery" "Morningstar"} {"PikeMastery" "Pike"} {"RapierMastery" "Rapier"}
-          {"ScimitarMastery" "Scimitar"} {"ShortswordMastery" "Shortsword"} {"TridentMastery" "Trident"}
-          {"WarhammerMastery" "Warhammer"} {"WarPickMastery" "War Pick"} {"WhipMastery" "Whip"}
-          {"BlowgunMastery" "Blowgun"} {"HandCrossbowMastery" "Hand Crossbow"}
-          {"HeavyCrossbowMastery" "Heavy Crossbow"} {"LongbowMastery" "Longbow"}
-          {"MusketMastery" "Musket"} {"PistolMastery" "Pistol"} }
-        [ _ MartialWeaponProf 0 > ] ^Filter [] ^Each }
+      { {"type" "weapon"} ^ItemQuery [ "Weapon" \ ^Prof 0 > ] ^Filter [ ( { ) : } ] ^Each }
       1 "kind" ^GetState ^Choose : # 1 = 0 = [ _ 0 ] ?
-      { "kind" ^GetState [1] ^Each } ^RevertStats
-      : "kind" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+      "kind" ^GetState [ "Mastery" \ 1 ^LoseProf ] ^Each
+      : "kind" ^SetState [ "Mastery" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"kind"} } }
 longrest.rows: { { "Weapon Master: change the weapon kind (Edit)" [ 0 ] 0 0 {} } }
 

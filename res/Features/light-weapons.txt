@@ -13,7 +13,7 @@ bonusaction.list: "w" ^GetState 0 = "used" ^GetState | [ {} ] ?
     "another Light weapon" 1 } }
 attack.list: "w" ^GetState 0 = "used" ^GetState | [ {} ] ?
   "w" ^GetState : "mastery" ^ItemInfo "Nick" = \ "mastered" ^ItemInfo &
-  DaggerMastery LightHammerMastery + ScimitarMastery + SickleMastery + 0 > | 0 = [ {} ] ?
+  {"Dagger" "Light Hammer" "Scimitar" "Sickle"} [ "Mastery" \ ^Prof ] ^Filter # 0 > | 0 = [ {} ] ?
   { { "Off-hand attack (Nick)" [
       [ : "light" ^ItemInfo 0 = [ _ 0 ] ?  : "w" ^GetState = [ _ 0 ] ?
         : "mastery" ^ItemInfo "Nick" = \ "mastered" ^ItemInfo &

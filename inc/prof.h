@@ -20,6 +20,8 @@ typedef struct {
 } ProfRow;
 
 extern char *profKinds[NUM_PROF_KINDS];  // "Skill", "Save", …
+#define NUM_STD_LANGUAGES 10
+extern char *stdLanguages[NUM_STD_LANGUAGES];  // Common, then creation's Choose-2
 i32 ProfKindOf(u32 hash);                // a kind string's PROF_*, -1 if none
 
 i32 RowTier(ProfRow *row);
@@ -31,6 +33,7 @@ void SetProfTier(u32 kind, u32 name, i32 tier);         // a hand edit
 u32 NumProfRows(void);
 ProfRow *ProfRowAt(u32 i);
 void ClearProfs(void);
+u32 ProfsVersion(void);              // bumped by every change
 void RestoreProfRow(ProfRow row);      // a saved row, as it was
 
 void TrapProf(CalcState *state);       // kind name ^Prof -- tier

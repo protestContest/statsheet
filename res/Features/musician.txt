@@ -1,15 +1,14 @@
 =F Musician
 category: Origin Feats
 state: { inst: {}, sung: 0 }
-onremove: { "inst" ^GetState [1] ^Each } ^RevertStats
+onremove: "inst" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
 setup: { { "Musical Instruments" [
-      "Choose three Musical Instruments" {{"BagpipesProf" "Bagpipes"} {"DrumProf" "Drum"}
-          {"DulcimerProf" "Dulcimer"} {"FluteProf" "Flute"} {"HornProf" "Horn"} {"LuteProf" "Lute"}
-          {"LyreProf" "Lyre"} {"PanFluteProf" "Pan Flute"} {"ShawmProf" "Shawm"} {"ViolProf" "Viol"}}
+      "Choose three Musical Instruments"
+        { {"parent" "Musical Instrument"} ^ItemQuery [ ( { ) : } ] ^Each }
         3 "inst" ^GetState ^Choose
       : # 3 = 0 = [ _ 0 ] ?
-      { "inst" ^GetState [1] ^Each } ^RevertStats
-      : "inst" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+      "inst" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
+      : "inst" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"inst"} } }
 shortrest.rows: { { "Encouraging Song" [ 1 "sung" ^SetState 1 ] [ PB "%d allies" ^Format ]
     "Musical Instrument" ^HasItem 0 > {"sung"} } }

@@ -2,5 +2,6 @@
 category: Tools
 tool: INT {"Discern a gem's value" 15}
 price: 25
+tags: {"Artisan's Tools"}
 
 Artisan's Tools. Ability: Intelligence. Utilize: Discern a gem's value (DC 15). Craft: Arcane Focus, Holy Symbol.

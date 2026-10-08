@@ -559,7 +559,7 @@ attack that isn't an attack roll; Concentration always ends at a long rest; the
 Stats page lists every stat; `Stats.txt` starts at no character (Level 0). 283 host
 tests pass and the emulator sessions run.
 
-## Stage 16. Proficiencies
+## Stage 16. Proficiencies *(done)*
 
 Proficiency becomes its own system, a set of named entries, rather than about 140 stats
 fixed in the ROM (36 skill and 12 save Prof/Exp stats, 37 tools, 38 masteries, 10
@@ -620,6 +620,9 @@ Rogue's Expertise shows E and doubles the bonus; a scanned homebrew tool appears
 Tools' Add and in Crafter's choices, and once checked its Utilize adds the
 Proficiency Bonus; removing a feat
 removes only its own grants.
+
+**Done:** against Statpack 487ad40. The Stats page rebuilds its proficiency sections
+when the set changes; Max attuned moved to Character. 294 host tests pass.
 
 ## Where the code differs from the docs
 

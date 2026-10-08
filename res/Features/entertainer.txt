@@ -2,9 +2,9 @@
 category: Background
 state: { asi: {}, tool: {}, set: 0, kit: 0 }
 onadd: 0 "Musician" ^GrantFeature
-  {"AcrobaticsProf" 1 "PerformanceProf" 1} ^ApplyStats
-onremove: {"AcrobaticsProf" 1 "PerformanceProf" 1} ^RevertStats
-  "asi" ^GetState ^RevertStats  { "tool" ^GetState [1] ^Each } ^RevertStats
+  "Skill" "Acrobatics" 1 ^GainProf  "Skill" "Performance" 1 ^GainProf
+onremove: "Skill" "Acrobatics" 1 ^LoseProf  "Skill" "Performance" 1 ^LoseProf
+  "asi" ^GetState ^RevertStats  "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
   [ "kit" ^GetState 1 = 0 = [] ?
     {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
     "set" ^GetState 1 "Musical Instrument" ^RemoveItem
@@ -17,13 +17,11 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Tool Proficiency" [
-      { "tool" ^GetState [1] ^Each } ^RevertStats
-      {{"BagpipesProf" "Bagpipes"} {"DrumProf" "Drum"} {"DulcimerProf" "Dulcimer"}
-        {"FluteProf" "Flute"} {"HornProf" "Horn"} {"LuteProf" "Lute"} {"LyreProf" "Lyre"}
-        {"PanFluteProf" "Pan Flute"} {"ShawmProf" "Shawm"} {"ViolProf" "Viol"}} : (
-      { "Choose a Musical Instrument" ) 1 "tool" ^GetState ^Choose
-        : "tool" ^SetState [1] ^Each } ^ApplyStats
-      [ 0 @ "tool" ^GetState ^Contains ] ^Filter 0 \ [ \ _ 1 @ ] ^Each
+      "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
+      "Choose a Musical Instrument" { {"parent" "Musical Instrument"} ^ItemQuery
+        [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
+        1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
+      "tool" ^GetState 0 \ [ \ _ ] ^Each
       [ "kit" ^GetState 1 = [ "set" ^GetState 1 "Musical Instrument" ^RemoveItem
         : 1 "Musical Instrument" ^AddItem _ ] ? ] . "set" ^SetState 1
     ] 0 1 {"tool"} }

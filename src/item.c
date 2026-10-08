@@ -1,4 +1,5 @@
 #include "item.h"
+#include "prof.h"
 #include "instance.h"
 #include "save.h"
 #include "hooks.h"
@@ -670,11 +671,9 @@ it costs, only when something applies (model.md "Equipment").
 */
 static bool ArmorConfirm(Item *item)
 {
-  static char *training[] = {nil, "LightArmorTraining", "MediumArmorTraining",
-                             "HeavyArmorTraining", "ShieldTraining"};
   ArmorData a;
   if (!ArmorDataOf(item->def, &a)) return true;
-  bool untrained = StatValue(training[a.type]) <= 0;
+  bool untrained = ProfTier(PROF_ARMOR, item->def->id) <= 0;
   bool weak = a.str && StatValue("STR") < a.str;
   if (!untrained && !weak) return true;
   static char msg[160];

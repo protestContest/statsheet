@@ -3,7 +3,7 @@ category: General Feats
 prereq: Level 3 >
 state: { asi: {}, prof: {}, exp: {} }
 onremove: "asi" ^GetState ^RevertStats
-  { "prof" ^GetState [1] ^Each "exp" ^GetState [1] ^Each } ^RevertStats
+  "prof" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each  "exp" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each
 setup: {
   { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
@@ -11,28 +11,16 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Skills" [
-      { "prof" ^GetState [1] ^Each "exp" ^GetState [1] ^Each } ^RevertStats
-      {{"AcrobaticsProf" "AcrobaticsExp" "Acrobatics"}
-       {"AnimalHandlingProf" "AnimalHandlingExp" "Animal Handling"}
-       {"ArcanaProf" "ArcanaExp" "Arcana"} {"AthleticsProf" "AthleticsExp" "Athletics"}
-       {"DeceptionProf" "DeceptionExp" "Deception"} {"HistoryProf" "HistoryExp" "History"}
-       {"InsightProf" "InsightExp" "Insight"}
-       {"IntimidationProf" "IntimidationExp" "Intimidation"}
-       {"InvestigationProf" "InvestigationExp" "Investigation"}
-       {"MedicineProf" "MedicineExp" "Medicine"} {"NatureProf" "NatureExp" "Nature"}
-       {"PerceptionProf" "PerceptionExp" "Perception"}
-       {"PerformanceProf" "PerformanceExp" "Performance"}
-       {"PersuasionProf" "PersuasionExp" "Persuasion"}
-       {"ReligionProf" "ReligionExp" "Religion"}
-       {"SleightOfHandProf" "SleightOfHandExp" "Sleight of Hand"}
-       {"StealthProf" "StealthExp" "Stealth"} {"SurvivalProf" "SurvivalExp" "Survival"}} (
+      "prof" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each  "exp" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each
+      {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
+        "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance" "Persuasion"
+        "Religion" "Sleight of Hand" "Stealth" "Survival"} (
       "Choose a skill proficiency"
-      { ) : ( [ 0 @ ^GetStat 0 = ] ^Filter [ ( { ) : 0 @ \ 2 @ } ] ^Each }
-      1 "prof" ^GetState ^Choose : "prof" ^SetState ( { ) [1] ^Each } ^ApplyStats
+      { ) : ( [ "Skill" \ ^Prof 0 = ] ^Filter [ ( { ) : } ] ^Each }
+      1 "prof" ^GetState ^Choose : "prof" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each
       "Choose a skill for Expertise"
-      { ) : ( [ : 0 @ ^GetStat 0 > \ 1 @ ^GetStat 0 = & ] ^Filter
-        [ ( { ) : 1 @ \ 2 @ } ] ^Each }
-      1 "exp" ^GetState ^Choose : "exp" ^SetState ( { ) [1] ^Each } ^ApplyStats
+      { ) : ( [ "Skill" \ ^Prof 1 = ] ^Filter [ ( { ) : } ] ^Each }
+      1 "exp" ^GetState ^Choose : "exp" ^SetState [ "Skill" \ 2 ^GainProf ] ^Each
       ) _ 1
     ] 0 1 {"prof" "exp"} } }
 

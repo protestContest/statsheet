@@ -229,7 +229,7 @@ adds 1d4 only on saves.
 | `^Choose` options from values labelled by their own name (`list -- options`) | `( { ) [ ( { ) : } ] ^Each }`: the aux stack carries a value past `{`, so it lands inside the list |
 | keep the list items that pass a test | `{"INT" "WIS" "CHA"} [ ^GetStat 12 > ] ^Filter` |
 | a list built conditionally | `{ [ Level 4 < [ "INT" ] ? ] . "WIS" }`: a list collects whatever the code between its braces pushes, so a called guard adds an item or nothing |
-| a stat by computed name | pick it from a list of literal names: `{"SaveSTRProf" "SaveDEXProf" "SaveCONProf" "SaveINTProf" "SaveWISProf" "SaveCHAProf"} i @ ^GetStat`. Never build a stat name with `^Format`; spell slots have their own verbs (§H.9) |
+| a stat by computed name | pick it from a list of literal names: `{"SaveSTR" "SaveDEX" "SaveCON" "SaveINT" "SaveWIS" "SaveCHA"} i @ ^GetStat`. Never build a stat name with `^Format`; spell slots have their own verbs (§H.9) |
 | the slot levels with a slot left (`-- list`) | `{ MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter` |
 | a cast level with a fallback for hand-added effects | `"CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] .` (3 = the spell's base level) |
 
@@ -379,7 +379,8 @@ traits are code on that card, or features/effects it grants.
 - **Picks** (skills, tools, ability scores, damage types) live in a plain slot as a
   list, made by a `setup` row (§G.9) with `^Choose` or `^AbilityBumps` (§H.13). Stat
   changes from picks are applied with `^ApplyStats` and undone with `^RevertStats`
-  (§H.2). Pattern: §III, "Picks".
+  (§H.2); proficiency picks are granted with `^GainProf` and taken back with
+  `^LoseProf` (§I.1). Pattern: §III, "Picks".
 - **Plain state the player may need to fix needs an `onedit`** (scratch values set and
   cleared within one hook don't).
 - **A `setup` slot holding 0 counts as unset.** A value that can be 0 (a caster's
@@ -528,7 +529,7 @@ weapon: 1d4 Piercing simple finesse light thrown(20/60) mastery(nick)
 |---|---|
 | dice | `NdM`, or a flat number (`1`: no die; the ability modifier still adds) |
 | type | a damage type |
-| category | `simple`, `martial`, `improvised` (proficient only with `ImprovisedWeaponProf`, which Tavern Brawler gives) |
+| category | `simple`, `martial`, `improvised`: proficiency is the weapon's own `Weapon` row or its category's (`"Simple Weapons"`, `"Martial Weapons"`, `"Improvised Weapons"`, which Tavern Brawler gives; §I.1) |
 | properties | `finesse`, `light`, `heavy`, `two-handed`, `reach`, `loading`, `ammunition`, `versatile(NdM)`, `thrown(N/M)`, `ranged(N/M)`. A ranged weapon you throw (Dart) is `ranged(20/60) thrown`: no melee entry, and `"thrown" ^ItemInfo` reads its range |
 | mastery | `mastery(name)`: the weapon's mastery property, one of `cleave` `graze` `nick` `push` `sap` `slow` `topple` `vex` (any case; `"mastery" ^ItemInfo` reads it capitalized, `"Nick"`) |
 
@@ -578,10 +579,11 @@ tool: DEX {"Write text with impressive flourishes" 15} {"Forge a document" 20}
 ```
 
 The ability, then Utilize entries `{label DC}`. The engine gives the item a Use that
-offers the entries and rolls the check (PB if the character has the tool's `…Prof`).
-A tool with variants (Gaming Set: Dice, Dragonchess Set, Playing Cards, Three-Dragon
-Ante Set; Musical Instrument: Lute, …) reads the `…Prof` of its variant's name
-(`LuteProf`), and its check's `Skill` field is the variant's name (`"Dice"`). Owning
+offers the entries and rolls the check (PB with the tool's `Tool` row, §I.1). A tool
+with variants (Gaming Set: Dice, Dragonchess Set, Playing Cards, Three-Dragon Ante
+Set; Musical Instrument: Lute, …) reads its variant's row (`"Lute"`, or the card's,
+`"Musical Instrument"`: the fixed parent), and its check's `Skill` field is the
+variant's name (`"Dice"`). Owning
 the tool is enough to use it; tools aren't `holdable`. Ammunition is one card with variants (Arrows, Bolts, Firearm Bullets,
 Needles, Sling Bullets), `policy: many`, so each kind stacks; one unit is the bundle
 it's sold in. Magic ammunition is its own card with the same variants (Ammunition +1),
@@ -907,8 +909,7 @@ labelled **Trigger**, which the player presses when it happens.
   `^SetVariant` (Add Effect is the one that asks, for effects). **One pick driving
   several benefits** (Resilient: +1 to an ability and its save proficiency): variants
   named by what code needs (`{"STR" "DEX" …}`), a row that `^Menu`s the options that
-  apply, `^SetVariant`s the pick, and builds the stat pairs from it
-  (`^Variant "Save%sProf" ^Format`).
+  apply, `^SetVariant`s the pick, and grants from it (`"Save" ^Variant 1 ^GainProf`).
 - **A feature granted by a card goes when that card goes** (the Source cascade);
   `onremove` needs no `^RevokeGrants`, which is for re-picking.
 - **A card added from code whose `setup` slots are already set** (Aid's amount copied
@@ -1081,7 +1082,7 @@ An unknown spell name alerts; ^Cast, ^CastAt and ^Prepay give -1.
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |
 | `variant n name ^RemoveItem` | remove up to n of an item (0 is harmless) (variant 0: any, the plain copies first). Self's own instance goes first when it's that item (a thrown flask), then the newest; removing the last unit is safe |
 | `amount ^Pay` | `-- 1/0`: spend Gold after a confirm; alerts when short |
-| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"damage"` (the weapon's damage type); `"price"` (this item's price); `"mastered"` (1 when the character has the mastery of this weapon's kind: its `<Kind>Mastery` stat is above 0); `"mastery"` (its mastery property's name hash, `"Nick"`, or 0); `"bonus"` (the `+N` of a magic variant, else 0); `"ac"` (armor's base AC, a shield's bonus, with any `+N`). Item 0 reads 0 |
+| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"damage"` (the weapon's damage type); `"price"` (this item's price); `"mastered"` (1 when the character has the mastery of this weapon's kind: a `Mastery` row named for its card, §I.1); `"mastery"` (its mastery property's name hash, `"Nick"`, or 0); `"bonus"` (the `+N` of a magic variant, else 0); `"ac"` (armor's base AC, a shield's bonus, with any `+N`). Item 0 reads 0 |
 
 ### H.12 Loops and math
 | Trap | Effect |
@@ -1135,27 +1136,20 @@ skills, `Initiative`, `MaxHP`, the spell numbers) takes no deltas: change its in
 (`ACBonus`, `SpeedBonus`, `SaveBonus`, a base or floor, a counter). A bonus on only
 some rolls is a `roll.before` group (Pass without Trace's +10 to Stealth checks).
 
-Proficiency, expertise and training stats (`…Prof`, `…Exp`, `…Training`) count their
-sources: each source adds 1 (`{"ArcanaProf" 1} ^ApplyStats`) and takes it back, and
-any count above 0 means proficient, so two sources of one skill never double it.
-
 | Group | Stats |
 |---|---|
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` (each the picked card's name hash: "on your spell list" is `"classes" ^SpellInfo Class ^Contains`) |
 | HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON`, `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back, and `MaxHPBonus`: a flat bonus, Aid's 5, plus 5 per slot level above 2, Boon of Fortitude's 40), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
-| Saves | `SaveSTR` … `SaveCHA`; `SaveBonus` (added to every save, death saves too: Cloak of Protection); counters `SaveSTRProf` …, `SaveSTRExp` … |
-| Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; counters `<Skill>Prof`, `<Skill>Exp` |
-| Tools | one per tool: its name with spaces, apostrophes and hyphens removed, plus `Prof`: `AlchemistsSuppliesProf`, `BagpipesProf`, `BrewersSuppliesProf`, `CalligraphersSuppliesProf`, `CarpentersToolsProf`, `CartographersToolsProf`, `CobblersToolsProf`, `CooksUtensilsProf`, `DiceProf`, `DisguiseKitProf`, `DragonchessSetProf`, `DrumProf`, `DulcimerProf`, `FluteProf`, `ForgeryKitProf`, `GlassblowersToolsProf`, `HerbalismKitProf`, `HornProf`, `JewelersToolsProf`, `LeatherworkersToolsProf`, `LuteProf`, `LyreProf`, `MasonsToolsProf`, `NavigatorsToolsProf`, `PaintersSuppliesProf`, `PanFluteProf`, `PlayingCardsProf`, `PoisonersKitProf`, `PottersToolsProf`, `ShawmProf`, `SmithsToolsProf`, `ThievesToolsProf`, `ThreeDragonAnteSetProf`, `TinkersToolsProf`, `ViolProf`, `WeaversToolsProf`, `WoodcarversToolsProf` |
-| Weapons, armor | `SimpleWeaponProf`, `MartialWeaponProf`, `ImprovisedWeaponProf`, `LightArmorTraining`, `MediumArmorTraining`, `HeavyArmorTraining`, `ShieldTraining`; masteries, one counter per weapon kind, named like the tools (the weapon card's name, spaces and hyphens removed, plus `Mastery`): `DaggerMastery`, `LightHammerMastery`, `HandCrossbowMastery`…, raised by what unlocks the mastery (Weapon Master, a class's Weapon Mastery) |
+| Saves | `SaveSTR` … `SaveCHA` (from the `Save` rows, §I.1); `SaveBonus` (added to every save, death saves too: Cloak of Protection) |
+| Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival` (from the `Skill` rows, §I.1) |
 | AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
 | Movement | `Speed` (30 plus `SpeedBonus`, never below 0; it reads 0 while `CantWalk` is above 0, so a card that doubles Speed computes `30 SpeedBonus +`); `SpeedBonus` (Exhaustion −5 a level, Speedy +10); `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it; while it's above 0, every speed shows 0) |
-| Combat | `Initiative` (adds PB while the `InitiativeProf` counter is above 0: Alert), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod`; `Attacks` (attacks per Attack action, 1 by default; sources don't add: Extra Attack raises it to 2 while it works, Three Extra Attacks to 4, as with the speeds; a limit like Slow's "one attack" lowers it by a stored delta) |
+| Combat | `Initiative` (adds PB while the `InitiativeProf` counter is above 0: Alert's Initiative Proficiency, a stat, not a row), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod`; `Attacks` (attacks per Attack action, 1 by default; sources don't add: Extra Attack raises it to 2 while it works, Three Extra Attacks to 4, as with the speeds; a limit like Slow's "one attack" lowers it by a stored delta) |
 | Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card; 0 without a Spellcasting or Pact Magic feature, which is how a feat's prerequisite tests for one: `SpellAbility 0 = 0 =`), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk` (positive = something stops your movement), `WieldingShield` (positive = a shield is equipped; the engine keeps it) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
 | Turn | `ReactionUsed`, `BonusActionUsed` (1 once spent: read them to gate; spend with `^SpendTime`; Take Turn and Begin Combat clear them) |
-| Languages | `LangCommon` `LangCommonSign` `LangDraconic` `LangDwarvish` `LangElvish` `LangGiant` `LangGnomish` `LangGoblin` `LangHalfling` `LangOrc` |
 | Death | `DeathFails`, `DeathPasses` (the tallies, which death-save riders read), `Dying` |
 
 - **Deltas, not sets.** `onadd` adds, `onremove` subtracts the same amount.
@@ -1184,6 +1178,32 @@ any count above 0 means proficient, so two sources of one skill never double it.
   `^GainTempHP` (§H.10), except that temporary HP a card gave can be set to 0 when
   they vanish, and a card whose text replaces your temporary HP (Polymorph's form) sets
   `TmpHP` to 0 before its `^GainTempHP`.
+
+### I.1 Proficiencies
+
+Proficiency isn't a stat: it's the character's set of rows (model.md
+"Proficiencies"), read with `kind name ^Prof` and changed with `^GainProf` /
+`^LoseProf` (§H.2).
+
+| Kind | Names |
+|---|---|
+| `Skill` | the display name: `"Acrobatics"` `"Animal Handling"` `"Arcana"` `"Athletics"` `"Deception"` `"History"` `"Insight"` `"Intimidation"` `"Investigation"` `"Medicine"` `"Nature"` `"Perception"` `"Performance"` `"Persuasion"` `"Religion"` `"Sleight of Hand"` `"Stealth"` `"Survival"` |
+| `Save` | `"STR"` `"DEX"` `"CON"` `"INT"` `"WIS"` `"CHA"` |
+| `Weapon` | a weapon card's name, or `"Simple Weapons"`, `"Martial Weapons"`, `"Improvised Weapons"` |
+| `Armor` | `"Light Armor"`, `"Medium Armor"`, `"Heavy Armor"`, `"Shields"` |
+| `Tool` | a tool card's name, or a variant's (`"Lute"`, `"Dice"`) |
+| `Language` | any name: `"Common"`, `"Common Sign"`, `"Draconic"`, `"Dwarvish"`, `"Elvish"`, `"Giant"`, `"Gnomish"`, `"Goblin"`, `"Halfling"`, `"Orc"` (creation's), and any other a card grants |
+| `Mastery` | a weapon card's name: you can use its mastery property |
+
+- **Grants count:** each source grants once (`onadd: "Tool" "Thieves' Tools" 1
+  ^GainProf`) and takes its grant back (`onremove: … ^LoseProf`), so two sources of
+  one skill survive losing one. Tier 2 is an expertise grant; "proficiency, or
+  Expertise if you already have it" reads `^Prof` first.
+- **The parent:** `^Prof` also reads a weapon's category, an armor's type and a tool
+  variant's card, so ask about the item itself (`"Weapon" "Longsword" ^Prof`). A
+  homebrew category isn't one of them: such a card checks both rows.
+- **Skills and saves** are computed stats that read their rows (`Arcana` = `ModINT`
+  plus PB times the tier): change the row, never the stat.
 
 ## J. Shared effect cards
 
@@ -1582,25 +1602,27 @@ shortrest.rows: { { "X ends" [ 0 ] 0 0 {} } }
 longrest.rows: { { "X ends" [ 0 ] 0 0 {} } }
 ```
 
-**Picks (a background):** the slot holds the picked values; the row reverts the old
-stats, asks again with the old picks checked, stores the answer and applies it.
+**Picks (a background):** the slot holds the picked names; the row takes back the old
+grants, asks again with the old picks checked, stores the answer and grants it.
 ```
 state: { skills: {}, asi: {} }
 setup: {
   { "Skills" [
-      { "skills" ^GetState [1] ^Each } ^RevertStats
-      { "Choose Skills" {{"ArcanaProf" "Arcana"} {"HistoryProf" "History"}} 2 "skills" ^GetState ^Choose
-        : "skills" ^SetState [1] ^Each } ^ApplyStats 1
+      "skills" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
+      "Choose Skills" {{"Arcana" "Arcana"} {"History" "History"}} 2 "skills" ^GetState ^Choose
+      : "skills" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"skills"} }
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"CON" "INT" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} } }
-onremove: { "skills" ^GetState [1] ^Each } ^RevertStats  "asi" ^GetState ^RevertStats
+onremove: "skills" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each  "asi" ^GetState ^RevertStats
 ```
-Fixed proficiencies need no row: `onadd: {"CalligraphersSuppliesProf" 1} ^ApplyStats`,
-reverted the same way in `onremove`.
+Fixed proficiencies need no row: `onadd: "Tool" "Calligrapher's Supplies" 1 ^GainProf`,
+and `onremove` the same with `^LoseProf`. A choice of items builds its options from
+`^ItemQuery` (§H.11), so a scanned tool appears: `{"tag" "Artisan's Tools"} ^ItemQuery`
+for the Artisan's Tools, `{"parent" "Musical Instrument"}` for an instrument.
 
 **A fixed increase** (one ability, no choice) needs no row: `onadd: STRBase 20 < [ {"STRBase"
 1} : "asi" ^SetState ^ApplyStats ] ?`, and `onremove` reverts `"asi"`. The cap compares

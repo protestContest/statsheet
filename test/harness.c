@@ -9,6 +9,7 @@
 #include "card.h"
 #include "instance.h"
 #include "damage.h"
+#include "prof.h"
 #include "spells.h"
 #include "effect.h"
 #include "feature.h"
@@ -447,6 +448,18 @@ i32 StatOf(char *name)
   return StatEffective(s);
 }
 
+static u32 ProfKindHash(char *kind) { return (u32)ProfKindOf(HashStr(kind)); }
+
+i32 ProfOf(char *kind, char *name)
+{
+  return ProfTier(ProfKindHash(kind), InternString(name, StrLen(name)));
+}
+
+void GiveProf(char *kind, char *name)
+{
+  GainProf(ProfKindHash(kind), InternString(name, StrLen(name)), 1, 1);
+}
+
 i32 EvalCode(char *code)
 {
   CalcState state;
@@ -468,10 +481,12 @@ static void Fixture(void)
 {
   static const struct { char *stat; i32 value; } fixture[] = {
     {"Level", 6}, {"STRBase", 9}, {"DEXBase", 12}, {"CONBase", 14}, {"INTBase", 18},
-    {"WISBase", 14}, {"ArcanaProf", 1}, {"HistoryProf", 1}, {"InvestigationProf", 1},
-    {"Gold", 25}, {"HeroicInspiration", 1},
+    {"WISBase", 14}, {"Gold", 25}, {"HeroicInspiration", 1},
   };
   for (u32 i = 0; i < ArrayCount(fixture); i++) UpdateStat(GetStat(fixture[i].stat), fixture[i].value);
+  GiveProf("Skill", "Arcana");
+  GiveProf("Skill", "History");
+  GiveProf("Skill", "Investigation");
 }
 
 static void Boot(void)

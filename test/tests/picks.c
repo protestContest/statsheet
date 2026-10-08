@@ -85,7 +85,7 @@ TEST(background_row_repicks_and_revokes)
   UpdateStat(GetStat("WISBase"), 12);
   UpdateStat(GetStat("CHABase"), 10);
   Feature *acolyte = Grant("Acolyte");
-  CHECK_EQ(StatOf("InsightProf"), 1);
+  CHECK_EQ(ProfOf("Skill", "Insight"), 1);
   Answer(0);                     // Ability Scores
   Answer(2); Answer(1); Answer(0);
   RunFeatureSetup(acolyte, "Acolyte");
@@ -100,17 +100,16 @@ TEST(background_row_repicks_and_revokes)
   RevokeFeature(acolyte->def);
   CHECK_EQ(StatOf("WIS"), 12);
   CHECK_EQ(StatOf("CHA"), 10);
-  CHECK_EQ(StatOf("InsightProf"), 0);
+  CHECK_EQ(ProfOf("Skill", "Insight"), 0);
 }
 
 // proficiency counts its sources: losing one keeps the other's
 TEST(proficiency_counts_its_sources)
 {
   Lenient(true);
-  UpdateStat(GetStat("InsightProf"), 0);
   i32 plain = StatOf("Insight");
   Feature *acolyte = Grant("Acolyte");
-  EvalCode("{\"InsightProf\" 1} ^ApplyStats");
+  GiveProf("Skill", "Insight");
   CHECK_EQ(StatOf("Insight"), plain + StatOf("PB"));
   RevokeFeature(acolyte->def);
   CHECK_EQ(StatOf("Insight"), plain + StatOf("PB"));

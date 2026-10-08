@@ -71,6 +71,8 @@ char *Isolated(void (*fn)(void *), void *arg);
 
 // engine helpers
 i32 StatOf(char *name);  // a stat's effective value
+i32 ProfOf(char *kind, char *name);     // kind name ^Prof
+void GiveProf(char *kind, char *name);  // one proficiency grant (kind name 1 ^GainProf)
 // runs statlang as card code would; returns the top of the stack (0 if empty)
 i32 EvalCode(char *code);
 void EraseSaveMemory(void);

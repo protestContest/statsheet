@@ -329,7 +329,19 @@ then levels newest first, a line above each level's header; within a level, usab
 background and species. A pinned feature shows in both places; pins survive a save.
 The header reopens that level's checklist with its choices.
 
-**11.2 Menus and idle.** *Prereq:* Fresh Wizard.
+**11.2 Stats page proficiencies.** *Prereq:* Fresh Wizard (Acolyte, picked languages).
+1. On the Stats page, set a skill's tier to E; set it back.
+2. Scroll to the bottom: Weapons, Armor, Weapon masteries, Tools, Languages.
+3. Languages' Add... → a language; Tools' Add... → Other... → type a name.
+4. Uncheck the language just added. Save and reload.
+
+*Expected:* E adds twice the Proficiency Bonus to the skill. Each section lists the
+rows held (Simple Weapons; the background's tool with its tier; Common and the two
+picked languages), then Add..., which offers only names not held. The typed tool
+appears as a row. Unchecking the added language removes it; the typed tool survives
+the reload by name.
+
+**11.3 Menus and idle.** *Prereq:* Fresh Wizard.
 1. Start on each page.
 2. Leave the app untouched for two minutes on a page; then with a card detail open.
 

@@ -1,5 +1,6 @@
 #include "cast.h"
 #include "attack.h"
+#include "prof.h"
 #include "combat.h"
 #include "gear.h"
 #include "hooks.h"
@@ -66,11 +67,10 @@ static i32 AbilityMod(u32 ability)
   return StatValue(name);
 }
 
-static bool Proficient(u32 category)
+// the weapon's own row, or its category's (model.md "Proficiencies")
+static bool Proficient(Card *weapon)
 {
-  if (category == HashStr("simple")) return StatValue("SimpleWeaponProf") > 0;
-  if (category == HashStr("martial")) return StatValue("MartialWeaponProf") > 0;
-  return StatValue("ImprovisedWeaponProf") > 0;
+  return ProfTier(PROF_WEAPON, weapon->id) > 0;
 }
 
 // a weapon's default ability: STR for melee (thrown too), DEX for ranged,
@@ -96,7 +96,7 @@ static void WeaponSpec(AttackRecord *rec, AttackSpec *a, char *name)
   i32 bonus = MagicBonus(item);
   i32 mod = AbilityMod(rec->ability);
   a->name = name;
-  a->toHit = (i16)(mod + (item && Proficient(w.category) ? StatValue("PB") : 0) + bonus);
+  a->toHit = (i16)(mod + (item && Proficient(item->def) ? StatValue("PB") : 0) + bonus);
   a->attackType = HashStr("weapon");
   a->attackKind = rec->kind;
   a->weapon = rec->item;

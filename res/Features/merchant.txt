@@ -2,8 +2,10 @@
 category: Background
 state: { asi: {}, kit: 0 }
 onadd: 0 "Lucky" ^GrantFeature
-  {"AnimalHandlingProf" 1 "PersuasionProf" 1 "NavigatorsToolsProf" 1} ^ApplyStats
-onremove: {"AnimalHandlingProf" 1 "PersuasionProf" 1 "NavigatorsToolsProf" 1} ^RevertStats
+  "Skill" "Animal Handling" 1 ^GainProf  "Skill" "Persuasion" 1 ^GainProf
+  "Tool" "Navigator's Tools" 1 ^GainProf
+onremove: "Skill" "Animal Handling" 1 ^LoseProf  "Skill" "Persuasion" 1 ^LoseProf
+  "Tool" "Navigator's Tools" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
 setup: {
   { "Ability Scores" [

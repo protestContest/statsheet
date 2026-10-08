@@ -3,21 +3,21 @@ category: General Feats
 prereq: Level 3 >
 variants: {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"}
 state: { asi: {}, save: {} }
-onremove: "save" ^GetState ^RevertStats  "asi" ^GetState ^RevertStats
+onremove: "save" ^GetState [ "Save" \ 1 ^LoseProf ] ^Each  "asi" ^GetState ^RevertStats
 setup: { { "Ability" [
     [ ^Variant 0 = "save" ^GetState # | [ "Resilient: which ability?" {
-        {"Strength" SaveSTRProf 0 = "SaveSTRProf" "save" ^GetState ^Contains |}
-        {"Dexterity" SaveDEXProf 0 = "SaveDEXProf" "save" ^GetState ^Contains |}
-        {"Constitution" SaveCONProf 0 = "SaveCONProf" "save" ^GetState ^Contains |}
-        {"Intelligence" SaveINTProf 0 = "SaveINTProf" "save" ^GetState ^Contains |}
-        {"Wisdom" SaveWISProf 0 = "SaveWISProf" "save" ^GetState ^Contains |}
-        {"Charisma" SaveCHAProf 0 = "SaveCHAProf" "save" ^GetState ^Contains |} } ^Menu ] ?
+        {"Strength" "Save" "STR" ^Prof 0 = "STR" "save" ^GetState ^Contains |}
+        {"Dexterity" "Save" "DEX" ^Prof 0 = "DEX" "save" ^GetState ^Contains |}
+        {"Constitution" "Save" "CON" ^Prof 0 = "CON" "save" ^GetState ^Contains |}
+        {"Intelligence" "Save" "INT" ^Prof 0 = "INT" "save" ^GetState ^Contains |}
+        {"Wisdom" "Save" "WIS" ^Prof 0 = "WIS" "save" ^GetState ^Contains |}
+        {"Charisma" "Save" "CHA" ^Prof 0 = "CHA" "save" ^GetState ^Contains |} } ^Menu ] ?
       0 6 [ : {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] .
     : 0 < [ _ 0 ] ?
-    "save" ^GetState ^RevertStats
-    : {"SaveSTRProf" "SaveDEXProf" "SaveCONProf" "SaveINTProf" "SaveWISProf" "SaveCHAProf"} \ @
-    : ^GetStat [ _ _ "save" ^GetState ^ApplyStats 0 ] ?
-    ( { ) 1 } : "save" ^SetState ^ApplyStats
+    "save" ^GetState [ "Save" \ 1 ^LoseProf ] ^Each
+    : {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @
+    : "Save" \ ^Prof [ _ _ "save" ^GetState [ "Save" \ 1 ^GainProf ] ^Each 0 ] ?
+    ( { ) } : "save" ^SetState [ "Save" \ 1 ^GainProf ] ^Each
     : {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charisma"} \ @
     [ : ^Variant = [ _ ] ? ^SetVariant ] .
     "asi" ^GetState ^RevertStats

@@ -33,9 +33,9 @@ static void Create(char *name)
   RunPendingLevelChange();
   GrantCharacter();
   UpdateStat(GetStat("Gold"), 0);
-  UpdateStat(GetStat("LangCommon"), 1);
-  UpdateStat(GetStat("LangElvish"), 1);
-  UpdateStat(GetStat("LangDraconic"), 1);
+  GiveProf("Language", "Common");
+  GiveProf("Language", "Elvish");
+  GiveProf("Language", "Draconic");
   char *origins[][2] = {{"Class", "Wizard"}, {"Background", "Sage"}, {"Species", "Human"}};
   for (u32 i = 0; i < ArrayCount(origins); i++) {
     Card *pick = Need('F', origins[i][1]);

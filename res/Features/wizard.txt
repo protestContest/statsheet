@@ -2,7 +2,8 @@
 category: Class
 abilities: {8 12 13 15 14 10}
 state: { skills: {}, gear: 0 }
-onadd: {"HitDieType" 6 "SpellAbility" "INT" "SaveINTProf" 1 "SaveWISProf" 1 "SimpleWeaponProf" 1} ^ApplyStats
+onadd: {"HitDieType" 6 "SpellAbility" "INT"} ^ApplyStats
+  "Save" "INT" 1 ^GainProf "Save" "WIS" 1 ^GainProf "Weapon" "Simple Weapons" 1 ^GainProf
   0 "Spellcasting" ^GrantFeature
   0 "Arcane Recovery" ^GrantFeature
   0 "Ritual Adept" ^GrantFeature
@@ -23,18 +24,18 @@ levelup.after: 0 "Spellcasting" ^GrantFeature
   0 "Spell Mastery" ^GrantFeature
   0 "Epic Boon" ^GrantFeature
   0 "Signature Spells" ^GrantFeature
-onremove: {"HitDieType" 6 "SpellAbility" "INT" "SaveINTProf" 1 "SaveWISProf" 1 "SimpleWeaponProf" 1} ^RevertStats
-  { "skills" ^GetState [1] ^Each } ^RevertStats
+onremove: {"HitDieType" 6 "SpellAbility" "INT"} ^RevertStats
+  "Save" "INT" 1 ^LoseProf "Save" "WIS" 1 ^LoseProf "Weapon" "Simple Weapons" 1 ^LoseProf
+  "skills" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
 setup: {
   { "Skill Proficiencies" [
-      "Choose two skills" { {{"ArcanaProf" "Arcana"} {"HistoryProf" "History"}
-          {"InsightProf" "Insight"} {"InvestigationProf" "Investigation"}
-          {"MedicineProf" "Medicine"} {"NatureProf" "Nature"} {"ReligionProf" "Religion"}}
-        [ : 0 @ : ^GetStat \ "skills" ^GetState ^Contains - 0 > 0 = ( : 0 @ \ 1 @ ( ( { ) ) ) } ] ^Each }
+      "Choose two skills" { {"Arcana" "History" "Insight" "Investigation" "Medicine" "Nature"
+          "Religion"}
+        [ : : "Skill" \ ^Prof 0 = \ "skills" ^GetState ^Contains | ( : ( ( { ) ) ) } ] ^Each }
         2 "skills" ^GetState ^Choose
       : # 2 = 0 = [ _ 0 ] ?
-      { "skills" ^GetState [1] ^Each } ^RevertStats
-      : "skills" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+      "skills" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
+      : "skills" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"skills"} }
   { "Starting Equipment" [
       "gear" ^GetState [ 1 ] ?

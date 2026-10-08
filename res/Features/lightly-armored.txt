@@ -7,8 +7,8 @@ setup: { { "Ability Score Increase" [
     {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
-onadd: {"LightArmorTraining" 1 "ShieldTraining" 1} ^ApplyStats
-onremove: {"LightArmorTraining" 1 "ShieldTraining" 1} ^RevertStats  "asi" ^GetState ^RevertStats
+onadd: "Armor" "Light Armor" 1 ^GainProf "Armor" "Shields" 1 ^GainProf
+onremove: "Armor" "Light Armor" 1 ^LoseProf "Armor" "Shields" 1 ^LoseProf  "asi" ^GetState ^RevertStats
 
 You gain the following benefits.
 Ability Score Increase. Increase your Strength or Dexterity by 1, to a maximum of 20.

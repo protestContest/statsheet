@@ -1,37 +1,27 @@
 =F Crafter
 category: Origin Feats
 state: { tools: {}, made: 0, Crafter: 0 }
-onremove: { "tools" ^GetState [1] ^Each } ^RevertStats
+onremove: "tools" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
 setup: { { "Artisan's Tools" [
-      "Choose three Artisan's Tools" {{"AlchemistsSuppliesProf" "Alchemist's Supplies"}
-          {"BrewersSuppliesProf" "Brewer's Supplies"}
-          {"CalligraphersSuppliesProf" "Calligrapher's Supplies"}
-          {"CarpentersToolsProf" "Carpenter's Tools"} {"CartographersToolsProf" "Cartographer's Tools"}
-          {"CobblersToolsProf" "Cobbler's Tools"} {"CooksUtensilsProf" "Cook's Utensils"}
-          {"GlassblowersToolsProf" "Glassblower's Tools"} {"JewelersToolsProf" "Jeweler's Tools"}
-          {"LeatherworkersToolsProf" "Leatherworker's Tools"} {"MasonsToolsProf" "Mason's Tools"}
-          {"PaintersSuppliesProf" "Painter's Supplies"} {"PottersToolsProf" "Potter's Tools"}
-          {"SmithsToolsProf" "Smith's Tools"} {"TinkersToolsProf" "Tinker's Tools"}
-          {"WeaversToolsProf" "Weaver's Tools"} {"WoodcarversToolsProf" "Woodcarver's Tools"}}
+      "Choose three Artisan's Tools"
+        { {"tag" "Artisan's Tools"} ^ItemQuery [ ( { ) : } ] ^Each }
         3 "tools" ^GetState ^Choose
       : # 3 < [ _ 0 ] ?
-      { "tools" ^GetState [1] ^Each } ^RevertStats
-      : "tools" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+      "tools" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
+      : "tools" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"tools"} } }
 longrest.rows: { [ "Crafter" ^GetState 0 = [] ?
       { "Crafter" ^GetState "Fast Crafting: your %s falls apart" ^Format [ 0 ] 0 0 {} } ] .
   { "Fast Crafting" [
-      { { {"CarpentersToolsProf" "Carpenter's Tools" {"Ladder" "Torch"}}
-          {"LeatherworkersToolsProf" "Leatherworker's Tools"
-            {"Crossbow Bolt Case" "Map or Scroll Case" "Pouch"}}
-          {"MasonsToolsProf" "Mason's Tools" {"Block and Tackle"}}
-          {"PottersToolsProf" "Potter's Tools" {"Jug" "Lamp"}}
-          {"SmithsToolsProf" "Smith's Tools"
-            {"Ball Bearings" "Bucket" "Caltrops" "Grappling Hook" "Iron Pot"}}
-          {"TinkersToolsProf" "Tinker's Tools" {"Bell" "Shovel" "Tinderbox"}}
-          {"WeaversToolsProf" "Weaver's Tools" {"Basket" "Rope" "Net" "Tent"}}
-          {"WoodcarversToolsProf" "Woodcarver's Tools" {"Club" "Greatclub" "Quarterstaff"}} }
-        [ : 0 @ ^GetStat \ : 1 @ ^HasItem ; & 0 = [ _ ] ? 2 @ [] ^Each ] ^Each }
+      { { {"Carpenter's Tools" {"Ladder" "Torch"}}
+          {"Leatherworker's Tools" {"Crossbow Bolt Case" "Map or Scroll Case" "Pouch"}}
+          {"Mason's Tools" {"Block and Tackle"}}
+          {"Potter's Tools" {"Jug" "Lamp"}}
+          {"Smith's Tools" {"Ball Bearings" "Bucket" "Caltrops" "Grappling Hook" "Iron Pot"}}
+          {"Tinker's Tools" {"Bell" "Shovel" "Tinderbox"}}
+          {"Weaver's Tools" {"Basket" "Rope" "Net" "Tent"}}
+          {"Woodcarver's Tools" {"Club" "Greatclub" "Quarterstaff"}} }
+        [ : 0 @ : "Tool" \ ^Prof 0 > \ ^HasItem 0 > & 0 = [ _ ] ? 1 @ [] ^Each ] ^Each }
       : # 0 = [ _ "No usable tools" ^Alert 0 ] ?
       : "Fast Crafting" \ ^Menu : 0 < [ _ _ 0 ] ? @
       [ "made" ^GetState : 0 = [ _ ] ? 0 1 ; ^RemoveItem ] .

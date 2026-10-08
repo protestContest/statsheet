@@ -7,8 +7,8 @@ setup: { { "Ability Score Increase" [
       {"CON" "WIS"} 1 1 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} } }
-onadd: {"CooksUtensilsProf" 1} ^ApplyStats
-onremove: {"CooksUtensilsProf" 1} ^RevertStats  "asi" ^GetState ^RevertStats
+onadd: "Tool" "Cook's Utensils" 1 ^GainProf
+onremove: "Tool" "Cook's Utensils" 1 ^LoseProf  "asi" ^GetState ^RevertStats
 shortrest.rows: { { "Replenishing Meal" [ 1 "meal" ^SetState 1 ]
     [ 4 PB + "feeds up to %d" ^Format ] 1 {"meal"} } }
 roll.before: "Kind" ^Context "Heal" = "HealSource" ^Context "HitDie" = &

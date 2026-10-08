@@ -2,8 +2,10 @@
 category: Background
 state: { asi: {}, kit: 0 }
 onadd: 0 "Tavern Brawler" ^GrantFeature
-  {"AcrobaticsProf" 1 "PerceptionProf" 1 "NavigatorsToolsProf" 1} ^ApplyStats
-onremove: {"AcrobaticsProf" 1 "PerceptionProf" 1 "NavigatorsToolsProf" 1} ^RevertStats
+  "Skill" "Acrobatics" 1 ^GainProf  "Skill" "Perception" 1 ^GainProf
+  "Tool" "Navigator's Tools" 1 ^GainProf
+onremove: "Skill" "Acrobatics" 1 ^LoseProf  "Skill" "Perception" 1 ^LoseProf
+  "Tool" "Navigator's Tools" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
 setup: {
   { "Ability Scores" [

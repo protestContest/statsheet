@@ -2,5 +2,6 @@
 category: Tools
 tool: WIS {"Improve food's flavor" 10} {"Detect spoiled or poisoned food" 15}
 price: 1
+tags: {"Artisan's Tools"}
 
 Artisan's Tools. Ability: Wisdom. Utilize: Improve food's flavor (DC 10), or detect spoiled or poisoned food (DC 15). Craft: Rations.

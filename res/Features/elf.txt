@@ -5,7 +5,7 @@ state: { spells: {}, ability: 0, learned: {}, speed: 0, skill: {}, swapped: 0,
   free3: pool [Level 2 >] long, free5: pool [Level 4 >] long }
 onadd: "60 ft" "Darkvision" ^AddDependent
 onremove: SpeedBonus "speed" ^GetState - "SpeedBonus" ^SetStat
-  { "skill" ^GetState [1] ^Each } ^RevertStats
+  "skill" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
 setup: {
   { "Elven Lineage" [
       [ ^Variant 0 = "spells" ^GetState # | [ "Elven Lineage" {"Drow" "High Elf" "Wood Elf"} ^Menu ] ?
@@ -28,10 +28,10 @@ setup: {
     ] [ "ability" ^GetState 0 = [ 0 ] ? ^Variant "ability" ^GetState "%s, %s" ^Format ]
     1 {"spells" "ability"} }
   { "Keen Senses" [
-      { "skill" ^GetState [1] ^Each } ^RevertStats
-      { "Choose a skill" {{"InsightProf" "Insight"} {"PerceptionProf" "Perception"}
-        {"SurvivalProf" "Survival"}} 1 "skill" ^GetState ^Choose
-        : "skill" ^SetState [1] ^Each } ^ApplyStats 1
+      "skill" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
+      "Choose a skill" { {"Insight" "Perception" "Survival"}
+        [ ( { ) : : "Skill" \ ^Prof 0 = } ] ^Each }
+        1 "skill" ^GetState ^Choose : "skill" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"skill"} } }
 levelup.after: "spells" ^GetState # 0 = [] ?
   { Level 2 > Level 4 > + 1 + [ "spells" ^GetState \ @ ] ^Times }

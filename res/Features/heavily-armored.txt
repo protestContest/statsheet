@@ -1,14 +1,14 @@
 =F Heavily Armored
 category: General Feats
-prereq: Level 3 > MediumArmorTraining 0 > &
+prereq: Level 3 > "Armor" "Medium Armor" ^Prof 0 > &
 state: { asi: {} }
 setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats
     {"CON" "STR"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} } }
-onadd: {"HeavyArmorTraining" 1} ^ApplyStats
-onremove: {"HeavyArmorTraining" 1} ^RevertStats  "asi" ^GetState ^RevertStats
+onadd: "Armor" "Heavy Armor" 1 ^GainProf
+onremove: "Armor" "Heavy Armor" 1 ^LoseProf  "asi" ^GetState ^RevertStats
 
 You gain the following benefits.
 Ability Score Increase. Increase your Constitution or Strength by 1, to a maximum of 20.

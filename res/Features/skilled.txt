@@ -2,38 +2,30 @@
 category: Origin Feats
 policy: many
 state: { picks: {} }
-onremove: { "picks" ^GetState [1] ^Each } ^RevertStats
+onremove: "picks" ^GetState [ : {"Acrobatics" "Animal Handling" "Arcana" "Athletics"
+        "Deception" "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature"
+        "Perception" "Performance" "Persuasion" "Religion" "Sleight of Hand" "Stealth"
+        "Survival"}
+        ^Contains [ "Skill" \ 1 ^LoseProf ] ? "Tool" \ 1 ^LoseProf ] ^Each
 setup: { { "Skills and Tools" [
-      "Choose three skills or tools" {{"AcrobaticsProf" "Acrobatics"}
-          {"AnimalHandlingProf" "Animal Handling"} {"ArcanaProf" "Arcana"}
-          {"AthleticsProf" "Athletics"} {"DeceptionProf" "Deception"} {"HistoryProf" "History"}
-          {"InsightProf" "Insight"} {"IntimidationProf" "Intimidation"}
-          {"InvestigationProf" "Investigation"} {"MedicineProf" "Medicine"}
-          {"NatureProf" "Nature"} {"PerceptionProf" "Perception"}
-          {"PerformanceProf" "Performance"} {"PersuasionProf" "Persuasion"}
-          {"ReligionProf" "Religion"} {"SleightOfHandProf" "Sleight of Hand"}
-          {"StealthProf" "Stealth"} {"SurvivalProf" "Survival"}
-          {"AlchemistsSuppliesProf" "Alchemist's Supplies"} {"BrewersSuppliesProf" "Brewer's Supplies"}
-          {"CalligraphersSuppliesProf" "Calligrapher's Supplies"}
-          {"CarpentersToolsProf" "Carpenter's Tools"} {"CartographersToolsProf" "Cartographer's Tools"}
-          {"CobblersToolsProf" "Cobbler's Tools"} {"CooksUtensilsProf" "Cook's Utensils"}
-          {"GlassblowersToolsProf" "Glassblower's Tools"} {"JewelersToolsProf" "Jeweler's Tools"}
-          {"LeatherworkersToolsProf" "Leatherworker's Tools"} {"MasonsToolsProf" "Mason's Tools"}
-          {"PaintersSuppliesProf" "Painter's Supplies"} {"PottersToolsProf" "Potter's Tools"}
-          {"SmithsToolsProf" "Smith's Tools"} {"TinkersToolsProf" "Tinker's Tools"}
-          {"WeaversToolsProf" "Weaver's Tools"} {"WoodcarversToolsProf" "Woodcarver's Tools"}
-          {"DisguiseKitProf" "Disguise Kit"} {"ForgeryKitProf" "Forgery Kit"}
-          {"HerbalismKitProf" "Herbalism Kit"} {"NavigatorsToolsProf" "Navigator's Tools"}
-          {"PoisonersKitProf" "Poisoner's Kit"} {"ThievesToolsProf" "Thieves' Tools"}
-          {"DiceProf" "Dice"} {"DragonchessSetProf" "Dragonchess Set"}
-          {"PlayingCardsProf" "Playing Cards"} {"ThreeDragonAnteSetProf" "Three-Dragon Ante Set"}
-          {"BagpipesProf" "Bagpipes"} {"DrumProf" "Drum"} {"DulcimerProf" "Dulcimer"}
-          {"FluteProf" "Flute"} {"HornProf" "Horn"} {"LuteProf" "Lute"} {"LyreProf" "Lyre"}
-          {"PanFluteProf" "Pan Flute"} {"ShawmProf" "Shawm"} {"ViolProf" "Viol"}}
+      "Choose three skills or tools"
+        { {"Acrobatics" "Animal Handling" "Arcana" "Athletics"
+          "Deception" "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature"
+          "Perception" "Performance" "Persuasion" "Religion" "Sleight of Hand" "Stealth"
+          "Survival"}
+          [ ( { ) : } ] ^Each {"type" "tool"} ^ItemQuery [ ( { ) : } ] ^Each }
         3 "picks" ^GetState ^Choose
       : # 3 = 0 = [ _ 0 ] ?
-      { "picks" ^GetState [1] ^Each } ^RevertStats
-      : "picks" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+      "picks" ^GetState [ : {"Acrobatics" "Animal Handling" "Arcana" "Athletics"
+        "Deception" "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature"
+        "Perception" "Performance" "Persuasion" "Religion" "Sleight of Hand" "Stealth"
+        "Survival"}
+        ^Contains [ "Skill" \ 1 ^LoseProf ] ? "Tool" \ 1 ^LoseProf ] ^Each
+      : "picks" ^SetState [ : {"Acrobatics" "Animal Handling" "Arcana" "Athletics"
+        "Deception" "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature"
+        "Perception" "Performance" "Persuasion" "Religion" "Sleight of Hand" "Stealth"
+        "Survival"}
+        ^Contains [ "Skill" \ 1 ^GainProf ] ? "Tool" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"picks"} } }
 
 Origin feat.

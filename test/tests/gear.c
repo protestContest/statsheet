@@ -41,8 +41,8 @@ static i32 Unarmored(void)
 TEST(armor_keeps_ac_right)
 {
   Lenient(true);
-  UpdateStat(GetStat("HeavyArmorTraining"), 1);
-  UpdateStat(GetStat("ShieldTraining"), 1);
+  GiveProf("Armor", "Heavy Armor");
+  GiveProf("Armor", "Shields");
   UpdateStat(GetStat("STRBase"), 15);
   i32 bare = Unarmored();
   CHECK_EQ(StatOf("AC"), bare);
@@ -63,9 +63,9 @@ TEST(armor_keeps_ac_right)
 TEST(one_shield_and_one_armor)
 {
   Lenient(true);
-  UpdateStat(GetStat("ShieldTraining"), 1);
-  UpdateStat(GetStat("LightArmorTraining"), 1);
-  UpdateStat(GetStat("MediumArmorTraining"), 1);
+  GiveProf("Armor", "Shields");
+  GiveProf("Armor", "Light Armor");
+  GiveProf("Armor", "Medium Armor");
   u32 a = Add("Shield", 0), b = Add("Shield", 0);
   Equip(a, true);
   Equip(b, false);
@@ -103,7 +103,7 @@ TEST(untrained_armor_and_strength)
 TEST(mage_armor_ends_when_armor_goes_on)
 {
   Lenient(true);
-  UpdateStat(GetStat("LightArmorTraining"), 1);
+  GiveProf("Armor", "Light Armor");
   AddEffect(HashStr("Mage Armor"), 0, 0);
   CHECK_EQ(StatOf("AC"), Unarmored() + 3);
   Equip(Add("Leather Armor", 0), true);
@@ -131,7 +131,7 @@ TEST(item_info_reads_the_data)
 TEST(weapon_entries_from_data)
 {
   Lenient(true);
-  UpdateStat(GetStat("SimpleWeaponProf"), 1);
+  GiveProf("Weapon", "Simple Weapons");
   Add("Quarterstaff", "+1");
   Add("Dagger", 0);
   Answer(1);  // the attack list: Quarterstaff (+1) (two-handed)

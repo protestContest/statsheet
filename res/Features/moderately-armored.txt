@@ -1,9 +1,9 @@
 =F Moderately Armored
 category: General Feats
-prereq: Level 3 > LightArmorTraining 0 > &
+prereq: Level 3 > "Armor" "Light Armor" ^Prof 0 > &
 state: { asi: {} }
-onadd: {"MediumArmorTraining" 1} ^ApplyStats
-onremove: {"MediumArmorTraining" 1} ^RevertStats
+onadd: "Armor" "Medium Armor" 1 ^GainProf
+onremove: "Armor" "Medium Armor" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
 setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats

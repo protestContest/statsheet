@@ -1,4 +1,5 @@
 #include "gear.h"
+#include "prof.h"
 #include "card.h"
 #include "effect.h"
 #include "item.h"
@@ -149,10 +150,6 @@ static void Shift(char *stat, i32 delta)
   UpdateStat(s, StatEffective(s) + delta);
 }
 
-static char *trainingStats[] = {
-  nil, "LightArmorTraining", "MediumArmorTraining", "HeavyArmorTraining", "ShieldTraining",
-};
-
 /*
 Armor at work (sign +1 as it's equipped, -1 as it comes off), all deltas so
 the order of equips never matters: armor sets ArmorBase (from 10) and
@@ -178,7 +175,7 @@ void ApplyArmor(Instance *item, i32 sign)
       Shift("SpeedBonus", -10);
       item->flags |= INST_SLOWED;
     }
-    if (!StatValue(trainingStats[a.type])) AddEffect(HashStr("Untrained Armor"), 0, item->id);
+    if (!ProfTier(PROF_ARMOR, item->def->id)) AddEffect(HashStr("Untrained Armor"), 0, item->id);
   } else {
     if (item->flags & INST_SLOWED) {
       Shift("SpeedBonus", 10);
@@ -253,24 +250,18 @@ void TrapItemInfo(CalcState *state)
   state->stack[state->top++] = v;
 }
 
-// the mastery of a weapon's kind: its card's name, spaces and hyphens
-// removed, plus "Mastery" (DaggerMastery), set above 0
+// the mastery of a weapon's kind: a Mastery row named for its card
 bool WeaponMastered(Instance *item)
 {
-  char stat[40];
-  u32 k = 0;
-  for (char *c = GetString(item->def->id); *c && k < sizeof stat - 8; c++) {
-    if (*c != ' ' && *c != '-' && *c != '\'') stat[k++] = *c;
-  }
-  StrAppend(stat + k, stat + sizeof stat - 1, "Mastery");
-  return StatExists(stat) && StatValue(stat) > 0;
+  return ProfTier(PROF_MASTERY, item->def->id) > 0;
 }
 
 /*
 A tool (card authoring.md §E.8): `tool: DEX {"Write text…" 15} …`, the
 ability then Utilize entries. Its Use offers the entries and rolls the check:
-the ability modifier, plus PB with the tool's `…Prof` (a variant's name for a
-tool with variants: LuteProf). The check's Skill is that name.
+the ability modifier, plus PB with the tool's Tool row (a variant's name for a
+tool with variants, "Lute", or its card's: the fixed parent). The check's Skill
+is that name.
 */
 bool ItemIsTool(Card *def)
 {
@@ -314,17 +305,11 @@ bool UseTool(Instance *item)
     pick = RunMenu(&menu);
     if (pick < 0) return false;
   }
-  char *name = GetString(item->variant ? item->variant : item->def->id);
-  char prof[40];
-  u32 k = 0;
-  for (char *c = name; *c && k < sizeof prof - 5; c++) {
-    if (*c != ' ' && *c != '\'' && *c != '-') prof[k++] = *c;
-  }
-  StrAppend(prof + k, prof + sizeof prof - 1, "Prof");
+  u32 id = item->variant ? item->variant : item->def->id;
+  char *name = GetString(id);
   char mod[8] = "Mod";
   StrAppend(mod + 3, mod + sizeof mod - 1, GetString(ability));
-  Stat *profStat = GetStat(prof);
-  i32 bonus = StatValue(mod) + (profStat && StatEffective(profStat) > 0 ? StatValue("PB") : 0);
+  i32 bonus = StatValue(mod) + (ProfTier(PROF_TOOL, id) > 0 ? StatValue("PB") : 0);
   return ToolRoll(name, HashStr(name), ability, (i16)bonus, n ? dcs[pick] : 0, n ? labels[pick] : nil) >= 0;
 }
 

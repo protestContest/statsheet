@@ -2,5 +2,6 @@
 category: Tools
 tool: WIS {"Paint a recognizable image" 10}
 price: 10
+tags: {"Artisan's Tools"}
 
 Artisan's Tools. Ability: Wisdom. Utilize: Paint a recognizable image of something you've seen (DC 10). Craft: Druidic Focus, Holy Symbol.

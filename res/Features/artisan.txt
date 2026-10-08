@@ -2,9 +2,9 @@
 category: Background
 state: { asi: {}, tool: {}, item: 0, kit: 0 }
 onadd: 0 "Crafter" ^GrantFeature
-  {"InvestigationProf" 1 "PersuasionProf" 1} ^ApplyStats
-onremove: {"InvestigationProf" 1 "PersuasionProf" 1} ^RevertStats
-  "asi" ^GetState ^RevertStats  { "tool" ^GetState [1] ^Each } ^RevertStats
+  "Skill" "Investigation" 1 ^GainProf  "Skill" "Persuasion" 1 ^GainProf
+onremove: "Skill" "Investigation" 1 ^LoseProf  "Skill" "Persuasion" 1 ^LoseProf
+  "asi" ^GetState ^RevertStats  "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
   [ "kit" ^GetState 1 = 0 = [] ?
     [ "item" ^GetState 0 = [] ? 0 1 "item" ^GetState ^RemoveItem ] .
     0 2 "Pouch" ^RemoveItem  0 1 "Traveler's Clothes" ^RemoveItem
@@ -17,21 +17,13 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Tool Proficiency" [
-      { "tool" ^GetState [1] ^Each } ^RevertStats
+      "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
       [ "kit" ^GetState 1 = "item" ^GetState 0 = 0 = & 0 = [] ?
         0 1 "item" ^GetState ^RemoveItem ] .
-      {{"AlchemistsSuppliesProf" "Alchemist's Supplies"} {"BrewersSuppliesProf" "Brewer's Supplies"}
-        {"CalligraphersSuppliesProf" "Calligrapher's Supplies"} {"CarpentersToolsProf" "Carpenter's Tools"}
-        {"CartographersToolsProf" "Cartographer's Tools"} {"CobblersToolsProf" "Cobbler's Tools"}
-        {"CooksUtensilsProf" "Cook's Utensils"} {"GlassblowersToolsProf" "Glassblower's Tools"}
-        {"JewelersToolsProf" "Jeweler's Tools"} {"LeatherworkersToolsProf" "Leatherworker's Tools"}
-        {"MasonsToolsProf" "Mason's Tools"} {"PaintersSuppliesProf" "Painter's Supplies"}
-        {"PottersToolsProf" "Potter's Tools"} {"SmithsToolsProf" "Smith's Tools"}
-        {"TinkersToolsProf" "Tinker's Tools"} {"WeaversToolsProf" "Weaver's Tools"}
-        {"WoodcarversToolsProf" "Woodcarver's Tools"}} : (
-      { "Choose Artisan's Tools" ) 1 "tool" ^GetState ^Choose
-        : "tool" ^SetState [1] ^Each } ^ApplyStats
-      [ 0 @ "tool" ^GetState ^Contains ] ^Filter 0 \ [ \ _ 1 @ ] ^Each "item" ^SetState
+      "Choose Artisan's Tools" { {"tag" "Artisan's Tools"} ^ItemQuery
+        [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
+        1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
+      "tool" ^GetState 0 \ [ \ _ ] ^Each "item" ^SetState
       "kit" ^GetState 1 = "item" ^GetState 0 = 0 = & [ 0 1 "item" ^GetState ^AddItem _ 1 ] ? 1
     ] 0 1 {"tool"} }
   { "Equipment" [

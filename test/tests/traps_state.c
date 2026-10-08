@@ -176,22 +176,22 @@ TEST(getstat_by_computed_name)
 TEST(applystats_adds_each_pair)
 {
   Lenient(true);
-  i32 prof = StatOf("ArcanaProf"), speed = StatOf("Speed"), ability = StatOf("SpellAbility");
-  EvalCode("{\"ArcanaProf\" 1 \"SpeedBonus\" 10 \"SpellAbility\" \"INT\"} ^ApplyStats");
-  CHECK_EQ(StatOf("ArcanaProf"), prof + 1);
+  i32 prof = StatOf("MaxHPBonus"), speed = StatOf("Speed"), ability = StatOf("SpellAbility");
+  EvalCode("{\"MaxHPBonus\" 1 \"SpeedBonus\" 10 \"SpellAbility\" \"INT\"} ^ApplyStats");
+  CHECK_EQ(StatOf("MaxHPBonus"), prof + 1);
   CHECK_EQ(StatOf("Speed"), speed + 10);
   CHECK_EQ((u32)StatOf("SpellAbility"), (u32)ability + HashStr("INT"));
-  EvalCode("{\"ArcanaProf\" 1} ^ApplyStats");
-  CHECK_EQ(StatOf("ArcanaProf"), prof + 2);
+  EvalCode("{\"MaxHPBonus\" 1} ^ApplyStats");
+  CHECK_EQ(StatOf("MaxHPBonus"), prof + 2);
 }
 
 TEST(revertstats_subtracts_each_pair)
 {
   Lenient(true);
-  i32 prof = StatOf("ArcanaProf"), speed = StatOf("Speed"), ability = StatOf("SpellAbility");
-  EvalCode("{\"ArcanaProf\" 1 \"SpeedBonus\" 10 \"SpellAbility\" \"INT\"} ^ApplyStats");
-  EvalCode("{\"ArcanaProf\" 1 \"SpeedBonus\" 10 \"SpellAbility\" \"INT\"} ^RevertStats");
-  CHECK_EQ(StatOf("ArcanaProf"), prof);
+  i32 prof = StatOf("MaxHPBonus"), speed = StatOf("Speed"), ability = StatOf("SpellAbility");
+  EvalCode("{\"MaxHPBonus\" 1 \"SpeedBonus\" 10 \"SpellAbility\" \"INT\"} ^ApplyStats");
+  EvalCode("{\"MaxHPBonus\" 1 \"SpeedBonus\" 10 \"SpellAbility\" \"INT\"} ^RevertStats");
+  CHECK_EQ(StatOf("MaxHPBonus"), prof);
   CHECK_EQ(StatOf("Speed"), speed);
   CHECK_EQ(StatOf("SpellAbility"), ability);
 }

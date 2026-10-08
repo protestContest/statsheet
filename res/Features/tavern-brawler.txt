@@ -1,8 +1,8 @@
 =F Tavern Brawler
 category: Origin Feats
 state: { push: pool [1] turn }
-onadd: {"ImprovisedWeaponProf" 1} ^ApplyStats
-onremove: {"ImprovisedWeaponProf" 1} ^RevertStats
+onadd: "Weapon" "Improvised Weapons" 1 ^GainProf
+onremove: "Weapon" "Improvised Weapons" 1 ^LoseProf
 roll.before: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [] ?
   1 4 0 1 - "Bludgeoning" ^AddDice
 roll.after: "Kind" ^Context "Damage" = "AttackType" ^Context "unarmed" = & 0 = [] ?

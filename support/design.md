@@ -29,13 +29,14 @@ The full stat namespace is card authoring.md §I.
 
 ### The stats page
 
-The stats page shows every stat, in sections, so it answers any question the DM asks
-("do you speak Elvish?", "can you fly?") and corrects anything the app can't otherwise
-express. Any stat can be adjusted at any time.
+The stats page shows every stat and the proficiency set, in sections, so it answers
+any question the DM asks ("do you speak Elvish?", "can you fly?") and corrects
+anything the app can't otherwise express. Any stat or proficiency can be adjusted at
+any time.
 
 | Section | Stats |
 |---|---|
-| Character | Level, Class, Subclass, Species, Background, Proficiency Bonus, Heroic Inspiration, Gold |
+| Character | Level, Class, Subclass, Species, Background, Proficiency Bonus, Heroic Inspiration, Gold, max attuned |
 | Health | HP, Max HP, Temp HP, Hit Dice and die, the Max HP bonuses, the death-save tallies, Dying |
 | Defense | AC and its parts: armor base, DEX cap, AC bonus, AC floor, armor type, wielding a shield |
 | Movement | Speed and its bonus, Fly, Climb, Swim, CantWalk |
@@ -43,11 +44,14 @@ express. Any stat can be adjusted at any time.
 | Skills | each skill with its tier, Passive Perception, Initiative |
 | Combat | the attack modifiers, Grapple and Shove DCs, Attacks, reaction and Bonus Action used, save bonus |
 | Spellcasting | spellcasting ability, spell attack, save DC and modifier, L1–L9 slots used/max, highest spell level, cantrips known, prepared spells, cantrip dice |
-| Proficiencies | weapons, armor training, weapon masteries, tools, languages, max attuned |
+| Weapons, Armor, Weapon masteries, Tools, Languages | the proficiency rows held of that kind, then Add... |
 
-On/off stats (proficiencies, training, masteries, languages) show as checkboxes.
-Counters show their count: editing one is how a desync gets fixed when a card's own
-Edit can't.
+On/off stats show as checkboxes. Counters show their count: editing one is how a
+desync gets fixed when a card's own Edit can't. Skill and save tiers, and a tool's,
+are selectors (-/P/E); the other rows are checkboxes. Unchecking a row with no
+grants removes it. Add... offers the kind's names not yet held (every weapon, tool
+and mastery card, the categories, the standard languages) and Other..., which types
+a name; it becomes a row at tier 1, a hand edit like any other.
 
 ### Stat calculation
 

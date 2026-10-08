@@ -2,9 +2,9 @@
 category: Background
 state: { asi: {}, tool: {}, set: 0, kit: 0 }
 onadd: 0 "Alert" ^GrantFeature
-  {"AthleticsProf" 1 "PerceptionProf" 1} ^ApplyStats
-onremove: {"AthleticsProf" 1 "PerceptionProf" 1} ^RevertStats
-  "asi" ^GetState ^RevertStats  { "tool" ^GetState [1] ^Each } ^RevertStats
+  "Skill" "Athletics" 1 ^GainProf  "Skill" "Perception" 1 ^GainProf
+onremove: "Skill" "Athletics" 1 ^LoseProf  "Skill" "Perception" 1 ^LoseProf
+  "asi" ^GetState ^RevertStats  "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
   [ "kit" ^GetState 1 = 0 = [] ?
     {"Spear" "Light Crossbow" "Hooded Lantern" "Manacles" "Quiver"
       "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
@@ -17,12 +17,11 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Tool Proficiency" [
-      { "tool" ^GetState [1] ^Each } ^RevertStats
-      {{"DiceProf" "Dice"} {"DragonchessSetProf" "Dragonchess Set"}
-        {"PlayingCardsProf" "Playing Cards"} {"ThreeDragonAnteSetProf" "Three-Dragon Ante Set"}} : (
-      { "Choose a Gaming Set" ) 1 "tool" ^GetState ^Choose
-        : "tool" ^SetState [1] ^Each } ^ApplyStats
-      [ 0 @ "tool" ^GetState ^Contains ] ^Filter 0 \ [ \ _ 1 @ ] ^Each
+      "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
+      "Choose a Gaming Set" { {"parent" "Gaming Set"} ^ItemQuery
+        [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
+        1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
+      "tool" ^GetState 0 \ [ \ _ ] ^Each
       [ "kit" ^GetState 1 = [ "set" ^GetState 1 "Gaming Set" ^RemoveItem
         : 1 "Gaming Set" ^AddItem _ ] ? ] . "set" ^SetState 1
     ] 0 1 {"tool"} }

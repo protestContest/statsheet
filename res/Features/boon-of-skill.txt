@@ -8,29 +8,22 @@ setup: { { "Ability Score" [
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} }
   { "Expertise" [
-    "Choose two skills" {{"AcrobaticsExp" "Acrobatics"} {"AnimalHandlingExp" "Animal Handling"}
-      {"ArcanaExp" "Arcana"} {"AthleticsExp" "Athletics"} {"DeceptionExp" "Deception"}
-      {"HistoryExp" "History"} {"InsightExp" "Insight"} {"IntimidationExp" "Intimidation"}
-      {"InvestigationExp" "Investigation"} {"MedicineExp" "Medicine"} {"NatureExp" "Nature"}
-      {"PerceptionExp" "Perception"} {"PerformanceExp" "Performance"}
-      {"PersuasionExp" "Persuasion"} {"ReligionExp" "Religion"}
-      {"SleightOfHandExp" "Sleight of Hand"} {"StealthExp" "Stealth"} {"SurvivalExp" "Survival"}}
+    "Choose two skills" { {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
+        "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature" "Perception"
+        "Performance" "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival"}
+        [ ( { ) : } ] ^Each }
       2 "exp" ^GetState ^Choose
     : # 2 = 0 = [ _ 0 ] ?
-    { "exp" ^GetState [1] ^Each } ^RevertStats
-    : "exp" ^SetState ( { ) [1] ^Each } ^ApplyStats 1
+    "exp" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each
+    : "exp" ^SetState [ "Skill" \ 2 ^GainProf ] ^Each 1
   ] 0 1 {"exp"} } }
-onadd: {"AcrobaticsProf" 1 "AnimalHandlingProf" 1 "ArcanaProf" 1 "AthleticsProf" 1
-  "DeceptionProf" 1 "HistoryProf" 1 "InsightProf" 1 "IntimidationProf" 1
-  "InvestigationProf" 1 "MedicineProf" 1 "NatureProf" 1 "PerceptionProf" 1
-  "PerformanceProf" 1 "PersuasionProf" 1 "ReligionProf" 1 "SleightOfHandProf" 1
-  "StealthProf" 1 "SurvivalProf" 1} ^ApplyStats
-onremove: {"AcrobaticsProf" 1 "AnimalHandlingProf" 1 "ArcanaProf" 1 "AthleticsProf" 1
-  "DeceptionProf" 1 "HistoryProf" 1 "InsightProf" 1 "IntimidationProf" 1
-  "InvestigationProf" 1 "MedicineProf" 1 "NatureProf" 1 "PerceptionProf" 1
-  "PerformanceProf" 1 "PersuasionProf" 1 "ReligionProf" 1 "SleightOfHandProf" 1
-  "StealthProf" 1 "SurvivalProf" 1} ^RevertStats
-  "asi" ^GetState ^RevertStats  { "exp" ^GetState [1] ^Each } ^RevertStats
+onadd: {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
+  "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance" "Persuasion"
+  "Religion" "Sleight of Hand" "Stealth" "Survival"} [ "Skill" \ 1 ^GainProf ] ^Each
+onremove: {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
+  "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance" "Persuasion"
+  "Religion" "Sleight of Hand" "Stealth" "Survival"} [ "Skill" \ 1 ^LoseProf ] ^Each
+  "asi" ^GetState ^RevertStats  "exp" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each
 
 Epic Boon feat (Prerequisite: Level 19+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.
