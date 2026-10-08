@@ -208,6 +208,8 @@ adds 1d4 only on saves.
 | clamp at 0 (`a -- a'`) | `0 ^Max` |
 | is a hash set? (`h -- 0/1`) | `0 = 0 =` |
 | value by index from a list (`i -- v`) | `{ … } \ @` |
+| the indices of a value in a list (`-- {i …}`) | `{ 10 [] ^Times } [ {"Cantrip" "Level 1" …} \ @ ^Variant = ] ^Filter`: the indices whose element matches |
+| values on the stack inside `{ … }` | code inside a list's braces can't see what was pushed before the `{`: carry it with the aux stack (the next row) |
 | `^Choose` options from values labelled by their own name (`list -- options`) | `( { ) [ ( { ) : } ] ^Each }`: the aux stack carries a value past `{`, so it lands inside the list |
 | keep the list items that pass a test | `{"INT" "WIS" "CHA"} [ ^GetStat 12 > ] ^Filter` |
 | a list built conditionally | `{ [ Level 4 < [ "INT" ] ? ] . "WIS" }`: a list collects whatever the code between its braces pushes, so a called guard adds an item or nothing |
@@ -236,7 +238,7 @@ adds 1d4 only on saves.
 | `policy` | `unique` / `many` | what happens when the card is added while an instance exists; for items, stacking (§D.2) |
 | `variants` | list of strings | the variants a picker offers: `{"Drow" "High Elf" "Wood Elf"}`. Code may add any variant |
 | `variant` | string | a preselected variant, one of the card's `variants`: the instance takes it when this card itself is assigned, with no picker. A tag the DM hands out as "Resistance (Fire)" is the Resistance card with `variant: Fire` |
-| `viewdef` | code `-- views…` | the instance's widget row (§H.14). Most cards need none |
+| `viewdef` | code `-- views…` | the instance's widget row (§H.14), built when the row is and again whenever the instance's state changes, so a `^Label` of a state value stays current. Most cards need none |
 | `state` | `{ name: type, … }` | private slots (§D.1) |
 
 ### C.2 Code attributes (all kinds)
@@ -245,7 +247,7 @@ adds 1d4 only on saves.
 |---|---|---|
 | `onadd` | the instance is created | `--` |
 | `onremove` | the instance is removed. **Its last word:** nothing else of the card runs afterward | `--` |
-| `onuse` | the card's verb (Use) | feature, effect: `-- done` (1 went ahead, 0 backed out). Item: `-- consumed` (1 = one unit used up: a stack loses one, a single item is removed; 0 used, kept; -1 backed out). Spell: `level --`, the cast resolving at its effective level; a spell with no `onuse` still casts and pays (the description is the reminder). `onuse` takes no scope: an item that needs holding checks `^Equipped` itself |
+| `onuse` | the card's verb (Use) | feature, effect: `-- done` (1 went ahead, 0 backed out). Item: `-- consumed` (1 = one unit used up: a stack loses one, a single item is removed; 0 used, kept; -1 backed out, which spends nothing). Spell: `level --`, the cast resolving at its effective level; a spell with no `onuse` still casts and pays (the description is the reminder). `onuse` takes no scope: an item that needs holding checks `^Equipped` itself |
 | `onedit` | the player corrects the card (Edit) | `--` |
 | `onequip` / `onunequip` | an item is equipped / unequipped | `--` |
 | `onattune` / `onunattune` | the attuned window opens / closes (§G.1) | `--` |
@@ -278,7 +280,7 @@ onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
 | `range` | `Self`, `Touch`, `Sight`, `Unlimited`, `Special`, or a distance: `30 ft`, `1 mile` |
 | `duration` | `Inst`, `1 round`, `6 rounds`, `1 min`, `10 min`, `1 hr`, `2 hr`, `8 hr`, `24 hr`, `7 days`, `10 days`, `30 days`, `Until dispelled`, `Until dispelled or triggered`, `Special` |
 | `flags` | letters: `V` verbal, `S` somatic, `C` concentration, `R` ritual (the engine offers a ritual cast while prepared, out of combat), `E` leaves the generic Spell row. `M` (material) isn't written: the packer sets it from `material` |
-| `material` | the material component: `[name] [price] [consumed]`, every part optional. `name` is an item name or tag (`Holy Symbol`, `Diamond`, `bit of fleece`); `price` the least GP it must be worth; `consumed` when the spell uses it up. `material: bit of fleece`, `material: Holy Symbol 5`, `material: Diamond 300 consumed`. It sets the `M` flag, and the detail shows it ("Material: Diamond worth 300+ GP, consumed"). The name runs up to the first number and matches item names and tags whatever their case. Only a material with a price is checked when casting (below), ritual casts included |
+| `material` | the material component: `[name] [price] [consumed]`, every part optional. `name` is an item name or tag (`Holy Symbol`, `Diamond`, `bit of fleece`); `price` the least GP it must be worth; `consumed` when the spell uses it up. `material: bit of fleece`, `material: Holy Symbol 5`, `material: Diamond 300 consumed`. It sets the `M` flag, and the detail shows it ("Material: Diamond worth 300+ GP, consumed"). The name (no article: `Holy Symbol`, not `a Holy Symbol`) runs up to the first number and matches item names and tags whatever their case. Only a material with a price is checked when casting (below), ritual casts included |
 
 - **`time`** puts the spell in the turn's Action, Bonus Action or React lists
   automatically.
@@ -441,11 +443,18 @@ a fifth field, the **slots** the row remembers its answer in:
   once its action returns 1.
 - `detail` may be a quote `-- text` producing the row's value column; 0 (nothing
   picked yet) shows nothing.
-- Slots in `shortrest.rows` / `longrest.rows` are cleared at each `.start`.
+- Slots in `shortrest.rows` / `longrest.rows` are cleared at each `.start`. A row's slots
+  are declared in `state`. A row gated on what it spends (Arcane Recovery's use) keeps a
+  slot set, so it stays shown, checked; a one-time benefit a row arms uses values (1
+  ready, 2 used) so the row stays checked.
+- **A rest row acts at once:** backing out of the rest keeps what it did. Card rows come
+  before the engine's (Spend Hit Dice), so a meal cooked first counts for the dice.
+- **Made during a long rest, lasting until the next** (Chef's treats): a slot set by the
+  row; `longrest.end` removes the old ones only when the slot isn't set.
 - **Info rows in a rest** (`enabled` 0, `{}` slots) go under the rest checklist's
   **Passive effects** node, beside the engine's own lines (HP and Hit Dice, slots,
   temporary HP, uses coming back). A card whose `…rest.end` ends or changes something
-  says so there: `longrest.rows: { { "Concentration (Bless) ends" [] 0 0 {} } }`. The
+  says so there: `longrest.rows: { { "Concentration (Bless) ends" [ 0 ] 0 0 {} } }`. The
   engine can't tell what your `…rest.end` code will do, so the card states it.
 
 ### E.4 Roll groups
@@ -587,7 +596,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 | `HealSource` | heals | set by what started the heal: a cast `"Spell"`, an item's Use `"Item"`, a Hit Die `"HitDie"` (`^SpendHitDie`, rests), anything else `"Feat"` |
 | `Spell` | casts, and everything inside them | the spell |
 | `CastLevel` | casts | the effective cast level (0 for cantrips) |
-| `Duration` | a spell's own `cast.before` | the duration its cast level gives, when longer than its `duration` (`"8 hr"`); Concentration and the generic Spell row read it when installed, else the spell's `duration` |
+| `Duration` | a spell's own `cast.before` | the duration its cast level gives, when longer than its `duration`: any `"N min"` or `"N hr"` (`"4 hr"`); Concentration and the generic Spell row read it when installed, else the spell's `duration` |
 | `Stored` | `^Resolve` | 1 |
 | `Source` | rolls, casts | the instance that started the roll or cast |
 | `Rest` | rests | `"Short"` `"Long"` |
@@ -610,7 +619,8 @@ Cards don't write the flows' fields, except a spell's `Duration` (§K.2). They c
   cast in a context holding `SpellSaveDC` and `SpellAttackMod`; inside it those stats
   read the given values. A scroll consumes no material, so it sets the `NoMaterial`
   mark first: `{"SpellSaveDC" 13 "SpellAttackMod" 5} [ "NoMaterial" ^SetApplied
-  ^Variant : "level" ^SpellInfo ^CastAt _ ] ^WithContext`.
+  "spell" ^GetState "level" ^GetState ^CastAt _ ] ^WithContext` (the scroll's level is
+  its variant, which its price follows; a setup row picks the spell into state).
 - To remember one fact, copy it into plain state: `"CastLevel" ^Context "lvl" ^SetState`.
 - **hand an effect what the spell asked:** the spell asks (effects never ask in
   `onadd`), passes one choice as the variant, and sets anything else on its cast
@@ -626,7 +636,9 @@ Cards don't write the flows' fields, except a spell's `Duration` (§K.2). They c
 Hooks are named `flow.stage`. A hook runs with Self = your instance and the flow's
 context. Every `before` stage has an `after`; every `start` an `end`. `roll.verdict`
 and `setup` stand alone. Within one firing, cards run oldest first (by when the
-instance was added), so a later card sees what an earlier one set (a flag, a mark).
+instance was added), so a later card sees what an earlier one set (a flag, a mark); an
+instance removed earlier in the firing doesn't run, and one added during it waits for
+the next.
 
 ### G.1 Scopes
 
@@ -832,7 +844,8 @@ Nothing is refused for being spent: spending one already spent warns and goes ah
 `time ^SpendTime` (§H.2), never sets the stat. The lists are part of combat mode;
 outside it, use the card's Use or the spellbook.
 
-**Take Turn starts your turn** (`turn.start`) and End Turn ends it (`turn.end`); the
+**Take Turn starts your turn** (`turn.start`) and End Turn ends it (`turn.end`), in
+combat only (out of combat there are no turns); the
 app can't tell otherwise when your turn begins. At the start the engine clears
 `ReactionUsed` and `BonusActionUsed`, refills `turn` pools, then runs `turn.start` (so a
 card there can spend them: Slow). Begin Combat clears them too. While you're dying, the
@@ -849,7 +862,7 @@ labelled **Trigger**, which the player presses when it happens.
 | `shortrest.start` / `longrest.start` | `--` | rarely needed |
 | `shortrest.end` / `longrest.end` | `--` | "until you finish a long rest" expiry; resets that aren't pools |
 | `shortrest.rows` / `longrest.rows` | `-- rows` (§E.3) | rest choices (Arcane Recovery) |
-| `levelup.before` / `levelup.after` | `--` | per-level automatic work (Tough's +2 HP); a parent granting what the new level brings (`^GrantFeature` again) |
+| `levelup.before` / `levelup.after` | `--` | per-level automatic work that no stat covers (a stat that scales with `Level`, like Tough's `MaxHPPerLevel`, needs none); a parent granting what the new level brings (`^GrantFeature` again) |
 | `setup` | `-- rows` | a card's first-grant choices (Magic Initiate's list and picks) |
 
 - **Level-up order:** `levelup.before` → Level +1 → `levelup.after` (parents grant;
@@ -941,7 +954,7 @@ labelled **Trigger**, which the player presses when it happens.
 |---|---|
 | `variant name ^AddEffect` | add an effect as a plain fact (no Source: survives Self) |
 | `variant name ^AddDependent` | add an effect owned by Self (removed with Self) |
-| `n name ^RemoveEffect` | remove up to n instances of the effect, newest first (`"Poisoned" ^HasEffect "Poisoned" ^RemoveEffect` ends the condition) |
+| `n name ^RemoveEffect` | remove up to n instances of the effect, newest first (0 is harmless) (`"Poisoned" ^HasEffect "Poisoned" ^RemoveEffect` ends the condition) |
 | `name ^RemoveDependent` | remove Self's own instance of the effect |
 | `name ^HasEffect` | `-- count` (0 if absent) |
 | `^EndSpell` | end the spell Self came from: the Concentration that is Self's Source, with everything it added; Self alone when there's none (added by hand). In the spell's own `onuse`, the cast's Concentration ends once `onuse` returns |
@@ -980,7 +993,7 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 | `num die mod type ^DamageRoll` | `-- total` (-1 dismissed): a damage roll of one type, titled with Self's card name (a damage roll that opens by itself inside Take Damage says whose it is) |
 | `{ {num die mod type} … } ^DamageRolls` | `-- total` (-1 dismissed): one damage roll of several types, a group per record (Ice Storm) |
 | `num die mod target ^HealRoll` | `-- total` (-1 dismissed). `target` `"You"`, `"Other"`, `"Both"` or 0 to ask; You and Both heal you |
-| `groups title ^RollPool` | `-- total` (-1 dismissed): generic dice, no riders |
+| `groups title ^RollPool` | `-- total` (-1 dismissed): generic dice, no riders. Keep titles short (they share a GBA line): "Blink (4-6: Ethereal)" |
 | `groups title ^RollValues` | `-- {values}` (0 dismissed): the same roll, shown to the player, returning each die's value, for rules that read the dice ("if any d6 rolls 3 or higher": Mirror Image) |
 | `name kind num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll). `name` is the attack's name (the roll's title, the Attack field): usually the spell's, but an effect's own attack names itself (Alter Self's Natural Weapons). `kind` is `"melee"` or `"ranged"` (`AttackKind`). To act on the damage (Vampiric Touch heals half), offer on the damage roll and read `^RollValue` |
 | `record ^Attack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed), once the damage roll after a hit is done |
@@ -1007,18 +1020,18 @@ An unknown spell name alerts; ^Cast, ^CastAt and ^Prepay give -1.
 |---|---|
 | `spell ^Cast` | the full cast; `-- level` (-1 cancelled) |
 | `spell level ^CastAt` | cast without choosing or paying (scrolls, wands, a triggered glyph); `-- level`, -1 when the gate cancels. The gate runs the cards' `cast.before` and the Concentration and material confirms; the unprepared check is only for slot casts. It spends no time: whatever calls it pays (an item's Use spends the item's `time`; an effect's Trigger spends nothing) |
-| `spell maxLevel ^Prepay` | the ways to cast it (slot levels up to `maxLevel`), the gate, paying, the announcement; `-- level` (-1 cancelled, nothing spent). Store `{spell level}` and resolve later (`^Resolve`, or `^CastAt` for one aimed at someone else) |
-| `spell level ^Resolve` | resolve only, as Stored: the spell takes effect on you (Contingency); `--`. A stored spell aimed at someone else (Glyph of Warding) replays with `^CastAt`, as does Wish's duplicate |
+| `spell maxLevel ^Prepay` | pick the stored spell in `cast.before` (free to cancel), pay it here in `onuse`, after the casting gate (Contingency's own material check comes first). The ways to cast it (slot levels up to `maxLevel`), the gate, paying, the announcement; `-- level` (-1 cancelled, nothing spent). Store `{spell level}` and resolve later (`^Resolve`, or `^CastAt` for one aimed at someone else) |
+| `spell level ^Resolve` | resolve only, as Stored: the spell takes effect on you (Contingency); `--`. What it adds belongs to the resolved spell (its Concentration or row), not to the effect that triggered it, so that effect can remove itself after. A stored spell aimed at someone else (Glyph of Warding) replays with `^CastAt`, as does Wish's duplicate |
 | `level ^ExpendSlot` | `-- 1/0`: spend a slot without casting |
-| `level ^SlotsLeft` | `-- n`: unspent slots of that level |
+| `level ^SlotsLeft` | `-- n`: unspent slots of that level (the slot stats are still readable by their literal names, `L1SlotsUsed`) |
 | `n level ^RestoreSlots` | regain n slots of that level, capped at the level's total (Arcane Recovery applies its `^PickSlots` counts this way) |
-| `maxLevel budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog, one row per slot level from 1 to `maxLevel` that has slots, each costing its level from `budget`. It changes nothing: `counts` has one entry per level (0 for none), the slots recovered at each, which the card applies with `^RestoreSlots` (Arcane Recovery: `5 budget info ^PickSlots`) |
+| `maxLevel budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog, one row per slot level from 1 to `maxLevel` with slots spent, each costing its level from `budget`, which it enforces; `info` is plain text. It changes nothing: `counts` has one entry per level (0 for none), the slots recovered at each, which the card applies with `^RestoreSlots` (Arcane Recovery: `5 budget info ^PickSlots`) |
 
 ### H.10 Damage and HP (to you)
 | Trap | Effect |
 |---|---|
 | `amount type flags ^Damage` | take damage through the pipeline (§G.6). Flags: 1 can't be reduced or prevented (skips `damage.before`, absorbers and temporary HP), 2 ignores resistance and immunity (skips Resist and Immune; Vulnerable still applies) |
-| `amount ^Heal` | regain HP through the pipeline |
+| `amount ^Heal` | regain HP through the pipeline. A higher max HP (Tough, Aid) doesn't heal by itself: a card whose text raises current HP too calls `^Heal` |
 | `amount ^GainTempHP` | temporary HP; keeps the larger (the rules let the player choose; the larger is the usual choice, and the Temp HP cell is how to choose otherwise). When temporary HP a card gave vanish (Polymorph ending), it sets `TmpHP` to 0 directly |
 | `^SpendHitDie` | `-- healed` (-1 when none are left or dismissed): spend a Hit Die and roll it, as a short rest does (Durable) |
 | `type ^Resist` / `^Vulnerable` / `^Immune` | in `damage.before`: mark, if `type` matches the damage being taken, asking the damage type if it isn't known yet (0 = any type, never asks; so guard a pick that may be unset) |
@@ -1030,7 +1043,7 @@ An unknown spell name alerts; ^Cast, ^CastAt and ^Prepay give -1.
 | `variant n name ^AddItem` | `-- entry` (0 if unknown, with an alert); variant 0 for none (`"Arrows" 1 "Ammunition" ^AddItem`: one bundle). A pack (`contains:` and not a container) adds its contents and gives 0 |
 | `name ^HasItem` | `-- count`: how many of the item you carry, any variant ("if you have a Poisoner's Kit") |
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |
-| `variant n name ^RemoveItem` | remove up to n of an item (variant 0: any, the plain copies first). Self's own instance goes first when it's that item (a thrown flask), then the newest; removing the last unit is safe |
+| `variant n name ^RemoveItem` | remove up to n of an item (0 is harmless) (variant 0: any, the plain copies first). Self's own instance goes first when it's that item (a thrown flask), then the newest; removing the last unit is safe |
 | `amount ^Pay` | `-- 1/0`: spend Gold after a confirm; alerts when short |
 | `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"damage"` (the weapon's damage type); `"price"` (this item's price); `"mastered"` (1 when the character has the mastery of this weapon's kind: its `<Kind>Mastery` stat is above 0); `"mastery"` (its mastery property's name hash, `"Nick"`, or 0); `"bonus"` (the `+N` of a magic variant, else 0); `"ac"` (armor's base AC, a shield's bonus, with any `+N`). Item 0 reads 0 |
 
@@ -1070,7 +1083,8 @@ A guard inside the quote exits only that iteration.
 | `labels [ -- index ] ^Options` | one label from a list |
 | `n ^Tile` | an 8×8 tile from the sprite sheet (0 = its first tile) |
 
-Pools get a charges widget automatically; a `viewdef` replaces it (an HP-sized pool:
+Any string or spell hash displays as text: a `^Choose` label, a `%s`, a detail, a
+`^Label`. Pools get a charges widget automatically; a `viewdef` replaces it (an HP-sized pool:
 `[ "hp" ^Remaining ] ^Value " HP" ^Label`).
 
 ## I. Stats
@@ -1087,7 +1101,7 @@ any count above 0 means proficient, so two sources of one skill never double it.
 
 | Group | Stats |
 |---|---|
-| Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
+| Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` (each the picked card's name hash: "on your spell list" is `"classes" ^SpellInfo Class ^Contains`) |
 | HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON`, `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back, and `MaxHPBonus`: a flat bonus, Aid's 5, plus 5 per slot level above 2, Boon of Fortitude's 40), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
 | Saves | `SaveSTR` … `SaveCHA`; `SaveBonus` (added to every save, death saves too: Cloak of Protection); counters `SaveSTRProf` …, `SaveSTRExp` … |
@@ -1217,10 +1231,21 @@ gets another instance, a `unique` one opens its row's menu.
   re-checked at `turn.start` so later changes (Exhaustion) follow.
 - **An instance added during a hook** (Haste's lethargy in `onremove`) doesn't get that
   same firing. `onremove` may add effects (`^AddEffect`) that outlast the card.
-- **Dice an offer adds start unrolled,** and the dialog returns to [Roll]; an offer that
+- **Dice an offer adds start unrolled,** and the dialog returns to [Roll], which rolls
+  only the unrolled dice; an offer that
   should roll them at once calls `^RollDice` itself (Lucky).
 - **A Reaction spell whose trigger the app can't see** (Counterspell: another creature
   casting) needs nothing beyond `time: Reaction`: it's in React.
+- **A consumable whose effect lasts** (Potion of Climbing) adds it with `^AddEffect`: the
+  unit is used up, so a dependent would go with it.
+- **Damage split between targets** (Magic Missile's darts) is one roll with a group per
+  part (`{ {1 4 1 "Force"} … } ^DamageRolls`), so the player can read each part.
+- **Moving a mark** (Hex, Hunter's Mark: "a Bonus Action to move it") is an entry on the
+  effect, so it shows only while the mark exists: `[ 1 ]` spends the Bonus Action.
+- **"This damage follows an attack":** `"Attack" ^Context 0 = 0 =`.
+- **A container's rules** (Bag of Holding) are prose; taking an item out in combat is the
+  standard Utilize action. Removing a container removes its contents; an item inside one
+  is still listed and usable.
 - **A choice in Defend is usually also the effect's Use** (Mirror Image's roll): the
   same code through `^UseSelf`, for the player who looks at the row instead.
 
