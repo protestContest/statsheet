@@ -839,7 +839,8 @@ scroll's Sorcerous Burst still explodes.
 
 **Casting spends the casting time** in combat mode unless something that already
 paid started the cast (a turn-list entry spends its list's action; an item's Use, a
-scroll, spends the item's time): a Reaction spell cast from a hook sets
+scroll, spends the item's time). `^CastAt` and `^Resolve` never spend it: their caller
+pays, and a glyph or Contingency going off spends nothing of yours. a Reaction spell cast from a hook sets
 `ReactionUsed`. The tracker records; it never refuses.
 
 **An item's own numbers:** a cast inside a context holding `SpellSaveDC` and
@@ -905,7 +906,7 @@ Each step can run on its own, which is what the unusual cards need:
 | Verb | Steps | Used by |
 |---|---|---|
 | `spell ^Cast` | all | normal casting |
-| `spell level ^CastAt` | gate, announce, resolve (no choice, no pay) | scrolls, wands, Spell Mastery, Glyph of Warding when triggered |
+| `spell level ^CastAt` | gate, announce, resolve (no choice, no pay, no time) | scrolls, wands, Spell Mastery, Glyph of Warding when triggered |
 | `spell maxLevel ^Prepay` → level | choose, gate, pay, announce (no resolve); the slot menu is capped at maxLevel | Contingency, Glyph of Warding (spell glyph), Ready |
 | `spell level ^Resolve` | resolve only, with the Stored field set in its context (the spell takes effect on you) | Contingency and Ready when triggered (Wish's duplicate is a `^CastAt`) |
 
@@ -1052,7 +1053,7 @@ active gets another instance, and a `unique` one opens its row's menu. Setup row
 | **No Concentration** | Incapacitated | removes Concentration in `onadd` |
 | **Dependents** | Paralyzed / Petrified / Stunned / Unconscious → Incapacitated | `^AddDependent`; Unconscious adds Prone as a plain add, so you stay Prone |
 | **Immunity** | Petrified (Poisoned) | `effect.before` confirm, then `^Prevent` |
-| **Exhaustion** | one `unique` instance holding its level (Edit sets it; Add Effect on an active one opens its menu) | `roll.before` adds −2 × level as a flat group; `onadd` and Edit move Speed by 5 a level; `longrest.end` lowers the level by one and removes it at 0; level 6 calls `^Die` |
+| **Exhaustion** | one `unique` instance holding its level (Edit sets it; adding it again raises the level: its `effect.before` catches the re-add and vetoes it) | `roll.before` adds −2 × level as a flat group; `onadd` and level changes move Speed by 5 a level; `longrest.end` lowers the level by one and removes it at 0; level 6 calls `^Die` |
 | **Turn reminders** | Incapacitated ("no actions"), Prone ("standing costs half your movement") | `turn.start` with `^Remind`, so two sources remind once |
 | **Buffs and states** | Bless, Dodging, Hidden | automatic `roll.before` (mandatory text); Dodging ends at `turn.start`; Hidden ends after an attack |
 | **Concentration** | | policy `unique`; the `damage.after` save; ends by its spell's duration |
