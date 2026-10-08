@@ -1,12 +1,14 @@
 =F Phantasmal Creatures
 category: Wizard
 levels: 6
-state: { free: pool [1] long }
+state: { beast: pool [1] long, fey: pool [1] long }
 onadd: 0 { "Summon Beast" "Summon Fey" } ^LearnSpells
 spells.prepared: { "Summon Beast" "Summon Fey" }
-cast.methods: { "Summon Beast" "Summon Fey" } ^Contains 0 = [ {} ] ?
-  { { "Phantasmal Creatures" [ 1 "free" ^Spend 0 = [ _ 0 1 - ] ?
+cast.methods: [ : "Summon Beast" = [ _ "beast" ] ? : "Summon Fey" = [ _ "fey" ] ? _ 0 ] .
+  : 0 = [ _ {} ] ?
+  ( { { "Phantasmal Creatures" [
+      : [ "Summon Beast" = [ "beast" ] ? "fey" ] . 1 \ ^Spend 0 = [ _ 0 1 - ] ?
       "Phantasmal Creatures: the spell is Illusion and the creature has half its usual Hit Points" ^Alert
-      "level" ^SpellInfo ] "no slot, half HP" "free" ^Remaining 0 > } }
+      "level" ^SpellInfo ] "no slot, half HP" ) ^Remaining 0 > } }
 
-You always have Summon Beast and Summon Fey prepared. When you cast either spell, you can change its school to Illusion, which makes the creature look spectral. Cast this way, the spell doesn't expend a spell slot, but the creature has half its usual Hit Points. Once you cast either spell without a slot, you can't do so again until you finish a Long Rest.
+You always have Summon Beast and Summon Fey prepared. When you cast either spell, you can change its school to Illusion, which makes the creature look spectral. Cast this way, the spell doesn't expend a spell slot, but the creature has half its usual Hit Points. Each spell gets one such slotless casting: after casting Summon Beast (or Summon Fey) without a slot, you can't cast that same spell that way again until you finish a Long Rest.

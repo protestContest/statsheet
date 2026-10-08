@@ -66,7 +66,7 @@ setup: { { "New cantrip" [
       "Choose a Wizard cantrip" { ^Spells [ : "level" ^SpellInfo 0 = \ : "known" ^SpellInfo 0 = \ "classes" ^SpellInfo "Wizard" \ ^Contains & & ] ^Filter [ ( { ) : } ] ^Each }
       1 "cantrip" ^GetState ^Choose : "cantrip" ^SetState "INT" \ ^LearnSpells 1
     ] 0 1 {"cantrip"} } }
-longrest.rows: { { ^Variant "Replace the level %s cantrip" ^Format [
+longrest.rows: { { [ "cantrip" ^GetState : # 0 = [ _ "Replace a cantrip" ] ? 0 @ "Replace %s" ^Format ] . [
       "Choose a Wizard cantrip" { ^Spells [ : "level" ^SpellInfo 0 = \ : "known" ^SpellInfo 0 = \ "classes" ^SpellInfo "Wizard" \ ^Contains & & ] ^Filter [ ( { ) : } ] ^Each }
       1 {} ^Choose : # 0 = [ _ 0 ] ?
       "cantrip" ^GetState ^ForgetSpells

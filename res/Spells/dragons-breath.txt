@@ -20,14 +20,18 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 =E Dragon's Breath
 category: Spell Effects
 variants: {"Acid" "Cold" "Fire" "Lightning" "Poison"}
-state: { origin: {}, dc: 0, turns: 10 }
+state: { origin: {}, dc: 0, lvl: 0, turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: ^CaptureContext "origin" ^SetState
-  "Spell" ^Context [ SpellSaveDC "dc" ^SetState ] ?
+  "Spell" ^Context [ SpellSaveDC "dc" ^SetState "CastLevel" ^Context "lvl" ^SetState ] ?
 setup: { { "Caster's spell save DC" [ "Caster's spell save DC" 1 30 ^AskNumber
     : 1 < [ _ 0 ] ? "dc" ^SetState 1 ]
-    [ "dc" ^GetState : 0 = [ _ 0 ] ? "DC %d" ^Format ] 1 {"dc"} } }
-onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] . 1 +
+    [ "dc" ^GetState : 0 = [ _ 0 ] ? "DC %d" ^Format ] 1 {"dc"} }
+  { "Caster's slot level" [ "Caster's slot level" 2 9 ^AskNumber
+    : 2 < [ _ 0 ] ? "lvl" ^SetState 1 ]
+    [ "lvl" ^GetState : 0 = [ _ 0 ] ? "Level %d" ^Format ] 1 {"lvl"} } }
+onuse: "origin" ^GetState [ [ "lvl" ^GetState : 0 = [ _ "CastLevel" ^Context ] ? ] .
+  [ : 0 = [ _ 2 ] ? ] . 1 +
   [ "dc" ^GetState : 0 = [ _ "15-ft Cone: DEX save (the caster's DC); half damage on a success" ^Alert ] ?
     "15-ft Cone: DEX save DC %d; half damage on a success" ^Alert ] .
   6 0 ^Variant ^DamageRoll 0 < 0 = ] ^WithContext

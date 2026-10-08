@@ -1,19 +1,41 @@
 =F Abjuration Savant
 category: Wizard
-levels: 3 5 7 9 11 13 15 17
-policy: many
+levels: 3
 state: { picks: {} }
-setup: { { "Abjuration Savant" [ "picks" ^GetState ^ForgetSpells
-      [ ^Variant "Level 3" = [ 2 2 ] ? MaxSpellLevel 1 ] . \ (
-      "Choose Wizard Abjuration spells"
-      { ^Spells [ : "school" ^SpellInfo "Abjuration" =
+onadd: 0 "Abjuration Savant Spell" ^GrantFeature
+levelup.after: 0 "Abjuration Savant Spell" ^GrantFeature
+setup: { { "Abjuration Spells" [
+      "picks" ^GetState ^ForgetSpells
+      "Choose two level 1-2 Abjuration spells"
+      { ^Spells [ : "known" ^SpellInfo 0 = \ : "school" ^SpellInfo "Abjuration" =
           \ : "classes" ^SpellInfo "Wizard" \ ^Contains
-          \ : "known" ^SpellInfo 0 =
-          \ "level" ^SpellInfo : 0 > \ ) : ( > 0 = & & & & ] ^Filter
-        [ ( { ) : } ] ^Each } ; "picks" ^GetState ^Choose ) _
-      : # ^Variant "Level 3" = 1 + = 0 = [ _ "picks" ^GetState 0 \ ^LearnSpells 0 ] ?
+          \ "level" ^SpellInfo : 0 > \ 2 > 0 = & & & & ] ^Filter
+        [ ( { ) : } ] ^Each }
+      2 "picks" ^GetState ^Choose
+      : # 2 = 0 = [ _ "picks" ^GetState 0 \ ^LearnSpells 0 ] ?
       : "picks" ^SetState 0 \ ^LearnSpells 1
-    ] 0 1 {"picks"} } }
+    ] [ "picks" ^GetState : # : 0 = [ _ _ 0 ] ? 1 = [ 0 @ ] ?
+      : 0 @ \ 1 @ "%s, %s" ^Format ] 1 {"picks"} } }
 
 Choose two Wizard spells from the Abjuration school, each of which must be no higher than level 2, and add them to your spellbook for free.
 In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Abjuration school to your spellbook for free. The chosen spell must be of a level for which you have spell slots.
+
+=F Abjuration Savant Spell
+category: Wizard
+levels: 5 7 9 11 13 15 17
+policy: many
+state: { picks: {} }
+setup: { { "Abjuration Spell" [
+      "picks" ^GetState ^ForgetSpells
+      MaxSpellLevel (
+      "Choose a Abjuration spell"
+      { ^Spells [ : "known" ^SpellInfo 0 = \ : "school" ^SpellInfo "Abjuration" =
+          \ : "classes" ^SpellInfo "Wizard" \ ^Contains
+          \ "level" ^SpellInfo : 0 > \ ) : ( > 0 = & & & & ] ^Filter
+        [ ( { ) : } ] ^Each } ) _
+      1 "picks" ^GetState ^Choose
+      : # 1 = 0 = [ _ "picks" ^GetState 0 \ ^LearnSpells 0 ] ?
+      : "picks" ^SetState 0 \ ^LearnSpells 1
+    ] [ "picks" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"picks"} } }
+
+Abjuration Savant: each time you gain a new level of Wizard spell slots (Wizard levels 5, 7, 9, 11, 13, 15 and 17), add one Wizard spell of the Abjuration school, of a level you have slots for, to your spellbook for free.

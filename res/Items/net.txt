@@ -1,13 +1,12 @@
 =I Net
 category: Adventuring Gear
 price: 1
-attack.list: { { "Throw Net" {"attack" "Net" "ranged" 0}
-    ModDEX PB + 8 + "DEX save DC %d" ^Format 1 } }
-roll.before: "Kind" ^Context "Attack" = "Attack" ^Context "Net" = & 0 = [] ?
-  ModDEX PB + 8 + "Net: the target makes a DEX save, DC %d (Huge or larger succeed). Did it fail?"
-  "Saved" "Failed" ^Confirm 0 = ^EndRoll
-roll.verdict: "Kind" ^Context "Attack" = "Attack" ^Context "Net" = & 0 = [ _ ] ? 0 = [] ?
-  "Net: the target is Restrained until it escapes (an action, DC 10 STR (Athletics), by it or a creature within 5 ft) or the Net is destroyed" ^Alert
+attack.list: { { "Throw Net" [
+      8 ModDEX + PB + "Net: the target makes a DEX save, DC %d (Huge or larger succeed). Did it fail?" "Saved" "Failed" ^Confirm
+      [ ^UseAttack 1 ] ?
+      "Net: the target is Restrained until it escapes (an action, DC 10 STR (Athletics), by it or a creature within 5 ft) or the Net is destroyed" ^Alert
+      ^UseAttack 1
+    ] 8 ModDEX + PB + "DEX save DC %d" ^Format 1 } }
 
 When you take the Attack action, you can replace one attack with throwing a Net at a creature you can see within 15 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) it has the Restrained condition until it escapes; a Huge or larger creature succeeds automatically. Escaping takes an action, by the target or a creature within 5 feet of it, and a DC 10 Strength (Athletics) check; destroying the Net (AC 10; 5 HP; Immunity to Bludgeoning, Poison, and Psychic damage) also frees the target.
 

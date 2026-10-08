@@ -592,7 +592,6 @@ string Kind
 string Lamp
 string Leatherworker's Tools
 string LeatherworkersToolsProf
-string Level 3
 string Light
 string Light Crossbow
 string Lightning
@@ -771,7 +770,6 @@ string You
 string ab
 string ability
 string asi
-string attack
 string bonus
 string castable
 string casts
@@ -781,7 +779,6 @@ string d
 string damage
 string feat
 string flags
-string free
 string fresh
 string hp
 string kit

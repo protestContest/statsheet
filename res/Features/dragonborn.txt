@@ -15,10 +15,10 @@ setup: { { "Draconic Ancestry" [
     ] [ "dtype" ^GetState 0 = [ 0 ] ? ^Variant "dtype" ^GetState "%s, %s" ^Format ]
     1 {"dtype"} } }
 attack.list: "dtype" ^GetState 0 = [ {} ] ?
-  { { "Breath Weapon" [ 1 "breath" ^Spend 0 = [ 0 ] ?  ^UseAttack
+  { { "Breath Weapon" [ 1 "breath" ^Spend 0 = [ 0 ] ?
       ModCON PB 8 + +
       "Breath Weapon (15-ft Cone or 30-ft Line): DEX save DC %d, half damage on a success" ^Alert
-      CantripBonus 10 0 "dtype" ^GetState ^DamageRoll 0 < [ 1 "breath" ^Restore 0 ] ? 1 ]
+      CantripBonus 10 0 "dtype" ^GetState ^DamageRoll 0 < [ 1 "breath" ^Restore 0 ] ? ^UseAttack 1 ]
     "breath" ^Remaining "%d left" ^Format "breath" ^Remaining 0 > } }
 onuse: Level 5 < [ "Draconic Flight starts at character level 5" ^Alert 0 ] ?
   1 "flight" ^Spend 0 = [ 0 ] ? 0 "Draconic Flight" ^AddDependent 1
