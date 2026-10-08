@@ -32,6 +32,7 @@ i32 StatValue(char *name);
 // values through StatValue/StatEffective, never stat->value alone.
 void UpdateStat(Stat *stat, i32 value);
 i32 StatEffective(Stat *stat);  // value + adj
+void RecalcDependents(Stat *stat);  // recalculate what depends on it, unchanged
 
 /*
 Observers are notified when a stat's effective value changes, from any path:

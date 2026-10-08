@@ -291,6 +291,13 @@ static void StatUpdated(Stat *stat)
   DestroyHashMap(&inDegree);
 }
 
+// what depends on a stat recalculates though it didn't change: the
+// Proficiencies hub, whose dependents read the proficiency set
+void RecalcDependents(Stat *stat)
+{
+  StatUpdated(stat);
+}
+
 void UpdateStat(Stat *stat, i32 value)
 {
   i32 adj = value - stat->value;

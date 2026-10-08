@@ -18,6 +18,7 @@
 #include "ui.h"
 #include "views.h"
 #include "stats.h"
+#include "prof.h"
 
 #define RequireArgs(state, n)  Assert((state)->top >= (n))
 #define Pop(state)  ((state)->stack[--(state)->top])
@@ -161,6 +162,10 @@ static TrapDef trapDefs[] = {
   {"RemoveItem", TrapRemoveItem},
   {"Pay", TrapPay},
   {"ItemInfo", TrapItemInfo},
+  {"ItemQuery", TrapItemQuery},
+  {"Prof", TrapProf},
+  {"GainProf", TrapGainProf},
+  {"LoseProf", TrapLoseProf},
   {"PutItemIn", TrapPutItemIn},
   {"Equipped", TrapEquipped},
   {"Attuned", TrapAttuned},

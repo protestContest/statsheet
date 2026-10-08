@@ -13,6 +13,9 @@ trap SetStat
 trap GetStat
 trap ApplyStats
 trap RevertStats
+trap Prof
+trap GainProf
+trap LoseProf
 trap SpendTime
 trap GetState
 trap SetState
@@ -90,6 +93,7 @@ trap Resist
 trap Vulnerable
 trap Immune
 trap Die
+trap ItemQuery
 trap AddItem
 trap HasItem
 trap PutItemIn
@@ -116,6 +120,7 @@ trap Fraction
 trap Options
 trap Tile
 stat Level
+stat Proficiencies
 stat MaxHP
 stat MaxHPPerLevel
 stat MaxHPBonus

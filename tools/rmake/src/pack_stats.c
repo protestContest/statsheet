@@ -153,9 +153,15 @@ char *ParseCalculation(Parser *p, StatDep **deps)
         fprintf(stderr, "Trap syntax error at %s:%d:%d\n", p->file, p->line+1, p->col+1);
         exit(99);
       }
+      char *trap = p->cur;
       while (!AtEnd(p) && IsAlpha(Peek(p))) {
         VecPush(code, Peek(p));
         Adv(p);
+      }
+      // ^Prof reads the proficiency set: the formula depends on the
+      // Proficiencies counter, which the engine bumps on every change
+      if (p->cur - trap == 4 && strncmp(trap, "Prof", 4) == 0) {
+        AddDep("Proficiencies", 13, deps);
       }
       VecPush(code, opNoop);
       SkipExprSpaces(p);

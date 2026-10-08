@@ -8,6 +8,7 @@
 #include "instance.h"
 #include "card.h"
 #include "ui.h"
+#include "prof.h"
 
 /*
 SRAM holds one shared card-def pool and any number of characters (design.md
@@ -28,8 +29,8 @@ The checksums are Hash() of the compressed pool and of the payload. A pool
 that fails its checksum or its size caps loads as empty; a record that
 fails its checksum refuses to load.
 
-A payload is the character alone: its strings, sparse stat adjustments, the
-shared instance counter, then the instance list (model.md "The save"). A write rewrites pool + every record (compact-on-write);
+A payload is the character alone: its strings, sparse stat adjustments, its
+proficiencies, the shared instance counter, then the instance list (model.md "The save"). A write rewrites pool + every record (compact-on-write);
 SRAM is touched only at checkpoints, so the full rewrite is fine.
 */
 
@@ -38,7 +39,7 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '3'      // 3: checksums
-#define SAVE_VERSION 1  // stays 1 until the format is published
+#define SAVE_VERSION 2  // 2: the proficiency set
                          // 14: a pool slot holds the uses spent
                          // 13: ability bases and floors, class numbers
                          // 11: one instance list for every kind
@@ -129,6 +130,46 @@ static void LoadStatAdjustments(void)
     u32 id = GetU32();
     i32 adj = (i32)GetU32();
     RestoreStatAdj(id, adj);
+  }
+}
+
+/*
+The proficiency set (save format.md "Proficiencies"): u8 count, then each row:
+u8 kind, its name as NUL-terminated text (a homebrew name resolves after a
+fresh boot), u8 proficiency grants, u8 expertise grants, i8 hand offset.
+*/
+static void SaveProfs(void)
+{
+  u32 n = Min(NumProfRows(), 255);
+  PutByte((u8)n);
+  for (u32 i = 0; i < n; i++) {
+    ProfRow *row = ProfRowAt(i);
+    PutByte(row->kind);
+    char *name = LookupString(row->name);
+    for (char *s = name ? name : ""; *s; s++) PutByte((u8)*s);
+    PutByte(0);
+    PutByte(row->prof);
+    PutByte(row->exp);
+    PutByte((u8)row->adj);
+  }
+}
+
+static void LoadProfs(void)
+{
+  u8 n = GetByte();
+  for (u8 i = 0; i < n; i++) {
+    ProfRow row = {0};
+    row.kind = GetByte();
+    char buf[64];
+    u16 k = 0;
+    for (u8 b; (b = GetByte()); ) {
+      if (k < sizeof(buf) - 1) buf[k++] = (char)b;
+    }
+    row.name = InternString(buf, k);
+    row.prof = GetByte();
+    row.exp = GetByte();
+    row.adj = (i8)GetByte();
+    if (k) RestoreProfRow(row);
   }
 }
 
@@ -494,6 +535,7 @@ static void SerializeCharacter(void)
 {
   SaveStrings();  // first: loaded and interned before any instance restores
   SaveStatAdjustments();
+  SaveProfs();
   SaveInstances();
 }
 
@@ -594,6 +636,7 @@ void ResetCharacter(void)
   ClearInstances();
   ResetSpellbook();
   ResetStatAdjustments();
+  ClearProfs();
 }
 
 /*
@@ -624,6 +667,7 @@ bool LoadSaveAt(u32 n)
   ResetCharacter();  // whatever an abandoned creation left behind goes first
   LoadStrings();  // first: state hashes resolve before any view builds
   LoadStatAdjustments();
+  LoadProfs();
   LoadInstances();
   RunPendingLevelChange();  // the restored Level is no change
   current = (i32)n;

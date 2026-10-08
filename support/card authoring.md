@@ -956,6 +956,9 @@ labelled **Trigger**, which the player presses when it happens.
 | `name ^GetStat` | `-- value` by computed name |
 | `{stat n …} ^ApplyStats` | add each `n` to its stat (a flat list of stat/count pairs) |
 | `{stat n …} ^RevertStats` | subtract them |
+| `kind name ^Prof` | `-- tier`: your proficiency (0 none, 1 proficient, 2 expertise; §I.1). `kind` is `"Skill"`, `"Save"`, `"Weapon"`, `"Armor"`, `"Tool"`, `"Language"` or `"Mastery"`. The row's tier, or its parent's when higher: a weapon's category (`"Longsword"` reads `"Martial Weapons"` too), an armor's type (`"Chain Mail"` reads `"Heavy Armor"`), a tool variant's card (`"Lute"` reads `"Musical Instrument"`) |
+| `kind name tier ^GainProf` | one grant: tier 1 proficiency, 2 expertise. `onremove` (or a re-pick) takes it back with `^LoseProf` |
+| `kind name tier ^LoseProf` | revert one `^GainProf` with the same arguments |
 | `time ^SpendTime` | spend `"Action"`, `"Bonus Action"` or `"Reaction"` in combat mode: warns when it's already spent, then marks it (out of combat it does nothing). A card spending a reaction from a hook uses this, never `^SetStat` |
 
 ### H.3 Instance state
@@ -1072,6 +1075,7 @@ An unknown spell name alerts; ^Cast, ^CastAt and ^Prepay give -1.
 ### H.11 Items
 | Trap | Effect |
 |---|---|
+| `query ^ItemQuery` | `-- list`: the names of the item cards matching a query, as `^SpellQuery` for spells (different keys must all match, a key given again matches any of its values; `{}` is every item). Keys: `type` (`"weapon"`, `"armor"`, `"tool"`), `category` (a weapon's `"simple"`, `"martial"`, `"improvised"`; an armor's `"light"`, `"medium"`, `"heavy"`, `"shield"`), `parent` (a tool card: its variants), `tag` (in the item's `tags`). A tool with variants lists each variant in its place. Choices of weapons or tools build from it, so a scanned item appears in them: `{"type" "weapon"} ^ItemQuery [ "Weapon" \ ^Prof 0 > ] ^Filter` is every weapon you're proficient with |
 | `variant n name ^AddItem` | `-- entry` (0 if unknown, with an alert); variant 0 for none (`"Arrows" 1 "Ammunition" ^AddItem`: one bundle). A pack (`contains:` and not a container) adds its contents and gives 0 |
 | `name ^HasItem` | `-- count`: how many of the item you carry, any variant ("if you have a Poisoner's Kit") |
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |

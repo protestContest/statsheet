@@ -65,7 +65,7 @@ One per character, in the order they were created:
 | Size | Field |
 |---|---|
 | 2 | record length, header included |
-| 1 | version: 1 |
+| 1 | version: 2 |
 | 16 | name: up to 15 bytes, NUL-padded |
 | 4 | checksum: the hash of the payload (the record's bytes after this field) |
 | … | payload |
@@ -76,7 +76,7 @@ bytes when other characters save.
 
 ## The payload
 
-Three sections, in this order.
+Four sections, in this order.
 
 ### Strings
 
@@ -102,6 +102,23 @@ Only stats whose adjustment isn't 0, in `res/Stats.txt` order. A stat's
 value is its default or formula (`res/Stats.txt`) plus the adjustment: this
 is where everything the character's cards and the player have done to a
 stat lives (an ASI's +2, spent slots, Gold, HP). An unknown id is ignored.
+
+### Proficiencies
+
+| Size | Field |
+|---|---|
+| 1 | count |
+| 1 | each: kind (0 Skill, 1 Save, 2 Weapon, 3 Armor, 4 Tool, 5 Language, 6 Mastery) |
+| … | name, NUL-terminated text (at most 63 bytes are kept) |
+| 1 + 1 | proficiency grants, expertise grants |
+| 1 | hand offset (i8) |
+
+The proficiency set (model.md "Proficiencies"), in the order the rows were made.
+The name is always text, so a name the ROM doesn't know (a homebrew tool) comes back
+as itself. A row's tier is 2 with any expertise grant, else 1 with any proficiency
+grant, else 0, plus the offset, clamped to 0–2. Rows with all three zero aren't
+written. A tool may write rows here for a test character; load reads them before
+building it.
 
 ### Instances
 
@@ -182,7 +199,7 @@ left to fill. HP is set to Max HP, and the next save writes the full record.
 
 ## Versions
 
-The record version (1; it stays 1 until the format is published) covers the payload's layout and meaning. A change
+The record version (2: the proficiencies) covers the payload's layout and meaning. A change
 to either bumps it, and the app then refuses older records: there's no
 migration. The magic covers the image's outer layout (the pool and the
 record header) and changes with it, and the app then reads the chip as

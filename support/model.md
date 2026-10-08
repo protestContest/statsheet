@@ -235,9 +235,9 @@ proficiency) alongside the skills.
 
 **Tool checks** have no menu: you can only make one with the tool in hand, so it's
 the tool item's Use. The check uses the ability named on the tool's card, plus PB if
-the character is proficient. Tool proficiency is a **character** stat per tool (like
-`ArcanaProf`), set by backgrounds and feats, never a flag on the item: you can be
-proficient without owning the tool. Use offers the card's Utilize entries as a menu, so the
+the character is proficient. Tool proficiency is the **character's** (a `Tool` row of
+the proficiency set, by the tool's or its variant's name), set by backgrounds and feats,
+never a flag on the item: you can be proficient without owning the tool. Use offers the card's Utilize entries as a menu, so the
 roll opens with its DC set ("Write text with flourishes, DC 15").
 
 ### Phases and hooks
@@ -1096,11 +1096,11 @@ children of the Concentration instance.
 | Area | Model |
 |---|---|
 | **Weapons** | weapons carry **data**, not code: `weapon: 1d8 Slashing martial versatile(1d10) mastery(sap)`. The engine builds the attack-list entries from it (one per grip for Versatile, a ranged entry for Thrown), and the weapon record computes to-hit and damage (see "Attacks") |
-| **Weapon proficiency** | stats (`SimpleWeaponProf`, `MartialWeaponProf`) set by the class and feats; the attack adds PB only when proficient |
+| **Weapon proficiency** | `Weapon` rows of the proficiency set, a category (`"Martial Weapons"`) or one weapon (`"Longsword"`), granted by the class and feats; the attack adds PB only when proficient |
 | **Heavy property** | Disadvantage when STR (melee) or DEX (ranged) is under 13, derived by the attack from the weapon data |
 | **Ammunition** | out of scope: an item the player keeps by hand (a unit is the bundle it's sold in); attacks don't spend it |
 | **AC** | a formula: `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)` (a floor like Barkskin's applies to the final AC, so a Shield doesn't stack on it). Armor sets ArmorBase and ArmorDexCap while worn; Shield and items like the Ring of Protection add to ACBonus; Barkskin sets ACFloor; Mage Armor adds 3 to ArmorBase while unarmored. Order doesn't matter, and DEX changes apply live |
-| **Armor training** | training stats (Light, Medium, Heavy, Shield) set by the class and feats. Equipping armor you aren't trained with, or whose STR requirement you don't meet, confirms first and says what it costs ("Plate: not trained (Disadvantage on STR and DEX tests; casting warns). Needs STR 15 (−10 Speed). Equip anyway?"). Wearing untrained armor adds an effect: Disadvantage on STR/DEX D20 tests (`roll.before`), plus the built-in casting gate |
+| **Armor training** | `Armor` rows of the proficiency set (`"Light Armor"`, `"Medium Armor"`, `"Heavy Armor"`, `"Shields"`), granted by the class and feats. Equipping armor you aren't trained with, or whose STR requirement you don't meet, confirms first and says what it costs ("Plate: not trained (Disadvantage on STR and DEX tests; casting warns). Needs STR 15 (−10 Speed). Equip anyway?"). Wearing untrained armor adds an effect: Disadvantage on STR/DEX D20 tests (`roll.before`), plus the built-in casting gate |
 | **STR requirement, Stealth** | armor data (`str 15`, `stealth`): Speed −10 under the STR score, and Stealth Disadvantage, while equipped |
 | **Attunement** | max 3. The rules attune during a short rest, whose checklist has an Attune row; the Items page attunes anytime, since the DM decides. A wearable or holdable item works only while it's equipped, so its attuned window is open while it's both attuned and equipped: `onattune` / `onunattune` fire as that window opens and closes, and `attuned:` hooks run inside it. Removing an item closes its windows first (`onunattune`, `onunequip`), then runs `onremove` |
 | **Ability floors** | each ability is the larger of its base score and its floor (`STR` = max(`STRBase`, `STRFloor`)). Creation and increases add to the base; an item that sets a score ("your Constitution is 19", the Amulet of Health) raises the floor to that number while it works and lowers it after. Everything else (modifiers, prerequisites, armor's STR requirement) reads `STR` |
@@ -1213,6 +1213,41 @@ the player can see it:
   the increment;
 - info rows count as done: the cursor skips them, but they stay readable.
 
+### Proficiencies
+
+Proficiency is its own set, not stats: rows of a **kind**, a **name** and a **tier**.
+
+| Kind | Names |
+|---|---|
+| `Skill` | the skill's display name (`"Sleight of Hand"`) |
+| `Save` | `"STR"` … `"CHA"` |
+| `Weapon` | a weapon's name (`"Longsword"`), or a category: `"Simple Weapons"`, `"Martial Weapons"`, `"Improvised Weapons"` |
+| `Armor` | `"Light Armor"`, `"Medium Armor"`, `"Heavy Armor"`, `"Shields"` |
+| `Tool` | a tool's name, or a variant's (`"Lute"`) |
+| `Language` | any language (`"Common"`, `"Draconic"`, `"Thieves' Cant"`) |
+| `Mastery` | a weapon's name: you can use its mastery property |
+
+- **Names are names,** so a tool, weapon or language the ROM doesn't know (a scanned or
+  homebrew card) works with no ROM change.
+- **The tier:** each row counts its proficiency grants and its expertise grants. It's
+  2 (expertise) with any expertise grant, else 1 (proficient) with any proficiency
+  grant, else 0. Two sources granting one skill survive losing one.
+- **Fixed parents:** `kind name ^Prof` reads the row, or its parent's when higher. A
+  weapon's parent is its category (`"Longsword"` → `"Martial Weapons"`), an armor's its
+  type (`"Chain Mail"` → `"Heavy Armor"`), a tool variant's its card (`"Lute"` →
+  `"Musical Instrument"`), each read from the item's card. Other kinds have none. A
+  homebrew category isn't on the list, so its card checks both rows.
+- **Formulas stay declarative:** a skill is `ModINT "Skill" "Arcana" ^Prof PB * +`, a
+  save `ModDEX "Save" "DEX" ^Prof PB * + SaveBonus +`, and a change to the set
+  recalculates them.
+- **Cards grant** with `kind name tier ^GainProf` in `onadd` (or a `setup` row) and
+  take it back with `^LoseProf` in `onremove`.
+- **The player judges:** the Stats page edits any row's tier (an offset on top of its
+  grants, as a stat's adjustment sits on its formula, so later grants and reverts still
+  count) and adds rows by name.
+- **Choices list items with `^ItemQuery`,** not by hand, so a scanned weapon or tool
+  appears in them (Weapon Master's weapons, the backgrounds' tools).
+
 ### Choices and variants
 
 **Choices live in `setup` rows, never in `onadd`.** A grant stays silent; anything to
@@ -1222,7 +1257,8 @@ decide is a row.
 as a list, and stat changes are applied from that list.
 
 - `title {{value label} …} max current ^Choose -- {values}`: the generic pick (skills,
-  tools, languages, expertise, damage types). Labels are explicit; options that don't
+  tools, languages, expertise, damage types); proficiency picks grant each with
+  `^GainProf` and a re-pick takes the old ones back with `^LoseProf`. Labels are explicit; options that don't
   apply are left out of the list (`^Filter`).
 - `abilities points perAbility cap current ^AbilityBumps -- {stat n …}`: ability score
   increases, as pairs on the base scores (`{"STRBase" 1}`) (a background's +2/+1, the Ability Score Improvement feat, the "+1 to STR
@@ -1387,6 +1423,7 @@ One **unified instance list** per character:
 record: length, version, name
   strings     interned strings referenced below (variants, string state)
   stats       sparse adjustments: (stat id, adj)
+  profs       the proficiency set: (kind, name text, grants, hand offset)
   next id     the shared instance counter
   instances   u16 count, then each, in id order:
                 u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
@@ -1407,7 +1444,7 @@ record: length, version, name
   its stats name, as creation does, and their grants fill in everything up to its
   Level, with setup rows left to fill and HP set to Max HP.
 - Combat mode and the turn aren't saved: a loaded character is out of combat.
-- A format bump refuses older saves. Until the format is published, the version stays 1.
+- A format bump refuses older saves (version 2: the proficiency set).
 
 ## Offers
 
@@ -1496,7 +1533,8 @@ provisional.
 | **Damage and HP** | `amount type flags ^Damage`; `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP`; `^Die`; in `damage.before`: `type ^Resist`, `type ^Vulnerable`, `type ^Immune` (0 = any type) |
 | **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count; `^AddDependent`, `^RemoveDependent`; `n name ^RemoveEffect` (newest first); `^EndSpell`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before`, `equip.before` and `roll.before`) |
 | **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^UseSelf` (run Self's `onuse`); `^ApplyStats`, `^RevertStats` |
-| **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `variant n name ^RemoveItem`; `item field ^ItemInfo` |
+| **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `variant n name ^RemoveItem`; `item field ^ItemInfo`; `query ^ItemQuery` (item names, for choices) |
+| **Proficiencies** | `kind name ^Prof` → tier (with the fixed parent); `kind name tier ^GainProf`, `kind name tier ^LoseProf` |
 | **Features** | `variant name ^GrantFeature` (0 for no variant), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant`, `^ChooseFeat` |
 | **UI** | `^Alert`, `^Remind` (once per card per firing), `^Confirm`, `title labels ^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
 | **Widgets** | `^Label`, `^Tile`, `^Spacing`, `^Check`, `^Spent`, `^Charges`, `^Value`, `^Fraction`, `^Options` |

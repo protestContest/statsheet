@@ -1,4 +1,7 @@
 Level = 0
+# always 0: formulas calling ^Prof depend on it, and a change to the proficiency
+# set recalculates them through it
+Proficiencies = 0
 
 MaxHP = HitDieType 2 / 1 + ModCON + MaxHPPerLevel + Level * HitDieType 2 / 1 - + MaxHPBonus +
 MaxHPPerLevel = 0

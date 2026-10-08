@@ -1,4 +1,5 @@
 #include "harness.h"
+#include "prof.h"
 #include "card.h"
 #include "stats.h"
 #include "feature.h"
@@ -49,6 +50,11 @@ static void Describe(char *out)
     if (inst->def->type == 'S') out = Append(out, end, " prepared %d", SpellPrepared(inst->def->id));
     out = Append(out, end, "\n");
   }
+  for (u32 i = 0; i < NumProfRows(); i++) {
+    ProfRow *row = ProfRowAt(i);
+    out = Append(out, end, "prof %s %s %u %u %d\n", profKinds[row->kind],
+        GetString(row->name), row->prof, row->exp, row->adj);
+  }
   out = Append(out, end, "next id %u\n", PeekNextInstanceId());
   *out = 0;
 }
@@ -77,6 +83,11 @@ static void SaveSide(void *arg)
   LearnSpell(Need('S', "Fireball")->id, 0);
   LearnSpell(Need('S', "Shield")->id, 0);
   UpdateStat(GetStat("HP"), StatEffective(GetStat("HP")) - 3);
+  GainProf(PROF_SKILL, HashStr("Arcana"), 1, 1);
+  GainProf(PROF_SKILL, HashStr("Arcana"), 1, 1);
+  GainProf(PROF_SKILL, HashStr("Stealth"), 2, 1);
+  GainProf(PROF_WEAPON, InternString("Exotic Whip", 11), 1, 1);  // homebrew: text survives
+  SetProfTier(PROF_LANGUAGE, InternString("Draconic", 8), 1);
   CreateSave("Test");
   Describe(saved);
 }
