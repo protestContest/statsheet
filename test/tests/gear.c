@@ -63,6 +63,9 @@ TEST(armor_keeps_ac_right)
 TEST(one_shield_and_one_armor)
 {
   Lenient(true);
+  UpdateStat(GetStat("ShieldTraining"), 1);
+  UpdateStat(GetStat("LightArmorTraining"), 1);
+  UpdateStat(GetStat("MediumArmorTraining"), 1);
   u32 a = Add("Shield", 0), b = Add("Shield", 0);
   Equip(a, true);
   Equip(b, false);
@@ -82,6 +85,11 @@ TEST(untrained_armor_and_strength)
   UpdateStat(GetStat("STRBase"), 10);
   i32 speed = StatOf("Speed");
   u32 plate = Add("Plate Armor", 0);  // str 15, heavy
+  Equip(plate, true);  // the confirm's safe answer: Cancel
+  CHECK(Transcript("Plate Armor: not trained"));
+  CHECK(Transcript("Needs STR 15 (-10 Speed)"));
+  CHECK_EQ(EffectCount(HashStr("Untrained Armor")), 0);
+  Answer(1);  // Equip anyway
   Equip(plate, true);
   CHECK_EQ(EffectCount(HashStr("Untrained Armor")), 1);
   CHECK_EQ(StatOf("Speed"), speed - 10);

@@ -109,7 +109,7 @@ static void DrawItems(Menu *menu)
     if (!RectVisible(&rowRect)) continue;
 
     DrawListRow(b->left + windowPad + gutterWidth, area.right - 4,
-        top + info.ascent, item->label, item->detail, item->disabled, false);
+        top + info.ascent, item->label, item->detail, item->disabled || item->dimmed, false);
 
     i32 total, used;
     if (menu->rowCharges && menu->rowCharges(menu, i, &total, &used)) {

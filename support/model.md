@@ -822,12 +822,14 @@ level by now, so `cast.before` receives it; `CastLevel` joins the context at Ann
   - spending a second slot this turn (the 2024 one-slot-per-turn rule, from the turn
     state);
   - casting an unprepared spell with a slot;
-  - a priced material (`material: Holy Symbol 5`, `material: Diamond 300 consumed`):
-    an item qualifies when its name or a tag matches and its price is at least the
-    amount. Not consumed: carrying one passes silently, else "No Holy Symbol worth 5+
-    GP. Cast anyway?". Consumed: a menu of the qualifying items carried, with their
-    prices, plus [Skip]; picking one removes it. Skipped with the `NoMaterial` mark (a
-    scroll).
+  - the priced materials (`material: Holy Symbol 5`, `material: Diamond 300 consumed,
+    Ruby Dust 100`, `material: Jewel 1000 or Pearl 1000`; components that cost nothing
+    aren't written): every part needs its own item, which qualifies when its name or a
+    tag matches one of the part's alternatives and its price is at least that one's.
+    Parts with nothing carried are listed in one confirm ("No Holy Symbol worth 5+ GP.
+    Cast anyway?"). Consumed: a menu of the qualifying items carried, with their prices,
+    plus [Skip]; the pick is removed once the cast is paid. Not consumed: carrying one
+    passes silently. Skipped with the `NoMaterial` mark (a scroll).
 
 **Cast-offer actions only pay.** They spend what they spend and return the level; the
 pipeline itself announces and resolves.
@@ -1327,7 +1329,7 @@ file is a separate card that happens to share the file.
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the variants a picker offers; code may add any), `variant` (the variant an instance takes when this card itself is assigned: a "Resistance (Fire)" tag is the Resistance card with `variant: Fire`) |
 | **Policy** | `policy`: `unique` (default) / `many`, on every kind (on items it means stacking: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
 | **Levels** (features) | `levels` (a number or a list: `levels: 4 8 12 16`): the levels a feature is granted at, by whatever card grants it ("Granting") |
-| **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (the material component's text; it sets the M flag), `classes` (the class spell lists it's on) |
+| **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (the priced material components; it sets the M flag), `classes` (the class spell lists it's on) |
 | **Item data** | `price`, `time` (when its Use happens; default Action), `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `tool` (ability, Utilize entries with DCs) |
 | **Class data** | `abilities` (the standard-array seed) |
 | **Lifecycle code** | `onadd`, `onremove`, `onequip`, `onunequip`, `onattune`, `onunattune` |

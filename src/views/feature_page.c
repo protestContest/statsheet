@@ -54,8 +54,23 @@ pinned features), then each Level, newest first: its header (the Level
 instance: [A] reopens its checklist), then the features it brought: rows with
 something to do or see (a Use or a widget) first, then passive ones, then
 origin cards (class, background, species); ties keep grant order. Features
-from no level (added by hand) close the list.
+from no level (added by hand) close the list. A Character section closes the
+page: what the Character root grants every character (Heroic Inspiration,
+the Light property, the weapon masteries), so core rules don't crowd level 1.
 */
+
+#define characterLabel (-1)  // rowLevels: the Character section's label
+
+// granted by the Character root, directly or down its Source chain
+static bool FromCharacter(Feature *f)
+{
+  for (u32 guard = 0; f && guard < 32; guard++) {
+    Feature *up = f->source ? FeatureById(f->source) : nil;
+    if (IsCharacterRoot(up)) return true;
+    f = up;
+  }
+  return false;
+}
 static u32 RowRank(Feature *f)
 {
   if (IsOriginCard(f->def)) return 2;
@@ -69,10 +84,10 @@ static void PushRow(FeaturePage *page, Feature *f, i32 level)
   VecPush(page->rowLevels, level);
 }
 
-// a row the cursor stops on: a feature or a level header (not Pinned's label)
+// a row the cursor stops on: a feature or a level header (not a section label)
 static bool IsStop(FeaturePage *page, u32 i)
 {
-  return page->rows[i] || page->rowLevels[i];
+  return page->rows[i] || page->rowLevels[i] > 0;
 }
 
 // the rows in one pass: each feature's rank found once, then bucketed by
@@ -86,10 +101,12 @@ static void RebuildRows(FeaturePage *page)
   u32 n = NumFeatures();
   Feature **fs = Alloc((n ? n : 1) * sizeof(Feature*));
   u8 *rank = Alloc(n ? n : 1);
+  bool *core = Alloc(n ? n : 1);
   i32 top = 0;
   for (u32 i = 0; i < n; i++) {
     Feature *f = fs[i] = FeatureAt(i);
     rank[i] = (u8)RowRank(f);
+    core[i] = FromCharacter(f);
     top = Max(top, f->level);
   }
 
@@ -105,15 +122,25 @@ static void RebuildRows(FeaturePage *page)
     bool header = false;
     for (u32 r = 0; r < 3; r++) {
       for (u32 i = 0; i < n; i++) {
-        if (fs[i]->level != l || rank[i] != r || IsCharacterRoot(fs[i])) continue;
+        if (fs[i]->level != l || rank[i] != r || IsCharacterRoot(fs[i]) || core[i]) continue;
         if (!header && l > 0) PushRow(page, nil, l);
         header = true;
         PushRow(page, fs[i], 0);
       }
     }
   }
+  bool header = false;
+  for (u32 r = 0; r < 3; r++) {
+    for (u32 i = 0; i < n; i++) {
+      if (!core[i] || rank[i] != r) continue;
+      if (!header) PushRow(page, nil, characterLabel);
+      header = true;
+      PushRow(page, fs[i], 0);
+    }
+  }
   Free(fs);
   Free(rank);
+  Free(core);
 }
 
 static void LayoutRows(FeaturePage *page)
@@ -258,15 +285,15 @@ static void FeatureListDraw(View *view)
   for (u32 i = 0; i < VecCount(feats); i++) {
     Rect *r = &featurePage->rowRects[i];
     if (!RectVisible(r)) continue;
-    if (!feats[i]) {  // a label: Pinned (grey), or a level's header
+    if (!feats[i]) {  // a label: Pinned or Character (grey), or a level's header
       FontInfo info;
       GetFontInfo(&info);
       i32 level = featurePage->rowLevels[i];
-      SetColor(level ? BLACK : RGB(90, 90, 90));
+      SetColor(level > 0 ? BLACK : RGB(90, 90, 90));
       MoveTo(r->left, r->top + info.ascent);
       char text[12] = "Level ";
-      if (level) *NumToString(level, text + 6) = 0;
-      Print(level ? text : "Pinned");
+      if (level > 0) *NumToString(level, text + 6) = 0;
+      Print(level > 0 ? text : level == characterLabel ? "Character" : "Pinned");
       SetColor(BLACK);
       continue;
     }
@@ -315,7 +342,7 @@ static bool FeaturePageInput(View *view, u16 input)
   // left/right page the view (see PageScroll)
   if (KeyFired(BTN_LEFT)) PageScroll(page, -1);
   if (KeyFired(BTN_RIGHT)) PageScroll(page, 1);
-  if (KeyPressed(BTN_A) && page->rowLevels[page->selected]) {
+  if (KeyPressed(BTN_A) && page->rowLevels[page->selected] > 0) {
     // a level's header reopens its checklist, every choice remembered
     RunLevelChecklist(page->rowLevels[page->selected]);
   } else if (KeyPressed(BTN_A) && page->rows[page->selected]) {
@@ -409,8 +436,9 @@ static u32 AvailableFeatures(u32 category)
   return count;
 }
 
-// lists one category's addable features, a feat whose prereq fails dimmed;
-// true = one was granted
+// lists one category's addable features, a feat whose prereq fails dimmed
+// (taken anyway after a confirm: the DM's exception); true = one was granted.
+// It takes the current level and opens that level's checklist on its rows
 static bool AddFeatureFromCategory(char *category)
 {
   u32 want = HashStr(category);
@@ -427,13 +455,15 @@ static bool AddFeatureFromCategory(char *category)
     items[count].label = GetString(feat->id);
     items[count].handler = nil;
     items[count].detail = nil;
-    items[count].disabled = !FeatQualifies(feat);
+    items[count].dimmed = !FeatQualifies(feat);
     count++;
   }
   Menu menu;
   InitMenuTitled(&menu, category, items, count);
   menu.onSelect = AddFeatureSelect;
   i32 choice = RunMenu(&menu);
+  if (choice >= 0 && items[choice].dimmed
+      && !RunConfirm("Prerequisite not met. Take anyway?", "Take", "Cancel")) choice = -1;
   Free(items);
   bool granted = choice >= 0;
   if (granted) {
@@ -442,7 +472,10 @@ static bool AddFeatureFromCategory(char *category)
     // pick up the new row's stat observation the show pass would have done
     // nil: none of the card's levels has come yet, so nothing is granted
     if (!feat) Alert("That feature comes at a higher level: add it then");
-    else if (featurePage && PageIsCurrent(&featurePage->asView)) ObserveFeature(feat);
+    else {
+      if (featurePage && PageIsCurrent(&featurePage->asView)) ObserveFeature(feat);
+      OpenFeatureSetup(feat);
+    }
   }
   Free(defs);
   addFeatureDefs = 0;

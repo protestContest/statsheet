@@ -497,34 +497,81 @@ bool ExpendSlot(i16 level)
 
 // materials -----------------------------------------------------------------
 
+static char *SkipBlank(char *p) { while (*p == ' ') p++; return p; }
+
+static bool StrStartsWith(char *s, char *prefix)
+{
+  while (*prefix) if (*s++ != *prefix++) return false;
+  return true;
+}
+
+// `name price [consumed]`, up to the end of the option
+static char *ParseOption(char *p, MaterialOption *o)
+{
+  p = SkipBlank(p);
+  u32 n = 0;
+  while (*p && !(*p >= '0' && *p <= '9') && *p != ',' && n < sizeof o->name - 1) o->name[n++] = *p++;
+  while (n && o->name[n - 1] == ' ') n--;
+  o->name[n] = 0;
+  while (*p && !(*p >= '0' && *p <= '9') && *p != ',') p++;  // a long name's rest
+  while (*p >= '0' && *p <= '9') o->price = o->price*10 + (*p++ - '0');
+  p = SkipBlank(p);
+  if (StrStartsWith(p, "consumed")) { o->consumed = true; p += 8; }
+  return SkipBlank(p);
+}
+
 bool MaterialOf(Card *spell, Material *m)
 {
   *m = (Material){0};
-  char *text = CardCode(spell, HashStr("material"));
-  if (!text) return false;
-  char *p = text;
-  while (*p == ' ') p++;
-  u32 n = 0;
-  while (*p && !(*p >= '0' && *p <= '9') && n < sizeof m->name - 1) m->name[n++] = *p++;
-  while (n && m->name[n - 1] == ' ') n--;
-  m->name[n] = 0;
-  while (*p >= '0' && *p <= '9') m->price = m->price*10 + (*p++ - '0');
-  while (*p == ' ') p++;
-  m->consumed = StrEq(p, "consumed");
-  return true;
+  char *p = CardCode(spell, HashStr("material"));
+  if (!p) return false;
+  while (*(p = SkipBlank(p)) && m->numParts < ArrayCount(m->parts)) {
+    MaterialPart *part = &m->parts[m->numParts++];
+    for (;;) {
+      MaterialOption o = {0};
+      p = ParseOption(p, &o);
+      if (part->numOptions < ArrayCount(part->options)) part->options[part->numOptions++] = o;
+      if (StrStartsWith(p, "or ")) { p += 3; continue; }
+      break;
+    }
+    while (*p && *p != ',') p++;
+    if (*p == ',') p++;
+  }
+  return m->numParts > 0;
+}
+
+void DescribePart(MaterialPart *part, char *out, u32 size)
+{
+  char *end = out + size - 1;
+  char *c = out;
+  *c = 0;
+  for (u32 k = 0; k < part->numOptions; k++) {
+    MaterialOption *o = &part->options[k];
+    bool samePrice = k + 1 < part->numOptions && part->options[k + 1].price == o->price
+                     && part->options[k + 1].consumed == o->consumed;
+    c = StrAppend(c, end, o->name);
+    if (samePrice) { c = StrAppend(c, end, " or "); continue; }  // "Jewel or Pearl worth 1000+ GP"
+    if (o->price) {
+      c = StrAppend(c, end, " worth ");
+      c = NumToString(o->price, c);
+      c = StrAppend(c, end, "+ GP");
+    }
+    if (o->consumed) c = StrAppend(c, end, " (consumed)");
+    if (k + 1 < part->numOptions) c = StrAppend(c, end, " or ");
+  }
+  *c = 0;
 }
 
 void DescribeMaterial(Material *m, char *out, u32 size)
 {
   char *end = out + size - 1;
-  char *c = StrAppend(out, end, m->name);
-  if (m->price) {
-    c = StrAppend(c, end, " worth ");
-    c = NumToString(m->price, c);
-    c = StrAppend(c, end, "+ GP");
-  }
-  if (m->consumed) c = StrAppend(c, end, ", consumed");
+  char *c = out;
   *c = 0;
+  for (u32 i = 0; i < m->numParts; i++) {
+    if (i) c = StrAppend(c, end, ", ");
+    DescribePart(&m->parts[i], c, (u32)(end - c) + 1);
+    while (*c) c++;
+  }
 }
 
 // spellbook traps (guide §H.7) --------------------------------------------

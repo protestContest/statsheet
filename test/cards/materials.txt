@@ -1,0 +1,10 @@
+=S Two Gems
+level: 1
+school: Divination
+time: Action
+range: Self
+duration: Inst
+flags: V
+material: Diamond 1000, Diamond 1000 or Ruby 1000, feather
+
+A test spell needing two gems worth 1,000 GP each (a Diamond, then a Diamond or a Ruby) and an unpriced feather.

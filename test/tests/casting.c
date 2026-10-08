@@ -4,6 +4,7 @@
 #include "effect.h"
 #include "feature.h"
 #include "instance.h"
+#include "item.h"
 #include "roll.h"
 #include "spells.h"
 #include "stats.h"
@@ -207,4 +208,36 @@ TEST(cast_ability_defaults_to_the_class)
   LearnSpell(HashStr("Ability Probe"), HashStr("CHA"));
   EvalCode("\"Ability Probe\" 0 ^CastAt _");
   CHECK_EQ(StatOf("Gold"), (i32)HashStr("CHA"));
+}
+
+// a priced material (model.md "Spellcasting", the gate): missing, one confirm
+// for every part; consumed, a menu of the qualifying items (their own
+// prices), and the pick goes once the cast is paid
+TEST(material_gate_checks_and_consumes)
+{
+  Lenient(true);
+  Answer(0);  // Don't Cast
+  CHECK_EQ(EvalCode("\"Revivify\" 3 ^CastAt"), -1);
+  CHECK(Transcript("No Diamond worth 300+ GP (consumed)"));
+  AddItem(HashStr("Diamond"), 1, HashStr("50 GP"));  // too cheap
+  u32 big = AddItem(HashStr("Diamond"), 1, HashStr("300 GP"));
+  Answer(0);  // the 300 GP Diamond (the 50 GP one doesn't qualify)
+  CHECK_EQ(EvalCode("\"Revivify\" 3 ^CastAt"), 3);
+  CHECK(Transcript("menu: Diamond worth 300+ GP (consumed): [Diamond (300 GP)] [Skip]"));
+  CHECK(!ItemById(big));
+  CHECK_EQ(EvalCode("\"Diamond\" ^HasItem"), 1);
+}
+
+// parts separated by commas each need their own item; "or" gives a part
+// alternatives; an unpriced material isn't checked
+TEST(material_parts_and_alternatives)
+{
+  Lenient(true);
+  LoadTestCard("materials");
+  AddItem(HashStr("Diamond"), 1, HashStr("1,000 GP"));
+  Answer(0);  // Don't Cast: the second part has no item left
+  CHECK_EQ(EvalCode("\"Two Gems\" 1 ^CastAt"), -1);
+  CHECK(Transcript("No Diamond or Ruby worth 1000+ GP"));
+  AddItem(HashStr("Diamond"), 1, HashStr("1,000 GP"));
+  CHECK_EQ(EvalCode("\"Two Gems\" 1 ^CastAt"), 1);  // carried, not consumed: no prompt
 }

@@ -288,7 +288,7 @@ non-hook key is a packer error.
 | 20 | `time` | S, I | 1 | an item's: when its Use happens (absent = Action) |
 | 21 | `range` | S | 1 | |
 | 22 | `duration` | S | 1 | |
-| 23 | `material` | S | 5 | the material component, `[name] [price] [consumed]` (guide §C.3); the packer sets the M flag from it |
+| 23 | `material` | S | 5 | the priced material components, `name price [consumed]` parts separated by commas, alternatives by `or` (guide §C.3); the packer sets the M flag from it |
 | 24 | `flags` | S, I | 0 | bitmask, below |
 | 25 | `price` | I | 0 or 3 | the default price: whole GP, or one per variant in `variants` order (`price: 2 30 35`); each instance keeps its own (save format) |
 | 26 | `classes` | S | 3 | list of class names (the class spell lists it's on) |

@@ -130,7 +130,6 @@ time: Action
 range: 150 ft
 duration: Inst
 flags: VS
-material: a tiny ball of bat guano and sulfur
 classes: Sorcerer Wizard
 onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 5 + 6 0 "Fire" ^DamageRoll _
@@ -279,17 +278,18 @@ onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
 | `classes` | class names: `Cleric Wizard` (the class spell lists it's on) |
 | `range` | `Self`, `Touch`, `Sight`, `Unlimited`, `Special`, or a distance: `30 ft`, `1 mile` |
 | `duration` | `Inst`, `1 round`, `6 rounds`, `1 min`, `10 min`, `1 hr`, `2 hr`, `8 hr`, `24 hr`, `7 days`, `10 days`, `30 days`, `Until dispelled`, `Until dispelled or triggered`, `Special` |
-| `flags` | letters: `V` verbal, `S` somatic, `C` concentration, `R` ritual (the engine offers a ritual cast while prepared, out of combat), `E` leaves the generic Spell row. `M` (material) isn't written: the packer sets it from `material` |
-| `material` | the material component: `[name] [price] [consumed]`, every part optional. `name` is an item name or tag (`Holy Symbol`, `Diamond`, `bit of fleece`); `price` the least GP it must be worth; `consumed` when the spell uses it up. `material: bit of fleece`, `material: Holy Symbol 5`, `material: Diamond 300 consumed`. It sets the `M` flag, and the detail shows it ("Material: Diamond worth 300+ GP, consumed"). The name (no article: `Holy Symbol`, not `a Holy Symbol`) runs up to the first number and matches item names and tags whatever their case. Only a material with a price is checked when casting (below), ritual casts included |
+| `flags` | letters: `V` verbal, `S` somatic, `C` concentration, `R` ritual (the engine offers a ritual cast while prepared, out of combat), `E` leaves the generic Spell row. `M` isn't written: the packer sets it from `material`, so only a spell with a priced material shows it |
+| `material` | the priced material components, those worth 1 GP or more (a component with no cost isn't written): each `name price [consumed]`. `name` is an item name or tag (`Holy Symbol`, `Diamond`); `price` the least GP it must be worth; `consumed` when the spell uses it up. Parts separated by commas are all needed, each its own item (`Diamond 300 consumed, Ruby Dust 100`; Warding Bond's two rings: `Platinum Ring 50, Platinum Ring 50`); `or` separates a part's alternatives (`Jewel 1000 or Pearl 1000`). `material: Holy Symbol 5`, `material: Diamond 300 consumed`. It sets the `M` flag, and the detail shows it ("Material: Diamond worth 300+ GP (consumed)"). A name (no article: `Holy Symbol`, not `a Holy Symbol`) runs up to its number and matches item names and tags whatever their case. Checked when casting (below), ritual casts included |
 
 - **`time`** puts the spell in the turn's Action, Bonus Action or React lists
   automatically.
-- **A priced `material`** is checked by the casting gate. An item qualifies when its
-  name or one of its `tags` matches and its price is at least the amount. Not
-  consumed: carrying one casts with no prompt; otherwise "No Holy Symbol worth 5+ GP.
-  Cast anyway?". Consumed: a menu of the qualifying items you carry, with their prices,
-  plus [Skip]; picking one removes it. Either can be skipped, and the `NoMaterial`
-  mark (a scroll) skips both. Every costly component has an item card (Diamond,
+- **`material`** is checked by the casting gate. An item qualifies for a part when
+  its name or one of its `tags` matches one of the part's alternatives and its price
+  is at least that alternative's; each part needs its own item. Parts with nothing
+  carried are listed in one confirm ("No Holy Symbol worth 5+ GP. Cast anyway?").
+  Consumed: a menu of the qualifying items you carry, with their prices, plus [Skip];
+  picking one removes it once the cast is paid. Not consumed: carrying one casts with
+  no prompt. Either can be skipped, and the `NoMaterial` mark (a scroll) skips both. Every costly component has an item card (Diamond,
   Pearl…), and each form a spell names has one or is a tag ("Diamond Dust"): name the
   item the player would carry, the priced part of a compound ("salt and powdered silver
   worth 100+ GP": `Powdered Silver 100 consumed`).
@@ -1363,7 +1363,6 @@ time: Action
 range: Touch
 duration: 8 hr
 flags: VS
-material: a piece of cured leather
 classes: Sorcerer Wizard
 onuse: _ "Cast on yourself?" "Other" "You" ^Confirm
   [ "Mage Armor" "Spell" ^AddDependent ] ?

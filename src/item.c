@@ -665,6 +665,32 @@ void EditItemAt(u32 n)
 }
 
 /*
+Armor you aren't trained with, or whose STR you lack: one confirm saying what
+it costs, only when something applies (model.md "Equipment").
+*/
+static bool ArmorConfirm(Item *item)
+{
+  static char *training[] = {nil, "LightArmorTraining", "MediumArmorTraining",
+                             "HeavyArmorTraining", "ShieldTraining"};
+  ArmorData a;
+  if (!ArmorDataOf(item->def, &a)) return true;
+  bool untrained = StatValue(training[a.type]) <= 0;
+  bool weak = a.str && StatValue("STR") < a.str;
+  if (!untrained && !weak) return true;
+  static char msg[160];
+  char *end = msg + sizeof msg - 1;
+  char *c = StrAppend(msg, end, GetString(item->def->id));
+  if (untrained) c = StrAppend(c, end, ": not trained\n(Disadvantage on STR and DEX\ntests; casting warns)");
+  if (weak) {
+    c = StrAppend(c, end, untrained ? "\nNeeds STR " : ": needs STR ");
+    c = NumToString(a.str, c);
+    c = StrAppend(c, end, " (-10 Speed)");
+  }
+  StrAppend(c, end, "\nEquip anyway?");
+  return RunConfirm(msg, "Equip", "Cancel");
+}
+
+/*
 Equipping (model.md "Equipment"): one shield and one suit of armor at a time
 (the engine's rules, so cards don't repeat them), then equip.before (a card
 can veto), the equip window (equipped-scope hooks, onequip, armor's work on
@@ -687,6 +713,7 @@ void SetItemEquipped(u32 n, bool on)
       return;
     }
   }
+  if (on && !ArmorConfirm(item)) return;
   bool outer = BeginVeto();
   FireHook2("equip.before", (i32)item->id, on);
   if (EndVeto(outer)) return;

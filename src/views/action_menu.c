@@ -139,19 +139,20 @@ static bool HasUnattuned(void)
   return false;
 }
 
-// built-in short-rest step: spend one Hit Die. Re-runnable to spend more.
-static void SpendOneHitDie(void)
+// built-in short-rest step: spend one Hit Die (checked once one is spent;
+// a dismissed roll spends nothing). Re-runnable to spend more.
+static bool SpendOneHitDie(void)
 {
-  SpendHitDie();
+  return SpendHitDie() >= 0;
 }
 
 // built-in short-rest step: attune one item, refused past MaxAttuned like the
 // item menu (design.md "Attunement")
-static void AttuneOne(void)
+static bool AttuneOne(void)
 {
   if (NumAttuned() >= (u32)StatValue("MaxAttuned")) {
     Alert("Attunement limit reached");
-    return;
+    return false;
   }
   MenuItem *items = Alloc(NumItems() * sizeof(MenuItem));
   u32 *idx = Alloc(NumItems() * sizeof(u32));
@@ -175,6 +176,7 @@ static void AttuneOne(void)
   if (choice >= 0) SetItemAttuned(idx[choice], true);
   Free(items);
   Free(idx);
+  return choice >= 0;
 }
 
 
@@ -185,17 +187,60 @@ and every card's rows — and, once the player finishes it with Done, the
 standard effects, the pool refills and shortrest.end / longrest.end.
 Backing out of the checklist interrupts the rest: no recharges.
 */
+/*
+The engine's lines in a rest's Passive effects node: what finishing it will
+do (model.md "Resting"), the cards whose uses come back last.
+*/
+static char restLines[8][40];
+
+static void RestLine(u32 n, char *a, char *b)
+{
+  char *end = restLines[n] + sizeof restLines[n] - 1;
+  StrAppend(StrAppend(restLines[n], end, a), end, b);
+}
+
+static u32 RestLines(bool longRest)
+{
+  u32 n = 0;
+  if (longRest) {
+    RestLine(n++, "HP back to full", "");
+    RestLine(n++, "All Hit Dice back", "");
+    if (MaxSlotLevel()) RestLine(n++, "Spell slots restored", "");
+    if (StatValue("TmpHP") > 0) RestLine(n++, "Temporary HP lost", "");
+  }
+  u32 resets = (1u << POOL_SHORT) | (longRest ? 1u << POOL_LONG : 0);
+  for (u32 i = 0; i < NumInstances() && n < ArrayCount(restLines); i++) {
+    Instance *inst = InstanceAt(i);
+    bool back = false;
+    for (u32 s = 0; s < inst->def->numSlots && !inst->removing; s++) {
+      CardSlot *slot = &CardSlots(inst->def)[s];
+      back = back || (slot->vtype == VALUE_POOL && (resets & (1u << slot->reset))
+                      && PoolRemaining(inst, s) < PoolMax(inst, s));
+    }
+    if (back) RestLine(n++, InstanceLabel(inst), ": uses back");
+  }
+  return n;
+}
+
+static void PushRestRows(char *hook, bool longRest)
+{
+  u32 n = RestLines(longRest);
+  char *lines[ArrayCount(restLines)];
+  for (u32 i = 0; i < n; i++) lines[i] = restLines[i];
+  CollectRestRows(hook, lines, n);
+}
+
 static void ShortRest(void)
 {
   FireHook("shortrest.start");
   OfferReset();
+  PushRestRows("shortrest.rows", false);
   if (StatValue("NumHitDie") > 0 && StatValue("HP") < StatValue("MaxHP")) {
     OfferPushStep("Spend Hit Dice", SpendOneHitDie);
   }
   if (NumAttuned() < (u32)StatValue("MaxAttuned") && HasUnattuned()) {
     OfferPushStep("Attune", AttuneOne);
   }
-  CollectOffers("shortrest.rows");
   if (!RunOfferChecklist("Short Rest")) return;
   RefillPools(1u << POOL_SHORT);
   FireHook("shortrest.end");
@@ -227,7 +272,7 @@ static void LongRest(void)
 
   FireHook("longrest.start");
   OfferReset();
-  CollectOffers("longrest.rows");
+  PushRestRows("longrest.rows", true);
   if (!RunOfferChecklist("Long Rest")) return;
 
   UpdateStat(GetStat("TmpHP"), 0);
@@ -366,10 +411,10 @@ static void LevelUpAction(void)
 // four groups, one submenu each; the per-page extras (Learn Spell, Add
 // Item/Effect/Feature) append after these on their own pages
 static MenuItem actionItems[] = {
-  {"Dice Check", DiceCheckAction, nil, false, false},
-  {"Combat", BattleAction, nil, false, false},
-  {"Health", HealthAction, nil, false, false},
-  {"System", SystemAction, nil, false, false},
+  {"Dice Check", DiceCheckAction, nil, false, false, false},
+  {"Combat", BattleAction, nil, false, false, false},
+  {"Health", HealthAction, nil, false, false, false},
+  {"System", SystemAction, nil, false, false, false},
 };
 
 // pages register their extras at init (Add Item, Learn Spell, ...); the

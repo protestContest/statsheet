@@ -44,6 +44,7 @@ typedef struct {
   bool disabled;   // drawn dim; [A] won't choose it (still browsable)
   bool leaf;       // handler is a LEAF action: the whole menu chain
                    // closes first, and it runs over the main screen
+  bool dimmed;     // drawn dim but choosable (a feat past its prerequisite)
 } MenuItem;
 
 struct Menu;
@@ -168,7 +169,7 @@ of features granted at-or-after `before` into the build (background →
 species → class order).
 */
 void OfferReset(void);
-void OfferPushStep(char *label, void (*fn)(void));
+void OfferPushStep(char *label, bool (*fn)(void));  // fn: done
 void CollectOffers(char *hook);
 void PushPendingSetup(u32 firstId);  // features with ids from firstId on
 // a level's checklist as a tree from its Level instance; withStats leads
@@ -177,7 +178,13 @@ struct Instance;
 void PushLevelTree(i32 level, bool withStats);  // the features granted at level
 void LevelStatsBefore(void);
 void RunLevelChecklist(i32 level);  // [A] on a level header
+// a feature added by hand or scanned: its level's checklist, the cursor on
+// its first row; nothing opens when it (and what it granted) has no setup rows
+void OpenFeatureSetup(void *feat);
 bool RunOfferChecklist(char *title);
+// a rest's rows: the Passive effects node (lines, then the cards' info rows),
+// then the cards' rows; the flow's built-in steps follow
+void CollectRestRows(char *hook, char **lines, u32 numLines);
 bool RunFeatureSetup(void *owner, char *title);
 // the EDIT presentation: setup rows ∪ "editactions" extras as a plain
 // menu — random access, remembered values, no Done row (design.md "Cards")

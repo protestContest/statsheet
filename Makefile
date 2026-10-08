@@ -132,6 +132,7 @@ test: $(BUILD_DIR)/Resources
 	@$(RMAKE) -c test/cards/turn-pool.txt res/symbols.txt > $(BUILD_DIR)/test/tag-turn-pool.bin
 	@$(RMAKE) -c test/cards/remover.txt res/symbols.txt > $(BUILD_DIR)/test/tag-remover.bin
 	@$(RMAKE) -c test/cards/sideload.txt res/symbols.txt > $(BUILD_DIR)/test/tag-sideload.bin
+	@$(RMAKE) -c test/cards/materials.txt res/symbols.txt > $(BUILD_DIR)/test/tag-materials.bin
 	@$(RMAKE) -c test/cards/turn-ender.txt res/symbols.txt > $(BUILD_DIR)/test/tag-turn-ender.bin
 	@$(RMAKE) -c test/cards/context-probe.txt res/symbols.txt > $(BUILD_DIR)/test/tag-context-probe.bin
 	@docker image inspect $(TEST_IMAGE) >/dev/null 2>&1 || \

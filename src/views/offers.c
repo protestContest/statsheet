@@ -47,7 +47,7 @@ and RunFeatureSetup parks the pointer around its own.
 typedef struct {
   void *owner;            // the owning card instance (the record's context)
   u8 *action;             // the row's action quote; nil for a built-in step
-  void (*builtin)(void);  // a flow's built-in step (Spend Hit Dice)
+  bool (*builtin)(void);  // a flow's built-in step (Spend Hit Dice): done
   u32 *slots;             // vec of slot-name hashes (owned); nil/empty slotless
   i32 detail;             // the row's detail: a string hash, a quote, or 0
   bool disabled;
@@ -112,7 +112,7 @@ void OfferReset(void)
 }
 
 // a flow's own built-in step, ahead of the collected records
-void OfferPushStep(char *label, void (*fn)(void))
+void OfferPushStep(char *label, bool (*fn)(void))
 {
   OfferEntry e = {0};
   e.builtin = fn;
@@ -239,6 +239,37 @@ void CollectOffers(char *hook)
 {
   bool rest = HashStr(hook) == HashStr("shortrest.rows") || HashStr(hook) == HashStr("longrest.rows");
   CollectRecords(hook, nil, true, rest);
+}
+
+static void PushInfo(void *owner, char *text, char *value, u32 depth);
+
+/*
+A rest's checklist (model.md "Resting"): it opens with the Passive effects
+node, what finishing the rest will do: the engine's own lines, then the
+cards' info rows (`enabled` 0: "Concentration (Bless) ends"); the cards'
+rows that act come next, before the flow's built-in steps (pushed after
+this), so a meal cooked first counts for the Hit Dice.
+*/
+void CollectRestRows(char *hook, char **lines, u32 numLines)
+{
+  PushInfo(nil, "Passive effects", nil, 0);
+  for (u32 i = 0; i < numLines; i++) PushInfo(nil, lines[i], nil, 1);
+  u32 first = VecCount(run->entries);
+  CollectOffers(hook);
+  OfferEntry *rows = 0;
+  for (u32 i = first; i < VecCount(run->entries); i++) VecPush(rows, run->entries[i]);
+  VecTrunc(run->entries, first);
+  for (u32 i = 0; i < VecCount(rows); i++) {
+    if (!rows[i].disabled) continue;  // an info row, under the node
+    char text[40];
+    StrAppend(text, text + sizeof text - 1, rows[i].text);
+    PushInfo(rows[i].owner, text, rows[i].value, 1);
+    FreeVec(rows[i].slots);
+  }
+  for (u32 i = 0; i < VecCount(rows); i++) {
+    if (!rows[i].disabled) VecPush(run->entries, rows[i]);
+  }
+  FreeVec(rows);
 }
 
 /*
@@ -432,6 +463,40 @@ void PushLevelTree(i32 level, bool withStats)
   if (level) BuildTree();
 }
 
+static void *focusOwner;  // the feature whose first row the cursor starts on
+
+// the owner, or a feature it granted (down its Source chain)
+static bool UnderFocus(void *owner)
+{
+  Instance *inst = InstanceForEntity(owner);
+  for (u32 guard = 0; inst && guard < 32; guard++) {
+    if (inst == focusOwner) return true;
+    inst = InstanceById(inst->source);
+  }
+  return false;
+}
+
+static bool HasSetup(Instance *inst)
+{
+  u32 setup = HashStr("setup");
+  for (u32 i = 0; i < inst->def->numHooks; i++) {
+    if (CardHookId(inst->def, i) == setup) return true;
+  }
+  for (u32 i = 0; i < NumFeatures(); i++) {
+    if (FeatureAt(i)->source == inst->id && HasSetup(FeatureAt(i))) return true;
+  }
+  return false;
+}
+
+void OpenFeatureSetup(void *feat)
+{
+  Feature *f = FeatureForEntity(feat);
+  if (!f || !HasSetup(f)) return;
+  focusOwner = f;
+  RunLevelChecklist(f->level);
+  focusOwner = nil;
+}
+
 // [A] on a level's header: its checklist again, every choice remembered
 void RunLevelChecklist(i32 level)
 {
@@ -506,7 +571,7 @@ static bool OwnerHasRows(void *owner)
 // cards' rows interleave
 static char *EntryDetail(OfferEntry *e)
 {
-  if (e->value) return e->value;
+  if (e->value || e->info) return e->value;
   if (treeLevel) return nil;  // a tree's rows sit under their card already
   if (e->owner && EntityCardId(e->owner) != e->label) {
     return EntityCardName(e->owner);
@@ -619,7 +684,7 @@ static void RunEntry(u32 i)
 
   run->activeRow = (i32)i;
   if (builtin) {
-    run->entries[i].builtin();
+    completed = run->entries[i].builtin();
   } else if (run->entries[i].action) {
     completed = RunRecordAction(run->entries[i].owner, run->entries[i].action);
   }
@@ -696,9 +761,13 @@ static bool RunEntries(char *title)
   for (u32 i = 0; i < num; i++) run->done[i] = run->entries[i].checked;
   run->cl.manualAdvance = true;
   run->cl.onSelect = EntrySelect;
-  // the cursor starts on the first row to do (a tree leads with info rows)
+  // the cursor starts on the first row to do (a tree leads with info rows),
+  // or on a just-added feature's first row
   for (u32 i = 0; i < num; i++) {
     if (!run->entries[i].checked && !run->entries[i].info) { run->cl.selected = i; break; }
+  }
+  for (u32 i = 0; focusOwner && i < num; i++) {
+    if (!run->entries[i].info && UnderFocus(run->entries[i].owner)) { run->cl.selected = i; break; }
   }
   run->activeRow = -1;
   run->live = true;

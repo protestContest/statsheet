@@ -88,15 +88,28 @@ static bool ScanInput(View *view, u16 input)
 
 // the assign step, per kind, with the scanned card's own variant (spells
 // have none); learning and granting are no-ops when already assigned
+// (model.md "Adding cards"): a scanned card's setup rows open as they do when
+// added by hand: an item's or effect's on their own, a feature's on its
+// level's checklist
 static void AssignPrimary(u8 type, u32 id, u32 variant)
 {
   Card *def = FindCard(type, id);
   if (!def) return;
   switch (type) {
   case 'S': LearnSpell(id, 0); break;
-  case 'I': AddItem(id, 1, variant); break;
-  case 'F': if (!FeatureGranted(def)) GrantFeatureVersion(def, variant); break;
-  case 'E': AddEffect(id, variant, 0); break;
+  case 'I': {
+    Item *item = ItemById(AddItem(id, 1, variant));
+    if (item) RunFeatureSetup(item, GetString(id));
+    break;
+  }
+  case 'F':
+    if (!FeatureGranted(def)) OpenFeatureSetup(GrantFeatureVersion(def, variant));
+    break;
+  case 'E': {
+    Effect *e = AddEffect(id, variant, 0);
+    if (e) RunFeatureSetup(e, GetString(id));
+    break;
+  }
   }
 }
 

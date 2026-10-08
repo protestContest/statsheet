@@ -153,80 +153,129 @@ static bool SameText(char *a, char *b)  // whatever their case
   return !*a && !*b;
 }
 
-// an item counts as the material when its name or a tag matches and its own
-// price is at least the material's
-static bool Qualifies(Item *item, Material *m)
+// an item counts as an option when its name or a tag matches and its own
+// price is at least the option's
+static bool Qualifies(Item *item, MaterialOption *o)
 {
-  if (item->removing || (i32)item->price < m->price) return false;
-  if (SameText(GetString(item->def->id), m->name)) return true;
+  if (item->removing || (i32)item->price < o->price) return false;
+  if (SameText(GetString(item->def->id), o->name)) return true;
   u32 n;
   i32 *tags = CardList(item->def, HashStr("tags"), &n);
   for (u32 i = 0; i < n; i++) {
-    if (SameText(GetString((u32)tags[i]), m->name)) return true;
+    if (SameText(GetString((u32)tags[i]), o->name)) return true;
   }
   return false;
 }
 
+// the option an item answers for the part, or nil
+static MaterialOption *Answers(Item *item, MaterialPart *part)
+{
+  for (u32 k = 0; k < part->numOptions; k++) {
+    if (Qualifies(item, &part->options[k])) return &part->options[k];
+  }
+  return nil;
+}
+
+// every unit of the item is spoken for (a stack of two Diamonds answers two parts)
+static bool Reserved(u32 *taken, u32 n, Item *item)
+{
+  u32 units = 0;
+  for (u32 i = 0; i < n; i++) units += taken[i] == item->id;
+  return units >= item->count;
+}
+
 /*
-A priced material (model.md "Spellcasting", the gate): not consumed,
-carrying one that qualifies passes silently, else a confirm. Consumed, a menu
-of the qualifying items with their prices plus Skip; the pick is removed once
-the cast is paid (*consume). Returns false to cancel the cast.
+The priced materials (model.md "Spellcasting", the gate): every part needs
+its own qualifying item (Warding Bond's two rings are two parts), any of a
+part's options doing. Parts with nothing carried are listed in one confirm.
+A consumed part is a menu of its qualifying items with their prices, plus
+Skip; the picks are removed once the cast is paid (consume, zero-ended).
+Returns false to cancel the cast.
 */
 static bool MaterialGate(Card *spell, u32 *consume)
 {
   Material m;
-  *consume = 0;
-  if (!MaterialOf(spell, &m) || !m.price || MarkedUpChain(HashStr("NoMaterial"))) return true;
-  Item *found[16];
-  u32 n = 0;
-  for (u32 i = 0; i < NumItems() && n < ArrayCount(found); i++) {
-    if (Qualifies(ItemAt(i), &m)) found[n++] = ItemAt(i);
+  consume[0] = 0;
+  if (!MaterialOf(spell, &m) || MarkedUpChain(HashStr("NoMaterial"))) return true;
+  u32 taken[4];
+  u32 numTaken = 0;
+  static char missing[160];
+  char *end = missing + sizeof missing - 1;
+  char *c = missing;
+  for (u32 p = 0; p < m.numParts; p++) {
+    if (!m.parts[p].options[0].price) continue;  // only a priced material matters
+    Item *found = nil;
+    for (u32 i = 0; i < NumItems() && !found; i++) {
+      Item *item = ItemAt(i);
+      if (!Reserved(taken, numTaken, item) && Answers(item, &m.parts[p])) found = item;
+    }
+    if (found) { taken[numTaken++] = found->id; continue; }
+    char part[64];
+    DescribePart(&m.parts[p], part, sizeof part);
+    c = StrAppend(StrAppend(c, end, c == missing ? "No " : ",\nno "), end, part);
   }
-  static char msg[80];
-  char *end = msg + sizeof msg - 1;
-  if (!n) {
-    char *c = StrAppend(StrAppend(msg, end, "No "), end, m.name);
-    c = StrAppend(c, end, " worth ");
-    c = NumToString(m.price, c);
-    StrAppend(c, end, "+ GP. Cast anyway?");
-    return RunConfirm(msg, "Cast", "Don't Cast");
+  if (c != missing) {
+    StrAppend(c, end, ".\nCast anyway?");
+    if (!RunConfirm(missing, "Cast", "Don't Cast")) return false;
   }
-  if (!m.consumed) return true;
-  MenuItem items[ArrayCount(found) + 1] = {0};
-  static char prices[ArrayCount(found)][12];
-  for (u32 i = 0; i < n; i++) {
-    items[i].label = InstanceLabel(found[i]);
-    char *c = NumToString((i32)found[i]->price, prices[i]);
-    StrAppend(c, prices[i] + sizeof prices[i] - 1, " GP");
-    items[i].detail = prices[i];
+  // the consumed parts: the player picks which item each uses up
+  u32 numConsume = 0;
+  numTaken = 0;
+  for (u32 p = 0; p < m.numParts; p++) {
+    if (!m.parts[p].options[0].price) continue;
+    Item *found[12];
+    u32 n = 0;
+    bool consumed = false;
+    for (u32 i = 0; i < NumItems() && n < ArrayCount(found); i++) {
+      Item *item = ItemAt(i);
+      MaterialOption *o = Reserved(taken, numTaken, item) ? nil : Answers(item, &m.parts[p]);
+      if (!o) continue;
+      found[n++] = item;
+      consumed = consumed || o->consumed;
+    }
+    if (!n) continue;
+    if (!consumed) { taken[numTaken++] = found[0]->id; continue; }
+    MenuItem items[ArrayCount(found) + 1] = {0};
+    static char prices[ArrayCount(found)][12];
+    for (u32 i = 0; i < n; i++) {
+      items[i].label = InstanceLabel(found[i]);
+      char *t = NumToString((i32)found[i]->price, prices[i]);
+      StrAppend(t, prices[i] + sizeof prices[i] - 1, " GP");
+      items[i].detail = prices[i];
+    }
+    items[n].label = "Skip";
+    char title[64];
+    DescribePart(&m.parts[p], title, sizeof title);
+    Menu menu;
+    InitMenuTitled(&menu, title, items, n + 1);
+    i32 pick = RunMenu(&menu);
+    if (pick < 0) return false;
+    if ((u32)pick < n) {
+      taken[numTaken++] = found[pick]->id;
+      consume[numConsume++] = found[pick]->id;
+    }
   }
-  items[n].label = "Skip";
-  char *c = StrAppend(msg, end, m.name);
-  StrAppend(c, end, " (consumed)");
-  Menu menu;
-  InitMenuTitled(&menu, msg, items, n + 1);
-  i32 pick = RunMenu(&menu);
-  if (pick < 0) return false;
-  if ((u32)pick < n) *consume = found[pick]->id;
+  consume[numConsume] = 0;
   return true;
 }
 
-// the material the gate picked, used up once the cast went ahead
-static void ConsumeMaterial(u32 id)
+// the materials the gate picked, used up once the cast went ahead
+static void ConsumeMaterials(u32 *ids)
 {
-  Item *item = ItemById(id);
-  if (!item) return;
-  if (item->count > 1) { item->count--; NotifyItemState(); }
-  else RemoveItemInstance(item);
+  for (; *ids; ids++) {
+    Item *item = ItemById(*ids);
+    if (!item) continue;
+    if (item->count > 1) { item->count--; NotifyItemState(); }
+    else RemoveItemInstance(item);
+  }
 }
 
 // the gate: the cards' cast.before first (they can set the NoConcentration
-// mark the built-ins read), then the built-in confirms; *consume is a
-// material item to use up once the cast is paid
+// mark the built-ins read), then the built-in confirms; consume gets the
+// material items to use up once the cast is paid (zero-ended)
 static bool Gate(Card *spell, i16 level, bool fromSlot, u32 *consume)
 {
-  *consume = 0;
+  consume[0] = 0;
   bool outer = BeginVeto();
   FireHook2("cast.before", (i32)spell->id, level);
   if (EndVeto(outer)) return false;
@@ -398,14 +447,14 @@ static i16 RunCast(Card *spell, i16 maxLevel, bool resolve)
   CastScope c = OpenCast(spell);
   Method m;
   i32 level = -1;
-  u32 consume;
+  u32 consume[5];
   if (ChooseMethod(spell, maxLevel, &m)
-      && Gate(spell, m.action ? (i16)SpellLevel(spell) : m.level, m.slot, &consume)) {
+      && Gate(spell, m.action ? (i16)SpellLevel(spell) : m.level, m.slot, consume)) {
     level = Pay(spell, &m);
     // the casting time, unless an entry paid already; a prepaid spell isn't
     // cast now (Contingency's casting pays)
     if (level >= 0 && resolve) SpendTime(SpellTime(spell));
-    if (level >= 0) ConsumeMaterial(consume);
+    if (level >= 0) ConsumeMaterials(consume);
     if (level >= 0) {
       Announce(c.frame, spell, (i16)level, m.slot ? (i16)level : 0);
       if (resolve) ResolveIn(spell, c.self, (i16)level);
@@ -429,10 +478,10 @@ i16 CastAt(Card *spell, i16 level)
 {
   level = (i16)Max(level, SpellLevel(spell));
   CastScope c = OpenCast(spell);
-  u32 consume;
-  bool ok = Gate(spell, level, false, &consume);
+  u32 consume[5];
+  bool ok = Gate(spell, level, false, consume);
   if (ok) {  // no time: whatever called it pays (an item's Use, nothing for a glyph)
-    ConsumeMaterial(consume);
+    ConsumeMaterials(consume);
     Announce(c.frame, spell, level, 0);
     ResolveIn(spell, c.self, level);
   }

@@ -90,17 +90,28 @@ bool SpellCastable(Card *spell);
 
 
 /*
-A spell's material component (card authoring.md §C.3): `[name] [price]
-[consumed]`, every part optional; the name runs up to the first number.
+A spell's priced material components (card authoring.md §C.3): parts
+separated by commas, all needed; a part's alternatives separated by "or",
+each `name price [consumed]` (the name runs up to the first number):
+`Diamond 300 consumed, Ruby Dust 100`, `Jewel 1000 or Pearl 1000`.
 */
 typedef struct {
-  char name[40];  // "" when none
-  i32 price;      // the least GP it must be worth; 0 = not checked
+  char name[32];
+  i32 price;      // the least GP it must be worth
   bool consumed;
+} MaterialOption;
+typedef struct {
+  MaterialOption options[3];  // any one of them
+  u32 numOptions;
+} MaterialPart;
+typedef struct {
+  MaterialPart parts[4];  // all of them
+  u32 numParts;
 } Material;
 bool MaterialOf(Card *spell, Material *m);  // false when the spell has none
-// "Diamond worth 300+ GP, consumed"; into out
+// "Diamond worth 300+ GP (consumed), Jewel or Pearl worth 1000+ GP"
 void DescribeMaterial(Material *m, char *out, u32 size);
+void DescribePart(MaterialPart *p, char *out, u32 size);  // one part
 
 // spellbook traps (guide §H.7)
 void TrapSpells(CalcState *state);           // ^Spells -- list

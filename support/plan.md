@@ -528,7 +528,7 @@ Every flow played out at the table against the model's two principles (audit.md)
   title.
 - **Equipment:** `mastery(…)` in weapon data, `"mastery" ^ItemInfo`, the `<Kind>Mastery`
   stats; the untrained-armor and STR confirm; each item's own price and Use time (`^SetTime`; save version 1 while unpublished,
-  `"price" ^ItemInfo`); `tags` (key 33); `material` as `[name] [price] [consumed]`,
+  `"price" ^ItemInfo`); `tags` (key 33); `material` as the priced components only (`name price [consumed]`, parts by commas, alternatives by `or`),
   checked by the casting gate (a qualifying item carried, or picked and consumed).
 - **Contracts:** entries in the attack, Action, Bonus Action, React and Defend lists
   return `done`, as does a feature's or effect's Use (`^UseSelf` passes it on; an item's
