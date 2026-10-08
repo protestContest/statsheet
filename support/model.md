@@ -65,18 +65,22 @@ policy and in which windows they have (equip, attune, prepare).
     (Three-Quarters), a recast Armor of Agathys or Aid starts over.
   - `many`: every add is a new instance. Anything several sources can impose is
     `many`: conditions (Incapacitated from Paralyzed and from Stunned), Bless from two
-    casters, Resistance (Fire) next to (Cold), Glyph of Warding, Arcane Lock,
-    Exhaustion (one instance per level).
+    casters, Resistance (Fire) next to (Cold), Glyph of Warding, Arcane Lock, Bane
+    from two casters. Exhaustion is one `unique` instance holding its level.
 
   **For items, policy is about stacking:** a `unique` item (the default) gets a row
   per acquisition, so a second Dagger is a second row; a `many` item stacks into one
   instance with a count (Darts, Torches), per container, and declares no `state`.
 
-  **Only the oldest instance of a (name, variant) group reacts:** its hooks fire, the
-  rest are inert until it goes; lifecycle code still runs per instance. So two Bless
-  casters add one d4. A feature's level is part of its group: each level of a
-  `levels` card is its own, with its own setup rows and hooks. `name ^HasEffect` returns the instance count (Exhaustion's
-  level).
+  **Only the oldest instance of a (name, variant) group reacts to the rules hooks**
+  (rolls, damage, casting, the lists): the rest are inert until it goes. So two Bless
+  casters add one d4. **Time-based hooks run for every instance** (`turn.start`,
+  `turn.end`, `combat.start`, `combat.end`, the rests' `.start` and `.end`), like
+  lifecycle code, so two Banes from two casters each count down their own minute, and
+  removing one leaves the other. A reminder there is a `^Remind`, shown once per card
+  per firing. A feature's level is part of its group: each level of a `levels` card is
+  its own, with its own setup rows and hooks. `name ^HasEffect` returns the instance
+  count.
 
   **The Effects page stacks a (name, variant) group into one row with a count**
   ("Exhaustion x3"). Removing from the row removes one instance.
@@ -412,8 +416,8 @@ the sheet applies damage dealt: the total is read to the table.
 
 - **Bless:** `roll.before`, on attacks and saves (death saves included): `1 4 0 0 ^AddDice`. Automatic, because
   the rules text is mandatory.
-- **Exhaustion:** `roll.before`, on every test: add −2 per level as a flat group. It runs
-  once, so no marks are needed.
+- **Exhaustion:** `roll.before`, on every test: add −2 per level (its state) as a flat
+  group. It runs once, so no marks are needed.
 - **Paralyzed:** `roll.before`, on STR/DEX saves: the reminder with [Roll anyway] [Fail].
 - **Portent:** `roll.actions`, while the test d20 is unrolled: one "Portent" button
   whose menu lists the two foretold dice ("14", "7"). Picking one sets the d20 to
@@ -1048,8 +1052,8 @@ active gets another instance, and a `unique` one opens its row's menu. Setup row
 | **No Concentration** | Incapacitated | removes Concentration in `onadd` |
 | **Dependents** | Paralyzed / Petrified / Stunned / Unconscious → Incapacitated | `^AddDependent`; Unconscious adds Prone as a plain add, so you stay Prone |
 | **Immunity** | Petrified (Poisoned) | `effect.before` confirm, then `^Prevent` |
-| **Exhaustion** | `many`: one instance per level, one row with a count | `roll.before` (oldest instance only) adds −2 × `^HasEffect` as a flat group; each instance's `onadd` / `onremove` changes Speed by 5; `longrest.end` (oldest only) removes one level; `onadd` at a count of 6 calls `^Die` |
-| **Turn reminders** | Incapacitated ("no actions"), Prone ("standing costs half your movement") | `turn.start` |
+| **Exhaustion** | one `unique` instance holding its level (Edit sets it; Add Effect on an active one opens its menu) | `roll.before` adds −2 × level as a flat group; `onadd` and Edit move Speed by 5 a level; `longrest.end` lowers the level by one and removes it at 0; level 6 calls `^Die` |
+| **Turn reminders** | Incapacitated ("no actions"), Prone ("standing costs half your movement") | `turn.start` with `^Remind`, so two sources remind once |
 | **Buffs and states** | Bless, Dodging, Hidden | automatic `roll.before` (mandatory text); Dodging ends at `turn.start`; Hidden ends after an attack |
 | **Concentration** | | policy `unique`; the `damage.after` save; ends by its spell's duration |
 | **Cover** | one **Cover** card with variants Half / Three-Quarters | AC delta (+2 / +5) and a DEX-save bonus in `roll.before`; adding one variant replaces the other |
@@ -1475,7 +1479,7 @@ provisional.
 | **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^UseSelf` (run Self's `onuse`); `^ApplyStats`, `^RevertStats` |
 | **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `variant n name ^RemoveItem`; `item field ^ItemInfo` |
 | **Features** | `variant name ^GrantFeature` (0 for no variant), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant`, `^ChooseFeat` |
-| **UI** | `^Alert`, `^Confirm`, `^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
+| **UI** | `^Alert`, `^Remind` (once per card per firing), `^Confirm`, `^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
 | **Widgets** | `^Label`, `^Tile`, `^Spacing`, `^Check`, `^Spent`, `^Charges`, `^Value`, `^Fraction`, `^Options` |
 
 ## Execution rules
@@ -1509,7 +1513,8 @@ card code unable to crash the game.
    marks it set still count (Feather Fall's `0 ^Immune` before `^RemoveSelf`).
    An instance removed while its own `onadd` runs (its Source ended mid-add)
    finishes `onadd`, then goes; its hooks never register.
-7. **The reacting instance of a group is picked once per firing,** so an oldest
+7. **The reacting instance of a group is picked once per firing** (rules hooks; the
+   time-based ones run for every instance), so an oldest
    instance that removes itself doesn't hand the same firing to the next.
 8. **A new instance's pools fill after its `onadd`.**
 9. **HP never exceeds `MaxHP`:** when `MaxHP` drops, HP drops with it.

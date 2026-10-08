@@ -368,23 +368,25 @@ traits are code on that card, or features/effects it grants.
 | Policy | Keyed by | Behavior | Use for |
 |---|---|---|---|
 | `unique` (default) | name | one instance; adding again ends the old one (`onremove`, dependents) and adds the new one, any variant | features, singleton effects, Concentration, Cover, Contingency, recast buffs (Aid, Armor of Agathys) |
-| `many` | — | every add is a new instance | anything several sources can impose: **conditions**, Bless, Resistance and senses, Exhaustion (one per level), Glyph of Warding, repeatable feats |
+| `many` | — | every add is a new instance | anything several sources can impose: **conditions**, Bless, Bane, Resistance and senses, Glyph of Warding, repeatable feats. Not a count of one thing: Exhaustion is one `unique` instance holding its level |
 
 **Items:** policy is about stacking. A `unique` item (the default) gets its own row
 each time it's added; a `many` item stacks into one row with a count (ammunition,
 torches, potions) and can't declare `state`. A stack is one name and variant: Arrows and
 Bolts stack apart.
 
-**Only one instance of a (name, variant) group reacts.** Among several instances of
-the same effect (two Bless casters, Incapacitated from Paralyzed and from Stunned), the
-oldest one's hooks fire; the rest are inert until it goes (a feature's level is part
-of its group, so each level of a `levels` card reacts). The reacting instance is
-picked once per firing, so when it removes itself (Exhaustion's `longrest.end`), the
-next doesn't also fire in that sweep. Only instances whose scope is open count (the
-oldest *equipped* Shield). Lifecycle code
-(`onadd`/`onremove`) still runs per instance, so stat changes on `many` effects must
-use counters. The Effects page stacks the group into one row with a count
-("Exhaustion ×3"); `name ^HasEffect` returns the count.
+**Only one instance of a (name, variant) group reacts to the rules hooks** (rolls,
+damage, casting, effects, equipment, the lists). Among several instances of the same
+effect (two Bless casters, Incapacitated from Paralyzed and from Stunned), the oldest
+one's hooks fire; the rest are inert until it goes (a feature's level is part of its
+group, so each level of a `levels` card reacts). The reacting instance is picked once
+per firing. Only instances whose scope is open count (the oldest *equipped* Shield).
+**Time-based hooks run for every instance** (`turn.start`, `turn.end`, `combat.start`,
+`combat.end`, `shortrest.start`/`.end`, `longrest.start`/`.end`), as lifecycle code
+(`onadd`/`onremove`) does: each Bane from two casters counts down its own minute. So
+stat changes on `many` effects use counters, and a reminder in a time-based hook is a
+`^Remind` (once per card per firing). The Effects page stacks the group into one row
+with a count ("Poisoned ×2"); `name ^HasEffect` returns the count.
 
 ### D.3 Variants
 
@@ -865,7 +867,7 @@ labelled **Trigger**, which the player presses when it happens.
   waits on the open flow's checklist. Picks are `setup` rows (§D.1).
 - **A short rest's benefits from a card** (Prayer of Healing): alert the player to take
   one; cards don't run rests.
-- Long rests already restore HP, Hit Dice and slots, end Exhaustion levels via the
+- Long rests already restore HP, Hit Dice and slots, lower Exhaustion via the
   Exhaustion card, and refill pools; don't write rest code for those.
 - **Rest order:** `…rest.start`, the rest's rows, then the rest's own work (a long rest
   clears temporary HP, restores HP, Hit Dice and slots, and refills pools), then
@@ -927,7 +929,7 @@ labelled **Trigger**, which the player presses when it happens.
 |---|---|
 | `variant name ^AddEffect` | add an effect as a plain fact (no Source: survives Self) |
 | `variant name ^AddDependent` | add an effect owned by Self (removed with Self) |
-| `n name ^RemoveEffect` | remove up to n instances of the effect, newest first (`"Poisoned" ^HasEffect "Poisoned" ^RemoveEffect` ends the condition; `1 "Exhaustion" ^RemoveEffect` one level) |
+| `n name ^RemoveEffect` | remove up to n instances of the effect, newest first (`"Poisoned" ^HasEffect "Poisoned" ^RemoveEffect` ends the condition) |
 | `name ^RemoveDependent` | remove Self's own instance of the effect |
 | `name ^HasEffect` | `-- count` (0 if absent) |
 | `^EndSpell` | end the spell Self came from: the Concentration that is Self's Source, with everything it added; Self alone when there's none (added by hand). In the spell's own `onuse`, the cast's Concentration ends once `onuse` returns |
@@ -1033,6 +1035,7 @@ A guard inside the quote exits only that iteration.
 | Trap | Effect |
 |---|---|
 | `args… text ^Alert` | show a message (§B.5); it consumes exactly its placeholders' arguments and the text |
+| `args… text ^Remind` | as `^Alert`, but shown once per card per hook firing: when several instances of the card run the same hook (two Prone at your turn's start), the player sees it once |
 | `args… text yes no ^Confirm` | `-- 1/0`: the first button returns 1, the second 0. The **second** button ("no") is pre-selected: put the likely answer there (Paralyzed: [Roll anyway] [Fail]; Hellish Rebuke: [Cast] [No]; Mirror Image: [Me] [Duplicate]), and label the buttons with what they do |
 | `labels ^Menu` | `-- index` (-1 dismissed) |
 | `title {{value label} …} max current ^Choose` | `-- {value …}`: pick up to `max` options, with the values in `current` pre-checked. Cancel returns `current`. Leave out options that don't apply (`^Filter`) |
@@ -1128,7 +1131,7 @@ section, below Level 1.
 |---|---|---|
 | Conditions: `Blinded`, `Charmed`, `Deafened`, `Frightened`, `Grappled`, `Incapacitated`, `Invisible`, `Paralyzed`, `Petrified`, `Poisoned`, `Prone`, `Restrained`, `Stunned`, `Unconscious` | — | `many`; add with `^AddDependent` when your card imposes them |
 | `Can't Move`, `Can't Speak`, `Can't Cast` | — | `many`; add with `^AddDependent`. Can't Move keeps every speed at 0. The cast gate reads the other two: with Can't Cast it confirms any spell; otherwise, with Can't Speak, a Verbal spell, unless the cast carries the `NoVerbal` mark (a card's `cast.before` sets it for a cast without Verbal: Subtle Spell). Each can be cast anyway |
-| `Exhaustion` | — | `many`: add it once per level; `"Exhaustion" ^HasEffect` is the level |
+| `Exhaustion` | — | `unique`, holding its level: −2 per level on D20 Tests, −5 ft Speed per level, a long rest lowers it by one, level 6 is death. The player sets the level by Edit (Add Effect on an active one opens its menu); a card that imposes a level reminds the player to raise it |
 | `Concentration` | the spell | installed by the engine; its save sets the `Concentration` mark on the frame around the save, so a rider's `roll.before` sees it whichever card runs first (War Caster). It ends by its spell's `duration` (§K.2), taking everything the spell added |
 | `Untrained Armor` | — | installed by the engine while you wear armor you aren't trained with: Disadvantage on D20 Tests with STR or DEX (`roll.before`); the cast gate confirms any spell |
 | `Spell` | the spell | `many`; the generic "Spell (Name)" row |
@@ -1209,7 +1212,7 @@ gets another instance, a `unique` one opens its row's menu.
 | "10 minutes", "1 hour" | removed at the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`), or by hand |
 | 2 to 24 hours | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
 | longer ("Until dispelled", days) | by hand |
-| a `many` group that all ends at once | the oldest removes the group: `"X" ^HasEffect "X" ^RemoveEffect` |
+| a `many` group that all ends at once | each instance removes itself (time-based hooks run for every instance) |
 | "until you finish a long/short rest" | `longrest.end` / `shortrest.end` |
 | "once per turn" | a `turn` pool: `used: pool [1] turn`. It refills when your turn starts and when combat ends; on other creatures' turns, or out of combat, the player corrects it by Edit |
 | a state that only exists in a fight (Hidden, Cover, Dodging) | `combat.end`: remove it, or offer to (`"Combat over: remove Hidden?"`) |
