@@ -4,9 +4,10 @@ policy: many
 variants: {"Cleric" "Druid" "Wizard"}
 state: { list: 0, abil: 0, cants: {}, spell: {}, free: pool [1] long }
 setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
-        {"Cleric" "Druid" "Wizard"} [ : "Magic Initiate" ^Granted 0 = \ ^Variant = | ] ^Filter
-        : ( "Magic Initiate: spell list" \ ^Menu : 0 < [ _ ) _ 0 ] ?
-        ) \ @
+        "Magic Initiate: spell list"
+        { {"Cleric" "Druid" "Wizard"} [ : : "Magic Initiate" ^Granted 0 = \ ^Variant = | ( ( { ) ) } ] ^Each }
+        ^Menu : 0 < [ _ 0 ] ?
+        {"Cleric" "Druid" "Wizard"} \ @
         : ^Variant = [ "list" ^SetState 1 ] ?
         : ^SetVariant ^Variant = 0 = [ 0 ] ?
         ^Variant "list" ^SetState

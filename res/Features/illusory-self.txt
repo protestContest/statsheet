@@ -9,9 +9,10 @@ defend.list: { { "Illusory Self" [ ^UseSelf : [ "Reaction" ^SpendTime ] ? ]
     [ "use" ^Remaining [ "Reaction: it misses" ] ? "Reaction, level 2+ slot" ] . 1 } }
 onuse: "use" ^Remaining 0 = [
     { MaxSpellLevel [ 1 + ] ^Times } [ : 1 > \ ^SlotsLeft 0 > & ] ^Filter
-    : # 0 = [ _ "Illusory Self is used, and you have no level 2+ slot to restore it" ^Alert 0 ] ?
-    : ( { ) [ "Level %d slot" ^Format ] ^Each } "Illusory Self is used: expend a slot" \ ^Menu
-    : 0 < [ _ _ 0 ] ? @ ^ExpendSlot 0 = [ 0 ] ?
+    # 0 = [ "Illusory Self is used, and you have no level 2+ slot to restore it" ^Alert 0 ] ?
+    "Illusory Self is used: expend a slot"
+    { MaxSpellLevel 1 - [ 2 + : "Level %d slot" ^Format \ ^SlotsLeft 0 > ( ( { ) ) } ] ^Times } ^Menu
+    : 0 < [ _ 0 ] ? 2 + ^ExpendSlot 0 = [ 0 ] ?
     1 "use" ^Restore  1 "use" ^Spend _ "Illusory Self: the attack misses you" ^Alert 1 ] ?
   1 "use" ^Spend _ "Illusory Self: the attack misses you" ^Alert 1
 

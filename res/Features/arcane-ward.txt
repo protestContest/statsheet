@@ -19,10 +19,10 @@ damage.absorb: "hp" ^GetState ^Min : "hp" ^GetState \ - "hp" ^SetState
 cast.after: : 0 = [ _ _ ] ? \ "school" ^SpellInfo "Abjuration" = 0 = [ _ ] ?
   2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState
 bonusaction.list: { { "Recharge Arcane Ward" [
-      { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter
-      : # 0 = [ _ "No spell slots left" ^Alert 0 ] ?
-      : ( { ) [ "Level %d slot" ^Format ] ^Each } "Arcane Ward: expend a slot" \ ^Menu
-      : 0 < [ _ _ 0 ] ? @ : ^ExpendSlot 0 = [ _ 0 ] ?
+      { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter # 0 = [ "No spell slots left" ^Alert 0 ] ?
+      "Arcane Ward: expend a slot"
+      { MaxSpellLevel [ 1 + : "Level %d slot" ^Format \ ^SlotsLeft 0 > ( ( { ) ) } ] ^Times } ^Menu
+      : 0 < [ _ 0 ] ? 1 + : ^ExpendSlot 0 = [ _ 0 ] ?
       2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState 1 ]
     "2 HP per slot level" 1 } }
 reaction.list: 0 "Projected Ward" ^Granted 0 = [ {} ] ?

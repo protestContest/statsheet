@@ -27,9 +27,10 @@ onremove: {"HitDieType" 6 "SpellAbility" "INT" "SaveINTProf" 1 "SaveWISProf" 1 "
   { "skills" ^GetState [1] ^Each } ^RevertStats
 setup: {
   { "Skill Proficiencies" [
-      "Choose two skills" {{"ArcanaProf" "Arcana"} {"HistoryProf" "History"}
+      "Choose two skills" { {{"ArcanaProf" "Arcana"} {"HistoryProf" "History"}
           {"InsightProf" "Insight"} {"InvestigationProf" "Investigation"}
           {"MedicineProf" "Medicine"} {"NatureProf" "Nature"} {"ReligionProf" "Religion"}}
+        [ : 0 @ : ^GetStat \ "skills" ^GetState ^Contains - 0 > 0 = ( : 0 @ \ 1 @ ( ( { ) ) ) } ] ^Each }
         2 "skills" ^GetState ^Choose
       : # 2 = 0 = [ _ 0 ] ?
       { "skills" ^GetState [1] ^Each } ^RevertStats
