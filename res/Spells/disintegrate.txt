@@ -6,7 +6,6 @@ classes: Sorcerer Wizard
 range: 60 ft
 duration: Inst
 flags: VS
-material: lodestone and dust
 onuse: ( SpellSaveDC "DEX save DC %d; no damage on a success. At 0 HP the target is dust" ^Alert
   ) 3 * 8 - 6 40 "Force" ^DamageRoll _
 

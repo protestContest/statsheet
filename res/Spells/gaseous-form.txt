@@ -6,7 +6,6 @@ classes: Sorcerer Warlock Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-material: bit of gauze
 onuse: [ "Stored" ^Context [ _ 0 ] ? 2 - "Gaseous Form: up to %d creatures. Are you one of them?"
   "No" "Yes" ^Confirm ] . [] ?
   0 "Gaseous Form" ^AddDependent

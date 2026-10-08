@@ -6,7 +6,6 @@ classes: Warlock
 range: 90 ft
 duration: 1 hr
 flags: VSC
-material: petrified eye of a newt
 cast.before: \ "Hex" = 0 = [ _ ] ?
   [ : 2 < [] ? : 3 < [ "4 hr" "Duration" ^SetContext ] ? : 5 < [ "8 hr" "Duration" ^SetContext ] ?
     "24 hr" "Duration" ^SetContext ] . _

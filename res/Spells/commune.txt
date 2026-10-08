@@ -6,7 +6,6 @@ classes: Cleric
 range: Self
 duration: 1 min
 flags: VSR
-material: incense
 state: { casts: 0 }
 onuse: _ "casts" ^GetState : 1 + "casts" ^SetState 25 * 1 + 100 ^Rand \ <
   [ "Commune: no answer (cast again since your last Long Rest)" ^Alert ] ?

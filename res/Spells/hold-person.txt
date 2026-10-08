@@ -6,7 +6,6 @@ classes: Bard Cleric Druid Sorcerer Warlock Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: straight piece of iron
 onuse: 1 - SpellSaveDC "Hold Person: up to %d Humanoid(s) make a WIS save DC %d or are Paralyzed; each repeats the save at the end of its turns" ^Alert
 
 Choose a Humanoid that you can see within range. The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.

@@ -6,7 +6,6 @@ classes: Druid Sorcerer
 range: Self
 duration: 10 min
 flags: VSC
-material: sumac leaf
 onuse: _ 0 "Flame Blade" ^AddDependent
 
 You evoke a fiery blade in your free hand. The blade is similar in size and shape to a scimitar, and it lasts for the duration. If you let go of the blade, it disappears, but you can evoke it again as a Bonus Action.

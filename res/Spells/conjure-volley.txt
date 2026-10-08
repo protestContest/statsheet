@@ -6,7 +6,6 @@ classes: Ranger
 range: 150 ft
 duration: Inst
 flags: VS
-material: Melee or Ranged weapon
 onuse: _ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   8 8 0 "Force" ^DamageRoll _
 

@@ -6,7 +6,6 @@ classes: Sorcerer Warlock Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-material: drop of bitumen and a spider
 onuse: "Stored" ^Context [ _ 0 "Spider Climb" ^AddDependent ] ?
   1 - "Spider Climb on %d creature(s). Are you one of them?" "No" "Yes" ^Confirm [] ?
   0 "Spider Climb" ^AddDependent

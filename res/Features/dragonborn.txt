@@ -15,7 +15,7 @@ setup: { { "Draconic Ancestry" [
     ] [ "dtype" ^GetState 0 = [ 0 ] ? ^Variant "dtype" ^GetState "%s, %s" ^Format ]
     1 {"dtype"} } }
 attack.list: "dtype" ^GetState 0 = [ {} ] ?
-  { { "Breath Weapon" [ 1 "breath" ^Spend 0 = [ 0 ] ?
+  { { "Breath Weapon" [ 1 "breath" ^Spend 0 = [ 0 ] ?  ^UseAttack
       ModCON PB 8 + +
       "Breath Weapon (15-ft Cone or 30-ft Line): DEX save DC %d, half damage on a success" ^Alert
       CantripBonus 10 0 "dtype" ^GetState ^DamageRoll 0 < [ 1 "breath" ^Restore 0 ] ? 1 ]

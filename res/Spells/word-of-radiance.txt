@@ -6,7 +6,6 @@ classes: Cleric
 range: Self
 duration: Inst
 flags: V
-material: sunburst token
 onuse: _ SpellSaveDC "CON save DC %d; no damage on a success" ^Alert
   CantripBonus 6 0 "Radiant" ^DamageRoll _
 

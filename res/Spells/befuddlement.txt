@@ -6,7 +6,6 @@ classes: Bard Druid Warlock Wizard
 range: 150 ft
 duration: Inst
 flags: VS
-material: key ring with no keys
 onuse: _ SpellSaveDC "INT save DC %d. Fail: it can't cast spells or take the Magic action (save again every 30 days; Greater Restoration, Heal or Wish end it). Success: half damage only" ^Alert
   10 12 0 "Psychic" ^DamageRoll _
 

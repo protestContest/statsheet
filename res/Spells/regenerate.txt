@@ -6,7 +6,6 @@ classes: Bard Cleric Druid
 range: Touch
 duration: 1 hr
 flags: VS
-material: prayer wheel
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ 4 8 15 "Other" ^HealRoll _ "Regenerate" "Spell" ^AddDependent ] ?
   4 8 15 "You" ^HealRoll _ 0 "Regenerate" ^AddDependent

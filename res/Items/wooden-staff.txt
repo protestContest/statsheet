@@ -1,0 +1,9 @@
+=I Wooden Staff
+category: Adventuring Gear
+variants: {"+1" "+2" "+3"}
+flags: holdable
+tags: {"Druidic Focus"}
+weapon: 1d6 Bludgeoning simple versatile(1d8) mastery(topple)
+price: 5
+
+A Druidic Focus in the form of a wooden staff. A Druid or Ranger can use it as a Spellcasting Focus. It also counts as a Quarterstaff: a Simple Melee weapon with the Versatile (1d8) property, dealing 1d6 Bludgeoning damage one-handed or 1d8 with two hands. Mastery: Topple.

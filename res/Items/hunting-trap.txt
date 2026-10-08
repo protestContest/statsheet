@@ -1,23 +1,32 @@
 =I Hunting Trap
 category: Adventuring Gear
 price: 5
-onuse: "Hunting Trap" {"Set it" "Sprung: roll damage" "Free a creature" "Save: you stepped on it"}
-  ^Menu : 0 < [ _ 0 1 - ] ?
-  : 0 = [ _ "A creature stepping on it: DC 13 DEX save, or 1d4 Piercing damage and Speed 0 until freed" ^Alert 0 ] ?
-  : 1 = [ _ { {1 4 0} } "Hunting Trap: Piercing damage" ^RollPool _ 0 1 - ] ?
-  2 = [ "Athletics" 13 "Free the trapped creature" ^CheckRoll : 0 < [ _ 0 1 - ] ?
-    0 = [ "Failed: the trapped creature takes 1 Piercing damage" ^Alert 0 ] ? 0 ] ?
-  "DEX" 13 "Hunting Trap" ^SaveRoll 0 = 0 = [ 0 1 - ] ?
-  { {1 4 0} } "Hunting Trap: Piercing damage" ^RollPool : 0 < [ _ 0 1 - ] ?
-  "Piercing" 0 ^Damage  0 "Trapped" ^AddDependent 0 1 -
+onuse: "Hunting Trap" {"Set it" "Free a trapped creature"} ^Menu : 0 < [ _ 0 1 - ] ?
+  0 = [ "A creature stepping on it: DC 13 DEX save, or 1d4 Piercing damage and Speed 0 until the start of its next turn, then held by the chain" ^Alert
+    0 "Set Hunting Trap" ^AddDependent 0 ] ?
+  "Athletics" 13 "Free the trapped creature" ^CheckRoll : 0 < [ _ 0 1 - ] ?
+  0 = [ "Failed: the trapped creature takes 1 Piercing damage" ^Alert 0 ] ? 0
 
-As a Utilize action, set this sawtooth steel ring. A creature that steps on it must succeed on a DC 13 Dexterity saving throw or take 1d4 Piercing damage and have its Speed reduced to 0. Freeing a trapped creature takes a DC 13 Strength (Athletics) check; each failed check deals 1 Piercing damage.
+As a Utilize action, set this sawtooth steel ring, chained to an immobile object. A creature that steps on it must succeed on a DC 13 Dexterity saving throw or take 1d4 Piercing damage and have its Speed reduced to 0 until the start of its next turn; after that, the chain (typically 3 feet) limits its movement until it breaks free. A trapped creature, or one within its reach, can take an action to make a DC 13 Strength (Athletics) check to free it; each failed check deals 1 Piercing damage to the trapped creature.
+
+=E Set Hunting Trap
+category: Item Effects
+onuse: "Hunting Trap" {"Sprung: roll its damage" "You stepped on it"} ^Menu : 0 < [ _ 0 ] ?
+  0 = [ { {1 4 0} } "Hunting Trap: Piercing damage" ^RollPool 0 < [ 0 ] ? ^RemoveSelf 1 ] ?
+  {"SaveSource" "Nonmagical"} [ "DEX" 13 "Hunting Trap" ^SaveRoll ] ^WithContext
+  : 0 < [ _ 0 ] ? 0 = 0 = [ 1 ] ?
+  { {1 4 0} } "Hunting Trap: Piercing damage" ^RollPool : 0 < [ _ 0 ] ?
+  "Piercing" 0 ^Damage  0 "Trapped" ^AddEffect ^RemoveSelf 1
+
+A Hunting Trap you set. When it catches a creature, use Trigger to roll its 1d4 Piercing damage; if you step on it yourself, Trigger makes your DC 13 Dexterity save (on a failure you take the damage and are Trapped). Either way the row goes once the trap has snapped shut.
 
 =E Trapped
 category: Item Effects
 onadd: 0 "Can't Move" ^AddDependent
+turn.start: "Can't Move" ^RemoveDependent
+combat.end: "Can't Move" ^RemoveDependent
 onuse: "Athletics" 13 "Free yourself from the Hunting Trap" ^CheckRoll
   : 1 = [ ^RemoveSelf ] ? : 0 = [ _ 1 "Piercing" 0 ^Damage 1 ] ? 0 < 0 =
 action.list: { { "Free yourself (DC 13 Athletics)" [ ^UseSelf ] 0 1 } }
 
-You are caught in a Hunting Trap: your Speed is 0 until you're freed. You or another creature can take an action to make a DC 13 Strength (Athletics) check to free you; each failed check deals 1 Piercing damage to you.
+You are caught in a Hunting Trap: your Speed is 0 until the start of your next turn, and after that the chain (typically 3 feet) limits your movement until you're freed. You or another creature can take an action to make a DC 13 Strength (Athletics) check to free you; each failed check deals 1 Piercing damage to you.

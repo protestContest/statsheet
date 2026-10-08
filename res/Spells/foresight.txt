@@ -6,7 +6,6 @@ classes: Bard Druid Warlock Wizard
 range: Touch
 duration: 8 hr
 flags: VS
-material: hummingbird feather
 onuse: _ "Foresight" ^RemoveDependent "Spell" ^RemoveDependent
   [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ "Foresight" "Spell" ^AddDependent ] ?

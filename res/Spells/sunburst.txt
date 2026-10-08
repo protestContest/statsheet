@@ -6,7 +6,6 @@ classes: Cleric Druid Sorcerer Wizard
 range: 150 ft
 duration: Inst
 flags: VS
-material: piece of sunstone
 onuse: _ SpellSaveDC "CON save DC %d. Fail: Blinded for 1 minute (a CON save at the end of each of its turns ends it). Success: half damage only" ^Alert
   12 6 0 "Radiant" ^DamageRoll _
 

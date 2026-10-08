@@ -6,7 +6,6 @@ classes: Cleric Paladin
 range: Self
 duration: 1 min
 flags: VSC
-material: powdered silver and iron
 onuse: _ 0 "Dispel Evil and Good" ^AddDependent
 
 For the duration, Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against you. You can end the spell early by using either of the following special functions.

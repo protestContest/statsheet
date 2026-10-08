@@ -6,7 +6,6 @@ classes: Bard Warlock Wizard
 range: 30 ft
 duration: 1 hr
 flags: VSC
-material: drop of mercury, a dollop of gum arabic, and a wisp of smoke
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ SpellSaveDC "An unwilling creature makes a WIS save DC %d" ^Alert ] ?
   "Hit Points of your new form" 1 999 ^AskNumber : 1 < [ _ 0 "True Polymorph" ^AddDependent ] ?

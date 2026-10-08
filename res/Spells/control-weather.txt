@@ -6,7 +6,6 @@ classes: Cleric Druid Wizard
 range: Self
 duration: 8 hr
 flags: VSC
-material: burning incense
 cast.before, prepared: _ "Control Weather" = 0 = [] ?
   "Control Weather: you must be outdoors. Cast anyway?" "Cast" "Cancel" ^Confirm
   0 = [ ^Prevent ] ?

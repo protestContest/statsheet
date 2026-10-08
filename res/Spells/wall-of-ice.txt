@@ -6,7 +6,6 @@ classes: Wizard
 range: 120 ft
 duration: 10 min
 flags: VSC
-material: piece of quartz
 onuse: 0 "Wall of Ice" ^AddDependent
   ( SpellSaveDC "DEX save DC %d; half damage on a success. You pick the side each creature is pushed to" ^Alert
   ) 6 - 2 * 10 + 6 0 "Cold" ^DamageRoll _

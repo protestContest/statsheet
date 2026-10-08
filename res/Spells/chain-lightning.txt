@@ -6,7 +6,6 @@ classes: Sorcerer Wizard
 range: 150 ft
 duration: Inst
 flags: VS
-material: three silver pins
 onuse: 2 - SpellSaveDC "Up to %d targets, DEX save DC %d; half damage on a success" ^Alert
   10 8 0 "Lightning" ^DamageRoll _
 

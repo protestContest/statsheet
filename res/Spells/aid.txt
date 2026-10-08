@@ -6,7 +6,6 @@ classes: Bard Cleric Druid Paladin Ranger
 range: 30 ft
 duration: 8 hr
 flags: VS
-material: strip of white cloth
 onuse: 1 - 5 * "Aid: up to 3 creatures gain %d max and current HP. Are you one of them?" "No" "Yes" ^Confirm
   [ "Aid" "Spell" ^AddDependent ] ?
   0 "Aid" ^AddDependent

@@ -6,7 +6,6 @@ classes: Bard Cleric Druid Wizard
 range: Touch
 duration: 1 hr
 flags: VSR
-material: pinch of graveyard dirt
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ "Feign Death" "Spell" ^AddDependent ] ?
   0 "Feign Death" ^AddDependent

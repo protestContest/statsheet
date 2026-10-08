@@ -6,7 +6,6 @@ classes: Bard Druid Sorcerer Wizard
 range: 90 ft
 duration: 1 min
 flags: VSC
-material: three nut shells
 onuse: 5 * 10 - SpellSaveDC "Each creature in a %d-ft-radius Sphere: WIS save DC %d, or confused (see the 1d10 table). It repeats the save at the end of each of its turns" ^Alert
 
 Each creature in a 10-foot-radius Sphere centered on a point you choose within range must succeed on a Wisdom saving throw, or that target can't take Bonus Actions or Reactions and must roll 1d10 at the start of each of its turns to determine its behavior for that turn, consulting the table below.

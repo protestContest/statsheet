@@ -2,9 +2,15 @@
 category: Adventuring Gear
 policy: many
 price: 1
-onuse: "Ball Bearings" {"Spill them" "Save: you entered them"} ^Menu : 0 < [ _ 0 1 - ] ?
-  0 = [ "A creature entering the area: DC 10 DEX save or Prone" ^Alert 0 ] ?
-  "DEX" 10 "Ball Bearings" ^SaveRoll 0 = 0 = [ 0 1 - ] ?
-  0 "Prone" ^AddEffect 0 1 -
+onuse: "A creature entering the area: DC 10 DEX save or Prone" ^Alert
+  0 "Spilled Ball Bearings" ^AddDependent 0
 
 As a Utilize action, spill them to cover a level 10-foot-square area within 10 feet. A creature that enters it for the first time on a turn must succeed on a DC 10 Dexterity saving throw or have the Prone condition. It takes 10 minutes to recover them.
+
+=E Spilled Ball Bearings
+category: Item Effects
+onuse: {"SaveSource" "Nonmagical" "SaveCondition" "Prone"} [ "DEX" 10 "Ball Bearings" ^SaveRoll ]
+  ^WithContext : 0 < [ _ 0 ] ? 0 = 0 = [ 1 ] ?
+  0 "Prone" ^AddEffect 1
+
+Ball Bearings you spilled over a 10-foot square. When you enter the area yourself, use Trigger to make the DC 10 Dexterity save: on a failure you have the Prone condition. Remove the row when you pick them up (10 minutes).

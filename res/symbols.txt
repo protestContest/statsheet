@@ -393,6 +393,7 @@ string 150 ft
 string 24 hours
 string 24 hr
 string 25 GP
+string 30 day
 string 30 days
 string 30 ft
 string 300 ft
@@ -439,6 +440,7 @@ string B: 50 GP
 string Background
 string Bagpipes
 string BagpipesProf
+string Ball Bearings
 string Bedroll
 string Bestow Curse
 string Blinded
@@ -487,7 +489,9 @@ string Cook's Utensils
 string CooksUtensilsProf
 string Costume
 string Crit
+string DC %d
 string DEX
+string DEX save DC %d
 string DEX save DC %d; half damage on a success
 string DEXBase
 string Dagger
@@ -543,7 +547,6 @@ string General Feats
 string Glassblower's Tools
 string GlassblowersToolsProf
 string Gold
-string Grappled
 string Greatclub
 string Greater Comprehension
 string Gust of Wind
@@ -630,6 +633,8 @@ string No
 string NoConcentration
 string NoMaterial
 string NoVerbal
+string Nonmagical
+string Off-hand
 string Oil
 string Option A
 string Option B
@@ -736,7 +741,6 @@ string Thieves' Tools
 string ThievesToolsProf
 string Three-Dragon Ante Set
 string ThreeDragonAnteSetProf
-string Throw
 string Thunder
 string Tinker's Tools
 string TinkersToolsProf

@@ -6,7 +6,6 @@ classes: Ranger Wizard
 range: 30 ft
 duration: Inst
 flags: S
-material: melee weapon
 attack.list, prepared: { { "Steel Wind Strike" {"spell" "Steel Wind Strike"} 0 1 } }
 onuse: _ "Targets (up to five)" 1 5 ^AskNumber : 1 < [ _ ] ?
   [ _ "Steel Wind Strike" "melee" 6 10 0 "Force" ^SpellAttack _ ] ^Times

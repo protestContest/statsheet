@@ -6,7 +6,6 @@ classes: Bard Cleric Druid Ranger
 range: Touch
 duration: 1 hr
 flags: VS
-material: leather strap
 onuse: [ "Stored" ^Context [ _ 0 ] ? 3 - "Freedom of Movement: %d creature(s). Are you one of them?"
   "No" "Yes" ^Confirm ] .
   [ "Freedom of Movement" "Spell" ^AddDependent ] ?

@@ -6,7 +6,6 @@ classes: Bard Cleric Druid Ranger Sorcerer Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-material: fur or a feather
 cast.before: \ "Enhance Ability" = 0 = [ _ ] ?
   1 - "Enhance Ability: %d creature(s), an ability each. Are you one of them?" "No" "Yes" ^Confirm [] ?
   {"STR" "DEX" "INT" "WIS" "CHA"} "Enhance Ability: your ability" \ : ( \ ) ^Menu

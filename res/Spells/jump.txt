@@ -6,7 +6,6 @@ classes: Druid Ranger Sorcerer Wizard
 range: Touch
 duration: 1 min
 flags: VS
-material: grasshopper's hind leg
 onuse: [ "Stored" ^Context [ _ 0 ] ? "Jump on up to %d creature(s). Are you one of them?" "No"
   "Yes" ^Confirm ] .
   [ "Jump" "Spell" ^AddDependent ] ?

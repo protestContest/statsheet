@@ -1,6 +1,6 @@
 =I Scrying Focus
 category: Adventuring Gear
 price: 1000
-tags: {"Crystal Ball"}
+tags: {"Crystal Ball" "Font"}
 
 A focus used as a spell component, such as a crystal ball, a mirror or a water-filled font. Scrying needs one worth 1,000+ GP.

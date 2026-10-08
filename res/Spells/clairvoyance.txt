@@ -6,7 +6,7 @@ classes: Bard Cleric Sorcerer Wizard
 range: 1 mile
 duration: 10 min
 flags: VSC
-material: Jeweled Horn or Glass Eye 100
+material: Jeweled Horn 100 or Glass Eye 100
 onuse: _ "Clairvoyance: which sense?" "Hearing" "Seeing" ^Confirm
   {"Seeing" "Hearing"} \ @ "Clairvoyance" ^AddDependent
 

@@ -6,7 +6,6 @@ classes: Sorcerer Wizard
 range: Touch
 duration: 1 min
 flags: VSC
-material: hot pepper
 cast.before: \ "Dragon's Breath" = 0 = [ _ ] ? _
   {"Acid" "Cold" "Fire" "Lightning" "Poison"} "Dragon's Breath: damage type" \ : ( \ ) ^Menu
   : 0 < [ _ _ ^Prevent ] ? @ "DBType" ^SetContext
@@ -21,12 +20,17 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 =E Dragon's Breath
 category: Spell Effects
 variants: {"Acid" "Cold" "Fire" "Lightning" "Poison"}
-state: { origin: {}, turns: 10 }
+state: { origin: {}, dc: 0, turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: ^CaptureContext "origin" ^SetState
+  "Spell" ^Context [ SpellSaveDC "dc" ^SetState ] ?
+setup: { { "Caster's spell save DC" [ "Caster's spell save DC" 1 30 ^AskNumber
+    : 1 < [ _ 0 ] ? "dc" ^SetState 1 ]
+    [ "dc" ^GetState : 0 = [ _ 0 ] ? "DC %d" ^Format ] 1 {"dc"} } }
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] . 1 +
-  ( SpellSaveDC "15-ft Cone: DEX save DC %d; half damage on a success" ^Alert
-  ) 6 0 ^Variant ^DamageRoll 0 < 0 = ] ^WithContext
+  [ "dc" ^GetState : 0 = [ _ "15-ft Cone: DEX save (the caster's DC); half damage on a success" ^Alert ] ?
+    "15-ft Cone: DEX save DC %d; half damage on a success" ^Alert ] .
+  6 0 ^Variant ^DamageRoll 0 < 0 = ] ^WithContext
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
@@ -34,4 +38,4 @@ shortrest.rows: { { "Dragon's Breath ends" [ 0 ] 0 0 {} } }
 longrest.rows: { { "Dragon's Breath ends" [ 0 ] 0 0 {} } }
 action.list: { { "Dragon's Breath: exhale" [ ^UseSelf ] 0 1 } }
 
-Magic action (or Trigger): exhale a 15-ft Cone of the chosen type. Lasts 1 minute: 10 of your turns in combat, or until your next rest.
+Magic action (or Trigger): exhale a 15-ft Cone of the chosen type; creatures in it save against the caster's spell save DC (when someone else cast it on you, adding the row asks their DC). Lasts 1 minute: 10 of your turns in combat, or until your next rest.

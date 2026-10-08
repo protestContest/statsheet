@@ -6,7 +6,6 @@ classes: Druid Sorcerer Wizard
 range: 150 ft
 duration: 1 min
 flags: VSC
-material: miniature umbrella
 onuse: _ SpellSaveDC "Sleet Storm: DEX save DC %d on entering or starting a turn there; on a failure, Prone and loses Concentration" ^Alert
 
 Until the spell ends, sleet falls in a 40-foot-tall, 20-foot-radius Cylinder centered on a point you choose within range. The area is Heavily Obscured, and exposed flames in the area are doused.

@@ -25,7 +25,7 @@ bonusaction.list: { { "Recharge Arcane Ward" [
       : 0 < [ _ _ 0 ] ? @ : ^ExpendSlot 0 = [ _ 0 ] ?
       2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState 1 ]
     "2 HP per slot level" 1 } }
-reaction.list: Level 6 < [ {} ] ?
+reaction.list: 0 "Projected Ward" ^Granted 0 = [ {} ] ?
   { { "Projected Ward" [ "Damage the other creature takes" 0 999 ^AskNumber : 0 < [ _ 0 ] ?
       : "hp" ^GetState ^Min : "hp" ^GetState \ - "hp" ^SetState
       - "Projected Ward: the creature takes %d" ^Alert 1 ]

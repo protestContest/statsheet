@@ -6,7 +6,6 @@ classes: Druid Sorcerer Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: cockatrice feather
 onuse: _ SpellSaveDC "CON save DC %d (Constructs succeed). Fail: Restrained. Success: Speed 0 until your next turn starts" ^Alert
   0 "Flesh to Stone" ^AddDependent
 

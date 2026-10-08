@@ -6,7 +6,6 @@ classes: Bard Druid
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: piece of iron and a flame
 onuse: ( SpellSaveDC "Heat Metal: CON save DC %d or drop it; if it doesn't, Disadvantage on attacks and checks until your next turn" ^Alert
   ) 8 0 "Fire" ^DamageRoll _  0 "Heat Metal" ^AddDependent
 

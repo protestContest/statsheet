@@ -6,7 +6,6 @@ classes: Cleric Druid Sorcerer
 range: 300 ft
 duration: 10 min
 flags: VSC
-material: locust
 onuse: ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
   ) 1 - 10 0 "Piercing" ^DamageRoll _  0 "Insect Plague" ^AddDependent
 

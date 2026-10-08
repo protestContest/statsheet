@@ -6,7 +6,6 @@ classes: Cleric
 range: 30 ft
 duration: 1 min
 flags: VS
-material: shard of glass from a mirror
 onuse: _ SpellSaveDC "Sanctuary: WIS save DC %d to target the warded creature" ^Alert
   [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ "Sanctuary" "Spell" ^AddDependent ] ?

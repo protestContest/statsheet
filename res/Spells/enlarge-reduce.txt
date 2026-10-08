@@ -6,7 +6,6 @@ classes: Bard Druid Sorcerer Wizard
 range: 30 ft
 duration: 1 min
 flags: VSC
-material: pinch of powdered iron
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ SpellSaveDC "Enlarge/Reduce: an unwilling creature makes a CON save DC %d; on a success, no effect" ^Alert ] ?
   "Enlarge/Reduce: which?" "Reduce" "Enlarge" ^Confirm {"Enlarge" "Reduce"} \ @ "Enlarge/Reduce" ^AddDependent

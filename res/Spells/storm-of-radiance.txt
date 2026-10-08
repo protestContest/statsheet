@@ -6,7 +6,6 @@ classes: Warlock Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: pinch of phosphorus
 onuse: 0 "Storm of Radiance" ^AddDependent
   ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
   { { ) 3 - : ( 10 0 "Radiant" } { ) 10 0 "Thunder" } } ^DamageRolls _

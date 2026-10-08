@@ -6,7 +6,7 @@ classes: Bard Cleric Druid Warlock Wizard
 range: Self
 duration: 10 min
 flags: VSC
-material: Crystal Ball 1000
+material: Crystal Ball 1000 or Mirror 1000 or Font 1000
 onuse: _ "Scry a creature or a location?" "Location" "Creature" ^Confirm
   [ "The sensor appears at the location and doesn't move" ^Alert ] ?
   "Scrying: how well you know the target" {"Secondhand (+5)" "Firsthand (+0)" "Extensive (-5)"} ^Menu

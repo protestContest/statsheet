@@ -6,7 +6,6 @@ classes: Sorcerer Warlock Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: twig struck by lightning
 attack.list, prepared: { { "Witch Bolt" {"spell" "Witch Bolt"} 0 1 } }
 onuse: 1 + ( "Witch Bolt" "ranged" ) 12 0 "Lightning" ^SpellAttack _
   0 "Witch Bolt" ^AddDependent

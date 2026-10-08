@@ -1,18 +1,17 @@
 =E Concentration
 category: Combat
-state: { dur: 0, turns: 10 }
-onadd: "Duration" ^Context [ : 0 = [ _ ^Variant "duration" ^SpellInfo ] ? ] . "dur" ^SetState
-viewdef: [ "dur" ^GetState "1 min" = [ [ "turns" ^GetState ] ^Value " turns" ^Label ] ? ] .
+state: { r: 0, turns: 0 }
+onadd: "Duration" ^Context [ : 0 = [ _ ^Variant "duration" ^SpellInfo ] ? ] . ^Rounds
+  : "r" ^SetState "turns" ^SetState
+viewdef: [ "r" ^GetState : 0 > \ 11 < & [ [ "turns" ^GetState ] ^Value " turns" ^Label ] ? ] .
 damage.after: {"SaveCondition" 0} [ "Concentration" ^SetApplied 2 / 10 ^Max 30 ^Min "CON" \ ^Variant
   "Keep Concentration on %s" ^Format ^SaveRoll ] ^WithContext 0 = [ ^RemoveSelf ] ?
-turn.start: "dur" ^GetState "1 round" = [ ^RemoveSelf ] ?
-  "dur" ^GetState "1 min" = 0 = [] ?
+turn.start: "r" ^GetState : 0 > \ 11 < & 0 = [] ?
   "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-combat.end: "dur" ^GetState "1 round" = [ ^RemoveSelf ] ?
-shortrest.end: "dur" ^GetState {"1 min" "10 min" "1 hr"} ^Contains [ ^RemoveSelf ] ?
+shortrest.end: "r" ^GetState : 0 > \ 601 < & [ ^RemoveSelf ] ?
 longrest.end: ^RemoveSelf
-shortrest.rows: "dur" ^GetState {"1 min" "10 min" "1 hr"} ^Contains 0 = [ {} ] ?
+shortrest.rows: "r" ^GetState : 0 > \ 601 < & 0 = [ {} ] ?
   { { ^Variant "Concentration (%s) ends" ^Format [ 0 ] 0 0 {} } }
 longrest.rows: { { ^Variant "Concentration (%s) ends" ^Format [ 0 ] 0 0 {} } }
 
-Maintaining a spell. It ends when the spell's duration runs out (1 minute is 10 of your turns in combat; out of combat it lasts until removed or your next rest; 10 minutes or 1 hour at your next rest), when you cast another Concentration spell, or when you end it. Taking damage calls for a Constitution save (DC 10 or half the damage, whichever is higher, up to 30): failing ends it. Being Incapacitated or dying ends it, and so does sleeping through a long rest.
+Maintaining a spell. It ends when the spell's duration runs out: up to 1 minute (10 rounds) counts that many of your turns in combat, and out of combat lasts until removed or your next rest (ending combat doesn't end it); longer, up to 1 hour, ends at your next rest. It also ends when you cast another Concentration spell or end it yourself. Taking damage calls for a Constitution save (DC 10 or half the damage, whichever is higher, up to 30): failing ends it. Being Incapacitated or dying ends it, and so does a long rest, since you sleep (Unconscious) through it.

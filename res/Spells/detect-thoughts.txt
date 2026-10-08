@@ -6,7 +6,6 @@ classes: Bard Sorcerer Wizard
 range: Self
 duration: 1 min
 flags: VSC
-material: copper piece
 onuse: _ 0 "Detect Thoughts" ^AddDependent
 
 You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.

@@ -105,7 +105,7 @@ typedef struct {
   u32 numOptions;
 } MaterialPart;
 typedef struct {
-  MaterialPart parts[4];  // all of them
+  MaterialPart parts[6];  // all of them
   u32 numParts;
 } Material;
 bool MaterialOf(Card *spell, Material *m);  // false when the spell has none

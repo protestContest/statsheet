@@ -6,7 +6,6 @@ classes: Bard Sorcerer Warlock Wizard
 range: Touch
 duration: 1 hr
 flags: VSC
-material: eyelash in gum arabic
 onuse: [ "Stored" ^Context [ _ 0 ] ? 1 - "Invisibility: %d creature(s). Are you one of them?" "No"
   "Yes" ^Confirm ] . [] ?
   0 "Invisibility" ^AddDependent

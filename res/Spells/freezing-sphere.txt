@@ -6,7 +6,6 @@ classes: Sorcerer Wizard
 range: 300 ft
 duration: Inst
 flags: VS
-material: miniature crystal sphere
 onuse: "Fire the globe now, or hold it?" "Hold" "Fire" ^Confirm
   [ _ 0 "Freezing Sphere" ^AddDependent ] ?
   ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert

@@ -6,7 +6,6 @@ classes: Druid Sorcerer Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: piece of charcoal
 onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 1 + 8 0 "Fire" ^DamageRoll _  0 "Wall of Fire" ^AddDependent
 

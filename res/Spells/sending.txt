@@ -6,7 +6,6 @@ classes: Bard Cleric Wizard
 range: Unlimited
 duration: Inst
 flags: VS
-material: copper wire
 onuse: _ "Is the target on another plane?" "Yes" "No" ^Confirm 0 = [] ?
   { {1 100 0} } "Sending: fails on 1 to 5" ^RollPool
   : 0 < [ _ ] ?

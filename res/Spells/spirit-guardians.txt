@@ -6,7 +6,6 @@ classes: Cleric
 range: Self
 duration: 10 min
 flags: VSC
-material: prayer scroll
 state: { type: 0 }
 onuse: _ "type" ^GetState [ : 0 = [ _ "Spirit Guardians: damage type" {"Radiant" "Necrotic"} ^Menu
   0 ^Max {"Radiant" "Necrotic"} \ @ : "type" ^SetState ] ? ] . "Spirit Guardians" ^AddDependent

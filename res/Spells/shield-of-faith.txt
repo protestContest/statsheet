@@ -6,7 +6,6 @@ classes: Cleric Paladin
 range: 60 ft
 duration: 10 min
 flags: VSC
-material: prayer scroll
 onuse: _ "Stored" ^Context [ 0 "Shield of Faith" ^AddDependent ] ?
   "Cast on yourself?" "Other" "You" ^Confirm [] ?
   0 "Shield of Faith" ^AddDependent

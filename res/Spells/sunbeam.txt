@@ -6,7 +6,6 @@ classes: Cleric Druid Sorcerer Wizard
 range: Self
 duration: 1 min
 flags: VSC
-material: magnifying glass
 onuse: _ 0 "Sunbeam" ^AddDependent
   SpellSaveDC "CON save DC %d; half damage on a success. Fail: Blinded until the start of your next turn" ^Alert
   6 8 0 "Radiant" ^DamageRoll _

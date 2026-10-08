@@ -6,7 +6,6 @@ classes: Druid Sorcerer Wizard
 range: Self
 duration: 10 min
 flags: VS
-material: bit of phosphorus or a firefly
 onuse: _ "Fire Shield: which shield?" "Warm" "Chill" ^Confirm
   {"Chill" "Warm"} \ @ "Fire Shield" ^AddDependent
 

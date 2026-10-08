@@ -6,7 +6,6 @@ classes: Wizard
 range: 90 ft
 duration: 1 min
 flags: VSC
-material: tentacle
 onuse: _ SpellSaveDC : "Each creature in the 20-ft square: STR save DC %d, or 3d6 Bludgeoning and Restrained. Escape: an action, STR (Athletics) vs DC %d" ^Alert
   3 6 0 "Bludgeoning" ^DamageRoll _  0 "Black Tentacles" ^AddDependent
 

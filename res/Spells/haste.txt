@@ -6,7 +6,6 @@ classes: Sorcerer Wizard
 range: 30 ft
 duration: 1 min
 flags: VSC
-material: shaving of licorice root
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   0 "Haste" ^AddDependent
 

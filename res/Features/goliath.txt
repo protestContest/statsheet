@@ -22,12 +22,8 @@ bonusaction.list: {
       "boon" ^Remaining "%d left" ^Format "boon" ^Remaining 0 > } ] .
     { "Large Form" [ 1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1 ]
       [ Level 5 < [ "Level 5" ] ? 0 ] . Level 4 > "large" ^Remaining 0 > & } }
-roll.actions: "Kind" ^Context "Check" = [
-    "Grappled" ^HasEffect 0 = [ {} ] ?
-    "Skill" ^Context {"Athletics" "Acrobatics"} ^Contains 0 = [ {} ] ?
-    "Advantage" ^HasFlag [ {} ] ?
-    { { "Powerful Build" [ "Advantage" ^SetFlag ] "to end Grappled" 1 } } ] ?
-  "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
+roll.before: "Kind" ^Context "Check" = "EscapeGrapple" ^Applied & [ "Advantage" ^SetFlag ] ?
+roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   "Giant" ^Applied [ {} ] ?
   ^Variant {"Fire Giant" "Frost Giant" "Hill Giant"} ^Contains 0 = [ {} ] ?
   { { [ ^Variant "Fire Giant" = [ "Fire's Burn" ] ? ^Variant "Frost Giant" = [ "Frost's Chill" ] ?

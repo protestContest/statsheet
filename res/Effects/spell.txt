@@ -1,24 +1,22 @@
 =E Spell
 category: Other
 policy: many
-state: { dur: 0, turns: 10 }
-onadd: "Duration" ^Context [ : 0 = [ _ ^Variant "duration" ^SpellInfo ] ? ] . "dur" ^SetState
-viewdef: [ "dur" ^GetState "1 min" = [ [ "turns" ^GetState ] ^Value " turns" ^Label ] ? ] .
-turn.start: "dur" ^GetState "1 round" = [ ^RemoveSelf ] ?
-  "dur" ^GetState "1 min" = 0 = [] ?
+state: { r: 0, turns: 0 }
+onadd: "Duration" ^Context [ : 0 = [ _ ^Variant "duration" ^SpellInfo ] ? ] . ^Rounds
+  : "r" ^SetState "turns" ^SetState
+viewdef: [ "r" ^GetState : 0 > \ 11 < & [ [ "turns" ^GetState ] ^Value " turns" ^Label ] ? ] .
+turn.start: "r" ^GetState : 0 > \ 11 < & 0 = [] ?
   "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-combat.end: "dur" ^GetState "1 round" = [ ^RemoveSelf ] ?
-shortrest.end: "dur" ^GetState {"1 min" "10 min" "1 hr"} ^Contains [ ^RemoveSelf ] ?
-longrest.end: "dur" ^GetState {"1 min" "10 min" "1 hr" "2 hr" "3 hr" "4 hr" "5 hr" "6 hr"
-  "7 hr" "8 hr"} ^Contains [ ^RemoveSelf ] ?
-  "dur" ^GetState "24 hr" = 0 = [] ?
-  ^Variant "%s: over 24 hours old?" ^Format "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
-shortrest.rows: "dur" ^GetState {"1 min" "10 min" "1 hr"} ^Contains 0 = [ {} ] ?
+shortrest.end: "r" ^GetState : 0 > \ 601 < & [ ^RemoveSelf ] ?
+longrest.end: "r" ^GetState : 0 = \ 14400 > | [] ?
+  "r" ^GetState 4800 > 0 = [ ^RemoveSelf ] ?
+  ^Variant "r" ^GetState 600 / "%s: over %d hours old?" ^Format "Remove" "Keep" ^Confirm
+  [ ^RemoveSelf ] ?
+shortrest.rows: "r" ^GetState : 0 > \ 601 < & 0 = [ {} ] ?
   { { ^Variant "Spell (%s) ends" ^Format [ 0 ] 0 0 {} } }
-longrest.rows: "dur" ^GetState "24 hr" = [ { { ^Variant "Spell (%s): ends if over 24 hours old" ^Format
-    [ 0 ] 0 0 {} } } ] ?
-  "dur" ^GetState {"1 min" "10 min" "1 hr" "2 hr" "3 hr" "4 hr" "5 hr" "6 hr" "7 hr" "8 hr"}
-  ^Contains 0 = [ {} ] ?
+longrest.rows: "r" ^GetState : 0 = \ 14400 > | [ {} ] ?
+  "r" ^GetState 4800 > [ { { ^Variant "r" ^GetState 600 / "Spell (%s): ends if over %d hours old"
+    ^Format [ 0 ] 0 0 {} } } ] ?
   { { ^Variant "Spell (%s) ends" ^Format [ 0 ] 0 0 {} } }
 
-An ongoing spell. The row ends by itself when the spell's duration runs out: a 1-round spell at your next turn (or when combat ends); a 1-minute one after 10 of your turns in combat, or at your next rest out of combat; a 10-minute or 1-hour one at your next rest; a 2- to 8-hour one at your next long rest. A 24-hour one asks at each long rest whether it's over. Longer spells are removed by hand.
+An ongoing spell. The row ends by itself when the spell's duration runs out: up to 1 minute (10 rounds), after that many of your turns in combat, or at your next rest out of combat (ending combat doesn't end it); longer, up to 1 hour, at your next rest; over 1 hour, up to 8 hours, at your next long rest. Over 8 hours, up to 24, each long rest asks whether it's over. Longer spells, and those lasting until dispelled, are removed by hand.

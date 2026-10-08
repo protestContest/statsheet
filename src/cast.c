@@ -197,7 +197,7 @@ static bool MaterialGate(Card *spell, u32 *consume)
   Material m;
   consume[0] = 0;
   if (!MaterialOf(spell, &m) || MarkedUpChain(HashStr("NoMaterial"))) return true;
-  u32 taken[4];
+  u32 taken[ArrayCount(m.parts)];
   u32 numTaken = 0;
   static char missing[160];
   char *end = missing + sizeof missing - 1;
@@ -447,7 +447,7 @@ static i16 RunCast(Card *spell, i16 maxLevel, bool resolve)
   CastScope c = OpenCast(spell);
   Method m;
   i32 level = -1;
-  u32 consume[5];
+  u32 consume[7];  // a material part each, zero-ended
   if (ChooseMethod(spell, maxLevel, &m)
       && Gate(spell, m.action ? (i16)SpellLevel(spell) : m.level, m.slot, consume)) {
     level = Pay(spell, &m);
@@ -478,7 +478,7 @@ i16 CastAt(Card *spell, i16 level)
 {
   level = (i16)Max(level, SpellLevel(spell));
   CastScope c = OpenCast(spell);
-  u32 consume[5];
+  u32 consume[7];  // a material part each, zero-ended
   bool ok = Gate(spell, level, false, consume);
   if (ok) {  // no time: whatever called it pays (an item's Use, nothing for a glyph)
     ConsumeMaterials(consume);

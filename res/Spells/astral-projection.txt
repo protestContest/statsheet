@@ -6,7 +6,7 @@ classes: Cleric Warlock Wizard
 range: 10 ft
 duration: Until dispelled
 flags: VS
-material: Jacinth 1000 consumed
+material: Jacinth 1000 consumed, Silver Bar 100 consumed
 onuse: _ 0 "Astral Projection" ^AddDependent
 
 You and up to eight willing creatures within range project your astral bodies into the Astral Plane (the spell ends instantly if you are already on that plane). Each target's body is left behind in a state of suspended animation; it has the Unconscious condition, doesn't need food or air, and doesn't age.

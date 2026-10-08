@@ -6,7 +6,6 @@ classes: Sorcerer Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: eggshell and glove
 onuse: 0 "Arcane Hand" ^AddDependent
   "Arcane Hand: move and act" {"Clenched Fist" "Forceful Hand" "Grasping Hand" "Interposing Hand"} ^Menu
   : 0 = [ _ 2 * 5 - ( "Clenched Fist" "melee" ) 8 0 "Force" ^SpellAttack _ ] ?

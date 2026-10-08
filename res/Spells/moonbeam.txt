@@ -6,7 +6,6 @@ classes: Druid
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: moonseed leaf
 onuse: ( SpellSaveDC "CON save DC %d; half damage on a success. A shape-shifter that fails reverts to its true form" ^Alert
   ) 10 0 "Radiant" ^DamageRoll _  0 "Moonbeam" ^AddDependent
 

@@ -6,7 +6,6 @@ classes: Bard Sorcerer Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: bit of fleece
 onuse: _ SpellSaveDC "INT save DC %d. Did the target succeed (the spell fails)?" "Saved" "Failed"
   ^Confirm [ ^EndSpell ] ? 0 "Phantasmal Force" ^AddDependent
 

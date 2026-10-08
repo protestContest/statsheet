@@ -6,7 +6,6 @@ classes: Sorcerer Wizard
 range: Touch
 duration: 8 hr
 flags: VS
-material: piece of cured leather
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ "Mage Armor" "Spell" ^AddDependent ] ?
   ArmorType 0 > [ "You're wearing armor, so Mage Armor has no effect on you" ^Alert ] ?

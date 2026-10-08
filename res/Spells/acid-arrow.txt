@@ -6,7 +6,6 @@ classes: Wizard
 range: 90 ft
 duration: Inst
 flags: VS
-material: powdered rhubarb leaf
 attack.list, prepared: { { "Acid Arrow" {"spell" "Acid Arrow"} 0 1 } }
 onuse: : ( 2 + "Acid Arrow" "ranged" ; 4 0 "Acid" ^SpellAttack
   : 0 < [ _ ) _ ] ?

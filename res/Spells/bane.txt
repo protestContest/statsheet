@@ -6,7 +6,6 @@ classes: Bard Cleric Warlock
 range: 30 ft
 duration: 1 min
 flags: VSC
-material: drop of blood
 onuse: 2 + SpellSaveDC "Up to %d creatures: CHA save DC %d. On a failure they subtract 1d4 from attack rolls and saves" ^Alert
 
 Up to three creatures of your choice that you can see within range must each make a Charisma saving throw. Whenever a target that fails this save makes an attack roll or a saving throw before the spell ends, the target must subtract 1d4 from the attack roll or save.

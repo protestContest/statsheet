@@ -4,7 +4,7 @@ prereq: Level 3 > DEX 12 > &
 state: { asi: {} }
 onadd: DEXBase 20 < [ {"DEXBase" 1} : "asi" ^SetState ^ApplyStats ] ?
 onremove: "asi" ^GetState ^RevertStats
-roll.before: "Kind" ^Context "Damage" = "AttackFrom" ^Context "Bonus Action" = & 0 = [] ?
+roll.before: "Kind" ^Context "Damage" = "Off-hand" ^Applied & 0 = [] ?
   "Weapon" ^Context : "light" ^ItemInfo \ "name" ^ItemInfo "Hand Crossbow" = & 0 = [] ?
   ModDEX 0 > 0 = [] ?  0 0 ModDEX 0 ^AddDice
 

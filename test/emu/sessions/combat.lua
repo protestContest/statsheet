@@ -40,6 +40,6 @@ run(function()
   press("B") wait(30)
   press("R") wait(30)                       -- the Effects page
   shot("effects")
-  combat(3)                                 -- End Combat
+  combat(4)                                 -- End Combat (after Defend, React)
   shot("ended")
 end)

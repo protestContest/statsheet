@@ -6,7 +6,6 @@ classes: Bard Sorcerer Warlock Wizard
 range: 10 ft
 duration: 1 min
 flags: SC
-material: makeup
 onuse: _ SpellSaveDC "WIS save DC %d or Charmed. Succeeds if not Humanoid, if you're fighting it, or if you cast Friends on it in the past 24 hours" ^Alert
   0 "Friends" ^AddDependent
 

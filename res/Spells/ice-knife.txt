@@ -6,7 +6,6 @@ classes: Druid Sorcerer Wizard
 range: 60 ft
 duration: Inst
 flags: S
-material: drop of water or a piece of ice
 attack.list, prepared: { { "Ice Knife" {"spell" "Ice Knife"} 0 1 } }
 onuse: ( "Ice Knife" "ranged" 1 10 0 "Piercing" ^SpellAttack _
   SpellSaveDC "The shard explodes: the target and each creature within 5 ft make a DEX save DC %d or take the Cold damage" ^Alert

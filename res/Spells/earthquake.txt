@@ -6,7 +6,6 @@ classes: Cleric Druid Sorcerer
 range: 500 ft
 duration: 1 min
 flags: VSC
-material: fractured rock
 onuse: _ 0 "Earthquake" ^AddDependent
   SpellSaveDC "Earthquake: creatures on the ground make a DEX save DC %d or are Prone and lose Concentration. Structures take 50 Bludgeoning" ^Alert
   { { 1 6 0 } } "Earthquake: fissures (each 1d10 x 10 ft deep)" ^RollPool _

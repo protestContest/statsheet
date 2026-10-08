@@ -6,7 +6,6 @@ classes: Druid Sorcerer Wizard
 range: 120 ft
 duration: 10 min
 flags: VSC
-material: cube of granite
 onuse: _ SpellSaveDC
   "An enclosed creature: DEX save DC %d to move out with its Reaction. Panels: AC 15, 30 HP per inch" ^Alert
 

@@ -6,7 +6,6 @@ classes: Cleric Wizard
 range: Self
 duration: 1 hr
 flags: VSC
-material: iron filings
 onuse: _ 0 "Antimagic Field" ^AddDependent
 
 An aura of antimagic surrounds you in a 10-foot Emanation. No one can cast spells, take Magic actions, or create other magical effects inside the aura, and those things can't target or otherwise affect anything inside it. Magical properties of magic items don't work inside the aura or on anything inside it.

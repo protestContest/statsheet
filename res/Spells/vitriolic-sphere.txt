@@ -6,7 +6,6 @@ classes: Sorcerer Wizard
 range: 150 ft
 duration: Inst
 flags: VS
-material: drop of bile
 onuse: ( SpellSaveDC "DEX save DC %d; on a success, half damage and nothing later" ^Alert
   ) 2 * 2 + 4 0 "Acid" ^DamageRoll _
   "Did any creature fail the save?" "No" "Yes" ^Confirm [] ?

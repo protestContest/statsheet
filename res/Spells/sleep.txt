@@ -6,7 +6,6 @@ classes: Bard Sorcerer Wizard
 range: 60 ft
 duration: 1 min
 flags: VSC
-material: pinch of sand or rose petals
 onuse: _ SpellSaveDC :
   "Sleep: WIS save DC %d or Incapacitated until the end of its next turn, then a second WIS save (DC %d) or Unconscious" ^Alert
 

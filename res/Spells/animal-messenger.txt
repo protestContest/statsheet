@@ -6,7 +6,6 @@ classes: Bard Druid Ranger
 range: 30 ft
 duration: 24 hr
 flags: VSRE
-material: morsel of food
 cast.before, prepared: \ "Animal Messenger" = 0 = [ _ ] ? : 3 < [ _ ] ?
   3 - {"72 hr" "120 hr" "168 hr" "216 hr" "264 hr" "312 hr" "360 hr"} \ @ "Duration" ^SetContext
 onuse: 2 - 48 * 24 + SpellSaveDC \ "Animal Messenger: CHA save DC %d (a Beast above CR 0 succeeds); lasts %d hours" ^Alert

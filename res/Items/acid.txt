@@ -2,8 +2,12 @@
 category: Consumable
 policy: many
 price: 25
-attack.list: { { "Throw Acid" [
-    8 ModDEX + PB + "Acid: DEX save DC %d; 2d6 Acid on a failure" "Throw" "Cancel" ^Confirm
-    0 = [ 0 ] ?  0 1 "Acid" ^RemoveItem  2 6 0 "Acid" ^DamageRoll _ 1 ] 0 1 } }
+attack.list: { { "Throw Acid" {"attack" "Acid" "ranged" 0 {2 6 0 "Acid"}}
+    8 ModDEX + PB + "DEX save DC %d" ^Format 1 } }
+roll.before: "Kind" ^Context "Attack" = "Attack" ^Context "Acid" = & 0 = [] ?
+  8 ModDEX + PB + "Acid: the target makes a DEX save, DC %d. Did it fail?" "Saved" "Failed"
+  ^Confirm 0 = ^EndRoll
+roll.verdict: _ "Kind" ^Context "Attack" = "Attack" ^Context "Acid" = & 0 = [] ?
+  0 1 "Acid" ^RemoveItem
 
 When you take the Attack action, you can replace one attack with throwing a vial of Acid at a creature or object you can see within 20 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), the target takes 2d6 Acid damage.

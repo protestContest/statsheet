@@ -6,7 +6,6 @@ classes: Druid
 range: 120 ft
 duration: 10 min
 flags: VSC
-material: handful of thorns
 onuse: 0 "Wall of Thorns" ^AddDependent
   ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   ) 1 + 8 0 "Piercing" ^DamageRoll _

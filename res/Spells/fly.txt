@@ -6,7 +6,6 @@ classes: Sorcerer Warlock Wizard
 range: Touch
 duration: 10 min
 flags: VSC
-material: feather
 onuse: [ "Stored" ^Context [ _ 0 ] ? 2 - "Fly: up to %d creature(s). Are you one of them?" "No" "Yes"
   ^Confirm ] . [] ?
   0 "Fly" ^AddDependent

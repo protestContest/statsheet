@@ -6,7 +6,6 @@ classes: Bard Sorcerer Wizard
 range: 120 ft
 duration: 1 min
 flags: VSC
-material: drop of molasses
 onuse: _ SpellSaveDC "Slow: up to six creatures, WIS save DC %d; they repeat it at the end of each of their turns" ^Alert
 
 You alter time around up to six creatures of your choice in a 40-foot Cube within range. Each target must succeed on a Wisdom saving throw or be affected by this spell for the duration.

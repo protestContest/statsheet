@@ -6,7 +6,6 @@ classes: Bard Sorcerer Warlock Wizard
 range: 120 ft
 duration: 10 min
 flags: VSC
-material: bit of fleece
 cast.before, prepared: \ "Major Image" = 0 = [ _ ] ?
   3 > [ "NoConcentration" ^SetApplied ] ?
 onuse: [ 3 > [ 0 "Major Image" ^AddDependent ] ? ] .

@@ -1,12 +1,11 @@
 =S Resilient Sphere
 level: 4
-school: Evocation
+school: Abjuration
 time: Action
 classes: Wizard
 range: 30 ft
 duration: 1 min
 flags: VSC
-material: glass sphere
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ SpellSaveDC "Resilient Sphere: an unwilling creature makes a DEX save DC %d" ^Alert ] ?
   0 "Resilient Sphere" ^AddDependent

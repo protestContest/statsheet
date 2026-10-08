@@ -6,7 +6,6 @@ classes: Wizard
 range: 30 ft
 duration: 1 hr
 flags: VSC
-material: bit of bat fur
 onuse: _ 0 "Arcane Eye" ^AddDependent
 
 You create an Invisible, invulnerable eye within range that hovers for the duration. You mentally receive visual information from the eye, which can see in every direction. It also has Darkvision with a range of 30 feet.

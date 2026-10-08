@@ -6,7 +6,6 @@ classes: Druid Ranger Sorcerer Wizard
 range: Touch
 duration: 8 hr
 flags: VSE
-material: dried carrot
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   "150 ft" "Darkvision" ^AddDependent
 

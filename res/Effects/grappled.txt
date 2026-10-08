@@ -3,8 +3,9 @@ category: Conditions
 policy: many
 onadd: 0 "Can't Move" ^AddDependent
 onuse: "Escape the grapple" { Athletics "Athletics %+d" ^Format Acrobatics "Acrobatics %+d"
-  ^Format } ^Menu : 0 < [ _ 0 ] ? {"Athletics" "Acrobatics"} \ @ 0 "Escape the grapple"
-  ^CheckRoll : 1 = [ ^RemoveSelf ] ? 0 < 0 =
+  ^Format } ^Menu : 0 < [ _ 0 ] ? {"Athletics" "Acrobatics"} \ @
+  0 [ "EscapeGrapple" ^SetApplied 0 "Escape the grapple" ^CheckRoll ] ^WithContext
+  : 1 = [ ^RemoveSelf ] ? 0 < 0 =
 action.list: { { "Escape the grapple" [ ^UseSelf ] "STR or DEX check" 1 } }
 roll.before: "Kind" ^Context "Attack" = 0 = [] ?
   "Grappled: is the target your grappler?" "Grappler" "Other" ^Confirm

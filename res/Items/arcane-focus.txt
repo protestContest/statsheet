@@ -1,12 +1,7 @@
 =I Arcane Focus
 category: Adventuring Gear
-variants: {"Crystal" "Orb" "Rod" "Staff" "Wand"}
+variants: {"Crystal" "Orb" "Rod" "Wand"}
 flags: holdable
-price: 10 20 10 5 10
-attack.list: ^Variant "Staff" = 0 = [ {} ] ?
-  { { "Staff (Quarterstaff)" { "attack" "Quarterstaff" "melee"
-      ModSTR SimpleWeaponProf 0 > PB * + {1 6 ModSTR "Bludgeoning"} } 0 1 }
-    { "Staff, two hands" { "attack" "Quarterstaff" "melee"
-      ModSTR SimpleWeaponProf 0 > PB * + {1 8 ModSTR "Bludgeoning"} } 0 1 } }
+price: 10 20 10 10
 
-An arcane focus is a crystal (10 GP), orb (20 GP), rod (10 GP), staff (5 GP; it also counts as a Quarterstaff), or wand (10 GP), bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use one as a Spellcasting Focus, in place of the Material components a spell requires (unless a component is consumed or has a listed cost).
+An arcane focus is a crystal (10 GP), orb (20 GP), rod (10 GP), staff (5 GP; it also counts as a Quarterstaff), or wand (10 GP), bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use one as a Spellcasting Focus, in place of the Material components a spell requires (unless a component is consumed or has a listed cost). The staff is its own item (Staff), since it is also a weapon.

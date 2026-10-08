@@ -6,7 +6,6 @@ classes: Bard Druid Sorcerer Wizard
 range: 60 ft
 duration: 1 hr
 flags: VSC
-material: caterpillar cocoon
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ SpellSaveDC "Polymorph: WIS save DC %d" ^Alert ] ?
   "Hit Points of your Beast form" 1 999 ^AskNumber 0 ^Max

@@ -6,7 +6,6 @@ classes: Cleric Wizard
 range: 10 ft
 duration: Inst
 flags: VS
-material: drop of blood, piece of flesh, and pinch of bone dust
 onuse: 2 * 6 - "Animate Dead: new Undead, or reassert control over yours?" "Reassert" "Animate"
   ^Confirm : ( 3 * 1 + +
   : "Up to %d Undead, each from a different corpse or pile of bones" ^Alert

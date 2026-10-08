@@ -344,7 +344,8 @@ TEST(spellinfo_card_fields)
   CHECK_EQ(EvalCode("\"Fireball\" \"school\" ^SpellInfo"), HashStr("Evocation"));
   CHECK_EQ(EvalCode("\"Fireball\" \"time\" ^SpellInfo"), HashStr("Action"));
   CHECK_EQ(EvalCode("\"Fireball\" \"duration\" ^SpellInfo"), HashStr("Inst"));
-  CHECK_EQ(EvalCode("\"Fireball\" \"flags\" ^SpellInfo"), 1 | 2 | 32);  // V S M
+  CHECK_EQ(EvalCode("\"Fireball\" \"flags\" ^SpellInfo"), 1 | 2);  // V S: no priced material, no M
+  CHECK_EQ(EvalCode("\"Revivify\" \"flags\" ^SpellInfo") & 32, 32);  // a priced material sets M
   CHECK_EQ(EvalCode("\"Detect Magic\" \"flags\" ^SpellInfo"), 1 | 2 | 4 | 8);  // V S C R
   CHECK_EQ(EvalCode("\"Wizard\" \"Fireball\" \"classes\" ^SpellInfo ^Contains"), 1);
   CHECK_EQ(EvalCode("\"Cleric\" \"Fireball\" \"classes\" ^SpellInfo ^Contains"), 0);

@@ -6,7 +6,6 @@ classes: Druid Ranger
 range: 150 ft
 duration: 10 min
 flags: VSC
-material: seven thorns
 onuse: _ 0 "Spike Growth" ^AddDependent
   SpellSaveDC "Spotting the spikes unseen: Search action, WIS (Perception or Survival) DC %d" ^Alert
 

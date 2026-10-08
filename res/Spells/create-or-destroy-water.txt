@@ -6,7 +6,6 @@ classes: Cleric Druid
 range: 30 ft
 duration: Inst
 flags: VS
-material: mix of water and sand
 onuse: : 10 * \ 5 * 25 + "Create or destroy up to %d gallons of water, or rain or clear fog in a %d-foot Cube" ^Alert
 
 You do one of the following:

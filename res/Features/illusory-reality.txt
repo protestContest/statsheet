@@ -2,9 +2,12 @@
 category: Wizard
 levels: 14
 state: { spell: 0 }
-cast.after: 0 = [ _ ] ? : "school" ^SpellInfo "Illusion" = [ "spell" ^SetState ] ? _
-longrest.end: 0 "spell" ^SetState
-bonusaction.list: "spell" ^GetState 0 = [ {} ] ?
+cast.after: : 0 > ( \ : "school" ^SpellInfo "Illusion" = ) & [ "spell" ^SetState _ ] ?
+  "flags" ^SpellInfo 4 & 0 = [ _ ] ? _
+  "spell" ^GetState : 0 = [ _ ] ? "flags" ^SpellInfo 4 & [ 0 "spell" ^SetState ] ?
+bonusaction.list: "spell" ^GetState : 0 = [ _ {} ] ?
+  : ^HasEffect 0 > \ "flags" ^SpellInfo : 4 & 0 > "Concentration" ^HasEffect 0 > &
+  \ 16 & 0 > "Spell" ^HasEffect 0 > & | | 0 = [ {} ] ?
   { { "Illusory Reality" [ "spell" ^GetState "Illusory Reality" ^AddDependent
       0 "spell" ^SetState
       "Illusory Reality: one nonmagical object in the illusion is real for 1 minute. It can't deal damage or give conditions" ^Alert 1 ]

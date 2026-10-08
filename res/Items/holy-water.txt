@@ -2,9 +2,12 @@
 category: Consumable
 policy: many
 price: 25
-attack.list: { { "Throw Holy Water" [
-    8 ModDEX + PB + "Holy Water: DEX save DC %d; a Fiend or Undead takes 2d8 Radiant on a failure"
-    "Throw" "Cancel" ^Confirm
-    0 = [ 0 ] ?  0 1 "Holy Water" ^RemoveItem  2 8 0 "Radiant" ^DamageRoll _ 1 ] 0 1 } }
+attack.list: { { "Throw Holy Water" {"attack" "Holy Water" "ranged" 0 {2 8 0 "Radiant"}}
+    8 ModDEX + PB + "DEX save DC %d" ^Format 1 } }
+roll.before: "Kind" ^Context "Attack" = "Attack" ^Context "Holy Water" = & 0 = [] ?
+  8 ModDEX + PB + "Holy Water: the target makes a DEX save, DC %d; only a Fiend or Undead takes damage. Did it fail?"
+  "Saved" "Failed" ^Confirm 0 = ^EndRoll
+roll.verdict: _ "Kind" ^Context "Attack" = "Attack" ^Context "Holy Water" = & 0 = [] ?
+  0 1 "Holy Water" ^RemoveItem
 
 When you take the Attack action, you can replace one attack with throwing a flask of Holy Water at a creature you can see within 20 feet. On a failed Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), a Fiend or an Undead takes 2d8 Radiant damage.

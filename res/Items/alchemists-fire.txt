@@ -2,10 +2,13 @@
 category: Consumable
 policy: many
 price: 50
-attack.list: { { "Throw Alchemist's Fire" [
-    8 ModDEX + PB + "Alchemist's Fire: DEX save DC %d; 1d4 Fire and burning on a failure"
-    "Throw" "Cancel" ^Confirm
-    0 = [ 0 ] ?  0 1 "Alchemist's Fire" ^RemoveItem
-    1 4 0 "Fire" ^DamageRoll _ 1 ] 0 1 } }
+attack.list: { { "Throw Alchemist's Fire" {"attack" "Alchemist's Fire" "ranged" 0 {1 4 0 "Fire"}}
+    8 ModDEX + PB + "DEX save DC %d" ^Format 1 } }
+roll.before: "Kind" ^Context "Attack" = "Attack" ^Context "Alchemist's Fire" = & 0 = [] ?
+  8 ModDEX + PB + "Alchemist's Fire: the target makes a DEX save, DC %d. Did it fail?" "Saved" "Failed"
+  ^Confirm 0 = ^EndRoll
+roll.verdict: "Kind" ^Context "Attack" = "Attack" ^Context "Alchemist's Fire" = & 0 = [ _ ] ?
+  0 1 "Alchemist's Fire" ^RemoveItem  0 = [] ?
+  "Alchemist's Fire: the target is burning, taking 1d4 Fire at the start of each of its turns until the flames are put out" ^Alert
 
 When you take the Attack action, you can replace one of your attacks with throwing a flask of Alchemist's Fire. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 1d4 Fire damage and start burning.
