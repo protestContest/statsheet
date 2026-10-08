@@ -191,7 +191,8 @@ static i32 Sign(Roll *roll, RollDie *die)
 The interpretation: a test keeps one test d20 (the higher with Advantage,
 the lower with Disadvantage) and adds every other die and modifier; a pool
 sums its dice and modifiers. The suggestion is the verdict the dialog
-pre-selects: total against the DC, or for an attack a hit unless the kept
+pre-selects: total against the DC (10 when the app doesn't know it), or
+for an attack a hit unless the kept
 d20 is a 1 (2 when it's a 20).
 */
 i32 RollTotal(Roll *roll, i32 *suggest)
@@ -206,8 +207,8 @@ i32 RollTotal(Roll *roll, i32 *suggest)
   for (u32 g = 0; g < VecCount(roll->groups); g++) total += roll->groups[g].mod;
 
   i32 nat = kept >= 0 ? roll->dice[kept].value : 0;
-  *suggest = -1;  // a DC the app doesn't know: nothing to suggest
-  if (roll->judge == JUDGE_DC && roll->dc) *suggest = total >= roll->dc ? 1 : 0;
+  *suggest = -1;  // no verdict: nothing to suggest
+  if (roll->judge == JUDGE_DC) *suggest = total >= (roll->dc ? roll->dc : 10) ? 1 : 0;
   if (roll->judge == JUDGE_HIT) *suggest = nat == 1 ? 0 : nat == 20 ? 2 : 1;
   // a death save's natural 20 and 1 are the rule's (model.md "Death saves")
   if (roll->kind == HashStr("DeathSave") && (nat == 20 || nat == 1)) *suggest = nat == 20;

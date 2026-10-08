@@ -300,7 +300,7 @@ dismissed or ends with OK.
   - checks and saves: Pass / Fail. Every check and save has a DC, whether or not the
     app knows it: the DM rules and the player presses. A known DC (Concentration's,
     a tool's, a scroll's) shows in the info line and pre-selects the likely verdict;
-    without one, nothing is pre-selected;
+    without one, the total against DC 10 pre-selects;
   - attacks: Hit / Miss;
   - death saves: Pass / Fail;
   - initiative and pools (damage, heal, generic): OK.

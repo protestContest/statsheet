@@ -730,9 +730,7 @@ static void PlaceCursor(RollView *d)
   ShowSprite(cursor);
 }
 
-// the primary button, or the suggested verdict once every die is rolled;
-// with no suggestion (a DC the app doesn't know) neither verdict: the
-// cursor waits on the total for the player to press what the DM rules
+// the primary button, or the suggested verdict once every die is rolled
 static void SelectDefault(RollView *d)
 {
   d->sel = SelButtons(d) + OfferButtons(d);
@@ -740,7 +738,6 @@ static void SelectDefault(RollView *d)
     i32 suggest;
     RollTotal(d->roll, &suggest);
     if (suggest >= 1) d->sel++;
-    if (suggest < 0 && HasResults(d)) d->sel = SelResults(d);
   }
 }
 

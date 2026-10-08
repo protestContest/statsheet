@@ -1018,7 +1018,7 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 
 | Trap | Effect |
 |---|---|
-| `ability dc info ^SaveRoll` | `-- verdict` (1 pass, 0 fail, -1 dismissed). `info` is a string or 0. `dc` 0 when the DC is the DM's: nothing is pre-selected, the player presses what the DM rules. Never ask the player for a DC just to judge a roll |
+| `ability dc info ^SaveRoll` | `-- verdict` (1 pass, 0 fail, -1 dismissed). `info` is a string or 0. `dc` 0 when the DC is the DM's: the total against DC 10 pre-selects, and the player presses what the DM rules. Never ask the player for a DC just to judge a roll |
 | `skill dc info ^CheckRoll` | `-- verdict`, as `^SaveRoll`. `skill` a skill stat name (`"SleightOfHand"`) or an ability (`"STR"`); the roll's `Skill` field holds the display name (`"Sleight of Hand"`) |
 | `num die mod type ^DamageRoll` | `-- total` (-1 dismissed): a damage roll of one type, titled with Self's card name (a damage roll that opens by itself inside Take Damage says whose it is) |
 | `{ {num die mod type} … } ^DamageRolls` | `-- total` (-1 dismissed): one damage roll of several types, a group per record (Ice Storm) |
