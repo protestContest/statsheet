@@ -573,8 +573,12 @@ ROM (a scanned or homebrew card) works by name.
   **tier** is 2 with any expertise grant, else 1 with any proficiency grant, else 0;
   two sources granting the same skill survive losing one, as the summed stats do now.
 - **Verbs:**
-  - `kind name ^Prof -- tier`: that one row's tier. A weapon's own row and its
-    category's ("Martial Weapons") are separate rows; a card that cares checks both;
+  - `kind name ^Prof -- tier`: the row's tier, or its parent's when higher. Parents
+    are a fixed list, read from the item's card: a weapon's category ("Simple
+    Weapons", "Martial Weapons"), an armor's type ("Light Armor", "Medium Armor",
+    "Heavy Armor", "Shields"), a tool variant's card ("Lute" → "Musical
+    Instrument"). Other kinds have none. A homebrew category isn't on the list: its
+    card checks both rows;
   - `kind name tier ^GainProf`: one grant (tier 1 proficiency, 2 expertise);
   - `kind name tier ^LoseProf`: revert one, for `onremove` and re-picks.
 
@@ -584,10 +588,9 @@ ROM (a scanned or homebrew card) works by name.
   +`, `SaveDEX = ModDEX "Save" "DEX" ^Prof PB * + SaveBonus +`. The packer records which
   stats call `^Prof`, and a change to the set recalculates them as a stat change does
   its dependents.
-- **The engine reads the set:** weapon proficiency (the weapon's own row or its
-  category's: "Simple Weapons", "Martial Weapons"), armor training (the armor's
-  category's row) (the casting and STR confirms), a weapon's mastery, a tool's
-  proficiency in Utilize, the creation step's languages.
+- **The engine reads the set through `^Prof`'s lookup:** weapon proficiency, armor
+  training (the casting and STR confirms), a weapon's mastery, a tool's proficiency
+  in Utilize, the creation step's languages.
 - **Hand edits:** the player judges. A hand edit sets an entry's tier as an
   adjustment on top of its grants, as a stat's `adj` sits on its formula, so later
   grants and reverts still count.
