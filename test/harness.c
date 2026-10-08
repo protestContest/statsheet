@@ -490,7 +490,7 @@ static void Boot(void)
   Fixture();
 
   Menu probe;
-  MenuItem item = {"probe", 0, 0, false, false, false};
+  MenuItem item = {.label = "probe"};
   InitMenu(&probe, &item, 1);
   menuDraw = probe.asView.draw;
   Checklist cprobe;

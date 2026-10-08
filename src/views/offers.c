@@ -57,6 +57,9 @@ typedef struct {
   bool onedit;            // an Edit menu entry that runs the card's onedit
   bool price;             // an Edit menu entry: an item's own price
   bool info;              // a tree's info row: a card's header, a stat
+  bool heading;           // an info row that heads rows: a card, "Stats",
+                          // "Passive effects" (the lines under them are to
+                          // read: dimmed, never checked)
   bool collapsed;         // a finished subtree folded into its card's row
   char text[40];          // the row label (owned)
   char *value;            // the remembered-value column, or nil (the
@@ -243,23 +246,27 @@ void CollectOffers(char *hook)
 }
 
 static void PushInfo(void *owner, char *text, char *value, u32 depth);
+static void PushHeading(void *owner, char *text, u32 depth);
 
 /*
 A rest's checklist (model.md "Resting"): it opens with the Passive effects
 node, what finishing the rest will do: the engine's own lines, then the
 cards' info rows (`enabled` 0: "Concentration (Bless) ends"); the cards'
 rows that act come next, before the flow's built-in steps (pushed after
-this), so a meal cooked first counts for the Hit Dice.
+this), so a meal cooked first counts for the Hit Dice. With nothing to
+list, there's no node.
 */
 void CollectRestRows(char *hook, char **lines, u32 numLines)
 {
-  PushInfo(nil, "Passive effects", nil, 0);
-  for (u32 i = 0; i < numLines; i++) PushInfo(nil, lines[i], nil, 1);
   u32 first = VecCount(run->entries);
   CollectOffers(hook);
   OfferEntry *rows = 0;
   for (u32 i = first; i < VecCount(run->entries); i++) VecPush(rows, run->entries[i]);
   VecTrunc(run->entries, first);
+  bool any = numLines > 0;
+  for (u32 i = 0; i < VecCount(rows); i++) any = any || rows[i].disabled;
+  if (any) PushHeading(nil, "Passive effects", 0);
+  for (u32 i = 0; i < numLines; i++) PushInfo(nil, lines[i], nil, 1);
   for (u32 i = 0; i < VecCount(rows); i++) {
     if (!rows[i].disabled) continue;  // an info row, under the node
     char text[40];
@@ -354,6 +361,12 @@ static void PushInfo(void *owner, char *text, char *value, u32 depth)
   VecPush(run->entries, e);
 }
 
+static void PushHeading(void *owner, char *text, u32 depth)
+{
+  PushInfo(owner, text, nil, depth);
+  run->entries[VecCount(run->entries) - 1].heading = true;
+}
+
 // f belongs under node (nil: the tree's top) in the open level's tree
 static bool InTree(Feature *f, Feature *node)
 {
@@ -373,7 +386,7 @@ static void PushSubtree(Feature *node, u32 depth)
       if (!InTree(f, node)) continue;
       if (depth == 0 ? FeatureAxisOrder(f) != ax : ax != 0) continue;
       u32 header = VecCount(run->entries);
-      PushInfo(f, DisplayName(f), nil, depth);
+      PushHeading(f, DisplayName(f), depth);
       CollectRecords("setup", f, false, false);
       u32 rows = VecCount(run->entries) - header - 1;
       if (rows == 1) {  // fold the header into its only row
@@ -412,7 +425,7 @@ static void PushSubtree(Feature *node, u32 depth)
 static void PushStatsNode(void)
 {
   if (!numStatRows) return;
-  PushInfo(nil, "Stats", nil, 0);
+  PushHeading(nil, "Stats", 0);
   for (u32 i = 0; i < numStatRows; i++) PushInfo(nil, statLabels[i], statValues[i], 1);
 }
 
@@ -630,6 +643,21 @@ static void ApplyFeatureChanges(void)
   FreeVec(run->removed); run->removed = 0;
 }
 
+/*
+A row's look: a heading (a card, "Stats", "Passive effects") plain and
+unchecked, the cursor passing it by (done); a line under one (a stat that
+changed, a rest's effect) dimmed and unchecked, to read; any other row
+checked once done.
+*/
+static void MarkItem(u32 i)
+{
+  OfferEntry *e = &run->entries[i];
+  bool line = e->info && !e->heading;
+  run->items[i].heading = e->heading;
+  run->items[i].disabled = e->disabled || line;
+  run->done[i] = e->checked && !line;
+}
+
 // rebuild the menu arrays from the entries (values, checks, and any
 // add/remove) and relayout the open window in place
 static void RebuildAndGrow(void)
@@ -643,8 +671,7 @@ static void RebuildAndGrow(void)
     run->items[i].label = run->entries[i].text;
     run->items[i].handler = nil;
     run->items[i].detail = EntryDetail(&run->entries[i]);
-    run->items[i].disabled = run->entries[i].disabled;
-    run->done[i] = run->entries[i].checked;
+    MarkItem(i);
   }
   ChecklistGrow(&run->cl, run->items, run->done, n);
 }
@@ -755,11 +782,10 @@ static bool RunEntries(char *title)
     // "Leveling Up"), updated live by the action; until chosen it shows
     // the originating card's name (EntryDetail)
     run->items[i].detail = EntryDetail(&run->entries[i]);
-    run->items[i].disabled = false;
   }
   InitChecklist(&run->cl, title, run->items, run->done, num, RunEntry);
   // after init, which zeroes done[]: seed the remembered checks
-  for (u32 i = 0; i < num; i++) run->done[i] = run->entries[i].checked;
+  for (u32 i = 0; i < num; i++) MarkItem(i);
   run->cl.manualAdvance = true;
   run->cl.onSelect = EntrySelect;
   // the cursor starts on the first row to do (a tree leads with info rows),

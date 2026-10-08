@@ -411,10 +411,10 @@ static void LevelUpAction(void)
 // four groups, one submenu each; the per-page extras (Learn Spell, Add
 // Item/Effect/Feature) append after these on their own pages
 static MenuItem actionItems[] = {
-  {"Dice Check", DiceCheckAction, nil, false, false, false},
-  {"Combat", BattleAction, nil, false, false, false},
-  {"Health", HealthAction, nil, false, false, false},
-  {"System", SystemAction, nil, false, false, false},
+  {.label = "Dice Check", .handler = DiceCheckAction},
+  {.label = "Combat", .handler = BattleAction},
+  {.label = "Health", .handler = HealthAction},
+  {.label = "System", .handler = SystemAction},
 };
 
 // pages register their extras at init (Add Item, Learn Spell, ...); the

@@ -100,6 +100,18 @@ static void DrawInfoLine(Checklist *cl)
 
 // one row, erased and redrawn in place — a toggle's mark flip touches
 // only its own row (no-op when scrolled out of view)
+
+// a heading reads as plain text; a done row dims with its check
+static bool Dim(Checklist *cl, u32 i)
+{
+  return !cl->items[i].heading && (cl->done[i] || cl->items[i].disabled);
+}
+
+static bool Checked(Checklist *cl, u32 i)
+{
+  return !cl->items[i].heading && cl->done[i];
+}
+
 static void DrawRow(Checklist *cl, u32 i)
 {
   if (i < cl->offset || i >= cl->offset + cl->maxVisible) return;
@@ -116,8 +128,7 @@ static void DrawRow(Checklist *cl, u32 i)
   EraseRect(&rowRect);
   DrawListRow(cl->asView.bounds.left + windowPad + gutterWidth,
       area.right - 4, rowTop + info.ascent,
-      cl->items[i].label, cl->items[i].detail,
-      cl->done[i] || cl->items[i].disabled, cl->done[i]);
+      cl->items[i].label, cl->items[i].detail, Dim(cl, i), Checked(cl, i));
 }
 
 static void DrawItems(Checklist *cl)
@@ -145,7 +156,7 @@ static void DrawItems(Checklist *cl)
 
     DrawListRow(b->left + windowPad + gutterWidth, area.right - 4,
         rowTop + info.ascent, cl->items[i].label, cl->items[i].detail,
-        cl->done[i] || cl->items[i].disabled, cl->done[i]);
+        Dim(cl, i), Checked(cl, i));
   }
 }
 
