@@ -468,3 +468,27 @@ TEST(choose_cancel_without_current)
   Answer(-1);
   CHECK_EQ(EvalCode("7 \"Pick\" {{1 \"One\"}} 1 0 ^Choose +"), 7);
 }
+
+// ^SpellQuery answers what the ^Filter over ^Spells it replaces does
+static void SameSpells(char *query, char *filter)
+{
+  static i32 a[1024], b[1024];
+  u32 na = EvalList(query, a, 1024), nb = EvalList(filter, b, 1024);
+  CHECK_EQ(na, nb);
+  CHECK(na > 0);
+  for (u32 i = 0; i < na && i < nb; i++) CHECK_EQ(a[i], b[i]);
+}
+
+TEST(spellquery_matches_its_filter)
+{
+  LearnSpell(HashStr("Fire Bolt"), 0);
+  SameSpells("{\"level\" 0 \"class\" \"Wizard\" \"known\" 0} ^SpellQuery",
+      "^Spells [ : \"level\" ^SpellInfo 0 = \\ : \"known\" ^SpellInfo 0 = \\ \"classes\" ^SpellInfo \"Wizard\" \\ ^Contains & & ] ^Filter");
+  SameSpells("{\"minlevel\" 1 \"maxlevel\" 2 \"school\" \"Illusion\" \"school\" \"Necromancy\"} ^SpellQuery",
+      "^Spells [ : \"level\" ^SpellInfo : 0 > \\ 3 < & \\ \"school\" ^SpellInfo : \"Illusion\" = \\ \"Necromancy\" = | & ] ^Filter");
+  SameSpells("{\"level\" 1 \"ritual\" 1} ^SpellQuery",
+      "^Spells [ : \"level\" ^SpellInfo 1 = \\ \"flags\" ^SpellInfo 8 & 0 > & ] ^Filter");
+  // also: a known pick stays listed
+  CHECK_EQ(EvalCode("\"Fire Bolt\" {\"level\" 0 \"known\" 0} ^SpellQuery ^Contains"), 0);
+  CHECK_EQ(EvalCode("\"Fire Bolt\" {\"level\" 0 \"known\" 0 \"also\" {\"Fire Bolt\"}} ^SpellQuery ^Contains"), 1);
+}

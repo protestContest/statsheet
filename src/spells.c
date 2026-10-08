@@ -669,6 +669,83 @@ void TrapRounds(CalcState *state)
   Push(state, TimeRounds(text));
 }
 
+/*
+{key value …} ^SpellQuery -- list: the spells matching every key, in
+database order (level, then name), checked here without building a list
+per spell (card authoring.md §H.7). Keys: level, minlevel, maxlevel, class,
+school, time, known, prepared, castable, ritual. A key given more than once
+matches any of its values ("school" "Illusion" "school" "Necromancy");
+different keys must all match. `also` takes a list of spells included
+whatever the rest says (a picker's current picks).
+*/
+typedef struct { u32 key; i32 value; } Condition;
+
+static bool OnClassList(Card *spell, u32 cls)
+{
+  u32 n = 0;
+  i32 *classes = CardList(spell, HashStr("classes"), &n);
+  if (!classes) return SpellInClass(cls, spell->id);
+  for (u32 i = 0; i < n; i++) if ((u32)classes[i] == cls) return true;
+  return false;
+}
+
+static bool Meets(Card *spell, u32 key, i32 v)
+{
+  if (key == HashStr("level")) return SpellLevel(spell) == v;
+  if (key == HashStr("minlevel")) return SpellLevel(spell) >= v;
+  if (key == HashStr("maxlevel")) return SpellLevel(spell) <= v;
+  if (key == HashStr("class")) return OnClassList(spell, (u32)v);
+  if (key == HashStr("school")) return SpellSchool(spell) == (u32)v;
+  if (key == HashStr("time")) return SpellTime(spell) == (u32)v;
+  if (key == HashStr("known")) return SpellKnown(spell->id) == (v != 0);
+  if (key == HashStr("prepared")) return SpellPrepared(spell->id) == (v != 0);
+  if (key == HashStr("castable")) return SpellCastable(spell) == (v != 0);
+  if (key == HashStr("ritual")) return ((SpellAttrs(spell) & SPELL_RITUAL) != 0) == (v != 0);
+  return true;
+}
+
+static bool KnownQueryKey(u32 key)
+{
+  static const char *keys[] = {"level", "minlevel", "maxlevel", "class", "school", "time",
+                               "known", "prepared", "castable", "ritual"};
+  for (u32 i = 0; i < ArrayCount(keys); i++) if (HashStr((char*)keys[i]) == key) return true;
+  return false;
+}
+
+void TrapSpellQuery(CalcState *state)
+{
+  Assert(state->top >= 1);
+  i32 *query = GetList(state, Pop(state));
+  Condition conds[16];
+  u32 numConds = 0;
+  i32 *also = nil;
+  for (u32 i = 0; i + 1 < VecCount(query); i += 2) {
+    u32 key = (u32)query[i];
+    if (key == HashStr("also")) { also = GetList(state, query[i + 1]); continue; }
+    if (!KnownQueryKey(key)) { Alert("^SpellQuery: unknown key"); continue; }
+    if (numConds < ArrayCount(conds)) conds[numConds++] = (Condition){key, query[i + 1]};
+  }
+  i32 *found = 0;
+  VecMakeRoom(found, 1);
+  for (u32 s = 0; s < NumSpells(); s++) {
+    Card *spell = GetSpellAt(s);
+    bool ok = true;
+    // each key: any of its values; every key must hold
+    for (u32 c = 0; c < numConds && ok; c++) {
+      bool seen = false, any = false;
+      for (u32 k = 0; k < c; k++) seen = seen || conds[k].key == conds[c].key;
+      if (seen) continue;  // checked with the key's first value
+      for (u32 k = c; k < numConds && !any; k++) {
+        if (conds[k].key == conds[c].key) any = Meets(spell, conds[k].key, conds[k].value);
+      }
+      ok = any;
+    }
+    for (u32 a = 0; !ok && a < VecCount(also); a++) ok = (u32)also[a] == spell->id;
+    if (ok) VecPush(found, (i32)spell->id);
+  }
+  Push(state, (i32)AddList(state, found));
+}
+
 // level ^SlotsLeft -- n: unspent slots of that level
 void TrapSlotsLeft(CalcState *state)
 {

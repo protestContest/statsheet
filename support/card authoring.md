@@ -982,17 +982,19 @@ labelled **Trigger**, which the player presses when it happens.
 ### H.7 Spells
 | Trap | Effect |
 |---|---|
-| `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
+| `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^SpellQuery`, or for a rule it can't say, `^Filter` and `^SpellInfo` |
+| `query ^SpellQuery` | `-- list`: the spells matching a query, by level then name, checked without building a list per spell (a `^Filter` over `^Spells` builds one per spell for `"classes"` and every `^GetState`, which makes a picker slow). `query` is `{key value …}`: different keys must all match, a key given again matches any of its values (`"school" "Illusion" "school" "Necromancy"`). Keys: `level`, `minlevel`, `maxlevel` (numbers); `class` (on that class's list); `school`; `time` (`"Action"`…); `known`, `prepared`, `castable`, `ritual` (0 or 1); `also` (a list of spells included whatever the rest says: a picker's current picks). An unknown key alerts and is ignored |
 | `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn. Spells an item's code learns belong to nobody, as when learned by hand, so they outlast the item (a scroll copied into a spellbook) |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list; spells you don't know are skipped |
 | `text ^Rounds` | `-- n`: a length of time (§C.3) in rounds (`"1 min"` 10, `"8 hr"` 4800, `"30 sec"` 5), 0 for a keyword or anything else: `^Variant "duration" ^SpellInfo ^Rounds`, `"Duration" ^Context ^Rounds` |
 | `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list or always prepared), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; a cantrip when known or always prepared) |
 
-Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
+Spell pickers are `^Choose` over a `^SpellQuery` (§B.4 for options):
 ```
-"Choose a cantrip" { ^Spells [ : "level" ^SpellInfo 0 = \ "known" ^SpellInfo 0 = & ] ^Filter
-  [ ( { ) : } ] ^Each } 1 "pick" ^GetState ^Choose
+"Choose a Wizard cantrip" { { "level" 0 "class" "Wizard" "known" 0 "also" "pick" ^GetState }
+  ^SpellQuery [ ( { ) : } ] ^Each } 1 "pick" ^GetState ^Choose
 ```
+(`also` keeps the current pick listed, though it's known now.)
 
 ### H.8 Rolls
 With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs (^AddDice,

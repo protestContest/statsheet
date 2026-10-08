@@ -135,6 +135,7 @@ static TrapDef trapDefs[] = {
   {"LearnSpells", TrapLearnSpells},
   {"ForgetSpells", TrapForgetSpells},
   {"Spells", TrapSpells},
+  {"SpellQuery", TrapSpellQuery},
   {"SpellInfo", TrapSpellInfo},
   {"PrepareSpells", TrapPrepareSpells},
   {"UnprepareSpells", TrapUnprepareSpells},

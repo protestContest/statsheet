@@ -121,6 +121,7 @@ void TrapForgetSpells(CalcState *state);     // list ^ForgetSpells
 void TrapPrepareSpells(CalcState *state);    // list ^PrepareSpells
 void TrapUnprepareSpells(CalcState *state);  // list ^UnprepareSpells
 void TrapSlotsLeft(CalcState *state);        // level ^SlotsLeft -- n
+void TrapSpellQuery(CalcState *state);       // {key value …} ^SpellQuery -- list
 i32 TimeRounds(u32 text);                    // "7 min" -> 70; 0 for a keyword
 void TrapRounds(CalcState *state);           // text ^Rounds -- n
 void TrapRestoreSlots(CalcState *state);     // n level ^RestoreSlots

@@ -38,6 +38,7 @@ trap RevokeGrants
 trap Granted
 trap ChooseFeat
 trap Spells
+trap SpellQuery
 trap Filter
 trap SpellInfo
 trap LearnSpells

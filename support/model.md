@@ -952,7 +952,7 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 | Group | Verbs |
 |---|---|
 | Casting | `^Cast`, `^CastAt`, `^Prepay`, `^Resolve`, `level ^ExpendSlot`, `level ^SlotsLeft`, `n level ^RestoreSlots`, `^PickSlots` (slot recovery). Slot offers are built in; Concentration is installed at Resolve |
-| Spellbook | `^Spells` (every spell, for `^Filter`), `ability list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells` |
+| Spellbook | `^Spells` (every spell), `query ^SpellQuery` (the spells matching `{key value …}`: level, class, school, known…), `ability list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells` |
 | Pickers | none: `^Choose` over a filtered `^Spells` list |
 | Facts | `spell field ^SpellInfo`: level, school, time, flags, known, prepared, castable |
 
@@ -1481,7 +1481,7 @@ provisional.
 | **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `^PickDie` |
 | **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) |
 | **Casting** | `spell ^Cast`; `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot`; `level ^SlotsLeft`; `n level ^RestoreSlots`; `^PickSlots`. Slot offers are built in; the `NoConcentration` mark skips Concentration |
-| **Spellbook** | `^Spells`, `ability list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells`; `spell field ^SpellInfo`. Pickers are `^Choose` |
+| **Spellbook** | `^Spells`, `query ^SpellQuery`, `ability list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells`; `spell field ^SpellInfo`. Pickers are `^Choose` |
 | **Damage and HP** | `amount type flags ^Damage`; `amount ^Heal` (runs the healing pipeline); `amount ^GainTempHP`; `^Die`; in `damage.before`: `type ^Resist`, `type ^Vulnerable`, `type ^Immune` (0 = any type) |
 | **Effects** | `variant name ^AddEffect`; `name ^HasEffect` → count; `^AddDependent`, `^RemoveDependent`; `n name ^RemoveEffect` (newest first); `^EndSpell`; `^Prevent` (in `effect.before`, `heal.before`, `cast.before`, `equip.before` and `roll.before`) |
 | **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^UseSelf` (run Self's `onuse`); `^ApplyStats`, `^RevertStats` |
