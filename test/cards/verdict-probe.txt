@@ -1,0 +1,4 @@
+=F Verdict Probe
+roll.verdict: "verdict %d" ^Alert
+
+A test feature that says each verdict picked.

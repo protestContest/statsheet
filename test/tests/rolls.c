@@ -201,3 +201,21 @@ TEST(ice_storm_is_one_roll)
   EvalCode("\"Ice Storm\" 5 ^CastAt");
   CHECK(Transcript("Ice Storm: 3d10 4d6 |"));
 }
+
+// roll.verdict runs once a verdict is picked (not for OK, not when dismissed)
+TEST(roll_verdict_runs_on_the_verdict)
+{
+  Lenient(true);
+  LoadTestCard("verdict-probe");
+  GrantFeature(FindCard('F', HashStr("Verdict Probe")));
+  Answer(0);  // Roll
+  Answer(1);  // Pass
+  SaveRoll(HashStr("WIS"), 0, 0);
+  CHECK(Transcript("alert: verdict 1"));
+  Answer(0);
+  Answer(-1);  // dismissed
+  SaveRoll(HashStr("WIS"), 0, 0);
+  CHECK_EQ(TranscriptCount("alert: verdict"), 1);
+  CheckRoll(HashStr("Initiative"), 0, 0);  // OK: no verdict
+  CHECK_EQ(TranscriptCount("alert: verdict"), 1);
+}

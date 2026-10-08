@@ -489,7 +489,7 @@ name followed by the viewdef's widgets. Every card round-trips (resource stats s
 as HP and TmpHP are excluded: a card may heal or spend on purpose), lint and
 cardcheck are clean, all 122 tests and the sessions pass on the final set.
 
-## Stage 14. Cards grant cards
+## Stage 14. Cards grant cards *(done)*
 
 The class/subclass grant sweep goes; parents grant their children (model.md
 "Granting", "Levels").
@@ -513,7 +513,7 @@ level behave as before in the host tests and sessions; Ritual Caster's extra pic
 shows on levels 5, 9, 13 and 17's checklists; a record with no instances loads as a
 built character.
 
-## Stage 15. The principles audit
+## Stage 15. The principles audit *(done)*
 
 Every flow played out at the table against the model's two principles (audit.md).
 - **Rolls:** every check and save ends with Pass or Fail, a known DC shown and
@@ -550,6 +550,14 @@ Every flow played out at the table against the model's two principles (audit.md)
 **Visible result:** a save from the menu ends with Pass or Fail; Circle of Power's
 reminder comes on Pass; Defend lists Blur and Shield; Bless ends after 10 turns;
 "Resistance (Fire): damage halved" confirms; the Stats page shows languages.
+
+**Done:** against Statpack 554321d (1010 cards in 773 files). Beyond the list: times
+are a keyword or an integer and a unit (`sec`, `rnd`, `min`, `hr`, `day`), checked by
+the packer and read with `^Rounds`, and expiry goes by length; `material` holds only
+priced components, by part (commas) and alternative (`or`); `^UseAttack` counts an
+attack that isn't an attack roll; Concentration always ends at a long rest; the
+Stats page lists every stat; `Stats.txt` starts at no character (Level 0). 283 host
+tests pass and the emulator sessions run.
 
 ## Where the code differs from the docs
 

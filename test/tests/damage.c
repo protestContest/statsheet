@@ -222,3 +222,24 @@ TEST(heal_caps_at_max)
   CHECK_EQ(StatOf("HP"), 20);
   CHECK_EQ(StatOf("TmpHP"), 3);
 }
+
+// the player confirms what the cards changed, by the card that changed it;
+// the changed amount is pre-selected, and Take 14 overrules it
+TEST(damage_confirm_lists_the_changes)
+{
+  Lenient(true);
+  Healthy();
+  UpdateStat(GetStat("MaxHP"), 40);
+  UpdateStat(GetStat("HP"), 40);
+  AddEffect(HashStr("Resistance"), HashStr("Fire"), 0);
+  TakeDamage(14, HashStr("Fire"), 0);  // the safe answer: Take 7
+  CHECK(Transcript("Resistance (Fire): damage halved"));
+  CHECK_EQ(StatOf("HP"), 33);
+  Answer(1);  // Take 14: "this one is special"
+  TakeDamage(14, HashStr("Fire"), 0);
+  CHECK_EQ(StatOf("HP"), 19);
+  CHECK_EQ(TranscriptCount("damage halved"), 2);
+  TakeDamage(5, HashStr("Cold"), 0);  // nothing changed: no confirm
+  CHECK_EQ(TranscriptCount("damage halved"), 2);
+  CHECK_EQ(StatOf("HP"), 14);
+}

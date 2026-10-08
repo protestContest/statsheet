@@ -5,6 +5,7 @@
 #include "feature.h"
 #include "instance.h"
 #include "item.h"
+#include "combat.h"
 #include "roll.h"
 #include "spells.h"
 #include "stats.h"
@@ -240,4 +241,22 @@ TEST(material_parts_and_alternatives)
   CHECK(Transcript("No Diamond or Ruby worth 1000+ GP"));
   AddItem(HashStr("Diamond"), 1, HashStr("1,000 GP"));
   CHECK_EQ(EvalCode("\"Two Gems\" 1 ^CastAt"), 1);  // carried, not consumed: no prompt
+}
+
+// a 1-minute concentration spell ends after 10 of your turns in combat
+// (Bless), and End Combat doesn't end it
+TEST(one_minute_is_ten_turns)
+{
+  Lenient(true);
+  AddItem(HashStr("Amulet"), 1, 0);  // a Holy Symbol: no material confirm
+  Answer(0);  // you're one of the targets (Yes)
+  EvalCode("\"Bless\" 1 ^CastAt");
+  CHECK(ConcentratingOn() == HashStr("Bless"));
+  BeginCombat();
+  for (u32 t = 0; t < 9; t++) { StartTurnIfFresh(); EndTurn(); }
+  CHECK(ConcentratingOn() == HashStr("Bless"));
+  StartTurnIfFresh();
+  CHECK(ConcentratingOn() == 0);
+  CHECK_EQ(EffectCount(HashStr("Bless")), 0);
+  EndCombat();
 }
