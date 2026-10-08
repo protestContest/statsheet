@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 classes: Cleric Paladin Wizard
 range: Touch
-duration: 10 days
+duration: 10 day
 flags: VSRE
 material: two copper pieces consumed
 

@@ -4,7 +4,7 @@ school: Enchantment
 time: 1 min
 classes: Bard Cleric Druid Paladin Wizard
 range: 60 ft
-duration: 30 days
+duration: 30 day
 flags: V
 onuse: _ SpellSaveDC "WIS save DC %d (it succeeds if it can't understand you). Did it fail?" "Failed" "Saved" ^Confirm
   0 = [] ? 0 "Geas" ^AddDependent

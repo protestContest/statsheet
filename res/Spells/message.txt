@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 classes: Bard Druid Sorcerer Wizard
 range: 120 ft
-duration: 1 round
+duration: 1 rnd
 flags: S
 material: copper wire
 

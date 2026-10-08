@@ -68,6 +68,8 @@ static TrapDef trapDefs[] = {
   {"Alert", TrapAlert},
   {"Remind", TrapRemind},
   {"SpendTime", TrapSpendTime},
+  {"UseAttack", TrapUseAttack},
+  {"Rounds", TrapRounds},
   {"SetTime", TrapSetTime},
   {"RollValues", TrapRollValues},
   {"WeaponAttack", TrapWeaponAttack},

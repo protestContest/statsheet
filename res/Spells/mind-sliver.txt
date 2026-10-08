@@ -4,7 +4,7 @@ school: Enchantment
 time: Action
 classes: Sorcerer Warlock Wizard
 range: 60 ft
-duration: 1 round
+duration: 1 rnd
 flags: V
 onuse: _ SpellSaveDC "INT save DC %d; on a failure it also subtracts 1d4 from its next save before the end of your next turn" ^Alert
   CantripBonus 6 0 "Psychic" ^DamageRoll _

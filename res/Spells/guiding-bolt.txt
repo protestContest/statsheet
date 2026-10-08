@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 classes: Cleric
 range: 120 ft
-duration: 1 round
+duration: 1 rnd
 flags: VS
 attack.list, prepared: { { "Guiding Bolt" {"spell" "Guiding Bolt"} 0 1 } }
 onuse: 3 + ( "Guiding Bolt" "ranged" ) 6 0 "Radiant" ^SpellAttack 0 >

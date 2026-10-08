@@ -274,10 +274,16 @@ onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
 |---|---|
 | `level` | 0–9 (0 = cantrip) |
 | `school` | `Abjuration` `Conjuration` `Divination` `Enchantment` `Evocation` `Illusion` `Necromancy` `Transmutation` |
-| `time` | `Action`, `Bonus Action`, `Reaction`, or a duration: `1 min`, `10 min`, `1 hr`, `8 hr`, `12 hr`, `24 hr` |
+| `time` | `Action`, `Bonus Action`, `Reaction`, or a length of time (below): `1 min`, `10 min`, `1 hr`, `8 hr`, `12 hr`, `24 hr`. A Reaction's trigger is prose in the description |
 | `classes` | class names: `Cleric Wizard` (the class spell lists it's on) |
 | `range` | `Self`, `Touch`, `Sight`, `Unlimited`, `Special`, or a distance: `30 ft`, `1 mile` |
-| `duration` | `Inst`, `1 round`, `6 rounds`, `1 min`, `10 min`, `1 hr`, `2 hr`, `8 hr`, `24 hr`, `7 days`, `10 days`, `30 days`, `Until dispelled`, `Until dispelled or triggered`, `Special` |
+| `duration` | `Inst`, `Until dispelled`, `Until dispelled or triggered`, `Special`, or a length of time (below): `1 rnd`, `6 rnd`, `1 min`, `10 min`, `1 hr`, `8 hr`, `24 hr`, `7 day` |
+
+**A length of time** is a positive integer, a space and one unit: `sec`, `rnd` (a
+round, 6 seconds), `min`, `hr`, `day`, never plural (`7 min`, `3 hr`, `6 rnd`,
+`10 day`). The packer refuses a `time` or `duration` that is neither a keyword nor a
+length. `text ^Rounds` reads any length in rounds (§H.7); it's how a card compares
+lengths, since the expiry rules go by length (§K.2), not by the exact text.
 | `flags` | letters: `V` verbal, `S` somatic, `C` concentration, `R` ritual (the engine offers a ritual cast while prepared, out of combat), `E` leaves the generic Spell row. `M` isn't written: the packer sets it from `material`, so only a spell with a priced material shows it |
 | `material` | the priced material components, those worth 1 GP or more (a component with no cost isn't written): each `name price [consumed]`. `name` is an item name or tag (`Holy Symbol`, `Diamond`); `price` the least GP it must be worth; `consumed` when the spell uses it up. Parts separated by commas are all needed, each its own item (`Diamond 300 consumed, Ruby Dust 100`; Warding Bond's two rings: `Platinum Ring 50, Platinum Ring 50`); `or` separates a part's alternatives (`Jewel 1000 or Pearl 1000`). `material: Holy Symbol 5`, `material: Diamond 300 consumed`. It sets the `M` flag, and the detail shows it ("Material: Diamond worth 300+ GP (consumed)"). A name (no article: `Holy Symbol`, not `a Holy Symbol`) runs up to its number and matches item names and tags whatever their case. Checked when casting (below), ritual casts included |
 
@@ -318,7 +324,7 @@ traits are code on that card, or features/effects it grants.
 | Key | Value |
 |---|---|
 | `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2); a `container` is never `many` |
-| `time` | `Action` (default), `Bonus Action`, `Reaction`: which turn list shows the item's Use, and what it spends in combat, from whichever list or menu it's used. **Each item instance keeps its own,** set from this when added; `time ^SetTime` changes Self's (a Spell Scroll's setup row: `"spell" ^GetState "time" ^SpellInfo ^SetTime`, so a Healing Word scroll is a Bonus Action item) |
+| `time` | `Action` (default), `Bonus Action`, `Reaction` (any other value is `Action`): which turn list shows the item's Use, and what it spends in combat, from whichever list or menu it's used. **Each item instance keeps its own,** set from this when added; `time ^SetTime` changes Self's (a Spell Scroll's setup row: `"spell" ^GetState "time" ^SpellInfo ^SetTime`, so a Healing Word scroll is a Bonus Action item) |
 | `price` | the default price in whole Gold: one number, or a list with one per entry of `variants`, in order (`variants: {"Bagpipes" "Drum" "Lute"}`, `price: 30 6 35`), when the variants cost different amounts; a plain copy costs the first listed price. **Each item instance keeps its own price**, set from this when added and editable (a 50 GP diamond and a 300 GP one), read with `"price" ^ItemInfo`; leave it out for an item that isn't sold (Goodberry). Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
 | `tags` | `{"Holy Symbol"}`: what else the item counts as, for a spell's `material` (an Amulet, Emblem or Reliquary is a Holy Symbol; so is the Holy Symbol of Ravenkind) |
 | `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items (added in its place, the rest going into the first container it lists). A count after a name is its quantity (default 1): `"Oil" 2`. `"Gold" n` adds Gold. Names must be existing item card names |
@@ -426,7 +432,7 @@ and `spells.prepared`, whose shapes are in their rows:
 | `label` | button or menu text: a string (a literal or a `^Format` result). **Same-label offers collapse** to one, so give companion offers labels distinct from their spell ("Witch Bolt: arc", not "Witch Bolt") |
 | `action` | a quote run when picked; its contract depends on the hook (§G). In `attack.list` it may instead be an attack record (§E.5) |
 | `detail` | dim right-column text (a string), or 0 |
-| `enabled` | optional, default 1; 0 shows the offer dimmed and unselectable: an **info row**, a line to read with its detail ("Blur: attackers have Disadvantage"), in any list. Its action is never run; write `[ 0 ]` |
+| `enabled` | optional, default 1; 0 shows the offer dimmed and unselectable: an **info row**, a line to read with its detail ("Blur: attackers have Disadvantage"), in any list. Its action is never run; write `[ 0 ]` (`[ ]` in `roll.actions`, whose actions leave nothing) |
 
 ### E.3 Checklist rows
 
@@ -738,11 +744,16 @@ attack's context) → total read to the table. Damage you deal is never applied.
   negative: a mark around the attack, and in `roll.before` on its damage a flat group
   subtracting the modifier when it's positive (a flat group isn't doubled on a crit).
 - **What a card's `attack.list` entry is decides how it counts.** A weapon record (a
-  reshaped weapon: Shillelagh, True Strike's weapon) is a weapon attack like the
-  engine's own: it uses one of the Attack action's `Attacks`, and its `AttackFrom`
-  follows how the attack list was opened ("Attack" from the Action list, "Opportunity"
-  from React). A spell record or code isn't (Fire Bolt is the Magic action; Nick's
-  extra attack is on top).
+  reshaped weapon: Shillelagh, True Strike's weapon) or an attack record (Alter Self's
+  natural weapons, a thrown flask) is an attack like the engine's own: it uses one of
+  the Attack action's `Attacks`, and its `AttackFrom` follows how the attack list was
+  opened ("Attack" from the Action list, "Opportunity" from React). A spell record or
+  code isn't, and its attacks have `AttackFrom` 0 (Fire Bolt is the Magic action;
+  Nick's extra attack is on top). A thrown flask's rider (Alchemist's Fire's Burning)
+  acts on its attack's verdict (`roll.verdict`, checking `"Attack" ^Context`).
+- **"In place of one of your attacks" without an attack roll** (Breath Weapon) is a
+  code entry that calls `^UseAttack` (§H.8): it counts as one of the Attack action's
+  attacks, warning as an attack does when it would need the spent Action.
 
 ### G.5 Casting
 
@@ -849,8 +860,7 @@ combat only (out of combat there are no turns); the
 app can't tell otherwise when your turn begins. At the start the engine clears
 `ReactionUsed` and `BonusActionUsed`, refills `turn` pools, then runs `turn.start` (so a
 card there can spend them: Slow). Begin Combat clears them too. While you're dying, the
-death-save screen's Roll is your turn: it ends the open turn, starts a new one (Aura of
-Life's 1 HP may end dying there), then rolls if you're still dying.
+death-save screen's Roll is your turn: it ends the open turn, starts a new one (Regenerate's 1 HP may end dying there), then rolls if you're still dying.
 
 **Things that happen on other creatures' turns** belong in the effect's Use (`onuse`),
 labelled **Trigger**, which the player presses when it happens.
@@ -966,7 +976,7 @@ labelled **Trigger**, which the player presses when it happens.
 |---|---|
 | `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none): one instance per level its `levels` lists that the character has reached, or once at Self's level without `levels`. Idempotent: what Self already granted (card, variant, level) isn't granted again, so a parent grants its list in both `onadd` and `levelup.after`. An unknown name alerts |
 | `^RevokeGrants` | revoke everything Self granted: features, the effects it added and the spells it learned |
-| `variant name ^Granted` | `-- 0/1` |
+| `variant name ^Granted` | `-- 0/1`: the character has that feature and variant, from any source (Projected Ward: `0 "Arcane Ward" ^Granted`) |
 | `title category current ^ChooseFeat` | `-- feat`: a picker over feat cards (category 0 = every feat category; dims feats whose `prereq` fails and held non-repeatable feats); 0 when dismissed |
 
 ### H.7 Spells
@@ -975,6 +985,7 @@ labelled **Trigger**, which the player presses when it happens.
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
 | `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn. Spells an item's code learns belong to nobody, as when learned by hand, so they outlast the item (a scroll copied into a spellbook) |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list; spells you don't know are skipped |
+| `text ^Rounds` | `-- n`: a length of time (§C.3) in rounds (`"1 min"` 10, `"8 hr"` 4800, `"30 sec"` 5), 0 for a keyword or anything else: `^Variant "duration" ^SpellInfo ^Rounds`, `"Duration" ^Context ^Rounds` |
 | `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list or always prepared), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; a cantrip when known or always prepared) |
 
 Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
@@ -998,6 +1009,7 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 | `groups title ^RollValues` | `-- {values}` (0 dismissed): the same roll, shown to the player, returning each die's value, for rules that read the dice ("if any d6 rolls 3 or higher": Mirror Image) |
 | `name kind num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll). `name` is the attack's name (the roll's title, the Attack field): usually the spell's, but an effect's own attack names itself (Alter Self's Natural Weapons). `kind` is `"melee"` or `"ranged"` (`AttackKind`). To act on the damage (Vampiric Touch heals half), offer on the damage roll and read `^RollValue` |
 | `record ^Attack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed), once the damage roll after a hit is done |
+| `^UseAttack` | count one of the Attack action's `Attacks` for a rule that replaces an attack with something else (Breath Weapon's save): in combat it warns when that needs the spent Action, then counts it |
 | `item ^WeaponAttack` | `-- record`: the weapon record the attack list builds for that weapon (its first grip), to attack with a particular one ("the same weapon": Hew; "your other Light weapon"); 0 for an item that isn't a weapon |
 | `filter ^PickAttack` | `-- record` or 0: a menu of your weapon entries as the attack list shows them (each grip, thrown; not Unarmed Strike). `filter` is 0 for every weapon, or a quote `item -- 0/1` choosing which: `[ : "light" ^ItemInfo \ "w" ^GetState = 0 = & ]` offers your other Light weapons. With a filter the menu lists each weapon once (its first grip). When only one qualifies it's picked without a menu; 0 when none does or the menu is dismissed |
 | `num die mod type ^AddDice` | add a group to the open roll (§E.4); its dice start unrolled; a flat group (no dice) counts in the total at once |
@@ -1257,22 +1269,24 @@ gets another instance, a `unique` one opens its row's menu.
 | "until the start of your next turn", "1 round" | `turn.start: ^RemoveSelf`, and `combat.end` too, so it can't outlast a combat you took no turn in |
 | "until the end of your next turn" | a flag set at `turn.start`; `turn.end` removes when the flag is set; `combat.end` removes it too |
 | "on each of your later turns" | a flag set at `turn.start` (so not the turn you cast it), gating the offer (Witch Bolt's arc) |
-| "1 minute" | 10 of your turns (counted at your `turn.start`s, so a reaction cast on another creature's turn starts counting at yours): `state: { turns: 10 }`, `turn.start` counts down and removes at 0, a widget shows what's left (`viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label`); out of combat it lasts until removed or the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`). End Combat doesn't end it: a fight can be shorter than a minute |
-| "10 minutes", "1 hour" | removed at the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`), or by hand |
-| 2 to 8 hours | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
-| 24 hours | a long rest takes 8, so it often survives one (Goodberry cast before resting): `longrest.end` asks "Over 24 hours old?" [Remove] [Keep], Keep pre-selected |
-| longer ("Until dispelled", days) | by hand |
+| up to 1 minute (2 to 10 rounds) | that many of your turns (10 for a minute; counted at your `turn.start`s, so a reaction cast on another creature's turn starts counting at yours): `state: { turns: 10 }`, `turn.start` counts down and removes at 0, a widget shows what's left (`viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label`); out of combat it lasts until removed or the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`). End Combat doesn't end it: a fight can be shorter than a minute |
+| over 1 minute, up to 1 hour ("10 minutes", "1 hour", "7 min") | removed at the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`), or by hand |
+| over 1 hour, up to 8 hours | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
+| over 8 hours, up to 24 hours | a long rest takes 8, so it often survives one (Goodberry cast before resting): `longrest.end` asks "Over 24 hours old?" (the length's own words) [Remove] [Keep], Keep pre-selected |
+| longer than 24 hours, "Until dispelled", "Special" | by hand |
 | a `many` group that all ends at once | each instance removes itself (time-based hooks run for every instance) |
 | "until you finish a long/short rest" | `longrest.end` / `shortrest.end` |
 | "once per turn" | a `turn` pool: `used: pool [1] turn`. It refills when your turn starts and when combat ends; on other creatures' turns, or out of combat, the player corrects it by Edit |
 | a state that only exists in a fight (Hidden, Cover, Dodging) | `combat.end`: remove it, or offer to (`"Combat over: remove Hidden?"`) |
 
+In rounds (`^Rounds`): up to 10, turns; up to 600, the next rest; up to 4800, the
+next long rest; up to 14400, the long rest asks; more, or 0 (a keyword), by hand.
 The generic Spell row follows this table by its spell's `duration`, by itself: the
 card's own `duration`. So does **Concentration**: a concentration spell's duration ends
 its Concentration, which takes everything the spell added with it; the spell's own
 effects need no expiry of their own. **A spell that lasts longer when upcast** (Hunter's
 Mark: 8 hours at levels 3–4, 24 at 5+; Magic Circle) sets `Duration` on its cast in
-`cast.before`, which every cast fires, so it checks its own name first:
+`cast.before` (any length of time, §C.3), which every cast fires, so it checks its own name first:
 ```
 cast.before: \ "Hunter's Mark" = 0 = [ _ ] ? : 5 < [ 3 < [] ? "8 hr" "Duration"
   ^SetContext ] ? _ "24 hr" "Duration" ^SetContext

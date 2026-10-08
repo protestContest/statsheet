@@ -134,6 +134,51 @@ static u32 ParseAttrs(char *s, char *file, char *card)
   return attrs;
 }
 
+/*
+Times (guide §C.3): a keyword, or an integer and a unit — `7 min`, `3 hr`,
+`6 rnd`, `10 day`, `30 sec`. A spell's `time` is Action, Bonus Action,
+Reaction or a duration; its `duration` Inst, Until dispelled, Until dispelled
+or triggered, Special or a duration; an item's `time` Action, Bonus Action or
+Reaction.
+*/
+static bool IsDurationText(char *s)
+{
+  static const char *units[] = {"sec", "min", "hr", "day", "rnd"};
+  char *p = s;
+  if (*p < '1' || *p > '9') return false;
+  while (*p >= '0' && *p <= '9') p++;
+  if (*p++ != ' ') return false;
+  for (u32 i = 0; i < sizeof units / sizeof *units; i++) {
+    if (strcmp(p, units[i]) == 0) return true;
+  }
+  return false;
+}
+
+static void CheckTime(char *value, const char **words, bool duration, char *what,
+    char *file, char *card)
+{
+  for (; *words; words++) {
+    if (strcmp(value, *words) == 0) return;
+  }
+  if (duration && IsDurationText(value)) return;
+  fprintf(stderr, "%s: \"%s\": %s \"%s\" isn't a keyword%s\n", file, card, what, value,
+      duration ? " or an integer and a unit (sec, min, hr, day, rnd)" : "");
+  exit(99);
+}
+
+static char *FieldValue(CardSrc *card, const char *key);
+
+static void CheckTimes(CardSrc *card, char *file)
+{
+  static const char *actions[] = {"Action", "Bonus Action", "Reaction", NULL};
+  static const char *lasting[] = {"Inst", "Until dispelled", "Until dispelled or triggered",
+                                  "Special", NULL};
+  char *time = FieldValue(card, "time");
+  char *duration = FieldValue(card, "duration");
+  if (time) CheckTime(time, actions, card->kind == 'S', "time", file, card->name);
+  if (duration && card->kind == 'S') CheckTime(duration, lasting, true, "duration", file, card->name);
+}
+
 // `flags` accepts a bare integer or space-separated words
 static u32 ParseFlags(char *s, char *file, char *card)
 {
@@ -806,6 +851,7 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     }
     VecPush(attrs, a);
   }
+  CheckTimes(card, file);
   // a spell's M flag comes from its material component, never from `flags`
   if (card->kind == 'S' && FieldValue(card, "material")) {
     bool found = false;

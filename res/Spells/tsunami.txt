@@ -4,7 +4,7 @@ school: Conjuration
 time: 1 min
 classes: Druid
 range: 1 mile
-duration: 6 rounds
+duration: 6 rnd
 flags: VSC
 onuse: _ SpellSaveDC "STR save DC %d; half damage on a success" ^Alert
   6 10 0 "Bludgeoning" ^DamageRoll _  0 "Tsunami" ^AddDependent

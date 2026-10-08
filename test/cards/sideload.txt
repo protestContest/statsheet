@@ -4,7 +4,7 @@ school: Abjuration
 time: Reaction
 classes: Wizard
 range: Self
-duration: 1 round
+duration: 1 rnd
 flags: VS
 onuse: "Edited Shield" ^Alert
 

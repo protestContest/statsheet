@@ -152,3 +152,33 @@ TEST(a_nested_pay_is_one_cast)
   EndTurn();
   EndCombat();
 }
+
+// a length of time in rounds; a keyword is 0
+TEST(rounds_reads_a_length)
+{
+  CHECK_EQ(EvalCode("\"7 min\" ^Rounds"), 70);
+  CHECK_EQ(EvalCode("\"3 hr\" ^Rounds"), 1800);
+  CHECK_EQ(EvalCode("\"6 rnd\" ^Rounds"), 6);
+  CHECK_EQ(EvalCode("\"30 sec\" ^Rounds"), 5);
+  CHECK_EQ(EvalCode("\"10 day\" ^Rounds"), 144000);
+  CHECK_EQ(EvalCode("\"Inst\" ^Rounds"), 0);
+}
+
+// the Attack action holds Attacks attacks; ^UseAttack counts one, and the
+// first spends the Action
+TEST(attack_action_counts_attacks)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Attacks"), 2);
+  BeginCombat();
+  StartTurnIfFresh();
+  EvalCode("^UseAttack");
+  CHECK(ActionUsed());
+  CHECK_EQ(AttacksInAction(), 1);
+  EvalCode("^UseAttack");
+  CHECK(!Transcript("already used your Action"));
+  CHECK_EQ(AttacksInAction(), 2);
+  EvalCode("^UseAttack");  // a third: a new Attack action, whose Action is spent
+  CHECK(Transcript("already used your Action"));
+  EndCombat();
+}

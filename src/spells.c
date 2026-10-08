@@ -642,6 +642,33 @@ void TrapSpellInfo(CalcState *state)
   Push(state, v);
 }
 
+/*
+text ^Rounds -- n: a time's length in rounds (guide §C.3: an integer and a
+unit, sec, min, hr, day or rnd; a round is 6 seconds), 0 for a keyword
+("Inst", "Action") or nothing
+*/
+i32 TimeRounds(u32 text)
+{
+  char *s = text ? LookupString(text) : nil;
+  if (!s || *s < '0' || *s > '9') return 0;
+  i32 n = 0;
+  while (*s >= '0' && *s <= '9') n = n*10 + (*s++ - '0');
+  if (*s++ != ' ') return 0;
+  if (StrEq(s, "rnd")) return n;
+  if (StrEq(s, "sec")) return (n + 5) / 6;
+  if (StrEq(s, "min")) return n * 10;
+  if (StrEq(s, "hr")) return n * 600;
+  if (StrEq(s, "day")) return n * 14400;
+  return 0;
+}
+
+void TrapRounds(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 text = (u32)Pop(state);
+  Push(state, TimeRounds(text));
+}
+
 // level ^SlotsLeft -- n: unspent slots of that level
 void TrapSlotsLeft(CalcState *state)
 {

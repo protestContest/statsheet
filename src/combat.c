@@ -211,6 +211,16 @@ i32 AttacksInAction(void)
 // "Combat" ^Context: 1 in combat mode
 i32 CombatField(void) { return inCombat ? 1 : 0; }
 
+// ^UseAttack: a rule that replaces one of the Attack action's attacks with
+// something that isn't an attack roll (Breath Weapon): it warns and counts
+// like one
+void TrapUseAttack(CalcState *state)
+{
+  (void)state;
+  AttackWarn();
+  AttackMade();
+}
+
 // time ^SpendTime: a card spending the Action, Bonus Action or reaction
 void TrapSpendTime(CalcState *state)
 {

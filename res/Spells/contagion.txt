@@ -4,7 +4,7 @@ school: Necromancy
 time: Action
 classes: Cleric Druid
 range: Touch
-duration: 7 days
+duration: 7 day
 flags: VS
 onuse: _ SpellSaveDC "Contagion: CON save DC %d. Did the target fail?" "Failed" "Saved" ^Confirm 0 = [] ?
   11 8 0 "Necrotic" ^DamageRoll _

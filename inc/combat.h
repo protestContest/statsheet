@@ -48,3 +48,4 @@ i32 AttacksInAction(void);  // attacks made in the current Attack action, 0 for 
 i32 CombatField(void);         // "Combat" ^Context
 
 void TrapSpendTime(CalcState *state);  // time ^SpendTime
+void TrapUseAttack(CalcState *state);  // ^UseAttack

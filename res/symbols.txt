@@ -44,6 +44,7 @@ trap LearnSpells
 trap ForgetSpells
 trap PrepareSpells
 trap UnprepareSpells
+trap Rounds
 trap Choose
 trap Each
 trap RollValue
@@ -60,6 +61,7 @@ trap RollPool
 trap RollValues
 trap SpellAttack
 trap Attack
+trap UseAttack
 trap WeaponAttack
 trap PickAttack
 trap ItemInfo
@@ -381,9 +383,9 @@ string +3
 string 1 hr
 string 1 mile
 string 1 min
-string 1 round
+string 1 rnd
 string 1,000 GP
-string 10 days
+string 10 day
 string 10 ft
 string 10 min
 string 120 ft

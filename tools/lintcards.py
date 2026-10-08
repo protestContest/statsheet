@@ -88,7 +88,7 @@ TRAPS = {
     'HasEffect': (1, 1), 'RemoveSelf': (0, 0),
     'RemoveEffect': (2, 0), 'EndSpell': (0, 0), 'UseSelf': (0, 1), 'SpendHitDie': (0, 1), 'Prevent': (0, 0),
     'AddEffect': (2, 0),
-    'SpendTime': (1, 0), 'SetTime': (1, 0), 'RollValues': (2, 1), 'WeaponAttack': (1, 1),
+    'SpendTime': (1, 0), 'UseAttack': (0, 0), 'Rounds': (1, 1), 'SetTime': (1, 0), 'RollValues': (2, 1), 'WeaponAttack': (1, 1),
     'SlotsLeft': (1, 1), 'RestoreSlots': (2, 0),
     'Variant': (0, 1), 'Rand': (1, 1), 'Min': (2, 1), 'Max': (2, 1), 'Contains': (2, 1),
     # widget traps (view expressions): each pops binding args, pushes a view

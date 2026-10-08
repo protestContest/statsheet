@@ -4,7 +4,7 @@ school: Abjuration
 time: 10 min
 classes: Wizard
 range: Self
-duration: 10 days
+duration: 10 day
 flags: VS
 material: Gem-Encrusted Statuette 1500
 cast.before, prepared: _ "Contingency" = 0 = [] ?

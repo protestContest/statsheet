@@ -4,7 +4,7 @@ school: Conjuration
 time: 1 min
 classes: Bard Sorcerer Warlock Wizard
 range: 10 ft
-duration: 1 round
+duration: 1 rnd
 flags: V
 material: Rare Ink 50 consumed
 

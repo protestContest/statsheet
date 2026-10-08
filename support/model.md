@@ -780,15 +780,15 @@ tallies and rolls the save; its Start menu offers Stabilize, Save (the game) and
   failures; otherwise, and when the player picks the other button, a pass or failure
   counts one.
 - **In combat, Roll is your turn,** since the rules roll the save at its start: it
-  ends the open turn (`turn.end`), starts a new one (`turn.start`: Aura of Life's 1 HP
+  ends the open turn (`turn.end`), starts a new one (`turn.start`: Regenerate's 1 HP
   may end dying, Burning burns, Shield ends), then rolls if you're still dying.
 - **3 successes:** stable. **3 failures** or instant death: the screen shows you
   dead. The screen *is* the dead state.
 - **Stabilize** (an ally's Medicine check, or Spare the Dying) marks you stable.
 - **Exit** is the table's correction, for a revival: it clears the tallies and
   `Dying`.
-- **Aura of Life** (regain 1 HP at the start of your turn while at 0) uses
-  `turn.start`, which the Roll above runs.
+- **Regenerate** (regain 1 HP at the start of each of your turns) uses
+  `turn.start`, which the Roll above runs. (Aura of Life's 1 HP is for allies.)
 
 ### Outside the sheet
 
@@ -857,10 +857,13 @@ Instantaneous and 1-round spells leave no row.
 
 **A spell ends by its `duration`:** the generic row for a spell without
 Concentration, and the Concentration itself for a concentration spell (taking
-everything the spell added). 1 round: at the start of your turn. 1 minute: in combat,
-after 10 of your turns (the row shows the turns left); out of combat, at the next rest
-or by hand; End Combat doesn't end it, since a fight can be shorter. 10 minutes or 1
-hour: at the next rest. 8 or 24 hours: at the next long rest. Longer: by hand. A
+everything the spell added), by its length (a `duration` is a keyword or an integer
+and a unit: `sec`, `rnd`, `min`, `hr`, `day`). Up to 1 minute (10 rounds): in combat,
+after that many of your turns (1 round: at the start of your next turn; the row shows
+the turns left); out of combat, at the next rest or by hand; End Combat doesn't end
+it, since a fight can be shorter. Up to 1 hour: at the next rest. Up to 8 hours: at
+the next long rest. Up to 24 hours: the long rest asks whether it's over (Keep
+pre-selected). Longer, or Until dispelled: by hand. A
 spell that lasts longer when upcast (Hunter's Mark at level 3+) sets the cast's
 `Duration` field in `cast.before`, and that's the duration used. A non-Concentration
 spell's effects take the row as their Source, so they end with it (Darkvision's 8
