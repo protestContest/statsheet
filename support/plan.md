@@ -584,7 +584,9 @@ ROM (a scanned or homebrew card) works by name.
   - `{key value …} ^ItemQuery -- list`: the names of the item cards that match, as
     `^SpellQuery` does for spells (a repeated key is any of; `{}` is every item).
     Keys: `type` (`weapon`, `armor`, `tool`), `category` (`simple`, `martial`, or an
-    armor type), `parent` (a tool's card: its variants). A tool with variants lists
+    armor type), `parent` (a tool's card: its variants), `tag` (an entry of the item's
+    `tags`: Statpack tags the Artisan's Tools "Artisan's Tools", which is in no item data
+    now). A tool with variants lists
     each variant. Choices that list weapons or tools build from it, so a homebrew
     weapon or tool appears in them: Weapon Master's
     `{type weapon} ^ItemQuery [ "Weapon" swap ^Prof 0 > ] ^Filter`, the backgrounds'
