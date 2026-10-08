@@ -1079,11 +1079,15 @@ A guard inside the quote exits only that iteration.
 | `args… text ^Alert` | show a message (§B.5); it consumes exactly its placeholders' arguments and the text |
 | `args… text ^Remind` | as `^Alert`, but shown once per card per hook firing: when several instances of the card run the same hook (two Prone at your turn's start), the player sees it once |
 | `args… text yes no ^Confirm` | `-- 1/0`: the first button returns 1, the second 0. The **second** button ("no") is pre-selected: put the likely answer there (Paralyzed: [Roll anyway] [Fail]; Hellish Rebuke: [Cast] [No]; Mirror Image: [Me] [Duplicate]), and label the buttons with what they do |
-| `title labels ^Menu` | `-- index` (-1 dismissed): a titled menu ("Hex: choose an ability") |
-| `title {{value label} …} max current ^Choose` | `-- {value …}`: pick up to `max` options, with the values in `current` pre-checked. Cancel returns `current`. Leave out options that don't apply (`^Filter`) |
+| `title labels ^Menu` | `-- index` (-1 dismissed): a titled menu ("Hex: choose an ability"). A label may be a pair `{label enabled}`: enabled 0 shows it dimmed and unselectable, and the index still counts it, so the plain list maps it back: `"Spell list" {"Cleric" {"Druid" 0} "Wizard"} ^Menu`, then `{"Cleric" "Druid" "Wizard"} \ @` |
+| `title {{value label [enabled]} …} max current ^Choose` | `-- {value …}`: pick up to `max` options, with the values in `current` pre-checked. Cancel returns `current`. An option with enabled 0 shows dimmed and can't be toggled |
 | `abilities points perAbility cap current ^AbilityBumps` | `-- {stat n …}`: the ability-increase dialog. Distributes `points` among `abilities` (`"STR"`…), at most `perAbility` on one, no base score above `cap`, starting from `current` (stat/count pairs). The pairs name the base stats (`{"STRBase" 1}`). Cancel returns `current` |
 | `title min max ^AskNumber` | `-- n` (-1 dismissed) |
 | `args… text ^Format` | `-- string`: the formatted text, usable anywhere a string is |
+
+In `^Menu` and `^Choose`, **dim what's taken or spent** (a list you already chose, a
+slot level with none left, a skill you're already proficient in), so the player sees
+why it's unavailable; **leave out what never applies**.
 
 ### H.14 Widgets (`viewdef`)
 | Trap | Effect |

@@ -356,7 +356,9 @@ MenuItem *NewMenuItems(u32 n)
   return items;
 }
 
-// title labels ^Menu -- index (-1 dismissed): a titled menu
+// title labels ^Menu -- index (-1 dismissed): a titled menu. A label may be
+// a pair {label enabled}: enabled 0 shows it dimmed and unselectable, the
+// index still counting it (a list already taken, a slot level spent)
 void TrapMenu(CalcState *state)
 {
   Assert(state->top >= 2);
@@ -366,16 +368,24 @@ void TrapMenu(CalcState *state)
   u32 count = VecCount(labels);
   MenuItem *items = NewMenuItems(count);
   for (u32 i = 0; i < count; i++) {
-    items[i].label = GetString((u32)labels[i]);
-    items[i].handler = nil;
-    items[i].detail = nil;
-    items[i].disabled = false;
+    i32 v = labels[i];
+    if (!LookupString((u32)v) && IsList(state, v)) {
+      i32 *pair = GetList(state, v);
+      items[i].label = VecCount(pair) ? GetString((u32)pair[0]) : "";
+      items[i].disabled = VecCount(pair) >= 2 && !pair[1];
+    } else {
+      items[i].label = GetString((u32)v);
+    }
   }
 
   Menu menu;
   if (title) InitMenuTitled(&menu, GetString(title), items, count);
   else InitMenu(&menu, items, count);
-  state->stack[state->top++] = RunMenu(&menu);
+  for (u32 i = 0; i < count; i++) {
+    if (!items[i].disabled) { menu.selected = i; break; }  // start on one to pick
+  }
+  i32 pick = RunMenu(&menu);
+  state->stack[state->top++] = pick >= 0 && items[pick].disabled ? -1 : pick;
   Free(items);
 }
 

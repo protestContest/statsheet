@@ -96,6 +96,7 @@ table without copying. FreeContext frees everything still in the table.
 u32 AddList(CalcState *state, i32 *list);
 i32 *ClaimList(CalcState *state, u32 id);
 i32 *GetList(CalcState *state, i32 id);
+bool IsList(CalcState *state, i32 value);  // a live list id of this context
 void SetList(CalcState *state, u32 id, i32 *list);  // write back after growth
 void OwnString(CalcState *state, char *str);  // freed with the context
 void FreeContext(CalcState *state);  // detaches; frees only an owned context

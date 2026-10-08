@@ -269,3 +269,16 @@ TEST(widgets_row_in_push_order)
   CHECK_EQ(EvalQuote(((CheckboxView*)row->children[4])->binding), 1);
   CHECK_EQ(((TileView*)row->children[5])->tile, SHEET_TILE_BASE + 2);
 }
+
+// a {label enabled} pair in ^Menu shows dimmed and can't be picked; the
+// index still counts it. ^Choose's {value label 0} can't be toggled
+TEST(menu_and_choose_dim_entries)
+{
+  Answer(1);  // the dimmed Druid
+  CHECK_EQ(EvalCode("0 {\"Cleric\" {\"Druid\" 0} \"Wizard\"} ^Menu"), -1);
+  CHECK(Transcript("[Cleric] [Druid] [Wizard]"));
+  Answer(2);
+  CHECK_EQ(EvalCode("0 {\"Cleric\" {\"Druid\" 0} {\"Wizard\" 1}} ^Menu"), 2);
+  Answer(3);  // both bits: Arcana's is refused
+  CHECK_EQ(EvalCode("\"Skills\" { {\"Arcana\" \"Arcana\" 0} {\"History\" \"History\"} } 2 0 ^Choose #"), 1);
+}

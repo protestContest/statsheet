@@ -23,10 +23,11 @@ static bool InValues(i32 *values, i32 v)
 }
 
 /*
-title {{value label} …} max current ^Choose -- {values}: a checklist of the
-options, up to max checked, starting from current (a list of values, or 0);
-a current value no longer among the options is dropped. Done returns the
-checked values, [B] returns current.
+title {{value label [enabled]} …} max current ^Choose -- {values}: a
+checklist of the options, up to max checked, starting from current (a list
+of values, or 0); a current value no longer among the options is dropped.
+An option with enabled 0 shows dimmed and can't be toggled (a skill you
+already have). Done returns the checked values, [B] returns current.
 */
 void TrapChoose(CalcState *state)
 {
@@ -41,14 +42,16 @@ void TrapChoose(CalcState *state)
   char **labels = Alloc((num + 1) * sizeof(char*));
   bool *checked = Alloc((num + 1) * sizeof(bool));
   i32 *values = Alloc((num + 1) * sizeof(i32));
+  bool *disabled = Alloc((num + 1) * sizeof(bool));
   for (u32 i = 0; i < num; i++) {
     i32 *opt = GetList(state, (u32)options[i]);
     Assert(VecCount(opt) >= 2);
     values[i] = opt[0];
     labels[i] = GetString((u32)opt[1]);
     checked[i] = InValues(current, opt[0]);
+    disabled[i] = VecCount(opt) >= 3 && !opt[2];
   }
-  if (RunMultiChoose(GetString(title), "", labels, num, max, checked, nil)) {
+  if (RunMultiChoose(GetString(title), "", labels, num, max, checked, disabled)) {
     i32 *picks = 0;
     VecMakeRoom(picks, 1);
     for (u32 i = 0; i < num; i++) {
@@ -61,6 +64,7 @@ void TrapChoose(CalcState *state)
   Free(labels);
   Free(checked);
   Free(values);
+  Free(disabled);
 }
 
 // the base stat of an ability name ("STR" -> STRBase)

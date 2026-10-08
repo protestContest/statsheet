@@ -170,6 +170,13 @@ i32 *GetList(CalcState *state, i32 id)
   return state->ctx->lists[id];
 }
 
+// whether a value is one of this context's lists (a string's hash is
+// checked first by callers: a value that names a string is a string)
+bool IsList(CalcState *state, i32 value)
+{
+  return value >= 0 && (u32)value < VecCount(state->ctx->lists) && state->ctx->lists[value];
+}
+
 u32 AddList(CalcState *state, i32 *list)
 {
   VecPush(state->ctx->lists, list);

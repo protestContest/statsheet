@@ -236,7 +236,10 @@ bool __wrap_RunMultiChoose(char *title, char *noun, char **labels, u32 num,
   }
   i32 mask = NextAnswer(title, -1);
   if (mask == -1) return false;
-  for (u32 i = 0; i < num && i < 32; i++) checked[i] = (mask >> i) & 1;
+  for (u32 i = 0; i < num && i < 32; i++) {
+    if (disabled && disabled[i]) continue;  // dimmed: can't be toggled
+    checked[i] = (mask >> i) & 1;
+  }
   return true;
 }
 
