@@ -23,7 +23,7 @@ view (its bounds are the cursor target) with the editor [A] runs — a
 numeric editor (EditStatView) or an enumerated selector (SelectView: the
 hit-die type, a proficiency tier). The cursor walks cells: [Left]/[Right]
 within the row, [Up]/[Down] to the nearest cell of the neighboring row by
-x-center. Rows are the sheet's blocks — identity, health, attacks, spell
+left edge. Rows are the sheet's blocks — identity, health, attacks, spell
 slots as used/max pairs, abilities as score + modifier + save tier,
 skills with their tier — separated by half-line gaps.
 */
@@ -113,14 +113,15 @@ static i16 CellCenter(StatCell *cell)
   return (i16)((b->left + b->right)/2);
 }
 
-// the cell in `row` whose x-center is nearest to x
+// the cell in `row` whose left edge is nearest to x: columns line up on
+// their left edges, and a full-width cell leads to the left column
 static i32 NearestInRow(StatPage *page, u32 row, i16 x)
 {
   i32 best = -1;
   i16 bestDist = 0;
   for (u32 i = 0; i < VecCount(page->cells); i++) {
     if (page->cells[i].row != row) continue;
-    i16 d = CellCenter(&page->cells[i]) - x;
+    i16 d = page->cells[i].view->bounds.left - x;
     if (d < 0) d = -d;
     if (best < 0 || d < bestDist) {
       best = (i32)i;
@@ -163,6 +164,7 @@ static void StatGridDraw(View *view)
 {
   StatGrid *grid = (StatGrid*)view;
   StatPage *page = grid->page;
+  SetBackground(BG);  // the number cells erase to it (a dialog leaves WIN_BG)
 
   for (u32 i = 0; i < VecCount(page->headers); i++) {
     if (RectVisible(&page->headers[i]->bounds)) DrawView(page->headers[i]);
@@ -209,7 +211,7 @@ static bool StatPageInput(View *view, u16 input)
 
   u32 sel = page->selected;
   StatCell *cur = &page->cells[sel];
-  i16 x = CellCenter(cur);
+  i16 x = cur->view->bounds.left;
 
   // autokey stops at the ends; wrapping around takes a fresh press
   if (KeyFired(BTN_UP)) {
@@ -346,7 +348,7 @@ static void DrawCheckStatView(View *view)
   Rect box;
   SetRect(&box, view->bounds.right - sz - 2, view->bounds.top + 2, view->bounds.right - 2,
       view->bounds.top + 2 + sz);
-  SetBackground(WIN_BG);
+  SetBackground(BG);
   EraseRect(&box);
   FrameRect(&box);
   if (StatValue(v->stat) > 0) {
@@ -378,13 +380,13 @@ static void DrawTextStatView(View *view)
 }
 
 static void AddNumCell(StatPage *page, u32 row, Rect *bounds, char *label,
-    char *stat, bool adj, bool signedDisplay)
+    char *stat, bool signedDisplay)
 {
   StatCell cell = {0};
   cell.row = (u16)row;
   cell.statName = stat;
-  EditStatView *num = NewEditStatView(label, stat, adj, bounds);
-  num->numView.signedDisplay = signedDisplay;
+  EditStatView *num = NewEditStatView(label, stat, bounds);
+  num->numView.signedDisplay = num->numView.showSign = signedDisplay;
   cell.view = (View*)num;
   cell.editor = (View*)&num->numView;
   VecPush(page->cells, cell);
@@ -539,16 +541,13 @@ static void Place(Layout *l, bool wide, Rect *r)
   }
 }
 
-static bool Derived(char *stat) { return GetStat(stat)->numDeps > 0; }
-
-// a number: derived stats edit as an adjustment on their formula, the rest
-// as the value itself
+// a number: edits as the total it shows
 static void Num(Layout *l, char *label, char *stat, bool sign)
 {
   Rect r;
   u32 row = l->row;
   Place(l, false, &r);
-  AddNumCell(l->page, row, &r, label, stat, Derived(stat), sign);
+  AddNumCell(l->page, row, &r, label, stat, sign);
 }
 
 static void Check(Layout *l, char *label, char *stat)
@@ -633,9 +632,6 @@ void InitStatPage(StatPage *page)
   Layout *l = &lay;
   Rect r;
 
-  // adj (see NewEditStatView): stats with a constant base edit as totals;
-  // derived stats edit as adjustments on top of their calculated value
-
   Header(l, "Character");
   Num(l, "Level", "Level", false);
   Num(l, "Prof Bonus", "PB", true);
@@ -694,9 +690,9 @@ void InitStatPage(StatPage *page)
     i16 col = (i16)(i % 2);
     i16 left = Col(l, col);
     SetRect(&r, left, l->y, left + pairW - 44, l->y + lineHeight);
-    AddNumCell(page, l->row, &r, abl[i].label, abl[i].score, false, false);
+    AddNumCell(page, l->row, &r, abl[i].label, abl[i].score, false);
     SetRect(&r, left + pairW - 42, l->y, left + pairW - 22, l->y + lineHeight);
-    AddNumCell(page, l->row, &r, "", abl[i].mod, true, true);
+    AddNumCell(page, l->row, &r, "", abl[i].mod, true);
     SetRect(&r, left + pairW - 14, l->y, left + pairW, l->y + lineHeight);
     NewSelCell(page, l->row, &r, ProfGet, ProfSet, &savePairs[i],
         savePairs[i].prof, savePairs[i].exp,
@@ -730,7 +726,7 @@ void InitStatPage(StatPage *page)
     i16 col = (i16)(i % 2);
     i16 left = Col(l, col);
     SetRect(&r, left, l->y, left + pairW - 22, l->y + lineHeight);
-    AddNumCell(page, l->row, &r, skl[i].label, skl[i].stat, true, true);
+    AddNumCell(page, l->row, &r, skl[i].label, skl[i].stat, true);
     SetRect(&r, left + pairW - 14, l->y, left + pairW, l->y + lineHeight);
     NewSelCell(page, l->row, &r, ProfGet, ProfSet, &skillPairs[i],
         skillPairs[i].prof, skillPairs[i].exp,
@@ -782,9 +778,9 @@ void InitStatPage(StatPage *page)
     i16 col = (i16)(i % 2);
     i16 left = Col(l, col);
     SetRect(&r, left, l->y, left + pairW - 34, l->y + lineHeight);
-    AddNumCell(page, l->row, &r, slotLabels[i], slotUsed[i], false, false);
+    AddNumCell(page, l->row, &r, slotLabels[i], slotUsed[i], false);
     SetRect(&r, left + pairW - 28, l->y, left + pairW, l->y + lineHeight);
-    AddNumCell(page, l->row, &r, "/", slotMax[i], true, false);
+    AddNumCell(page, l->row, &r, "/", slotMax[i], false);
     if (col == 1) { l->y += lineHeight; l->row++; }
   }
   l->y += lineHeight; l->row++;  // the odd ninth level half-fills the last row

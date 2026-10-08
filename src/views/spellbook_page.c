@@ -209,11 +209,12 @@ static void SpellListDraw(View *view)
 
     // every row draws black; READY (prepared, claimed, or a known cantrip
     // — the prepared union carries all three) marks with a small dot in
-    // the left gutter (sharing the cursor's lane is fine)
+    // the left gutter, where the cursor's arrow covers it whole: its
+    // three widest rows
     SetColor(BLACK);
     if (SpellPrepared(spell->id)) {
-      Rect dot = { (i16)(row.left - 7), (i16)(baseline - 5),
-                   (i16)(row.left - 4), (i16)(baseline - 2) };
+      Rect dot = { (i16)(row.left - 7), (i16)(baseline - 4),
+                   (i16)(row.left - 4), (i16)(baseline - 1) };
       FillRect(&dot, BLACK);
     }
 

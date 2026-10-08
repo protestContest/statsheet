@@ -468,8 +468,8 @@ box around itself and hints at its input, such as arrows.
 
 The **number control** shows a number. Selected, it draws a box; activated, arrows
 appear and the D-pad changes the value; [A] accepts and [B] cancels. It has "get
-value" and "set value" callbacks and a "show sign" option, so a stat can show its total
-inactive and its signed adjustment while editing.
+value" and "set value" callbacks and a "show sign" option. A stat edits as the total it
+shows; what differs from the calculated value becomes its adjustment.
 
 The **scroll view** draws its child at an offset along one axis, changed by the D-pad,
 and clips the child to its bounds. It usually scrolls a line of text at a time. Its

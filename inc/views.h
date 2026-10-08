@@ -326,7 +326,7 @@ typedef struct EditStatView {
   char *statName;
 } EditStatView;
 
-EditStatView *NewEditStatView(char *label, char *statName, bool editAdj, Rect *bounds);
+EditStatView *NewEditStatView(char *label, char *statName, Rect *bounds);
 
 typedef struct {
   View asView;
