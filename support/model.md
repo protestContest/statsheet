@@ -1253,15 +1253,16 @@ Level 3
 …
 Character
   Heroic Inspiration          [■]
-  Light Weapons
 ```
 
 - **Grouped by level (each feature's level), newest first.** [A] on a level header
   reopens that level's checklist, with every choice remembered, to fix a forgotten row or change a
   pick.
 - **A Character section** closes the page, below Level 1: what the `Character` card
-  grants every character (Heroic Inspiration, the Light property, the weapon
-  masteries), so core rules don't crowd the first level.
+  grants every character (Heroic Inspiration), so it doesn't crowd the first level.
+  Cards in the `Rules` category (the Light property, the weapon masteries) are core
+  rules: never displayed, on this page or in a checklist; they act inside the flows
+  (an attack's offer, whose [Select] shows the card).
 - **Within a level, the order is derived:** rows with something to do or see (an
   `onuse` or a widget) first, then passive features, then origin cards (class,
   background, species); ties keep grant order. No `viewpriority`.

@@ -233,7 +233,7 @@ adds 1d4 only on saves.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers); a class's features, the class's name (`Wizard`); `Origin Feats`, `General Feats`, `Epic Boons`. Effects: `Conditions`, `Combat` (cover, Dodging, Hidden, Concentration), `Senses` (Darkvision, Blindsight, Tremorsense, Truesight), `Spell Effects`, `Feature Effects`, `Item Effects` (what a spell, feature or item puts on the character; these are companions of that card), `Other`. Spells: none |
+| `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers); a class's features, the class's name (`Wizard`); `Origin Feats`, `General Feats`, `Epic Boons`; `Rules` (a core rule every character has, never displayed: it acts only inside the flows). Effects: `Conditions`, `Combat` (cover, Dodging, Hidden, Concentration), `Senses` (Darkvision, Blindsight, Tremorsense, Truesight), `Spell Effects`, `Feature Effects`, `Item Effects` (what a spell, feature or item puts on the character; these are companions of that card), `Other`. Spells: none |
 | `policy` | `unique` / `many` | what happens when the card is added while an instance exists; for items, stacking (§D.2) |
 | `variants` | list of strings | the variants a picker offers: `{"Drow" "High Elf" "Wood Elf"}`. Code may add any variant |
 | `variant` | string | a preselected variant, one of the card's `variants`: the instance takes it when this card itself is assigned, with no picker. A tag the DM hands out as "Resistance (Fire)" is the Resistance card with `variant: Fire` |
@@ -1171,9 +1171,10 @@ These exist ROM-wide. Add them by name; never define another card with the same 
 One shared feature card goes with them: **`Character`** (`=F Character`), the root.
 The engine grants it once at creation, before the Class, Background and Species
 picks; its `onadd` grants what every character has: Heroic Inspiration, and the core
-weapon rules as cards (the Light property's extra attack, the mastery properties). It
-shows no row itself; what it grants is listed in the Features page's Character
-section, below Level 1.
+weapon rules as cards (the Light property's extra attack, the mastery properties), in
+the `Rules` category. It shows no row itself; what it grants is listed in the Features
+page's Character section, below Level 1, except `Rules` cards, which are never
+displayed (they act inside the flows: an attack's offer, a verdict's reminder).
 
 | Card | Variant | Notes |
 |---|---|---|

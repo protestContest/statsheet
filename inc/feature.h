@@ -32,6 +32,9 @@ bool IsCharacterRoot(Feature *f);
 // granted by the Character root, directly or down its Source chain: the core
 // rules every character has (the Features page's Character section)
 bool FromCharacter(Feature *f);
+// category Rules: a core rule every character has (the Light property, the
+// weapon masteries), never displayed; its hooks act inside the flows
+bool IsRulesCard(Card *def);
 // Levels: a lowered Level drops the features above it at the flow's next
 // boundary; a level-up gives parentless `levels` features their new level
 void RunPendingLevelChange(void);

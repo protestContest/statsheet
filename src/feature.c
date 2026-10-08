@@ -313,6 +313,11 @@ Feature *GrantCharacter(void)
 
 bool IsCharacterRoot(Feature *f) { return f && f->def->id == HashStr("Character"); }
 
+bool IsRulesCard(Card *def)
+{
+  return CardStringHash(def, HashStr("category")) == HashStr("Rules");
+}
+
 bool FromCharacter(Feature *f)
 {
   for (u32 guard = 0; f && guard < 32; guard++) {

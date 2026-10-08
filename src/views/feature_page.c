@@ -93,12 +93,17 @@ static void RebuildRows(FeaturePage *page)
   u8 *rank = Alloc(n ? n : 1);
   bool *core = Alloc((n ? n : 1) * sizeof(bool));
   i32 top = 0;
+  u32 shown = 0;
   for (u32 i = 0; i < n; i++) {
-    Feature *f = fs[i] = FeatureAt(i);
-    rank[i] = (u8)RowRank(f);
-    core[i] = FromCharacter(f);
+    Feature *f = FeatureAt(i);
+    if (IsRulesCard(f->def)) continue;  // a core rule: never displayed
+    fs[shown] = f;
+    rank[shown] = (u8)RowRank(f);
+    core[shown] = FromCharacter(f);
     top = Max(top, f->level);
+    shown++;
   }
+  n = shown;
 
   bool anyPinned = false;
   for (u32 i = 0; i < n; i++) {

@@ -373,7 +373,8 @@ static void PushHeading(void *owner, char *text, u32 depth)
 // on the Features page, so no level's tree lists them
 static bool InTree(Feature *f, Feature *node)
 {
-  if (f->removing || f->level != treeLevel || IsCharacterRoot(f) || FromCharacter(f)) return false;
+  if (f->removing || f->level != treeLevel || IsCharacterRoot(f) || FromCharacter(f)
+      || IsRulesCard(f->def)) return false;
   if (node) return f->source == node->id;
   Feature *parent = f->source ? FeatureById(f->source) : nil;
   return !parent || parent->level != treeLevel || IsCharacterRoot(parent);
