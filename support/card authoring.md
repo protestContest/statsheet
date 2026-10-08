@@ -211,8 +211,8 @@ adds 1d4 only on saves.
 | `^Choose` options from values labelled by their own name (`list -- options`) | `( { ) [ ( { ) : } ] ^Each }`: the aux stack carries a value past `{`, so it lands inside the list |
 | keep the list items that pass a test | `{"INT" "WIS" "CHA"} [ ^GetStat 12 > ] ^Filter` |
 | a list built conditionally | `{ [ Level 4 < [ "INT" ] ? ] . "WIS" }`: a list collects whatever the code between its braces pushes, so a called guard adds an item or nothing |
-| a stat by computed name | `"L3Slots" ^GetStat`, or a `^Format` result: `3 "L%dSlots" ^Format ^GetStat` |
-| the slot levels with a slot left (`-- list`) | `{ MaxSpellLevel [ 1 + ] ^Times } [ : "L%dSlots" ^Format ^GetStat \ "L%dSlotsUsed" ^Format ^GetStat - 0 > ] ^Filter` |
+| a stat by computed name | pick it from a list of literal names: `{"SaveSTRProf" "SaveDEXProf" "SaveCONProf" "SaveINTProf" "SaveWISProf" "SaveCHAProf"} i @ ^GetStat`. Never build a stat name with `^Format`; spell slots have their own verbs (§H.9) |
+| the slot levels with a slot left (`-- list`) | `{ MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter` |
 | a cast level with a fallback for hand-added effects | `"CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] .` (3 = the spell's base level) |
 
 ### B.5 Text
@@ -1010,7 +1010,9 @@ An unknown spell name alerts; ^Cast, ^CastAt and ^Prepay give -1.
 | `spell maxLevel ^Prepay` | the ways to cast it (slot levels up to `maxLevel`), the gate, paying, the announcement; `-- level` (-1 cancelled, nothing spent). Store `{spell level}` and resolve later (`^Resolve`, or `^CastAt` for one aimed at someone else) |
 | `spell level ^Resolve` | resolve only, as Stored: the spell takes effect on you (Contingency); `--`. A stored spell aimed at someone else (Glyph of Warding) replays with `^CastAt`, as does Wish's duplicate |
 | `level ^ExpendSlot` | `-- 1/0`: spend a slot without casting |
-| `rows budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog. `rows` a list of `{label total used cost}`; rows with no slots (total 0) aren't shown. It changes nothing: `counts` has one entry per row in `rows` order (0 for rows not shown), the slots recovered from each, which the card applies (Arcane Recovery lowers the `L1SlotsUsed`… stats) |
+| `level ^SlotsLeft` | `-- n`: unspent slots of that level |
+| `n level ^RestoreSlots` | regain n slots of that level, capped at the level's total (Arcane Recovery applies its `^PickSlots` counts this way) |
+| `maxLevel budget info ^PickSlots` | `-- counts confirmed`: the slot-recovery dialog, one row per slot level from 1 to `maxLevel` that has slots, each costing its level from `budget`. It changes nothing: `counts` has one entry per level (0 for none), the slots recovered at each, which the card applies with `^RestoreSlots` (Arcane Recovery: `5 budget info ^PickSlots`) |
 
 ### H.10 Damage and HP (to you)
 | Trap | Effect |
