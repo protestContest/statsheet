@@ -91,6 +91,15 @@ Leave these as prose, a reminder, or the table's call:
    - **A "can't" the engine doesn't enforce** (Slow's "can't take Reactions", "an
      action or a Bonus Action, not both") is a reminder where the player looks (an info
      row in Defend or the turn lists), never faked by spending a resource.
+   - **A rule acting on what the sheet doesn't hold** (the turn order, another
+     creature's numbers: Alert's Initiative swap) is a reminder at that moment (an info
+     row on the initiative roll), not a simulation the player types numbers into.
+   - **A benefit on saves against a condition** (Dwarf's Advantage against Poisoned):
+     automatic when the save's `SaveCondition` is already set up the chain (a repeat
+     save sets it), otherwise an offer on the save; no question on every save.
+   - **"Once per turn" that applies on other creatures' turns too** (Portent) can't be
+     tracked, since the app sees only your turns: say it in the offer's detail. A `turn`
+     pool is for limits within your own turn.
    - **"While X"** is checked in each hook (`Speed 0 >`): the card skips applying
      while X doesn't hold, and stays, since X can hold again.
    - **"You lose this if X"** ends the card: each hook checks X, and when it holds the
@@ -202,7 +211,8 @@ adds 1d4 only on saves.
 | `^Choose` options from values labelled by their own name (`list -- options`) | `( { ) [ ( { ) : } ] ^Each }`: the aux stack carries a value past `{`, so it lands inside the list |
 | keep the list items that pass a test | `{"INT" "WIS" "CHA"} [ ^GetStat 12 > ] ^Filter` |
 | a list built conditionally | `{ [ Level 4 < [ "INT" ] ? ] . "WIS" }`: a list collects whatever the code between its braces pushes, so a called guard adds an item or nothing |
-| a stat by computed name | `"L3Slots" ^GetStat` |
+| a stat by computed name | `"L3Slots" ^GetStat`, or a `^Format` result: `3 "L%dSlots" ^Format ^GetStat` |
+| the slot levels with a slot left (`-- list`) | `{ MaxSpellLevel [ 1 + ] ^Times } [ : "L%dSlots" ^Format ^GetStat \ "L%dSlotsUsed" ^Format ^GetStat - 0 > ] ^Filter` |
 | a cast level with a fallback for hand-added effects | `"CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] .` (3 = the spell's base level) |
 
 ### B.5 Text
@@ -279,7 +289,8 @@ onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
   plus [Skip]; picking one removes it. Either can be skipped, and the `NoMaterial`
   mark (a scroll) skips both. Every costly component has an item card (Diamond,
   Pearl…), and each form a spell names has one or is a tag ("Diamond Dust"): name the
-  item the player would carry.
+  item the player would carry, the priced part of a compound ("salt and powdered silver
+  worth 100+ GP": `Powdered Silver 100 consumed`).
 - **`E`:** at resolve, the engine adds the generic `Spell` row with the spell as its
   variant ("Spell (Arcane Lock)"). Set it for a lasting spell with no effect card of
   its own. A spell **with** its own effect card adds it in `onuse`
@@ -591,7 +602,8 @@ Cards don't write the flows' fields, except a spell's `Duration` (§K.2). They c
   **enclosing cast's** fields as a list `{key value …}` (Spell, CastLevel, Ability, Source;
   never roll or attack fields), stored in a plain slot. `"origin" ^GetState [ … ]
   ^WithContext` runs the quote with that frame pushed, sharing the data stack. Use it when an effect makes rolls later that must
-  still count as the spell (so Elemental Adept applies to Cloudkill's later damage).
+  still count as the spell (so Elemental Adept applies to Cloudkill's later damage);
+  inside it, `SpellSaveDC`, `SpellAttackMod` and `SpellMod` use the cast's ability.
 - **cast with an item's own numbers** (a Spell Scroll's DC and attack bonus): wrap the
   cast in a context holding `SpellSaveDC` and `SpellAttackMod`; inside it those stats
   read the given values. A scroll consumes no material, so it sets the `NoMaterial`
@@ -845,6 +857,8 @@ labelled **Trigger**, which the player presses when it happens.
 - **Recurring choices** ("at each level, learn two spells") are a feature with a level
   `levels` list and `policy: many` (§C.4): each level gets a new instance with its own
   `setup` rows and state, recording its level, so lowering the level removes its picks.
+- **A card added from code whose `setup` slots are already set** (Aid's amount copied
+  from its cast) opens nothing.
 - **`setup`** runs at grant (on the creation or level-up checklist), when the player
   adds the card (Add Item, Add Effect, a scan; Add Feature opens the current level's
   checklist on the new card), and again from the card's Edit. A card added from code
@@ -899,13 +913,13 @@ labelled **Trigger**, which the player presses when it happens.
 | `variant ^SetVariant` | re-variant Self (refused with an alert if that (name, variant) exists) |
 | `^Equipped` / `^Attuned` | `-- 0/1` (items) |
 | `^RemoveSelf` | remove Self (and its children). The running callback finishes: its return value and marks still count |
-| `^UseSelf` | run Self's `onuse` (an effect's Trigger, a feature's Use) and push its `done`, so a list entry can share it: `[ ^UseSelf ]` |
+| `^UseSelf` | run Self's `onuse` (an effect's Trigger, a feature's Use) and push its `done`, so a list entry can share it: `[ ^UseSelf ]`. It keeps the current context: from a roll offer it still sees the roll |
 
 ### H.4 Pools
 | Trap | Effect |
 |---|---|
 | `name ^Remaining` | `-- n` |
-| `n name ^Spend` | `-- 1/0`: spend n uses; refused (0, with an alert) if fewer remain |
+| `n name ^Spend` | `-- 1/0`: spend n uses; refused (0, with an alert) if fewer remain; 0 uses is a harmless 1 |
 | `n name ^Restore` | add n back, capped at max |
 
 ### H.5 Effects
@@ -958,8 +972,8 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 | `record ^Attack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed), once the damage roll after a hit is done |
 | `item ^WeaponAttack` | `-- record`: the weapon record the attack list builds for that weapon (its first grip), to attack with a particular one ("the same weapon": Hew; "your other Light weapon"); 0 for an item that isn't a weapon |
 | `filter ^PickAttack` | `-- record` or 0: a menu of your weapon entries as the attack list shows them (each grip, thrown; not Unarmed Strike). `filter` is 0 for every weapon, or a quote `item -- 0/1` choosing which: `[ : "light" ^ItemInfo \ "w" ^GetState = 0 = & ]` offers your other Light weapons. When only one entry qualifies it's picked without a menu; 0 when none does or the menu is dismissed |
-| `num die mod type ^AddDice` | add a group to the open roll (§E.4); its dice start unrolled |
-| `die value ^SetDie` | set a die's value, clamped to 1..size |
+| `num die mod type ^AddDice` | add a group to the open roll (§E.4); its dice start unrolled; a flat group (no dice) counts in the total at once |
+| `die value ^SetDie` | set a die's value, clamped to 1..size; the die isn't made fresh (a foretold 1 isn't "rolled") |
 | `die ^UnrollDie` | mark a die unrolled |
 | `flag ^SetFlag` | `"Advantage"`, `"Disadvantage"`, `"Crit"` (set-only); records Self as a source the player sees on [Select]. On a test whose d20 has rolled, Advantage or Disadvantage adds a second, unrolled d20: `^RollDice` rolls it, and the kept die follows the flag (Lucky) |
 | `^RollDice` | roll every unrolled die |
@@ -1039,7 +1053,8 @@ A guard inside the quote exits only that iteration.
 | `labels [ -- index ] ^Options` | one label from a list |
 | `n ^Tile` | an 8×8 tile from the sprite sheet (0 = its first tile) |
 
-Pools get a charges widget automatically.
+Pools get a charges widget automatically; a `viewdef` replaces it (an HP-sized pool:
+`[ "hp" ^Remaining ] ^Value " HP" ^Label`).
 
 ## I. Stats
 
@@ -1056,7 +1071,7 @@ any count above 0 means proficient, so two sources of one skill never double it.
 | Group | Stats |
 |---|---|
 | Level | `Level`, `PB`, `Class`, `Subclass`, `Species`, `Background` |
-| HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON`, `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back, and `MaxHPBonus`: a flat bonus, Aid's 5 per slot level, Boon of Fortitude's 40), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
+| HP | `HP` (without temporary HP), `MaxHP` (from `HitDieType`, `Level`, `ModCON`, `MaxHPPerLevel`: a per-level bonus cards add to, Dwarven Toughness 1, Tough 2, so lowering the level takes it back, and `MaxHPBonus`: a flat bonus, Aid's 5, plus 5 per slot level above 2, Boon of Fortitude's 40), `TmpHP`, `NumHitDie` (remaining), `HitDieType` (set by the class card) |
 | Abilities | `STR` `DEX` `CON` `INT` `WIS` `CHA` (each the larger of its base score and its floor); `STRBase` … `CHABase` (the score: creation and increases add here); `STRFloor` … `CHAFloor` (0, or an item's "your score is N"); `ModSTR` … `ModCHA` |
 | Saves | `SaveSTR` … `SaveCHA`; `SaveBonus` (added to every save, death saves too: Cloak of Protection); counters `SaveSTRProf` …, `SaveSTRExp` … |
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival`; counters `<Skill>Prof`, `<Skill>Exp` |
@@ -1065,7 +1080,7 @@ any count above 0 means proficient, so two sources of one skill never double it.
 | AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
 | Movement | `Speed` (30 plus `SpeedBonus`, never below 0); `SpeedBonus` (Exhaustion −5 a level, Speedy +10); `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it; while it's above 0, every speed shows 0) |
 | Combat | `Initiative` (adds PB while the `InitiativeProf` counter is above 0: Alert), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod`; `Attacks` (attacks per Attack action, 1 by default; sources don't add: Extra Attack raises it to 2 while it works, Three Extra Attacks to 4, as with the speeds; a limit like Slow's "one attack" lowers it by a stored delta) |
-| Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
+| Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card; 0 without a Spellcasting or Pact Magic feature, which is how a feat's prerequisite tests for one: `SpellAbility 0 = 0 =`), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk` (positive = something stops your movement), `WieldingShield` (positive = a shield is equipped; the engine keeps it) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
 | Turn | `ReactionUsed`, `BonusActionUsed` (1 once spent: read them to gate; spend with `^SpendTime`; Take Turn and Begin Combat clear them) |
@@ -1140,7 +1155,8 @@ gets another instance, a `unique` one opens its row's menu.
 - `^AddDependent` for effects your card causes (they go when your card goes); `^AddEffect`
   for facts that outlast it (Unconscious leaving you Prone).
 - **Buffs that can target an ally** ("a creature you touch"): ask
-  `"Cast on yourself?" "You" "Other" ^Confirm`; on You add the spell's effect card, on
+  `"Cast on yourself?" "Other" "You" ^Confirm` (You, the likely answer, second and
+  pre-selected; Other returns 1); on You add the spell's effect card, on
   Other the generic row (`"Name" "Spell" ^AddDependent`), or nothing for a
   Concentration spell, whose Concentration row already tracks it. Don't set E. Skip the
   question when `"Stored" ^Context` is set: a stored spell takes effect on you. A buff
@@ -1191,7 +1207,7 @@ gets another instance, a `unique` one opens its row's menu.
 | "until the end of your next turn" | a flag set at `turn.start`; `turn.end` removes when the flag is set |
 | "1 minute" | 10 of your turns (counted at your `turn.start`s, so a reaction cast on another creature's turn starts counting at yours): `state: { turns: 10 }`, `turn.start` counts down and removes at 0, a widget shows what's left (`viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label`); out of combat it lasts until removed or the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`). End Combat doesn't end it: a fight can be shorter than a minute |
 | "10 minutes", "1 hour" | removed at the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`), or by hand |
-| "8 hours", "24 hours" | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
+| 2 to 24 hours | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
 | longer ("Until dispelled", days) | by hand |
 | a `many` group that all ends at once | the oldest removes the group: `"X" ^HasEffect "X" ^RemoveEffect` |
 | "until you finish a long/short rest" | `longrest.end` / `shortrest.end` |
@@ -1208,6 +1224,9 @@ Mark: 8 hours at levels 3–4, 24 at 5+; Magic Circle) sets `Duration` on its ca
 cast.before: \ "Hunter's Mark" = 0 = [ _ ] ? : 5 < [ 3 < [] ? "8 hr" "Duration"
   ^SetContext ] ? _ "24 hr" "Duration" ^SetContext
 ```
+A spell with its own effect card (Magic Circle) has its effect read the cast in
+`onadd` (`"Duration" ^Context`, or `"CastLevel" ^Context`) and expire by that; nothing
+else reads `Duration` for it.
 
 ### K.3 Things to avoid
 
@@ -1293,8 +1312,8 @@ duration: 8 hr
 flags: VS
 material: a piece of cured leather
 classes: Sorcerer Wizard
-onuse: _ "Cast on yourself?" "You" "Other" ^Confirm
-  0 = [ "Mage Armor" "Spell" ^AddDependent ] ?
+onuse: _ "Cast on yourself?" "Other" "You" ^Confirm
+  [ "Mage Armor" "Spell" ^AddDependent ] ?
   0 "Mage Armor" ^AddDependent
 
 =E Mage Armor
@@ -1372,7 +1391,6 @@ defend.list: "luck" ^Remaining 1 < [ {} ] ?
 **One button, a menu inside (Portent):**
 ```
 state: { d1: 0, d2: 0 }
-onadd: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState
 longrest.end: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState
 roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
@@ -1389,11 +1407,13 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
 (A used die reads 0; picking it alerts. The foretold value stays on the aux stack
 while `^Each` sets every test d20 to it.)
 
-**Automatic fix on fresh dice (Elemental Adept, the damage type as its variant):**
+**Automatic fix on fresh dice (Elemental Adept, the damage type as its variant):** a
+spell's damage roll that deals the chosen type turns each fresh 1 into a 2, guarded
+against a type not yet picked.
 ```
-roll.after: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & 0 = [] ?
-  ^Dice [ : "fresh" ^DieInfo \ : "value" ^DieInfo 1 = \ "type" ^DieInfo ^Variant = & & ]
-  ^Filter [ 2 ^SetDie ] ^Each
+roll.after: ^Variant 0 = [] ? "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & 0 = [] ?
+  ^Dice [ "type" ^DieInfo ^Variant = ] ^Filter # 0 = [] ?
+  ^Dice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter [ 2 ^SetDie ] ^Each
 ```
 A rider on one type checks the dice, since a roll can mix types: "this roll deals
 Piercing" is `^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter # 0 >`.

@@ -376,7 +376,7 @@ offer button.
 | **Target** | Heal | You, Other, You + others | every heal (skipped when the caller already knows) |
 | **Relies on** | Check | Sight, Hearing, Both, Neither | Blinded, Deafened |
 | **Source** | Save | Spell, Other magic, Nonmagical | Spell Resistance, Circle of Power |
-| **Condition** (imposed or ended) | Save | None, or one of the 15 conditions | Dwarf, Elf, Halfling Brave, Antitoxin, Protection from Poison, Aura of Purity |
+| **Condition** (imposed or ended) | Save | None, or one of the 15 conditions | set by callers that know it (a repeat save, Concentration's 0); Dwarf, Elf, Halfling Brave, Antitoxin, Protection from Poison and Aura of Purity read it, and offer their benefit on the save when it isn't set, rather than asking on every save |
 | **Damage type** | taking damage | None, or one of the 13 types (skipped when the caller already knows) | every typed Resistance, Immunity and Vulnerability; Heavy Armor Master; Shield |
 | **Damage source** | taking damage | Spell, Other magic, Nonmagical | Spell Resistance, Aura of Warding |
 | **Damage attack** | taking damage | Melee, Ranged, Not an attack | Heavy Armor Master, Fire Shield, Armor of Agathys |
@@ -525,7 +525,7 @@ that cards add through `turn.rows` (below):
 - **The standard actions:**
   - Dash, Disengage, Help, Ready: only marked as used;
   - Dodge: adds the Dodging effect;
-  - Hide: a Stealth check, DC 15, adding Hidden on a Pass;
+  - Hide: a Stealth check (Skill "Stealth", so Stealth riders and reminders apply), DC 15, adding Hidden on a Pass;
   - Search, Study, Influence: a menu of the action's skills with their modifiers,
     then that check: Search is WIS (Insight, Medicine, Perception, Survival), Study
     INT (Arcana, History, Investigation, Nature, Religion), Influence CHA (Deception,
