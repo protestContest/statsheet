@@ -316,7 +316,8 @@ draws its own title bar through the shared page shell. [Start] opens the Start m
 all other input goes to the page. Page rows are one line tall.
 
 **Features page.** Grouped by level (the level each feature came at), newest first,
-under a Pinned section;
+under a Pinned section and above a Character section (what the `Character` card grants
+every character);
 see model.md "The Features page". [A] on a feature row is the Use / Edit dispatch
 above; [A] on a level header reopens that level's checklist.
 

@@ -59,8 +59,8 @@ mastery property (`"mastery" ^ItemInfo`); one stat per weapon kind (`DaggerMaste
 set by what unlocks it (Weapon Master, the Barbarian's Weapon Mastery), like the tool
 proficiency stats. Masteries apply or show inside the attack and damage dialogs (A2's
 verdict hook): Graze's damage on a miss, Cleave's extra attack, Topple's DC, Push, Sap
-and Slow as reminders, Vex as "Vex: same target?" on your next attack (Advantage on
-Yes; asked only while pending). Nick moves A6's off-hand attack into the attack list,
+and Slow as reminders, Vex as an offer on your next attacks while pending ("Vex:
+Advantage", a benefit the table judges). Nick moves A6's off-hand attack into the attack list,
 as part of the Attack action (*open:* which weapon must have Nick).
 Extra attacks: a stat `Attacks` (default 1; sources keep the larger, like the speeds:
 Fighter 2/3/4, Barbarian, Monk, Paladin, Ranger 2). The engine counts attacks in the

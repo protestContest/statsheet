@@ -81,10 +81,16 @@ Leave these as prose, a reminder, or the table's call:
    `damage.before` if it changes the damage, `damage.after` if it responds to it.
 4. **Mandatory → automatic; optional ("you can") → an offer.** Optional but always
    beneficial (Elemental Adept's 1s → 2s) → automatic. Mandatory but only the table
-   knows if it applies (Frightened "while the source is in sight", Grappled "a target
-   other than the grappler") → a question at that moment (`^Confirm`, or a shared
-   question), never an offer: an optional button for a mandatory rule, a penalty above
-   all, gets forgotten.
+   knows if it applies: a **penalty** (Frightened "while the source is in sight",
+   Grappled "a target other than the grappler") → a question at that moment
+   (`^Confirm`, or a shared question), never an offer, since an optional button for a
+   penalty gets forgotten; a **benefit** → applied automatically when it nearly always
+   holds (Invisible's Advantage: the player unticks it against the rare foe who sees
+   them, "Set by" says why), or an offer on the roll it applies to when only the table
+   knows (Hunter's Mark's d6 "against your quarry", Vex's Advantage).
+   - **A "can't" the engine doesn't enforce** (Slow's "can't take Reactions", "an
+     action or a Bonus Action, not both") is a reminder where the player looks (an info
+     row in Defend or the turn lists), never faked by spending a resource.
    - **"While X"** is checked in each hook (`Speed 0 >`): the card skips applying
      while X doesn't hold, and stays, since X can hold again.
    - **"You lose this if X"** ends the card: each hook checks X, and when it holds the
@@ -233,6 +239,14 @@ adds 1d4 only on saves.
 | `onedit` | the player corrects the card (Edit) | `--` |
 | `onequip` / `onunequip` | an item is equipped / unequipped | `--` |
 | `onattune` / `onunattune` | the attuned window opens / closes (§G.1) | `--` |
+
+Removing an item closes its windows first (`onunattune`, then `onunequip`), then runs
+`onremove`, so what a window added comes off in that window's closing hook alone. A
+bonus while attuned:
+```
+onattune: ACBonus 1 + "ACBonus" ^SetStat  SaveBonus 1 + "SaveBonus" ^SetStat
+onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
+```
 | `prereq` | feats: may the character take it? (pickers dim feats that fail; Add Feature lets the player take one anyway, after a confirm) | `-- 0/1` |
 
 - `onuse` gives the card a **Use** entry: on a feature's row, an effect's row menu
@@ -264,7 +278,8 @@ adds 1d4 only on saves.
   Cast anyway?". Consumed: a menu of the qualifying items you carry, with their prices,
   plus [Skip]; picking one removes it. Either can be skipped, and the `NoMaterial`
   mark (a scroll) skips both. Every costly component has an item card (Diamond,
-  Pearl…).
+  Pearl…), and each form a spell names has one or is a tag ("Diamond Dust"): name the
+  item the player would carry.
 - **`E`:** at resolve, the engine adds the generic `Spell` row with the spell as its
   variant ("Spell (Arcane Lock)"). Set it for a lasting spell with no effect card of
   its own. A spell **with** its own effect card adds it in `onuse`
@@ -396,7 +411,7 @@ and `spells.prepared`, whose shapes are in their rows:
 | `label` | button or menu text: a string (a literal or a `^Format` result). **Same-label offers collapse** to one, so give companion offers labels distinct from their spell ("Witch Bolt: arc", not "Witch Bolt") |
 | `action` | a quote run when picked; its contract depends on the hook (§G). In `attack.list` it may instead be an attack record (§E.5) |
 | `detail` | dim right-column text (a string), or 0 |
-| `enabled` | optional, default 1; 0 shows the offer dimmed and unselectable. In `defend.list` and the rest rows, an offer with `enabled` 0 is an **info row**: a line to read, such as "Blur: attackers have Disadvantage" |
+| `enabled` | optional, default 1; 0 shows the offer dimmed and unselectable: an **info row**, a line to read with its detail ("Blur: attackers have Disadvantage"), in any list. Its action is never run; write `[ 0 ]` |
 
 ### E.3 Checklist rows
 
@@ -478,8 +493,8 @@ ability (STR melee, thrown melee weapons too; DEX ranged; the better for finesse
 (Disadvantage with STR or DEX under 13), the magic bonus, and the attack context fields.
 **Core weapon rules beyond that are cards** that `Character` grants (§J): the Light
 property's extra attack and the mastery properties. They read the attack's weapon
-(`"Weapon" ^Context`), its data (`"light"`, `"mastery"` `^ItemInfo`) and the
-character's mastery stats (§I), and act on the verdict (`roll.verdict`). `two-handed`,
+(`"Weapon" ^Context`), its data (`"light"`, `"mastery"`, `"mastered"` `^ItemInfo`),
+and act on the verdict (`roll.verdict`). `two-handed`,
 `loading`, `reach` and ammunition stay prose. One suit of armor and one shield at a
 time are the engine's: equipping a second is refused. Cards
 read a weapon's data with `item field ^ItemInfo` (§H.11); an attack's weapon is
@@ -545,7 +560,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 
 | Key | Set by | Values |
 |---|---|---|
-| `Kind` | rolls | `"Check"` `"Save"` `"Attack"` `"Damage"` `"Heal"` `"DeathSave"` `"Generic"` |
+| `Kind` | rolls | `"Check"` `"Save"` `"Attack"` `"Damage"` `"Heal"` `"DeathSave"` `"Generic"`; initiative is a `"Check"` with `Skill` `"Initiative"`. A damage roll after an attack is a child of it, so it reads the attack's fields (`Weapon`, `Ability`, `AttackFrom`) and marks |
 | `Ability` | checks, saves, attacks; casts (the spell's spellcasting ability) | `"STR"` `"DEX"` `"CON"` `"INT"` `"WIS"` `"CHA"` |
 | `Skill` | checks | the skill's name (`"Sleight of Hand"`), `"Initiative"`, a tool's name (its variant's, for a tool with variants), or 0 (a plain check) |
 | `DC` | rolls whose DC the app knows | number (10 on a `DeathSave`); 0 when unknown (the DM's) |
@@ -559,6 +574,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 | `HealSource` | heals | set by what started the heal: a cast `"Spell"`, an item's Use `"Item"`, a Hit Die `"HitDie"` (`^SpendHitDie`, rests), anything else `"Feat"` |
 | `Spell` | casts, and everything inside them | the spell |
 | `CastLevel` | casts | the effective cast level (0 for cantrips) |
+| `Duration` | a spell's own `cast.before` | the duration its cast level gives, when longer than its `duration` (`"8 hr"`); Concentration and the generic Spell row read it when installed, else the spell's `duration` |
 | `Stored` | `^Resolve` | 1 |
 | `Source` | rolls, casts | the instance that started the roll or cast |
 | `Rest` | rests | `"Short"` `"Long"` |
@@ -567,7 +583,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 
 ### F.3 Writing
 
-Cards don't write the flows' fields. They can:
+Cards don't write the flows' fields, except a spell's `Duration` (§K.2). They can:
 - set **marks** (`"key" ^SetApplied`, read with `"key" ^Applied`), which last as long
   as the innermost open roll or cast frame (including one pushed by `^WithContext`);
 - answer **shared questions** (`"ReliesOn" ^Ask`);
@@ -650,6 +666,7 @@ For a `holdable` item, **equipped means held**: the `equipped` scope and `^Equip
 - An offer action that **changes this roll** uses roll verbs (§H.8). A **separate test**
   the rules call for may open a nested roll.
 - `verdict ^EndRoll` from any roll hook or offer closes the roll with that verdict.
+- Advantage and Disadvantage from different cards cancel (no second d20), as the rules say.
 - `flag ^SetFlag` records your card as a source of the flag: [Select] on the checkbox
   shows "Set by: Bless". The player can still untick it.
 - The roll flow: the roll opens → `roll.before` → the player edits and picks an action
@@ -692,7 +709,10 @@ attack's context) → total read to the table. Damage you deal is never applied.
   leaves nothing behind), clears it at `turn.start` and `combat.end`, and while it's
   set offers "Off-hand attack" in `bonusaction.list` (or `attack.list` with Nick)
   with the other Light weapons, the ability modifier left off the damage unless it's
-  negative.
+  negative: a mark around the attack, and in `roll.before` on its damage a flat group
+  subtracting the modifier when it's positive (a flat group isn't doubled on a crit).
+- **A card's `attack.list` entry doesn't count** against the Attack action's `Attacks`:
+  it's an extra attack (Nick) or a spell's (Fire Bolt, which is the Magic action).
 
 ### G.5 Casting
 
@@ -770,7 +790,7 @@ of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
 
 | Hook | Contract | For |
 |---|---|---|
-| `combat.start` / `combat.end` | `--` | Initiative riders; offering to remove combat-only effects |
+| `combat.start` / `combat.end` | `--` | Initiative riders (`combat.start` runs after Begin Combat has cleared the turn state); offering to remove combat-only effects |
 | `turn.start` / `turn.end` | `--` | expiry, repeated saves on your turn, per-turn rolls (Blink) |
 | `action.list` | `-- offers`; action `-- done` | things that take your Action (not spells: they come from `time:`) |
 | `bonusaction.list` | `-- offers`; action `-- done` | Bonus Action uses (Arcane Ward's recharge, Spiritual Weapon's attack) |
@@ -913,7 +933,7 @@ labelled **Trigger**, which the player presses when it happens.
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
 | `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list; spells you don't know are skipped |
-| `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list or always prepared), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; cantrips always) |
+| `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list or always prepared), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; a cantrip when known or always prepared) |
 
 Spell pickers are `^Choose` over a filtered `^Spells` list (§B.4 for options):
 ```
@@ -929,7 +949,7 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 |---|---|
 | `ability dc info ^SaveRoll` | `-- verdict` (1 pass, 0 fail, -1 dismissed). `info` is a string or 0. `dc` 0 when the DC is the DM's: nothing is pre-selected, the player presses what the DM rules. Never ask the player for a DC just to judge a roll |
 | `skill dc info ^CheckRoll` | `-- verdict`, as `^SaveRoll`. `skill` a skill stat name (`"SleightOfHand"`) or an ability (`"STR"`); the roll's `Skill` field holds the display name (`"Sleight of Hand"`) |
-| `num die mod type ^DamageRoll` | `-- total` (-1 dismissed): a damage roll of one type |
+| `num die mod type ^DamageRoll` | `-- total` (-1 dismissed): a damage roll of one type, titled with Self's card name (a damage roll that opens by itself inside Take Damage says whose it is) |
 | `{ {num die mod type} … } ^DamageRolls` | `-- total` (-1 dismissed): one damage roll of several types, a group per record (Ice Storm) |
 | `num die mod target ^HealRoll` | `-- total` (-1 dismissed). `target` `"You"`, `"Other"`, `"Both"` or 0 to ask; You and Both heal you |
 | `groups title ^RollPool` | `-- total` (-1 dismissed): generic dice, no riders |
@@ -937,7 +957,7 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 | `name kind num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll). `name` is the attack's name (the roll's title, the Attack field): usually the spell's, but an effect's own attack names itself (Alter Self's Natural Weapons). `kind` is `"melee"` or `"ranged"` (`AttackKind`). To act on the damage (Vampiric Touch heals half), offer on the damage roll and read `^RollValue` |
 | `record ^Attack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed), once the damage roll after a hit is done |
 | `item ^WeaponAttack` | `-- record`: the weapon record the attack list builds for that weapon (its first grip), to attack with a particular one ("the same weapon": Hew; "your other Light weapon"); 0 for an item that isn't a weapon |
-| `"weapon" ^PickAttack` | `-- record` or 0: a menu of your weapon entries as the attack list shows them (each grip, thrown); not Unarmed Strike |
+| `filter ^PickAttack` | `-- record` or 0: a menu of your weapon entries as the attack list shows them (each grip, thrown; not Unarmed Strike). `filter` is 0 for every weapon, or a quote `item -- 0/1` choosing which: `[ : "light" ^ItemInfo \ "w" ^GetState = 0 = & ]` offers your other Light weapons. When only one entry qualifies it's picked without a menu; 0 when none does or the menu is dismissed |
 | `num die mod type ^AddDice` | add a group to the open roll (§E.4); its dice start unrolled |
 | `die value ^SetDie` | set a die's value, clamped to 1..size |
 | `die ^UnrollDie` | mark a die unrolled |
@@ -982,7 +1002,7 @@ An unknown spell name alerts; ^Cast, ^CastAt and ^Prepay give -1.
 | `entry container ^PutItemIn` | move an item into a container (0 = top level) |
 | `variant n name ^RemoveItem` | remove up to n of an item (variant 0: any, the plain copies first). Self's own instance goes first when it's that item (a thrown flask), then the newest; removing the last unit is safe |
 | `amount ^Pay` | `-- 1/0`: spend Gold after a confirm; alerts when short |
-| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"damage"` (the weapon's damage type); `"price"` (this item's price); `"mastery"` (its mastery property's name hash, `"Nick"`, or 0); `"bonus"` (the `+N` of a magic variant, else 0); `"ac"` (armor's base AC, a shield's bonus, with any `+N`). Item 0 reads 0 |
+| `item field ^ItemInfo` | `-- value` from the item's card data: `"name"`; `"category"` (`"simple"` `"martial"` `"improvised"`, or `"light"` `"medium"` `"heavy"` `"shield"`); each `weapon:` property (`"heavy"` → 0/1; `"versatile"` → its die size; `"thrown"`, `"ranged"` → the normal range); `"damage"` (the weapon's damage type); `"price"` (this item's price); `"mastered"` (1 when the character has the mastery of this weapon's kind: its `<Kind>Mastery` stat is above 0); `"mastery"` (its mastery property's name hash, `"Nick"`, or 0); `"bonus"` (the `+N` of a magic variant, else 0); `"ac"` (armor's base AC, a shield's bonus, with any `+N`). Item 0 reads 0 |
 
 ### H.12 Loops and math
 | Trap | Effect |
@@ -1044,7 +1064,7 @@ any count above 0 means proficient, so two sources of one skill never double it.
 | Weapons, armor | `SimpleWeaponProf`, `MartialWeaponProf`, `ImprovisedWeaponProf`, `LightArmorTraining`, `MediumArmorTraining`, `HeavyArmorTraining`, `ShieldTraining`; masteries, one counter per weapon kind, named like the tools (the weapon card's name, spaces and hyphens removed, plus `Mastery`): `DaggerMastery`, `LightHammerMastery`, `HandCrossbowMastery`…, raised by what unlocks the mastery (Weapon Master, a class's Weapon Mastery) |
 | AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
 | Movement | `Speed` (30 plus `SpeedBonus`, never below 0); `SpeedBonus` (Exhaustion −5 a level, Speedy +10); `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it; while it's above 0, every speed shows 0) |
-| Combat | `Initiative` (adds PB while the `InitiativeProf` counter is above 0: Alert), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod`; `Attacks` (attacks per Attack action, 1 by default; sources don't add: Extra Attack raises it to 2 while it works, Three Extra Attacks to 4, as with the speeds) |
+| Combat | `Initiative` (adds PB while the `InitiativeProf` counter is above 0: Alert), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod`; `Attacks` (attacks per Attack action, 1 by default; sources don't add: Extra Attack raises it to 2 while it works, Three Extra Attacks to 4, as with the speeds; a limit like Slow's "one attack" lowers it by a stored delta) |
 | Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk` (positive = something stops your movement), `WieldingShield` (positive = a shield is equipped; the engine keeps it) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
@@ -1086,17 +1106,18 @@ One shared feature card goes with them: **`Character`** (`=F Character`), the ro
 The engine grants it once at creation, before the Class, Background and Species
 picks; its `onadd` grants what every character has: Heroic Inspiration, and the core
 weapon rules as cards (the Light property's extra attack, the mastery properties). It
-shows no row on the Features page.
+shows no row itself; what it grants is listed in the Features page's Character
+section, below Level 1.
 
 | Card | Variant | Notes |
 |---|---|---|
 | Conditions: `Blinded`, `Charmed`, `Deafened`, `Frightened`, `Grappled`, `Incapacitated`, `Invisible`, `Paralyzed`, `Petrified`, `Poisoned`, `Prone`, `Restrained`, `Stunned`, `Unconscious` | — | `many`; add with `^AddDependent` when your card imposes them |
 | `Can't Move`, `Can't Speak`, `Can't Cast` | — | `many`; add with `^AddDependent`. Can't Move keeps every speed at 0. The cast gate reads the other two: with Can't Cast it confirms any spell; otherwise, with Can't Speak, a Verbal spell, unless the cast carries the `NoVerbal` mark (a card's `cast.before` sets it for a cast without Verbal: Subtle Spell). Each can be cast anyway |
 | `Exhaustion` | — | `many`: add it once per level; `"Exhaustion" ^HasEffect` is the level |
-| `Concentration` | the spell | installed by the engine; its save sets the `Concentration` mark, so a rider can tell it from other CON saves (War Caster). It ends by its spell's `duration` (§K.2), taking everything the spell added |
+| `Concentration` | the spell | installed by the engine; its save sets the `Concentration` mark on the frame around the save, so a rider's `roll.before` sees it whichever card runs first (War Caster). It ends by its spell's `duration` (§K.2), taking everything the spell added |
 | `Untrained Armor` | — | installed by the engine while you wear armor you aren't trained with: Disadvantage on D20 Tests with STR or DEX (`roll.before`); the cast gate confirms any spell |
 | `Spell` | the spell | `many`; the generic "Spell (Name)" row |
-| `Resistance`, `Immunity`, `Vulnerability` | damage type, 0 = all | `many`; `"Fire" "Resistance" ^AddDependent` |
+| `Resistance`, `Immunity`, `Vulnerability` | damage type, 0 = all | `many`; `"Fire" "Resistance" ^AddDependent`, a row of its own ("Resistance (Fire)"). A card granting several types may instead call `^Resist` in its own `damage.before` (Stoneskin) |
 | `Cover` | `"Half"` / `"Three-Quarters"` | `unique`: one variant replaces the other |
 | `Darkvision`, `Blindsight`, `Tremorsense`, `Truesight` | range (`"60 ft"`) | `many`; `"120 ft" "Darkvision" ^AddDependent` |
 | `Bless` | — | `many` |
@@ -1155,6 +1176,10 @@ gets another instance, a `unique` one opens its row's menu.
   roll was dismissed (`: 1 = [ ^RemoveSelf ] ? 0 < 0 =`). Put that code in the card's
   Use (`onuse`) and offer `[ ^UseSelf ]`, so it also works out of combat from the
   Effects page.
+- **Dice an offer adds start unrolled,** and the dialog returns to [Roll]; an offer that
+  should roll them at once calls `^RollDice` itself (Lucky).
+- **A Reaction spell whose trigger the app can't see** (Counterspell: another creature
+  casting) needs nothing beyond `time: Reaction`: it's in React.
 - **A choice in Defend is usually also the effect's Use** (Mirror Image's roll): the
   same code through `^UseSelf`, for the player who looks at the row instead.
 
@@ -1176,9 +1201,13 @@ gets another instance, a `unique` one opens its row's menu.
 The generic Spell row follows this table by its spell's `duration`, by itself: the
 card's own `duration`. So does **Concentration**: a concentration spell's duration ends
 its Concentration, which takes everything the spell added with it; the spell's own
-effects need no expiry of their own. A spell that lasts longer when upcast (Magic
-Circle, Planar Binding) leaves `E` off and adds its own row, expiring by the duration
-its cast level gives.
+effects need no expiry of their own. **A spell that lasts longer when upcast** (Hunter's
+Mark: 8 hours at levels 3–4, 24 at 5+; Magic Circle) sets `Duration` on its cast in
+`cast.before`, which every cast fires, so it checks its own name first:
+```
+cast.before: \ "Hunter's Mark" = 0 = [ _ ] ? : 5 < [ 3 < [] ? "8 hr" "Duration"
+  ^SetContext ] ? _ "24 hr" "Duration" ^SetContext
+```
 
 ### K.3 Things to avoid
 
@@ -1247,7 +1276,10 @@ applies; the question is narrow (Force damage while Shield is up) and has to be 
 since Eldritch Blast is Force too.
 
 **Ally-targetable buff (Mage Armor).** The target question goes in `onuse`, since
-the slot is spent whatever the target. A question whose answer can cancel the cast
+the slot is spent whatever the target. A choice made after paying must not be
+dismissible, or the slot is lost for nothing: two options are a `^Confirm` (Fire
+Shield's [Warm] [Chill]); a `^Menu` goes in `cast.before`, handing its answer on with
+`^SetContext` and `^Prevent`ing on a dismissal. A question whose answer can cancel the cast
 goes in `cast.before` instead, and hands its answer on with `^SetContext`. A buff on
 several targets (Bless, Aid) asks "Are you one of the targets?" the same way: yes adds
 its effect, no adds the generic Spell row (nothing for a Concentration spell).
@@ -1271,6 +1303,7 @@ onadd: ArmorType 0 = [ ArmorBase 3 + "ArmorBase" ^SetStat 1 "on" ^SetState ] ?
 onremove: "on" ^GetState [ ArmorBase 3 - "ArmorBase" ^SetStat ] ?
 equip.after: _ _ ArmorType 0 > [ ^RemoveSelf ] ?
 longrest.end: ^RemoveSelf
+longrest.rows: { { "Mage Armor ends" [ 0 ] 0 0 {} } }
 ```
 
 **Mandatory roll buff (Bless):**
@@ -1414,7 +1447,7 @@ roll.verdict: "Kind" ^Context "Save" = 0 = [ _ ] ? 1 = 0 = [] ?
 **Defend: an always-on rule and a reaction (Blur, Shield):**
 ```
 =E Blur
-defend.list: { { "Blur: attackers have Disadvantage" [] 0 0 } }
+defend.list: { { "Blur: attackers have Disadvantage" [ 0 ] 0 0 } }
 
 =S Shield
 defend.list, prepared: { { "Shield" [ "Shield" ^Cast 0 < 0 = ] "+5 AC" 1 } }
@@ -1429,6 +1462,8 @@ viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
+shortrest.rows: { { "X ends" [ 0 ] 0 0 {} } }
+longrest.rows: { { "X ends" [ 0 ] 0 0 {} } }
 ```
 
 **Picks (a background):** the slot holds the picked values; the row reverts the old

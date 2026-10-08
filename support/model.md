@@ -137,7 +137,7 @@ into its own state, since its later hooks run outside the cast:
 ```
 =S Elemental Weapon
 onuse: _ {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu : 0 < [ _ ] ?
-  "weapon" ^PickAttack : 0 = [ _ _ ] ? 1 @ "weapon" ^SetContext
+  0 ^PickAttack : 0 = [ _ _ ] ? 1 @ "weapon" ^SetContext
   {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "Elemental Weapon" ^AddDependent
 
 =E Elemental Weapon
@@ -571,11 +571,12 @@ e.g. {"weapon" <Longsword +1> "STR" "melee" {1 8 "Slashing"}}
 - **Core weapon rules are cards** that `Character` grants: the Light property's extra
   attack and the mastery properties. Weapon data names each weapon's mastery
   (`mastery(sap)`); a mastery works for the weapon kinds whose `<Kind>Mastery` stat is
-  set (Weapon Master, a class's Weapon Mastery). They act on the verdict
+  set (Weapon Master, a class's Weapon Mastery), which a card reads as
+  `"mastered" ^ItemInfo`. They act on the verdict
   (`roll.verdict`) or inside the attack and damage dialogs, so they cost no press:
   Graze's damage on a miss, Cleave's extra attack, Topple's DC, Push, Sap and Slow as
-  reminders, Vex as "Vex: same target?" on your next attack (Advantage on Yes, asked
-  only while it's pending).
+  reminders, Vex as an offer on your next attack rolls while it's pending ("Vex:
+  Advantage", picked when the roll is against that creature).
 - **Spells that change an attack build a new record** from the one `^PickAttack`
   returns. True Strike swaps the ability to the spellcasting ability, picks Radiant
   or the weapon's type, and adds its cantrip dice as a second group. Shillelagh does
@@ -853,8 +854,10 @@ everything the spell added). 1 round: at the start of your turn. 1 minute: in co
 after 10 of your turns (the row shows the turns left); out of combat, at the next rest
 or by hand; End Combat doesn't end it, since a fight can be shorter. 10 minutes or 1
 hour: at the next rest. 8 or 24 hours: at the next long rest. Longer: by hand. A
-non-Concentration spell's effects take the row as their Source, so they end with it
-(Darkvision's 8 hours).
+spell that lasts longer when upcast (Hunter's Mark at level 3+) sets the cast's
+`Duration` field in `cast.before`, and that's the duration used. A non-Concentration
+spell's effects take the row as their Source, so they end with it (Darkvision's 8
+hours).
 
 **The cast opens a context** holding Spell, CastLevel and Ability. `cast.after` hooks, the
 spell's `onuse` and any roll it starts see them, and so does the `onadd` of any
@@ -1231,11 +1234,18 @@ Level 4
   Feat (Level 4): Lucky       ■■□
 Level 3
   Portent                     14  7
+…
+Character
+  Heroic Inspiration          [■]
+  Light Weapons
 ```
 
 - **Grouped by level (each feature's level), newest first.** [A] on a level header
   reopens that level's checklist, with every choice remembered, to fix a forgotten row or change a
   pick.
+- **A Character section** closes the page, below Level 1: what the `Character` card
+  grants every character (Heroic Inspiration, the Light property, the weapon
+  masteries), so core rules don't crowd the first level.
 - **Within a level, the order is derived:** rows with something to do or see (an
   `onuse` or a widget) first, then passive features, then origin cards (class,
   background, species); ties keep grant order. No `viewpriority`.
@@ -1455,7 +1465,7 @@ provisional.
 | **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'`; `a b ^Min`, `a b ^Max`, `x list ^Contains` |
 | **Context** | `key ^Context`; `value key ^SetContext` (a spell's own fields, for its effects); marks `key ^SetApplied`, `key ^Applied` (context fields); `^Self` → the current instance; `^CaptureContext -- {key value …}`, `context quote ^WithContext` |
 | **Stats** | `^SetStat`, `^GetStat`; `time ^SpendTime` (spend the Action, Bonus Action or reaction: warns when spent, marks it) |
-| **Roll builders** | `groups title ^RollPool` (generic); `groups title ^RollValues` → each die's value; `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `name kind num die mod type ^SpellAttack` → hit / miss / crit; `^SpendHitDie`; `record ^Attack` (weapon records carry item and ability); `type ^PickAttack`; `item ^WeaponAttack` (one weapon's record) |
+| **Roll builders** | `groups title ^RollPool` (generic); `groups title ^RollValues` → each die's value; `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `name kind num die mod type ^SpellAttack` → hit / miss / crit; `^SpendHitDie`; `record ^Attack` (weapon records carry item and ability); `filter ^PickAttack` (0, or a quote choosing which weapons); `item ^WeaponAttack` (one weapon's record) |
 | **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `^PickDie` |
 | **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) |
 | **Casting** | `spell ^Cast`; `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot`; `^PickSlots`. Slot offers are built in; the `NoConcentration` mark skips Concentration |

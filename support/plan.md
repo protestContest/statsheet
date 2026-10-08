@@ -536,7 +536,9 @@ Every flow played out at the table against the model's two principles (audit.md)
   `roll.verdict`, 37 `defend.list`.
 - **Character building and pages:** Add Feature and scans open setup rows (a feature
   on its level's checklist); Add Feature's prerequisite override; every stat on the
-  Stats page; the rest's Passive effects node.
+  Stats page; the rest's Passive effects node; the Features page's Character section.
+- **More verbs and fields:** `filter ^PickAttack`, `"mastered"` and `"price"`
+  `^ItemInfo`, the `Duration` cast field; `"castable"` counts only known cantrips.
 - **Cards (Statpack):** audit.md D, plus `Character` granting the Light property and
   mastery cards, a spell's duration ending its Concentration (1 minute as 10 turns),
   item cards for every costly material with `tags`, every `material` rewritten, and
