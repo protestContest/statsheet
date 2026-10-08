@@ -318,7 +318,7 @@ traits are code on that card, or features/effects it grants.
 | Key | Value |
 |---|---|
 | `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2); a `container` is never `many` |
-| `time` | `Action` (default), `Bonus Action`, `Reaction`: which turn list shows the item's Use, and what it spends in combat, from whichever list or menu it's used |
+| `time` | `Action` (default), `Bonus Action`, `Reaction`: which turn list shows the item's Use, and what it spends in combat, from whichever list or menu it's used. **Each item instance keeps its own,** set from this when added; `time ^SetTime` changes Self's (a Spell Scroll's setup row: `"spell" ^GetState "time" ^SpellInfo ^SetTime`, so a Healing Word scroll is a Bonus Action item) |
 | `price` | the default price in whole Gold: one number, or a list with one per entry of `variants`, in order (`variants: {"Bagpipes" "Drum" "Lute"}`, `price: 30 6 35`), when the variants cost different amounts; a plain copy costs the first listed price. **Each item instance keeps its own price**, set from this when added and editable (a 50 GP diamond and a 300 GP one), read with `"price" ^ItemInfo`; leave it out for an item that isn't sold (Goodberry). Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
 | `tags` | `{"Holy Symbol"}`: what else the item counts as, for a spell's `material` (an Amulet, Emblem or Reliquary is a Holy Symbol; so is the Holy Symbol of Ravenkind) |
 | `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items (added in its place, the rest going into the first container it lists). A count after a name is its quantity (default 1): `"Oil" 2`. `"Gold" n` adds Gold. Names must be existing item card names |
@@ -937,6 +937,7 @@ labelled **Trigger**, which the player presses when it happens.
 | `name ^GetState` | `-- value` (§D.1 for typed slots) |
 | `value name ^SetState` | plain slots only (a number or a list); 0 empties a list slot |
 | `^Variant` | `-- variant` |
+| `time ^SetTime` | set Self's own `time` (an item: `"Action"`, `"Bonus Action"`, `"Reaction"`): the list its Use shows in and what it spends |
 | `variant ^SetVariant` | re-variant Self (refused with an alert if another instance has that (name, variant); Self's own current variant is a harmless no-op) |
 | `^Equipped` / `^Attuned` | `-- 0/1` (items) |
 | `^RemoveSelf` | remove Self (and its children; for a stacked item, the whole stack). `onremove` runs at once; the running callback then finishes: its return value and marks still count |

@@ -527,7 +527,7 @@ Every flow played out at the table against the model's two principles (audit.md)
 - **Damage:** the confirm listing what the cards changed; the attack question's own
   title.
 - **Equipment:** `mastery(…)` in weapon data, `"mastery" ^ItemInfo`, the `<Kind>Mastery`
-  stats; the untrained-armor and STR confirm; each item's own price (save version 1 while unpublished,
+  stats; the untrained-armor and STR confirm; each item's own price and Use time (`^SetTime`; save version 1 while unpublished,
   `"price" ^ItemInfo`); `tags` (key 33); `material` as `[name] [price] [consumed]`,
   checked by the casting gate (a qualifying item carried, or picked and consumed).
 - **Contracts:** entries in the attack, Action, Bonus Action, React and Defend lists

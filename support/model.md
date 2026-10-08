@@ -1102,6 +1102,7 @@ children of the Concentration instance.
 | **Consumables** | potions are heal rolls (the Target question covers feeding someone else); thrown flasks are attacks |
 | **Containers, packs** | a `container` item holds other items (Put item in / Take out); `contains` lists a container's starting contents or a pack's items. A pack is replaced by its items when added, the rest going inside the first container it lists (the Backpack). A `container` is never `many` |
 | **Armor and shields** | one suit of armor and one shield at a time: the engine refuses equipping a second |
+| **Use time** | each item instance has its own `time` (its card's by default; `^SetTime` changes it): a Healing Word scroll is a Bonus Action item, in the Bonus Action list |
 | **Prices** | each item instance has its own price, set when it's added from the card's `price` (per variant: a list matching `variants`) and editable: a 50 GP diamond and a 300 GP one. Spell materials compare against it |
 | **Tags** | `tags` say what else an item counts as for a spell's material: an Amulet, Emblem or Reliquary is a Holy Symbol |
 | **Gold** | one whole-number **Gold** stat; no other coins, no fractions. `amount ^Pay` confirms and alerts when short (costly components, scribing). Adding an item from the Add Item menu can ask "Pay X Gold?" using its `price:` |
@@ -1372,7 +1373,7 @@ record: length, version, name
   next id     the shared instance counter
   instances   u16 count, then each, in id order:
                 u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
-                u16 count (stacking items), u8 level (features), [u32 price (items)], u8 slots,
+                u16 count (stacking items), u8 level (features), [u32 price, u8 time (items)], u8 slots,
                 then per slot: u32 name hash, u8 n, n × u32
 ```
 
