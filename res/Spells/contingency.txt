@@ -23,7 +23,7 @@ The contingent spell takes effect only on you, even if it can normally target ot
 category: Spell Effects
 state: { lvl: 0 }
 onadd: "lvl" ^Context "lvl" ^SetState
-onuse: ^Variant 0 = [ 0 ] ?
+onuse: ^Variant 0 = [ "No spell stored" ^Alert 0 ] ?
   ^Variant : "lvl" ^GetState \ "level" ^SpellInfo ^Max ^Resolve ^RemoveSelf 1
 
 A contingent spell (the variant) waits for its trigger. Trigger when it happens: the spell takes effect on you and Contingency ends. Contingency ends if its statuette isn't on your person.

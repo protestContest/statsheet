@@ -589,6 +589,7 @@ typedef struct {
   View asView;
   Roll *roll;
   bool picking;   // picker mode: choose a rolled die
+  bool *ok;       // picker mode: which dice may be chosen (the rest dimmed)
   i16 sel;
   i16 choice;     // picked die, -1 on cancel
   i16 offset;     // first visible row
@@ -597,6 +598,7 @@ typedef struct {
 
 static i16 GridCount(DieGrid *g) { return (i16)VecCount(g->roll->dice); }
 static i32 GridValue(DieGrid *g, i16 i) { return g->roll->dice[i].value; }
+static bool GridPickable(DieGrid *g, i16 i) { return g->ok[i]; }
 
 static void GridDraw(View *view)
 {
@@ -619,7 +621,9 @@ static void GridDraw(View *view)
       i16 cx = left + col*gridCellW + gridCellW/2;
       i16 y = top + row*gridPitch;
       MoveTo(cx - w/2, y + info.ascent);
+      if (g->picking && !GridPickable(g, i)) SetColor(GRAY);
       Print(buf);
+      SetColor(BLACK);
       if (g->picking && i == g->sel) {
         Rect box;
         SetRect(&box, cx - w/2 - 2, y - 1, cx + w/2 + 2, y + LineHeight() + 1);
@@ -632,7 +636,7 @@ static void GridDraw(View *view)
 static i16 GridStep(DieGrid *g, i16 from, i16 delta)
 {
   i16 sel = from + delta;
-  while (sel >= 0 && sel < GridCount(g) && GridValue(g, sel) == 0) sel += delta;
+  while (sel >= 0 && sel < GridCount(g) && !GridPickable(g, sel)) sel += delta;
   return (sel >= 0 && sel < GridCount(g)) ? sel : from;
 }
 
@@ -661,14 +665,15 @@ static bool GridInput(View *view, u16 input)
   return KeyPressed(BTN_B) || KeyPressed(BTN_A);
 }
 
-static i16 RunGrid(Roll *roll, bool picking)
+static i16 RunGrid(Roll *roll, bool *ok)
 {
   DieGrid g = {0};
   Rect z = {0, 0, 0, 0};
   InitView((View*)&g, &z, GridDraw, GridInput, nil, nil);
   g.roll = roll;
-  g.picking = picking;
-  while (picking && g.sel < GridCount(&g) - 1 && GridValue(&g, g.sel) == 0) g.sel++;
+  g.picking = ok != nil;
+  g.ok = ok;
+  while (g.picking && g.sel < GridCount(&g) - 1 && !GridPickable(&g, g.sel)) g.sel++;
   g.choice = -1;
   g.rows = (GridCount(&g) + gridCols - 1)/gridCols;
   g.visRows = Min(g.rows, gridMaxRows);
@@ -684,15 +689,15 @@ static i16 RunGrid(Roll *roll, bool picking)
   return g.choice;
 }
 
-// ^PickDie: one rolled die picks itself
-i32 RunDiePicker(Roll *roll)
+// ^PickDie: one pickable die picks itself; none is -1
+i32 RunDiePicker(Roll *roll, bool *ok)
 {
   i32 avail = 0, last = -1;
   for (u32 i = 0; i < VecCount(roll->dice); i++) {
-    if (roll->dice[i].value) { avail++; last = (i32)i; }
+    if (ok[i]) { avail++; last = (i32)i; }
   }
   if (avail <= 1) return last;
-  return RunGrid(roll, true);
+  return RunGrid(roll, ok);
 }
 
 // input ----------------------------------------------------------------
@@ -1034,7 +1039,7 @@ static bool RollViewInput(View *view, u16 input)
     }
   } else if (KeyPressed(BTN_A)) {
     if (OnResults(d)) {
-      RunGrid(d->roll, false);
+      RunGrid(d->roll, nil);
     } else if (OnChecks(d)) {
       if (!Locked(d)) {
         d->roll->flags ^= CheckBit(d, d->sel - SelChecks(d));

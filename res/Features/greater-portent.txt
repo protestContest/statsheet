@@ -12,7 +12,7 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   { { "Greater Portent" [ "d3" ^GetState ( 0 "d3" ^SetState
       ^TestDice [ ) : ( ^SetDie ] ^Each ) _ ^RollDice ]
     "d3" ^GetState "%d" ^Format 1 } }
-onuse: "d3" ^GetState : 0 = [ _ 0 ] ?
+onuse: "d3" ^GetState : 0 = [ _ "That roll is used" ^Alert 0 ] ?
   "Their d20 becomes %d; declare before the roll" ^Alert
   0 "d3" ^SetState 1
 onedit: "Third foretelling roll (0 = used)" 0 20 ^AskNumber : 0 < [ _ ] ? "d3" ^SetState

@@ -73,7 +73,7 @@ TRAPS = {
     'Cast': (1, 1), 'CastAt': (2, 1), 'Prepay': (2, 1), 'Resolve': (2, 0),
     'ExpendSlot': (1, 1), 'SetContext': (2, 0), 'CaptureContext': (0, 1),
     'PickSlots': (3, 2),
-    'PickDie': (0, 1),
+    'PickDie': (1, 1),
     'Attack': (1, 1), 'SpellAttack': (6, 1), 'PickAttack': (1, 1),
     'Equipped': (0, 1), 'Attuned': (0, 1),
     'AddDice': (4, 0), 'SetDie': (2, 0), 'UnrollDie': (1, 0), 'SetFlag': (1, 0),

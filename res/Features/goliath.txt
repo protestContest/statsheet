@@ -14,7 +14,7 @@ onuse: ^Variant "Cloud Giant" = [ "Goliath" { {"Large Form" "large" ^Remaining 0
     1 = [ 1 "boon" ^Spend 0 = [ 0 ] ? 1 ] ?
     Level 5 < [ 0 ] ?
     1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1 ] ?
-  Level 5 < [ 0 ] ?
+  Level 5 < [ "Large Form: level 5" ^Alert 0 ] ?
   1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1
 bonusaction.list: {
     [ ^Variant "Cloud Giant" = 0 = [] ? { "Cloud's Jaunt" [ 1 "boon" ^Spend 0 = [ 0 ] ? 1 ]

@@ -13,7 +13,7 @@ setup: { { "Scroll's spell" [ "Scroll's spell"
       : # 0 = [ _ 0 ] ? 0 @ "spell" ^SetState
       "spell" ^GetState "time" ^SpellInfo [ : {"Bonus Action" "Reaction"} ^Contains [] ? _ "Action" ] .
       ^SetTime 1 ] [ "spell" ^GetState ] 1 {"spell"} } }
-onuse: "spell" ^GetState 0 = [ 0 1 - ] ?
+onuse: "spell" ^GetState 0 = [ "Pick its spell first (Edit)" ^Alert 0 1 - ] ?
   [ Class "spell" ^GetState "classes" ^SpellInfo ^Contains [ 1 ] ?
     "Not on your spell list: read anyway?"
     "Read" "Stop" ^Confirm ] . 0 = [ 0 1 - ] ?

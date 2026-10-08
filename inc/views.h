@@ -210,7 +210,7 @@ void SetPageAction(View *page, char *label, void (*handler)(void));
 // the roll dialog (roll_dialog.c): a view over the open roll (roll.h)
 struct Roll;
 void RunRollDialog(struct Roll *roll);
-i32 RunDiePicker(struct Roll *roll);  // a rolled die's index, -1 cancelled
+i32 RunDiePicker(struct Roll *roll, bool *ok);  // a die with ok set: its index, -1 cancelled
 
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
 void TrapGrantFeature(CalcState *state); // <name> ^GrantFeature (feature.c)

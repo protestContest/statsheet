@@ -332,7 +332,7 @@ provisional.
 | `flag ^SetFlag` | set Advantage, Disadvantage or Crit (set-only) | Lucky |
 | `^RollDice` | roll every unrolled die (phase 4) | the Roll button; Lucky after adding its d20 |
 | `verdict ^EndRoll` | close the roll with a verdict, from any roll hook or offer | Boon of Combat Prowess, Mage Slayer's Guarded Mind, a reminder's [Fail] |
-| `^PickDie` | the player picks a die (existing) | Heroic Inspiration |
+| `filter ^PickDie` | the player picks a rolled die; a filter quote dims the rest | Heroic Inspiration |
 
 **Readers** (usable in any hook or action):
 - the dice: `^Dice` (every die), `die field ^DieInfo` (value, size, fresh, group,
@@ -1489,7 +1489,7 @@ provisional.
 | **Context** | `key ^Context`; `value key ^SetContext` (a spell's own fields, for its effects); marks `key ^SetApplied`, `key ^Applied` (context fields); `^Self` → the current instance; `^CaptureContext -- {key value …}`, `context quote ^WithContext` |
 | **Stats** | `^SetStat`, `^GetStat`; `time ^SpendTime` (spend the Action, Bonus Action or reaction: warns when spent, marks it) |
 | **Roll builders** | `groups title ^RollPool` (generic); `groups title ^RollValues` → each die's value; `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `name kind num die mod type ^SpellAttack` → hit / miss / crit; `^SpendHitDie`; `record ^Attack` (weapon records carry item and ability); `filter ^PickAttack` (0, or a quote choosing which weapons); `item ^WeaponAttack` (one weapon's record) |
-| **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `^PickDie` |
+| **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `filter ^PickDie` |
 | **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) |
 | **Casting** | `spell ^Cast`; `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot`; `level ^SlotsLeft`; `n level ^RestoreSlots`; `^PickSlots`. Slot offers are built in; the `NoConcentration` mark skips Concentration |
 | **Spellbook** | `^Spells`, `query ^SpellQuery`, `ability list ^LearnSpells`, `list ^ForgetSpells`, `list ^PrepareSpells`, `list ^UnprepareSpells`; `spell field ^SpellInfo`. Pickers are `^Choose` |

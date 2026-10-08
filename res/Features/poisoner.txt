@@ -13,7 +13,7 @@ bonusaction.list: { { "Apply Poison" [ "doses" ^GetState 1 - "doses" ^SetState
       [ "asi" ^GetState : # 0 = [ _ ModDEX ModINT ^Max ] ? 0 @ "INTBase" = [ ModINT ] ? ModDEX ] .
       PB 8 + + "DC %d" ^Format "Poisoned Weapon" ^AddDependent 1 ]
     "doses" ^GetState "%d doses" ^Format "doses" ^GetState 0 > } }
-onuse: "Poisoner's Kit" ^HasItem 0 = [ 0 ] ?
+onuse: "Poisoner's Kit" ^HasItem 0 = [ "Needs a Poisoner's Kit" ^Alert 0 ] ?
   50 ^Pay 0 = [ 0 ] ?
   "doses" ^GetState PB + "doses" ^SetState
   1

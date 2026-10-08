@@ -8,6 +8,7 @@
 #include "stats.h"
 #include "card.h"
 #include "instance.h"
+#include "damage.h"
 #include "spells.h"
 #include "effect.h"
 #include "feature.h"

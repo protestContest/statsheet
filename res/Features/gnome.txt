@@ -23,8 +23,8 @@ spells.prepared: ^Variant "Forest Gnome" = [ {"Speak with Animals"} ] ? {}
 cast.methods: "Speak with Animals" = ^Variant "Forest Gnome" = & 0 = [ {} ] ?
   { { "Forest Gnome: free" [ 1 "swa" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
     "swa" ^Remaining "%d left" ^Format "swa" ^Remaining 0 > } }
-onuse: ^Variant "Rock Gnome" = 0 = [ 0 ] ?
-  "Clockwork Device" ^HasEffect 2 > [ 0 ] ?
+onuse: ^Variant "Rock Gnome" = 0 = [ "Rock Gnome only" ^Alert 0 ] ?
+  "Clockwork Device" ^HasEffect 2 > [ "Three devices already" ^Alert 0 ] ?
   {"Sensory Effect" "Fire Play" "Clean or Soil" "Minor Sensation" "Magic Mark" "Minor Creation"}
   : "Clockwork Device: its effect" \ ^Menu : 0 < [ _ _ 0 ] ? @ "Clockwork Device" ^AddDependent 1
 

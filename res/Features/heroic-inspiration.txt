@@ -5,8 +5,7 @@ pinned: 1
 roll.actions: HeroicInspiration 1 < [ {} ] ?
   ^Dice [ "value" ^DieInfo 0 > ] ^Filter # 0 = [ {} ] ?
   { { "Heroic Inspiration" [
-      ^PickDie : 0 < [ _ ] ?
-      : "value" ^DieInfo 0 = [ _ ] ?
+      0 ^PickDie : 0 < [ _ ] ?
       ^UnrollDie  HeroicInspiration 1 - "HeroicInspiration" ^SetStat
     ] "reroll a die" 1 } }
 onuse: HeroicInspiration 0 > 0 = "HeroicInspiration" ^SetStat 1

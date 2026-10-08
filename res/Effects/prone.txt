@@ -1,7 +1,7 @@
 =E Prone
 category: Conditions
 policy: many
-onuse: Speed 1 < [ 0 ] ?
+onuse: Speed 1 < [ "Speed 0: can't stand" ^Alert 0 ] ?
   "Prone" ^HasEffect "Prone" ^RemoveEffect 1
 turn.start: Speed 1 < [] ?
   Speed 2 / "Standing up costs %d ft" ^Remind

@@ -32,7 +32,7 @@ longrest.rows: { [ "Crafter" ^GetState 0 = [] ?
           {"WeaversToolsProf" "Weaver's Tools" {"Basket" "Rope" "Net" "Tent"}}
           {"WoodcarversToolsProf" "Woodcarver's Tools" {"Club" "Greatclub" "Quarterstaff"}} }
         [ : 0 @ ^GetStat \ : 1 @ ^HasItem ; & 0 = [ _ ] ? 2 @ [] ^Each ] ^Each }
-      : # 0 = [ _ 0 ] ?
+      : # 0 = [ _ "No usable tools" ^Alert 0 ] ?
       : "Fast Crafting" \ ^Menu : 0 < [ _ _ 0 ] ? @
       [ "made" ^GetState : 0 = [ _ ] ? 0 1 ; ^RemoveItem ] .
       : "made" ^SetState 0 1 ; ^AddItem _ 1

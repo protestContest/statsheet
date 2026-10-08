@@ -27,7 +27,7 @@ action.list: "later" ^GetState 0 = [ {} ] ?
   { { "Control Water: effect" [ "Control Water: effect" {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} ^Menu
   : 0 < [ _ 0 ] ? {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} \ @
   : ^Variant = [ _ 1 ] ? ^SetVariant 1 ] "Magic action" 1 } }
-onuse: ^Variant "Whirlpool" = 0 = [ 0 ] ?
+onuse: ^Variant "Whirlpool" = 0 = [ "Whirlpool only" ^Alert 0 ] ?
   "origin" ^GetState [ SpellSaveDC : "STR save DC %d; half on success. Swim out: Athletics DC %d" ^Alert
   2 8 0 "Bludgeoning" ^DamageRoll _ ] ^WithContext 1
 

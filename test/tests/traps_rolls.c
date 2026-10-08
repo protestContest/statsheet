@@ -325,12 +325,24 @@ TEST(pickdie_picks_a_rolled_die)
 {
   Roll *roll = Open("Damage");
   EvalCode("3 6 0 0 ^AddDice");
-  CHECK_EQ(EvalCode("^PickDie"), -1);
+  CHECK_EQ(EvalCode("0 ^PickDie"), -1);
   EvalCode("1 5 ^SetDie");
-  CHECK_EQ(EvalCode("^PickDie"), 1);
+  CHECK_EQ(EvalCode("0 ^PickDie"), 1);
   EvalCode("2 5 ^SetDie");
-  CHECK_EQ(EvalCode("^PickDie"), -1);
+  CHECK_EQ(EvalCode("0 ^PickDie"), -1);
   CHECK(Transcript("view: dismissed"));
+  CloseRoll(roll);
+}
+
+// a filter leaves one die: it picks itself; none: -1
+TEST(pickdie_filter_dims_the_rest)
+{
+  Roll *roll = Open("Damage");
+  EvalCode("3 6 0 0 ^AddDice");
+  EvalCode("1 5 ^SetDie");
+  EvalCode("2 4 ^SetDie");
+  CHECK_EQ(EvalCode("[ \"value\" ^DieInfo 4 = ] ^PickDie"), 2);
+  CHECK_EQ(EvalCode("[ _ 0 ] ^PickDie"), -1);
   CloseRoll(roll);
 }
 

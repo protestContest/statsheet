@@ -403,11 +403,27 @@ void TrapEndRoll(CalcState *state)
   roll->ended = true;
 }
 
-// ^PickDie -- die: the player picks a rolled die (-1 cancelled)
+// filter ^PickDie -- die: the player picks a rolled die (-1 cancelled).
+// filter 0 offers every rolled die; a quote `die -- 0/1` dims the rest
 void TrapPickDie(CalcState *state)
 {
+  Assert(state->top >= 1);
+  i32 filter = Pop(state);
   Roll *roll = Innermost();
-  Push(state, roll ? RunDiePicker(roll) : -1);
+  if (!roll) { Push(state, -1); return; }
+  u32 n = VecCount(roll->dice);
+  bool *ok = Alloc((n ? n : 1)*sizeof(bool));
+  for (u32 i = 0; i < n; i++) {
+    ok[i] = roll->dice[i].value != 0;
+    if (!ok[i] || !filter) continue;
+    Push(state, (i32)i);
+    CallQuote(state, (u8*)filter);
+    Assert(state->top >= 1);
+    ok[i] = Pop(state) != 0;
+  }
+  i32 die = RunDiePicker(roll, ok);
+  Free(ok);
+  Push(state, die);
 }
 
 // readers ----------------------------------------------------------------

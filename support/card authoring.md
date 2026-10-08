@@ -51,7 +51,8 @@ obvious.
   ends"), restate the card just used, or confirm the choice just made.
 - **Prevent errors rather than alerting after them.** Dim the entry (`enabled` 0, or a
   dimmed `^Menu` or `^Choose` entry) rather than showing "You have no Hit Point Dice
-  left".
+  left". A card's own Use can't be dimmed: when it can't run, it alerts why, tersely,
+  rather than doing nothing.
 - **No confirm on visible, reversible state.** Heroic Inspiration's Use just toggles
   its checkbox.
 - **What stays is terse:** about 50 characters, fragments rather than sentences ("CON
@@ -1036,7 +1037,7 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 | `flag ^SetFlag` | `"Advantage"`, `"Disadvantage"`, `"Crit"` (set-only); records Self as a source the player sees on [Select]. On a test whose d20 has rolled, Advantage or Disadvantage adds a second, unrolled d20: `^RollDice` rolls it, and the kept die follows the flag (Lucky) |
 | `^RollDice` | roll every unrolled die |
 | `verdict ^EndRoll` | close the innermost roll: 1 pass/hit, 0 fail/miss (from any roll hook or offer) |
-| `^PickDie` | `-- die` (-1 cancelled) |
+| `filter ^PickDie` | `-- die` (-1 cancelled, or none qualifies): the player picks a rolled die. `filter` is 0 for every rolled die, or a quote `die -- 0/1`; the dice it rejects show dimmed and can't be picked. When only one qualifies it's picked without the picker |
 | `^Dice` | `-- list` of every die index (dice are indexed from 0) |
 | `die field ^DieInfo` | `-- value`. Fields: `"value"` (0 = unrolled), `"size"`, `"fresh"` (0/1), `"group"`, `"source"` (the instance that added its group), `"type"` (its group's damage type, 0 for none), `"test"` (0/1: a test d20) |
 | `^TestDice` | `-- list` of the test d20s (available from `roll.before` on, so `^TestDice # 0 >` is the test for "a D20 Test"): checks (initiative too), saves, attacks and death saves, the D20 Tests; empty for pools. Short for `^Dice [ "test" ^DieInfo ] ^Filter` |
