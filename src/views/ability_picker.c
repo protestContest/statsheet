@@ -303,7 +303,7 @@ static void ArrDraw(View *view)
 // reverts to unassigned); the row's own old value returns to the pool
 static void ArrAssign(ArrayPicker *a, i16 row)
 {
-  MenuItem items[6];
+  MenuItem items[6] = {0};
   static char labels[6][16];  // "15 (STR)"
   for (i16 i = 0; i < 6; i++) {
     char *cur = NumToString(stdArray[i], labels[i]);

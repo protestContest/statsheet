@@ -347,6 +347,15 @@ i32 RunMenu(Menu *menu)
 
 // <labels> ^Menu: a menu built from a list of label hashes; pushes the
 // chosen index, or -1 on dismiss. The generic chooser for feature code.
+// n menu items, every field cleared (nil labels, no handler, not dimmed):
+// callers that fill a few fields leave the rest at their defaults
+MenuItem *NewMenuItems(u32 n)
+{
+  MenuItem *items = Alloc((n ? n : 1) * sizeof(MenuItem));
+  for (u32 i = 0; i < (n ? n : 1); i++) items[i] = (MenuItem){0};
+  return items;
+}
+
 // title labels ^Menu -- index (-1 dismissed): a titled menu
 void TrapMenu(CalcState *state)
 {
@@ -355,7 +364,7 @@ void TrapMenu(CalcState *state)
   u32 title = (u32)state->stack[--state->top];
 
   u32 count = VecCount(labels);
-  MenuItem *items = Alloc(count * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(count);
   for (u32 i = 0; i < count; i++) {
     items[i].label = GetString((u32)labels[i]);
     items[i].handler = nil;

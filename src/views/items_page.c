@@ -327,7 +327,7 @@ static void RunPutItemIn(u32 containerN)
 {
   Item *container = ItemAt(containerN);
   u32 *cand = Alloc(NumItems() * sizeof(u32));
-  MenuItem *mi = Alloc(NumItems() * sizeof(MenuItem));
+  MenuItem *mi = NewMenuItems(NumItems());
   u32 count = 0;
   for (u32 i = 0; i < NumItems(); i++) {
     if (!CanPutIn(ItemAt(i), container)) continue;
@@ -359,7 +359,7 @@ static void RunItemMenu(ItemsPage *page)
   enum { actOpen, actAttack, actUse, actEdit, actEquip, actAttune,
          actPutIn, actTakeOut, actDrop };
   i16 acts[10];
-  MenuItem items[10];
+  MenuItem items[10] = {0};
   u32 count = 0;
 
   if (container) {  // a container leads with Open/Close
@@ -520,7 +520,7 @@ static void AddItemByHand(Card *def)
   u32 nv;
   i32 *variants = CardList(def, HashStr("variants"), &nv);
   if (variants && !variant) {
-    MenuItem *vitems = Alloc((nv + 1) * sizeof(MenuItem));
+    MenuItem *vitems = NewMenuItems(nv + 1);
     for (u32 i = 0; i <= nv; i++) {
       vitems[i] = (MenuItem){0};
       vitems[i].label = GetString(i ? (u32)variants[i - 1] : def->id);
@@ -560,7 +560,7 @@ static bool AddItemFromCategory(char *category)
 {
   u32 want = HashStr(category);
   Card **defs = Alloc(NumCardsOfType('I') * sizeof(Card*));
-  MenuItem *items = Alloc(NumCardsOfType('I') * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(NumCardsOfType('I'));
   addItemDefs = defs;
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('I'); i++) {

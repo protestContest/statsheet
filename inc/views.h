@@ -47,6 +47,8 @@ typedef struct {
   bool dimmed;     // drawn dim but choosable (a feat past its prerequisite)
 } MenuItem;
 
+MenuItem *NewMenuItems(u32 n);  // cleared items, Free'd by the caller
+
 struct Menu;
 typedef void (*MenuSelectFn)(struct Menu *menu, i32 index);
 // optional per-row charges strip (the cast menu's slot rows): fill

@@ -142,7 +142,7 @@ static Card *PickTypeFeature(char *title, char *category, Card *current)
   u32 hCategory = HashStr("category");
   u32 want = HashStr(category);
   Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
-  MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(NumCardsOfType('F'));
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
     Card *def = CardOfTypeAt('F', i);

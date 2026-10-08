@@ -425,7 +425,7 @@ static void McToggled(u32 i)
 bool RunMultiChoose(char *title, char *noun, char **labels, u32 num,
     u32 cap, bool *checked, bool *disabled)
 {
-  MenuItem *items = Alloc((num + 1) * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(num + 1);
   for (u32 i = 0; i < num; i++) {
     items[i].label = labels[i];
     items[i].handler = nil;

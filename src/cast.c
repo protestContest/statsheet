@@ -119,7 +119,7 @@ static bool ChooseMethod(Card *spell, i16 maxLevel, Method *out)
   } else if (count == 0) {
     Alert("Not castable");
   } else {
-    MenuItem *items = Alloc(count * sizeof(MenuItem));
+    MenuItem *items = NewMenuItems(count);
     i16 chargesW = 0;
     for (u32 i = 0; i < count; i++) {
       items[i] = (MenuItem){.label = methods[i].label, .disabled = !methods[i].enabled};

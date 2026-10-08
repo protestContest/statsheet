@@ -795,7 +795,7 @@ static void MoveSel(RollView *d, i16 dir)
 static void RunTypeMenu(RollView *d)
 {
   RollGroup *g = Group(d, (u32)d->gRow);
-  MenuItem items[NUM_DAMAGE_TYPES];
+  MenuItem items[NUM_DAMAGE_TYPES] = {0};
   for (u32 i = 0; i < NUM_DAMAGE_TYPES; i++) items[i] = (MenuItem){.label = damageTypes[i]};
   Menu menu;
   InitMenuTitled(&menu, "Damage Type", items, NUM_DAMAGE_TYPES);
@@ -926,7 +926,7 @@ static void PickOffer(RollView *d, i16 btn)
   Roll *roll = d->roll;
   i32 choice = btn;
   if (OffersCollapsed(d)) {
-    MenuItem *items = Alloc(NumOffers(d) * sizeof(MenuItem));
+    MenuItem *items = NewMenuItems(NumOffers(d));
     for (u32 i = 0; i < NumOffers(d); i++) {
       items[i] = (MenuItem){0};
       items[i].label = GetString(roll->offers[i].label);

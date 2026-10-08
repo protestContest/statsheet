@@ -287,7 +287,7 @@ void PrepareWithSwap(Card *spell)
   }
 
   Card **swappable = Alloc(NumSpells() * sizeof(Card*));
-  MenuItem *items = Alloc(NumSpells() * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(NumSpells());
   u32 count = 0;
   for (u32 i = 0; i < NumSpells(); i++) {
     Card *other = GetSpellAt(i);

@@ -287,7 +287,7 @@ static bool AddEffectFromCategory(char *category)
   u32 want = HashStr(category);
   // sized to the whole kind — the menu scrolls, so no cap
   Card **defs = Alloc(NumCardsOfType('E') * sizeof(Card*));
-  MenuItem *items = Alloc(NumCardsOfType('E') * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(NumCardsOfType('E'));
   addEffectDefs = defs;
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('E'); i++) {
@@ -316,7 +316,7 @@ static bool AddEffectFromCategory(char *category)
   u32 numVariants;
   i32 *variants = CardList(def, HashStr("variants"), &numVariants);
   if (variants && !variant) {
-    MenuItem *vitems = Alloc(numVariants * sizeof(MenuItem));
+    MenuItem *vitems = NewMenuItems(numVariants);
     for (u32 i = 0; i < numVariants; i++) {
       vitems[i].label = GetString((u32)variants[i]);
       vitems[i].handler = nil;

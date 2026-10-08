@@ -637,7 +637,7 @@ static void RebuildAndGrow(void)
   u32 n = VecCount(run->entries);
   Free(run->items);
   Free(run->done);
-  run->items = Alloc(n * sizeof(MenuItem));
+  run->items = NewMenuItems(n);
   run->done = Alloc(n * sizeof(bool));
   for (u32 i = 0; i < n; i++) {
     run->items[i].label = run->entries[i].text;
@@ -746,7 +746,7 @@ static bool RunEntries(char *title)
   VecPush(run->entries, doneE);
   num++;
 
-  run->items = Alloc(num * sizeof(MenuItem));
+  run->items = NewMenuItems(num);
   run->done = Alloc(num * sizeof(bool));
   for (u32 i = 0; i < num; i++) {
     run->items[i].label = run->entries[i].text;
@@ -919,7 +919,7 @@ void RunInstanceEdit(Instance *inst)
     i32 choice = 0;
     MenuItem *items = nil;
     if (num > 1) {
-      items = Alloc(num * sizeof(MenuItem));
+      items = NewMenuItems(num);
       for (u32 i = 0; i < num; i++) {
         items[i].label = entries[i].text;
         items[i].handler = nil;

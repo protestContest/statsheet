@@ -154,7 +154,7 @@ static bool AttuneOne(void)
     Alert("Attunement limit reached");
     return false;
   }
-  MenuItem *items = Alloc(NumItems() * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(NumItems());
   u32 *idx = Alloc(NumItems() * sizeof(u32));
   u32 num = 0;
   for (u32 n = 0; n < NumItems(); n++) {

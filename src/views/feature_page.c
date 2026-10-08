@@ -444,7 +444,7 @@ static bool AddFeatureFromCategory(char *category)
   u32 want = HashStr(category);
   // sized to the whole kind — the menu scrolls, so no cap
   Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
-  MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(NumCardsOfType('F'));
   addFeatureDefs = defs;
   u32 count = 0;
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
@@ -565,7 +565,7 @@ void TrapChooseFeat(CalcState *state)
   u32 hCategory = HashStr("category");
   // sized to the whole kind — the menu scrolls, so no cap
   Card **defs = Alloc(NumCardsOfType('F') * sizeof(Card*));
-  MenuItem *items = Alloc(NumCardsOfType('F') * sizeof(MenuItem));
+  MenuItem *items = NewMenuItems(NumCardsOfType('F'));
   chooseFeatDefs = defs;
   u32 count = 0, selected = 0;
   for (u32 i = 0; i < NumCardsOfType('F'); i++) {
