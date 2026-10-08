@@ -540,7 +540,7 @@ Every flow played out at the table against the model's two principles (audit.md)
 - **Groups:** time-based hooks run for every instance of a group (rules hooks stay
   oldest-only); `^Remind`; Exhaustion becomes one `unique` instance holding its level.
 - **Rest rows:** card rows before the engine's Spend Hit Dice.
-- **More verbs and fields:** `filter ^PickAttack`, `"mastered"` and `"price"`
+- **More verbs and fields:** `filter ^PickAttack`, `title labels ^Menu`, spells an item learns belonging to nobody, `"mastered"` and `"price"`
   `^ItemInfo`, the `Duration` cast field; `^SlotsLeft` and `^RestoreSlots`, and `^PickSlots` taking a max level (cards never build stat names with `^Format`); `"castable"` counts only known cantrips.
 - **Cards (Statpack):** audit.md D, plus `Character` granting the Light property and
   mastery cards, a spell's duration ending its Concentration (1 minute as 10 turns),

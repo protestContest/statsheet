@@ -401,7 +401,7 @@ that adds an effect to the effect (a cast-time choice; more values go through th
 context, §F.3):
 
 ```
-onuse: _ {"Enlarge" "Reduce"} ^Menu : 0 < [ _ ] ?
+onuse: _ "Enlarge or Reduce?" {"Enlarge" "Reduce"} ^Menu : 0 < [ _ ] ?
   {"Enlarge" "Reduce"} \ @ "Enlarge/Reduce" ^AddDependent
 ```
 
@@ -973,7 +973,7 @@ labelled **Trigger**, which the player presses when it happens.
 | Trap | Effect |
 |---|---|
 | `^Spells` | `-- list`: every spell, by level then name. Narrow it with `^Filter` and `^SpellInfo` |
-| `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn |
+| `ability list ^LearnSpells` / `list ^ForgetSpells` | learn (owned by Self, with `ability` — `"INT"`…, 0 = the class's `SpellAbility` — as each spell's variant) / forget the ones Self learned (another source's copy stays); known spells are no-ops to learn. Spells an item's code learns belong to nobody, as when learned by hand, so they outlast the item (a scroll copied into a spellbook) |
 | `list ^PrepareSpells` / `list ^UnprepareSpells` | add to / remove from your prepared list; spells you don't know are skipped |
 | `spell field ^SpellInfo` | fields: `"level"` (0–9), `"school"` (hash), `"time"` (hash), `"flags"` (V 1, S 2, C 4, R 8, E 16, M 32), `"classes"` (a list of class names), `"duration"` (hash of the `duration` text), `"known"`, `"prepared"` (in your prepared list or always prepared), `"castable"` (prepared, or always prepared, with an unspent slot of its level or higher; a cantrip when known or always prepared) |
 
@@ -1065,7 +1065,7 @@ A guard inside the quote exits only that iteration.
 | `args… text ^Alert` | show a message (§B.5); it consumes exactly its placeholders' arguments and the text |
 | `args… text ^Remind` | as `^Alert`, but shown once per card per hook firing: when several instances of the card run the same hook (two Prone at your turn's start), the player sees it once |
 | `args… text yes no ^Confirm` | `-- 1/0`: the first button returns 1, the second 0. The **second** button ("no") is pre-selected: put the likely answer there (Paralyzed: [Roll anyway] [Fail]; Hellish Rebuke: [Cast] [No]; Mirror Image: [Me] [Duplicate]), and label the buttons with what they do |
-| `labels ^Menu` | `-- index` (-1 dismissed) |
+| `title labels ^Menu` | `-- index` (-1 dismissed): a titled menu ("Hex: choose an ability") |
 | `title {{value label} …} max current ^Choose` | `-- {value …}`: pick up to `max` options, with the values in `current` pre-checked. Cancel returns `current`. Leave out options that don't apply (`^Filter`) |
 | `abilities points perAbility cap current ^AbilityBumps` | `-- {stat n …}`: the ability-increase dialog. Distributes `points` among `abilities` (`"STR"`…), at most `perAbility` on one, no base score above `cap`, starting from `current` (stat/count pairs). The pairs name the base stats (`{"STRBase" 1}`). Cancel returns `current` |
 | `title min max ^AskNumber` | `-- n` (-1 dismissed) |
@@ -1449,7 +1449,7 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
   "d1" ^GetState "d2" ^GetState + 0 = [ {} ] ?
   { { "Portent" [
-    { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
+    "Portent: replace the d20 with" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format } ^Menu
     : 0 < [ _ ] ?
     { "d1" "d2" } \ @
     : ^GetState : 0 = [ _ _ "That foretelling roll is used" ^Alert ] ?
@@ -1597,7 +1597,7 @@ went ahead.
 flags: holdable
 state: { charges: pool [7] long [6 ^Rand 1 +] }
 onuse: ^Equipped 0 = [ "Hold the wand first (Equip)" ^Alert 0 1 - ] ?
-  { "charges" ^Remaining 3 ^Min [ 1 + "%d charge(s)" ^Format ] ^Times } ^Menu
+  "Wand: spend how many charges?" { "charges" ^Remaining 3 ^Min [ 1 + "%d charge(s)" ^Format ] ^Times } ^Menu
   : 0 < [ _ 0 1 - ] ? 1 +
   : ( "Magic Missile" \ ^CastAt 0 < [ ) _ 0 1 - ] ? ) "charges" ^Spend _
   "charges" ^Remaining 0 > [ 0 ] ?

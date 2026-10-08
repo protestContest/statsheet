@@ -140,7 +140,7 @@ into its own state, since its later hooks run outside the cast:
 
 ```
 =S Elemental Weapon
-onuse: _ {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu : 0 < [ _ ] ?
+onuse: _ "Elemental Weapon: damage type" {"Acid" "Cold" "Fire" "Lightning" "Thunder"} ^Menu : 0 < [ _ ] ?
   0 ^PickAttack : 0 = [ _ _ ] ? 1 @ "weapon" ^SetContext
   {"Acid" "Cold" "Fire" "Lightning" "Thunder"} \ @ "Elemental Weapon" ^AddDependent
 
@@ -1481,7 +1481,7 @@ provisional.
 | **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^UseSelf` (run Self's `onuse`); `^ApplyStats`, `^RevertStats` |
 | **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `variant n name ^RemoveItem`; `item field ^ItemInfo` |
 | **Features** | `variant name ^GrantFeature` (0 for no variant), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant`, `^ChooseFeat` |
-| **UI** | `^Alert`, `^Remind` (once per card per firing), `^Confirm`, `^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
+| **UI** | `^Alert`, `^Remind` (once per card per firing), `^Confirm`, `title labels ^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
 | **Widgets** | `^Label`, `^Tile`, `^Spacing`, `^Check`, `^Spent`, `^Charges`, `^Value`, `^Fraction`, `^Options` |
 
 ## Execution rules
