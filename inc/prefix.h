@@ -3,10 +3,6 @@
 #define _DEFAULT_SOURCE
 #include <stdint.h>
 
-#ifndef _Bool
-#define _Bool int
-#endif
-
 typedef uint8_t u8;
 typedef int8_t i8;
 typedef uint16_t u16;

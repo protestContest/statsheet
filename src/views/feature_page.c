@@ -101,7 +101,7 @@ static void RebuildRows(FeaturePage *page)
   u32 n = NumFeatures();
   Feature **fs = Alloc((n ? n : 1) * sizeof(Feature*));
   u8 *rank = Alloc(n ? n : 1);
-  bool *core = Alloc((n ? n : 1) * sizeof(bool));  // bool isn't a byte here (prefix.h)
+  bool *core = Alloc((n ? n : 1) * sizeof(bool));
   i32 top = 0;
   for (u32 i = 0; i < n; i++) {
     Feature *f = fs[i] = FeatureAt(i);
