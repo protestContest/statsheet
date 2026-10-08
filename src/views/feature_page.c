@@ -288,7 +288,7 @@ static void FeatureListDraw(View *view)
     Rect *r = &featurePage->rowRects[i];
     if (HasDivider(featurePage, i)) {  // centered in the gap above
       i16 y = (i16)(r->top - 1 - sectionGap/2);
-      Rect line = { .left = r->left, .right = r->right, .top = y, .bottom = y + 1 };
+      Rect line = { .left = view->bounds.left, .right = view->bounds.right, .top = y, .bottom = y + 1 };
       if (RectVisible(&line)) FillRect(&line, DK_GRAY);
     }
     if (!RectVisible(r)) continue;
