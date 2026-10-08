@@ -41,6 +41,22 @@ when the card's own effect keeps the player from starting the flow at all (whoev
 Feather Fall never enters falling damage). Prefer what costs nothing: an automatic
 change, a line or offer in the dialog already open, an entry in a list, a widget.
 
+**Any alert should be earned.** An alert or confirm is never there for something
+obvious.
+
+- **What earns one:** something the player must act on now and can't see elsewhere.
+  That is a DC or number to tell the DM, or a rule the table must apply right now that
+  the sheet doesn't track.
+- **Never narrate a visible change** ("You gain X", "X ends", "your Concentration
+  ends"), restate the card just used, or confirm the choice just made.
+- **Prevent errors rather than alerting after them.** Dim the entry (`enabled` 0, or a
+  dimmed `^Menu` or `^Choose` entry) rather than showing "You have no Hit Point Dice
+  left".
+- **No confirm on visible, reversible state.** Heroic Inspiration's Use just toggles
+  its checkbox.
+- **What stays is terse:** about 50 characters, fragments rather than sentences ("CON
+  save DC 15; fail: Blinded").
+
 Each card reaches the highest **tier** its rules text allows:
 
 | Tier | Meaning | Example |
