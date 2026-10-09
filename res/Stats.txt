@@ -136,7 +136,6 @@ Background = 0
 
 CantWalk = 0
 WieldingShield = 0
-HeroicInspiration = 0
 
 DeathFails = 0
 DeathPasses = 0

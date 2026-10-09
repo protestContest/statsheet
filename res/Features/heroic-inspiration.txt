@@ -2,13 +2,16 @@
 category: Other
 levels: 1
 pinned: 1
-roll.actions: HeroicInspiration 1 < [ {} ] ?
+state: { inspired: 0 }
+roll.actions: "inspired" ^GetState 0 = [ {} ] ?
   ^Dice [ "value" ^DieInfo 0 > ] ^Filter # 0 = [ {} ] ?
   { { "Heroic Inspiration" [
       0 ^PickDie : 0 < [ _ ] ?
-      ^UnrollDie  HeroicInspiration 1 - "HeroicInspiration" ^SetStat
+      ^UnrollDie  0 "inspired" ^SetState
     ] "reroll a die" 1 } }
-onuse: HeroicInspiration 0 > 0 = "HeroicInspiration" ^SetStat 1
-viewdef: [ HeroicInspiration 0 = ] ^Check
+onuse: "inspired" ^GetState 0 = "inspired" ^SetState 1
+msg.gain: _ "inspired" ^GetState [ "Give it to an ally" ^Alert 0 ] ? 1 "inspired" ^SetState 1
+msg.has: _ "inspired" ^GetState
+viewdef: [ "inspired" ^GetState 0 = ] ^Check
 
 If you have Heroic Inspiration, you can expend it to reroll any one die immediately after rolling it, and you must use the new roll. You can have only one at a time: if you gain it while you have it, you can give the new one to a party member who lacks it.

@@ -2,7 +2,7 @@
 category: Species
 state: { skill: {}, feat: 0 }
 onremove: "skill" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
-longrest.end: 1 "HeroicInspiration" ^SetStat
+longrest.end: "Heroic Inspiration" "gain" {} ^Send _
 longrest.rows: { { "Resourceful: you gain Heroic Inspiration" [ 0 ] 0 0 {} } }
 setup: {
   { "Skillful" [

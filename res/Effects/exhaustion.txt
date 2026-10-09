@@ -11,6 +11,9 @@ effect.before: _ "Exhaustion" = 0 = [] ? ^Prevent
 onedit: "Exhaustion level (0 ends it)" 0 6 ^AskNumber : 0 < [ _ ] ? : 0 = [ _ ^RemoveSelf ] ?
   : "lvl" ^GetState - 5 * SpeedBonus \ - "SpeedBonus" ^SetStat
   : "lvl" ^SetState 5 > [ ^Die ] ?
+msg.reduce: 0 @ "lvl" ^GetState \ - : 1 < [ _ ^RemoveSelf 0 ] ?
+  : "lvl" ^GetState \ - 5 * SpeedBonus + "SpeedBonus" ^SetStat
+  : "lvl" ^SetState
 roll.before: ^TestDice # 0 = [] ? 0 0 0 "lvl" ^GetState 2 * - 0 ^AddDice
 longrest.end: "lvl" ^GetState 1 - : 1 < [ _ ^RemoveSelf ] ?
   "lvl" ^SetState  SpeedBonus 5 + "SpeedBonus" ^SetStat

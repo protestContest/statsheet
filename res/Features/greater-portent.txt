@@ -1,21 +1,8 @@
 =F Greater Portent
 category: Wizard
 levels: 14
-pinned: 1
-state: { d3: 0 }
-onadd: 20 ^Rand "d3" ^SetState
-longrest.end: 20 ^Rand "d3" ^SetState
+onadd: "Portent" "add" {} ^Send _
+longrest.end: "Portent" "add" {} ^Send _
 longrest.rows: { { "Greater Portent: a new foretelling roll" [ 0 ] 0 0 {} } }
-roll.actions: ^TestDice : # 0 = [ _ {} ] ?
-  0 @ "value" ^DieInfo 0 > [ {} ] ?
-  "d3" ^GetState 0 = [ {} ] ?
-  { { "Greater Portent" [ "d3" ^GetState ( 0 "d3" ^SetState
-      ^TestDice [ ) : ( ^SetDie ] ^Each ) _ ^RollDice ]
-    "d3" ^GetState "%d" ^Format 1 } }
-onuse: "d3" ^GetState : 0 = [ _ "That roll is used" ^Alert 0 ] ?
-  "Their d20 becomes %d; declare before the roll" ^Alert
-  0 "d3" ^SetState 1
-onedit: "Third foretelling roll (0 = used)" 0 20 ^AskNumber : 0 < [ _ ] ? "d3" ^SetState
-viewdef: [ "d3" ^GetState ] ^Value
 
 You roll three d20s for your Portent feature, rather than two.

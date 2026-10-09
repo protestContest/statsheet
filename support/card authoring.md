@@ -1016,7 +1016,7 @@ itself private.
 ### H.6 Features
 | Trap | Effect |
 |---|---|
-| `card name args ^Send` | `-- result`: the card's `msg.<name>` (§G.11) runs as the card, with `args` (a list, `{}` for none), and its one value comes back. The oldest instance answers for a card held more than once; 0 when the card isn't held or has no such message |
+| `card name args ^Send` | `-- result`: the card's `msg.<name>` (§G.11) runs as the card, with `args` (a list, `{}` for none), and its one value comes back: a number or a string, never a list. The oldest instance of that name that has the message answers (a feature, effect or item: the Arcane Ward effect, not the feature of the same name); 0 when none does |
 | `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none): one instance per level its `levels` lists that the character has reached, or once at Self's level without `levels`. Idempotent: what Self already granted (card, variant, level) isn't granted again, so a parent grants its list in both `onadd` and `levelup.after`. An unknown name alerts |
 | `^RevokeGrants` | revoke everything Self granted: features, the effects it added and the spells it learned |
 | `variant name ^Granted` | `-- 0/1`: the character has that feature and variant, from any source (Projected Ward: `0 "Arcane Ward" ^Granted`) |

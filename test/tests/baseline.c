@@ -74,8 +74,7 @@ static Snapshot TakeSnapshot(void)
 // HP, a spent reaction): not something removal takes back
 static bool Resource(u32 id)
 {
-  static char *names[] = {"HP", "TmpHP", "ReactionUsed", "BonusActionUsed",
-      "HeroicInspiration", "Gold"};
+  static char *names[] = {"HP", "TmpHP", "ReactionUsed", "BonusActionUsed", "Gold"};
   for (u32 i = 0; i < ArrayCount(names); i++) {
     if (id == HashStr(names[i])) return true;
   }

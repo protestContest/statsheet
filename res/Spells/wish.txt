@@ -17,7 +17,7 @@ onuse: _ "Wish: which use?" { "Duplicate a spell" "Instant Health" "Resistance" 
       [ ( { ) : } ] ^Each } 1 {} ^Choose
     : # 0 = [ _ ] ? 0 @ "NoMaterial" ^SetApplied : "level" ^SpellInfo ^CastAt _ ] ?
   [ : 1 = [ _ MaxHP HP - ^Heal "Charmed" ^HasEffect "Charmed" ^RemoveEffect "Petrified" ^HasEffect "Petrified" ^RemoveEffect
-      1 "Exhaustion" ^RemoveEffect "End curses and stat or HP max reductions by hand" ^Alert ] ?
+      "Exhaustion" "reduce" {1} ^Send _ "End curses and stat or HP max reductions by hand" ^Alert ] ?
     : 2 = [ _ "Include you in the ten?" "No" "Yes" ^Confirm [] ?
       { "Acid" "Bludgeoning" "Cold" "Fire" "Force" "Lightning" "Necrotic" "Piercing"
         "Poison" "Psychic" "Radiant" "Slashing" "Thunder" } : "Wish: Resistance to which type?" \ ^Menu

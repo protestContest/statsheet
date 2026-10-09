@@ -233,7 +233,6 @@ stat Species
 stat Background
 stat CantWalk
 stat WieldingShield
-stat HeroicInspiration
 stat DeathFails
 stat DeathPasses
 stat Dying
@@ -241,7 +240,6 @@ stat Attacks
 stat GrappleDC
 stat ShoveDC
 string  turns
-string %d
 string %d left
 string %s, %s
 string +1
@@ -392,6 +390,7 @@ string Heal
 string Healer's Kit
 string Hearing
 string Heavy Crossbow
+string Heroic Inspiration
 string History
 string Hold Person
 string Holy Symbol
@@ -462,10 +461,10 @@ string Petrified
 string Piercing
 string Poison
 string Poisoned
+string Portent
 string Potion of Climbing
 string Pouch
 string Prestidigitation
-string Projected Ward
 string Prone
 string Psychic
 string Quarterstaff
@@ -562,6 +561,7 @@ string classes
 string cursed target
 string d
 string damage
+string extra
 string feat
 string flags
 string fresh

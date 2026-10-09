@@ -644,7 +644,7 @@ rows.
 
 **Done:** against Statpack 8a7837c (seven items keep state and a row per unit).
 
-## Stage 18. Messages between cards
+## Stage 18. Messages between cards *(done)*
 
 A card that introduces a system owns it; other cards ask it to act, rather than
 reaching into its state or sharing a stat (model.md "Messages").
@@ -652,9 +652,8 @@ reaching into its state or sharing a stat (model.md "Messages").
 - **Defining:** `msg.<name>: code` hooks. Each runs as its card, with the sender's
   arguments (a list) on the stack, and leaves one value. A card's messages pack as
   its one `msg` hook (38): name/code pairs, an empty name ending them.
-- **Sending:** `card msg args ^Send -- result`: the oldest live instance of the card
-  (feature, effect or item) runs the message; 0 when the card isn't held or has no
-  such message.
+- **Sending:** `card msg args ^Send -- result`: the oldest live instance of that name
+  with the message (feature, effect or item) runs it; 0 when none does.
 - **Cards (Statpack):** the survey's five:
   - Heroic Inspiration owns its state (`msg.gain`, `msg.has`); Human sends `gain`. The
     `HeroicInspiration` stat and its Stats page row go.
@@ -668,6 +667,10 @@ reaching into its state or sharing a stat (model.md "Messages").
 **Visible result:** a Human's long rest checks Heroic Inspiration's box on the
 Features page; Greater Restoration lowers Exhaustion's level with no alert; Battle
 Medic spends a kit use.
+
+**Done:** against Statpack 772a872. `^Send` finds the oldest instance of the name that has
+the message, so the Arcane Ward effect (not the feature) owns the ward; a message
+returns a number or a string. 300 host tests pass.
 
 ## Where the code differs from the docs
 

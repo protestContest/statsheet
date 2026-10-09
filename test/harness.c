@@ -481,7 +481,7 @@ static void Fixture(void)
 {
   static const struct { char *stat; i32 value; } fixture[] = {
     {"Level", 6}, {"STRBase", 9}, {"DEXBase", 12}, {"CONBase", 14}, {"INTBase", 18},
-    {"WISBase", 14}, {"Gold", 25}, {"HeroicInspiration", 1},
+    {"WISBase", 14}, {"Gold", 25},
   };
   for (u32 i = 0; i < ArrayCount(fixture); i++) UpdateStat(GetStat(fixture[i].stat), fixture[i].value);
   GiveProf("Skill", "Arcana");

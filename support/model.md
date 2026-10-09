@@ -1470,8 +1470,9 @@ on its own state, with its own rules.
 
 - **Defining:** `msg.<name>` hooks (`msg.gain`, `msg.has`, `msg.reduce`), each `args --
   result`, run as the card.
-- **Sending:** `card name args ^Send -- result`. The oldest live instance of the card
-  answers (a feature, effect or item). When the card isn't held, or has no such
+- **Sending:** `card name args ^Send -- result`. The oldest live instance of that name
+  with the message answers: a feature, an effect or an item, so a feature and its
+  effect can share a name (Arcane Ward) and the one holding the system answers. When the card isn't held, or has no such
   message, nothing happens and the result is 0: the system doesn't exist then.
 - **Why not a stat:** stats are fixed in the ROM, so a homebrew system can't add one,
   and a stat lets any card bypass the owner's rules (Heroic Inspiration's "if you gain

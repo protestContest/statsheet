@@ -725,7 +725,6 @@ static void BuildCells(StatPage *page)
   Num(l, "Level", "Level", false);
   Num(l, "Prof Bonus", "PB", true);
   Num(l, "Gold", "Gold", false);
-  Check(l, "Inspiration", "HeroicInspiration");
   Num(l, "Max attuned", "MaxAttuned", false);
   Text(l, "Class", "Class");
   Text(l, "Subclass", "Subclass");

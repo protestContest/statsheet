@@ -97,7 +97,7 @@ TEST(portent_then_inspiration)
   Grant("Heroic Inspiration");
   EvalAs(portent, "15 \"d1\" ^SetState 7 \"d2\" ^SetState");  // a long rest's roll
   i32 d1 = EvalAs(portent, "\"d1\" ^GetState");
-  UpdateStat(GetStat("HeroicInspiration"), 1);
+  CHECK_EQ(EvalCode("\"Heroic Inspiration\" \"gain\" {} ^Send"), 1);
   Answer(0);  // Portent
   Answer(0);  // the first foretold die
   Answer(0);  // Heroic Inspiration (picks the only die)
@@ -108,7 +108,7 @@ TEST(portent_then_inspiration)
   snprintf(seen, sizeof seen, "| %d |", (int)d1);
   CHECK(Transcript(seen));
   CHECK(Transcript("Arcana buttons: [Portent] [Roll]"));
-  CHECK_EQ(StatOf("HeroicInspiration"), 0);
+  CHECK_EQ(EvalCode("\"Heroic Inspiration\" \"has\" {} ^Send"), 0);
   CHECK_EQ(EvalAs(portent, "\"d1\" ^GetState"), 0);
 }
 

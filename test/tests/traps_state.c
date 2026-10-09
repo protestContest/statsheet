@@ -348,3 +348,17 @@ TEST(send_runs_a_message)
   CHECK_EQ(EvalCode("\"Messenger\" \"capped\" {} ^Send"), 5);  // a guard returns
   CHECK_EQ(EvalCode("\"Messenger\" \"nope\" {} ^Send"), 0);
 }
+
+// Human's long rest gains Heroic Inspiration by message; holding it already,
+// the new one is the ally's
+TEST(human_gains_heroic_inspiration_by_message)
+{
+  Lenient(true);
+  Grant("Heroic Inspiration");
+  Grant("Human");
+  CHECK_EQ(EvalCode("\"Heroic Inspiration\" \"has\" {} ^Send"), 0);
+  FireHook("longrest.end");
+  CHECK_EQ(EvalCode("\"Heroic Inspiration\" \"has\" {} ^Send"), 1);
+  FireHook("longrest.end");
+  CHECK(Transcript("Give it to an ally"));
+}

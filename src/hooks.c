@@ -402,10 +402,12 @@ void *GetHookOwnerAt(u32 hookId, u32 n)
 
 /*
 card msg args ^Send -- result (model.md "Messages"): the oldest live instance
-of the card (a feature, effect or item) runs its `msg.<msg>` hook as itself,
+of the card that has the message (a feature, an effect or an item: a feature
+and its effect can share a name, Arcane Ward) runs its `msg.<msg>` as itself,
 with the args list on its stack, and its one value comes back; 0 when the card
 isn't held or has no such message. The card's one msg hook holds name/code
-pairs, an empty name ending them. Lists cross by copy, one level deep.
+pairs, an empty name ending them. The args list crosses by copy, one level
+deep; the result is a number or a string, never a list.
 */
 static u32 CopyList(CalcState *to, CalcState *from, i32 id)
 {
@@ -416,6 +418,21 @@ static u32 CopyList(CalcState *to, CalcState *from, i32 id)
   return AddList(to, list);
 }
 
+// the card's `msg.<msg>` code, or nil: its msg hook holds name/code pairs
+static char *MessageCode(Card *def, u32 msg)
+{
+  for (u32 h = 0; h < def->numHooks; h++) {
+    if (CardHooks(def)[h].hook != MSG_HOOK) continue;
+    for (char *p = CardHookCode(def, h); *p; ) {
+      char *name = p;
+      p += StrLen(p) + 1;  // its code
+      if (HashStr(name) == msg) return p;
+      p += StrLen(p) + 1;  // the next name
+    }
+  }
+  return nil;
+}
+
 void TrapSend(CalcState *state)
 {
   Assert(state->top >= 3);
@@ -423,19 +440,12 @@ void TrapSend(CalcState *state)
   u32 msg = (u32)state->stack[--state->top];
   u32 card = (u32)state->stack[--state->top];
   Instance *owner = nil;
+  char *code = nil;
   for (u32 i = 0; i < NumInstances(); i++) {
     Instance *inst = InstanceAt(i);
-    if (inst->def->id == card && !inst->removing && (!owner || inst->id < owner->id)) owner = inst;
-  }
-  char *code = nil;
-  for (u32 h = 0; owner && !code && h < owner->def->numHooks; h++) {
-    if (CardHooks(owner->def)[h].hook != MSG_HOOK) continue;
-    for (char *p = CardHookCode(owner->def, h); *p && !code; ) {
-      char *name = p;
-      p += StrLen(p) + 1;  // its code
-      if (HashStr(name) == msg) code = p;
-      p += StrLen(p) + 1;  // the next name
-    }
+    if (inst->def->id != card || inst->removing || (owner && inst->id > owner->id)) continue;
+    char *found = MessageCode(inst->def, msg);
+    if (found) { owner = inst; code = found; }
   }
   if (!code) {
     state->stack[state->top++] = 0;
@@ -449,8 +459,7 @@ void TrapSend(CalcState *state)
   Eval(&st);
   SetCurrentEntity(prev);
   Assert(st.top == 1 && st.auxTop == 0);
-  i32 result = st.stack[0];
-  if (IsList(&st, result)) result = (i32)CopyList(state, &st, result);
+  i32 result = st.stack[0];  // a value: a list wouldn't outlive the context
   FreeContext(&st);
   state->stack[state->top++] = result;
 }
