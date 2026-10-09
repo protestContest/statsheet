@@ -20,8 +20,8 @@ How the current engine migrates to the model (`support/model.md`, with exact for
   - `make test` passing: the host harness and the strict card linter;
   - the stage's manual checks in mGBA;
   - a commit.
-- **Save format.** Bump the version whenever the layout changes. Old saves are refused,
-  as now. There's no migration code.
+- **Save format.** The version stays 1 until the first release; after that, bump it
+  whenever the layout changes. Old saves are refused, as now. There's no migration code.
 - **BUGS.md:** each bug is fixed in the stage that rewrites its code. Each stage lists
   the bugs it closes.
 
@@ -608,7 +608,7 @@ ROM (a scanned or homebrew card) works by name.
   Weapons, Armor, Tools, Languages and Masteries list the entries held, then an Add
   row: every matching card or known name (the PHB's languages, the weapon and armor
   categories), or a typed name.
-- **Save format:** the set goes in the character record (version 2): each entry's kind,
+- **Save format:** the set goes in the character record: each entry's kind,
   name hash (the name's string where it isn't in the ROM), grant counts and adjustment.
 - **Lint:** `Skill`, `Save` and `Armor` names come from fixed lists and are checked;
   a `Tool`, `Weapon` or `Mastery` name with no card warns.

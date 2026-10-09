@@ -1444,7 +1444,7 @@ record: length, version, name
   its stats name, as creation does, and their grants fill in everything up to its
   Level, with setup rows left to fill and HP set to Max HP.
 - Combat mode and the turn aren't saved: a loaded character is out of combat.
-- A format bump refuses older saves (version 2: the proficiency set).
+- A format bump refuses older saves. Until the first release, the version stays 1.
 
 ## Offers
 
