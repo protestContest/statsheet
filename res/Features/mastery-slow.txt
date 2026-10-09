@@ -2,6 +2,6 @@
 category: Rules
 roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
   "Weapon" ^Context : "mastery" ^ItemInfo "Slow" = \ "mastered" ^ItemInfo & 0 = [ {} ] ?
-  { { "Slow: its Speed drops 10 ft" [ ] "until your next turn" 0 } }
+  { { "Slow: its Speed drops 10 ft" [ ] 0 0 } }
 
 Weapon mastery property (Club, Javelin, Light Crossbow, Longbow, Musket, Sling, Whip), for the weapon kinds whose mastery you have. If you hit a creature with this weapon and deal damage to it, you can reduce its Speed by 10 feet until the start of your next turn. If the creature is hit more than once by weapons that have this property, the Speed reduction doesn't exceed 10 feet. The damage roll after such a hit reminds you.

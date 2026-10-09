@@ -19,7 +19,7 @@ bonusaction.list: "w" ^GetState 0 = [ {} ] ?
       ^PickAttack : 0 = [ _ 0 ] ?
       0 [ "Off-hand" ^SetApplied ^Attack ] ^WithContext 0 < [ 0 ] ?
       0 "w" ^SetState 1 ]
-    "any one-handed melee weapon" 1 } }
+    0 1 } }
 
 General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
 Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.

@@ -13,12 +13,12 @@ roll.actions: "Kind" ^Context "Damage" = [
     "grab" ^Remaining 0 = [ {} ] ?
     { { "Punch and Grab" [ 1 "grab" ^Spend _ GrappleDC
         "STR or DEX save DC %d or Grappled"
-        ^Alert ] "once per turn" 1 } } ] ?
+        ^Alert ] 0 1 } } ] ?
   "Kind" ^Context "Attack" = 0 = [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
-  { { "Grappler" [ "Advantage" ^SetFlag ] "target Grappled by you" 1 } }
+  { { "Grappler" [ "Advantage" ^SetFlag ] 0 1 } }
 
 General feat (Prerequisite: Level 4+, Strength or Dexterity 13+).
 You gain the following benefits.

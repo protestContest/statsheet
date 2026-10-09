@@ -10,7 +10,7 @@ setup: { { "Ability Score Increase" [
 onadd: "Tool" "Cook's Utensils" 1 ^GainProf
 onremove: "Tool" "Cook's Utensils" 1 ^LoseProf  "asi" ^GetState ^RevertStats
 shortrest.rows: { { "Replenishing Meal" [ 1 "meal" ^SetState 1 ]
-    [ 4 PB + "feeds up to %d" ^Format ] 1 {"meal"} } }
+    [ 4 PB + "%d creatures" ^Format ] 1 {"meal"} } }
 roll.before: "Kind" ^Context "Heal" = "HealSource" ^Context "HitDie" = &
   "Rest" ^Context "Short" = & "meal" ^GetState 1 = & 0 = [] ?
   2 "meal" ^SetState  1 8 0 0 ^AddDice

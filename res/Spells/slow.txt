@@ -28,10 +28,10 @@ shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Slow ends" [ 0 ] 0 0 {} } }
 longrest.rows: { { "Slow ends" [ 0 ] 0 0 {} } }
-action.list: { { "Slowed: an action or a Bonus Action" [ 0 ] "not both; one attack" 0 } }
-bonusaction.list: { { "Slowed: an action or a Bonus Action" [ 0 ] "not both" 0 } }
+action.list: { { "Slowed: an action or a Bonus Action" [ 0 ] 0 0 } }
+bonusaction.list: { { "Slowed: an action or a Bonus Action" [ 0 ] 0 0 } }
 reaction.list: { { "Slowed: no reactions" [ 0 ] 0 0 } }
-defend.list: { { "Slowed: no reactions" [ 0 ] "-2 AC (in your AC)" 0 } }
+defend.list: { { "Slowed: no reactions" [ 0 ] "-2 AC" 0 } }
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
   [ 0 0 0 2 - 0 ^AddDice ] ?
 cast.before: _ "flags" ^SpellInfo 2 & 0 = [] ?

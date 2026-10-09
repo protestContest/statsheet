@@ -13,7 +13,7 @@ viewdef: "Mounted" ^Label [ "mounted" ^GetState ] ^Check
 roll.actions: "mounted" ^GetState 0 = [ {} ] ?
   "Kind" ^Context "Attack" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
-  { { "Mounted Strike" [ "Advantage" ^SetFlag ^RollDice ] "smaller unmounted foe" 1 } }
+  { { "Mounted Strike" [ "Advantage" ^SetFlag ^RollDice ] 0 1 } }
 
 Prerequisite: Level 4+
 Ability Score Increase: +1 to Strength, Dexterity, or Wisdom (max 20).

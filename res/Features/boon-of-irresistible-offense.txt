@@ -18,7 +18,7 @@ roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
         0 0 { STR DEX } "asi" ^GetState 0 @ "DEXBase" = @
         [ "AttackType" ^Context "unarmed" = [ "Bludgeoning" ] ? ^Dice # 0 = [ 0 ] ?
           0 "type" ^DieInfo ] . ^AddDice ]
-      "If you rolled a 20" 1 } ] . }
+      0 1 } ] . }
 
 Epic Boon feat (Prerequisite: Level 19+).
 You gain the following benefits.

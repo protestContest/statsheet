@@ -12,7 +12,7 @@ roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] 
   ^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 = [ {} ] ?
   { { "Puncture" [ 0 ^PickDie : 0 < [ _ ] ? 1 "punct" ^Spend _ ^UnrollDie ^RollDice ]
-    "reroll a damage die" "punct" ^Remaining } }
+    0 "punct" ^Remaining } }
 roll.before: "Kind" ^Context "Damage" = "Crit" ^HasFlag & "Attack" ^Context 0 = 0 = & 0 = [] ?
   0 ^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter [ "size" ^DieInfo ^Max ] ^Each
   : 0 = [ _ ] ? ^Rand 0 0 ; "Piercing" ^AddDice

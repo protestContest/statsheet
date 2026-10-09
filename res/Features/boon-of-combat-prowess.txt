@@ -12,7 +12,7 @@ roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 = [ {} ] ?
   "aim" ^Remaining 1 < [ {} ] ?
-  { { "Peerless Aim" [ 1 "aim" ^Spend _ 1 ^EndRoll ] "Turn a miss into a hit" 1 } }
+  { { "Peerless Aim" [ 1 "aim" ^Spend _ 1 ^EndRoll ] 0 1 } }
 
 Epic Boon feat (Prerequisite: Level 19+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.

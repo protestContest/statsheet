@@ -34,6 +34,6 @@ onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] .
   : 2 = [ _ _ SpellSaveDC : "DEX save DC %d, or Grappled (escape DC %d)" ^Alert 1 ] ?
   : 3 = [ _ _ "Half Cover vs. anything through its space" ^Alert 1 ] ?
   _ 2 * 6 - 6 SpellMod "Bludgeoning" ^DamageRoll 0 < 0 = ] ^WithContext
-bonusaction.list: { { "Arcane Hand: move and act" [ ^UseSelf ] "up to 60 ft" 1 } }
+bonusaction.list: { { "Arcane Hand: move and act" [ ^UseSelf ] "60 ft" 1 } }
 
 Your hand (AC 20, Hit Points equal to your Hit Point maximum; the spell ends at 0). Bonus Action (or Trigger): move it up to 60 feet and use Clenched Fist, Forceful Hand, Grasping Hand or Interposing Hand, or crush the creature it grapples (4d6 + your modifier).

@@ -17,8 +17,7 @@ roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
         { { "uses" ^GetState "slot" ^GetState * 12 0 } }
           "Overchannel: Necrotic damage to you" ^RollPool
         : 0 < [ _ ] ? "Necrotic" 2 ^Damage ]
-      [ "uses" ^GetState : 0 = [ _ "max damage" ] ?
-        1 + "max damage; %dd12 per level to you" ^Format ] . 1 } }
+      0 1 } }
 roll.after: "Kind" ^Context "Damage" = 0 = [] ?
   "on" ^GetState : 0 = [ _ ] ? "Spell" ^Context = 0 = [] ?
   ^Dice [ "fresh" ^DieInfo ] ^Filter [ : "size" ^DieInfo ^SetDie ] ^Each

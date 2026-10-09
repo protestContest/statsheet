@@ -15,7 +15,7 @@ roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] 
   ^Dice [ "type" ^DieInfo "Slashing" = ] ^Filter # 0 = [ {} ] ?
   { { "Slasher: Slow" [ 1 "slow" ^Spend 0 = [] ?
       "Target: Speed -10 ft until your next turn" ^Alert ]
-    "once per turn" "slow" ^Remaining 0 > } }
+    0 "slow" ^Remaining 0 > } }
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.

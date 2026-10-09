@@ -17,7 +17,7 @@ On your later turns, you must take the Magic action to maintain control of the t
 category: Spell Effects
 state: { due: 0 }
 turn.start: 1 "due" ^SetState
-action.list: { { "Crown of Madness: maintain" [ 0 "due" ^SetState 1 ] "Magic action" "due" ^GetState } }
+action.list: { { "Crown of Madness: maintain" [ 0 "due" ^SetState 1 ] 0 "due" ^GetState } }
 turn.end: "due" ^GetState 0 = [] ?
   "Crown of Madness: no Magic action. End it?" "End" "Keep" ^Confirm
   [ ^EndSpell ] ?

@@ -35,7 +35,7 @@ shortrest.rows: "lvl" ^GetState 5 < 0 = [ {} ] ? { { "Bestow Curse ends" [ 0 ] 0
 longrest.rows: "lvl" ^GetState 7 < 0 = [ {} ] ? { { "Bestow Curse ends" [ 0 ] 0 0 {} } }
 roll.actions: ^Variant "Necrotic" = "Kind" ^Context "Damage" = & 0 = [ {} ] ?
   "Bestow Curse" ^Applied [ {} ] ?
-  { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] "cursed target" 1 } }
+  { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] 0 1 } }
 defend.list: ^Variant "Attacks vs you" = 0 = [ {} ] ?
   { { "Bestow Curse: the cursed creature has Disadvantage" [ 0 ] 0 0 } }
 
@@ -47,7 +47,7 @@ policy: many
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
 roll.actions: ^Variant "Necrotic" = "Kind" ^Context "Damage" = & 0 = [ {} ] ?
   "Bestow Curse" ^Applied [ {} ] ?
-  { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] "cursed target" 1 } }
+  { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] 0 1 } }
 defend.list: ^Variant "Attacks vs you" = 0 = [ {} ] ?
   { { "Bestow Curse: the cursed creature has Disadvantage" [ 0 ] 0 0 } }
 

@@ -23,7 +23,7 @@ onuse: "dups" ^GetState : 1 < [ _ ^RemoveSelf 0 ] ?
   "dups" ^GetState 1 - : "dups" ^SetState
   0 = [ ^RemoveSelf 1 ] ? 1
 defend.list: { { "dups" ^GetState "Mirror Image (%d left)" ^Format [ ^UseSelf ]
-  "not vs Blinded, Blindsight, Truesight" 1 } }
+  0 1 } }
 onedit: "Duplicates left" 0 3 ^AskNumber : 0 < [ _ ] ? "dups" ^SetState
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf

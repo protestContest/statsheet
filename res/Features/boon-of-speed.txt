@@ -11,7 +11,7 @@ onadd: SpeedBonus 30 + "SpeedBonus" ^SetStat
 onremove: SpeedBonus 30 - "SpeedBonus" ^SetStat  "asi" ^GetState ^RevertStats
 bonusaction.list: { { "Disengage (Quickened)" [ 1 ] 0 1 } }
 action.list: { { "Dash (Nimble)" [ 0 "Nimble" ^AddDependent 1 ]
-  "Opportunity Attacks have Disadvantage" 1 } }
+  0 1 } }
 
 Epic Boon feat (Prerequisite: Level 19+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.

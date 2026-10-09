@@ -16,11 +16,11 @@ Dismissal. As a Magic action, you target one creature you can see within 5 feet 
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-action.list: { { "Break Enchantment/Dismissal" [ ^UseSelf ] "ends the spell" 1 } }
+action.list: { { "Break Enchantment/Dismissal" [ ^UseSelf ] 0 1 } }
 onuse: "Dispel Evil and Good: end the spell with" {"Break Enchantment" "Dismissal"} ^Menu
   : 0 < [ _ 0 ] ?
   [ [ "origin" ^GetState [ SpellSaveDC ] ^WithContext "Dismissal: CHA save DC %d or it's sent home" ^Alert ] ? ] .
   ^EndSpell 1
-defend.list: { { "Dispel Evil and Good: Disadvantage" [ 0 ] "Celestial, Elemental, Fey, Fiend, Undead" 0 } }
+defend.list: { { "Dispel Evil and Good: Disadvantage" [ 0 ] 0 0 } }
 
 Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attack rolls against you. As a Magic action, ending the spell: Break Enchantment (a touched creature is freed of possession, Charmed and Frightened from those creatures) or Dismissal (one of them within 5 feet makes a CHA save or goes home). Trigger does either outside combat.

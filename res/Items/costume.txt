@@ -5,6 +5,6 @@ price: 5
 roll.actions, equipped: "Kind" ^Context "Check" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Costume" [ "Advantage" ^SetFlag ^TestDice 0 @ "value" ^DieInfo [ ^RollDice ] ? ]
-    "impersonating" 1 } }
+    0 1 } }
 
 While wearing a Costume, you have Advantage on any ability check you make to impersonate the person or type of person it represents.

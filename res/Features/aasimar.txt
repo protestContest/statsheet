@@ -45,7 +45,7 @@ roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
   "Attack" ^Context 0 = "Spell" ^Context 0 = & [ {} ] ?
   { { "Celestial Revelation" [ 1 "extra" ^Spend 0 = [] ?
       0 0 PB [ ^Variant "Necrotic Shroud" = [ "Necrotic" ] ? "Radiant" ] . ^AddDice ]
-    PB "+%d, once per turn" ^Format "extra" ^Remaining 0 > } }
+    PB "+%d" ^Format "extra" ^Remaining 0 > } }
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 turn.end: ^Variant "Inner Radiance" = [ PB
   "Each creature in 10 ft takes %d Radiant" ^Remind ] ?

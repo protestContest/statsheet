@@ -7,6 +7,6 @@ roll.actions: "Kind" ^Context "Check" = "Ability" ^Context "STR" = & 0 = [ {} ] 
   0 @ "value" ^DieInfo 0 > [ {} ] ?
   { { "Portable Ram" [ 0 0 4 0 ^AddDice "Portable Ram" ^SetApplied
       "Someone helping?" "Yes" "No" ^Confirm [ "Advantage" ^SetFlag ] ? ]
-    "+4, break a door" 1 } }
+    "+4" 1 } }
 
 Break down doors with a +4 bonus to the Strength check. One other character helping gives you Advantage on the check.

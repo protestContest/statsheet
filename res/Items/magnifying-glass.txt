@@ -5,6 +5,6 @@ roll.actions: "Kind" ^Context "Check" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
-  { { "Magnifying Glass" [ "Advantage" ^SetFlag ] "detailed item" 1 } }
+  { { "Magnifying Glass" [ "Advantage" ^SetFlag ] 0 1 } }
 
 Grants Advantage on any ability check made to appraise or inspect a highly detailed item. Focusing sunlight through it can light a fire in about 5 minutes.

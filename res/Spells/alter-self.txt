@@ -31,11 +31,11 @@ action.list: { { "Alter Self: change option" [
     {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"} \ @ ^SetVariant
     SwimSpeed "swim" ^GetState - "SwimSpeed" ^SetStat 0 "swim" ^SetState
     [ ^Variant "Aquatic Adaptation" = [ Speed SwimSpeed - 0 ^Max : "swim" ^SetState
-      SwimSpeed + "SwimSpeed" ^SetStat ] ? ] . 1 ] "Magic action" 1 } }
+      SwimSpeed + "SwimSpeed" ^SetStat ] ? ] . 1 ] 0 1 } }
 attack.list: ^Variant {"Claws" "Fangs" "Horns" "Hooves"} ^Contains 0 = [ {} ] ?
   { { ^Variant "Unarmed Strike (%s)" ^Format "origin" ^GetState [
     { "attack" ^Variant "Unarmed Strike (%s)" ^Format "melee" SpellMod PB + { 1 6 SpellMod
       ^Variant [ : "Claws" = [ _ "Slashing" ] ? "Hooves" = [ "Bludgeoning" ] ? "Piercing" ] . } }
-    ] ^WithContext "1d6, spellcasting ability" 1 } }
+    ] ^WithContext "origin" ^GetState [ SpellMod ] ^WithContext "1d6%+d" ^Format 1 } }
 
 Aquatic Adaptation: you breathe underwater and have a Swim Speed equal to your Speed. Change Appearance: you look as you chose. Claws, Fangs, Horns or Hooves: your Unarmed Strike deals 1d6 Slashing, Piercing or Bludgeoning damage and uses your spellcasting ability. A Magic action changes the option.

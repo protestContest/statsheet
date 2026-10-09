@@ -21,6 +21,6 @@ onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [
   SpellSaveDC "CON save DC %d, half on success; fail: Blinded" ^Alert
   6 8 0 "Radiant" ^DamageRoll 0 < 0 = ] ^WithContext
-action.list: { { "Sunbeam: new Line" [ ^UseSelf ] "Magic action" 1 } }
+action.list: { { "Sunbeam: new Line" [ ^UseSelf ] 0 1 } }
 
 Sunlight shines above you (Bright Light 30 feet, Dim Light 30 more). A Magic action (or Trigger) launches a new Line.

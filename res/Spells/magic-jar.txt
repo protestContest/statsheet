@@ -30,7 +30,7 @@ onuse: "Magic Jar" {"Possess a Humanoid" "Back to the container" "The host body 
   [ 2 = 0 = [ 1 ] ? "CHA" SpellSaveDC "Magic Jar: your host body died" ^SaveRoll ] .
   : 0 < [ _ 0 ] ? 0 = [ "Save failed: you die" "Cancel" "Die" ^Confirm 0 = [ ^Die 1 ] ? 1 ] ?
   "Can't Move" ^RemoveDependent 0 "Can't Move" ^AddDependent 1 "jar" ^SetState 1
-action.list: { { "Magic Jar" [ ^UseSelf ] "project your soul" 1 } }
+action.list: { { "Magic Jar" [ ^UseSelf ] 0 1 } }
 reaction.list: "jar" ^GetState 0 = [ {} ] ? { { "Magic Jar: no Reactions in the container" [ 0 ] 0 0 } }
 
 Your soul is in the container (Can't Move; no Reactions; your only action projects your soul) or possessing a Humanoid (its HP, Hit Point Dice, STR, DEX, CON, Speed and senses replace yours). Trigger (or the Action list) to possess, return to the container, resolve the host's death, or end the spell.

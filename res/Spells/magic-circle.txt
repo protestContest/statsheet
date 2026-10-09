@@ -25,7 +25,7 @@ category: Spell Effects
 state: { hours: 1 }
 viewdef: [ "hours" ^GetState ] ^Value " hr" ^Label
 onadd: "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 2 - "hours" ^SetState
-defend.list: { { "Magic Circle: its creature types have Disadvantage vs targets inside" [ 0 ] "if it protects you" 0 } }
+defend.list: { { "Magic Circle: its creature types have Disadvantage vs targets inside" [ 0 ] 0 0 } }
 shortrest.end: "hours" ^GetState 1 > [] ? ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: "hours" ^GetState 1 > [ {} ] ? { { "Magic Circle ends" [ 0 ] 0 0 {} } }

@@ -7,7 +7,7 @@ onremove: "asi" ^GetState ^RevertStats
 roll.actions: "Kind" ^Context "Check" = "Skill" ^Context : "Deception" = \ "Performance" = | &
   0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
-  { { "Impersonation" [ "Advantage" ^SetFlag ^RollDice ] "while disguised" 1 } }
+  { { "Impersonation" [ "Advantage" ^SetFlag ^RollDice ] 0 1 } }
 onuse: 8 ModCHA + PB + "Insight DC %d to tell it's faked" ^Alert 1
 
 General feat (Prerequisite: Level 4+, Charisma 13+).

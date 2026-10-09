@@ -7,7 +7,7 @@ roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Brave" [ "Advantage" ^SetFlag
       ^TestDice : # [ 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] ? _ ]
-    "vs Frightened: Advantage" 1 } }
+    0 1 } }
 roll.after: ^TestDice [ : "fresh" ^DieInfo \ "value" ^DieInfo 1 = & ] ^Filter
   [ 20 ^Rand ^SetDie ] ^Each
 

@@ -3,7 +3,7 @@ category: Senses
 policy: many
 variants: {"30 ft" "60 ft" "120 ft"}
 roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
-  { { "Truesight: Pass" [ 1 ^EndRoll ] "vs an illusion in range" 1 } }
+  { { "Truesight: Pass" [ 1 ^EndRoll ] 0 1 } }
 
 If you have Truesight, your vision is enhanced within a specified range. Within that range, your vision can perceive the following:
 Invisibility. You see creatures and objects that have the Invisible condition.

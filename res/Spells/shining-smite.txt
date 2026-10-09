@@ -23,6 +23,6 @@ roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
-  { { "Shining Smite" [ "Advantage" ^SetFlag ^RollDice ] "lit target" 1 } }
+  { { "Shining Smite" [ "Advantage" ^SetFlag ^RollDice ] 0 1 } }
 
 The creature you smote sheds Bright Light, can't benefit from the Invisible condition, and attack rolls against it have Advantage. Your attack rolls offer Advantage: pick it when the attack is against that creature.

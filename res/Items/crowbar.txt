@@ -4,6 +4,6 @@ price: 2
 roll.actions: "Kind" ^Context "Check" = "Ability" ^Context "STR" = & 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Crowbar" [ "Advantage" ^SetFlag ^TestDice 0 @ "value" ^DieInfo [ ^RollDice ] ? ]
-    "leverage applies" 1 } }
+    0 1 } }
 
 Gives you Advantage on Strength checks where the Crowbar's leverage can be applied.

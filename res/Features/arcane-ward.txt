@@ -24,7 +24,7 @@ bonusaction.list: { { "Recharge Arcane Ward" [
       { MaxSpellLevel [ 1 + : "Level %d slot" ^Format \ ^SlotsLeft 0 > ( ( { ) ) } ] ^Times } ^Menu
       : 0 < [ _ 0 ] ? 1 + : ^ExpendSlot 0 = [ _ 0 ] ?
       2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState 1 ]
-    "2 HP per slot level" { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter # 0 > } }
+    0 { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter # 0 > } }
 longrest.rows: { { "Arcane Ward ends" [ 0 ] 0 0 {} } }
 onedit: "Arcane Ward HP" 0 Level 2 * ModINT + ^AskNumber : 0 < [ _ ] ? "hp" ^SetState
 viewdef: [ "hp" ^GetState ] ^Value

@@ -11,13 +11,13 @@ onremove: "asi" ^GetState ^RevertStats
 roll.actions: "Kind" ^Context "Damage" = [
     { { "Concentration Breaker" [
         "Its Concentration save has Disadvantage"
-        ^Alert ] "target concentrating" 1 } } ] ?
+        ^Alert ] 0 1 } } ] ?
   "Kind" ^Context "Save" = 0 = [ {} ] ?
   "Ability" ^Context {"INT" "WIS" "CHA"} ^Contains 0 = [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 = [ {} ] ?
   "guard" ^Remaining 0 = [ {} ] ?
-  { { "Guarded Mind" [ 1 "guard" ^Spend [ 1 ^EndRoll ] ? ] "succeed instead" 1 } }
+  { { "Guarded Mind" [ 1 "guard" ^Spend [ 1 ^EndRoll ] ? ] 0 1 } }
 
 Prerequisite: Level 4+
 Ability Score Increase: +1 to Strength or Dexterity (max 20).

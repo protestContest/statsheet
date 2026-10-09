@@ -22,6 +22,6 @@ turn.start: 1 "later" ^SetState
 action.list: "later" ^GetState 0 = [ {} ] ?
   { { "Cloud of Daggers: move" [
     "Into a creature's space?" "Damage" "No" ^Confirm 0 = [ 1 ] ? ^UseSelf ]
-  "Magic action, 30 ft" 1 } }
+  "30 ft" 1 } }
 
 Trigger: roll the damage for a creature that enters the Cube or ends its turn there (once per turn). In combat, the Action list moves the Cube on your later turns.

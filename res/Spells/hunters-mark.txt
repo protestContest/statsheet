@@ -18,11 +18,11 @@ Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell
 category: Spell Effects
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = &
   [ "Hunter's Mark" ^Applied [ {} ] ?
-    { { "Hunter's Mark" [ "Hunter's Mark" ^SetApplied 1 6 0 "Force" ^AddDice ] "marked target" 1 } } ] ?
+    { { "Hunter's Mark" [ "Hunter's Mark" ^SetApplied 1 6 0 "Force" ^AddDice ] 0 1 } } ] ?
   "Kind" ^Context "Check" = "Skill" ^Context : "Perception" = \ "Survival" = | & 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Hunter's Mark" [ "Advantage" ^SetFlag ^TestDice 0 @ "value" ^DieInfo [ ^RollDice ] ? ]
-    "finding quarry" 1 } }
-bonusaction.list: { { "Hunter's Mark: move" [ 1 ] "quarry at 0 HP" 1 } }
+    0 1 } }
+bonusaction.list: { { "Hunter's Mark: move" [ 1 ] 0 1 } }
 
 You've marked a creature as your quarry: your attack rolls that hit it deal an extra 1d6 Force damage (an offer on the damage roll), and you have Advantage on Wisdom (Perception or Survival) checks to find it (an offer on those checks). If it drops to 0 Hit Points, a Bonus Action moves the mark to a new creature.

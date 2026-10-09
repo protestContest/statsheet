@@ -8,6 +8,6 @@ cast.methods: [ : "Summon Beast" = [ _ "beast" ] ? : "Summon Fey" = [ _ "fey" ] 
   : 0 = [ _ {} ] ?
   ( { { "Phantasmal Creatures" [
       : [ "Summon Beast" = [ "beast" ] ? "fey" ] . 1 \ ^Spend 0 = [ _ 0 1 - ] ?
-      "level" ^SpellInfo ] "no slot, half HP" ) ^Remaining 0 > } }
+      "level" ^SpellInfo ] 0 ) ^Remaining 0 > } }
 
 You always have Summon Beast and Summon Fey prepared. When you cast either spell, you can change its school to Illusion, which makes the creature look spectral. Cast this way, the spell doesn't expend a spell slot, but the creature has half its usual Hit Points. Each spell gets one such slotless casting: after casting Summon Beast (or Summon Fey) without a slot, you can't cast that same spell that way again until you finish a Long Rest.

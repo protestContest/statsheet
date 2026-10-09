@@ -22,9 +22,8 @@ roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
   "SaveCondition" ^Context : 0 = \ {"Charmed" "Frightened"} ^Contains | 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Prot. from Evil and Good" [ "Advantage" ^SetFlag
-    ^TestDice 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] "Advantage vs its creature types" 1 } }
-defend.list: { { "Prot. from Evil and Good: Disadvantage for its types" [ 0 ]
-  "Aberration Celestial Elemental Fey Fiend Undead" 0 } }
+    ^TestDice 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] 0 1 } }
+defend.list: { { "Prot. from Evil and Good: Disadvantage for its types" [ 0 ] 0 0 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Protection from Evil and Good ends" [ 0 ] 0 0 {} } }

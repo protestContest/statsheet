@@ -28,7 +28,7 @@ levelup.after: "ab" ^GetState : 0 = [ _ ] ? "Ritual Caster Spell" ^GrantFeature
 spells.prepared: "spells" ^GetState
 cast.methods: : : "flags" ^SpellInfo 8 & 0 = \ "prepared" ^SpellInfo 0 = | [ _ {} ] ?
   _ { { "Quick Ritual" [ 1 "quick" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
-    "no slot, regular time" "quick" ^Remaining 0 > } }
+    0 "quick" ^Remaining 0 > } }
 
 You gain the following benefits.
 Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma by 1, to a maximum of 20.

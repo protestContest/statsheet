@@ -6,7 +6,7 @@ roll.actions: "Spell" ^Context : 0 = [ _ {} ] ?
   "level" ^SpellInfo [ {} ] ?
   ^Dice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo 0 = [ {} ] ?
   "Kind" ^Context "Attack" = [ "AttackType" ^Context "spell" = 0 = [ {} ] ?
-    { { "Potent Cantrip" [ 1 "PotentMiss" ^SetContext 1 ^EndRoll ] "missed: roll half damage" 1 } } ] ?
+    { { "Potent Cantrip" [ 1 "PotentMiss" ^SetContext 1 ^EndRoll ] 0 1 } } ] ?
   "Kind" ^Context "Damage" = 0 = [ {} ] ?
   "Attack" ^Context 0 = 0 = "PotentMiss" ^Context 0 = & [ {} ] ?
   { { "Potent Cantrip" [ ] ^RollValue 2 / "half: %d" ^Format 0 } }

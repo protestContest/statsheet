@@ -10,7 +10,7 @@ combat.end: 0 "w" ^SetState 0 "used" ^SetState
 attack.list: "w" ^GetState 0 = "used" ^GetState | [ {} ] ?
   { { "Cleave: a second creature" [ "w" ^GetState ^WeaponAttack : 0 = [ _ 0 ] ?
       0 [ "Cleave" ^SetApplied ^Attack ] ^WithContext 0 < [ 0 ] ?
-      1 "used" ^SetState 0 "w" ^SetState 1 ] "within 5 ft of the first" 1 } }
+      1 "used" ^SetState 0 "w" ^SetState 1 ] 0 1 } }
 roll.before: "Cleave" ^Applied "Kind" ^Context "Damage" = & 0 = [] ?
   { 6 [] ^Times } [ {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "Ability" ^Context = ] ^Filter 0 @
   {ModSTR ModDEX ModCON ModINT ModWIS ModCHA} \ @ : 1 < [ _ ] ? ( 0 0 0 ) - 0 ^AddDice

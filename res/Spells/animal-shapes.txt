@@ -19,7 +19,7 @@ The target gains a number of Temporary Hit Points equal to the Hit Points of the
 category: Spell Effects
 onadd: 0 "Can't Cast" ^AddDependent
 onremove: 0 "TmpHP" ^SetStat
-action.list: { { "Animal Shapes: transform again" [ "New forms; no new Temp HP" ^Alert 1 ] "Magic action" 1 } }
+action.list: { { "Animal Shapes: transform again" [ "New forms; no new Temp HP" ^Alert 1 ] 0 1 } }
 bonusaction.list: { { "End Animal Shapes" [ ^RemoveSelf 1 ] 0 1 } }
 longrest.end: "Animal Shapes: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 longrest.rows: { { "Animal Shapes may end" [ 0 ] 0 0 {} } }

@@ -41,6 +41,6 @@ roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & 0 = 
       ^Variant "Target's CON save, %s" "Saved" "Failed" ^Confirm [] ?
       2 8 0 "Poison" ^AddDice ^RollDice
       "Target Poisoned until your next turn ends" ^Alert ]
-    ^Variant "%s save, +2d8 Poison" ^Format 1 } }
+    ^Variant 1 } }
 
 Poisoned Weapon (Poisoner): a weapon or piece of ammunition coated with a dose, good for 1 minute or until it deals damage. Its target makes a Constitution save against the DC shown; on a failure, +2d8 Poison damage (ignoring Poison Resistance) and Poisoned until the end of your next turn.

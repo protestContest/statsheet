@@ -17,7 +17,7 @@ The hand can't attack, activate magic items, or carry more than 10 pounds.
 category: Spell Effects
 state: { turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-action.list: { { "Control Mage Hand" [ 1 ] "use it; move it 30 ft" 1 } }
+action.list: { { "Control Mage Hand" [ 1 ] "30 ft" 1 } }
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

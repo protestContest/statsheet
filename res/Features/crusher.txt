@@ -18,7 +18,7 @@ roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] 
   ^Dice [ "type" ^DieInfo "Bludgeoning" = ] ^Filter # "AttackType" ^Context "unarmed" = |
   0 = [ {} ] ?
   { { "Crusher: push 5 ft" [ 1 "push" ^Spend _ ]
-    "once per turn" 1 } }
+    0 1 } }
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase your Strength or Constitution score by 1, to a maximum of 20.

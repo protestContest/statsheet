@@ -19,7 +19,7 @@ Using a Higher-Level Spell Slot. If you use a level 7 spell slot, you can animat
 
 =E Create Undead
 category: Spell Effects
-bonusaction.list: { { "Create Undead: command" [ 1 ] "undead within 120 ft" 1 } }
+bonusaction.list: { { "Create Undead: command" [ 1 ] "120 ft" 1 } }
 longrest.end: "Create Undead: over 24 hours?" "Remove" "Keep" ^Confirm
   [ ^RemoveSelf ] ?
 longrest.rows: { { "Undead control may end" [ 0 ] 0 0 {} } }

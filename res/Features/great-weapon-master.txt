@@ -14,7 +14,7 @@ turn.start: 0 "hew" ^SetState
 combat.end: 0 "hew" ^SetState
 bonusaction.list: "hew" ^GetState ^WeaponAttack 0 = [ {} ] ?
   { { "Hew" [ "hew" ^GetState ^WeaponAttack : 0 = [ _ 0 ] ?
-      ^Attack 0 < [ 0 ] ? 0 "hew" ^SetState 1 ] "after a Crit or a kill" 1 } }
+      ^Attack 0 < [ 0 ] ? 0 "hew" ^SetState 1 ] 0 1 } }
 
 Prerequisite: Level 4+, Strength 13+
 You gain the following benefits.

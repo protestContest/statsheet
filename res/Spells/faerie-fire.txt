@@ -17,6 +17,6 @@ category: Spell Effects
 roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo [ {} ] ?
-  { { "Faerie Fire" [ "Advantage" ^SetFlag ] "outlined target" 1 } }
+  { { "Faerie Fire" [ "Advantage" ^SetFlag ] 0 1 } }
 
 Creatures and objects you outlined shed Dim Light and can't benefit from Invisible. Attack rolls against them have Advantage if the attacker can see them: pick Faerie Fire on your attack roll.

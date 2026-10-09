@@ -6,7 +6,7 @@ onadd: CONBase 20 < [ {"CONBase" 1} : "asi" ^SetState ^ApplyStats ] ?
 onremove: "asi" ^GetState ^RevertStats
 roll.before: "Kind" ^Context "DeathSave" = [ "Advantage" ^SetFlag ] ?
   "Speedy Recovery" ^Applied "Kind" ^Context "Heal" = & 0 = [] ?  0 0 0 ModCON - 0 ^AddDice
-bonusaction.list: { { "Speedy Recovery" [ ^UseSelf ] "spend 1 Hit Point Die" NumHitDie 0 > } }
+bonusaction.list: { { "Speedy Recovery" [ ^UseSelf ] 0 NumHitDie 0 > } }
 onuse: NumHitDie 0 = [ "No Hit Point Dice" ^Alert 0 ] ?
   0 [ "Speedy Recovery" ^SetApplied ^SpendHitDie ] ^WithContext 0 < 0 =
 

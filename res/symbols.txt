@@ -424,7 +424,6 @@ string Mage Hand
 string Magic Initiate
 string Magic Mark
 string Magic Mouth
-string Magic action
 string Magical
 string Manacles
 string MaxHPBonus
@@ -558,7 +557,6 @@ string castable
 string casts
 string class
 string classes
-string cursed target
 string d
 string damage
 string extra
@@ -580,7 +578,6 @@ string minlevel
 string n
 string name
 string on
-string once per turn
 string origin
 string parent
 string picks

@@ -30,7 +30,7 @@ effect.before: _ "Prone" = [ "Immune to Prone. Add anyway?" "Add" "Immune"
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context : "STR" = \ : "DEX" = \ "CON" = | | &
   [ "Advantage" ^SetFlag ] ?
 action.list: { { "End Gaseous Form" [ ^RemoveSelf 1 ] 0 1 }
-  { "Gaseous Form: can't attack or cast" [ 0 ] "nor talk or use objects" 0 } }
+  { "Gaseous Form: can't attack or cast" [ 0 ] 0 0 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Gaseous Form ends" [ 0 ] 0 0 {} } }

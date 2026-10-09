@@ -3,6 +3,6 @@ category: Wizard
 levels: 6
 reaction.list: { { "Projected Ward" [ "Damage the other creature takes" 0 999 ^AskNumber : 0 < [ _ 0 ] ?
       : ( "Arcane Ward" "absorb" { ) } ^Send - "The creature takes %d" ^Alert 1 ]
-    "Arcane Ward" "hp" {} ^Send "Ward: %d HP" ^Format "Arcane Ward" "hp" {} ^Send 0 > } }
+    "Arcane Ward" "hp" {} ^Send "%d HP" ^Format "Arcane Ward" "hp" {} ^Send 0 > } }
 
 Reaction: when a creature you can see within 30 ft takes damage, your Arcane Ward absorbs it instead. Apply that creature's Resistances and Vulnerabilities first. Damage left over once the ward hits 0 HP goes to the creature.

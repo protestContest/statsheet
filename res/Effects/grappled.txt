@@ -6,7 +6,7 @@ onuse: "Escape the grapple" { Athletics "Athletics %+d" ^Format Acrobatics "Acro
   ^Format } ^Menu : 0 < [ _ 0 ] ? {"Athletics" "Acrobatics"} \ @
   0 [ "EscapeGrapple" ^SetApplied 0 "Escape the grapple" ^CheckRoll ] ^WithContext
   : 1 = [ ^RemoveSelf ] ? 0 < 0 =
-action.list: { { "Escape the grapple" [ ^UseSelf ] "STR or DEX check" 1 } }
+action.list: { { "Escape the grapple" [ ^UseSelf ] 0 1 } }
 roll.before: "Kind" ^Context "Attack" = 0 = [] ?
   "Grappled: attacking your grappler?" "Grappler" "Other" ^Confirm
   0 = [ "Disadvantage" ^SetFlag ] ?

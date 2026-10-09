@@ -18,7 +18,7 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
     : ^GetState : 0 = [ _ _ ] ?
     ( 0 \ ^SetState
     ^TestDice [ ) : ( ^SetDie ] ^Each
-    ) _ ^RollDice ] "once per turn" 1 } }
+    ) _ ^RollDice ] 0 1 } }
 onuse: "Portent: a creature's d20 becomes" { { "d1" ^GetState "%d" ^Format "d1" ^GetState 0 > }
     { "d2" ^GetState "%d" ^Format "d2" ^GetState 0 > }
     [ "extra" ^GetState [ { "d3" ^GetState "%d" ^Format "d3" ^GetState 0 > } ] ? ] . } ^Menu

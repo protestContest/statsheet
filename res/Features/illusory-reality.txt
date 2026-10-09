@@ -10,7 +10,7 @@ bonusaction.list: "spell" ^GetState : 0 = [ _ {} ] ?
   \ 16 & 0 > "Spell" ^HasEffect 0 > & | | 0 = [ {} ] ?
   { { "Illusory Reality" [ "spell" ^GetState "Illusory Reality" ^AddDependent
       0 "spell" ^SetState 1 ]
-    "spell" ^GetState "%s, while it lasts" ^Format 1 } }
+    "spell" ^GetState 1 } }
 
 After casting an Illusion spell with a spell slot, while it lasts you can take a Bonus Action on your turn to pick one inanimate, nonmagical object in the illusion and turn it real. It stays real for 1 minute and can't deal damage or cause conditions.
 

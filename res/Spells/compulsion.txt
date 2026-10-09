@@ -14,6 +14,6 @@ For the duration, you can take a Bonus Action to designate a direction that is h
 
 =E Compulsion
 category: Spell Effects
-bonusaction.list: { { "Compulsion: direction" [ 1 ] "Charmed targets" 1 } }
+bonusaction.list: { { "Compulsion: direction" [ 1 ] 0 1 } }
 
 A Bonus Action picks a horizontal direction: each creature Charmed by the spell moves that way as far as it can on its next turn, then repeats its WIS save, ending the spell on itself on a success.

@@ -16,6 +16,6 @@ category: Spell Effects
 roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo [ {} ] ?
-  { { "Irresistible Dance" [ "Advantage" ^SetFlag ] "Charmed dancer" 1 } }
+  { { "Irresistible Dance" [ "Advantage" ^SetFlag ] 0 1 } }
 
 The creature that failed its save is Charmed and dances: it has Disadvantage on DEX saves and attack rolls, and attack rolls against it have Advantage (pick Irresistible Dance on your attack roll).

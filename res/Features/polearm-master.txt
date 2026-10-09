@@ -17,12 +17,12 @@ combat.end: 0 "pole" ^SetState
 bonusaction.list: "pole" ^GetState 0 = [ {} ] ?
   { { "Pole Strike" [ "pole" ^GetState ^WeaponAttack : 0 = [ _ "Weapon not carried" ^Alert 0 ] ?
       ( { "weapon" ) : 1 @ \ 2 @ "melee" {1 4 "Bludgeoning"} } ^Attack 0 < 0 = ]
-    "1d4 Bludgeoning, other end" 1 } }
+    "1d4" 1 } }
 reaction.list: { { "Reactive Strike" [
       [ : "name" ^ItemInfo {"Quarterstaff" "Spear"} ^Contains \ : "heavy" ^ItemInfo \ "reach" ^ItemInfo & | ]
       ^PickAttack : 0 = [ _ "Needs a polearm weapon" ^Alert 0 ] ?
       ^Attack 0 < 0 = ]
-    "a creature enters your reach" 1 } }
+    0 1 } }
 
 Prerequisite: Level 4+, Strength or Dexterity 13+
 Ability Score Increase: +1 to Strength or Dexterity (max 20).

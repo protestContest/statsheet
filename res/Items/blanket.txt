@@ -5,6 +5,6 @@ roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "CON" = & 0 = [ {} ] ?
   "Concentration" ^Applied [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Blanket" [ "Advantage" ^SetFlag ^TestDice 0 @ "value" ^DieInfo [ ^RollDice ] ? ]
-    "wrapped in it, extreme cold" 1 } }
+    0 1 } }
 
 While wrapped in a blanket, you have Advantage on saving throws against extreme cold.

@@ -22,7 +22,7 @@ category: Spell Effects
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   "Hex" ^Applied [ {} ] ?
-  { { "Hex" [ "Hex" ^SetApplied 1 6 0 "Necrotic" ^AddDice ] "cursed target" 1 } }
-bonusaction.list: { { "Hex: new target" [ 1 ] "old one at 0 HP" 1 } }
+  { { "Hex" [ "Hex" ^SetApplied 1 6 0 "Necrotic" ^AddDice ] 0 1 } }
+bonusaction.list: { { "Hex: new target" [ 1 ] 0 1 } }
 
 You've cursed a creature: your attacks that hit it deal an extra 1d6 Necrotic damage, and it has Disadvantage on ability checks with the ability named on this row. If it drops to 0 Hit Points, a Bonus Action moves the curse.

@@ -21,6 +21,6 @@ roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] 
   { { "Minor Elementals" [ "Minor Elementals: damage type" {"Acid" "Cold" "Fire" "Lightning"} ^Menu
     : 0 < [ _ ] ? {"Acid" "Cold" "Fire" "Lightning"} \ @ ( "Minor Elementals" ^SetApplied
     "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 4 ] ? ] . ] ^WithContext
-    2 - 8 0 ) ^AddDice ] "target in the aura" 1 } }
+    2 - 8 0 ) ^AddDice ] 0 1 } }
 
 Elemental spirits fill a 15-ft Emanation around you. When you hit a creature in it with an attack, the damage roll offers an extra 2d8 (+1d8 per slot level above 4) Acid, Cold, Fire or Lightning damage. The ground there is Difficult Terrain for your enemies.

@@ -11,7 +11,7 @@ roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Persuasion" = & 0 = [ 
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
-  { { "Perfume" [ "Advantage" ^SetFlag ] "Indifferent Humanoid" 1 } }
+  { { "Perfume" [ "Advantage" ^SetFlag ] 0 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Perfume ends" [ 0 ] 0 0 {} } }

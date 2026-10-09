@@ -21,7 +21,7 @@ roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
   "SaveCondition" ^Context 0 = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Protection from Poison" [ "Advantage" ^SetFlag
-    ^TestDice 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] "Advantage vs Poisoned" 1 } }
+    ^TestDice 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] 0 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Protection from Poison ends" [ 0 ] 0 0 {} } }

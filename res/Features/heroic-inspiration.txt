@@ -8,7 +8,7 @@ roll.actions: "inspired" ^GetState 0 = [ {} ] ?
   { { "Heroic Inspiration" [
       0 ^PickDie : 0 < [ _ ] ?
       ^UnrollDie  0 "inspired" ^SetState
-    ] "reroll a die" 1 } }
+    ] 0 1 } }
 onuse: "inspired" ^GetState 0 = "inspired" ^SetState 1
 msg.gain: _ "inspired" ^GetState [ "Give it to an ally" ^Alert 0 ] ? 1 "inspired" ^SetState 1
 msg.has: _ "inspired" ^GetState

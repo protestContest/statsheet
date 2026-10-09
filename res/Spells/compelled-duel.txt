@@ -15,7 +15,7 @@ The spell ends if you make an attack roll against a creature other than the targ
 =E Compelled Duel
 category: Spell Effects
 roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
-  { { "End Compelled Duel" [ ^EndSpell ] "attacking another creature" 1 } }
+  { { "End Compelled Duel" [ ^EndSpell ] 0 1 } }
 cast.after: _ "flags" ^SpellInfo 4 & [] ?
   "Compelled Duel: spell on another enemy?" "End" "Keep" ^Confirm [ ^EndSpell ] ?
 turn.end: "Compelled Duel: ending over 30 ft away?" "End" "Keep" ^Confirm [ ^EndSpell ] ?

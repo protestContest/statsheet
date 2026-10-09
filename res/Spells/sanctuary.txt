@@ -21,7 +21,7 @@ viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 roll.before: "Kind" ^Context : "Attack" = \ "Damage" = |
   [ ^EndSpell ] ?
 cast.after: _ _ ^EndSpell
-defend.list: { { "Sanctuary: the attacker makes a WIS save" [ 0 ] "or must change target" 0 } }
+defend.list: { { "Sanctuary: the attacker makes a WIS save" [ 0 ] 0 0 } }
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

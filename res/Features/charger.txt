@@ -9,7 +9,7 @@ setup: { { "Ability Score Increase" [
     ] 0 1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
 action.list: { { "Dash (Charger)" [ 1 ]
-    Speed 10 + "+%d ft of movement" ^Format 1 } }
+    Speed 10 + "+%d ft" ^Format 1 } }
 roll.actions: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
   "AttackFrom" ^Context "Attack" = & 0 = [ {} ] ?
   "charge" ^Remaining 0 = [ {} ] ?
@@ -17,7 +17,7 @@ roll.actions: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
       1 "charge" ^Spend _
       0 = [ 1 8 0 [ "AttackType" ^Context "unarmed" = [ "Bludgeoning" ] ?
         ^Dice # 0 = [ 0 ] ? 0 "type" ^DieInfo ] . ^AddDice ^RollDice ] ? ]
-    "moved 10 ft straight first" 1 } }
+    0 1 } }
 
 Prerequisite: Level 4+, Strength or Dexterity 13+
 Ability Score Increase: +1 to Strength or Dexterity (max 20).

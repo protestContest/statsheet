@@ -11,7 +11,7 @@ roll.actions, prepared: "Kind" ^Context "Attack" = "AttackKind" ^Context "ranged
   "AttackType" ^Context "weapon" = & 0 = [ {} ] ?
   "Lightning Arrow" ^Applied [ {} ] ?
   { { "Lightning Arrow" [ "Lightning Arrow" ^Cast 0 < [] ? "Lightning Arrow" ^SetApplied ]
-    "rolls at Hit/Miss" 1 } }
+    0 1 } }
 roll.verdict, prepared: "Kind" ^Context "Attack" = "Lightning Arrow" ^Applied &
   "Spell" ^Context 0 = & 0 = [ _ ] ?
   "origin" ^GetState [ [ 0 = [ "Missed: half damage to the target" ^Alert ] ? ] .

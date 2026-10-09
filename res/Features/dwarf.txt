@@ -8,7 +8,7 @@ roll.before: "Kind" ^Context "Save" = "SaveCondition" ^Context "Poisoned" = &
   [ "Advantage" ^SetFlag ] ?
 roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
   "SaveCondition" ^Context 0 = 0 = "Advantage" ^HasFlag | [ {} ] ?
-  { { "Dwarven Resilience" [ "Advantage" ^SetFlag ] "Advantage vs Poisoned" 1 } }
+  { { "Dwarven Resilience" [ "Advantage" ^SetFlag ] 0 1 } }
 onuse: 1 "stone" ^Spend 0 = [ 0 ] ? 0 "Stonecunning" ^AddDependent 1
 bonusaction.list: { { "Stonecunning" [ ^UseSelf ]
     "stone" ^Remaining "%d left" ^Format "stone" ^Remaining 0 > } }

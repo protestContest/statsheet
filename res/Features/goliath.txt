@@ -20,7 +20,7 @@ bonusaction.list: {
     [ ^Variant "Cloud Giant" = 0 = [] ? { "Cloud's Jaunt" [ 1 "boon" ^Spend 0 = [ 0 ] ? 1 ]
       "boon" ^Remaining "%d left" ^Format "boon" ^Remaining 0 > } ] .
     { "Large Form" [ 1 "large" ^Spend 0 = [ 0 ] ? 0 "Large Form" ^AddDependent 1 ]
-      [ Level 5 < [ "Level 5" ] ? 0 ] . Level 4 > "large" ^Remaining 0 > & } }
+      0 Level 4 > "large" ^Remaining 0 > & } }
 roll.before: "Kind" ^Context "Check" = "EscapeGrapple" ^Applied & [ "Advantage" ^SetFlag ] ?
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   "Giant" ^Applied [ {} ] ?

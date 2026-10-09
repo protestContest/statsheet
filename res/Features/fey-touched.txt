@@ -25,10 +25,10 @@ setup: {
 onremove: "asi" ^GetState ^RevertStats
 spells.prepared: { "Misty Step" "spell" ^GetState } [ 0 = 0 = ] ^Filter
 cast.methods: : "Misty Step" = [ _ { { "Fey Touched: free" [ 1 "misty" ^Spend 0 = [ _ 0 1 - ] ?
-      "level" ^SpellInfo ] "1/Long Rest" "misty" ^Remaining 0 > } } ] ?
+      "level" ^SpellInfo ] 0 "misty" ^Remaining 0 > } } ] ?
   "spell" ^GetState = 0 = [ {} ] ?
   { { "Fey Touched: free" [ 1 "fey" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
-    "1/Long Rest" "fey" ^Remaining 0 > } }
+    0 "fey" ^Remaining 0 > } }
 
 General feat (Prerequisite: Level 4+).
 Your exposure to the Feywild's magic grants you the following benefits.

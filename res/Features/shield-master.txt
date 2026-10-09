@@ -12,7 +12,7 @@ roll.actions: "Kind" ^Context "Damage" = "AttackFrom" ^Context "Attack" = &
   { { "Shield Bash" [ "Shield Bash" ^SetApplied
       [ "Combat" ^Context 0 = [] ? 1 "bash" ^Spend _ ] .
       ModSTR PB 8 + + "STR save DC %d; fail: push 5 ft or Prone" ^Alert ]
-    "target within 5 ft" 1 } }
+    0 1 } }
 roll.verdict: 1 = 0 = [] ?
   "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & WieldingShield 0 > & 0 = [] ?
   "Combat" ^Context ReactionUsed & [] ?

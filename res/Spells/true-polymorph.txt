@@ -33,8 +33,8 @@ onremove: "kept" ^GetState [] ? 0 "TmpHP" ^SetStat
 shortrest.end: ^Variant 0 = [ ^RemoveSelf ] ?
 longrest.end: ^Variant 0 = [ ^RemoveSelf ] ?
 shortrest.rows: ^Variant 0 = 0 = [ {} ] ?
-  { { "True Polymorph may become permanent" [ ^UseSelf ] "keep the form" 1 {} } }
+  { { "True Polymorph may become permanent" [ ^UseSelf ] 0 1 {} } }
 longrest.rows: ^Variant 0 = 0 = [ {} ] ?
-  { { "True Polymorph may become permanent" [ ^UseSelf ] "keep the form" 1 {} } }
+  { { "True Polymorph may become permanent" [ ^UseSelf ] 0 1 {} } }
 
 You're transformed: use the new form's stat block, but keep your Hit Points, Hit Point Dice, alignment and personality; its Hit Points are your Temporary HP. You can't speak or cast spells, and your gear melds into the form. Once you've held Concentration for the full hour, Trigger it (or tick its row when you rest) to make it last until dispelled. Temporary HP left when it ends vanish.
