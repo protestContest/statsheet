@@ -482,6 +482,9 @@ a fifth field, the **slots** the row remembers its answer in:
   temporary HP, uses coming back). A card whose `…rest.end` ends or changes something
   says so there: `longrest.rows: { { "Concentration (Bless) ends" [ 0 ] 0 0 {} } }`. The
   engine can't tell what your `…rest.end` code will do, so the card states it.
+  **Keep the label short:** what happens, in a few words, with no feature name or rule
+  in front of it ("Gain Heroic Inspiration", not "Resourceful: you gain Heroic
+  Inspiration"; "New Portent rolls"). The row's card detail ([Select]) has the rest.
 
 ### E.4 Roll groups
 
