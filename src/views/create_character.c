@@ -24,8 +24,8 @@ a straight run walks Name -> Done without touching the rail. [B] inside a
 step returns to the rail instead (choose any step, revisit a finished one
 — every step is sticky and remembers its choices); [B] on the rail leaves
 creation for the splash, behind a confirm when anything has been entered.
-The final Done requires a name, expands starting equipment, sets HP whole,
-and writes the record; nothing persists before it.
+The final Done requires a name, sets HP whole, and writes the record (the
+starting equipment came with the class and background picks); nothing persists before it.
 
 Creation is NOT a level-up: Level is set to 1 directly, each pick sets its
 origin stat (Class/Species/Background), and the grant sweep pulls in the
@@ -249,12 +249,6 @@ static bool RunRow(CreateView *cv, u32 row)
       Alert("Name your character first");
       return false;
     }
-    // starting equipment: the class + background option-A `contains:`
-    // manifests, deduped at max quantity, their Gold added up
-    u32 hContains = HashStr("contains");
-    char *cm = cv->klass ? CardCode(cv->klass, hContains) : nil;
-    char *bm = cv->background ? CardCode(cv->background, hContains) : nil;
-    ExpandStartingEquipment(cm, bm);
     // a fresh character starts whole
     UpdateStat(GetStat("HP"), StatValue("MaxHP"));
     CreateSave(cv->name);
