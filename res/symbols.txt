@@ -499,7 +499,6 @@ string Senses
 string Shield
 string Shortbow
 string Shovel
-string Sickle
 string Skill
 string Skilled
 string Skip
