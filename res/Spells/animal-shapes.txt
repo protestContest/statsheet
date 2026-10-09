@@ -22,6 +22,6 @@ onremove: 0 "TmpHP" ^SetStat
 action.list: { { "Animal Shapes: transform again" [ "New forms; no new Temp HP" ^Alert 1 ] "Magic action" 1 } }
 bonusaction.list: { { "End Animal Shapes" [ ^RemoveSelf 1 ] 0 1 } }
 longrest.end: "Animal Shapes: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
-longrest.rows: { { "Animal Shapes: asks if 24 hours old" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Animal Shapes may end" [ 0 ] 0 0 {} } }
 
 You are in Beast form: the Beast's statistics, but your creature type, HP, Hit Point Dice, INT, WIS and CHA stay yours. Your equipment melds into the form and you can't cast spells. Leftover Temporary HP from the form vanish when it ends. On later turns, a Magic action (the Action list) transforms the targets again, with no new Temporary HP. End it as a Bonus Action.

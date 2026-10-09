@@ -11,7 +11,7 @@ setup: { { "Artisan's Tools" [
       : "tools" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"tools"} } }
 longrest.rows: { [ "Crafter" ^GetState 0 = [] ?
-      { "Crafter" ^GetState "Fast Crafting: your %s falls apart" ^Format [ 0 ] 0 0 {} } ] .
+      { "Crafter" ^GetState "Your %s falls apart" ^Format [ 0 ] 0 0 {} } ] .
   { "Fast Crafting" [
       { { {"Carpenter's Tools" {"Ladder" "Torch"}}
           {"Leatherworker's Tools" {"Crossbow Bolt Case" "Map or Scroll Case" "Pouch"}}

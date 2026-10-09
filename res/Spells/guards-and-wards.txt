@@ -36,6 +36,6 @@ onedit: "Permanent (cast daily for 365 days)?" "Permanent" "24 hours" ^Confirm "
 longrest.end: "permanent" ^GetState [] ?
   "Guards and Wards: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 longrest.rows: "permanent" ^GetState [ {} ] ?
-  { { "Guards and Wards: asks if it ends" [ 0 ] "after 24 hours" 0 {} } }
+  { { "Guards and Wards may end" [ 0 ] "after 24 hours" 0 {} } }
 
 Your warded area: fogged corridors, locked and hidden doors, webbed stairs, and the other spell effect this row names. Trigger shows the save DC when a creature meets one. Ends after 24 hours (a long rest asks whether it has run out); Edit makes it permanent once you've cast it daily for 365 days.

@@ -56,7 +56,7 @@ roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
 effect.before: _ "Unconscious" = [ "Trance: immune to magical sleep"
   "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
 longrest.rows: ^Variant "High Elf" = 0 = [ {} ] ?
-  { { "High Elf: swap cantrip" [
+  { { "Swap High Elf cantrip" [
       "Choose a Wizard cantrip" { { "level" 0 "class" "Wizard" "known" 0 }
         ^SpellQuery [ ( { ) : } ] ^Each }
       1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @

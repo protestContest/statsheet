@@ -3,6 +3,6 @@ category: Magical
 time: Bonus
 onuse: 0 0 1 0 ^HealRoll 0 < [ 0 1 - ] ? 1
 longrest.end: "Goodberries: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
-longrest.rows: { { "Goodberries: asks if over 24 hours old" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Goodberries may spoil" [ 0 ] 0 0 {} } }
 
 A magic berry from the Goodberry spell. A creature can take a Bonus Action to eat it: it restores 1 Hit Point and provides a day's nourishment. It disappears when the spell ends.

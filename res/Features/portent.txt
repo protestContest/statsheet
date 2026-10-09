@@ -4,7 +4,7 @@ levels: 3
 pinned: 1
 state: { d1: 0, d2: 0, d3: 0, extra: 0 }
 longrest.end: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState  0 "d3" ^SetState  0 "extra" ^SetState
-longrest.rows: { { "Portent: two new foretelling rolls" [ 0 ] 0 0 {} } }
+longrest.rows: { { "New Portent rolls" [ 0 ] 0 0 {} } }
 msg.add: _ 20 ^Rand "d3" ^SetState  1 "extra" ^SetState 1
 roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?

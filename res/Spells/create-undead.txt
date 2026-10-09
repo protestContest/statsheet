@@ -22,6 +22,6 @@ category: Spell Effects
 bonusaction.list: { { "Create Undead: command" [ 1 ] "undead within 120 ft" 1 } }
 longrest.end: "Create Undead: over 24 hours?" "Remove" "Keep" ^Confirm
   [ ^RemoveSelf ] ?
-longrest.rows: { { "Create Undead: asks if its 24 hours are up" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Undead control may end" [ 0 ] 0 0 {} } }
 
 Undead under your control for 24 hours. As a Bonus Action, command any of them within 120 feet; with no command, they Dodge. Recast on them before the 24 hours end to keep control.

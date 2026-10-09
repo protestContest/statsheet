@@ -28,6 +28,6 @@ onedit: "Hit Point maximum increase" 2 20 ^AskNumber : 0 < [ _ ] ?
 effect.before: _ : "Frightened" = \ "Poisoned" = | [ "Immune to Frightened and Poisoned. Add anyway?"
   "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
 longrest.end: "Heroes' Feast: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
-longrest.rows: { { "Heroes' Feast ends if over 24 hours old" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Heroes' Feast may end" [ 0 ] 0 0 {} } }
 
 For 24 hours (a long rest asks whether they're over): Resistance to Poison damage, Immunity to Frightened and Poisoned, and 2d10 more Hit Point maximum and Hit Points (Edit sets it).

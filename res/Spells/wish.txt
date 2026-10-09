@@ -49,8 +49,8 @@ onremove: STRBase "str" ^GetState - "STRBase" ^SetStat
 cast.after: _ _ "rested" ^GetState [] ? "CastLevel" ^Context : 1 < [ _ ] ?
   ( { { ) 10 0 } } "Wish Stress: Necrotic damage to you" ^RollPool
   : 0 > [ "Necrotic" 3 ^Damage ] ? _
-longrest.rows: "rested" ^GetState [ { { "Wish Stress: the days count down" [ 0 ] 0 0 {} } } ] ?
-  { { "Wish Stress: casting stops hurting; the days count down" [ 0 ] 0 0 {} } }
+longrest.rows: "rested" ^GetState [ { { "Wish Stress days count down" [ 0 ] 0 0 {} } } ] ?
+  { { "Wish Stress eases" [ 0 ] 0 0 {} } }
 longrest.end: 1 "rested" ^SetState
   "Wish Stress: rested all day?" "Rested" "No" ^Confirm 1 +
   "days" ^GetState \ - : "days" ^SetState

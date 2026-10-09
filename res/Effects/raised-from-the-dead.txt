@@ -5,7 +5,7 @@ viewdef: "Penalty" ^Label [ "penalty" ^GetState ] ^Value
 roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ : "Attack" = \ "DeathSave" = | | |
   [ 0 0 0 "penalty" ^GetState - 0 ^AddDice ] ?
 longrest.end: "penalty" ^GetState 1 - : "penalty" ^SetState 1 < [ ^RemoveSelf ] ?
-longrest.rows: { { "penalty" ^GetState : 1 - "Raised from the Dead: penalty %d to %d" ^Format
+longrest.rows: { { "penalty" ^GetState : 1 - "Revival penalty %d to %d" ^Format
     [ 0 ] 0 0 {} } }
 onedit: "Penalty to D20 Tests" 1 4 ^AskNumber : 1 < [ _ ] ? "penalty" ^SetState
 

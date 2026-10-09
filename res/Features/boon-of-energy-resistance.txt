@@ -14,7 +14,7 @@ setup: { { "Ability Score" [
     : "types" ^SetState [ "Resistance" ^AddDependent ] ^Each 1
   ] 0 1 {"types"} } }
 onremove: "asi" ^GetState ^RevertStats
-longrest.rows: { { "Energy Resistance: change types" [
+longrest.rows: { { "Change resistance types" [
     "Choose two damage types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"
       "Psychic" "Radiant" "Thunder"} ( { ) [ ( { ) : } ] ^Each } 2 "types" ^GetState ^Choose
     : # 2 = 0 = [ _ 0 ] ? "types" ^GetState [ _ "Resistance" ^RemoveDependent ] ^Each

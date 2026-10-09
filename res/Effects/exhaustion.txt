@@ -18,7 +18,7 @@ roll.before: ^TestDice # 0 = [] ? 0 0 0 "lvl" ^GetState 2 * - 0 ^AddDice
 longrest.end: "lvl" ^GetState 1 - : 1 < [ _ ^RemoveSelf ] ?
   "lvl" ^SetState  SpeedBonus 5 + "SpeedBonus" ^SetStat
 longrest.rows: { { [ "lvl" ^GetState 1 = [ "Exhaustion ends" ] ?
-    "lvl" ^GetState : 1 - "Exhaustion: level %d to %d" ^Format ] . [ 0 ] 0 0 {} } }
+    "lvl" ^GetState : 1 - "Exhaustion %d to %d" ^Format ] . [ 0 ] 0 0 {} } }
 
 While you have the Exhaustion condition, you experience the following effects.
 Exhaustion Levels. This condition is cumulative. Each time you receive it, you gain 1 Exhaustion level. You die if your Exhaustion level is 6.

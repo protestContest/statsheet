@@ -12,7 +12,7 @@ setup: { { "Mastered spells" [
         : # 0 = [ _ _ ] ? 0 @ \ ^SetState ] ^Each
       "m1" ^GetState 0 = "m2" ^GetState 0 = | 0 =
     ] [ "m1" ^GetState "m2" ^GetState : 0 = [ _ ] ? \ : 0 = [ _ ] ? \ "%s, %s" ^Format ] 1 {"m1" "m2"} } }
-longrest.rows: { { "Spell Mastery: change from Edit" [ 1 ] 0 1 {} } }
+longrest.rows: { { "Change Spell Mastery spells" [ 1 ] 0 1 {} } }
 spells.prepared: { "m1" ^GetState "m2" ^GetState } [ 0 = 0 = ] ^Filter
 cast.methods: : "m1" ^GetState = \ "m2" ^GetState = | 0 = [ {} ] ?
   { { "Spell Mastery: at will" [ "level" ^SpellInfo ] "no slot" 1 } }
