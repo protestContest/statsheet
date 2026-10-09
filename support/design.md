@@ -560,7 +560,7 @@ dialogs run. It mirrors the PHB's Creating a Character chapter.
 | **Languages** | choose two from the standard languages (Common is preset) |
 | **Ability Scores** | the ability picker, seeded with the class card's `abilities:` spread |
 | **Features** | Level 1's checklist: every granted card's `setup` rows (model.md "Character building") |
-| **Done** | requires a name, sets HP to maximum, adds starting equipment, writes the record, launches the page list |
+| **Done** | requires a name, sets HP to maximum, writes the record, launches the page list |
 
 - **Navigation.** [Up] / [Down] move on the rail and [A] runs a step. Finishing a step
   through its own Done launches the next, so a straight run walks Name to Done without
@@ -574,8 +574,8 @@ dialogs run. It mirrors the PHB's Creating a Character chapter.
   `Species`) and grants its card, whose `onadd` grants its features and lands its
   non-interactive effects (a background's skill proficiencies, a species' speed). Every choice is a `setup` row in Features, including the
   background's ability increases.
-- **Starting equipment** is the class and background cards' `contains:` manifests
-  (their option-A gear and starting Gold), expanded at Done. Duplicate names are
-  merged at the larger quantity.
+- **Starting equipment** is always the rules' option A, from both the class and the
+  background (no choice of Gold instead): each card's `onadd` adds its items and Gold
+  as it's picked, and a re-pick takes them back.
 - **Nothing is saved until Done.** Alignment is skipped (nothing mechanical rides on
   it).

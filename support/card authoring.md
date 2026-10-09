@@ -1164,9 +1164,11 @@ some rolls is a `roll.before` group (Pass without Trace's +10 to Stealth checks)
   works and lowers it after, as with an ability floor ("equal to your Speed" raises it
   to `Speed`).
 - **Class cards** apply their numbers with `^ApplyStats` in `onadd` and revert them in
-  `onremove`: `{"HitDieType" 6 "SpellAbility" "INT"}`. Starting equipment is a `setup`
-  row offering the choices (^Menu), then `^AddItem` for each item, or Gold; picked again
-  (Edit), it takes back the previous choice's items and Gold first (`^RemoveItem`).
+  `onremove`: `{"HitDieType" 6 "SpellAbility" "INT"}`. **Starting equipment** is always
+  the rules' option A (the items, never the Gold instead), with no row: a class or
+  background card's `onadd` adds each item (`^AddItem`) and its Gold, and `onremove`
+  takes them back (`^RemoveItem`, Gold the same amount), so a re-picked origin during
+  creation swaps its gear.
 - **Ability scores:** increases go on the base (`^AbilityBumps` does it). An item that
   sets a score ("your Constitution is 19") raises the floor to N while it works:
   `onattune: 19 CONFloor - 0 ^Max : "d" ^SetState CONFloor + "CONFloor" ^SetStat`, and
