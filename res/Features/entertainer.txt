@@ -1,15 +1,15 @@
 =F Entertainer
 category: Background
-state: { asi: {}, tool: {}, set: 0, kit: 0 }
+state: { asi: {}, tool: {} }
 onadd: 0 "Musician" ^GrantFeature
   "Skill" "Acrobatics" 1 ^GainProf  "Skill" "Performance" 1 ^GainProf
+  {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
+  0 2 "Costume" ^AddItem _  Gold 11 + "Gold" ^SetStat
 onremove: "Skill" "Acrobatics" 1 ^LoseProf  "Skill" "Performance" 1 ^LoseProf
   "asi" ^GetState ^RevertStats  "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
-  [ "kit" ^GetState 1 = 0 = [] ?
-    {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
-    "set" ^GetState 1 "Musical Instrument" ^RemoveItem
-    0 2 "Costume" ^RemoveItem  Gold 11 - 0 ^Max "Gold" ^SetStat ] .
-  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
+  "tool" ^GetState [ 1 "Musical Instrument" ^RemoveItem ] ^Each
+  {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+  0 2 "Costume" ^RemoveItem  Gold 11 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
@@ -18,26 +18,12 @@ setup: {
     ] 0 1 {"asi"} }
   { "Tool Proficiency" [
       "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
+      "tool" ^GetState [ 1 "Musical Instrument" ^RemoveItem ] ^Each
       "Choose a Musical Instrument" { {"parent" "Musical Instrument"} ^ItemQuery
         [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
         1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
-      "tool" ^GetState 0 \ [ \ _ ] ^Each
-      [ "kit" ^GetState 1 = [ "set" ^GetState 1 "Musical Instrument" ^RemoveItem
-        : 1 "Musical Instrument" ^AddItem _ ] ? ] . "set" ^SetState 1
-    ] 0 1 {"tool"} }
-  { "Equipment" [
-      "Equipment" {"A: Gear and 11 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
-        "set" ^GetState 1 "Musical Instrument" ^RemoveItem
-        0 2 "Costume" ^RemoveItem  Gold 11 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Mirror" "Perfume" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
-      "set" ^GetState 1 "Musical Instrument" ^AddItem _
-      0 2 "Costume" ^AddItem _  Gold 11 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+      "tool" ^GetState [ 1 "Musical Instrument" ^AddItem _ ] ^Each 1
+    ] 0 1 {"tool"} } }
 
 Ability Scores: Strength, Dexterity, Charisma
 Feat: Musician

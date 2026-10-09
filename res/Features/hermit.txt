@@ -1,36 +1,24 @@
 =F Hermit
 category: Background
-state: { asi: {}, kit: 0 }
+state: { asi: {} }
 onadd: 0 "Healer" ^GrantFeature
   "Skill" "Medicine" 1 ^GainProf  "Skill" "Religion" 1 ^GainProf
   "Tool" "Herbalism Kit" 1 ^GainProf
+  {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Traveler's Clothes"}
+    [ ( 0 1 ) ^AddItem _ ] ^Each
+  0 3 "Oil" ^AddItem _  Gold 16 + "Gold" ^SetStat
 onremove: "Skill" "Medicine" 1 ^LoseProf  "Skill" "Religion" 1 ^LoseProf
   "Tool" "Herbalism Kit" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
-  [ "kit" ^GetState 1 = 0 = [] ?
-    {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Traveler's Clothes"}
-      [ ( 0 1 ) ^RemoveItem ] ^Each
-    0 3 "Oil" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat ] .
-  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
+  {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Traveler's Clothes"}
+    [ ( 0 1 ) ^RemoveItem ] ^Each
+  0 3 "Oil" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"CON" "WIS" "CHA"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  { "Equipment" [
-      "Starting equipment" {"A: Gear and 16 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Traveler's Clothes"}
-          [ ( 0 1 ) ^RemoveItem ] ^Each
-        0 3 "Oil" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Quarterstaff" "Herbalism Kit" "Bedroll" "Book" "Lamp" "Traveler's Clothes"}
-        [ ( 0 1 ) ^AddItem _ ] ^Each
-      0 3 "Oil" ^AddItem _  Gold 16 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Constitution, Wisdom, Charisma
 Feat: Healer

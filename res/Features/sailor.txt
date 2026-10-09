@@ -1,29 +1,24 @@
 =F Sailor
 category: Background
-state: { asi: {}, kit: 0 }
+state: { asi: {} }
 onadd: 0 "Tavern Brawler" ^GrantFeature
   "Skill" "Acrobatics" 1 ^GainProf  "Skill" "Perception" 1 ^GainProf
   "Tool" "Navigator's Tools" 1 ^GainProf
+  {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes"}
+    [ ( 0 1 ) ^AddItem _ ] ^Each
+  Gold 20 + "Gold" ^SetStat
 onremove: "Skill" "Acrobatics" 1 ^LoseProf  "Skill" "Perception" 1 ^LoseProf
   "Tool" "Navigator's Tools" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
+  {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes"}
+    [ ( 0 1 ) ^RemoveItem ] ^Each
+  Gold 20 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"STR" "DEX" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  { "Equipment" [
-      "Starting equipment" {"A: Gear and 20 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
-        Gold 20 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Dagger" "Navigator's Tools" "Rope" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
-      Gold 20 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Strength, Dexterity, Wisdom
 Feat: Tavern Brawler

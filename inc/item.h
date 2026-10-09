@@ -35,6 +35,7 @@ Item *ItemById(u32 id);                       // the entry with that id, or nil 
 void SetItemOpen(u32 n, bool open);          // toggle a container's state
 // set an entry's container (0 = top level); alerts on a non-container target
 void PutItemIn(u32 entryId, u32 containerId);
+void PackLooseGear(void);  // creation's end: loose gear into the first container
 void TakeItemOut(u32 n);                      // back to the top level
 bool ContainerIsEmpty(Item *container);      // no entry points at it
 

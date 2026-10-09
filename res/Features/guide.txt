@@ -1,36 +1,24 @@
 =F Guide
 category: Background
-state: { asi: {}, kit: 0 }
+state: { asi: {} }
 onadd: "Druid" "Magic Initiate" ^GrantFeature
   "Skill" "Stealth" 1 ^GainProf  "Skill" "Survival" 1 ^GainProf
   "Tool" "Cartographer's Tools" 1 ^GainProf
+  {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
+    [ ( 0 1 ) ^AddItem _ ] ^Each
+  "Arrows" 1 "Ammunition" ^AddItem _  Gold 3 + "Gold" ^SetStat
 onremove: "Skill" "Stealth" 1 ^LoseProf  "Skill" "Survival" 1 ^LoseProf
   "Tool" "Cartographer's Tools" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
-  [ "kit" ^GetState 1 = 0 = [] ?
-    {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
-      [ ( 0 1 ) ^RemoveItem ] ^Each
-    "Arrows" 1 "Ammunition" ^RemoveItem  Gold 3 - 0 ^Max "Gold" ^SetStat ] .
-  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
+  {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
+    [ ( 0 1 ) ^RemoveItem ] ^Each
+  "Arrows" 1 "Ammunition" ^RemoveItem  Gold 3 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"DEX" "CON" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  { "Equipment" [
-      "Equipment" {"A: Gear and 3 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
-          [ ( 0 1 ) ^RemoveItem ] ^Each
-        "Arrows" 1 "Ammunition" ^RemoveItem  Gold 3 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Shortbow" "Cartographer's Tools" "Bedroll" "Quiver" "Tent" "Traveler's Clothes"}
-        [ ( 0 1 ) ^AddItem _ ] ^Each
-      "Arrows" 1 "Ammunition" ^AddItem _  Gold 3 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Dexterity, Constitution, Wisdom
 Feat: Magic Initiate (Druid)

@@ -414,3 +414,16 @@ TEST(pack_items_go_in_its_backpack)
     if (item->id != pack && HashStr("Backpack") != item->def->id) CHECK_EQ(item->source, pack);
   }
 }
+
+// creation's end packs loose gear into the Backpack, all but what's worn or wielded
+TEST(creation_packs_loose_gear)
+{
+  u32 pack = Add("Backpack", 0), book = Add("Book", 0), robe = Add("Robe", 0);
+  u32 staff = Add("Quarterstaff", 0), mail = Add("Chain Mail", 0), sack = Add("Sack", 0);
+  PackLooseGear();
+  CHECK_EQ(ItemById(book)->source, pack);
+  CHECK_EQ(ItemById(robe)->source, 0);
+  CHECK_EQ(ItemById(staff)->source, 0);
+  CHECK_EQ(ItemById(mail)->source, 0);
+  CHECK_EQ(ItemById(sack)->source, 0);  // a container stays out
+}

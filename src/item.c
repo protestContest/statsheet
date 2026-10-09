@@ -302,6 +302,30 @@ void PutItemIn(u32 entryId, u32 containerId)
   NotifyItems();
 }
 
+/*
+Creation's end (design.md "Character Creation"): loose starting gear goes into
+the first container carried, the Backpack, except what you'd wear or wield:
+weapons, armor and shields, and wearable or holdable items (clothing, a focus).
+*/
+void PackLooseGear(void)
+{
+  u32 pack = 0;
+  for (u32 i = 0; i < NumItems() && !pack; i++) {
+    Item *item = ItemAt(i);
+    if (!item->source && ItemIsContainer(item->def)) pack = item->id;
+  }
+  if (!pack) return;
+  for (u32 i = 0; i < NumItems(); i++) {
+    Item *item = ItemAt(i);
+    WeaponData w;
+    ArmorData a;
+    if (item->source || ItemIsContainer(item->def)) continue;
+    if (WeaponDataOf(item->def, &w) || (ArmorDataOf(item->def, &a) && a.type != ARMOR_NONE)) continue;
+    if (ItemFlags(item->def) & (ITEM_WEARABLE | ITEM_HOLDABLE)) continue;
+    PutItemIn(item->id, pack);
+  }
+}
+
 void TakeItemOut(u32 n)
 {
   ItemAt(n)->source = 0;

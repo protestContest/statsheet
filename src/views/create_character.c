@@ -24,8 +24,9 @@ a straight run walks Name -> Done without touching the rail. [B] inside a
 step returns to the rail instead (choose any step, revisit a finished one
 — every step is sticky and remembers its choices); [B] on the rail leaves
 creation for the splash, behind a confirm when anything has been entered.
-The final Done requires a name, sets HP whole, and writes the record (the
-starting equipment came with the class and background picks); nothing persists before it.
+The final Done requires a name, packs loose starting gear into the Backpack,
+sets HP whole, and writes the record (the gear came with the class and
+background picks); nothing persists before it.
 
 Creation is NOT a level-up: Level is set to 1 directly, each pick sets its
 origin stat (Class/Species/Background), and the grant sweep pulls in the
@@ -249,6 +250,7 @@ static bool RunRow(CreateView *cv, u32 row)
       Alert("Name your character first");
       return false;
     }
+    PackLooseGear();
     // a fresh character starts whole
     UpdateStat(GetStat("HP"), StatValue("MaxHP"));
     CreateSave(cv->name);

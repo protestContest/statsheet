@@ -1,33 +1,22 @@
 =F Charlatan
 category: Background
-state: { asi: {}, kit: 0 }
+state: { asi: {} }
 onadd: 0 "Skilled" ^GrantFeature
   "Skill" "Deception" 1 ^GainProf  "Skill" "Sleight of Hand" 1 ^GainProf
   "Tool" "Forgery Kit" 1 ^GainProf
+  {"Forgery Kit" "Costume" "Fine Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
+  Gold 15 + "Gold" ^SetStat
 onremove: "Skill" "Deception" 1 ^LoseProf  "Skill" "Sleight of Hand" 1 ^LoseProf
   "Tool" "Forgery Kit" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
-  [ "kit" ^GetState 1 = 0 = [] ?
-    {"Forgery Kit" "Costume" "Fine Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
-    Gold 15 - 0 ^Max "Gold" ^SetStat ] .
-  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
+  {"Forgery Kit" "Costume" "Fine Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+  Gold 15 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"DEX" "CON" "CHA"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  { "Equipment" [
-      "Equipment" {"A: Gear and 15 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Forgery Kit" "Costume" "Fine Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
-        Gold 15 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Forgery Kit" "Costume" "Fine Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
-      Gold 15 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Dexterity, Constitution, Charisma
 Feat: Skilled

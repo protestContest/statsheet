@@ -1,33 +1,22 @@
 =F Acolyte
 category: Background
-state: { asi: {}, kit: 0 }
+state: { asi: {} }
 onadd: "Cleric" "Magic Initiate" ^GrantFeature
   "Skill" "Insight" 1 ^GainProf  "Skill" "Religion" 1 ^GainProf
   "Tool" "Calligrapher's Supplies" 1 ^GainProf
+  {"Calligrapher's Supplies" "Book" "Holy Symbol" "Robe"} [ ( 0 1 ) ^AddItem _ ] ^Each
+  0 10 "Parchment" ^AddItem _  Gold 8 + "Gold" ^SetStat
 onremove: "Skill" "Insight" 1 ^LoseProf  "Skill" "Religion" 1 ^LoseProf
   "Tool" "Calligrapher's Supplies" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
-  [ "kit" ^GetState 1 = 0 = [] ?
-    {"Calligrapher's Supplies" "Book" "Holy Symbol" "Robe"} [ ( 0 1 ) ^RemoveItem ] ^Each
-    0 10 "Parchment" ^RemoveItem  Gold 8 - 0 ^Max "Gold" ^SetStat ] .
-  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
+  {"Calligrapher's Supplies" "Book" "Holy Symbol" "Robe"} [ ( 0 1 ) ^RemoveItem ] ^Each
+  0 10 "Parchment" ^RemoveItem  Gold 8 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"INT" "WIS" "CHA"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  { "Equipment" [
-      "Equipment" {"A: Gear and 8 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Calligrapher's Supplies" "Book" "Holy Symbol" "Robe"} [ ( 0 1 ) ^RemoveItem ] ^Each
-        0 10 "Parchment" ^RemoveItem  Gold 8 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Calligrapher's Supplies" "Book" "Holy Symbol" "Robe"} [ ( 0 1 ) ^AddItem _ ] ^Each
-      0 10 "Parchment" ^AddItem _  Gold 8 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Intelligence, Wisdom, Charisma
 Feat: Magic Initiate (Cleric)

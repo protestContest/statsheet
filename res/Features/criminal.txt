@@ -1,33 +1,22 @@
 =F Criminal
 category: Background
-state: { asi: {}, kit: 0 }
+state: { asi: {} }
 onadd: 0 "Alert" ^GrantFeature
   "Skill" "Sleight of Hand" 1 ^GainProf  "Skill" "Stealth" 1 ^GainProf
   "Tool" "Thieves' Tools" 1 ^GainProf
+  {"Thieves' Tools" "Crowbar" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
+  0 2 "Dagger" ^AddItem _  0 2 "Pouch" ^AddItem _  Gold 16 + "Gold" ^SetStat
 onremove: "Skill" "Sleight of Hand" 1 ^LoseProf  "Skill" "Stealth" 1 ^LoseProf
   "Tool" "Thieves' Tools" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
-  [ "kit" ^GetState 1 = 0 = [] ?
-    {"Thieves' Tools" "Crowbar" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
-    0 2 "Dagger" ^RemoveItem  0 2 "Pouch" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat ] .
-  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
+  {"Thieves' Tools" "Crowbar" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
+  0 2 "Dagger" ^RemoveItem  0 2 "Pouch" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"DEX" "CON" "INT"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  { "Equipment" [
-      "Equipment" {"A: Gear and 16 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Thieves' Tools" "Crowbar" "Traveler's Clothes"} [ ( 0 1 ) ^RemoveItem ] ^Each
-        0 2 "Dagger" ^RemoveItem  0 2 "Pouch" ^RemoveItem  Gold 16 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Thieves' Tools" "Crowbar" "Traveler's Clothes"} [ ( 0 1 ) ^AddItem _ ] ^Each
-      0 2 "Dagger" ^AddItem _  0 2 "Pouch" ^AddItem _  Gold 16 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Dexterity, Constitution, Intelligence
 Feat: Alert

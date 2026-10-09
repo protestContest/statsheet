@@ -1,7 +1,7 @@
 =F Wizard
 category: Class
 abilities: {8 12 13 15 14 10}
-state: { skills: {}, gear: 0 }
+state: { skills: {} }
 onadd: {"HitDieType" 6 "SpellAbility" "INT"} ^ApplyStats
   "Save" "INT" 1 ^GainProf "Save" "WIS" 1 ^GainProf "Weapon" "Simple Weapons" 1 ^GainProf
   0 "Spellcasting" ^GrantFeature
@@ -14,6 +14,8 @@ onadd: {"HitDieType" 6 "SpellAbility" "INT"} ^ApplyStats
   0 "Spell Mastery" ^GrantFeature
   0 "Epic Boon" ^GrantFeature
   0 "Signature Spells" ^GrantFeature
+  {"Staff" "Robe" "Spellbook" "Scholar's Pack"} [ ( 0 1 ) ^AddItem _ ] ^Each
+  0 2 "Dagger" ^AddItem _  Gold 5 + "Gold" ^SetStat
 levelup.after: 0 "Spellcasting" ^GrantFeature
   0 "Arcane Recovery" ^GrantFeature
   0 "Ritual Adept" ^GrantFeature
@@ -27,6 +29,11 @@ levelup.after: 0 "Spellcasting" ^GrantFeature
 onremove: {"HitDieType" 6 "SpellAbility" "INT"} ^RevertStats
   "Save" "INT" 1 ^LoseProf "Save" "WIS" 1 ^LoseProf "Weapon" "Simple Weapons" 1 ^LoseProf
   "skills" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
+  {"Staff" "Robe" "Spellbook" "Book" "Ink" "Ink Pen" "Lamp" "Tinderbox"}
+    [ ( 0 1 ) ^RemoveItem ] ^Each
+  0 2 "Dagger" ^RemoveItem  0 10 "Oil" ^RemoveItem  0 10 "Parchment" ^RemoveItem
+  0 1 "Backpack" ^RemoveItem
+  Gold 5 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Skill Proficiencies" [
       "Choose two skills" { {"Arcana" "History" "Insight" "Investigation" "Medicine" "Nature"
@@ -36,16 +43,7 @@ setup: {
       : # 2 = 0 = [ _ 0 ] ?
       "skills" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
       : "skills" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
-    ] 0 1 {"skills"} }
-  { "Starting Equipment" [
-      "gear" ^GetState [ 1 ] ?
-      "Starting equipment" {"A: Gear and 5 GP" "B: 55 GP"} ^Menu : 0 < [ _ 0 ] ?
-      : 1 + "gear" ^SetState
-      0 = [ 0 2 "Dagger" ^AddItem _  0 1 "Quarterstaff" ^AddItem _  0 1 "Robe" ^AddItem _
-        0 1 "Spellbook" ^AddItem _  0 1 "Scholar's Pack" ^AddItem _
-        Gold 5 + "Gold" ^SetStat 1 ] ?
-      Gold 55 + "Gold" ^SetStat 1
-    ] [ {0 "A" "B"} "gear" ^GetState @ ] "gear" ^GetState 0 = {"gear"} } }
+    ] 0 1 {"skills"} } }
 
 Primary Ability: Intelligence
 Hit Point Die: D6 per Wizard level

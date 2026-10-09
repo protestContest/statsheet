@@ -1,29 +1,22 @@
 =F Scribe
 category: Background
-state: { asi: {}, kit: 0 }
+state: { asi: {} }
 onadd: 0 "Skilled" ^GrantFeature
   "Skill" "Investigation" 1 ^GainProf  "Skill" "Perception" 1 ^GainProf
   "Tool" "Calligrapher's Supplies" 1 ^GainProf
+  {"Calligrapher's Supplies" "Fine Clothes" "Lamp"} [ ( 0 1 ) ^AddItem _ ] ^Each
+  0 3 "Oil" ^AddItem _  0 12 "Parchment" ^AddItem _  Gold 23 + "Gold" ^SetStat
 onremove: "Skill" "Investigation" 1 ^LoseProf  "Skill" "Perception" 1 ^LoseProf
   "Tool" "Calligrapher's Supplies" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
+  {"Calligrapher's Supplies" "Fine Clothes" "Lamp"} [ ( 0 1 ) ^RemoveItem ] ^Each
+  0 3 "Oil" ^RemoveItem  0 12 "Parchment" ^RemoveItem  Gold 23 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"DEX" "INT" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  { "Equipment" [
-      "Starting equipment" {"A: Gear and 23 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Calligrapher's Supplies" "Fine Clothes" "Lamp"} [ ( 0 1 ) ^RemoveItem ] ^Each
-        0 3 "Oil" ^RemoveItem  0 12 "Parchment" ^RemoveItem  Gold 23 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Calligrapher's Supplies" "Fine Clothes" "Lamp"} [ ( 0 1 ) ^AddItem _ ] ^Each
-      0 3 "Oil" ^AddItem _  0 12 "Parchment" ^AddItem _  Gold 23 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Dexterity, Intelligence, Wisdom
 Feat: Skilled

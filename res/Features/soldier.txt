@@ -1,11 +1,18 @@
 =F Soldier
 category: Background
-state: { asi: {}, tool: {}, set: 0, kit: 0 }
+state: { asi: {}, tool: {} }
 onadd: 0 "Savage Attacker" ^GrantFeature
   "Skill" "Athletics" 1 ^GainProf  "Skill" "Intimidation" 1 ^GainProf
+  {"Spear" "Shortbow" "Healer's Kit" "Quiver" "Traveler's Clothes"}
+    [ ( 0 1 ) ^AddItem _ ] ^Each
+  "Arrows" 1 "Ammunition" ^AddItem _  Gold 14 + "Gold" ^SetStat
 onremove: "Skill" "Athletics" 1 ^LoseProf  "Skill" "Intimidation" 1 ^LoseProf
   "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
   "asi" ^GetState ^RevertStats
+  "tool" ^GetState [ 1 "Gaming Set" ^RemoveItem ] ^Each
+  {"Spear" "Shortbow" "Healer's Kit" "Quiver" "Traveler's Clothes"}
+    [ ( 0 1 ) ^RemoveItem ] ^Each
+  "Arrows" 1 "Ammunition" ^RemoveItem  Gold 14 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
@@ -14,26 +21,12 @@ setup: {
     ] 0 1 {"asi"} }
   { "Tool Proficiency" [
       "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
+      "tool" ^GetState [ 1 "Gaming Set" ^RemoveItem ] ^Each
       "Choose a Gaming Set" { {"parent" "Gaming Set"} ^ItemQuery
         [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
         1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
-      "tool" ^GetState 0 \ [ \ _ ] ^Each
-      [ "kit" ^GetState 1 = [ "set" ^GetState 1 "Gaming Set" ^RemoveItem
-        : 1 "Gaming Set" ^AddItem _ ] ? ] . "set" ^SetState 1
-    ] 0 1 {"tool"} }
-  { "Equipment" [
-      "Starting equipment" {"A: Gear and 14 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Spear" "Shortbow" "Healer's Kit" "Quiver" "Traveler's Clothes"}
-          [ ( 0 1 ) ^RemoveItem ] ^Each
-        "set" ^GetState 1 "Gaming Set" ^RemoveItem  "Arrows" 1 "Ammunition" ^RemoveItem  Gold 14 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Spear" "Shortbow" "Healer's Kit" "Quiver" "Traveler's Clothes"}
-        [ ( 0 1 ) ^AddItem _ ] ^Each
-      "set" ^GetState 1 "Gaming Set" ^AddItem _  "Arrows" 1 "Ammunition" ^AddItem _  Gold 14 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+      "tool" ^GetState [ 1 "Gaming Set" ^AddItem _ ] ^Each 1
+    ] 0 1 {"tool"} } }
 
 Ability Scores: Strength, Dexterity, Constitution
 Feat: Savage Attacker

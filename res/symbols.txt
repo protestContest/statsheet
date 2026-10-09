@@ -267,7 +267,6 @@ string 500 ft
 string 60 ft
 string 8 hr
 string 90 ft
-string A: Gear and 16 GP
 string AC
 string ACBonus
 string Ability
@@ -297,7 +296,6 @@ string AttackFrom
 string AttackKind
 string AttackType
 string Attacks vs you
-string B: 50 GP
 string Background
 string Ball Bearings
 string Bedroll
@@ -367,7 +365,6 @@ string Earth
 string Enchantment
 string End
 string Epic Boons
-string Equipment
 string Evocation
 string Exhaustion
 string Faerie Fire
@@ -449,8 +446,6 @@ string NoVerbal
 string Nonmagical
 string Off-hand
 string Oil
-string Option A
-string Option B
 string Origin Feats
 string Other
 string Paralyzed
@@ -515,7 +510,6 @@ string Spell
 string Spell Effects
 string Spell level
 string Spellbook
-string Starting equipment
 string Stealth
 string Stinking Cloud
 string Stored
@@ -531,6 +525,7 @@ string Thaumaturgy
 string The Third Eye
 string Thieves' Tools
 string Thunder
+string Tinderbox
 string TmpHP
 string Tool
 string Tool Proficiency
@@ -570,7 +565,6 @@ string feat
 string flags
 string fresh
 string hp
-string kit
 string known
 string later
 string learned
@@ -592,7 +586,6 @@ string picks
 string prepared
 string ranged
 string school
-string set
 string size
 string skill
 string spell

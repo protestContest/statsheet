@@ -560,7 +560,7 @@ dialogs run. It mirrors the PHB's Creating a Character chapter.
 | **Languages** | choose two from the standard languages (Common is preset) |
 | **Ability Scores** | the ability picker, seeded with the class card's `abilities:` spread |
 | **Features** | Level 1's checklist: every granted card's `setup` rows (model.md "Character building") |
-| **Done** | requires a name, sets HP to maximum, writes the record, launches the page list |
+| **Done** | requires a name, packs loose gear into the Backpack, sets HP to maximum, writes the record, launches the page list |
 
 - **Navigation.** [Up] / [Down] move on the rail and [A] runs a step. Finishing a step
   through its own Done launches the next, so a straight run walks Name to Done without
@@ -576,6 +576,8 @@ dialogs run. It mirrors the PHB's Creating a Character chapter.
   background's ability increases.
 - **Starting equipment** is always the rules' option A, from both the class and the
   background (no choice of Gold instead): each card's `onadd` adds its items and Gold
-  as it's picked, and a re-pick takes them back.
+  as it's picked, and a re-pick takes them back. At Done, loose gear goes into the
+  first container carried (the Backpack), except what you'd wear or wield: weapons,
+  armor, shields, and wearable or holdable items.
 - **Nothing is saved until Done.** Alignment is skipped (nothing mechanical rides on
   it).

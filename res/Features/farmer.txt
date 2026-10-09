@@ -1,36 +1,24 @@
 =F Farmer
 category: Background
-state: { asi: {}, kit: 0 }
+state: { asi: {} }
 onadd: 0 "Tough" ^GrantFeature
   "Skill" "Animal Handling" 1 ^GainProf  "Skill" "Nature" 1 ^GainProf
   "Tool" "Carpenter's Tools" 1 ^GainProf
+  {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes"}
+    [ ( 0 1 ) ^AddItem _ ] ^Each
+  Gold 30 + "Gold" ^SetStat
 onremove: "Skill" "Animal Handling" 1 ^LoseProf  "Skill" "Nature" 1 ^LoseProf
   "Tool" "Carpenter's Tools" 1 ^LoseProf
   "asi" ^GetState ^RevertStats
-  [ "kit" ^GetState 1 = 0 = [] ?
-    {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes"}
-      [ ( 0 1 ) ^RemoveItem ] ^Each
-    Gold 30 - 0 ^Max "Gold" ^SetStat ] .
-  "kit" ^GetState 2 = [ Gold 50 - 0 ^Max "Gold" ^SetStat ] ?
+  {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes"}
+    [ ( 0 1 ) ^RemoveItem ] ^Each
+  Gold 30 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"STR" "CON" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
-  { "Equipment" [
-      "Equipment" {"A: Gear and 30 GP" "B: 50 GP"} ^Menu : 0 < [ _ 0 ] ?
-      [ "kit" ^GetState 1 = 0 = [] ?
-        {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes"}
-          [ ( 0 1 ) ^RemoveItem ] ^Each
-        Gold 30 - 0 ^Max "Gold" ^SetStat ] .
-      [ "kit" ^GetState 2 = 0 = [] ?  Gold 50 - 0 ^Max "Gold" ^SetStat ] .
-      : 1 + "kit" ^SetState
-      1 = [ Gold 50 + "Gold" ^SetStat 1 ] ?
-      {"Sickle" "Carpenter's Tools" "Healer's Kit" "Iron Pot" "Shovel" "Traveler's Clothes"}
-        [ ( 0 1 ) ^AddItem _ ] ^Each
-      Gold 30 + "Gold" ^SetStat 1
-    ] [ {0 "Option A" "Option B"} "kit" ^GetState @ ] 1 {"kit"} } }
+    ] 0 1 {"asi"} } }
 
 Ability Scores: Strength, Constitution, Wisdom
 Feat: Tough
