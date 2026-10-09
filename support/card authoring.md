@@ -468,7 +468,8 @@ a fifth field, the **slots** the row remembers its answer in:
 - **A row is checked when all its slots are set** (nonzero, or a non-empty list). A row with `{}` slots is checked
   once its action returns 1.
 - `detail` may be a quote `-- text` producing the row's value column; 0 (nothing
-  picked yet) shows nothing. **A detail is a value, never a sentence:** the pick
+  picked yet) shows nothing. **A detail is a value, as short as it can be, never a
+  sentence:** the pick
   ("INT", "Fire"), a count ("1/2"), or nothing. What a row can do or why it's dimmed
   belongs in its dialog or its card detail, not "Up to 1 slot levels" or "Used until a
   Long Rest".
