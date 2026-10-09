@@ -89,7 +89,7 @@ void DrawListScrollbar(Rect *bar, u32 num, u32 maxVisible, u32 offset)
 /*
 One list row: an optional check hanging in the gutter (11px left of the
 label), the label truncated to the space remaining before the
-right-aligned dimmed detail. `dim` grays the label (done, disabled).
+right-aligned dimmed detail. `dim` grays the label (disabled).
 */
 void DrawListRow(i16 labelX, i16 rightX, i16 baseline, char *label,
     char *detail, bool dim, bool checked)

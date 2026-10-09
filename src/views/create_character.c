@@ -117,7 +117,7 @@ static void DrawCreate(View *view)
 
   for (u32 i = 0; i < NUM_ROWS; i++) {
     DrawListRow(railGutter, rw - railEdge - railPad, RowTop(i) + info.ascent,
-        rowLabels[i], nil, cv->done[i], cv->done[i]);
+        rowLabels[i], nil, false, cv->done[i]);
   }
 }
 

@@ -101,10 +101,11 @@ static void DrawInfoLine(Checklist *cl)
 // one row, erased and redrawn in place — a toggle's mark flip touches
 // only its own row (no-op when scrolled out of view)
 
-// a heading reads as plain text; a done row dims with its check
+// a disabled row dims; a done row keeps its label black beside its check
+// (its value, the detail, is gray like every detail)
 static bool Dim(Checklist *cl, u32 i)
 {
-  return !cl->items[i].heading && (cl->done[i] || cl->items[i].disabled);
+  return !cl->items[i].heading && cl->items[i].disabled;
 }
 
 static bool Checked(Checklist *cl, u32 i)

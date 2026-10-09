@@ -52,6 +52,7 @@ typedef struct {
   i32 detail;             // the row's detail: a string hash, a quote, or 0
   bool disabled;
   u32 label;              // label hash, for same-label collapse
+  char *hook;             // the hook its record came from, or nil
   bool isDone;            // the closing row
   i32 pool;               // an Edit menu pool entry: its slot + 1, or 0
   bool onedit;            // an Edit menu entry that runs the card's onedit
@@ -216,6 +217,7 @@ static void CollectRecords(char *hook, void *only, bool collapse, bool clear)
         }
         OfferEntry e = {0};
         e.owner = snap[n].owner;
+        e.hook = hook;
         e.action = rec[1] ? (u8*)rec[1] : nil;
         e.detail = VecCount(rec) >= 3 ? rec[2] : 0;
         e.disabled = VecCount(rec) >= 4 && !rec[3];
@@ -736,6 +738,36 @@ static void ObserveFeatureChange(Feature *feat, bool granted)
   else VecPush(run->removed, feat);
 }
 
+/*
+A row's enabled flag and value can change with what another row did (Magic
+Initiate's spell rows wait on its ability): read each card's records again
+and refresh the rows they match, so the advance sees what's open now.
+*/
+static void RefreshRows(void)
+{
+  OfferEntry *kept = run->entries;
+  run->entries = 0;
+  for (u32 i = 0; i < VecCount(kept); i++) {
+    OfferEntry *k = &kept[i];
+    if (!k->hook || !k->owner) continue;
+    bool seen = false;
+    for (u32 j = 0; j < i; j++) seen = seen || (kept[j].owner == k->owner && kept[j].hook == k->hook);
+    if (!seen) CollectRecords(k->hook, k->owner, false, false);
+  }
+  for (u32 f = 0; f < VecCount(run->entries); f++) {
+    OfferEntry *e = &run->entries[f];
+    for (u32 i = 0; i < VecCount(kept); i++) {
+      OfferEntry *k = &kept[i];
+      if (k->owner != e->owner || k->hook != e->hook || k->label != e->label || k->info) continue;
+      k->disabled = e->disabled;
+      k->value = e->value;
+    }
+    FreeVec(e->slots);
+  }
+  FreeVec(run->entries);
+  run->entries = kept;
+}
+
 static void RunEntry(u32 i)
 {
   Checklist *cl = &run->cl;
@@ -774,6 +806,7 @@ static void RunEntry(u32 i)
   // fold in this action's mid-sitting grants/revokes; the running row's
   // index survives the reshape as run->activeRow
   ApplyFeatureChanges();
+  RefreshRows();
   if (run->activeRow < 0) {  // the action revoked its own row's card
     RebuildAndGrow();
     if (cl->selected >= VecCount(run->entries)) cl->selected = VecCount(run->entries) - 1;
