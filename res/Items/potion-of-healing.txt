@@ -1,6 +1,6 @@
 =I Potion of Healing
 category: Magical
-time: Bonus Action
+time: Bonus
 price: 50
 onuse: 2 4 2 0 ^HealRoll 0 < [ 0 1 - ] ? 1
 

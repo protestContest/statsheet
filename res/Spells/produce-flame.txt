@@ -1,7 +1,7 @@
 =S Produce Flame
 level: 0
 school: Conjuration
-time: Bonus Action
+time: Bonus
 classes: Druid
 range: Self
 duration: 10 min

@@ -4,7 +4,7 @@ school: Abjuration
 time: Action
 classes: Wizard
 range: Touch
-duration: Until dispelled
+duration: Inf
 flags: VSE
 material: Gold Dust 25 consumed
 

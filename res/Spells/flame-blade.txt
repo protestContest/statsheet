@@ -1,7 +1,7 @@
 =S Flame Blade
 level: 2
 school: Evocation
-time: Bonus Action
+time: Bonus
 classes: Druid Sorcerer
 range: Self
 duration: 10 min

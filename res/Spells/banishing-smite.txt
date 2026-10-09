@@ -1,7 +1,7 @@
 =S Banishing Smite
 level: 5
 school: Conjuration
-time: Bonus Action
+time: Bonus
 classes: Paladin
 range: Self
 duration: 1 min

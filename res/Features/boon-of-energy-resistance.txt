@@ -24,7 +24,7 @@ damage.after: _ "Combat" ^Context 0 = ReactionUsed | [] ?
   "DamageType" ^Ask : "types" ^GetState ^Contains 0 = [ _ ] ?
   : "Reaction: 2d12 %s to a creature in 30 ft?"
   "Redirect" "No" ^Confirm 0 = [ _ ] ?
-  "Reaction" ^SpendTime ( 2 12 0 ) ^DamageRoll _
+  "React" ^SpendTime ( 2 12 0 ) ^DamageRoll _
 
 Epic Boon feat (Prerequisite: Level 19+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30.

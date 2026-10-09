@@ -20,7 +20,7 @@ roll.before: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &
   [ 2 6 0 "Radiant" ^AddDice ] ?
 damage.after: _ "Combat" ^Context 0 = ReactionUsed | [] ?
   "Fount of Moonlight: blind the attacker?" "React" "No" ^Confirm
-  0 = [] ? "Reaction" ^SpendTime
+  0 = [] ? "React" ^SpendTime
   "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "CON save DC %d or Blinded until your next turn ends" ^Alert
 

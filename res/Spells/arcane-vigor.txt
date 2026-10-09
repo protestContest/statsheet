@@ -1,7 +1,7 @@
 =S Arcane Vigor
 level: 2
 school: Abjuration
-time: Bonus Action
+time: Bonus
 classes: Sorcerer Wizard
 range: Self
 duration: Inst

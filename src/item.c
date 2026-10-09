@@ -126,7 +126,7 @@ u32 ItemCount(Item *item)
   return item->count;
 }
 
-static const char *times[] = {"Action", "Bonus Action", "Reaction"};
+static const char *times[] = {"Action", "Bonus", "React"};
 
 u32 ItemTime(Item *item)
 {

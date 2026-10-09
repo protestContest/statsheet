@@ -1,7 +1,7 @@
 =I Potion of Greater Healing
 category: Magical
 price: 200
-time: Bonus Action
+time: Bonus
 onuse: 4 4 4 0 ^HealRoll 0 < [ 0 1 - ] ? 1
 
 You regain 4d4 + 4 Hit Points when you drink this potion. Whatever its potency, the potion's red liquid glimmers when agitated.

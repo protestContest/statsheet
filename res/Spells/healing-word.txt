@@ -1,7 +1,7 @@
 =S Healing Word
 level: 1
 school: Abjuration
-time: Bonus Action
+time: Bonus
 classes: Bard Cleric Druid
 range: 60 ft
 duration: Inst

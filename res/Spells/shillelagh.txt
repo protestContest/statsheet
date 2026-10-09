@@ -1,7 +1,7 @@
 =S Shillelagh
 level: 0
 school: Transmutation
-time: Bonus Action
+time: Bonus
 classes: Druid
 range: Self
 duration: 1 min

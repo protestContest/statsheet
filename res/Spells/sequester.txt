@@ -4,7 +4,7 @@ school: Transmutation
 time: Action
 classes: Wizard
 range: Touch
-duration: Until dispelled
+duration: Inf
 flags: VS
 material: Gem Dust 5000 consumed
 onuse: _ "Stored" ^Context [ 0 "Sequester" ^AddDependent ] ?

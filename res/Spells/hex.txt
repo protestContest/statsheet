@@ -1,7 +1,7 @@
 =S Hex
 level: 1
 school: Enchantment
-time: Bonus Action
+time: Bonus
 classes: Warlock
 range: 90 ft
 duration: 1 hr

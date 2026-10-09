@@ -1,7 +1,7 @@
 =S Magic Weapon
 level: 2
 school: Transmutation
-time: Bonus Action
+time: Bonus
 classes: Paladin Ranger Sorcerer Wizard
 range: Touch
 duration: 1 hr

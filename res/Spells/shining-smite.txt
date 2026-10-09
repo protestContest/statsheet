@@ -1,7 +1,7 @@
 =S Shining Smite
 level: 2
 school: Transmutation
-time: Bonus Action
+time: Bonus
 classes: Paladin
 range: Self
 duration: 1 min

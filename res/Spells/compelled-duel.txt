@@ -1,7 +1,7 @@
 =S Compelled Duel
 level: 1
 school: Enchantment
-time: Bonus Action
+time: Bonus
 classes: Paladin
 range: 30 ft
 duration: 1 min

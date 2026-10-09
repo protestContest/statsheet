@@ -1,7 +1,7 @@
 =S Lightning Arrow
 level: 3
 school: Transmutation
-time: Bonus Action
+time: Bonus
 classes: Ranger
 range: Self
 duration: Inst

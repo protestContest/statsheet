@@ -4,7 +4,7 @@ school: Abjuration
 time: 1 min
 classes: Bard Cleric Druid Wizard
 range: Touch
-duration: Until dispelled or triggered
+duration: Inf
 flags: VS
 material: Powdered Diamond 1000 consumed
 onuse: _ SpellSaveDC "Noticing the glyph: WIS (Perception) DC %d" ^Alert

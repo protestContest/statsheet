@@ -135,11 +135,9 @@ static u32 ParseAttrs(char *s, char *file, char *card)
 }
 
 /*
-Times (guide §C.3): a keyword, or an integer and a unit — `7 min`, `3 hr`,
-`6 rnd`, `10 day`, `30 sec`. A spell's `time` is Action, Bonus Action,
-Reaction or a duration; its `duration` Inst, Until dispelled, Until dispelled
-or triggered, Special or a duration; an item's `time` Action, Bonus Action or
-Reaction.
+Times (guide §C.3), for `time` and `duration` alike: a keyword (Action, Bonus,
+React, Inst, Inf), or an integer and a unit — `7 min`, `3 hr`, `6 rnd`,
+`10 day`, `30 sec`.
 */
 static bool IsDurationText(char *s)
 {
@@ -154,15 +152,15 @@ static bool IsDurationText(char *s)
   return false;
 }
 
-static void CheckTime(char *value, const char **words, bool duration, char *what,
-    char *file, char *card)
+static void CheckTime(char *value, char *what, char *file, char *card)
 {
-  for (; *words; words++) {
-    if (strcmp(value, *words) == 0) return;
+  static const char *words[] = {"Action", "Bonus", "React", "Inst", "Inf", NULL};
+  for (const char **w = words; *w; w++) {
+    if (strcmp(value, *w) == 0) return;
   }
-  if (duration && IsDurationText(value)) return;
-  fprintf(stderr, "%s: \"%s\": %s \"%s\" isn't a keyword%s\n", file, card, what, value,
-      duration ? " or an integer and a unit (sec, min, hr, day, rnd)" : "");
+  if (IsDurationText(value)) return;
+  fprintf(stderr, "%s: \"%s\": %s \"%s\" isn't Action, Bonus, React, Inst, Inf, or an "
+      "integer and a unit (sec, min, hr, day, rnd)\n", file, card, what, value);
   exit(99);
 }
 
@@ -170,13 +168,10 @@ static char *FieldValue(CardSrc *card, const char *key);
 
 static void CheckTimes(CardSrc *card, char *file)
 {
-  static const char *actions[] = {"Action", "Bonus Action", "Reaction", NULL};
-  static const char *lasting[] = {"Inst", "Until dispelled", "Until dispelled or triggered",
-                                  "Special", NULL};
   char *time = FieldValue(card, "time");
   char *duration = FieldValue(card, "duration");
-  if (time) CheckTime(time, actions, card->kind == 'S', "time", file, card->name);
-  if (duration && card->kind == 'S') CheckTime(duration, lasting, true, "duration", file, card->name);
+  if (time) CheckTime(time, "time", file, card->name);
+  if (duration) CheckTime(duration, "duration", file, card->name);
 }
 
 // `flags` accepts a bare integer or space-separated words

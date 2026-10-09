@@ -1,7 +1,7 @@
 =S Jump
 level: 1
 school: Transmutation
-time: Bonus Action
+time: Bonus
 classes: Druid Ranger Sorcerer Wizard
 range: Touch
 duration: 1 min

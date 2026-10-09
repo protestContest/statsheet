@@ -1,7 +1,7 @@
 =S Expeditious Retreat
 level: 1
 school: Transmutation
-time: Bonus Action
+time: Bonus
 classes: Sorcerer Warlock Wizard
 range: Self
 duration: 10 min

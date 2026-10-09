@@ -4,7 +4,7 @@ school: Abjuration
 time: 1 hr
 classes: Bard Cleric Wizard
 range: Touch
-duration: Until dispelled or triggered
+duration: Inf
 flags: VS
 material: Diamond Dust 200 consumed
 cast.before: \ "Glyph of Warding" = 0 = [ _ ] ?

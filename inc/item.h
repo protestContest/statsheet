@@ -41,7 +41,7 @@ bool ContainerIsEmpty(Item *container);      // no entry points at it
 
 void InitItems(void);
 // an item's own Use time (each instance keeps its own, set from its card's
-// `time` when added; ^SetTime changes it): "Action", "Bonus Action", "Reaction"
+// `time` when added; ^SetTime changes it): "Action", "Bonus", "React"
 u32 ItemTime(Item *item);
 void SetItemTime(Item *item, u32 time);
 void TrapSetTime(CalcState *state);  // time ^SetTime

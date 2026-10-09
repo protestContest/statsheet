@@ -1,7 +1,7 @@
 =S Spiritual Weapon
 level: 2
 school: Evocation
-time: Bonus Action
+time: Bonus
 classes: Cleric
 range: 60 ft
 duration: 1 min

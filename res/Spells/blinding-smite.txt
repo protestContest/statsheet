@@ -1,7 +1,7 @@
 =S Blinding Smite
 level: 3
 school: Evocation
-time: Bonus Action
+time: Bonus
 classes: Paladin
 range: Self
 duration: 1 min

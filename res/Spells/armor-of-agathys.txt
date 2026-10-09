@@ -1,7 +1,7 @@
 =S Armor of Agathys
 level: 1
 school: Abjuration
-time: Bonus Action
+time: Bonus
 classes: Warlock
 range: Self
 duration: 1 hr

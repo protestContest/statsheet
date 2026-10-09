@@ -4,7 +4,7 @@ school: Illusion
 time: 1 min
 classes: Bard Wizard
 range: 30 ft
-duration: Until dispelled
+duration: Inf
 flags: VSRE
 material: Jade Dust 10 consumed
 

@@ -12,6 +12,6 @@ onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm 
   "Poisoned" ^HasEffect "Poisoned" ^RemoveEffect "Stunned" ^HasEffect "Stunned" ^RemoveEffect
   "Prone" ^HasEffect 0 = [] ? "Combat" ^Context ReactionUsed & [] ?
   "Use your Reaction to stand up?" "Stay Prone" "Stand up" ^Confirm [] ?
-  "Prone" ^HasEffect "Prone" ^RemoveEffect "Reaction" ^SpendTime
+  "Prone" ^HasEffect "Prone" ^RemoveEffect "React" ^SpendTime
 
 A wave of healing energy washes over one creature you can see within range. The target regains all its Hit Points. If the creature has the Charmed, Frightened, Paralyzed, Poisoned, or Stunned condition, the condition ends. If the creature has the Prone condition, it can use its Reaction to stand up.

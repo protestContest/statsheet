@@ -1,7 +1,7 @@
 =S Ensnaring Strike
 level: 1
 school: Conjuration
-time: Bonus Action
+time: Bonus
 classes: Ranger
 range: Self
 duration: 1 min

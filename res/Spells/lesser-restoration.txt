@@ -1,7 +1,7 @@
 =S Lesser Restoration
 level: 2
 school: Abjuration
-time: Bonus Action
+time: Bonus
 classes: Bard Cleric Druid Paladin Ranger
 range: Touch
 duration: Inst

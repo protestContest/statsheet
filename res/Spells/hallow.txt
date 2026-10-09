@@ -4,7 +4,7 @@ school: Abjuration
 time: 24 hr
 classes: Cleric
 range: Touch
-duration: Until dispelled
+duration: Inf
 flags: VSE
 material: Incense 1000 consumed
 

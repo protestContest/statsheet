@@ -1,7 +1,7 @@
 =S Shield of Faith
 level: 1
 school: Abjuration
-time: Bonus Action
+time: Bonus
 classes: Cleric Paladin
 range: 60 ft
 duration: 10 min

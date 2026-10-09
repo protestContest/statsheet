@@ -141,15 +141,6 @@ static void RebuildVisible(SpellbookPage *page)
 
 // list ------------------------------------------------------------------
 
-// compact column values for the list: the keywords shorten to fit the
-// column (Action, Bonus Action, Reaction); durations ("1 min", "1 hr") fit
-static char *AbbrevTime(char *time)
-{
-  if (StrEq(time, "Action")) return "Act";
-  if (StrEq(time, "Bonus Action")) return "Bonus";
-  if (StrEq(time, "Reaction")) return "React";
-  return time;  // 1 min, 10 min, 1 hr, 12 hr
-}
 
 // buf holds 16: up to 12 digits and the unit
 static char *AbbrevRange(char *range, char *buf)
@@ -233,7 +224,7 @@ static void SpellListDraw(View *view)
     MoveTo(levelX + levelW - (i16)TextWidth(buf), baseline);
     Print(buf);
 
-    char *time = AbbrevTime(GetString(SpellTime(spell)));
+    char *time = GetString(SpellTime(spell));
     MoveTo(timeX + timeW - (i16)TextWidth(time), baseline);
     Print(time);
 
@@ -402,7 +393,7 @@ static void SpellMeta(Card *spell, char *left, char *right)
   char buf[16];
   metaEnd = right + META_SIZE - 1;
   cur = right;
-  cur = AppendPacked(cur, AbbrevTime(GetString(SpellTime(spell))));
+  cur = AppendPacked(cur, GetString(SpellTime(spell)));
   cur = Append(cur, " ");
   cur = Append(cur, AbbrevRange(GetString(SpellRange(spell)), buf));
   cur = Append(cur, " ");

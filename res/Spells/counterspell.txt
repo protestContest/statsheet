@@ -1,7 +1,7 @@
 =S Counterspell
 level: 3
 school: Abjuration
-time: Reaction
+time: React
 classes: Sorcerer Warlock Wizard
 range: 60 ft
 duration: Inst

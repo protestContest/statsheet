@@ -302,7 +302,7 @@ string Bedroll
 string Bestow Curse
 string Blinded
 string Bludgeoning
-string Bonus Action
+string Bonus
 string Book
 string Both
 string CHA
@@ -400,6 +400,7 @@ string Illusion
 string Illusory Reality
 string Immune
 string Incapacitated
+string Inf
 string Initiative
 string Insight
 string Inst
@@ -469,7 +470,7 @@ string Psychic
 string Quarterstaff
 string Quiver
 string Radiant
-string Reaction
+string React
 string Reduce
 string ReliesOn
 string Religion
@@ -535,7 +536,6 @@ string Transmutation
 string Traveler's Clothes
 string Truesight
 string Unconscious
-string Until dispelled
 string Up to %d targets. Are you one?
 string Up to %d targets; are you one?
 string WIS

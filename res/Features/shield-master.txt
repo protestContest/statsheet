@@ -18,7 +18,7 @@ roll.verdict: 1 = 0 = [] ?
   "Combat" ^Context ReactionUsed & [] ?
   "Save for half damage?" "No" "Interpose"
   ^Confirm [] ?
-  "Reaction" ^SpendTime
+  "React" ^SpendTime
 
 Prerequisite: Level 4+, Shield Training
 Ability Score Increase: +1 to Strength (max 20).

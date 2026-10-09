@@ -1,7 +1,7 @@
 =S Wrathful Smite
 level: 1
 school: Necromancy
-time: Bonus Action
+time: Bonus
 classes: Paladin
 range: Self
 duration: 1 min

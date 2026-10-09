@@ -1,7 +1,7 @@
 =I Potion of Climbing
 category: Magical
 price: 50
-time: Bonus Action
+time: Bonus
 onuse: 0 "Potion of Climbing" ^AddEffect 1
 
 When you drink this potion, you gain a Climb Speed equal to your Speed for 1 hour. During this time, you have Advantage on Strength (Athletics) checks to climb.

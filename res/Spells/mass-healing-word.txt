@@ -1,7 +1,7 @@
 =S Mass Healing Word
 level: 3
 school: Abjuration
-time: Bonus Action
+time: Bonus
 classes: Bard Cleric
 range: 60 ft
 duration: Inst

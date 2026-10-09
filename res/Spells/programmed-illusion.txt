@@ -4,7 +4,7 @@ school: Illusion
 time: Action
 classes: Bard Wizard
 range: 120 ft
-duration: Until dispelled
+duration: Inf
 flags: VS
 material: Jade Dust 25
 onuse: _ 0 "Programmed Illusion" ^AddDependent

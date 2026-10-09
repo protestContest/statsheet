@@ -4,7 +4,7 @@ school: Illusion
 time: 1 min
 classes: Sorcerer Wizard
 range: 30 ft
-duration: Special
+duration: Inf
 flags: VSE
 onuse: 4 - 5 * "Up to a %d-ft Cube" ^Alert
 

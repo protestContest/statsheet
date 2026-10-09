@@ -111,8 +111,8 @@ static u32 TimeOf(u32 time) { return time ? time : HashStr("Action"); }
 static bool Spent(u32 time)
 {
   time = TimeOf(time);
-  if (time == HashStr("Bonus Action")) return StatValue("BonusActionUsed") != 0;
-  if (time == HashStr("Reaction")) return StatValue("ReactionUsed") != 0;
+  if (time == HashStr("Bonus")) return StatValue("BonusActionUsed") != 0;
+  if (time == HashStr("React")) return StatValue("ReactionUsed") != 0;
   return actionUsed;
 }
 
@@ -120,15 +120,15 @@ static void WarnSpent(u32 time)
 {
   time = TimeOf(time);
   if (!Spent(time) || takingAnother) return;
-  Warn(time == HashStr("Bonus Action") ? "Bonus Action"
-     : time == HashStr("Reaction") ? "reaction this round" : "Action");
+  Warn(time == HashStr("Bonus") ? "Bonus Action"
+     : time == HashStr("React") ? "reaction this round" : "Action");
 }
 
 static void Mark(u32 time)
 {
   time = TimeOf(time);
-  if (time == HashStr("Bonus Action")) UpdateStat(GetStat("BonusActionUsed"), 1);
-  else if (time == HashStr("Reaction")) UpdateStat(GetStat("ReactionUsed"), 1);
+  if (time == HashStr("Bonus")) UpdateStat(GetStat("BonusActionUsed"), 1);
+  else if (time == HashStr("React")) UpdateStat(GetStat("ReactionUsed"), 1);
   else actionUsed = true;
 }
 
@@ -177,7 +177,7 @@ void BeginEntry(u32 time)
   e->frame = CurrentFrame();
   e->time = time;
   e->paidOuter = paidOuter;
-  if (time == HashStr("Bonus Action")) SetField(e->frame, HashStr("AttackFrom"), (i32)time);
+  if (time == HashStr("Bonus")) SetField(e->frame, HashStr("AttackFrom"), (i32)time);
   if (inCombat && time && !paidOuter) WarnSpent(time);
 }
 
@@ -222,6 +222,7 @@ void TrapUseAttack(CalcState *state)
 }
 
 // time ^SpendTime: a card spending the Action, Bonus Action or reaction
+// ("Action", "Bonus", "React")
 void TrapSpendTime(CalcState *state)
 {
   Assert(state->top >= 1);

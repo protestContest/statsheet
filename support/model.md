@@ -463,7 +463,7 @@ The character is either in combat or not.
 **React** lists the `reaction.list` offers from cards, spells whose casting time is a
 Reaction (Shield, Counterspell, Feather Fall), and Opportunity Attack. In combat mode
 one **reaction per round** is the `ReactionUsed` stat: React sets it, a card spending a
-reaction from a hook spends it the same way (`"Reaction" ^SpendTime`), and Take Turn
+reaction from a hook spends it the same way (`"React" ^SpendTime`), and Take Turn
 clears it. Spending it again warns and goes ahead, since the player judges.
 
 **Being attacked: Defend.** The DM asks "does a 14 hit you?" before any damage. The AC
@@ -537,7 +537,7 @@ that cards add through `turn.rows` (below):
 
 **The Bonus Action list:**
 - **Magic:** spells whose casting time is a Bonus Action (Misty Step), and item Uses
-  with `time: Bonus Action` (Potion of Healing), found automatically from `time:`.
+  with `time: Bonus` (Potion of Healing), found automatically from `time:`.
 - **Card offers** through a `bonusaction.list` attribute (Spiritual Weapon's attack,
   Arcane Ward's slot recharge, the Light property's off-hand attack).
 
@@ -861,7 +861,7 @@ after that many of your turns (1 round: at the start of your next turn; the row 
 the turns left); out of combat, at the next rest or by hand; End Combat doesn't end
 it, since a fight can be shorter. Up to 1 hour: at the next rest. Up to 8 hours: at
 the next long rest. Up to 24 hours: the long rest asks whether it's over (Keep
-pre-selected). Longer, or Until dispelled: by hand. Concentration always ends at a
+pre-selected). Longer, or `Inf`: by hand. Concentration always ends at a
 long rest, since you're Unconscious while you sleep through it. A
 spell that lasts longer when upcast (Hunter's Mark at level 3+) sets the cast's
 `Duration` field in `cast.before`, and that's the duration used. A non-Concentration

@@ -4,7 +4,7 @@ school: Abjuration
 time: 1 min
 classes: Warlock Wizard
 range: 30 ft
-duration: Until dispelled
+duration: Inf
 flags: VS
 material: Statuette 5000
 cast.before: _ "Imprisonment" = 0 = [] ?

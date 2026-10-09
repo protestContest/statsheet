@@ -4,7 +4,7 @@ school: Necromancy
 time: 1 min
 classes: Wizard
 range: Self
-duration: Until dispelled
+duration: Inf
 flags: VS
 material: Gem 500 or Crystal 500 or Reliquary 500
 onuse: _ 0 "Magic Jar" ^AddDependent

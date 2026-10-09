@@ -37,14 +37,14 @@ damage.before: ^Variant "Stone Giant" = 0 = [ _ 0 ] ?
   "Combat" ^Context 0 = ReactionUsed | "boon" ^Remaining 0 = | [ _ 0 ] ?
   : "Reaction: reduce %d damage by 1d12+CON?" "Reduce" "No"
   ^Confirm 0 = [ _ 0 ] ?
-  1 "boon" ^Spend 0 = [ _ 0 ] ?  "Reaction" ^SpendTime
+  1 "boon" ^Spend 0 = [ _ 0 ] ?  "React" ^SpendTime
   { {1 12 ModCON} } "Stone's Endurance" ^RollPool : 0 < [ _ _ 0 ] ?
   ^Min 0 \ -
 damage.after: ^Variant "Storm Giant" = 0 = [ _ ] ?
   _ "Combat" ^Context 0 = ReactionUsed | "boon" ^Remaining 0 = | [] ?
   "Reaction: 1d8 Thunder to the attacker in 60 ft?"
   "Strike" "No" ^Confirm 0 = [] ?
-  1 "boon" ^Spend 0 = [] ? "Reaction" ^SpendTime 1 8 0 "Thunder" ^DamageRoll _
+  1 "boon" ^Spend 0 = [] ? "React" ^SpendTime 1 8 0 "Thunder" ^DamageRoll _
 
 Giant Ancestry. You are descended from Giants. Choose one of the following benefits—a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:
 Cloud's Jaunt (Cloud Giant). As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.

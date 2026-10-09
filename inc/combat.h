@@ -4,7 +4,7 @@
 
 /*
 Combat mode and the turn (combat.c; model.md "Combat"). Costs are marked by
-time hash ("Action", "Bonus Action", "Reaction"); an entry chosen from a turn
+time hash ("Action", "Bonus", "React"); an entry chosen from a turn
 list spends its list's action once it goes ahead, and the flows inside it
 spend nothing more.
 */
@@ -31,7 +31,7 @@ spent (unless the player chose to take another), opens the entry's frame and
 runs; End marks the time when the entry went ahead. Inside an entry that paid
 (time nonzero), the flows spend nothing more, unless nested in a roll (a
 smite cast from an attack's damage roll). A Bonus Action entry's frame holds
-AttackFrom "Bonus Action".
+AttackFrom "Bonus".
 */
 void BeginEntry(u32 time);
 void EndEntry(bool done);

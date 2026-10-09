@@ -1,7 +1,7 @@
 =S Swift Quiver
 level: 5
 school: Transmutation
-time: Bonus Action
+time: Bonus
 classes: Ranger
 range: Self
 duration: 1 min

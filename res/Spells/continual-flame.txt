@@ -4,7 +4,7 @@ school: Evocation
 time: Action
 classes: Cleric Druid Wizard
 range: Touch
-duration: Until dispelled
+duration: Inf
 flags: VSE
 material: Ruby Dust 50 consumed
 

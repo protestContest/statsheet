@@ -1,7 +1,7 @@
 =S Hunter's Mark
 level: 1
 school: Divination
-time: Bonus Action
+time: Bonus
 classes: Ranger
 range: 90 ft
 duration: 1 hr

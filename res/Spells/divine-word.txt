@@ -1,7 +1,7 @@
 =S Divine Word
 level: 7
 school: Evocation
-time: Bonus Action
+time: Bonus
 classes: Cleric
 range: 30 ft
 duration: Inst

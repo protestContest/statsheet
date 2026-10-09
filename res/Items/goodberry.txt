@@ -1,6 +1,6 @@
 =I Goodberry
 category: Magical
-time: Bonus Action
+time: Bonus
 onuse: 0 0 1 0 ^HealRoll 0 < [ 0 1 - ] ? 1
 longrest.end: "Goodberries: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 longrest.rows: { { "Goodberries: asks if over 24 hours old" [ 0 ] 0 0 {} } }

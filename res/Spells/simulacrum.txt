@@ -4,7 +4,7 @@ school: Illusion
 time: 12 hr
 classes: Wizard
 range: Touch
-duration: Until dispelled
+duration: Inf
 flags: VS
 material: Powdered Ruby 1500 consumed
 onuse: _ 0 "Simulacrum" ^AddDependent

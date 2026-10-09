@@ -291,15 +291,16 @@ onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
 |---|---|
 | `level` | 0–9 (0 = cantrip) |
 | `school` | `Abjuration` `Conjuration` `Divination` `Enchantment` `Evocation` `Illusion` `Necromancy` `Transmutation` |
-| `time` | `Action`, `Bonus Action`, `Reaction`, or a length of time (below): `1 min`, `10 min`, `1 hr`, `8 hr`, `12 hr`, `24 hr`. A Reaction's trigger is prose in the description |
+| `time` | a time (below): `Action`, `Bonus`, `React`, or a length: `1 min`, `10 min`, `1 hr`, `8 hr`, `12 hr`, `24 hr`. A Reaction's trigger is prose in the description |
 | `classes` | class names: `Cleric Wizard` (the class spell lists it's on) |
 | `range` | `Self`, `Touch`, `Sight`, `Unlimited`, `Special`, or a distance: `30 ft`, `1 mile` |
-| `duration` | `Inst`, `Until dispelled`, `Until dispelled or triggered`, `Special`, or a length of time (below): `1 rnd`, `6 rnd`, `1 min`, `10 min`, `1 hr`, `8 hr`, `24 hr`, `7 day` |
+| `duration` | a time (below): `Inst` (instantaneous), `Inf` (until dispelled, or a duration the rules leave special, Creation's), or a length: `1 rnd`, `6 rnd`, `1 min`, `10 min`, `1 hr`, `8 hr`, `24 hr`, `7 day` |
 
-**A length of time** is a positive integer, a space and one unit: `sec`, `rnd` (a
-round, 6 seconds), `min`, `hr`, `day`, never plural (`7 min`, `3 hr`, `6 rnd`,
-`10 day`). The packer refuses a `time` or `duration` that is neither a keyword nor a
-length. `text ^Rounds` reads any length in rounds (§H.7); it's how a card compares
+**A time** (`time` and `duration` alike) is one of the keywords `Action`, `Bonus`,
+`React`, `Inst`, `Inf`, or **a length**: a positive integer, a space and one unit:
+`sec`, `rnd` (a round, 6 seconds), `min`, `hr`, `day`, never plural (`7 min`, `3 hr`,
+`6 rnd`, `10 day`). The packer refuses anything else. A card passes the same keywords
+to verbs and compares them in context fields (`"Bonus" ^SpendTime`). `text ^Rounds` reads any length in rounds (§H.7); it's how a card compares
 lengths, since the expiry rules go by length (§K.2), not by the exact text.
 | `flags` | letters: `V` verbal, `S` somatic, `C` concentration, `R` ritual (the engine offers a ritual cast while prepared, out of combat), `E` leaves the generic Spell row. `M` isn't written: the packer sets it from `material`, so only a spell with a priced material shows it |
 | `material` | the priced material components, those worth 1 GP or more (a component with no cost isn't written): each `name price [consumed]`. `name` is an item name or tag (`Holy Symbol`, `Diamond`); `price` the least GP it must be worth; `consumed` when the spell uses it up. Parts separated by commas are all needed, each its own item (`Diamond 300 consumed, Ruby Dust 100`; Warding Bond's two rings: `Platinum Ring 50, Platinum Ring 50`); `or` separates a part's alternatives (`Jewel 1000 or Pearl 1000`). `material: Holy Symbol 5`, `material: Diamond 300 consumed`. It sets the `M` flag, and the detail shows it ("Material: Diamond worth 300+ GP (consumed)"). A name (no article: `Holy Symbol`, not `a Holy Symbol`) runs up to its number and matches item names and tags whatever their case. Checked when casting (below), ritual casts included |
@@ -341,7 +342,7 @@ traits are code on that card, or features/effects it grants.
 | Key | Value |
 |---|---|
 | `flags` | words: `wearable` (armor, shields, clothing, jewelry: must be equipped to work), `holdable` (used while held: wands, staffs, holy symbols), `attunable`, `container`. Stacking is `policy: many` (§D.2); a `container` is never `many` |
-| `time` | `Action` (default), `Bonus Action`, `Reaction` (any other value is `Action`): which turn list shows the item's Use, and what it spends in combat, from whichever list or menu it's used. **Each item instance keeps its own,** set from this when added; `time ^SetTime` changes Self's (a Spell Scroll's setup row: `"spell" ^GetState "time" ^SpellInfo ^SetTime`, so a Healing Word scroll is a Bonus Action item) |
+| `time` | `Action` (default), `Bonus`, `React` (any other value is `Action`): which turn list shows the item's Use, and what it spends in combat, from whichever list or menu it's used. **Each item instance keeps its own,** set from this when added; `time ^SetTime` changes Self's (a Spell Scroll's setup row: `"spell" ^GetState "time" ^SpellInfo ^SetTime`, so a Healing Word scroll is a Bonus Action item) |
 | `price` | the default price in whole Gold: one number, or a list with one per entry of `variants`, in order (`variants: {"Bagpipes" "Drum" "Lute"}`, `price: 30 6 35`), when the variants cost different amounts; a plain copy costs the first listed price. **Each item instance keeps its own price**, set from this when added and editable (a 50 GP diamond and a 300 GP one), read with `"price" ^ItemInfo`; leave it out for an item that isn't sold (Goodberry). Under 1 GP: round to the nearest GP, minimum 1. Magic items: the 2024 rarity price (common 100, uncommon 400, rare 4000, very rare 40000, legendary 200000; consumables half) |
 | `tags` | `{"Holy Symbol"}`: what else the item counts as, for a spell's `material` (an Amulet, Emblem or Reliquary is a Holy Symbol; so is the Holy Symbol of Ravenkind) |
 | `contains` | `{ "Name" n "Name" … }`: a container's starting contents, or a pack's items (added in its place, the rest going into the first container it lists). A count after a name is its quantity (default 1): `"Oil" 2`. `"Gold" n` adds Gold. Names must be existing item card names |
@@ -616,7 +617,7 @@ verbs, `^Equipped` and `^Attuned` act on it.
 | `AttackKind` | attacks and their damage | `"melee"` `"ranged"` (a spell attack's comes from `^SpellAttack`) |
 | `AttackType` | attacks and their damage | `"weapon"` `"spell"` `"unarmed"` `"other"` |
 | `Weapon` | weapon attacks and their damage | the item instance (compare with `^Self`) |
-| `AttackFrom` | attacks and their damage | what the attack is part of: `"Attack"` (the Attack action: the Action list's Attack, Combat → Attack), `"Opportunity"` (React's Opportunity Attack), `"Bonus Action"` (an entry in the Bonus Action list), or 0 (a card's own attack, a spell) |
+| `AttackFrom` | attacks and their damage | what the attack is part of: `"Attack"` (the Attack action: the Action list's Attack, Combat → Attack), `"Opportunity"` (React's Opportunity Attack), `"Bonus"` (an entry in the Bonus Action list), or 0 (a card's own attack, a spell) |
 | `DamageType` | taking damage | type hash, or 0 for untyped; read it with `"DamageType" ^Ask`, which asks when the caller didn't know it (§G.3). A damage roll has no type of its own: its dice do (`"type" ^DieInfo`) |
 | `Target` | heal rolls | `"You"` `"Other"` `"Both"` |
 | `HealSource` | heals | set by what started the heal: a cast `"Spell"`, an item's Use `"Item"`, a Hit Die `"HitDie"` (`^SpendHitDie`, rests), anything else `"Feat"` |
@@ -820,7 +821,7 @@ The damage pipeline: enter → `damage.before` → `damage.absorb` → temporary
   Defend entry (`defend.list`, §G.8), not a damage hook; one that responds to having
   been damaged (Hellish Rebuke) asks in `damage.after`. Ask only when it could be used:
   in combat, `ReactionUsed` 0, a use or slot left. Spend the reaction with
-  `"Reaction" ^SpendTime` (a Reaction spell's `^Cast` spends it already).
+  `"React" ^SpendTime` (a Reaction spell's `^Cast` spends it already).
 - **Absorb:** card pools take damage before temporary HP, and always see it after
   Resistance.
 - **`damage.zero`:** `leftover` is the damage past 0 HP. The first card answering 1
@@ -961,7 +962,7 @@ labelled **Trigger**, which the player presses when it happens.
 | `kind name ^Prof` | `-- tier`: your proficiency (0 none, 1 proficient, 2 expertise; §I.1). `kind` is `"Skill"`, `"Save"`, `"Weapon"`, `"Armor"`, `"Tool"`, `"Language"` or `"Mastery"`. The row's tier, or its parent's when higher: a weapon's category (`"Longsword"` reads `"Martial Weapons"` too), an armor's type (`"Chain Mail"` reads `"Heavy Armor"`), a tool variant's card (`"Lute"` reads `"Musical Instrument"`) |
 | `kind name tier ^GainProf` | one grant: tier 1 proficiency, 2 expertise. `onremove` (or a re-pick) takes it back with `^LoseProf` |
 | `kind name tier ^LoseProf` | revert one `^GainProf` with the same arguments |
-| `time ^SpendTime` | spend `"Action"`, `"Bonus Action"` or `"Reaction"` in combat mode: warns when it's already spent, then marks it (out of combat it does nothing). A card spending a reaction from a hook uses this, never `^SetStat` |
+| `time ^SpendTime` | spend `"Action"`, `"Bonus"` or `"React"` in combat mode: warns when it's already spent, then marks it (out of combat it does nothing). A card spending a reaction from a hook uses this, never `^SetStat` |
 
 ### H.3 Instance state
 | Trap | Effect |
@@ -969,7 +970,7 @@ labelled **Trigger**, which the player presses when it happens.
 | `name ^GetState` | `-- value` (§D.1 for typed slots) |
 | `value name ^SetState` | plain slots only (a number or a list); 0 empties a list slot |
 | `^Variant` | `-- variant` |
-| `time ^SetTime` | set Self's own `time` (an item: `"Action"`, `"Bonus Action"`, `"Reaction"`): the list its Use shows in and what it spends |
+| `time ^SetTime` | set Self's own `time` (an item: `"Action"`, `"Bonus"`, `"React"`): the list its Use shows in and what it spends |
 | `variant ^SetVariant` | re-variant Self (refused with an alert if another instance has that (name, variant); Self's own current variant is a harmless no-op) |
 | `^Equipped` / `^Attuned` | `-- 0/1` (items) |
 | `^RemoveSelf` | remove Self (and its children; for a stacked item, the whole stack). `onremove` runs at once; the running callback then finishes: its return value and marks still count |
@@ -1299,7 +1300,7 @@ gets another instance, a `unique` one opens its row's menu.
   only the unrolled dice; an offer that
   should roll them at once calls `^RollDice` itself (Lucky).
 - **A Reaction spell whose trigger the app can't see** (Counterspell: another creature
-  casting) needs nothing beyond `time: Reaction`: it's in React.
+  casting) needs nothing beyond `time: React`: it's in React.
 - **A consumable whose effect lasts** (Potion of Climbing) adds it with `^AddEffect`: the
   unit is used up, so a dependent would go with it.
 - **Damage split between targets** (Magic Missile's darts) is one roll with a group per
@@ -1324,7 +1325,7 @@ gets another instance, a `unique` one opens its row's menu.
 | over 1 minute, up to 1 hour ("10 minutes", "1 hour", "7 min") | removed at the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`), or by hand |
 | over 1 hour, up to 8 hours | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
 | over 8 hours, up to 24 hours | a long rest takes 8, so it often survives one (Goodberry cast before resting): `longrest.end` asks "Over 24 hours old?" (the length's own words) [Remove] [Keep], Keep pre-selected |
-| longer than 24 hours, "Until dispelled", "Special" | by hand |
+| longer than 24 hours, `Inf` | by hand |
 | a `many` group that all ends at once | each instance removes itself (time-based hooks run for every instance) |
 | "until you finish a long/short rest" | `longrest.end` / `shortrest.end` |
 | "once per turn" | a `turn` pool: `used: pool [1] turn`. It refills when your turn starts and when combat ends; on other creatures' turns, or out of combat, the player corrects it by Edit |
@@ -1392,7 +1393,7 @@ onuse: _ "Fire Bolt" "ranged" CantripBonus 10 0 "Fire" ^SpellAttack _
 =S Shield
 level: 1
 school: Abjuration
-time: Reaction
+time: React
 range: Self
 duration: 1 round
 flags: VS
@@ -1653,7 +1654,7 @@ price: 75
 category: Magical
 policy: many
 price: 50
-time: Bonus Action
+time: Bonus
 onuse: 2 4 2 0 ^HealRoll 0 < [ 0 1 - ] ? 1
 ```
 

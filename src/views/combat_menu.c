@@ -425,7 +425,7 @@ static void TurnRow(u32 i)
     if (used && !TakeAgain(&unmark)) {
       if (unmark) UpdateStat(GetStat("BonusActionUsed"), 0);
     } else {
-      RunRowList(used, "Bonus Action", HashStr("Bonus Action"), "bonusaction.list", nil, 0);
+      RunRowList(used, "Bonus Action", HashStr("Bonus"), "bonusaction.list", nil, 0);
     }
   } else if (i < last) {
     ExtraRow *e = &extras[i - 3];
@@ -479,7 +479,7 @@ static void React(void)
   PushOfferItems(&items, offers);
   for (u32 i = 0; i < NumCardsOfType('S') && numSpells < ArrayCount(spells); i++) {
     Card *s = CardOfTypeAt('S', i);
-    if (SpellTime(s) != HashStr("Reaction") || !SpellPrepared(s->id)) continue;
+    if (SpellTime(s) != HashStr("React") || !SpellPrepared(s->id)) continue;
     spells[numSpells++] = s;
     MenuItem m = {0};
     m.label = GetString(s->id);
@@ -490,7 +490,7 @@ static void React(void)
   u32 numItems = 0;
   for (u32 i = 0; i < NumItems() && numItems < ArrayCount(reactItems); i++) {
     Item *it = ItemAt(i);
-    if (!ItemOnUse(it->def) || ItemTime(it) != HashStr("Reaction")) continue;
+    if (!ItemOnUse(it->def) || ItemTime(it) != HashStr("React")) continue;
     reactItems[numItems++] = it;
     MenuItem m = {0};
     m.label = GetString(it->def->id);
@@ -506,7 +506,7 @@ static void React(void)
   FreeVec(items);
   if (pick >= 0) {
     bool done = false;
-    BeginEntry(HashStr("Reaction"));
+    BeginEntry(HashStr("React"));
     if ((u32)pick < numOffers) done = RunListOffer(&offers[pick]);
     else if ((u32)pick < numOffers + numSpells) done = Cast(spells[pick - numOffers]) >= 0;
     else if ((u32)pick < numOffers + numSpells + numItems) {

@@ -1,7 +1,7 @@
 =S Divine Favor
 level: 1
 school: Transmutation
-time: Bonus Action
+time: Bonus
 classes: Paladin
 range: Self
 duration: 1 min

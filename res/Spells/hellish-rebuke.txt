@@ -1,7 +1,7 @@
 =S Hellish Rebuke
 level: 1
 school: Evocation
-time: Reaction
+time: React
 classes: Warlock
 range: 60 ft
 duration: Inst

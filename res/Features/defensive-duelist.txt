@@ -6,7 +6,7 @@ onadd: DEXBase 20 < [ {"DEXBase" 1} : "asi" ^SetState ^ApplyStats ] ?
 onremove: "asi" ^GetState ^RevertStats
 onuse: 0 "Parry" ^AddDependent 1
 defend.list: "Parry" ^HasEffect [ {} ] ?
-  { { "Parry" [ "Reaction" ^SpendTime ^UseSelf ] PB "+%d AC vs melee, Finesse held" ^Format 1 } }
+  { { "Parry" [ "React" ^SpendTime ^UseSelf ] PB "+%d AC vs melee, Finesse held" ^Format 1 } }
 reaction.list: "Parry" ^HasEffect [ {} ] ?
   { { "Parry" [ ^UseSelf ] PB "+%d AC vs melee, Finesse held" ^Format 1 } }
 

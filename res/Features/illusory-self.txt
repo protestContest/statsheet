@@ -6,7 +6,7 @@ state: { use: pool [1] short }
 reaction.list: { { "Illusory Self" [ ^UseSelf ]
     [ "use" ^Remaining [ "the attack misses" ] ? "level 2+ slot" ] .
     "use" ^Remaining 0 > { MaxSpellLevel [ 1 + ] ^Times } [ : 1 > \ ^SlotsLeft 0 > & ] ^Filter # 0 > | } }
-defend.list: { { "Illusory Self" [ ^UseSelf : [ "Reaction" ^SpendTime ] ? ]
+defend.list: { { "Illusory Self" [ ^UseSelf : [ "React" ^SpendTime ] ? ]
     [ "use" ^Remaining [ "Reaction: it misses" ] ? "Reaction, level 2+ slot" ] .
     "use" ^Remaining 0 > { MaxSpellLevel [ 1 + ] ^Times } [ : 1 > \ ^SlotsLeft 0 > & ] ^Filter # 0 > | } }
 onuse: "use" ^Remaining 0 = [

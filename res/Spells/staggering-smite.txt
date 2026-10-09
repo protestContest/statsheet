@@ -1,7 +1,7 @@
 =S Staggering Smite
 level: 4
 school: Enchantment
-time: Bonus Action
+time: Bonus
 classes: Paladin
 range: Self
 duration: Inst

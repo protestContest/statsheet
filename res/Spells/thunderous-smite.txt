@@ -1,7 +1,7 @@
 =S Thunderous Smite
 level: 1
 school: Evocation
-time: Bonus Action
+time: Bonus
 classes: Paladin
 range: Self
 duration: Inst
