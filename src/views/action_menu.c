@@ -222,25 +222,27 @@ static u32 RestLines(bool longRest)
   return n;
 }
 
-static void PushRestRows(char *hook, bool longRest)
+// the Passive effects node, after the cards' rows and the built-in steps
+static void PushPassive(bool longRest)
 {
   u32 n = RestLines(longRest);
   char *lines[ArrayCount(restLines)];
   for (u32 i = 0; i < n; i++) lines[i] = restLines[i];
-  CollectRestRows(hook, lines, n);
+  PushRestPassive(lines, n);
 }
 
 static void ShortRest(void)
 {
   FireHook("shortrest.start");
   OfferReset();
-  PushRestRows("shortrest.rows", false);
+  CollectRestRows("shortrest.rows");
   if (StatValue("NumHitDie") > 0 && StatValue("HP") < StatValue("MaxHP")) {
     OfferPushStep("Spend Hit Dice", SpendOneHitDie);
   }
   if (NumAttuned() < (u32)StatValue("MaxAttuned") && HasUnattuned()) {
     OfferPushStep("Attune", AttuneOne);
   }
+  PushPassive(false);
   if (!RunOfferChecklist("Short Rest")) return;
   RefillPools(1u << POOL_SHORT);
   FireHook("shortrest.end");
@@ -272,7 +274,8 @@ static void LongRest(void)
 
   FireHook("longrest.start");
   OfferReset();
-  PushRestRows("longrest.rows", true);
+  CollectRestRows("longrest.rows");
+  PushPassive(true);
   if (!RunOfferChecklist("Long Rest")) return;
 
   UpdateStat(GetStat("TmpHP"), 0);

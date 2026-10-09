@@ -252,35 +252,41 @@ static void PushInfo(void *owner, char *text, char *value, u32 depth);
 static void PushHeading(void *owner, char *text, u32 depth);
 
 /*
-A rest's checklist (model.md "Resting"): it opens with the Passive effects
-node, what finishing the rest will do: the engine's own lines, then the
-cards' info rows (`enabled` 0: "Concentration (Bless) ends"); the cards'
-rows that act come next, before the flow's built-in steps (pushed after
-this), so a meal cooked first counts for the Hit Dice. With nothing to
-list, there's no node.
+A rest's checklist (model.md "Resting"): the cards' rows that act come first,
+before the flow's built-in steps, so a meal cooked first counts for the Hit
+Dice; the Passive effects node closes it (PushRestPassive, after the
+built-in steps), what finishing the rest will do: the engine's own lines,
+then the cards' info rows (`enabled` 0: "Concentration (Bless) ends"). With
+nothing to list, there's no node.
 */
-void CollectRestRows(char *hook, char **lines, u32 numLines)
+static OfferEntry *restInfo;  // the cards' info rows, held for the node
+
+void CollectRestRows(char *hook)
 {
   u32 first = VecCount(run->entries);
   CollectOffers(hook);
   OfferEntry *rows = 0;
   for (u32 i = first; i < VecCount(run->entries); i++) VecPush(rows, run->entries[i]);
   VecTrunc(run->entries, first);
-  bool any = numLines > 0;
-  for (u32 i = 0; i < VecCount(rows); i++) any = any || rows[i].disabled;
-  if (any) PushHeading(nil, "Passive effects", 0);
-  for (u32 i = 0; i < numLines; i++) PushInfo(nil, lines[i], nil, 1);
   for (u32 i = 0; i < VecCount(rows); i++) {
-    if (!rows[i].disabled) continue;  // an info row, under the node
-    char text[40];
-    StrAppend(text, text + sizeof text - 1, rows[i].text);
-    PushInfo(rows[i].owner, text, rows[i].value, 1);
-    FreeVec(rows[i].slots);
-  }
-  for (u32 i = 0; i < VecCount(rows); i++) {
-    if (!rows[i].disabled) VecPush(run->entries, rows[i]);
+    if (rows[i].disabled) VecPush(restInfo, rows[i]);  // an info row, for the node
+    else VecPush(run->entries, rows[i]);
   }
   FreeVec(rows);
+}
+
+void PushRestPassive(char **lines, u32 numLines)
+{
+  if (numLines || VecCount(restInfo)) PushHeading(nil, "Passive effects", 0);
+  for (u32 i = 0; i < numLines; i++) PushInfo(nil, lines[i], nil, 1);
+  for (u32 i = 0; i < VecCount(restInfo); i++) {
+    char text[40];
+    StrAppend(text, text + sizeof text - 1, restInfo[i].text);
+    PushInfo(restInfo[i].owner, text, restInfo[i].value, 1);
+    FreeVec(restInfo[i].slots);
+  }
+  FreeVec(restInfo);
+  restInfo = 0;
 }
 
 /*

@@ -186,9 +186,10 @@ void RunLevelChecklist(i32 level);  // [A] on a level header
 // its first row; nothing opens when it (and what it granted) has no setup rows
 void OpenFeatureSetup(void *feat);
 bool RunOfferChecklist(char *title);
-// a rest's rows: the Passive effects node (lines, then the cards' info rows),
-// then the cards' rows; the flow's built-in steps follow
-void CollectRestRows(char *hook, char **lines, u32 numLines);
+// a rest's rows: the cards' rows that act, then the flow's built-in steps,
+// then PushRestPassive's Passive effects node (lines, then the cards' info rows)
+void CollectRestRows(char *hook);
+void PushRestPassive(char **lines, u32 numLines);
 bool RunFeatureSetup(void *owner, char *title);
 // the EDIT presentation: setup rows ∪ "editactions" extras as a plain
 // menu — random access, remembered values, no Done row (design.md "Cards")

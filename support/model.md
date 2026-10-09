@@ -984,8 +984,9 @@ field (Short or Long).
 | **Short** | — | `shortrest.end`; short pools refill | Spend Hit Dice, Attune, plus `shortrest.rows` (Arcane Recovery, Natural Recovery, Memorize Spell) |
 | **Long** | all HP and all Hit Dice back, slots reset, temp HP lost, Exhaustion −1 | `longrest.end`; short and long pools refill | `longrest.rows` |
 
-- **Passive effects:** the rest checklist opens with an info node, like level-up's
-  Stats node, listing what finishing the rest will do: the engine's own (HP and Hit
+- **Passive effects:** the rest checklist closes with an info node, after the rows to
+  do (the cards' rows, then Spend Hit Dice and Attune), like level-up's Stats node,
+  listing what finishing the rest will do: the engine's own (HP and Hit
   Dice on a long rest, slots restored, temporary HP lost, the cards whose uses come
   back) and the cards' (an info row each: "Concentration (Bless) ends", "Exhaustion
   2 → 1"). It's read if wanted; no alert at the end.
