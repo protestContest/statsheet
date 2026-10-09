@@ -87,6 +87,8 @@ TEST(itemquery_lists_item_names)
   CHECK(Has(armor, "Chain Mail"));
   CHECK(Has(armor, "Shield"));
   CHECK(!Has(armor, "Leather Armor"));
+  CHECK(Has("{\"mastery\" \"Nick\"}", "Dagger"));
+  CHECK(!Has("{\"mastery\" \"Nick\"}", "Longsword"));
 }
 
 // the skill and save formulas read the set, and a change recalculates them

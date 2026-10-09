@@ -196,8 +196,9 @@ void TrapLoseProf(CalcState *state) { GrantVerb(state, -1); }
 ^SpellQuery for spells (different keys all hold; a key given again holds for
 any of its values). Keys: type (weapon, armor, tool), category (a weapon's
 simple/martial/improvised, an armor's light/medium/heavy/shield), parent (a
-tool card's name: its variants), tag (in the card's `tags`). A tool with
-variants lists each variant.
+tool card's name: its variants), tag (in the card's `tags`), mastery (a
+weapon's mastery property, capitalized: "Nick"). A tool with variants lists
+each variant.
 */
 static bool ItemMeets(Card *c, u32 variantOf, u32 key, i32 v)
 {
@@ -217,6 +218,7 @@ static bool ItemMeets(Card *c, u32 variantOf, u32 key, i32 v)
     return armor && HashStr(types[a.type]) == (u32)v;
   }
   if (key == HashStr("parent")) return variantOf && variantOf == (u32)v;
+  if (key == HashStr("mastery")) return weapon && w.mastery == (u32)v;
   if (key == HashStr("tag")) {
     u32 n = 0;
     i32 *tags = CardList(c, HashStr("tags"), &n);
@@ -252,7 +254,7 @@ void TrapItemQuery(CalcState *state)
   for (u32 i = 0; i + 1 < VecCount(query); i += 2) {
     u32 key = (u32)query[i];
     if (key != HashStr("type") && key != HashStr("category") && key != HashStr("parent")
-        && key != HashStr("tag")) {
+        && key != HashStr("tag") && key != HashStr("mastery")) {
       Alert("^ItemQuery: unknown key");
       continue;
     }
