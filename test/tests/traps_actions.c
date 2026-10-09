@@ -346,8 +346,8 @@ TEST(putitemin_moves_and_refuses)
 // Self's own instance first, though another is newer
 TEST(removeitem_self_first)
 {
-  u32 older = Add("Dagger", 0), newer = Add("Dagger", 0);
-  EvalAs(ItemById(older), "0 1 \"Dagger\" ^RemoveItem");
+  u32 older = Add("Wand of Magic Missiles", 0), newer = Add("Wand of Magic Missiles", 0);
+  EvalAs(ItemById(older), "0 1 \"Wand of Magic Missiles\" ^RemoveItem");
   CHECK(ItemById(older) == 0);
   CHECK(ItemById(newer) != 0);
 }

@@ -309,8 +309,9 @@ non-hook key is a packer error.
 | spell (letters) | V 1, S 2, C 4, R 8, E 16, M 32 (set from `material`, never written) |
 | item (words) | wearable 1, attunable 2, container 4, holdable 16 |
 
-An item with `policy: many` stacks: it declares no `state` (the packer rejects
-it), and its count is the instance's count field (model.md "Instances").
+Items take no `policy` (the packer rejects it): an item with no `state` and no
+`onadd`/`onremove` stacks, its count the instance's count field (model.md "Items
+stack").
 
 ## Hashing
 

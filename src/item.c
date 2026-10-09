@@ -163,6 +163,71 @@ static Item *NewItem(Card *def, i32 count, Item *parent, u32 variant)
   return item;
 }
 
+/*
+Stacking (model.md "Items stack"): an item whose card has no state and no
+onadd/onremove stacks with its identical copies: one entry with a count. Two
+entries are identical with the same card, variant, container, price and Use
+time, neither equipped nor attuned, and nothing sourced from either (an empty
+container stacks; one holding something doesn't). Stateless, an entry only
+changes by the player's own act, so a stack splits and merges only then:
+equipping or attuning one unit splits it off, undoing it merges it back.
+*/
+static bool Stackable(Card *def)
+{
+  return def->numSlots == 0 && !CardCode(def, hOnAdd) && !CardCode(def, hOnRemove);
+}
+
+static bool HasDependents(Item *item)
+{
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *inst = InstanceAt(i);
+    if (inst->source == item->id && !inst->removing) return true;
+  }
+  return false;
+}
+
+static bool Loose(Item *item)  // free to stack: not worn, held or attuned
+{
+  return !(item->flags & (INST_EQUIPPED | INST_ATTUNED)) && !item->removing
+      && Stackable(item->def) && !HasDependents(item);
+}
+
+// fold an entry into an identical older one; the survivor
+static Item *MergeItem(Item *item)
+{
+  if (!item || !Loose(item)) return item;
+  for (u32 i = 0; i < NumItems(); i++) {
+    Item *other = ItemAt(i);
+    if (other == item || other->def != item->def || other->variant != item->variant
+        || other->source != item->source || other->price != item->price
+        || ItemTime(other) != ItemTime(item) || !Loose(other)) continue;
+    Item *keep = other->id < item->id ? other : item;
+    Item *gone = keep == other ? item : other;
+    keep->count = (u16)(keep->count + gone->count);
+    RemoveItemInstance(gone);
+    return keep;
+  }
+  return item;
+}
+
+// one unit of a stack as its own entry (the stack keeps the rest)
+static Item *SplitItem(Item *item)
+{
+  if (item->count <= 1) return item;
+  item->count--;
+  Item *one = NewItem(item->def, 1, ItemById(item->source), item->variant);
+  one->price = item->price;
+  SetItemTime(one, ItemTime(item));
+  return one;
+}
+
+// a container whose last content left: it may stack again
+static void SettleContainer(u32 id)
+{
+  Item *container = ItemById(id);
+  if (container) MergeItem(container);
+}
+
 // <quantity> <name> ^AddItem -- entryId: a card granting equipment (a class
 // or background's starting gear), leaving the new or quantity-bumped entry's
 // id. An unknown name alerts rather than crashing — like ^GrantFeature, so an
@@ -264,8 +329,8 @@ void TrapPutItemIn(CalcState *state)
   PutItemIn(entryId, containerId);
 }
 
-// a container holds other entries and carries an open/closed state, so it
-// never stacks — each is its own entry
+// a container holds other entries and carries an open/closed state; empty,
+// it stacks like any stateless item
 bool ItemIsContainer(Card *def)
 {
   return (ItemFlags(def) & ITEM_CONTAINER) != 0;
@@ -288,6 +353,14 @@ void PutItemIn(u32 entryId, u32 containerId)
       Alert("That item isn't a container");
       return;
     }
+    if (container->count > 1) {  // one of a stack of empty containers takes it
+      if (container == entry) {
+        Alert("Can't put a container inside itself");
+        return;
+      }
+      container = SplitItem(container);
+      containerId = container->id;
+    }
     // this is the one Source write after creation, so refusing a
     // cycle here keeps the forest acyclic — every container walk
     // (child recursion, counts, this one) relies on that to terminate
@@ -298,7 +371,10 @@ void PutItemIn(u32 entryId, u32 containerId)
       }
     }
   }
+  u32 from = entry->source;
   entry->source = containerId;
+  MergeItem(entry);
+  SettleContainer(from);
   NotifyItems();
 }
 
@@ -315,6 +391,7 @@ void PackLooseGear(void)
     if (!item->source && ItemIsContainer(item->def)) pack = item->id;
   }
   if (!pack) return;
+  u32 *ids = 0;  // by id: entries merge as they move, shifting the indices
   for (u32 i = 0; i < NumItems(); i++) {
     Item *item = ItemAt(i);
     WeaponData w;
@@ -322,13 +399,19 @@ void PackLooseGear(void)
     if (item->source || ItemIsContainer(item->def)) continue;
     if (WeaponDataOf(item->def, &w) || (ArmorDataOf(item->def, &a) && a.type != ARMOR_NONE)) continue;
     if (ItemFlags(item->def) & (ITEM_WEARABLE | ITEM_HOLDABLE)) continue;
-    PutItemIn(item->id, pack);
+    VecPush(ids, item->id);
   }
+  for (u32 i = 0; i < VecCount(ids); i++) PutItemIn(ids[i], pack);
+  FreeVec(ids);
 }
 
 void TakeItemOut(u32 n)
 {
-  ItemAt(n)->source = 0;
+  Item *item = ItemAt(n);
+  u32 from = item->source;
+  item->source = 0;
+  MergeItem(item);
+  SettleContainer(from);
   NotifyItems();
 }
 
@@ -438,10 +521,8 @@ static void ExpandManifest(char **p, Item *parent)
 }
 
 /*
-A `policy: many` item stacks: adding more of one raises its entry's count —
-but only within the same container; a stack in the chest and one loose are
-two entries. Every other def (stateful, container, plain single
-gear) gets its own entry per acquisition, so a stateful item never stacks.
+A stateless item stacks with an identical entry (MergeItem); any other gets an
+entry per unit, so a stateful item never stacks.
 A def with a `contains:` manifest seeds it on arrival: a container fills
 each of its units; on anything else the manifest makes a BUNDLE (an
 equipment pack) — it expands where the item would have landed and no entry
@@ -474,19 +555,7 @@ static Item *AddItemInner(Card *def, i32 quantity, Item *parent, u32 variant, ch
     return nil;
   }
 
-  if (PolicyMany(def)) {
-    u32 parentId = parent ? parent->id : 0;
-    for (u32 i = 0; i < NumInstances(); i++) {
-      Item *it = InstanceAt(i);
-      if (it->def == def && it->variant == variant && it->source == parentId
-          && !it->removing) {
-        it->count = (u16)(it->count + quantity);
-        NotifyItemState();
-        return it;
-      }
-    }
-    return NewItem(def, quantity, parent, variant);
-  }
+  if (Stackable(def) && !manifest) return MergeItem(NewItem(def, quantity, parent, variant));
 
   Item *item = nil;
   for (i32 n = 0; n < quantity; n++) {
@@ -574,7 +643,9 @@ void DropItemAt(u32 n)
     item->count--;
     NotifyItems();
   } else {
+    u32 from = item->source;
     RemoveItemInstance(item);
+    SettleContainer(from);
   }
 }
 
@@ -636,9 +707,20 @@ Equipping (model.md "Equipment"): one shield and one suit of armor at a time
 can veto), the equip window (equipped-scope hooks, onequip, armor's work on
 the AC inputs), the attuned window as it follows, and equip.after.
 */
+static void EquipItem(Item *item, bool on);
+
 void SetItemEquipped(u32 n, bool on)
 {
   Item *item = ItemAt(n);
+  if (on) item = SplitItem(item);  // one unit of a stack is equipped
+  u32 id = item->id;
+  EquipItem(item, on);
+  MergeItem(ItemById(id));  // unequipped (or refused): rejoin its stack
+  NotifyItems();
+}
+
+static void EquipItem(Item *item, bool on)
+{
   Card *def = item->def;
   Assert(ItemFlags(def) & (ITEM_WEARABLE | ITEM_HOLDABLE));
   if (((item->flags & INST_EQUIPPED) != 0) == on) return;
@@ -679,11 +761,13 @@ void SetItemAttuned(u32 n, bool on)
 {
   Item *item = ItemAt(n);
   Assert(ItemFlags(item->def) & ITEM_ATTUNABLE);
+  if (on) item = SplitItem(item);
   if (((item->flags & INST_ATTUNED) != 0) == on) return;
   bool window = AttunedWindow(item);
   item->flags ^= INST_ATTUNED;
   if (!window && AttunedWindow(item)) OpenAttunedWindow(item);
   if (window && !AttunedWindow(item)) CloseAttunedWindow(item);
+  MergeItem(item);
   NotifyItems();
 }
 

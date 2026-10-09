@@ -337,8 +337,8 @@ effect; if it is already active, it opens that row's menu instead.
 - row 0 is **Gold**, its number right-aligned and directly editable;
 - then one row per top-level item: the name, the card's widgets, and right-aligned
   trailers (worn and attuned markers, then the count);
-- a `policy: many` item is one row with a count. Stacks are per container: three torches
-  in a chest and two loose are two rows.
+- identical stateless items are one row with a count (model.md "Items stack"). Stacks
+  are per container: three torches in a chest and two loose are two rows.
 
 [A] opens the **item menu**, each entry shown only when it applies: Attack (a weapon's
 attack-list entries), Use, Edit, Equip / Unequip, Attune / Unattune, Put item in, Take
@@ -348,13 +348,14 @@ Gold?" from its `price`; model.md "Equipment") or a custom item by name, with no
 behavior.
 
 Dropping a stateful or attuned item confirms first, since charges and attunement can't
-be rebuilt; a stacking item drops without ceremony, one unit at a time.
+be rebuilt; a stack drops without ceremony, one unit at a time.
 
 **Containers.** An item with the `container` flag holds other items. Containment is the
 contained item's Source (model.md "Card format"), so a container's contents are the
 instances pointing at it, and nesting is free.
 
-- A container never stacks, and has an **open / closed** flag. Its menu leads with
+- Empty containers stack like any stateless item; putting something in one splits it
+  off, and emptying it merges it back. A container has an **open / closed** flag. Its menu leads with
   **Open** / **Close**. While open, its contents list beneath it, indented. Its
   trailer is its direct content count ("2 items") or "Empty".
 - **Put item in** (on a container's menu, when there is something to move) lists the

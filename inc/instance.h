@@ -28,7 +28,7 @@ typedef struct Instance {
   u32 variant;    // a string hash naming which version it is; 0 = none
   u32 source;     // the parent instance's id; 0 = none
   u16 flags;      // INST_*
-  u16 count;      // a stacking item's count (policy many); 1 otherwise
+  u16 count;      // an item stack's units; 1 otherwise
   u8 level;       // a feature's: the character level it was granted at
   u8 time;        // an item's own Use time (ITEM_TIME_*)
   u32 price;      // an item's own price in Gold
@@ -78,8 +78,8 @@ void RunInstanceCode(Instance *inst, char *code);
 // a feature's or effect's Use: its onuse as the instance, `-- done`
 bool RunInstanceUse(Instance *inst, char *code);
 
-// the card's policy (model.md "Instances"): many = every add is a new
-// instance (stacking with a count, for items); unique = one per name
+// the card's policy (model.md "Instances"), for features and effects: many =
+// every add is a new instance; unique = one per name
 bool PolicyMany(Card *def);
 bool HasPools(Card *def);  // any pool slot (the row and Edit menu show them)
 // "Name", or "Name (Variant)"; permanent (interned), never freed

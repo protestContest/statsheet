@@ -124,8 +124,9 @@ TEST(unique_feature_regrant_replaces)
   CHECK(FeatureAt(n - 1)->id != first);
 }
 
-// a many item stacks with a count; any other gets an entry each
-TEST(items_stack_by_policy)
+// a stateless item stacks with a count; one with state gets an entry each;
+// a variant stacks apart
+TEST(stateless_items_stack)
 {
   Lenient(true);
   u32 before = NumItems();
@@ -134,7 +135,11 @@ TEST(items_stack_by_policy)
   CHECK_EQ(NumItems(), before + 1);
   CHECK_EQ(ItemCount(ItemAt(NumItems() - 1)), 5);
   AddItem(Need('I', "Dagger")->id, 2, 0);
+  CHECK_EQ(NumItems(), before + 2);
+  AddItem(Need('I', "Dagger")->id, 1, HashStr("+1"));
   CHECK_EQ(NumItems(), before + 3);
+  AddItem(Need('I', "Wand of Magic Missiles")->id, 2, 0);
+  CHECK_EQ(NumItems(), before + 5);
 }
 
 // one concentration at a time: the new one replaces the old
@@ -247,4 +252,45 @@ TEST(load_resets_the_character)
   if (msg) Fail(__FILE__, __LINE__, "saving: %s", msg);
   msg = Isolated(LoadOverLeftovers, 0);
   if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
+}
+
+static u32 IndexOf(u32 id)
+{
+  for (u32 i = 0; i < NumItems(); i++) if (ItemAt(i)->id == id) return i;
+  return 0;
+}
+
+// equipping one unit splits it off; unequipping merges it back
+TEST(equip_splits_one_off_a_stack)
+{
+  Lenient(true);
+  u32 before = NumItems();
+  u32 stack = AddItem(Need('I', "Robe")->id, 2, 0);
+  SetItemEquipped(IndexOf(stack), true);
+  CHECK_EQ(NumItems(), before + 2);
+  CHECK_EQ(ItemCount(ItemById(stack)), 1);
+  Item *held = ItemAt(NumItems() - 1);
+  CHECK(held->flags & INST_EQUIPPED);
+  SetItemEquipped(IndexOf(held->id), false);
+  CHECK_EQ(NumItems(), before + 1);
+  CHECK_EQ(ItemCount(ItemById(stack)), 2);
+}
+
+// empty containers stack; filling one splits it off; emptying it merges back
+TEST(empty_containers_stack)
+{
+  Lenient(true);
+  u32 before = NumItems();
+  u32 sacks = AddItem(Need('I', "Sack")->id, 1, 0);
+  AddItem(Need('I', "Sack")->id, 1, 0);
+  CHECK_EQ(NumItems(), before + 1);
+  CHECK_EQ(ItemCount(ItemById(sacks)), 2);
+  u32 dart = AddItem(Need('I', "Dart")->id, 1, 0);
+  PutItemIn(dart, sacks);
+  CHECK_EQ(ItemCount(ItemById(sacks)), 1);
+  u32 full = ItemById(dart)->source;
+  CHECK(full != sacks);
+  TakeItemOut(IndexOf(dart));
+  CHECK(ItemById(full) == 0);
+  CHECK_EQ(ItemCount(ItemById(sacks)), 2);
 }

@@ -251,7 +251,7 @@ adds 1d4 only on saves.
 | Key | Value | Meaning |
 |---|---|---|
 | `category` | word(s) | grouping in pickers and the detail header. Items: `Weapons`, `Armor`, `Adventuring Gear`, `Tools`, `Consumable`, `Containers`, `Magical`. Features: `Class`, `Background`, `Species` (these drive the creation pickers); a class's features, the class's name (`Wizard`); `Origin Feats`, `General Feats`, `Epic Boons`; `Rules` (a core rule every character has, never displayed: it acts only inside the flows). Effects: `Conditions`, `Combat` (cover, Dodging, Hidden, Concentration), `Senses` (Darkvision, Blindsight, Tremorsense, Truesight), `Spell Effects`, `Feature Effects`, `Item Effects` (what a spell, feature or item puts on the character; these are companions of that card), `Other`. Spells: none |
-| `policy` | `unique` / `many` | what happens when the card is added while an instance exists; for items, stacking (§D.2) |
+| `policy` | `unique` / `many` | what happens when the card is added while an instance exists; features and effects only (items stack by their state, §D.2) |
 | `variants` | list of strings | the variants a picker offers: `{"Drow" "High Elf" "Wood Elf"}`. Code may add any variant |
 | `variant` | string | a preselected variant, one of the card's `variants`: the instance takes it when this card itself is assigned, with no picker. A tag the DM hands out as "Resistance (Fire)" is the Resistance card with `variant: Fire` |
 | `viewdef` | code `-- views…` | the instance's widget row (§H.14), built when the row is and again whenever the instance's state changes, so a `^Label` of a state value stays current. Most cards need none |
@@ -396,10 +396,11 @@ traits are code on that card, or features/effects it grants.
 | `unique` (default) | name | one instance; adding again ends the old one (`onremove`, dependents) and adds the new one, any variant | features, singleton effects, Concentration, Cover, Contingency, recast buffs (Aid, Armor of Agathys) |
 | `many` | — | every add is a new instance | anything several sources can impose: **conditions**, Bless, Bane, Resistance and senses, Glyph of Warding, repeatable feats. Not a count of one thing: Exhaustion is one `unique` instance holding its level |
 
-**Items:** policy is about stacking. A `unique` item (the default) gets its own row
-each time it's added; a `many` item stacks into one row with a count (ammunition,
-torches, potions) and can't declare `state`. A stack is one name and variant: Arrows and
-Bolts stack apart.
+**Items take no `policy`:** stacking comes from the card. An item with no `state`
+and no `onadd`/`onremove` stacks with its identical copies into one row with a count
+(daggers, ammunition, torches, potions, empty containers); one with state (a wand's
+charges) gets its own row each time. A stack is one name and variant: Arrows and Bolts
+stack apart, and so do a Dagger and a Dagger +1 (model.md "Items stack").
 
 **Only one instance of a (name, variant) group reacts to the rules hooks** (rolls,
 damage, casting, effects, equipment, the lists). Among several instances of the same
@@ -585,7 +586,7 @@ Set; Musical Instrument: Lute, …) reads its variant's row (`"Lute"`, or the ca
 `"Musical Instrument"`: the fixed parent), and its check's `Skill` field is the
 variant's name (`"Dice"`). Owning
 the tool is enough to use it; tools aren't `holdable`. Ammunition is one card with variants (Arrows, Bolts, Firearm Bullets,
-Needles, Sling Bullets), `policy: many`, so each kind stacks; one unit is the bundle
+Needles, Sling Bullets), stateless, so each kind stacks; one unit is the bundle
 it's sold in. Magic ammunition is its own card with the same variants (Ammunition +1),
 a reminder: the attack doesn't add its bonus.
 

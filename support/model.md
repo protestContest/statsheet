@@ -68,9 +68,7 @@ policy and in which windows they have (equip, attune, prepare).
     casters, Resistance (Fire) next to (Cold), Glyph of Warding, Arcane Lock, Bane
     from two casters. Exhaustion is one `unique` instance holding its level.
 
-  **For items, policy is about stacking:** a `unique` item (the default) gets a row
-  per acquisition, so a second Dagger is a second row; a `many` item stacks into one
-  instance with a count (Darts, Torches), per container, and declares no `state`.
+  **Items take no policy:** they stack by their state (see "Items stack" below).
 
   **Only the oldest instance of a (name, variant) group reacts to the rules hooks**
   (rolls, damage, casting, the lists): the rest are inert until it goes. So two Bless
@@ -1127,6 +1125,23 @@ Gulthias Staff, for example:
 lifestyle and services, mounts. Crafting (scribing scrolls, brewing potions) is Track
 for now.
 
+### Items stack
+
+- **What stacks:** an item whose card has no `state` and no `onadd`/`onremove`
+  (Daggers, Darts, Torches, Potions, Robes, empty containers) stacks with its identical
+  copies: one entry with a count. Identical means the same card, variant, container,
+  price and Use time, neither equipped nor attuned, and nothing sourced from either (a
+  container holding something, an effect a worn item brought).
+- **What doesn't:** an item with state gets its own entry each time, so two Wands never
+  merge because their charges happen to match.
+- **Only the player's acts split or merge a stack.** A stateless entry can't change by
+  itself. Equipping or attuning one unit splits it off; unequipping or unattuning merges
+  it back. Putting an item in a stack of empty containers fills one of them; taking the
+  last item out merges it back. Moving an entry into a container merges it with any
+  stack already there. Editing a stack's price changes it for the whole stack.
+- **A stack is one instance:** its hooks run once, Drop and `^RemoveItem` take one unit,
+  and the save stores its count.
+
 ## Character building
 
 ### Granting
@@ -1378,7 +1393,7 @@ file is a separate card that happens to share the file.
 | Group | Keys |
 |---|---|
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the variants a picker offers; code may add any), `variant` (the variant an instance takes when this card itself is assigned: a "Resistance (Fire)" tag is the Resistance card with `variant: Fire`) |
-| **Policy** | `policy`: `unique` (default) / `many`, on every kind (on items it means stacking: one row with a count, and no `state` allowed). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
+| **Policy** | `policy`: `unique` (default) / `many`, on features and effects (items stack by their state). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
 | **Levels** (features) | `levels` (a number or a list: `levels: 4 8 12 16`): the levels a feature is granted at, by whatever card grants it ("Granting") |
 | **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (the priced material components; it sets the M flag), `classes` (the class spell lists it's on) |
 | **Item data** | `price`, `time` (when its Use happens; default Action), `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `tool` (ability, Utilize entries with DCs) |
@@ -1409,7 +1424,7 @@ effect tags (curse, ability reduction, max-HP reduction) for Greater Restoration
 | **source** | ✓ | the parent instance id: the grantor, the Concentration instance, or (for items) the container; 0 for a root (Character, the creation picks) or anything added by hand |
 | **level** | ✓ | features: the character level it was granted at; 0 for the other kinds |
 | **flags** | ✓ | equipped, attuned, open, prepared, pinned |
-| **count** | ✓ | stacking items (policy `many`) only: how many |
+| **count** | ✓ | items: how many units the entry stands for (a stack) |
 | **state** | ✓ | the typed slots, laid out from the definition's slot table: a pool takes one word; a plain slot one word, or one per element when it holds a list |
 | **removing** | — | runtime only (execution rule 2) |
 | **view, registered hooks** | — | rebuilt from the definition plus flags |
@@ -1427,7 +1442,7 @@ record: length, version, name
   next id     the shared instance counter
   instances   u16 count, then each, in id order:
                 u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
-                u16 count (stacking items), u8 level (features), [u32 price, u8 time (items)], u8 slots,
+                u16 count (a stack's units), u8 level (features), [u32 price, u8 time (items)], u8 slots,
                 then per slot: u32 name hash, u8 n, n × u32
 ```
 

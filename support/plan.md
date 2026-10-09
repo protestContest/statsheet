@@ -624,6 +624,24 @@ removes only its own grants.
 **Done:** against Statpack 487ad40. The Stats page rebuilds its proficiency sections
 when the set changes; Max attuned moved to Character. 294 host tests pass.
 
+## Stage 17. Items stack by their state
+
+An item stacks because its card has no state, not because of `policy: many` (model.md
+"Items stack").
+
+- **Stackable:** no `state`, no `onadd`/`onremove`; identical copies (card, variant,
+  container, price, Use time, not equipped or attuned, nothing sourced from them) are
+  one entry with a count. Empty containers stack.
+- **Splits and merges follow the player:** equip and attune split one unit off;
+  unequip and unattune merge it back; filling one of a stack of containers splits it;
+  emptying it, moving an entry or taking one out merges.
+- **Items take no `policy`:** the packer rejects it; Statpack removes it from the
+  items that carry it.
+
+**Visible result:** a new Wizard's two Daggers are one row, "Dagger 2"; equipping one
+of two Robes shows two rows, and unequipping it shows one again; two Wands stay two
+rows.
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and
