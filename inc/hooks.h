@@ -86,3 +86,4 @@ typedef struct {
   void *owner;
 } HookSnap;
 HookSnap *SnapshotHookVec(u32 hookId);
+void TrapSend(CalcState *state);  // card msg args ^Send -- result

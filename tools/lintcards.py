@@ -90,7 +90,7 @@ TRAPS = {
     'AddEffect': (2, 0),
     'SpendTime': (1, 0), 'UseAttack': (0, 0), 'Rounds': (1, 1), 'SetTime': (1, 0), 'RollValues': (2, 1), 'WeaponAttack': (1, 1),
     'SlotsLeft': (1, 1), 'RestoreSlots': (2, 0), 'SpellQuery': (1, 1),
-    'ItemQuery': (1, 1), 'Prof': (2, 1), 'GainProf': (3, 0), 'LoseProf': (3, 0),
+    'ItemQuery': (1, 1), 'Send': (3, 1), 'Prof': (2, 1), 'GainProf': (3, 0), 'LoseProf': (3, 0),
     'Variant': (0, 1), 'Rand': (1, 1), 'Min': (2, 1), 'Max': (2, 1), 'Contains': (2, 1),
     # widget traps (view expressions): each pops binding args, pushes a view
     'Label': (1, 1), 'Tile': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),
@@ -582,7 +582,8 @@ def lint_file(path):
         for key, code in entries:
             where = f"{os.path.relpath(path, REPO)}: {cardname}.{key}"
             # code keys: those with a stack contract, and the lifecycle keys
-            is_code = key.startswith('on') or any(k == key for (_, k) in CONTRACTS)
+            is_code = (key.startswith('on') or key.startswith('msg.')
+                       or any(k == key for (_, k) in CONTRACTS))
             try:
                 toks = tokenize(code)
             except ValueError as e:
@@ -599,7 +600,9 @@ def lint_file(path):
                 continue
             C = Ctx(toks, match)
             contract = (CONTRACTS.get((cardkind, key))
-                        or CONTRACTS.get(('*', key)))
+                        or CONTRACTS.get(('*', key))
+                        # a message: `args -- result` (model.md "Messages")
+                        or ((1, {1}) if key.startswith('msg.') else None))
             if contract:
                 seed, allowed = contract
                 run_contract(C, 0, len(toks), seed, allowed, where, problems)

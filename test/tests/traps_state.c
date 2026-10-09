@@ -334,3 +334,17 @@ TEST(restore_caps_at_max)
   CHECK_EQ(EvalAs(feat, "1 \"uses\" ^Restore \"uses\" ^Remaining"), 1);
   CHECK_EQ(EvalAs(feat, "5 \"uses\" ^Restore \"uses\" ^Remaining"), 2);
 }
+
+// ^Send: the card's message runs as it, with the args; 0 when the card isn't
+// held or has no such message
+TEST(send_runs_a_message)
+{
+  CHECK_EQ(EvalCode("\"Messenger\" \"has\" {} ^Send"), 0);  // not held
+  LoadTestCard("messenger");
+  Grant("Messenger");
+  CHECK_EQ(EvalCode("\"Messenger\" \"add\" {3} ^Send"), 3);
+  CHECK_EQ(EvalCode("\"Messenger\" \"add\" {4} ^Send"), 7);
+  CHECK_EQ(EvalCode("\"Messenger\" \"has\" {} ^Send"), 7);
+  CHECK_EQ(EvalCode("\"Messenger\" \"capped\" {} ^Send"), 5);  // a guard returns
+  CHECK_EQ(EvalCode("\"Messenger\" \"nope\" {} ^Send"), 0);
+}

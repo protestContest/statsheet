@@ -644,6 +644,31 @@ rows.
 
 **Done:** against Statpack 8a7837c (seven items keep state and a row per unit).
 
+## Stage 18. Messages between cards
+
+A card that introduces a system owns it; other cards ask it to act, rather than
+reaching into its state or sharing a stat (model.md "Messages").
+
+- **Defining:** `msg.<name>: code` hooks. Each runs as its card, with the sender's
+  arguments (a list) on the stack, and leaves one value. The packer gathers a card's
+  messages into one `msg` hook (38) that dispatches on the name.
+- **Sending:** `card msg args ^Send -- result`: the oldest live instance of the card
+  (feature, effect or item) runs the message; 0 when the card isn't held or has no
+  such message.
+- **Cards (Statpack):** the survey's five:
+  - Heroic Inspiration owns its state (`msg.gain`, `msg.has`); Human sends `gain`. The
+    `HeroicInspiration` stat and its Stats page row go.
+  - Healer's Kit `msg.use`; Battle Medic sends it.
+  - Exhaustion `msg.reduce` (and its level change for a second Exhaustion);
+    Greater Restoration sends it.
+  - Portent `msg.add` (a foretold roll); Greater Portent sends it instead of copying
+    Portent.
+  - Arcane Ward `msg.absorb`; Projected Ward's reaction moves to Projected Ward.
+
+**Visible result:** a Human's long rest checks Heroic Inspiration's box on the
+Features page; Greater Restoration lowers Exhaustion's level with no alert; Battle
+Medic spends a kit use.
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and

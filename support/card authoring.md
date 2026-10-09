@@ -936,6 +936,25 @@ labelled **Trigger**, which the player presses when it happens.
 |---|---|
 | `spells.prepared` | `-- list` of spells that are always prepared (features that grant spells) |
 
+### G.11 Messages
+
+A card that introduces a system owns it: its state is private, and other cards ask it
+to act by message rather than sharing a stat (model.md "Messages").
+
+| Hook | Contract |
+|---|---|
+| `msg.<name>` | `args -- result`: what the card does when another card sends it `<name>` (`card name args ^Send`, §H.6). `args` is the sender's list; it runs as the card and leaves one value. A card has any number of them: `msg.gain`, `msg.has`, `msg.reduce` |
+
+```
+=F Heroic Inspiration
+state: { inspired: 0 }
+msg.gain: _ "inspired" ^GetState [ 0 ] ? 1 "inspired" ^SetState 1
+msg.has: _ "inspired" ^GetState
+```
+Human's long rest then sends `"Heroic Inspiration" "gain" {} ^Send _`. Define a message
+for what other cards need (gain, spend, regain a use, reduce), and keep the state
+itself private.
+
 ## H. Traps
 
 `a b -- c`: consumes a and b, pushes c. Self is the running instance.
@@ -997,6 +1016,7 @@ labelled **Trigger**, which the player presses when it happens.
 ### H.6 Features
 | Trap | Effect |
 |---|---|
+| `card name args ^Send` | `-- result`: the card's `msg.<name>` (§G.11) runs as the card, with `args` (a list, `{}` for none), and its one value comes back. The oldest instance answers for a card held more than once; 0 when the card isn't held or has no such message |
 | `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none): one instance per level its `levels` lists that the character has reached, or once at Self's level without `levels`. Idempotent: what Self already granted (card, variant, level) isn't granted again, so a parent grants its list in both `onadd` and `levelup.after`. An unknown name alerts |
 | `^RevokeGrants` | revoke everything Self granted: features, the effects it added and the spells it learned |
 | `variant name ^Granted` | `-- 0/1`: the character has that feature and variant, from any source (Projected Ward: `0 "Arcane Ward" ^Granted`) |

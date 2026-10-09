@@ -1,0 +1,7 @@
+=F Messenger
+state: { n: 0 }
+msg.add: 0 @ "n" ^GetState + : "n" ^SetState
+msg.has: _ "n" ^GetState
+msg.capped: _ "n" ^GetState 5 > [ 5 ] ? "n" ^GetState
+
+A test feature that keeps a number other cards change by message.

@@ -1461,6 +1461,22 @@ record: length, version, name
 - Combat mode and the turn aren't saved: a loaded character is out of combat.
 - A format bump refuses older saves. Until the first release, the version stays 1.
 
+## Messages
+
+A card that introduces a system (Heroic Inspiration, a Healer's Kit's uses,
+Exhaustion's level, Portent's foretold rolls) owns it. Its state stays private;
+another card that wants to affect or read it sends a **message**, and the owner acts
+on its own state, with its own rules.
+
+- **Defining:** `msg.<name>` hooks (`msg.gain`, `msg.has`, `msg.reduce`), each `args --
+  result`, run as the card.
+- **Sending:** `card name args ^Send -- result`. The oldest live instance of the card
+  answers (a feature, effect or item). When the card isn't held, or has no such
+  message, nothing happens and the result is 0: the system doesn't exist then.
+- **Why not a stat:** stats are fixed in the ROM, so a homebrew system can't add one,
+  and a stat lets any card bypass the owner's rules (Heroic Inspiration's "if you gain
+  it while you have it, you can give the new one away").
+
 ## Offers
 
 Everywhere cards propose options to the player (roll buttons, the attack list, cast
@@ -1515,6 +1531,7 @@ every `start` an `end`. Lists are named for what they list. `setup` and
 | `turn.rows` | Combat | extra rows on the turn checklist (Haste's extra action) |
 | `attack.list`, `action.list`, `bonusaction.list`, `reaction.list` | Combat | entries for the attack, Action, Bonus Action and React lists |
 | `defend.list` | Combat | Defend: info rows and entries for being attacked |
+| `msg.<name>` | Messages | another card sent this one `<name>` (`^Send`) |
 | `shortrest.start`, `shortrest.end` | Resting | a short rest begins; it finishes (recharges) |
 | `longrest.start`, `longrest.end` | Resting | a long rest begins; it finishes (recharges) |
 | `shortrest.rows`, `longrest.rows` | Resting | rows for the rest checklists |
@@ -1550,6 +1567,7 @@ provisional.
 | **Instance state** | `^GetState`, `^SetState`, `^Variant`; pools: `^Remaining`, `n slot ^Spend`, `^Restore`; `^RemoveSelf`; `^UseSelf` (run Self's `onuse`); `^ApplyStats`, `^RevertStats` |
 | **Items** | `^AddItem`, `^PutItemIn`, `^Equipped`, `^Attuned`; `amount ^Pay`, `variant n name ^RemoveItem`; `item field ^ItemInfo`; `query ^ItemQuery` (item names, for choices) |
 | **Proficiencies** | `kind name ^Prof` → tier (with the fixed parent); `kind name tier ^GainProf`, `kind name tier ^LoseProf` |
+| **Messages** | `card name args ^Send` → the card's `msg.<name>` result |
 | **Features** | `variant name ^GrantFeature` (0 for no variant), `^RevokeGrants` (everything Self granted), `variant name ^Granted`, `^SetVariant`, `^ChooseFeat` |
 | **UI** | `^Alert`, `^Remind` (once per card per firing), `^Confirm`, `title labels ^Menu`, `^Choose` (multi-pick, values), `^AbilityBumps`, `^Format`, `^Rand`; `title min max ^AskNumber`; `question ^Ask` → the answer to a shared question, asked once per roll |
 | **Widgets** | `^Label`, `^Tile`, `^Spacing`, `^Check`, `^Spent`, `^Charges`, `^Value`, `^Fraction`, `^Options` |

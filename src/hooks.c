@@ -1,6 +1,8 @@
 #include "hooks.h"
 #include "calc.h"
 #include "kit.h"
+#include "card.h"
+#include "instance.h"
 
 typedef struct {
   u32 hookId;
@@ -394,4 +396,55 @@ void *GetHookOwnerAt(u32 hookId, u32 n)
   }
   Assert(false);
   return 0;
+}
+
+/*
+card msg args ^Send -- result (model.md "Messages"): the oldest live instance
+of the card (a feature, effect or item) runs its `msg.<msg>` as itself, with
+the args list on its stack, and its one value comes back; 0 when the card
+isn't held or has no such message. The card's msg hook is a dispatcher the
+packer builds: a match leaves the result, no match leaves the args and name.
+Lists cross by copy, one level deep.
+*/
+static u32 CopyList(CalcState *to, CalcState *from, i32 id)
+{
+  i32 *src = GetList(from, id);
+  i32 *list = 0;
+  VecMakeRoom(list, 1);
+  for (u32 i = 0; i < VecCount(src); i++) VecPush(list, src[i]);
+  return AddList(to, list);
+}
+
+void TrapSend(CalcState *state)
+{
+  Assert(state->top >= 3);
+  i32 args = state->stack[--state->top];
+  u32 msg = (u32)state->stack[--state->top];
+  u32 card = (u32)state->stack[--state->top];
+  Instance *owner = nil;
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *inst = InstanceAt(i);
+    if (inst->def->id == card && !inst->removing && (!owner || inst->id < owner->id)) owner = inst;
+  }
+  char *code = nil;
+  for (u32 h = 0; owner && h < owner->def->numHooks; h++) {
+    if (CardHooks(owner->def)[h].hook == 38) code = CardHookCode(owner->def, h);
+  }
+  if (!code) {
+    state->stack[state->top++] = 0;
+    return;
+  }
+  CalcState st;
+  InitCalcState(&st);
+  st.stack[st.top++] = args ? (i32)CopyList(&st, state, args) : 0;
+  st.stack[st.top++] = (i32)msg;
+  st.pc = (u8*)code;
+  void *prev = SetCurrentEntity(owner);
+  Eval(&st);
+  SetCurrentEntity(prev);
+  Assert(st.auxTop == 0);
+  i32 result = st.top == 1 ? st.stack[0] : 0;  // two left: no such message
+  if (st.top == 1 && IsList(&st, result)) result = (i32)CopyList(state, &st, result);
+  FreeContext(&st);
+  state->stack[state->top++] = result;
 }

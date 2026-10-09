@@ -36,6 +36,7 @@ trap HasEffect
 trap RemoveDependent
 trap EndSpell
 trap Prevent
+trap Send
 trap GrantFeature
 trap RevokeGrants
 trap Granted

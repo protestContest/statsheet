@@ -163,6 +163,7 @@ static TrapDef trapDefs[] = {
   {"Pay", TrapPay},
   {"ItemInfo", TrapItemInfo},
   {"ItemQuery", TrapItemQuery},
+  {"Send", TrapSend},
   {"Prof", TrapProf},
   {"GainProf", TrapGainProf},
   {"LoseProf", TrapLoseProf},

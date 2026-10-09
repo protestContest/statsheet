@@ -264,6 +264,14 @@ packer error.
 | 11 | `heal.before` | 23 | `action.list` | 35 | `spells.prepared` |
 | 12 | `heal.after` | 24 | `bonusaction.list` | 36 | `roll.verdict` |
 | | | | | 37 | `defend.list` |
+| | | | | 38 | `msg` |
+
+**Messages:** a card's `msg.<name>: code` entries pack as its one `msg` hook (38),
+a dispatcher on the name the sender pushes above its args: for each,
+`: "<name>" = [ _ code ] ?`. A match drops the name, runs the body and leaves its
+result; no match falls through, leaving the args and the name, which `^Send` reads as
+"no such message" (0). Disassembled, it reads back as one `msg:` entry, which packs
+the same.
 
 An optional `, scope` on the entry sets the scope byte (`assigned`,
 `equipped`, `attuned`, `prepared`); an unknown scope word or a scope on a

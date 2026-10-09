@@ -209,6 +209,33 @@ static char *FieldValue(CardSrc *card, const char *key)
 static void AddField(CardSrc *card, char *key, char *scope, char *value,
                      char *file)
 {
+  // a message (model.md "Messages"): each `msg.<name>` joins the card's one
+  // msg hook, a dispatcher on the name the sender pushed above its args. A
+  // match drops the name and runs the body (args -- result); no match falls
+  // through, leaving both, which ^Send reads as "no such message"
+  if (strncmp(key, "msg.", 4) == 0) {
+    char *name = key + 4;
+    if (!*name || scope) {
+      fprintf(stderr, "%s: bad message \"%s\" in \"%s\": msg.<name>: code\n", file,
+              key, card->name);
+      exit(99);
+    }
+    size_t n = strlen(name) + strlen(value) + 32;
+    char *piece = malloc(n);
+    snprintf(piece, n, ": \"%s\" = [ _ %s ] ?\n", name, value);
+    for (u32 i = 0; i < VecCount(card->fields); i++) {
+      Field *f = &card->fields[i];
+      if (strcmp(f->key, "msg") != 0) continue;
+      char *joined = malloc(strlen(f->value) + strlen(piece) + 1);
+      strcpy(joined, f->value);
+      strcat(joined, piece);
+      f->value = joined;
+      free(piece);
+      return;
+    }
+    AddField(card, strdup("msg"), NULL, piece, file);
+    return;
+  }
   // hook entries may repeat freely — under different scopes or the same
   // one; each is an independent callback (a versatile weapon's two
   // listattacks offers). Every other key appears once per card.
