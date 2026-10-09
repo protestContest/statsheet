@@ -141,14 +141,14 @@ static void RebuildVisible(SpellbookPage *page)
 
 // list ------------------------------------------------------------------
 
-// compact column values for the list; the card data is already normalized
-// (Action, Bonus, Reaction, "1 min", "1 hr", ...), so only the two longest
-// forms need shortening to fit the column
+// compact column values for the list: the keywords shorten to fit the
+// column (Action, Bonus Action, Reaction); durations ("1 min", "1 hr") fit
 static char *AbbrevTime(char *time)
 {
   if (StrEq(time, "Action")) return "Act";
-  if (time[0] == 'R') return "React";  // "Reaction"
-  return time;  // Bonus, 1 min, 10 min, 1 hr, 12 hr
+  if (StrEq(time, "Bonus Action")) return "Bonus";
+  if (StrEq(time, "Reaction")) return "React";
+  return time;  // 1 min, 10 min, 1 hr, 12 hr
 }
 
 // buf holds 16: up to 12 digits and the unit
