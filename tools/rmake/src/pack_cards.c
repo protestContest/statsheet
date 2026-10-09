@@ -52,6 +52,8 @@ static const KeyDef *FindKey(const KeyDef *defs, u32 count, const char *name)
 #define AttrKey(k)  FindKey(ATTR_KEYS, sizeof(ATTR_KEYS)/sizeof(*ATTR_KEYS), k)
 #define HookKey(k)  FindKey(HOOK_KEYS, sizeof(HOOK_KEYS)/sizeof(*HOOK_KEYS), k)
 #define IsHookKey(k) (HookKey(k) != NULL)
+#define IsMsgKey(k)  (strncmp((k), "msg.", 4) == 0)
+#define MSG_HOOK     38  // inc/cardkeys.h: every msg.<name>
 
 // index is the SCOPE_* value (matches inc/feature.h); "assigned" the default
 static const char *SCOPE_WORDS[] = {"assigned", "equipped", "attuned", "prepared"};
@@ -209,31 +211,22 @@ static char *FieldValue(CardSrc *card, const char *key)
 static void AddField(CardSrc *card, char *key, char *scope, char *value,
                      char *file)
 {
-  // a message (model.md "Messages"): each `msg.<name>` joins the card's one
-  // msg hook, a dispatcher on the name the sender pushed above its args. A
-  // match drops the name and runs the body (args -- result); no match falls
-  // through, leaving both, which ^Send reads as "no such message"
-  if (strncmp(key, "msg.", 4) == 0) {
-    char *name = key + 4;
-    if (!*name || scope) {
+  // a message (model.md "Messages"): `msg.<name>` is a hook of its own (38),
+  // its name stored ahead of its code (EmitCard); messages take no scope
+  if (strcmp(key, "msg") == 0) {
+    fprintf(stderr, "%s: \"msg\" in \"%s\" takes a name: msg.<name>: code\n", file,
+            card->name);
+    exit(99);
+  }
+  if (IsMsgKey(key)) {
+    if (!key[4] || scope) {
       fprintf(stderr, "%s: bad message \"%s\" in \"%s\": msg.<name>: code\n", file,
               key, card->name);
       exit(99);
     }
-    size_t n = strlen(name) + strlen(value) + 32;
-    char *piece = malloc(n);
-    snprintf(piece, n, ": \"%s\" = [ _ %s ] ?\n", name, value);
-    for (u32 i = 0; i < VecCount(card->fields); i++) {
-      Field *f = &card->fields[i];
-      if (strcmp(f->key, "msg") != 0) continue;
-      char *joined = malloc(strlen(f->value) + strlen(piece) + 1);
-      strcpy(joined, f->value);
-      strcat(joined, piece);
-      f->value = joined;
-      free(piece);
-      return;
-    }
-    AddField(card, strdup("msg"), NULL, piece, file);
+    scope = strdup(SCOPE_WORDS[0]);
+    Field field = {key, scope, value};
+    VecPush(card->fields, field);
     return;
   }
   // hook entries may repeat freely — under different scopes or the same
@@ -800,7 +793,7 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
       slots = ParseState(f->value, file, card->name);
       continue;
     }
-    if (IsHookKey(f->key)) {
+    if (IsHookKey(f->key) || IsMsgKey(f->key)) {
       VecPush(hookFields, f);
       continue;
     }
@@ -928,7 +921,7 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     for (u32 s = 0; s < sizeof(SCOPE_WORDS)/sizeof(*SCOPE_WORDS); s++) {
       if (strcmp(f->scope, SCOPE_WORDS[s]) == 0) scope = s;
     }
-    W8(out, (u8)HookKey(f->key)->number);
+    W8(out, (u8)(IsMsgKey(f->key) ? MSG_HOOK : HookKey(f->key)->number));
     W8(out, (u8)scope);
     W16(out, 0);  // code offset
   }
@@ -957,6 +950,7 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
   }
   for (u32 i = 0; i < numHooks; i++) {
     P16(*out, hooksAt + i*4 + 2, PoolOffset(out, cardAt, file, card->name));
+    if (IsMsgKey(hookFields[i]->key)) WStr(out, hookFields[i]->key + 4);  // the name
     char *code = PackCode(hookFields[i]->value, file, card->name);
     WStr(out, code);
     FreeVec(code);

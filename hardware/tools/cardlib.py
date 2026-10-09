@@ -440,8 +440,14 @@ def decode_cards(blob: bytes, symbols: "list | None" = None,
             attrs.append((name, vtype, v))
             p += 8
         for _ in range(nhooks):
-            code = disassemble(cstr(pos + u16(p + 2)), symbols)
-            hooks.append((hook_keys[blob[p]], blob[p + 1], code))
+            at = pos + u16(p + 2)
+            name = hook_keys[blob[p]]
+            if name == "msg":  # a message: its name, then its code
+                msg = cstr(at)
+                at += len(msg.encode("mac_roman")) + 1
+                name = "msg." + msg
+            code = disassemble(cstr(at), symbols)
+            hooks.append((name, blob[p + 1], code))
             p += 4
         for _ in range(nslots):
             name, value, off, vtype = u32(p), u32(p + 4), u16(p + 8), blob[p + 10]
@@ -554,7 +560,8 @@ def card_to_text(card: Card, names: "dict | None" = None) -> str:
         lines.append("state: { " + ", ".join(slot(*s) for s in card.slots) + " }")
     for name, scope, code in card.hooks:
         word = SCOPE_WORDS[scope] if scope < len(SCOPE_WORDS) else f"?{scope}"
-        head = name if word == default_scope(card.kind) else f"{name}, {word}"
+        plain = word == default_scope(card.kind) or name.startswith("msg.")  # messages take none
+        head = name if plain else f"{name}, {word}"
         lines.append(f"{head}: {cont(code)}")
     if card.description:
         lines += ["", card.description]

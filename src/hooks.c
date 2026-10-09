@@ -146,10 +146,12 @@ static HookEntry *SnapshotHooks(u32 hookId)
 // scope-window registration: register/unregister a card def's hooks for one
 // scope, owned by the instance. The runtime calls these at the window's
 // open/close edges, so the live hook set is a pure function of def + flags.
+#define MSG_HOOK 38  // inc/cardkeys.h: a msg.<name>, run only by ^Send
+
 void RegisterCardHooks(Card *def, u8 scope, void *owner)
 {
   for (u32 i = 0; i < def->numHooks; i++) {
-    if (CardHooks(def)[i].scope == scope) {
+    if (CardHooks(def)[i].scope == scope && CardHooks(def)[i].hook != MSG_HOOK) {
       RegisterOwnedHookId(CardHookId(def, i), (u8*)CardHookCode(def, i), owner);
     }
   }
@@ -158,7 +160,7 @@ void RegisterCardHooks(Card *def, u8 scope, void *owner)
 void UnregisterCardHooks(Card *def, u8 scope, void *owner)
 {
   for (u32 i = 0; i < def->numHooks; i++) {
-    if (CardHooks(def)[i].scope == scope) {
+    if (CardHooks(def)[i].scope == scope && CardHooks(def)[i].hook != MSG_HOOK) {
       UnregisterOwnedHookId(CardHookId(def, i), (u8*)CardHookCode(def, i), owner);
     }
   }
@@ -400,11 +402,10 @@ void *GetHookOwnerAt(u32 hookId, u32 n)
 
 /*
 card msg args ^Send -- result (model.md "Messages"): the oldest live instance
-of the card (a feature, effect or item) runs its `msg.<msg>` as itself, with
-the args list on its stack, and its one value comes back; 0 when the card
-isn't held or has no such message. The card's msg hook is a dispatcher the
-packer builds: a match leaves the result, no match leaves the args and name.
-Lists cross by copy, one level deep.
+of the card (a feature, effect or item) runs its `msg.<msg>` hook as itself,
+with the args list on its stack, and its one value comes back; 0 when the card
+isn't held or has no such message. A msg hook's pool entry is its name, then
+its code. Lists cross by copy, one level deep.
 */
 static u32 CopyList(CalcState *to, CalcState *from, i32 id)
 {
@@ -427,8 +428,10 @@ void TrapSend(CalcState *state)
     if (inst->def->id == card && !inst->removing && (!owner || inst->id < owner->id)) owner = inst;
   }
   char *code = nil;
-  for (u32 h = 0; owner && h < owner->def->numHooks; h++) {
-    if (CardHooks(owner->def)[h].hook == 38) code = CardHookCode(owner->def, h);
+  for (u32 h = 0; owner && !code && h < owner->def->numHooks; h++) {
+    if (CardHooks(owner->def)[h].hook != MSG_HOOK) continue;
+    char *name = CardHookCode(owner->def, h);
+    if (HashStr(name) == msg) code = name + StrLen(name) + 1;
   }
   if (!code) {
     state->stack[state->top++] = 0;
@@ -437,14 +440,13 @@ void TrapSend(CalcState *state)
   CalcState st;
   InitCalcState(&st);
   st.stack[st.top++] = args ? (i32)CopyList(&st, state, args) : 0;
-  st.stack[st.top++] = (i32)msg;
   st.pc = (u8*)code;
   void *prev = SetCurrentEntity(owner);
   Eval(&st);
   SetCurrentEntity(prev);
-  Assert(st.auxTop == 0);
-  i32 result = st.top == 1 ? st.stack[0] : 0;  // two left: no such message
-  if (st.top == 1 && IsList(&st, result)) result = (i32)CopyList(state, &st, result);
+  Assert(st.top == 1 && st.auxTop == 0);
+  i32 result = st.stack[0];
+  if (IsList(&st, result)) result = (i32)CopyList(state, &st, result);
   FreeContext(&st);
   state->stack[state->top++] = result;
 }
