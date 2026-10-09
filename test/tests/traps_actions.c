@@ -398,3 +398,19 @@ TEST(iteminfo_fields)
   CHECK_EQ(Evalf("%u \"ac\" ^ItemInfo", shield, 0), 2);
   CHECK_EQ(EvalCode("0 \"name\" ^ItemInfo"), 0);
 }
+
+// a pack is replaced by its items, the rest inside the container it lists
+TEST(pack_items_go_in_its_backpack)
+{
+  EvalCode("0 1 \"Scholar's Pack\" ^AddItem _");
+  u32 pack = 0;
+  for (u32 i = 0; i < NumItems(); i++) {
+    if (ItemAt(i)->def->id == HashStr("Backpack")) pack = ItemAt(i)->id;
+  }
+  CHECK(pack != 0);
+  CHECK_EQ(EvalCode("\"Scholar's Pack\" ^HasItem"), 0);
+  for (u32 i = 0; i < NumItems(); i++) {
+    Item *item = ItemAt(i);
+    if (item->id != pack && HashStr("Backpack") != item->def->id) CHECK_EQ(item->source, pack);
+  }
+}
