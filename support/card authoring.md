@@ -468,7 +468,10 @@ a fifth field, the **slots** the row remembers its answer in:
 - **A row is checked when all its slots are set** (nonzero, or a non-empty list). A row with `{}` slots is checked
   once its action returns 1.
 - `detail` may be a quote `-- text` producing the row's value column; 0 (nothing
-  picked yet) shows nothing.
+  picked yet) shows nothing. **A detail is a value, never a sentence:** the pick
+  ("INT", "Fire"), a count ("1/2"), or nothing. What a row can do or why it's dimmed
+  belongs in its dialog or its card detail, not "Up to 1 slot levels" or "Used until a
+  Long Rest".
 - Slots in `shortrest.rows` / `longrest.rows` are cleared at each `.start`. A row's slots
   are declared in `state`. A row gated on what it spends (Arcane Recovery's use) keeps a
   slot set, so it stays shown, checked; a one-time benefit a row arms uses values (1
