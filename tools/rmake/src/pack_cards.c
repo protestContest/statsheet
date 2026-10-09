@@ -211,8 +211,9 @@ static char *FieldValue(CardSrc *card, const char *key)
 static void AddField(CardSrc *card, char *key, char *scope, char *value,
                      char *file)
 {
-  // a message (model.md "Messages"): `msg.<name>` is a hook of its own (38),
-  // its name stored ahead of its code (EmitCard); messages take no scope
+  // a message (model.md "Messages"): the card's `msg.<name>` entries pack as
+  // one msg hook (38), its pool a run of name/code pairs (EmitCard);
+  // messages take no scope
   if (strcmp(key, "msg") == 0) {
     fprintf(stderr, "%s: \"msg\" in \"%s\" takes a name: msg.<name>: code\n", file,
             card->name);
@@ -793,7 +794,13 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
       slots = ParseState(f->value, file, card->name);
       continue;
     }
-    if (IsHookKey(f->key) || IsMsgKey(f->key)) {
+    if (IsMsgKey(f->key)) {  // the first stands for all of them (one hook)
+      bool first = true;
+      for (u32 k = 0; k < i; k++) first = first && !IsMsgKey(card->fields[k].key);
+      if (first) VecPush(hookFields, f);
+      continue;
+    }
+    if (IsHookKey(f->key)) {
       VecPush(hookFields, f);
       continue;
     }
@@ -950,7 +957,19 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
   }
   for (u32 i = 0; i < numHooks; i++) {
     P16(*out, hooksAt + i*4 + 2, PoolOffset(out, cardAt, file, card->name));
-    if (IsMsgKey(hookFields[i]->key)) WStr(out, hookFields[i]->key + 4);  // the name
+    if (IsMsgKey(hookFields[i]->key)) {
+      // the msg hook: name, code, for each message in order; an empty name ends
+      for (u32 k = 0; k < VecCount(card->fields); k++) {
+        Field *m = &card->fields[k];
+        if (!IsMsgKey(m->key)) continue;
+        WStr(out, m->key + 4);
+        char *code = PackCode(m->value, file, card->name);
+        WStr(out, code);
+        FreeVec(code);
+      }
+      W8(out, 0);
+      continue;
+    }
     char *code = PackCode(hookFields[i]->value, file, card->name);
     WStr(out, code);
     FreeVec(code);

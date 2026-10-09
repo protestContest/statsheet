@@ -266,10 +266,11 @@ packer error.
 | | | | | 37 | `defend.list` |
 | | | | | 38 | `msg` |
 
-**Messages:** each `msg.<name>: code` entry is a hook of its own, number 38, scope
-`assigned` (a message takes no scope word). Its pool entry holds the name, NUL-ended,
-then the code: `^Send` finds the card's hook-38 entry whose name matches. A bare
-`msg:` key is a packer error.
+**Messages:** a card's `msg.<name>: code` entries pack as one hook, number 38, scope
+`assigned` (a message takes no scope word), at the first one's place. Its pool entry
+is a run of pairs, the name then the code, each NUL-terminated, ended by an empty
+name (a lone NUL). `^Send` walks the pairs for the name. A bare `msg:` key is a
+packer error.
 
 An optional `, scope` on the entry sets the scope byte (`assigned`,
 `equipped`, `attuned`, `prepared`); an unknown scope word or a scope on a

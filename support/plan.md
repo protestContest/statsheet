@@ -650,8 +650,8 @@ A card that introduces a system owns it; other cards ask it to act, rather than
 reaching into its state or sharing a stat (model.md "Messages").
 
 - **Defining:** `msg.<name>: code` hooks. Each runs as its card, with the sender's
-  arguments (a list) on the stack, and leaves one value. Each is its own hook (38),
-  its name stored ahead of its code.
+  arguments (a list) on the stack, and leaves one value. A card's messages pack as
+  its one `msg` hook (38): name/code pairs, an empty name ending them.
 - **Sending:** `card msg args ^Send -- result`: the oldest live instance of the card
   (feature, effect or item) runs the message; 0 when the card isn't held or has no
   such message.

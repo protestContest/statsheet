@@ -404,8 +404,8 @@ void *GetHookOwnerAt(u32 hookId, u32 n)
 card msg args ^Send -- result (model.md "Messages"): the oldest live instance
 of the card (a feature, effect or item) runs its `msg.<msg>` hook as itself,
 with the args list on its stack, and its one value comes back; 0 when the card
-isn't held or has no such message. A msg hook's pool entry is its name, then
-its code. Lists cross by copy, one level deep.
+isn't held or has no such message. The card's one msg hook holds name/code
+pairs, an empty name ending them. Lists cross by copy, one level deep.
 */
 static u32 CopyList(CalcState *to, CalcState *from, i32 id)
 {
@@ -430,8 +430,12 @@ void TrapSend(CalcState *state)
   char *code = nil;
   for (u32 h = 0; owner && !code && h < owner->def->numHooks; h++) {
     if (CardHooks(owner->def)[h].hook != MSG_HOOK) continue;
-    char *name = CardHookCode(owner->def, h);
-    if (HashStr(name) == msg) code = name + StrLen(name) + 1;
+    for (char *p = CardHookCode(owner->def, h); *p && !code; ) {
+      char *name = p;
+      p += StrLen(p) + 1;  // its code
+      if (HashStr(name) == msg) code = p;
+      p += StrLen(p) + 1;  // the next name
+    }
   }
   if (!code) {
     state->stack[state->top++] = 0;

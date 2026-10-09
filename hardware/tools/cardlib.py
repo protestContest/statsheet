@@ -442,10 +442,15 @@ def decode_cards(blob: bytes, symbols: "list | None" = None,
         for _ in range(nhooks):
             at = pos + u16(p + 2)
             name = hook_keys[blob[p]]
-            if name == "msg":  # a message: its name, then its code
-                msg = cstr(at)
-                at += len(msg.encode("mac_roman")) + 1
-                name = "msg." + msg
+            if name == "msg":  # name/code pairs, an empty name ending them
+                while blob[at]:
+                    msg = cstr(at)
+                    at += len(msg.encode("mac_roman")) + 1
+                    code = cstr(at)
+                    at += len(code.encode("mac_roman")) + 1
+                    hooks.append(("msg." + msg, blob[p + 1], disassemble(code, symbols)))
+                p += 4
+                continue
             code = disassemble(cstr(at), symbols)
             hooks.append((name, blob[p + 1], code))
             p += 4
