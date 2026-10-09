@@ -1,6 +1,5 @@
 =I Dart
 category: Weapons
-policy: many
 variants: {"+1" "+2" "+3"}
 weapon: 1d4 Piercing simple finesse ranged(20/60) thrown mastery(vex)
 price: 1

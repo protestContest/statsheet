@@ -1,6 +1,5 @@
 =I Acid
 category: Consumable
-policy: many
 price: 25
 attack.list: { { "Throw Acid" [
       8 ModDEX + PB + "Target's DEX save, DC %d" "Saved" "Failed" ^Confirm

@@ -1,6 +1,5 @@
 =I Gold Dust
 category: Adventuring Gear
-policy: many
 price: 25
 
 Powdered gold used as a spell component. Arcane Lock needs gold dust worth 25+ GP, which the spell consumes.

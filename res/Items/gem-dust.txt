@@ -1,6 +1,5 @@
 =I Gem Dust
 category: Adventuring Gear
-policy: many
 price: 5000
 
 Powdered gems used as a spell component. Sequester needs gem dust worth 5,000+ GP, which the spell consumes.

@@ -1,6 +1,5 @@
 =I Caltrops
 category: Adventuring Gear
-policy: many
 price: 1
 onuse: "Entering: DC 15 DEX save; fail: 1 Piercing, Speed 0" ^Alert
   0 "Spread Caltrops" ^AddDependent 0

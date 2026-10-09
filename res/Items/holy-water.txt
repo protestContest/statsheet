@@ -1,6 +1,5 @@
 =I Holy Water
 category: Consumable
-policy: many
 price: 25
 attack.list: { { "Throw Holy Water" [
       8 ModDEX + PB + "Target's DEX save, DC %d; Fiend/Undead only" "Saved" "Failed" ^Confirm

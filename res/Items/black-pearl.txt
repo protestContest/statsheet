@@ -1,6 +1,5 @@
 =I Black Pearl
 category: Adventuring Gear
-policy: many
 price: 500
 tags: {"Pearl" "Gem" "Jewel"}
 

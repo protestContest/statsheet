@@ -1,6 +1,5 @@
 =I Basic Poison
 category: Consumable
-policy: many
 price: 100
 time: Bonus Action
 onuse: 0 "Basic Poison" ^AddEffect 1

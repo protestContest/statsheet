@@ -1,6 +1,5 @@
 =I Incense
 category: Adventuring Gear
-policy: many
 variants: {"10 GP" "25 GP" "250 GP" "1,000 GP"}
 price: 10 25 250 1000
 

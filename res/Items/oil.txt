@@ -1,6 +1,5 @@
 =I Oil
 category: Consumable
-policy: many
 price: 1
 onuse: "Oil" {"Pour on a 5-foot square" "Fuel a Lamp or Lantern"} ^Menu : 0 < [ _ 0 1 - ] ?
   0 = [ "Lit: 2 rounds; 5 Fire on entering or ending turn" ^Alert 1 ] ? 1

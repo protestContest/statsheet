@@ -1,6 +1,5 @@
 =I Crystal
 category: Adventuring Gear
-policy: many
 price: 500
 
 A crystal used as a spell component. Magic Jar needs a gem, crystal or reliquary worth 500+ GP as the container that holds your soul; the container is destroyed when the spell ends.

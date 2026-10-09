@@ -1,6 +1,5 @@
 =I Jug
 category: Containers
-policy: many
 price: 1
 
 Holds up to 1 gallon.

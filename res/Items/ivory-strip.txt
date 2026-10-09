@@ -1,6 +1,5 @@
 =I Ivory Strip
 category: Adventuring Gear
-policy: many
 price: 50
 tags: {"Ivory Strips"}
 

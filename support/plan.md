@@ -624,7 +624,7 @@ removes only its own grants.
 **Done:** against Statpack 487ad40. The Stats page rebuilds its proficiency sections
 when the set changes; Max attuned moved to Character. 294 host tests pass.
 
-## Stage 17. Items stack by their state
+## Stage 17. Items stack by their state *(done)*
 
 An item stacks because its card has no state, not because of `policy: many` (model.md
 "Items stack").
@@ -641,6 +641,8 @@ An item stacks because its card has no state, not because of `policy: many` (mod
 **Visible result:** a new Wizard's two Daggers are one row, "Dagger 2"; equipping one
 of two Robes shows two rows, and unequipping it shows one again; two Wands stay two
 rows.
+
+**Done:** against Statpack 8a7837c (seven items keep state and a row per unit).
 
 ## Where the code differs from the docs
 

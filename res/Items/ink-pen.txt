@@ -1,6 +1,5 @@
 =I Ink Pen
 category: Adventuring Gear
-policy: many
 price: 1
 
 Used with Ink to write or draw.

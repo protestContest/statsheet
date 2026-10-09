@@ -1,6 +1,5 @@
 =I Platinum Ring
 category: Adventuring Gear
-policy: many
 price: 50
 tags: {"Platinum Rings"}
 

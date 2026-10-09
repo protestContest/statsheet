@@ -1,6 +1,5 @@
 =I Javelin
 category: Weapons
-policy: many
 variants: {"+1" "+2" "+3"}
 weapon: 1d6 Piercing simple thrown(30/120) mastery(slow)
 price: 1

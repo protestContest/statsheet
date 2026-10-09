@@ -1,6 +1,5 @@
 =I Rations
 category: Consumable
-policy: many
 price: 1
 onuse: 1
 

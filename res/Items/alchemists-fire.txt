@@ -1,6 +1,5 @@
 =I Alchemist's Fire
 category: Consumable
-policy: many
 price: 50
 attack.list: { { "Throw Alchemist's Fire" [
       8 ModDEX + PB + "Target's DEX save, DC %d" "Saved" "Failed" ^Confirm

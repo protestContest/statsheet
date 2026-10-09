@@ -1,6 +1,5 @@
 =I Ruby Dust
 category: Adventuring Gear
-policy: many
 variants: {"50 GP" "1,000 GP" "1,500 GP"}
 price: 50 1000 1500
 tags: {"Powdered Ruby"}

@@ -1,6 +1,5 @@
 =I Potion of Greater Healing
 category: Magical
-policy: many
 price: 200
 time: Bonus Action
 onuse: 4 4 4 0 ^HealRoll 0 < [ 0 1 - ] ? 1

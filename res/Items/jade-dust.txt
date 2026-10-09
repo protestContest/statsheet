@@ -1,6 +1,5 @@
 =I Jade Dust
 category: Adventuring Gear
-policy: many
 variants: {"10 GP" "25 GP"}
 price: 10 25
 

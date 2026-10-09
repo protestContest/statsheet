@@ -1,6 +1,5 @@
 =I Powdered Silver
 category: Adventuring Gear
-policy: many
 price: 100
 tags: {"Silver Powder"}
 

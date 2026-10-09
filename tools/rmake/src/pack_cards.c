@@ -872,11 +872,9 @@ static void EmitCard(u8 **out, CardSrc *card, bool companion, char *file)
     exit(99);
   }
 
-  // a stacking item (policy many) is one entry with a count, so its units
-  // can't carry state of their own
-  char *policy = FieldValue(card, "policy");
-  if (card->kind == 'I' && policy && strcmp(policy, "many") == 0 && numSlots > 0) {
-    fprintf(stderr, "%s: \"%s\" stacks (policy many), so it can't declare state\n",
+  // items stack by their state (model.md "Items stack"), so they take no policy
+  if (card->kind == 'I' && FieldValue(card, "policy")) {
+    fprintf(stderr, "%s: \"%s\" is an item: items stack by their state, not policy\n",
             file, card->name);
     exit(99);
   }

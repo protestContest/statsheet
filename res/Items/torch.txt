@@ -1,6 +1,5 @@
 =I Torch
 category: Adventuring Gear
-policy: many
 weapon: 1 Fire simple
 price: 1
 

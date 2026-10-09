@@ -1,6 +1,5 @@
 =I Antitoxin
 category: Consumable
-policy: many
 price: 50
 time: Bonus Action
 onuse: 0 "Antitoxin" ^AddEffect 1

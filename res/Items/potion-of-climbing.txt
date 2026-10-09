@@ -1,6 +1,5 @@
 =I Potion of Climbing
 category: Magical
-policy: many
 price: 50
 time: Bonus Action
 onuse: 0 "Potion of Climbing" ^AddEffect 1

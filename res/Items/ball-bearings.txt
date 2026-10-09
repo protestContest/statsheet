@@ -1,6 +1,5 @@
 =I Ball Bearings
 category: Adventuring Gear
-policy: many
 price: 1
 onuse: "Entering: DC 10 DEX save or Prone" ^Alert
   0 "Spilled Ball Bearings" ^AddDependent 0
