@@ -99,7 +99,7 @@ static void EditNumActivate(View *view, bool active)
   enView->editValue = enView->getEditValue(view);
 
   i16 rowHeight = view->bounds.bottom - view->bounds.top;
-  i16 y = view->bounds.top + (rowHeight - 8)/2 + 1;
+  i16 y = view->bounds.top + (rowHeight - 8)/2;  // the arrow centered on the box
   PlaceSprite(leftArrow, view->bounds.left - 6, y);
   PlaceSprite(rightArrow, view->bounds.right - 2, y);
   ShowSprite(leftArrow);
@@ -127,7 +127,7 @@ void ShowNumArrows(EditNumView *view, bool show)
     arrowsMade = true;
   }
   i16 rowHeight = view->asView.bounds.bottom - view->asView.bounds.top;
-  i16 y = view->asView.bounds.top + (rowHeight - 8)/2 + 1;
+  i16 y = view->asView.bounds.top + (rowHeight - 8)/2;  // the arrow centered on the box
   PlaceSprite(leftArrow, view->asView.bounds.left - 6, y);
   PlaceSprite(rightArrow, view->asView.bounds.right - 2, y);
   ShowSprite(leftArrow);

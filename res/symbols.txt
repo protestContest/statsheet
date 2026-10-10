@@ -16,6 +16,7 @@ trap RevertStats
 trap Prof
 trap GainProf
 trap LoseProf
+trap SetDuration
 trap SpendTime
 trap GetState
 trap SetState
