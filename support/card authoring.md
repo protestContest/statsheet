@@ -57,6 +57,10 @@ obvious.
   its checkbox.
 - **What stays is terse:** about 50 characters, fragments rather than sentences ("CON
   save DC 15; fail: Blinded").
+- **No alerts during a level-up or a rest** (`levelup.*`, `…rest.start`, `…rest.end`)
+  unless the player must act on it right then. What a rest or level does goes in its
+  checklist: an info row (`enabled` 0) under Passive effects, or a row to choose from.
+  A gain that can't happen (Heroic Inspiration you already hold) just doesn't.
 
 Each card reaches the highest **tier** its rules text allows:
 
