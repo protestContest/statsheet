@@ -703,6 +703,27 @@ turn, and ends after ten; out of combat Light reads "1 hr", and a short rest lis
 **Done:** against Statpack d5b3b9d. Beyond the plan: combat's end ends every effect under a
 minute; effects with widgets show their time after them. 306 host tests pass.
 
+## Stage 20. Level rows on the card
+
+A card's per-level choices live on the card, one state slot per level, instead of a
+companion feature granted at every level (model.md "Levels").
+
+- **`levelup.rows` with its level:** rows run with `"Level" ^Context`, the level whose
+  checklist it is; a row names that level's slot (`{ "Level" ^Context "spells%d"
+  ^Format }`), so its check reads that slot. Nothing is cleared at a level-up.
+- **Every level checklist shows them:** creation's level 1, a level-up, and a level
+  reopened from the Features page, each with its own level.
+- **`leveldown` (hook 40), `level --`:** when the Level drops, once per level lost,
+  highest first, before the features above the new level are revoked; a card undoes
+  that level's picks.
+- **Cards (Statpack):** Spellcasting, the Savants and Ritual Caster keep their picks
+  in per-level slots and drop their per-level companions; Magic Initiate's swap keeps
+  a slot per level.
+
+**Visible result:** the Features page has no "Spellcasting Spells (Level N)" rows; a
+level-up offers "New Spells" under Spellcasting; reopening level 4 shows level 4's
+picks; lowering the Level forgets the spells learned above it.
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and
