@@ -295,7 +295,7 @@ non-hook key is a packer error.
 | 19 | `school` | S | 1 | |
 | 20 | `time` | S, I | 1 | an item's: when its Use happens (absent = Action) |
 | 21 | `range` | S | 1 | |
-| 22 | `duration` | S | 1 | |
+| 22 | `duration` | S E | 1 | |
 | 23 | `material` | S | 5 | the priced material components, `name price [consumed]` parts separated by commas, alternatives by `or` (guide §C.3); the packer sets the M flag from it |
 | 24 | `flags` | S, I | 0 | bitmask, below |
 | 25 | `price` | I | 0 or 3 | the default price: whole GP, or one per variant in `variants` order (`price: 2 30 35`); each instance keeps its own (save format) |

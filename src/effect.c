@@ -141,25 +141,34 @@ static bool AddVetoed(u32 nameHash, u32 variant)
   return EndVeto(saved);
 }
 
-// (re)build the row from the def's viewdef as this instance
+// a row showing a duration ("1 hr") on the right
+static View *DurationRow(u32 duration)
+{
+  HStack *row = NewHStack(0);
+  HStackAdd(row, NewSpacer());
+  HStackAdd(row, (View*)NewLabelView(GetString(duration)));
+  return (View*)row;
+}
+
+/*
+(Re)build the row as this instance: the def's viewdef; else its pools; else
+its `duration` ("1 hr") on the right. The generic "Spell (Name)" row shows
+its spell's duration, keyed by the instance's variant (the spell id); a spell
+no longer in the database shows none.
+*/
 static void BuildEffectView(Effect *effect)
 {
   effect->view = nil;
-  // the generic "Spell (Name)" row has no viewdef: its row is the spell's
-  // live duration, keyed by the instance's variant (the spell id), built in
-  // C. A spell that's no longer in the database shows no duration.
   if (effect->def == genericSpellDef && effect->variant) {
     Card *spell = FindSpell(effect->variant);
-    if (!spell) return;
-    HStack *row = NewHStack(0);
-    HStackAdd(row, NewSpacer());
-    HStackAdd(row, (View*)NewLabelView(GetString(SpellDuration(spell))));
-    effect->view = (View*)row;
+    if (spell && SpellDuration(spell)) effect->view = DurationRow(SpellDuration(spell));
     return;
   }
   char *viewDef = CardCode(effect->def, hViewdef);
   if (!viewDef) {
+    u32 duration = CardStringHash(effect->def, HashStr("duration"));
     if (HasPools(effect->def)) effect->view = PoolRow(effect, nil);
+    else if (duration) effect->view = DurationRow(duration);
     return;
   }
   void *prev = SetCurrentEntity(effect);

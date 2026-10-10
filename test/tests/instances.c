@@ -294,3 +294,11 @@ TEST(empty_containers_stack)
   CHECK(ItemById(full) == 0);
   CHECK_EQ(ItemCount(ItemById(sacks)), 2);
 }
+
+// an effect's `duration` is its row's right side when it has no viewdef
+TEST(effect_duration_shows_on_its_row)
+{
+  LoadTestCard("timed-effect");
+  Effect *e = AddEffect(HashStr("Timed Effect"), 0, 0);
+  CHECK(e && e->view != nil);
+}

@@ -1,0 +1,4 @@
+=E Timed Effect
+duration: 1 hr
+
+A test effect that lasts an hour.

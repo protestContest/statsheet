@@ -81,7 +81,9 @@ policy and in which windows they have (equip, attune, prepare).
   count.
 
   **The Effects page stacks a (name, variant) group into one row with a count**
-  ("Exhaustion x3"). Removing from the row removes one instance.
+  ("Exhaustion x3"). Removing from the row removes one instance. A row's right side
+  is the card's `viewdef`, else its pools, else its `duration` ("1 hr"; the generic
+  "Spell (X)" row shows its spell's).
 - **Some cards have variants.** One Resistance card covers every damage type:
   `"Fire" "Resistance" ^AddEffect` adds the Fire variant, shown as "Resistance
   (Fire)", and its hook reads the variant (`damage.before: _ ^Variant ^Resist 0`). The

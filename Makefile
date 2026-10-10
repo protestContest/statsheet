@@ -139,6 +139,7 @@ test: $(BUILD_DIR)/Resources
 	@$(RMAKE) -c test/cards/guard-offer.txt res/symbols.txt > $(BUILD_DIR)/test/tag-guard-offer.bin
 	@$(RMAKE) -c test/cards/messenger.txt res/symbols.txt > $(BUILD_DIR)/test/tag-messenger.bin
 	@$(RMAKE) -c test/cards/level-rower.txt res/symbols.txt > $(BUILD_DIR)/test/tag-level-rower.bin
+	@$(RMAKE) -c test/cards/timed-effect.txt res/symbols.txt > $(BUILD_DIR)/test/tag-timed-effect.bin
 	@docker image inspect $(TEST_IMAGE) >/dev/null 2>&1 || \
 		docker build -q --platform linux/arm/v7 -t $(TEST_IMAGE) test >/dev/null
 	@docker run --rm --platform linux/arm/v7 -e VERBOSE=$(VERBOSE) \

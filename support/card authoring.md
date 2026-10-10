@@ -354,8 +354,14 @@ traits are code on that card, or features/effects it grants.
 | `armor` | §E.7 |
 | `tool` | §E.8 |
 
-- **Weapons** need no flags: every carried weapon appears in the attack list (carrying is enough; holding is the table's). A weapon is `unique`, so each one is its own row and its own instance (two daggers are two weapons). A weapon without `ranged(N/M)` is melee.
+- **Weapons** need no flags: every carried weapon appears in the attack list (carrying is enough; holding is the table's). Identical weapons stack into one row (two Daggers: "Dagger ×2"); a variant stacks apart (§D.2). A weapon without `ranged(N/M)` is melee.
 - **`container`:** other items can be put inside (Put item in / Take out).
+
+### C.6 Effects
+
+| Key | Value |
+|---|---|
+| `duration` | a time (§C.3): how long the effect lasts, shown on the right of its Effects page row (`duration: 1 hr`) when it has no `viewdef` (a countdown it draws itself, "8 turns", says more). How it ends is still its code's (§K.2) |
 
 ## D. State, policy, variants
 
