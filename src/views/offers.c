@@ -494,8 +494,9 @@ static void NoteChangedStats(void)
 A level checklist's rows from the cards held (model.md "Levels"):
 `levelup.rows`, each card's under its heading, after the level's own
 features, in every level checklist (creation's, a level-up's, a reopened
-one). They run with "Level" ^Context, the checklist's level, so a row names
-that level's slot and its check reads it; nothing is cleared.
+one), for each level after a feature was gained. They run with "Level"
+^Context, the checklist's level, so a row names that level's slot and its
+check reads it; nothing is cleared.
 */
 static Frame *OpenLevelFrame(void)
 {
@@ -515,6 +516,9 @@ static void PushLevelUpRows(void)
   for (u32 i = 0; i < NumInstances(); i++) {
     Instance *inst = InstanceAt(i);
     if (inst->removing) continue;
+    // a feature's rows are for the levels after it was gained ("whenever you
+    // gain a new level"); its own level's choices are its setup rows
+    if (inst->def->type == 'F' && treeLevel <= inst->level) continue;
     u32 header = VecCount(run->entries);
     PushHeading(inst, InstanceLabel(inst), 0);
     CollectRecords("levelup.rows", inst, false, false);

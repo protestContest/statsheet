@@ -280,6 +280,35 @@ static void DropFeaturesAbove(i32 level)
 }
 
 /*
+`leveldown` for one lost level, run by each card that has it, but a feature
+only for the levels after it was gained (it never chose anything before)
+*/
+static void FireLevelDown(i32 lost)
+{
+  u32 hook = HashStr("leveldown");
+  u32 *ids = 0;  // the card code may remove instances: walk by id
+  for (u32 i = 0; i < NumInstances(); i++) VecPush(ids, InstanceAt(i)->id);
+  for (u32 n = 0; n < VecCount(ids); n++) {
+    Instance *inst = InstanceById(ids[n]);
+    if (!inst || inst->removing) continue;
+    if (inst->def->type == 'F' && lost <= inst->level) continue;
+    for (u32 h = 0; h < inst->def->numHooks; h++) {
+      if (CardHookId(inst->def, h) != hook) continue;
+      void *prev = SetCurrentEntity(inst);
+      CalcState st;
+      InitCalcState(&st);
+      st.stack[st.top++] = lost;
+      st.pc = (u8*)CardHookCode(inst->def, h);
+      Eval(&st);
+      Assert(st.top == 0 && st.auxTop == 0);
+      FreeContext(&st);
+      SetCurrentEntity(prev);
+    }
+  }
+  FreeVec(ids);
+}
+
+/*
 The level's fall (model.md "Levels"): `leveldown` fires once per level lost,
 highest first, with that level, so a card undoes what it chose there (its
 per-level slots); then the features above the new level go. A rise is
@@ -298,7 +327,7 @@ void RunPendingLevelChange(void)
   if (!levelPending) return;
   levelPending = false;
   i32 level = StatValue("Level");
-  for (i32 lost = lastLevel; lost > level; lost--) FireHook1("leveldown", lost);
+  for (i32 lost = lastLevel; lost > level; lost--) FireLevelDown(lost);
   lastLevel = level;
   DropFeaturesAbove(level);
 }

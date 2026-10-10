@@ -249,6 +249,9 @@ TEST(levelup_rows_from_held_cards)
   CHECK(RunLevelUp());
   CHECK(Transcript("Level Rower"));
   CHECK(Transcript("L4"));  // the row's detail read its level
+  CHECK_EQ(TranscriptCount("Bump"), 1);
+  RunLevelChecklist(3);  // gained at 3: no row for 3 or before
+  CHECK_EQ(TranscriptCount("Bump"), 1);
   void *prev = SetCurrentEntity(rower);
   CHECK_EQ(EvalCode("\"n\" ^GetState"), 0);  // shown, not run
   SetCurrentEntity(prev);

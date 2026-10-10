@@ -1197,7 +1197,8 @@ subclass at level 9 grants the new subclass's level 3, 6 and 9 features.
   engine.
 - **A level's checklist** is the features granted at that level, then the rows the
   cards you hold add for it (`levelup.rows`, run with `"Level" ^Context`: Spellcasting's
-  new spells, Magic Initiate's "Swap a spell"), each under its card. A card keeps each
+  new spells, Magic Initiate's "Swap a spell"), each under its card. A feature adds rows
+  only to the levels after the one it was gained at; that level has its `setup` rows. A card keeps each
   level's picks in that level's own slot, so creation, a level-up and a level reopened
   from the Features page all show that level's picks.
 - **Lowering the Level** fires `leveldown` once per level lost, highest first (a card
