@@ -1199,7 +1199,7 @@ some rolls is a `roll.before` group (Pass without Trace's +10 to Stealth checks)
 | Combat | `Initiative` (adds PB with the `Check` row "Initiative": Alert's Initiative Proficiency, §I.1), not a row), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod`; `Attacks` (attacks per Attack action, 1 by default; sources don't add: Extra Attack raises it to 2 while it works, Three Extra Attacks to 4, as with the speeds; a limit like Slow's "one attack" lowers it by a stored delta) |
 | Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card; 0 without a Spellcasting or Pact Magic feature, which is how a feat's prerequisite tests for one: `SpellAbility 0 = 0 =`), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk` (positive = something stops your movement), `WieldingShield` (positive = a shield is equipped; the engine keeps it) |
-| Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
+| Resources | `Gold`, `MaxAttuned` (Heroic Inspiration is its card's own state: `"Heroic Inspiration" "gain" {} ^Send`, §G.11) |
 | Turn | `ReactionUsed`, `BonusActionUsed` (1 once spent: read them to gate; spend with `^SpendTime`; Take Turn and Begin Combat clear them) |
 | Death | `DeathFails`, `DeathPasses` (the tallies, which death-save riders read), `Dying` |
 
@@ -1225,7 +1225,7 @@ some rolls is a `roll.before` group (Pass without Trace's +10 to Stealth checks)
   `onattune: 19 CONFloor - 0 ^Max : "d" ^SetState CONFloor + "CONFloor" ^SetStat`, and
   `onunattune` takes `"d"` back off. The score stays right if the base changes
   meanwhile.
-- **Resources** (`HeroicInspiration`, `Gold`, `NumHitDie`) are values the player spends:
+- **Resources** (`Gold`, `NumHitDie`) are values the player spends:
   set them directly (a Hit Die a card rolls its own way: roll it, then lower
   `NumHitDie`). Cards change `HP` and `TmpHP` only through `^Damage`, `^Heal` and
   `^GainTempHP` (§H.10), except that temporary HP a card gave can be set to 0 when
