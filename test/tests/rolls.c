@@ -1,4 +1,5 @@
 #include "harness.h"
+#include "views.h"
 #include "card.h"
 #include "context.h"
 #include "effect.h"
@@ -233,4 +234,19 @@ TEST(roll_verdict_runs_on_the_verdict)
   CHECK_EQ(TranscriptCount("alert: verdict"), 1);
   CheckRoll(HashStr("Initiative"), 0, 0);  // OK: no verdict
   CHECK_EQ(TranscriptCount("alert: verdict"), 1);
+}
+
+// Portent's Edit: picking a roll toggles its used flag, the number kept
+TEST(portent_edit_toggles_used)
+{
+  Lenient(true);
+  Feature *portent = Grant("Portent");
+  EvalAs(portent, "15 \"d1\" ^SetState 0 \"u1\" ^SetState");
+  Answer(0);  // the first roll
+  RunInstanceEdit(portent);
+  CHECK_EQ(EvalAs(portent, "\"u1\" ^GetState"), 1);
+  CHECK_EQ(EvalAs(portent, "\"d1\" ^GetState"), 15);
+  Answer(0);
+  RunInstanceEdit(portent);
+  CHECK_EQ(EvalAs(portent, "\"u1\" ^GetState"), 0);
 }

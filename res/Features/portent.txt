@@ -29,13 +29,16 @@ onuse: "u1" ^GetState "u2" ^GetState & "extra" ^GetState 0 = "u3" ^GetState | &
   { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @
   : 1 @ ^GetState [ _ 0 ] ?
   : 1 @ 1 \ ^SetState  0 @ ^GetState "Their d20 becomes %d" ^Alert 1
-onedit: "Correct a roll" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format
-    [ "extra" ^GetState [ "d3" ^GetState "%d" ^Format ] ? ] . } ^Menu
+onedit: "Portent" { "d1" ^GetState [ "u1" ^GetState [ "%d (used)" ] ? "%d" ] . ^Format
+    "d2" ^GetState [ "u2" ^GetState [ "%d (used)" ] ? "%d" ] . ^Format
+    [ "extra" ^GetState [ "d3" ^GetState [ "u3" ^GetState [ "%d (used)" ] ? "%d" ] . ^Format ] ? ] . "Change a number" } ^Menu
   : 0 < [ _ ] ?
-  { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @
-  "Foretelling roll" 1 20 ^AskNumber : 0 < [ _ _ ] ?
-  \ : ( 0 @ ^SetState )
-  "Used?" "Used" "Unused" ^Confirm \ 1 @ ^SetState
+  : 2 "extra" ^GetState + = [ _
+    "Change a number" { "d1" ^GetState [ "u1" ^GetState [ "%d (used)" ] ? "%d" ] . ^Format
+    "d2" ^GetState [ "u2" ^GetState [ "%d (used)" ] ? "%d" ] . ^Format
+    [ "extra" ^GetState [ "d3" ^GetState [ "u3" ^GetState [ "%d (used)" ] ? "%d" ] . ^Format ] ? ] . } ^Menu : 0 < [ _ ] ?
+    { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @ 0 @ "Roll" 1 20 ^AskNumber : 0 < [ _ _ ] ? \ ^SetState ] ?
+  { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @ 1 @ : ^GetState 0 = \ ^SetState
 viewdef: [ "d1" ^GetState "u1" ^GetState ] ^Spent  [ "d2" ^GetState "u2" ^GetState ] ^Spent
   [ "extra" ^GetState [ [ "d3" ^GetState "u3" ^GetState ] ^Spent ] ? ] .
 
