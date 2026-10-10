@@ -1145,6 +1145,12 @@ In `^Menu` and `^Choose`, **dim what's taken or spent** (a list you already chos
 slot level with none left, a skill you're already proficient in), so the player sees
 why it's unavailable; **leave out what never applies**.
 
+**A dialog's title is the label that opened it:** a row's or a list entry's label
+("Cantrips", "Level 1 Spell", "Skills"), not a sentence ("Magic Initiate: two
+cantrips", "Choose three skills or tools"). How many to pick shows in the dialog
+itself; the rest is in the card detail. A dialog with no row or entry behind it (a
+hook's question) takes a title just as short.
+
 ### H.14 Widgets (`viewdef`)
 | Trap | Effect |
 |---|---|
