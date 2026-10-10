@@ -110,8 +110,9 @@ Leave these as prose, a reminder, or the table's call:
    them, "Set by" says why), or an offer on the roll it applies to when only the table
    knows (Hunter's Mark's d6 "against your quarry", Vex's Advantage).
    - **A "can't" the engine doesn't enforce** (Slow's "can't take Reactions", "an
-     action or a Bonus Action, not both") is a reminder where the player looks (an info
-     row in Defend or the turn lists), never faked by spending a resource.
+     action or a Bonus Action, not both") stays in the effect's text on the Effects
+     page, never a row in Defend or the turn lists, and never faked by spending a
+     resource.
    - **A rule acting on what the sheet doesn't hold** (the turn order, another
      creature's numbers: Alert's Initiative swap) is a reminder at that moment (an info
      row on the initiative roll), not a simulation the player types numbers into.
@@ -466,7 +467,7 @@ and `spells.prepared`, whose shapes are in their rows:
 | `label` | button or menu text: a string (a literal or a `^Format` result). **Same-label offers collapse** to one, so give companion offers labels distinct from their spell ("Witch Bolt: arc", not "Witch Bolt") |
 | `action` | a quote run when picked; its contract depends on the hook (§G). In `attack.list` it may instead be an attack record (§E.5) |
 | `detail` | dim right-column text (a string), or 0 |
-| `enabled` | optional, default 1; 0 shows the offer dimmed and unselectable: an **info row**, a line to read with its detail ("Blur: attackers have Disadvantage"), in any list. Its action is never run; write `[ 0 ]` (`[ ]` in `roll.actions`, whose actions leave nothing) |
+| `enabled` | optional, default 1; 0 shows the offer dimmed and unselectable: an entry that can't be taken right now (a Luck Point with none left). Rows are never reminders, except a rest's **info rows** (§E.3) |
 
 ### E.3 Checklist rows
 
@@ -878,7 +879,7 @@ of 0). The type isn't an input: Take Damage from the menu leaves it unknown, and
 | `action.list` | `-- offers`; action `-- done` | things that take your Action (not spells: they come from `time:`) |
 | `bonusaction.list` | `-- offers`; action `-- done` | Bonus Action uses (Arcane Ward's recharge, Spiritual Weapon's attack) |
 | `reaction.list` | `-- offers`; action `-- done` | reactions the player starts (Sentinel's attack, War Caster's spell); the React list spends the reaction |
-| `defend.list` | `-- offers`; action `-- done` | **Defend**, for "does a 14 hit you?": what changes whether you're hit, or a choice you make when hit. A consequence of being hit that changes neither (Armor of Agathys's Cold damage, Fire Shield) belongs in the damage flow the player opens next (`damage.after`), not here. An info row (`enabled` 0) for an always-on rule ("Blur: attackers have Disadvantage", "Blade Ward: attackers subtract 1d4"); an entry for a choice: a reaction (Shield, Parry: alert the new AC; Illusory Self), a non-reaction (Lucky's Luck Point, Mirror Image's roll). Defend spends nothing itself: a reaction entry spends with `"Reaction" ^SpendTime`. The same reaction may also answer `reaction.list`. Defend is on the Combat menu in and out of combat (an ambush before Begin Combat); the list is built when it opens, so a row can be gated (`Speed 0 >`) |
+| `defend.list` | `-- offers`; action `-- done` | **Defend**, for "does a 14 hit you?": what changes whether you're hit, or a choice you make when hit. A consequence of being hit that changes neither (Armor of Agathys's Cold damage, Fire Shield) belongs in the damage flow the player opens next (Defend's own Take Damage, `damage.after`), not here. An always-on rule (Blur, Blade Ward) has no row: its effect is on the Effects page. An entry for a choice: a reaction (Shield, Parry: alert the new AC; Illusory Self), a non-reaction (Lucky's Luck Point, Mirror Image's roll). Defend spends nothing itself: a reaction entry spends with `"Reaction" ^SpendTime`. The same reaction may also answer `reaction.list`. Defend is on the Combat menu in and out of combat (an ambush before Begin Combat); the list is built when it opens, so a row can be gated (`Speed 0 >`) |
 | `turn.rows` | `-- rows`, each `{label {allowed}}` (its Attack is one attack, whatever `Attacks` is); `allowed` lists standard action names (`"Attack"` `"Dash"` `"Disengage"` `"Dodge"` `"Help"` `"Hide"` `"Influence"` `"Magic"` `"Ready"` `"Search"` `"Study"` `"Utilize"`) | extra actions (Haste) |
 
 **What an entry spends is the list it's chosen from:** an Action-list entry spends the

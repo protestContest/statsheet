@@ -8,6 +8,7 @@
 #include "instance.h"
 #include "spells.h"
 #include "stats.h"
+#include "views.h"
 
 /*
 Combat mode and turns (model.md "Combat"): a fresh turn clears the used
@@ -182,4 +183,20 @@ TEST(attack_action_counts_attacks)
   EvalCode("^UseAttack");  // a third: a new Attack action, whose Action is spent
   CHECK(Transcript("already used your Action"));
   EndCombat();
+}
+
+// Defend ends with Take Damage, straight into the damage flow
+TEST(defend_offers_take_damage)
+{
+  UpdateStat(GetStat("MaxHP"), 20);
+  UpdateStat(GetStat("HP"), 20);
+  Answer(2);  // Combat menu: Defend
+  RunCombatMenu();
+  void (*leaf)(void) = TakePendingMenuLeaf();
+  CHECK(leaf);
+  Answer(0);  // no defend.list entries: Take Damage is first
+  Answer(5);
+  leaf();
+  CHECK(Transcript("Take Damage"));
+  CHECK_EQ(StatOf("HP"), 15);
 }

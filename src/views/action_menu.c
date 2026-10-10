@@ -85,7 +85,7 @@ static void SavingThrowAction(void)
 
 // the amount, through the pipeline; the type is asked only when a typed
 // rule needs it (a Resistance), as the DamageType question
-static void DamageAction(void)
+void RunTakeDamage(void)
 {
   i32 amount = RunNumberPrompt("Damage", 0, 0, 999);
   if (amount <= 0) return;
@@ -109,7 +109,7 @@ static void HealthAction(void)
 {
   MenuItem items[5] = {0};
   items[0].label = "Take Damage";
-  items[0].handler = DamageAction;
+  items[0].handler = RunTakeDamage;
   items[0].leaf = true;
   items[1].label = "Heal";
   items[1].handler = HealAction;

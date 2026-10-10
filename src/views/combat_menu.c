@@ -521,11 +521,10 @@ static void React(void)
 
 /*
 Defend (model.md "Being attacked: Defend"): for "does a 14 hit you?", titled
-with your AC, the cards' defend.list: info rows to read (an always-on rule:
-"Blur: attackers have Disadvantage") and entries for a choice (Shield, Lucky's
-Luck Point, Mirror Image). Defend spends nothing itself: a reaction entry
-spends with ^SpendTime, or its Reaction spell's cast does. The list is built
-as it opens.
+with your AC, the cards' defend.list: entries for a choice (Shield, Lucky's
+Luck Point, Mirror Image), then Take Damage for a hit. Defend spends nothing
+itself: a reaction entry spends with ^SpendTime, or its Reaction spell's cast
+does. The list is built as it opens.
 */
 static void Defend(void)
 {
@@ -535,10 +534,8 @@ static void Defend(void)
   ListOffer *offers = CollectHookOffers("defend.list");
   MenuItem *items = 0;
   PushOfferItems(&items, offers);
-  if (!VecCount(items)) {
-    MenuItem none = {.label = "Nothing else applies", .disabled = true};
-    VecPush(items, none);
-  }
+  MenuItem take = {.label = "Take Damage"};
+  VecPush(items, take);
   Menu menu;
   InitMenuTitled(&menu, title, items, VecCount(items));
   i32 pick = RunMenu(&menu);
@@ -548,6 +545,7 @@ static void Defend(void)
     RunListOffer(&offers[pick]);
     EndEntry(false);
   }
+  else if (pick == (i32)VecCount(offers)) RunTakeDamage();
   FreeVec(offers);
 }
 

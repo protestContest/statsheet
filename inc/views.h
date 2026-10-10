@@ -110,6 +110,8 @@ bool RunLevelUp(void);
 // the standard effects, pool refills and end hooks (action_menu.c)
 void RunShortRest(void);
 void RunLongRest(void);
+// Health's and Defend's Take Damage: the amount, into the damage pipeline
+void RunTakeDamage(void);
 
 // the create-character container view (create_character.c): drives the
 // creation dialog sequence over its own field; true when a character was

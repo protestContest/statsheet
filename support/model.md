@@ -470,10 +470,9 @@ clears it. Spending it again warns and goes ahead, since the player judges.
 **Being attacked: Defend.** The DM asks "does a 14 hit you?" before any damage. The AC
 on screen already includes every bonus (Shield of Faith, cover, a Shield already
 cast). What else applies changes the attacker's roll or answers it, and Defend gathers
-it in one optional place, titled with your AC, from `defend.list`:
-- **always-on rules** as rows to read: "Blur: attackers have Disadvantage", "Dodging:
-  attackers have Disadvantage", "Blade Ward: attackers subtract 1d4", and conditions
-  that help the attacker (Prone, Restrained, Paralyzed);
+the choices in one optional place, titled with your AC, from `defend.list`, then
+**Take Damage** for a hit. An always-on rule (Blur, Dodging) is on the Effects page,
+never a row here:
 - **choices that aren't reactions:** Lucky's Luck Point (Disadvantage on the attack),
   Mirror Image (roll for the duplicates; a duplicate hit means no damage at all);
 - **defensive reactions:** Shield and Parry (alert the new AC), Illusory Self (the
@@ -1522,7 +1521,11 @@ offers, the turn lists, rest, level-up and setup rows), they use one record:
   went ahead and 0 when the player backed out, and the list spends only on 1).
 - **detail** (optional): the dimmed right column ("1d8+3 Slashing", a cast offer's
   "2/3", a checklist row's remembered value).
-- **enabled** (optional, default 1): when 0, the offer shows dimmed but readable. In Defend and the rest checklists it's an **info row**, a line to read ("Blur: attackers have Disadvantage").
+- **enabled** (optional, default 1): when 0, the offer shows dimmed but readable: an
+  entry that can't be taken right now (a Luck Point with none left). Rows are never
+  reminders; the one exception is the rest checklist's Passive effects, where an
+  enabled-0 row is an **info row** saying what the rest does ("Concentration (Bless)
+  ends").
 - **The owner is stamped by the engine:** the card whose hook answered. [Select]
   reads it everywhere.
 - **Checklist rows add slots:** the state slots that hold the row's answer; the row
@@ -1558,7 +1561,7 @@ every `start` an `end`. Lists are named for what they list. `setup` and
 | `combat.start`, `combat.end` | Combat | entering and leaving combat mode |
 | `turn.rows` | Combat | extra rows on the turn checklist (Haste's extra action) |
 | `attack.list`, `action.list`, `bonusaction.list`, `reaction.list` | Combat | entries for the attack, Action, Bonus Action and React lists |
-| `defend.list` | Combat | Defend: info rows and entries for being attacked |
+| `defend.list` | Combat | Defend: entries for being attacked |
 | `msg.<name>` | Messages | another card sent this one `<name>` (`^Send`) |
 | `shortrest.start`, `shortrest.end` | Resting | a short rest begins; it finishes (recharges) |
 | `longrest.start`, `longrest.end` | Resting | a long rest begins; it finishes (recharges) |
