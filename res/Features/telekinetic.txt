@@ -15,7 +15,7 @@ setup: { { "Ability Score Increase" [
 cast.before: _ "Mage Hand" = [ "NoVerbal" ^SetApplied ] ?
 bonusaction.list: { { "Telekinetic Shove" [ {ModINT ModWIS ModCHA} "ab" ^GetState @ PB 8 + +
     "STR save DC %d or moved 5 ft" ^Alert 1 ]
-    "30 ft" 1 } }
+    0 1 } }
 
 Prerequisite: Level 4+
 Ability Score Increase: +1 to Intelligence, Wisdom, or Charisma (max 20).

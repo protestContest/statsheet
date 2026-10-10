@@ -18,7 +18,7 @@ Upon shape-shifting, you determine whether your equipment drops to the ground or
 =E Shapechange
 category: Spell Effects
 duration: 1 hr
-action.list: { { "Shapechange: new form" [ Level
+action.list: { { "Shift form" [ Level
   "Form: CR %d or lower; not Construct or Undead" ^Alert 1 ] 0 1 } }
 onremove: 0 "TmpHP" ^SetStat
 

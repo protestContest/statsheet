@@ -11,7 +11,7 @@ setup: { { "Ability Score Increase" [
         : "INTBase" = [ _ "INT" ] ? "WISBase" = [ "WIS" ] ? "CHA" ] 1 {"asi"} } }
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "CON" = &
   "Concentration" ^Applied & [ "Advantage" ^SetFlag ] ?
-reaction.list: { { "War Caster: Reactive Spell" [
+reaction.list: { { "Reactive Spell" [
     "Reactive Spell"
     { { "time" "Action" "castable" 1 } ^SpellQuery
       [ ( { ) : } ] ^Each }

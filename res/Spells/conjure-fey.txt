@@ -21,7 +21,7 @@ state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: 1 "later" ^SetState
 bonusaction.list: "later" ^GetState 0 = [ {} ] ?
-  { { "Conjure Fey: attack" [ "origin" ^GetState [ "Conjure Fey" "melee"
+  { { "Fey attack" [ "origin" ^GetState [ "Conjure Fey" "melee"
   "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] . 3 - 12 SpellMod "Psychic" ^SpellAttack ] ^WithContext
   : [ 0 > [ "Hit: Frightened until start of your next turn" ^Alert ] ? ] . 0 < 0 = ]
   "30 ft" 1 } }

@@ -16,6 +16,6 @@ The hand can't attack, activate magic items, or carry more than 10 pounds.
 =E Mage Hand
 category: Spell Effects
 duration: 1 min
-action.list: { { "Control Mage Hand" [ 1 ] "30 ft" 1 } }
+action.list: { { "Control Mage Hand" [ 1 ] 0 1 } }
 
 A spectral hand within 30 ft. Magic action: control it again and move it up to 30 ft. It can't attack, activate magic items, or carry more than 10 lb. Ends after 1 minute, or when you cast Mage Hand again.

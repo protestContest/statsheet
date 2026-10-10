@@ -20,7 +20,7 @@ state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: 1 "later" ^SetState
 bonusaction.list: "later" ^GetState 0 = [ {} ] ?
-  { { "Spiritual Weapon: attack" [ ^UseSelf ] "20 ft" 1 } }
+  { { "Spirit Weapon" [ ^UseSelf ] "20 ft" 1 } }
 onuse: "origin" ^GetState [ "Spiritual Weapon" "melee"
   "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] . 1 - 8 SpellMod "Force" ^SpellAttack 0 < 0 =
   ] ^WithContext

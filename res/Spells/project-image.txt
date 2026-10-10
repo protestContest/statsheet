@@ -17,6 +17,6 @@ Physical interaction with the image reveals it to be illusory, since things can 
 =E Project Image
 category: Spell Effects
 duration: 24 hr
-action.list: { { "Project Image: act" [ 1 ] "60 ft" 1 } }
+action.list: { { "Image: act" [ 1 ] "60 ft" 1 } }
 
 You see and hear through your illusory copy. A Magic action moves it up to 60 feet and makes it gesture, speak and behave as you choose. Any damage to it ends the spell.

@@ -35,6 +35,6 @@ onuse: "origin" ^GetState [ [ "lvl" ^GetState : 0 = [ _ "CastLevel" ^Context ] ?
   [ "dc" ^GetState : 0 = [ _ "DEX save (caster's DC); half damage on a success" ^Alert ] ?
     "DEX save DC %d; half damage on a success" ^Alert ] .
   6 0 ^Variant ^DamageRoll 0 < 0 = ] ^WithContext
-action.list: { { "Dragon's Breath: exhale" [ ^UseSelf ] 0 1 } }
+action.list: { { "Dragon's Breath" [ ^UseSelf ] 0 1 } }
 
 Magic action (or Trigger): exhale a 15-ft Cone of the chosen type; creatures in it save against the caster's spell save DC (when someone else cast it on you, adding the row asks their DC). Lasts 1 minute.

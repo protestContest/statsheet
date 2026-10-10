@@ -15,6 +15,6 @@ A portal is open on only one side (you choose which). Anything entering the open
 =E Arcane Gate
 category: Spell Effects
 duration: 10 min
-bonusaction.list: { { "Arcane Gate: turn portals" [ 1 ] 0 1 } }
+bonusaction.list: { { "Turn portals" [ 1 ] 0 1 } }
 
 Two linked portals. As a Bonus Action, you can change which side of each portal is open.

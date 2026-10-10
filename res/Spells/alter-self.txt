@@ -26,7 +26,7 @@ onadd: ^CaptureContext "origin" ^SetState
   ^Variant "Aquatic Adaptation" = [ Speed SwimSpeed - 0 ^Max : "swim" ^SetState
     SwimSpeed + "SwimSpeed" ^SetStat ] ?
 onremove: SwimSpeed "swim" ^GetState - "SwimSpeed" ^SetStat
-action.list: { { "Alter Self: change option" [
+action.list: { { "Alter Self: change" [
     "Alter Self: change option" {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
     ^Menu : 0 < [ _ 0 ] ?
     {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"} \ @ ^SetVariant

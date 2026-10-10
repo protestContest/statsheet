@@ -21,7 +21,7 @@ onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
   2 * 4 0 "Slashing" ^DamageRoll _ ] ^WithContext 1
 turn.start: 1 "later" ^SetState
 action.list: "later" ^GetState 0 = [ {} ] ?
-  { { "Cloud of Daggers: move" [
+  { { "Move daggers" [
     "Into a creature's space?" "Damage" "No" ^Confirm 0 = [ 1 ] ? ^UseSelf ]
   "30 ft" 1 } }
 

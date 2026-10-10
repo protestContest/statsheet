@@ -19,7 +19,7 @@ category: Spell Effects
 duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-bonusaction.list: { { "Arcane Sword: attack" [ "origin" ^GetState [
+bonusaction.list: { { "Arcane Sword" [ "origin" ^GetState [
   "Arcane Sword" "melee" 4 12 SpellMod "Force" ^SpellAttack 0 < 0 = ] ^WithContext ] "30 ft" 1 } }
 
 A spectral sword hovers near you. Bonus Action: move it up to 30 feet and repeat its melee spell attack (4d12 Force plus your spellcasting modifier).

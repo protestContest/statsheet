@@ -20,6 +20,6 @@ Using a Higher-Level Spell Slot. If you use a level 7 spell slot, you can animat
 =E Create Undead
 category: Spell Effects
 duration: 24 hr
-bonusaction.list: { { "Create Undead: command" [ 1 ] "120 ft" 1 } }
+bonusaction.list: { { "Create Undead" [ 1 ] "120 ft" 1 } }
 
 Undead under your control for 24 hours. As a Bonus Action, command any of them within 120 feet; with no command, they Dodge. Recast on them before the 24 hours end to keep control.

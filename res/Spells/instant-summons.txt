@@ -18,6 +18,6 @@ category: Spell Effects
 duration: Inf
 policy: many
 onuse: ^EndSpell 1
-action.list: { { "Crush the sapphire" [ ^UseSelf ] "Instant Summons" 1 } }
+action.list: { { "Instant Summons" [ ^UseSelf ] 0 1 } }
 
 A marked object. Take a Magic action (Trigger, outside combat) to crush the sapphire: the object appears in your hand, or you learn who holds it and where they are. The spell then ends.

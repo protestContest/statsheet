@@ -5,7 +5,7 @@ pinned: 1
 state: { slot: 0 }
 onadd: 0 {"Counterspell" "Dispel Magic"} ^LearnSpells
 spells.prepared: {"Counterspell" "Dispel Magic"}
-bonusaction.list: { { "Spell Breaker: Dispel Magic" [ "Dispel Magic" ^Cast 0 < 0 = ] 0 1 } }
+bonusaction.list: { { "Dispel Magic" [ "Dispel Magic" ^Cast 0 < 0 = ] 0 1 } }
 roll.before: "Kind" ^Context "Check" = "Spell" ^Context "Dispel Magic" = &
   [ 0 0 PB 0 ^AddDice ] ?
 cast.after: : 0 = [ _ _ ] ? \ : "Counterspell" = \ "Dispel Magic" = | 0 = [ _ ] ?

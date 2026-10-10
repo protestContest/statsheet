@@ -26,6 +26,6 @@ onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "Damaged: WIS save DC %d. Saved?" "Saved" "Failed" ^Confirm
   [ ^EndSpell 1 ] ? 1
-reaction.list: { { "Dominate: command its Reaction" [ 1 ] 0 1 } }
+reaction.list: { { "Person's Reaction" [ 1 ] 0 1 } }
 
 A creature you dominate is Charmed and obeys the telepathic commands you give on your turn (no action). Trigger when it takes damage: it repeats the WIS save, and a success ends the spell. Commanding it to take a Reaction takes your Reaction.

@@ -27,6 +27,6 @@ turn.start: "Can't Move" ^RemoveDependent
 combat.end: "Can't Move" ^RemoveDependent
 onuse: "Athletics" 13 "Free yourself from the Hunting Trap" ^CheckRoll
   : 1 = [ ^RemoveSelf ] ? : 0 = [ _ 1 "Piercing" 0 ^Damage 1 ] ? 0 < 0 =
-action.list: { { "Free yourself (DC 13 Athletics)" [ ^UseSelf ] 0 1 } }
+action.list: { { "Free yourself" [ ^UseSelf ] "DC 13" 1 } }
 
 You are caught in a Hunting Trap: your Speed is 0 until the start of your next turn, and after that the chain (typically 3 feet) limits your movement until you're freed. You or another creature can take an action to make a DC 13 Strength (Athletics) check to free you; each failed check deals 1 Piercing damage to you.

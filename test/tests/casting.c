@@ -9,6 +9,7 @@
 #include "roll.h"
 #include "spells.h"
 #include "stats.h"
+#include "views.h"
 #include <stdio.h>
 
 /*
@@ -258,5 +259,36 @@ TEST(one_minute_is_ten_turns)
   StartTurnIfFresh();
   CHECK(ConcentratingOn() == 0);
   CHECK_EQ(EffectCount(HashStr("Bless")), 0);
+  EndCombat();
+}
+
+// a readied spell (Readied Action): cast now, paying its slot, held with
+// Concentration; React's entry resolves it, ending the hold
+TEST(readied_spell_pays_now_and_resolves_on_react)
+{
+  Lenient(true);
+  Slots(4, 3, 2);
+  LearnSpell(HashStr("Fireball"), 0);
+  PrepareSpell(HashStr("Fireball"));
+  Effect *ready = AddEffect(HashStr("Readied Action"), 0, 0);
+  Answer(1);  // A spell
+  Answer(1);  // Fireball, the only castable Action spell
+  Answer(2);  // Level 3
+  CHECK(RunEffectUse(ready));
+  CHECK_EQ(StatOf("L3SlotsUsed"), 1);
+  CHECK(!Transcript("DEX save"));
+  CHECK_EQ(EffectCount(HashStr("Concentration")), 1);
+  CHECK(Named("Concentration")->variant == HashStr("Fireball"));
+  BeginCombat();
+  CombatList l;
+  BuildCombatList(&l, LIST_REACT, 0);
+  CHECK(StrEq(l.items[0].label, "Fireball"));
+  CHECK(!l.items[0].disabled);
+  CHECK(PickCombatList(&l, 0, false));
+  FreeCombatList(&l);
+  CHECK(Transcript("DEX save"));
+  CHECK_EQ(EffectCount(HashStr("Readied Action")), 0);
+  CHECK_EQ(EffectCount(HashStr("Concentration")), 0);
+  CHECK_EQ(StatOf("L3SlotsUsed"), 1);
   EndCombat();
 }

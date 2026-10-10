@@ -26,6 +26,6 @@ onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
   "Damaged: WIS save DC %d. Saved?" "Saved" "Failed" ^Confirm
   [ ^EndSpell 1 ] ? 1
-reaction.list: { { "Command the beast's Reaction" [ 1 ] 0 1 } }
+reaction.list: { { "Beast's Reaction" [ 1 ] 0 1 } }
 
 You command a Charmed Beast telepathically. Trigger when it takes damage: it repeats the WIS save, and a success ends the spell. Ordering it to take a Reaction costs your Reaction.
