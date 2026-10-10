@@ -2,7 +2,7 @@
 category: Origin Feats
 policy: many
 variants: {"Cleric" "Druid" "Wizard"}
-state: { list: 0, abil: 0, cants: {}, spell: {}, free: pool [1] long }
+state: { list: 0, abil: 0, cants: {}, spell: {}, swap: {}, free: pool [1] long }
 setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
         "Spell List"
         { {"Cleric" "Druid" "Wizard"} [ : : "Magic Initiate" ^Granted 0 = \ ^Variant = | ( ( { ) ) } ] ^Each }
@@ -12,8 +12,7 @@ setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
         : ^SetVariant ^Variant = 0 = [ 0 ] ?
         ^Variant "list" ^SetState
         "cants" ^GetState ^ForgetSpells "spell" ^GetState ^ForgetSpells
-        {} "cants" ^SetState {} "spell" ^SetState
-        ^RevokeGrants ^Variant "Magic Initiate Swap" ^GrantFeature 1
+        {} "cants" ^SetState {} "spell" ^SetState 1
       ] [ ^Variant ] 1 {"list"} } ] .
   { "Spellcasting Ability" [
       "Spellcasting Ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ 0 ] ?
@@ -45,50 +44,28 @@ spells.prepared: "spell" ^GetState
 cast.methods: : "spell" ^GetState ^Contains 0 = [ _ {} ] ? _
   { { "Magic Initiate: free" [ 1 "free" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]
     0 "free" ^Remaining 0 > } }
-onadd: ^Variant : 0 = [ _ ] ? "Magic Initiate Swap" ^GrantFeature
-levelup.after: ^Variant : 0 = [ _ ] ? "Magic Initiate Swap" ^GrantFeature
-msg.list: _ ^Variant
-msg.pick: 0 @ ^Variant = 0 = [ 0 ] ?
-  "Swap a spell"
-  { "cants" ^GetState [ ( { ) : } ] ^Each "spell" ^GetState [ ( { ) : } ] ^Each }
-  1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @
-msg.swap: : 0 @ ^Variant = 0 = [ _ 0 ] ?
-  : 1 @ \ 2 @
-  \ : { "cants" ^GetState [] ^Each "spell" ^GetState [] ^Each } ^Contains 0 = [ _ _ 0 ] ? \
-  ( : ( { ) } ^ForgetSpells
-  : "level" ^SpellInfo 0 = [
-    ( { "cants" ^GetState [ ) : ( = 0 = ] ^Filter [] ^Each ) _ ) : ( } "cants" ^SetState
-    "abil" ^GetState { ) } ^LearnSpells 1 ] ?
-  _ { ) : ( } "spell" ^SetState
-  "spell" ^GetState [ "known" ^SpellInfo 0 = ] ^Filter "abil" ^GetState \ ^LearnSpells ) _ 1
+levelup.rows: { { "Swap a spell" [
+      "Swap a spell"
+      { "cants" ^GetState [ ( { ) : } ] ^Each "spell" ^GetState [ ( { ) : } ] ^Each }
+      1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @
+      [ "swap" ^GetState # 0 = [] ? : "swap" ^GetState 1 @ = [ _ "swap" ^GetState 0 @ ] ? ] .
+      ( "New spell"
+      { { "class" ^Variant "level" ) : ( "level" ^SpellInfo [ : 0 = [ "known" 0 ] ? ] . }
+        ^SpellQuery [ ) : ( = 0 = ] ^Filter [ ( { ) : } ] ^Each }
+      1 {} ^Choose : # 0 = [ _ ) _ 0 ] ? 0 @ ) \
+      [ \ : ( { ) } ^ForgetSpells \
+        : ( "abil" ^GetState { ) } ^LearnSpells
+        : "level" ^SpellInfo 0 = [
+          ( ( { "cants" ^GetState [ ) : ( = 0 = ] ^Filter [] ^Each ) _ ) } "cants" ^SetState ] ?
+        \ _ ( { ) } "spell" ^SetState ] (
+      [ "swap" ^GetState # 0 = [] ? "swap" ^GetState : 1 @ \ 0 @ ) : ( . ] .
+      ( ( { ) ) } "swap" ^SetState
+      "swap" ^GetState : 0 @ \ 1 @ ) . 1
+    ] [ "swap" ^GetState : # 0 = [ _ 0 ] ? 1 @ ]
+    ^Variant 0 = "abil" ^GetState 0 = | 0 = {"swap"} } }
 
 You gain the following benefits.
 Two Cantrips. You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).
 Level 1 Spell. Choose a level 1 spell from the same list you selected for this feat's cantrips. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.
 Spell Change. Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.
 Repeatable. You can take this feat more than once, but you must choose a different spell list each time.
-
-=F Magic Initiate Swap
-category: Other
-levels: 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
-policy: many
-state: { swap: {} }
-onremove: "swap" ^GetState # 0 = [] ?
-  "Magic Initiate" "swap" { ^Variant "swap" ^GetState : 1 @ \ 0 @ } ^Send _
-setup: { { "Swap a spell" [
-      "Magic Initiate" "pick" { ^Variant } ^Send : 0 = [ _ 0 ] ?
-      ( "New spell"
-      { { "class" ^Variant "level" ) : ( "level" ^SpellInfo [ : 0 = [ "known" 0 ] ? ] . }
-        ^SpellQuery [ ) : ( = 0 = ] ^Filter [ ( { ) : } ] ^Each }
-      1 {} ^Choose : # 0 = [ _ ) _ 0 ] ? 0 @ )
-      [ "swap" ^GetState # 0 = [] ? : "swap" ^GetState 1 @ = [ _ "swap" ^GetState 0 @ ] ? ] . \
-      [ "swap" ^GetState # 0 = [] ?
-        "Magic Initiate" "swap" { ^Variant "swap" ^GetState : 1 @ \ 0 @ } ^Send _ ] .
-      ( ( { ) ) } "swap" ^SetState
-      "swap" ^GetState : 0 @ \ 1 @ = [ 0 "swap" ^SetState 1 ] ?
-      "Magic Initiate" "swap" { ^Variant "swap" ^GetState [] ^Each } ^Send
-      : 0 = [ 0 "swap" ^SetState ] ? _ 1
-    ] [ "swap" ^GetState : # 0 = [ _ 0 ] ? 1 @ ]
-    "Magic Initiate" "list" {} ^Send ^Variant = {"swap"} } }
-
-Magic Initiate: whenever you gain a level, you can replace one of the spells you chose for the feat with a different spell of the same level from its list. Its variant is the feat's spell list; lowering your level undoes that level's swap.

@@ -26,6 +26,7 @@ onedit: "Undead controlled" 1 99 ^AskNumber : 0 < [ _ ] ? "n" ^SetState
 viewdef: "Undead" ^Label [ "n" ^GetState ] ^Value
 longrest.end: "n" ^GetState "Animate Dead (%d Undead): over 24 hours?" "Remove" "Keep"
   ^Confirm [ ^RemoveSelf ] ?
+longrest.rows: { { "Undead control may end" [ 0 ] 0 0 {} } }
 bonusaction.list: { { "Command Undead" [ 1 ] "60 ft" 1 } }
 
 Undead you made with Animate Dead obey you for 24 hours from this casting; cast the spell on them again before then to keep control. As a Bonus Action, you command any of them within 60 feet (one command for all). With no command, they take the Dodge action and move only to avoid harm.

@@ -10,7 +10,7 @@ roll.actions: "inspired" ^GetState 0 = [ {} ] ?
       ^UnrollDie  0 "inspired" ^SetState
     ] 0 1 } }
 onuse: "inspired" ^GetState 0 = "inspired" ^SetState 1
-msg.gain: _ "inspired" ^GetState [ "Give it to an ally" ^Alert 0 ] ? 1 "inspired" ^SetState 1
+msg.gain: _ "inspired" ^GetState [ 0 ] ? 1 "inspired" ^SetState 1
 msg.has: _ "inspired" ^GetState
 viewdef: [ "inspired" ^GetState 0 = ] ^Check
 
