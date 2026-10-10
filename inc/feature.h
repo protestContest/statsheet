@@ -11,7 +11,7 @@ feature (a repeatable feat, a level list) grants a new instance each time.
 
 The definition's attributes: `viewdef` (the widget row), `onuse` (run by
 [A] on the features page), `onadd`/`onremove` (the grant/revoke edges),
-`levels` (the levels it's granted at), scoped hooks, and `state` slots.
+`level` (the level it's granted at), scoped hooks, and `state` slots.
 Defs are read through the card accessors (CardCode, CardInt, ...). Each
 instance records the level it was granted at (Instance.level).
 */
@@ -20,9 +20,9 @@ typedef Instance Feature;
 void InitFeatures(void);
 bool IsOriginCard(Card *def);  // category Class, Background or Species
 // Granting (model.md "Granting"): idempotent per (card, variant, parent,
-// level); a `levels` card gets an instance per listed level reached, the
-// rest their parent's level. Each returns the last instance granted or
-// already there, nil when none of its levels has come yet.
+// level); a `level` card comes at that level, the rest at the level
+// context's or their parent's. Each returns the instance granted or already
+// there, nil when its level hasn't come yet.
 void GrantFeature(Card *def);   // variant 0, owned by Self
 Feature *GrantFeatureVersion(Card *def, u32 variant);
 Feature *GrantFeatureQuiet(Card *def, u32 variant);
@@ -36,7 +36,7 @@ bool FromCharacter(Feature *f);
 // weapon masteries), never displayed; its hooks act inside the flows
 bool IsRulesCard(Card *def);
 // Levels: a lowered Level drops the features above it at the flow's next
-// boundary; a level-up gives parentless `levels` features their new level
+// boundary, after each card's leveldown for the levels lost
 void RunPendingLevelChange(void);
 void ForgetLevel(void);  // a new or loaded character: no level reached yet
 // an instance's id as a source — what its own grants, learns, and effects

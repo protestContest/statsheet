@@ -359,9 +359,9 @@ static void SystemAction(void)
 /*
 Level Up (model.md "Levels"): levelup.before, raise the Level stat
 (Level-derived stats recompute), levelup.after (the parents grant what the
-level brings; per-level automatic work), the new level's instance of each
-parentless `levels` feature, then the level's checklist: the features
-granted at that level, with their setup rows.
+level brings; per-level automatic work), then the level's checklist: the
+features granted at that level with their setup rows, then the cards'
+levelup.rows.
 */
 bool RunLevelUp(void)
 {

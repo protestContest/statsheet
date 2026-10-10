@@ -151,10 +151,10 @@ Feature *GrantFeatureQuiet(Card *def, u32 variant)
 }
 
 /*
-Granting (model.md "Granting"): cards grant cards. A feature with `levels`
-gets one instance per listed level the character has reached, each
-recording its level; one without takes its parent's level (a root is level
-1's, a hand-added card the current Level's). It's idempotent per (card, variant,
+Granting (model.md "Granting"): cards grant cards. A feature with a `level`
+is granted at that level once the character reaches it; one without takes
+the level context's, else its parent's (a root is level 1's, a hand-added
+card the current Level's). It's idempotent per (card, variant,
 parent, level), so a parent grants its list in onadd and levelup.after alike.
 */
 
@@ -255,8 +255,7 @@ bool IsOriginCard(Card *def)
 Levels (model.md "Levels"): lowering the Level removes every feature granted
 above it, with what it brought; the change marks this pending, and the flow
 that made it applies it at its next boundary, never inside the notification.
-A level-up gives a parentless `levels` feature (a scan, Add Feature) its new
-level's instance; parents grant their own children in levelup.after.
+Parents grant their own children in levelup.after.
 */
 static bool levelPending;
 

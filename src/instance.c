@@ -415,8 +415,8 @@ bool InstanceInert(Instance *inst)
   for (u32 i = 0; i < VecCount(store); i++) {
     Instance *other = store[i];
     if (other->removing) continue;
-    // a group is (name, variant), and a feature's level: each level of a
-    // `levels` card is its own (its own setup rows and hooks)
+    // a group is (name, variant), and a feature's level: a feat taken at 4
+    // and 8 is two (each its own setup rows and hooks)
     if (other->def == inst->def && other->variant == inst->variant && other->level == inst->level) {
       return other != inst;  // the oldest of the group reacts
     }
