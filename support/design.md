@@ -44,7 +44,7 @@ any time.
 | Skills | each skill with its tier, Passive Perception, Initiative |
 | Combat | the attack modifiers, Grapple and Shove DCs, Attacks, reaction and Bonus Action used, save bonus |
 | Spellcasting | spellcasting ability, spell attack, save DC and modifier, L1–L9 slots used/max, highest spell level, cantrips known, prepared spells, cantrip dice |
-| Weapons, Armor, Weapon masteries, Tools, Languages | the proficiency rows held of that kind, then Add... |
+| Weapon proficiencies, Armor training, Weapon masteries, Tool proficiencies, Languages | the proficiency rows held of that kind, then Add... |
 
 On/off stats show as checkboxes. Counters show their count: editing one is how a
 desync gets fixed when a card's own Edit can't. Skill and save tiers, and a tool's,

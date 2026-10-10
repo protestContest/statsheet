@@ -904,10 +904,10 @@ static void BuildCells(StatPage *page)
   }
   l->y += lineHeight; l->row++;  // the odd ninth level half-fills the last row
 
-  ProfSection(l, PROF_WEAPON, "Weapons");
-  ProfSection(l, PROF_ARMOR, "Armor");
+  ProfSection(l, PROF_WEAPON, "Weapon proficiencies");
+  ProfSection(l, PROF_ARMOR, "Armor training");
   ProfSection(l, PROF_MASTERY, "Weapon masteries");
-  ProfSection(l, PROF_TOOL, "Tools");
+  ProfSection(l, PROF_TOOL, "Tool proficiencies");
   ProfSection(l, PROF_LANGUAGE, "Languages");
   EndRow(l);
 
