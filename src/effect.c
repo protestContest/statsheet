@@ -490,6 +490,23 @@ void PassTime(u32 rounds)
   NotifyEffects();
 }
 
+// combat's end (model.md "Durations"): effects with under a minute left end;
+// out of combat the clock stands still, so they'd outlast the fight
+void EndShortEffects(void)
+{
+  u32 *ended = 0;
+  for (u32 i = 0; i < NumActiveEffects(); i++) {
+    Effect *e = ActiveEffectAt(i);
+    if (e->ttl && e->ttl < 10 && !e->removing) VecPush(ended, e->id);
+  }
+  for (u32 i = 0; i < VecCount(ended); i++) {
+    Effect *e = EffectById(ended[i]);
+    if (e) RemoveEffectInstance(e);
+  }
+  FreeVec(ended);
+  NotifyEffects();
+}
+
 // time ^SetDuration: Self's duration, as an effect's added one would be: a
 // time sets its ttl, a keyword (Inf) none
 void TrapSetDuration(CalcState *state)

@@ -875,9 +875,10 @@ live, in rounds, kept and saved on the instance.
   14400); `time ^SetDuration` sets Self's the same way.
 - **Time passes three ways:** each of your turns in combat takes 1 off every ttl (before
   `turn.start`); a short rest takes 600 (an hour) and a long rest 4800 (eight hours),
-  before their `.end` hooks. A ttl reaching 0 ends its effect. Nothing else passes
-  time: out of combat the clock stands still between rests, and the player removes by
-  hand what ran out.
+  before their `.end` hooks. A ttl reaching 0 ends its effect. When combat ends, every
+  effect with under a minute left ends too (before `combat.end`): the fight's last
+  seconds have passed. Nothing else passes time: out of combat the clock stands still
+  between rests, and the player removes by hand what ran out.
 - **The row shows it:** in combat in rounds ("7 rnd"); out of combat in rounds below a
   minute, else whole minutes, hours or days, rounded up ("6 min", "1 hr"). A keyword
   shows as written. A rest's Passive effects lists the effects it will end ("Light

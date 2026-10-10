@@ -75,6 +75,7 @@ void EndCombat(void)
   ClearTurn();
   ClearTurnRows();
   RefillPools(1u << POOL_TURN);
+  EndShortEffects();  // under a minute left: the fight's last seconds have passed
   FireHook("combat.end");
 }
 

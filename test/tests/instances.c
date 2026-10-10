@@ -4,6 +4,7 @@
 #include "instance.h"
 #include "feature.h"
 #include "effect.h"
+#include "combat.h"
 #include "item.h"
 #include "spells.h"
 #include "save.h"
@@ -331,4 +332,17 @@ TEST(spell_effect_ttl_from_its_spell)
   CHECK_EQ(e->ttl, 100);
   EvalAs(e, "\"Inf\" ^SetDuration");
   CHECK_EQ(e->ttl, 0);
+}
+
+// combat's end ends what has under a minute left, nothing longer
+TEST(combat_end_ends_short_effects)
+{
+  Lenient(true);
+  LoadTestCard("timed-effect");
+  AddEffect(HashStr("Timed Effect"), 0, 0);       // 1 hr
+  AddEffect(HashStr("Spell"), HashStr("Shield"), 0);  // 1 rnd
+  BeginCombat();
+  EndCombat();
+  CHECK_EQ(EffectCount(HashStr("Timed Effect")), 1);
+  CHECK_EQ(EffectCount(HashStr("Spell")), 0);
 }
