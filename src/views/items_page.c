@@ -191,11 +191,12 @@ static void ItemsListDraw(View *view)
 /*
 The attunement strip, like the spellbook's slots: "Attuned" and a pip per
 slot (MaxAttuned), filled for each item attuned, between the title and the
-list, with a rule under it. Only while the character carries something that
-takes attunement.
+list, with a rule under it. Only while the character has attunement slots and
+carries something that takes attunement.
 */
 static bool HasAttunable(void)
 {
+  if (StatValue("MaxAttuned") <= 0) return false;
   for (u32 i = 0; i < NumItems(); i++) {
     if (ItemFlags(ItemAt(i)->def) & ITEM_ATTUNABLE) return true;
   }
