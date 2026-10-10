@@ -10,6 +10,7 @@ setup: "had" ^GetState 0 = [ {} ] ?
       { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       1 "alt" ^GetState ^Choose : "alt" ^SetState 0 \ ^LearnSpells 1
     ] [ "alt" ^GetState : # [ 0 @ ] ? _ 0 ] 1 {"alt"} } }
+viewdef: [ "alt" ^GetState : # 0 = [ _ ] ? 0 @ ^Label ] .
 cast.before: _ "school" ^SpellInfo "Illusion" = [ "NoVerbal" ^SetApplied ] ?
 bonusaction.list: { { "Improved Illusions" [ "Minor Illusion" ^Cast 0 < 0 = ] "Minor Illusion"
     "Minor Illusion" "known" ^SpellInfo } }

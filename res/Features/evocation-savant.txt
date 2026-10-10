@@ -12,8 +12,8 @@ setup: { { "Evocation Spells" [
       2 "picks" ^GetState ^Choose
       : # 2 = 0 = [ _ "picks" ^GetState 0 \ ^LearnSpells 0 ] ?
       : "picks" ^SetState 0 \ ^LearnSpells 1
-    ] [ "picks" ^GetState : # : 0 = [ _ _ 0 ] ? 1 = [ 0 @ ] ?
-      : 0 @ \ 1 @ "%s, %s" ^Format ] 1 {"picks"} } }
+    ] [ "picks" ^GetState # "%d/2" ^Format ] 1 {"picks"} } }
+viewdef: [ 2 "picks" ^GetState # ] ^Fraction
 
 Choose two Wizard spells from the Evocation school, each of which must be no higher than level 2, and add them to your spellbook for free.
 In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Evocation school to your spellbook for free. The chosen spell must be of a level for which you have spell slots.
@@ -32,5 +32,6 @@ setup: { { "Evocation Spell" [
       : # 1 = 0 = [ _ "picks" ^GetState 0 \ ^LearnSpells 0 ] ?
       : "picks" ^SetState 0 \ ^LearnSpells 1
     ] [ "picks" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"picks"} } }
+viewdef: [ 1 "picks" ^GetState # ] ^Fraction
 
 Evocation Savant: each time you gain a new level of Wizard spell slots (Wizard levels 5, 7, 9, 11, 13, 15 and 17), add one Wizard spell of the Evocation school, of a level you have slots for, to your spellbook for free.

@@ -17,12 +17,16 @@ setup: {
       "asi" ^GetState ^RevertStats
       {"DEX" "WIS" "CHA"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
+    ] [ { { {"DEXBase" "DEX"} {"WISBase" "WIS"} {"CHABase" "CHA"} }
+        [ 0 @ "asi" ^GetState ^Contains ] ^Filter [ 1 @ ] ^Each }
+        : # 0 = [ _ 0 ] ? : # 1 = [ 0 @ ] ? : # 2 = [ : 0 @ \ 1 @ "%s, %s" ^Format ] ?
+        : 0 @ \ : 1 @ \ 2 @ "%s, %s, %s" ^Format ] 1 {"asi"} }
   { "Gaming Set" [
       {"parent" "Gaming Set"} ^ItemQuery : "Gaming Set" \ ^Menu : 0 < [ _ _ 0 ] ? @
       [ "set" ^GetState 0 = [] ? "set" ^GetState 1 "Gaming Set" ^RemoveItem ] .
       : "set" ^SetState 1 "Gaming Set" ^AddItem _ 1
-    ] 0 1 {"set"} } }
+    ] [ "set" ^GetState ] 1 {"set"} } }
+viewdef: [ "set" ^GetState : 0 = [ _ ] ? ^Label ] .
 
 Ability Scores: Dexterity, Wisdom, Charisma
 Feat: Lucky

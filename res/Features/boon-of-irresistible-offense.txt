@@ -6,7 +6,8 @@ setup: { { "Ability Score" [
     "asi" ^GetState ^RevertStats
     {"STR" "DEX"} 1 1 30 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
-  ] 0 1 {"asi"} } }
+  ] [ "asi" ^GetState : # 0 = [ _ 0 ] ? 0 @ "STRBase" = [ "STR" ] ? "DEX" ]
+    1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
 roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
   { [ ^Dice [ "type" ^DieInfo {"Bludgeoning" "Piercing" "Slashing"} ^Contains ] ^Filter #

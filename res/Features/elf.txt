@@ -32,7 +32,10 @@ setup: {
       "Keen Senses" { {"Insight" "Perception" "Survival"}
         [ ( { ) : : "Skill" \ ^Prof 0 = } ] ^Each }
         1 "skill" ^GetState ^Choose : "skill" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
-    ] 0 1 {"skill"} } }
+    ] [ "skill" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"skill"} } }
+viewdef: [ "skill" ^GetState : # 0 = [ _ ] ? 0 @ ^Label ] .
+  [ Level 2 > [ [ 1 1 "free3" ^Remaining - ] ^Charges ] ? ] .
+  [ Level 4 > [ [ 1 1 "free5" ^Remaining - ] ^Charges ] ? ] .
 levelup.after: "spells" ^GetState # 0 = [] ?
   { Level 2 > Level 4 > + 1 + [ "spells" ^GetState \ @ ] ^Times }
   [ "known" ^SpellInfo 0 = ] ^Filter

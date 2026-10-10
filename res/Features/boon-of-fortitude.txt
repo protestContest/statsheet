@@ -6,7 +6,10 @@ setup: { { "Ability Score" [
     "asi" ^GetState ^RevertStats
     {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
-  ] 0 1 {"asi"} } }
+  ] [ "asi" ^GetState : # 0 = [ _ 0 ] ? 0 @
+      : "STRBase" = [ _ "STR" ] ? : "DEXBase" = [ _ "DEX" ] ? : "CONBase" = [ _ "CON" ] ?
+      : "INTBase" = [ _ "INT" ] ? "WISBase" = [ "WIS" ] ? "CHA" ]
+    1 {"asi"} } }
 onadd: MaxHPBonus 40 + "MaxHPBonus" ^SetStat
 onremove: MaxHPBonus 40 - "MaxHPBonus" ^SetStat  "asi" ^GetState ^RevertStats
 heal.before: _ ModCON 1 < [ 0 ] ?

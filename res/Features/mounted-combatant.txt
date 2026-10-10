@@ -7,7 +7,8 @@ setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats
     {"STR" "DEX" "WIS"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
-  ] 0 1 {"asi"} } }
+  ] [ { {"STRBase" "STR"} {"DEXBase" "DEX"} {"WISBase" "WIS"} }
+      [ 0 @ "asi" ^GetState ^Contains ] ^Filter : # 0 = [ _ 0 ] ? 0 @ 1 @ ] 1 {"asi"} } }
 onuse: "mounted" ^GetState 0 = "mounted" ^SetState 1
 viewdef: "Mounted" ^Label [ "mounted" ^GetState ] ^Check
 roll.actions: "mounted" ^GetState 0 = [ {} ] ?

@@ -22,6 +22,8 @@ setup: {
       { "Misty Step" "spell" ^GetState } [ "known" ^SpellInfo 0 = ] ^Filter
       : "learned" ^SetState "ability" ^GetState \ ^LearnSpells 1
     ] [ "spell" ^GetState ] 1 {"spell"} } }
+viewdef: [ "spell" ^GetState : 0 = [ _ ] ? ^Label ] .
+  [ 1 1 "misty" ^Remaining - ] ^Charges  [ 1 1 "fey" ^Remaining - ] ^Charges
 onremove: "asi" ^GetState ^RevertStats
 spells.prepared: { "Misty Step" "spell" ^GetState } [ 0 = 0 = ] ^Filter
 cast.methods: : "Misty Step" = [ _ { { "Fey Touched: free" [ 1 "misty" ^Spend 0 = [ _ 0 1 - ] ?

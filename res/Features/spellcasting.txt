@@ -19,6 +19,7 @@ setup: {
       : # 6 = 0 = [ _ "book" ^GetState "INT" \ ^LearnSpells 0 ] ?
       : "book" ^SetState "INT" \ ^LearnSpells 1
     ] [ "book" ^GetState # "%d/6" ^Format ] 1 {"book"} } }
+viewdef: "cantrips" ^GetState # 3 "book" ^GetState # 6 "%d/%d · %d/%d" ^Format ^Label
 longrest.rows: { { "Replace a cantrip" [
       "Replace a cantrip" { "cantrips" ^GetState [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ 0 ] ? 0 @
@@ -65,7 +66,8 @@ setup: { { "New cantrip" [
       "cantrip" ^GetState ^ForgetSpells
       "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       1 "cantrip" ^GetState ^Choose : "cantrip" ^SetState "INT" \ ^LearnSpells 1
-    ] 0 1 {"cantrip"} } }
+    ] [ "cantrip" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"cantrip"} } }
+viewdef: [ 1 "cantrip" ^GetState # ] ^Fraction
 longrest.rows: { { [ "cantrip" ^GetState : # 0 = [ _ "Replace a cantrip" ] ? 0 @ "Replace %s" ^Format ] . [
       "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       1 {} ^Choose : # 0 = [ _ 0 ] ?
@@ -87,5 +89,6 @@ setup: { { "New Spells" [
       : # 2 = 0 = [ _ "spells" ^GetState "INT" \ ^LearnSpells 0 ] ?
       : "spells" ^SetState "INT" \ ^LearnSpells 1
     ] [ "spells" ^GetState # "%d/2" ^Format ] 1 {"spells"} } }
+viewdef: [ 2 "spells" ^GetState # ] ^Fraction
 
 Gaining a Wizard level: add two Wizard spells of your choice, each of a level for which you have spell slots, to your spellbook.

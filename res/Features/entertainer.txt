@@ -15,7 +15,11 @@ setup: {
       "asi" ^GetState ^RevertStats
       {"STR" "DEX" "CHA"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
+    ] [ { { {"STRBase" "STR"} {"DEXBase" "DEX"} {"CHABase" "CHA"} }
+          [ 0 @ "asi" ^GetState ^Contains ] ^Filter [ 1 @ ] ^Each }
+        : # : 0 = [ _ _ 0 ] ? : 1 = [ _ 0 @ ] ? 2 = [ : 0 @ \ 1 @ "%s, %s" ^Format ] ?
+        : 0 @ \ : 1 @ \ 2 @ "%s, %s, %s" ^Format ]
+      1 {"asi"} }
   { "Tool Proficiency" [
       "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
       "tool" ^GetState [ 1 "Musical Instrument" ^RemoveItem ] ^Each
@@ -23,7 +27,8 @@ setup: {
         [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
         1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
       "tool" ^GetState [ 1 "Musical Instrument" ^AddItem _ ] ^Each 1
-    ] 0 1 {"tool"} } }
+    ] [ "tool" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"tool"} } }
+viewdef: [ "tool" ^GetState : # 0 = [ _ ] ? 0 @ ^Label ] .
 
 Ability Scores: Strength, Dexterity, Charisma
 Feat: Musician

@@ -12,6 +12,7 @@ setup: { { "Mastered spells" [
         : # 0 = [ _ _ ] ? 0 @ \ ^SetState ] ^Each
       "m1" ^GetState 0 = "m2" ^GetState 0 = | 0 =
     ] [ "m1" ^GetState "m2" ^GetState : 0 = [ _ ] ? \ : 0 = [ _ ] ? \ "%s, %s" ^Format ] 1 {"m1" "m2"} } }
+viewdef: [ "m1" ^GetState 0 = "m2" ^GetState 0 = | [ ] ? "m1" ^GetState "m2" ^GetState "%s, %s" ^Format ^Label ] .
 longrest.rows: { { "Replace a mastered spell" [
       "Replace a mastered spell" { "m1" ^GetState "m2" ^GetState } ^Menu : 0 < [ _ 0 ] ?
       {"m1" "m2"} \ @ (

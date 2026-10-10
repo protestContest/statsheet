@@ -7,7 +7,8 @@ setup: { { "Ability Score Increase" [
     "asi" ^GetState ^RevertStats
     {"STR" "DEX"} 1 1 20 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
-  ] 0 1 {"asi"} } }
+  ] [ { {"STRBase" "STR"} {"DEXBase" "DEX"} }
+      [ 0 @ "asi" ^GetState ^Contains ] ^Filter : # 0 = [ _ 0 ] ? 0 @ 1 @ ] 1 {"asi"} } }
 roll.verdict: _ "Kind" ^Context "Attack" = "AttackFrom" ^Context "Attack" = & "Combat" ^Context & 0 = [] ?
   "Weapon" ^Context : 0 = [ _ ] ?
   : : "name" ^ItemInfo {"Quarterstaff" "Spear"} ^Contains \ : "heavy" ^ItemInfo \ "reach" ^ItemInfo & |

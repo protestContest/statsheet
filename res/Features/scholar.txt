@@ -9,7 +9,8 @@ setup: { { "Expertise" [
           [ "Skill" \ ^Prof ] ^Filter [ ( { ) : } ] ^Each }
         1 "skill" ^GetState ^Choose
       : "skill" ^SetState [ "Skill" \ 2 ^GainProf ] ^Each 1
-    ] 0 1 {"skill"} } }
+    ] [ "skill" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"skill"} } }
+viewdef: [ "skill" ^GetState : # 0 = [ _ ] ? 0 @ ^Label ] .
 onremove: "skill" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each
 
 While studying magic, you also specialized in another field of study. Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Expertise in the chosen skill.

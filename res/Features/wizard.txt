@@ -43,7 +43,8 @@ setup: {
       : # 2 = 0 = [ _ 0 ] ?
       "skills" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
       : "skills" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
-    ] 0 1 {"skills"} } }
+    ] [ "skills" ^GetState : # 2 < [ _ 0 ] ? : 0 @ \ 1 @ "%s, %s" ^Format ] 1 {"skills"} } }
+viewdef: [ "skills" ^GetState : # 2 < [ _ ] ? : 0 @ \ 1 @ "%s, %s" ^Format ^Label ] .
 
 Primary Ability: Intelligence
 Hit Point Die: D6 per Wizard level

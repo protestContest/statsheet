@@ -6,7 +6,10 @@ setup: { { "Ability Score" [
     "asi" ^GetState ^RevertStats
     {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
-  ] 0 1 {"asi"} }
+  ] [ "asi" ^GetState : # 0 = [ _ 0 ] ? 0 @
+      : "STRBase" = [ _ "STR" ] ? : "DEXBase" = [ _ "DEX" ] ? : "CONBase" = [ _ "CON" ] ?
+      : "INTBase" = [ _ "INT" ] ? "WISBase" = [ "WIS" ] ? "CHA" ]
+    1 {"asi"} }
   { "Expertise" [
     "Expertise" { {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
         "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature" "Perception"
@@ -16,7 +19,9 @@ setup: { { "Ability Score" [
     : # 2 = 0 = [ _ 0 ] ?
     "exp" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each
     : "exp" ^SetState [ "Skill" \ 2 ^GainProf ] ^Each 1
-  ] 0 1 {"exp"} } }
+  ] [ "exp" ^GetState : # 2 = 0 = [ _ 0 ] ? : 0 @ \ 1 @ "%s, %s" ^Format ]
+  1 {"exp"} } }
+viewdef: [ "exp" ^GetState : # 2 = 0 = [ _ ] ? : 0 @ \ 1 @ "%s, %s" ^Format ^Label ] .
 onadd: {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
   "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance" "Persuasion"
   "Religion" "Sleight of Hand" "Stealth" "Survival"} [ "Skill" \ 1 ^GainProf ] ^Each

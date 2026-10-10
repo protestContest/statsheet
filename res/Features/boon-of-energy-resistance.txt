@@ -6,13 +6,18 @@ setup: { { "Ability Score" [
     "asi" ^GetState ^RevertStats
     {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
-  ] 0 1 {"asi"} }
+  ] [ "asi" ^GetState : # 0 = [ _ 0 ] ? 0 @
+      : "STRBase" = [ _ "STR" ] ? : "DEXBase" = [ _ "DEX" ] ? : "CONBase" = [ _ "CON" ] ?
+      : "INTBase" = [ _ "INT" ] ? "WISBase" = [ "WIS" ] ? "CHA" ]
+    1 {"asi"} }
   { "Damage Types" [
     "Damage Types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"
       "Psychic" "Radiant" "Thunder"} ( { ) [ ( { ) : } ] ^Each } 2 "types" ^GetState ^Choose
     : # 2 = 0 = [ _ 0 ] ? "types" ^GetState [ _ "Resistance" ^RemoveDependent ] ^Each
     : "types" ^SetState [ "Resistance" ^AddDependent ] ^Each 1
-  ] 0 1 {"types"} } }
+  ] [ "types" ^GetState : # 2 = 0 = [ _ 0 ] ? : 0 @ \ 1 @ "%s, %s" ^Format ]
+  1 {"types"} } }
+viewdef: [ "types" ^GetState : # 2 = 0 = [ _ ] ? : 0 @ \ 1 @ "%s, %s" ^Format ^Label ] .
 onremove: "asi" ^GetState ^RevertStats
 longrest.rows: { { "Change resistance types" [
     "Change resistance types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"

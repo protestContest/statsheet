@@ -18,7 +18,11 @@ setup: {
       "asi" ^GetState ^RevertStats
       {"STR" "CON" "WIS"} 3 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} } }
+    ] [ { { {"STRBase" "STR"} {"CONBase" "CON"} {"WISBase" "WIS"} }
+          [ 0 @ "asi" ^GetState ^Contains ] ^Filter [ 1 @ ] ^Each }
+        : # : 0 = [ _ _ 0 ] ? : 1 = [ _ 0 @ ] ? 2 = [ : 0 @ \ 1 @ "%s, %s" ^Format ] ?
+        : 0 @ \ : 1 @ \ 2 @ "%s, %s, %s" ^Format ]
+      1 {"asi"} } }
 
 Ability Scores: Strength, Constitution, Wisdom
 Feat: Tough

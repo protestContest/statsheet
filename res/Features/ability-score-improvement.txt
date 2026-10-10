@@ -7,7 +7,11 @@ setup: { { "Ability Scores" [
       "asi" ^GetState ^RevertStats
       {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 2 2 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} } }
+    ] [ { { {"STRBase" "STR"} {"DEXBase" "DEX"} {"CONBase" "CON"} {"INTBase" "INT"}
+            {"WISBase" "WIS"} {"CHABase" "CHA"} }
+                  [ 0 @ "asi" ^GetState ^Contains ] ^Filter [ 1 @ ] ^Each }
+        : # : 0 = [ _ _ 0 ] ? 1 = [ 0 @ ] ? : 0 @ \ 1 @ "%s, %s" ^Format ]
+      1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
 
 General feat (Prerequisite: Level 4+).

@@ -12,13 +12,14 @@ setup: {
           "Performance" "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival"}
         [ ( { ) : : "Skill" \ ^Prof 0 = } ] ^Each }
         1 "skill" ^GetState ^Choose : "skill" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
-    ] 0 1 {"skill"} }
+    ] [ "skill" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"skill"} }
   { "Versatile" [
       "Versatile" "Origin Feats" "feat" ^GetState ^ChooseFeat
       : 0 = [ _ 0 ] ?
       : "feat" ^GetState = [ _ 1 ] ?
       ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1
     ] [ "feat" ^GetState ] 1 {"feat"} } }
+viewdef: [ "skill" ^GetState : # 0 = [ _ ] ? 0 @ ^Label ] .
 
 Resourceful. You gain Heroic Inspiration whenever you finish a Long Rest.
 Skillful. You gain proficiency in one skill of your choice.

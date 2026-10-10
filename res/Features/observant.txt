@@ -8,7 +8,8 @@ setup: {
       "asi" ^GetState ^RevertStats
       {"INT" "WIS"} 1 1 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
+    ] [ { {"INTBase" "INT"} {"WISBase" "WIS"} }
+        [ 0 @ "asi" ^GetState ^Contains ] ^Filter : # 0 = [ _ 0 ] ? 0 @ 1 @ ] 1 {"asi"} }
   { "Keen Observer" [
       "skill" ^GetState [ : # 0 = [ _ ] ? "Skill" \ : 0 @ \ 1 @ ^LoseProf ] .
       "Keen Observer" {"Insight" "Investigation" "Perception"} ^Menu
@@ -16,7 +17,8 @@ setup: {
       {"Insight" "Investigation" "Perception"} \ @
       ( { ) : "Skill" \ ^Prof 0 > 1 + } : "skill" ^SetState
       "Skill" \ : 0 @ \ 1 @ ^GainProf 1
-    ] 0 1 {"skill"} } }
+    ] [ "skill" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"skill"} } }
+viewdef: [ "skill" ^GetState : # 0 = [ _ ] ? 0 @ ^Label ] .
 bonusaction.list: { { "Quick Search" [ {"Insight" "Medicine" "Perception" "Survival"}
       "Quick Search" { Insight "Insight %+d" ^Format Medicine "Medicine %+d" ^Format
         Perception "Perception %+d" ^Format Survival "Survival %+d" ^Format } ^Menu

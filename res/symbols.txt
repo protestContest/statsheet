@@ -240,7 +240,9 @@ stat Attacks
 stat GrappleDC
 stat ShoveDC
 string %d left
+string %d/2
 string %s, %s
+string %s, %s, %s
 string +1
 string +2
 string +3
@@ -309,6 +311,7 @@ string CON
 string CON save DC %d, half on success; fail: Blinded
 string CON save DC %d; half damage on a success
 string CON save DC %d; half on success
+string CONBase
 string Calligrapher's Supplies
 string Caltrops
 string Can't Cast

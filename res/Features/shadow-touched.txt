@@ -12,7 +12,8 @@ setup: {
       [ 0 @ "asi" ^GetState ^Contains ] ^Filter
       [ : # 0 = [ _ 0 ] ? 0 @ 1 @ ] . "ab" ^SetState
       "learned" ^GetState : ^ForgetSpells "ab" ^GetState \ ^LearnSpells 1
-    ] 0 1 {"asi"} }
+    ] [ { {"INTBase" "INT"} {"WISBase" "WIS"} {"CHABase" "CHA"} }
+        [ 0 @ "asi" ^GetState ^Contains ] ^Filter : # 0 = [ _ 0 ] ? 0 @ 1 @ ] 1 {"asi"} }
   { "Level 1 spell" [
       "learned" ^GetState ^ForgetSpells
       "Level 1 spell" { { "level" 1 "school" "Illusion" "school" "Necromancy" }
@@ -21,6 +22,8 @@ setup: {
       [ "known" ^SpellInfo 0 = ] ^Filter : "learned" ^SetState
       "ab" ^GetState \ ^LearnSpells 1
     ] [ "spell" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"spell"} } }
+viewdef: [ "spell" ^GetState : # 0 = [ _ ] ? 0 @ ^Label ] .
+  [ 1 1 "fs" ^Remaining - ] ^Charges  [ 1 1 "fi" ^Remaining - ] ^Charges
 spells.prepared: { "Invisibility" "spell" ^GetState [] ^Each }
 cast.methods: : "Invisibility" = : ( \ "spell" ^GetState ^Contains | 0 = [ ) _ {} ] ?
   { { "Shadow-Touched: free" [ : "Invisibility" = {"fs" "fi"} \ @ 1 \ ^Spend

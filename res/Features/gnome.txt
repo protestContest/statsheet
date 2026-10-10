@@ -17,6 +17,8 @@ setup: { { "Gnomish Lineage" [
       : "ability" ^GetState \ ^LearnSpells "learned" ^SetState 1
     ] [ "ability" ^GetState 0 = [ 0 ] ? ^Variant "ability" ^GetState "%s, %s" ^Format ]
     1 {"lineage" "ability"} } }
+viewdef: [ "ability" ^GetState : 0 = [ _ ] ? ^Label ] .
+  [ ^Variant "Forest Gnome" = [ [ PB PB "swa" ^Remaining - ] ^Charges ] ? ] .
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
   "Ability" ^Context {"INT" "WIS" "CHA"} ^Contains [ "Advantage" ^SetFlag ] ?
 spells.prepared: ^Variant "Forest Gnome" = [ {"Speak with Animals"} ] ? {}

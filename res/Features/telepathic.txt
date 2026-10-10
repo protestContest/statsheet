@@ -7,9 +7,10 @@ setup: { { "Ability Score Increase" [
       "asi" ^GetState ^RevertStats
       {"INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState : ^ApplyStats
-      : "WISBase" ^Contains \ "CHABase" ^Contains 2 * + {"INT" "WIS" "CHA"} \ @
+      : "WISBase" \ ^Contains \ "CHABase" \ ^Contains 2 * + {"INT" "WIS" "CHA"} \ @
       {"Detect Thoughts"} ^ForgetSpells {"Detect Thoughts"} ^LearnSpells 1
-    ] 0 1 {"asi"} } }
+    ] [ { {"INTBase" "INT"} {"WISBase" "WIS"} {"CHABase" "CHA"} }
+        [ 0 @ "asi" ^GetState ^Contains ] ^Filter : # 0 = [ _ 0 ] ? 0 @ 1 @ ] 1 {"asi"} } }
 spells.prepared: { "Detect Thoughts" }
 cast.methods: "Detect Thoughts" = 0 = [ {} ] ?
   { { "Telepathic: free" [ 1 "free" ^Spend 0 = [ _ 0 1 - ] ? "level" ^SpellInfo ]

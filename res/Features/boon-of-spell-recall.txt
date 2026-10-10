@@ -6,7 +6,8 @@ setup: { { "Ability Score" [
     "asi" ^GetState ^RevertStats
     {"INT" "WIS" "CHA"} 1 1 30 "asi" ^GetState ^AbilityBumps
     : "asi" ^SetState ^ApplyStats 1
-  ] 0 1 {"asi"} } }
+  ] [ "asi" ^GetState : # 0 = [ _ 0 ] ? 0 @ : "INTBase" = [ _ "INT" ] ? "WISBase" = [ "WIS" ] ? "CHA" ]
+    1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
 cast.after: \ _ : 1 < [ _ ] ? : 4 > [ _ ] ?
   : 4 ^Rand = 0 = [ _ ] ?

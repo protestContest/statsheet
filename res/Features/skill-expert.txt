@@ -9,7 +9,10 @@ setup: {
       "asi" ^GetState ^RevertStats
       {"STR" "DEX" "CON" "INT" "WIS" "CHA"} 1 1 20 "asi" ^GetState ^AbilityBumps
       : "asi" ^SetState ^ApplyStats 1
-    ] 0 1 {"asi"} }
+    ] [ { {"STRBase" "STR"} {"DEXBase" "DEX"} {"CONBase" "CON"}
+        {"INTBase" "INT"} {"WISBase" "WIS"} {"CHABase" "CHA"} }
+        [ 0 @ "asi" ^GetState ^Contains ] ^Filter
+        : # 0 = [ _ 0 ] ? 0 @ 1 @ ] 1 {"asi"} }
   { "Skills" [
       "prof" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each  "exp" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each
       {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
@@ -22,7 +25,9 @@ setup: {
       { ) : ( [ "Skill" \ ^Prof 1 = ] ^Filter [ ( { ) : } ] ^Each }
       1 "exp" ^GetState ^Choose : "exp" ^SetState [ "Skill" \ 2 ^GainProf ] ^Each
       ) _ 1
-    ] 0 1 {"prof" "exp"} } }
+    ] [ "prof" ^GetState : # 0 = [ _ 0 ] ? 0 @ "exp" ^GetState : # 0 = [ _ ] ? 0 @ "%s, %s" ^Format ]
+    1 {"prof" "exp"} } }
+viewdef: [ "prof" ^GetState : # 0 = [ _ ] ? 0 @ "exp" ^GetState : # 0 = [ _ ^Label ] ? 0 @ "%s, %s" ^Format ^Label ] .
 
 General feat (Prerequisite: Level 4+).
 Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 20.
