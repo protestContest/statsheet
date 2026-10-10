@@ -343,10 +343,10 @@ effect; if it is already active, it opens that row's menu instead.
 
 [A] opens the **item menu**, each entry shown only when it applies: Attack (a weapon's
 attack-list entries), Use, Edit, Equip / Unequip, Attune / Unattune, Put item in, Take
-out, Sell, Drop. **Sell** shows its price, half the item's own ("Equipment fetches half
-its cost when sold"; free rules, Equipment), and confirms it in a number prompt (a gem
-keeps its full value); it adds the Gold and removes one unit. A container sells only
-empty. Edit includes the item's own price (a gem's worth). Attuning is refused at the limit (the `MaxAttuned` stat, 3 by default). While
+out, Sell, Drop. **Sell** shows its price and confirms it in a number prompt: a
+`Treasure` item's own price (gems, art objects, trade goods "retain their full value"),
+anything else half of it ("Equipment fetches half its cost when sold"; free rules,
+Equipment). It adds the Gold and removes one unit. A container sells only empty. Edit includes the item's own price (a gem's worth). Attuning is refused at the limit (the `MaxAttuned` stat, 3 by default). While
 the character has attunement slots and carries anything that takes attunement, a strip under the title (like
 the spellbook's slots) reads "Attuned" with a pip per slot, filled for each attuned
 item. **Add Item** adds a defined item (asking "Pay X

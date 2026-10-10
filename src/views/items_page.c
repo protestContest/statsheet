@@ -432,11 +432,13 @@ static void RunItemMenu(ItemsPage *page)
     items[count].label = "Take out";
     acts[count++] = actTakeOut;
   }
-  // the sale price (model.md "Equipment"): half the item's own price, as the
-  // rules' "Equipment fetches half its cost when sold"; the prompt confirms
-  // it (a gem keeps its full value)
+  // the sale price (model.md "Equipment"): treasure (gems, art objects, trade
+  // goods) its full price, "valuables… retain their full value"; anything
+  // else half, "Equipment fetches half its cost when sold". The prompt
+  // confirms it
   static char saleText[16];
-  i32 sale = (i32)item->price / 2;
+  bool treasure = CardStringHash(def, HashStr("category")) == HashStr("Treasure");
+  i32 sale = treasure ? (i32)item->price : (i32)item->price / 2;
   StrAppend(NumToString(sale, saleText), saleText + sizeof saleText - 1, " GP");
   if (!container || ContainerIsEmpty(item)) {  // a full one: empty it first
     items[count].label = "Sell";
@@ -560,7 +562,7 @@ static void ItemsChanged(void)
 // browsed by category
 static char *itemCategories[] = {
   "Weapons", "Armor", "Tools", "Consumable", "Containers", "Magical",
-  "Adventuring Gear",
+  "Adventuring Gear", "Treasure",
 };
 
 /*
