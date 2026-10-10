@@ -265,6 +265,7 @@ packer error.
 | 12 | `heal.after` | 24 | `bonusaction.list` | 36 | `roll.verdict` |
 | | | | | 37 | `defend.list` |
 | | | | | 38 | `msg` |
+| | | | | 39 | `levelup.rows` |
 
 **Messages:** a card's `msg.<name>: code` entries pack as one hook, number 38, scope
 `assigned` (a message takes no scope word), at the first one's place. Its pool entry

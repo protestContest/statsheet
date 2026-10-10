@@ -35,7 +35,7 @@ Contracts, per (card kind, key):
   - underflow: an exit path pops below the stack floor
   - net effect + aux balance: every exit's net is allowed and aux is 0
 
-Rows under the row keys (`setup:`, `shortrest.rows:`, `longrest.rows:`),
+Rows under the row keys (`setup:`, `shortrest.rows:`, `longrest.rows:`, `levelup.rows:`),
 `{label [action] detail enabled {slots}}`, are recognized in the built list
 and their `[action]`/`[detail]` quotes linted as their own contracts (action
 `-- done`: seed 0, net 1; detail `-- text`: seed 0, net 1). cast.methods offer actions (`spell -- level`:
@@ -133,6 +133,7 @@ CONTRACTS = {
     ('*', 'setup'): (0, {1}),
     ('*', 'shortrest.rows'): (0, {1}),
     ('*', 'longrest.rows'): (0, {1}),
+    ('*', 'levelup.rows'): (0, {1}),
     # `type -- action label | 0`: an exit leaves 0 (a declined offer, net 0)
     # or `action label` (net +1) — the latter now reached as a guard abandon
     ('*', 'roll.before'): (0, {0}), ('*', 'roll.after'): (0, {0}),
@@ -473,7 +474,7 @@ def run_contract(C, lo, hi, seed, allowed, where, problems):
                            sorted(allowed)))
 
 # row keys whose built list holds `{label [action] detail enabled {slots}}`
-ACTIONS_KEYS = {'setup', 'shortrest.rows', 'longrest.rows'}
+ACTIONS_KEYS = {'setup', 'shortrest.rows', 'longrest.rows', 'levelup.rows'}
 
 # the lists whose entries' actions return done
 LIST_KEYS = ('attack.list', 'action.list', 'bonusaction.list', 'reaction.list', 'defend.list')

@@ -91,7 +91,8 @@ after that the lists are append-only.
   HOOK(35, "spells.prepared") \
   HOOK(36, "roll.verdict") \
   HOOK(37, "defend.list") \
-  HOOK(38, "msg")
+  HOOK(38, "msg") \
+  HOOK(39, "levelup.rows")
 
 
 // attribute and slot value types (the record's type byte)

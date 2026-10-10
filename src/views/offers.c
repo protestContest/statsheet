@@ -22,7 +22,7 @@ and the choice sheet"): every checklist — a rest's, a level-up's, a card's
 setup — is built and run here. A flow resets the build, pushes its own
 built-in steps, collects a hook's OPTION RECORDS, and runs the result.
 
-A row hook (setup, shortrest.rows, longrest.rows) evaluates, per callback,
+A row hook (setup, shortrest.rows, longrest.rows, levelup.rows) evaluates, per callback,
 to a LIST of rows (card authoring.md §E.3):
 
     {label action detail enabled {slots}}
@@ -487,11 +487,48 @@ static void NoteChangedStats(void)
   }
 }
 
+/*
+A level-up's rows from the cards already held (model.md "Levels"):
+`levelup.rows`, each card's under its heading, after the level's own
+features. Only on the level-up itself, not a reopened level; slots clear
+when the level-up starts, as a rest's do.
+*/
+static bool levelRowsLive, levelRowsClear;
+
+void OfferLevelUpRows(bool live)
+{
+  levelRowsLive = live;
+  levelRowsClear = live;
+}
+
+static void PushLevelUpRows(void)
+{
+  if (!levelRowsLive) return;
+  for (u32 i = 0; i < NumInstances(); i++) {
+    Instance *inst = InstanceAt(i);
+    if (inst->removing) continue;
+    u32 header = VecCount(run->entries);
+    PushHeading(inst, InstanceLabel(inst), 0);
+    CollectRecords("levelup.rows", inst, false, levelRowsClear);
+    if (VecCount(run->entries) == header + 1) {
+      VecTrunc(run->entries, header);  // no rows from this card
+      continue;
+    }
+    for (u32 k = header + 1; k < VecCount(run->entries); k++) {
+      char text[40];
+      StrAppend(text, text + sizeof text - 1, run->entries[k].text);
+      Indent(&run->entries[k], text, 1);
+    }
+  }
+  levelRowsClear = false;
+}
+
 static void BuildTree(void)
 {
   VecTrunc(passiveCards, 0);
   PushStatsNode();
   PushSubtree(nil, 0);
+  PushLevelUpRows();
   if (VecCount(passiveCards)) {
     static char count[8];
     *NumToString((i32)VecCount(passiveCards), count) = 0;

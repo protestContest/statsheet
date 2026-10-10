@@ -1177,7 +1177,9 @@ subclass at level 9 grants the new subclass's level 3, 6 and 9 features.
   Tough's HP), then opens the level's checklist. A feature with `levels` that no card
   granted (a scanned card, one added by hand) gets the new level's instance from the
   engine.
-- **The level-up checklist** is the features granted at that level.
+- **The level-up checklist** is the features granted at that level, then the rows the
+  cards you already hold add for any new level (`levelup.rows`: Magic Initiate's "Swap
+  a spell"), each under its card. Reopening a past level shows only its features.
 - **Recurring choices are features with `levels`:** each instance's `setup` rows and
   state belong to its level. A Wizard's "learn 2 spells" is a `levels: 2 3 … 20`
   feature; a Savant's free spell is `levels: 3 5 7 … 17`. The level-4 instance
@@ -1538,6 +1540,7 @@ every `start` an `end`. Lists are named for what they list. `setup` and
 | `shortrest.start`, `shortrest.end` | Resting | a short rest begins; it finishes (recharges) |
 | `longrest.start`, `longrest.end` | Resting | a long rest begins; it finishes (recharges) |
 | `shortrest.rows`, `longrest.rows` | Resting | rows for the rest checklists |
+| `levelup.rows` | Character building | rows a held card adds to a level-up's checklist |
 | `levelup.before`, `levelup.after` | Character building | before Level increments; per-level automatic work |
 | `setup` | Character building | a card's first-grant choices |
 | `spells.prepared` | Spellcasting | the prepared set (a data answer, not offers) |

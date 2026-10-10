@@ -235,3 +235,21 @@ TEST(ritual_caster_picks_grow_with_level)
     if (f->def->id == HashStr("Ritual Caster Spell")) CHECK_EQ(f->variant, HashStr("INT"));
   }
 }
+
+// a held card's levelup.rows join the level-up's checklist, under its
+// heading; a reopened level doesn't show them
+TEST(levelup_rows_from_held_cards)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Level"), 3);
+  Grant("Wizard");
+  LoadTestCard("level-rower");
+  Feature *rower = Grant("Level Rower");
+  CreateSave("Test");
+  CHECK(RunLevelUp());
+  CHECK(Transcript("Level Rower"));
+  CHECK(Transcript("Bump"));
+  void *prev = SetCurrentEntity(rower);
+  CHECK_EQ(EvalCode("\"n\" ^GetState"), 0);  // shown, not run
+  SetCurrentEntity(prev);
+}

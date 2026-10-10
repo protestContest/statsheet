@@ -1,0 +1,5 @@
+=F Level Rower
+state: { n: 0 }
+levelup.rows: { { "Bump" [ 1 "n" ^SetState 1 ] 0 1 {"n"} } }
+
+A test feature that offers a row on every level-up.
