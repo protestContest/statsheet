@@ -647,7 +647,9 @@ static void ItemsPageActivate(View *view, bool active)
     return;
   }
 
-  if (page->itemsSeen != ItemsVersion()) {
+  // the items changed, or the strip came or went (Max attuned edited)
+  bool strip = page->scroll.asView.bounds.top != ContentTop() + StripHeight();
+  if (page->itemsSeen != ItemsVersion() || strip) {
     page->itemsSeen = ItemsVersion();
     LayoutList(page);
     ClampSelection(page);
