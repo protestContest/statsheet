@@ -228,3 +228,28 @@ TEST(turn_rows_and_their_lists)
   CHECK(!TurnOpen());
   EndCombat();
 }
+
+// Ready adds Readied Action and asks what's readied; its React entry takes
+// it, and the effect goes
+TEST(ready_adds_readied_action)
+{
+  Lenient(true);
+  BeginCombat();
+  StartTurn();
+  CombatList l;
+  BuildCombatList(&l, LIST_ACTION, 0);
+  u32 ready = 0;
+  while (ready < VecCount(l.items) && !StrEq(l.items[ready].label, "Ready")) ready++;
+  Answer(0);  // An action or a move
+  CHECK(PickCombatList(&l, ready, false));
+  FreeCombatList(&l);
+  CHECK(TurnRowDone(1));
+  CHECK_EQ(EffectCount(HashStr("Readied Action")), 1);
+  BuildCombatList(&l, LIST_REACT, 0);
+  CHECK(StrEq(l.items[0].label, "Readied Action"));
+  CHECK(PickCombatList(&l, 0, false));
+  FreeCombatList(&l);
+  CHECK_EQ(EffectCount(HashStr("Readied Action")), 0);
+  CHECK_EQ(StatOf("ReactionUsed"), 1);
+  EndCombat();
+}

@@ -499,8 +499,9 @@ The player may skip Defend and use React or the Effects page directly. If the at
 misses, no damage flow starts. If it hits, the player takes the damage, and cards that
 respond to it use the damage pipeline (below).
 
-Ready (holding a spell until a trigger) belongs with spellcasting: it has the same
-shape as Contingency, paying now and resolving later.
+**Ready** adds the Readied Action effect, whose React entry takes the readied action
+when its trigger comes, before your next turn. A readied spell has the same shape as
+Contingency, paying now and resolving later, held with Concentration.
 
 ### Taking a turn
 
@@ -541,8 +542,10 @@ through `turn.rows` (below):
 - **Magic:** cast a spell whose casting time is an Action, or use a magic item (a
   `Magical` one, or one that takes attunement).
 - **The standard actions:**
-  - Dash, Disengage, Help, Ready: only marked as used;
+  - Dash, Disengage, Help: only marked as used;
   - Dodge: adds the Dodging effect;
+  - Ready: adds the Readied Action effect and opens its Use at once (an action or a
+    move, or a spell to cast now and hold); backing out of it backs out of Ready;
   - Hide: a Stealth check (Skill "Stealth", so Stealth riders and reminders apply), DC 15, adding Hidden on a Pass;
   - Search, Study, Influence: a menu of the action's skills with their modifiers,
     then that check: Search is WIS (Insight, Medicine, Perception, Survival), Study

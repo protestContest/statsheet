@@ -1,0 +1,19 @@
+=E Readied Action
+category: Combat
+duration: 1 rnd
+state: { spell: 0, lvl: 0 }
+onuse: "spell" ^GetState [ "Holding a spell" ^Alert 0 ] ?
+  "Ready" {"An action or a move" "A spell"} ^Menu : 0 < [ _ 0 ] ?
+  0 = [ 1 ] ?
+  "Ready a spell" { { "castable" 1 "time" "Action" } ^SpellQuery [ ( { ) : } ] ^Each }
+  1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @
+  : MaxSpellLevel ^Prepay : 0 < [ _ _ 0 ] ?
+  "lvl" ^SetState : "spell" ^SetState
+  "Concentration" ^AddDependent 1
+reaction.list: { { [ "spell" ^GetState : 0 = [ _ "Readied Action" ] ? ] . [
+      "spell" ^GetState : 0 = [ _ ^RemoveSelf 1 ] ?
+      "lvl" ^GetState ^RemoveSelf ^CastAt _ 1
+    ] 0 "spell" ^GetState 0 = "Concentration" ^HasEffect | } }
+viewdef: [ "spell" ^GetState : 0 = [ _ ] ? ^Label ] .
+
+You took the Ready action: when the trigger you chose happens before the start of your next turn, take your Reaction right after it to act or to move up to your Speed, or let it pass. To ready a spell, Use this card: you cast it now, paying its slot, and hold its energy with Concentration until your next turn starts. Your Reaction releases it; if your Concentration breaks first, the spell is lost. Only a spell with a casting time of an action can be readied.

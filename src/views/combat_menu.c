@@ -240,7 +240,16 @@ static bool RunStandard(char *name)
   if (StrEq(name, "Study")) return Study();
   if (StrEq(name, "Influence")) return Influence();
   if (StrEq(name, "Utilize")) return Utilize();
-  return true;  // Dash, Disengage, Help, Ready: only marked as used
+  if (StrEq(name, "Ready")) {
+    // what you ready, at once: the Readied Action's Use; backing out of it
+    // backs out of Ready
+    Effect *e = AddEffect(HashStr("Readied Action"), 0, 0);
+    if (!e) return false;
+    if (RunEffectUse(e)) return true;
+    RemoveEffectInstance(e);
+    return false;
+  }
+  return true;  // Dash, Disengage, Help: only marked as used
 }
 
 /*
