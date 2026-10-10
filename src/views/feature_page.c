@@ -625,19 +625,6 @@ static void FeaturePageActivate(View *view, bool active)
   PlaceCursor(page);
 }
 
-// the inline widget toggler ------------------------------------------------
-
-/*
-<flags> ^ToggleFlags: activation-time selection over the activated feature
-row's Spent widgets (Portent spending a foretold roll on another creature's
-turn). The row cursor moves between the widgets with [Left]/[Right], [A]
-toggles the paired state slot — the row repaints directly — and [B] ends,
-returning the cursor to the row. flags is a list of the feature's state
-slot names, paired with the row's Spent widgets in order.
-*/
-
-
-
 void InitFeaturePage(FeaturePage *page)
 {
   Rect bounds = {0, 0, SCREEN_W, SCREEN_H};

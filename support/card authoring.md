@@ -382,6 +382,11 @@ traits are code on that card, or features/effects it grants.
   changes from picks are applied with `^ApplyStats` and undone with `^RevertStats`
   (§H.2); proficiency picks are granted with `^GainProf` and taken back with
   `^LoseProf` (§I.1). Pattern: §III, "Picks".
+- **Expendable values are remembered, not zeroed.** A card that keeps specific values
+  to spend (Portent's foretelling rolls) keeps each value and a used flag beside it
+  (`state: { d1: 0, d1used: 0, … }`), shows it with `^Spent` (struck through once
+  used), and clears both when they renew. Spending sets the flag; the number stays,
+  so the player can still read what it was.
 - **Plain state the player may need to fix needs an `onedit`** (scratch values set and
   cleared within one hook don't).
 - **A `setup` slot holding 0 counts as unset.** A value that can be 0 (a caster's
@@ -1148,7 +1153,7 @@ why it's unavailable; **leave out what never applies**.
 | `[ -- value ] ^Value` | a number bound to a quote |
 | `[ -- 0/1 ] ^Check` | a checkbox |
 | `[ -- total used ] ^Charges` | pips |
-| `[ -- value used ] ^Spent` | a number, dimmed when used |
+| `[ -- value used ] ^Spent` | a number, struck through when used: an expendable value the card remembers (Portent's foretelling rolls) |
 | `[ -- total used ] ^Fraction` | "used/total" |
 | `labels [ -- index ] ^Options` | one label from a list |
 | `n ^Tile` | an 8×8 tile from the sprite sheet (0 = its first tile) |

@@ -33,12 +33,6 @@ static void SpentDraw(View *view)
 
 static void SpentDestroy(View *view) { Free(view); }
 
-// identifies Spent widgets in a feature row (see ^ToggleFlags)
-bool IsSpentView(View *view)
-{
-  return view->draw == SpentDraw;
-}
-
 SpentView *NewSpentView(u8 *binding)
 {
   SpentView *spent = Alloc(sizeof(SpentView));

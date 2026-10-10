@@ -383,7 +383,6 @@ typedef struct {
 } SpentView;
 
 SpentView *NewSpentView(u8 *binding);
-bool IsSpentView(View *view);
 
 // a row of pips showing a used count against a total;
 // the binding pushes (total, used), or the view shows a pool's uses
