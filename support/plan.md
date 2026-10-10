@@ -728,6 +728,20 @@ picks; lowering the Level forgets the spells learned above it.
 for the levels after it was gained (its own level's choices are its `setup`). 309 host
 tests pass.
 
+## Stage 21. One level per feature
+
+With per-level choices on their cards (Stage 20), nothing needs a feature granted at
+several levels.
+
+- **Feat and Epic Boon** become the class card's `levelup.rows` (Feat at 4, 8, 12, 16;
+  Epic Boon at 19), each pick in a per-level slot, the chosen feat granted at that
+  level; `leveldown` revokes it. The Feat and Epic Boon slot cards go.
+- **`level`, one number,** replaces `levels`: the level a feature is granted at. The
+  packer rejects `levels` and a list; the engine grants once, at that level.
+
+**Visible result:** level 4 on the Features page shows the chosen feat, with no "Feat
+(Level 4)" row; reopening level 4 changes it.
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and
