@@ -127,6 +127,7 @@ test: $(BUILD_DIR)/Resources
 	@$(RMAKE) -c test/cards/resistance-fire.txt res/symbols.txt > $(BUILD_DIR)/test/tag-resistance-fire.bin
 	@$(RMAKE) -c test/cards/list-state.txt res/symbols.txt > $(BUILD_DIR)/test/tag-list-state.bin
 	@$(RMAKE) -c test/cards/veto-roll.txt res/symbols.txt > $(BUILD_DIR)/test/tag-veto-roll.bin
+	@$(RMAKE) -c test/cards/roll-noter.txt res/symbols.txt > $(BUILD_DIR)/test/tag-roll-noter.bin
 	@$(RMAKE) -c test/cards/pool-after-add.txt res/symbols.txt > $(BUILD_DIR)/test/tag-pool-after-add.bin
 	@$(RMAKE) -c test/cards/use-twice.txt res/symbols.txt > $(BUILD_DIR)/test/tag-use-twice.bin
 	@$(RMAKE) -c test/cards/turn-pool.txt res/symbols.txt > $(BUILD_DIR)/test/tag-turn-pool.bin

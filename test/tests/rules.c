@@ -77,6 +77,16 @@ TEST(prevent_in_roll_before_cancels_the_roll)
   CHECK_EQ(EvalCode("1 6 0 0 ^DamageRoll"), -1);
 }
 
+// ^RollNote: rules to read join the info line after the DC, each once
+TEST(roll_notes_join_the_info_line)
+{
+  Lenient(true);
+  LoadTestCard("roll-noter");
+  AddEffect(HashStr("Roll Noter"), 0, 0);
+  CheckRoll(HashStr("Athletics"), 12, 0);
+  CHECK(Transcript("info \"DC 12, Topple: DC 13, Push\""));
+}
+
 TEST(pools_fill_after_onadd)
 {
   LoadTestCard("pool-after-add");

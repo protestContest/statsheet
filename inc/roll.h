@@ -130,6 +130,7 @@ void TrapUnrollDie(CalcState *state);
 void TrapSetFlag(CalcState *state);
 void TrapRollDice(CalcState *state);
 void TrapEndRoll(CalcState *state);
+void TrapRollNote(CalcState *state);
 void TrapPickDie(CalcState *state);
 void TrapDice(CalcState *state);
 void TrapDieInfo(CalcState *state);

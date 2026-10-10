@@ -380,7 +380,8 @@ static void LogRoll(Roll *roll)
   }
   n += snprintf(line + n, sizeof line - n, " |%s%s%s", roll->flags & ROLL_ADV ? " Adv" : "",
       roll->flags & ROLL_DISADV ? " Disadv" : "", roll->flags & ROLL_CRIT ? " Crit" : "");
-  if (roll->dc) snprintf(line + n, sizeof line - n, " DC %d", (int)roll->dc);
+  if (roll->dc) n += snprintf(line + n, sizeof line - n, " DC %d", (int)roll->dc);
+  if (roll->info && n < (int)sizeof line - 1) snprintf(line + n, sizeof line - n, " info \"%s\"", roll->info);
   HarnessLog("roll", line);
 }
 

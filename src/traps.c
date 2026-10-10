@@ -102,6 +102,7 @@ static TrapDef trapDefs[] = {
   {"SetFlag", TrapSetFlag},
   {"RollDice", TrapRollDice},
   {"EndRoll", TrapEndRoll},
+  {"RollNote", TrapRollNote},
   {"Dice", TrapDice},
   {"DieInfo", TrapDieInfo},
   {"TestDice", TrapTestDice},

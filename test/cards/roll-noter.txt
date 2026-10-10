@@ -1,0 +1,5 @@
+=E Roll Noter
+category: Other
+roll.before: "Topple: DC 13" ^RollNote "Topple: DC 13" ^RollNote "Push" ^RollNote
+
+A test effect that notes a rule on every roll, once even when noted twice.

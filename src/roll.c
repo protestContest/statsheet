@@ -392,6 +392,34 @@ void TrapRollDice(CalcState *state)
   if (roll) RollDiceNow(roll);
 }
 
+/*
+text ^RollNote: a rule to read on the innermost roll, appended to its info
+line after ", " like the DC; the same text twice shows once. From
+roll.before: the dialog lays out the line as it opens.
+*/
+void TrapRollNote(CalcState *state)
+{
+  Assert(state->top >= 1);
+  char *text = GetString((u32)Pop(state));
+  Roll *roll = Innermost();
+  if (!roll || !text || !*text) return;
+  u32 n = StrLen(text);
+  for (char *p = roll->info; p && *p; ) {
+    char *e = p;
+    while (*e && !(e[0] == ',' && e[1] == ' ')) e++;
+    u32 i = 0;
+    while (i < n && p + i < e && p[i] == text[i]) i++;
+    if (i == n && p + n == e) return;
+    p = *e ? e + 2 : e;
+  }
+  char buf[256];
+  char *end = buf + sizeof buf - 1;
+  char *c = buf;
+  if (roll->info) c = StrAppend(StrAppend(c, end, roll->info), end, ", ");
+  c = StrAppend(c, end, text);
+  roll->info = GetString(InternString(buf, (u32)(c - buf)));
+}
+
 // verdict ^EndRoll: close the innermost roll with that verdict
 void TrapEndRoll(CalcState *state)
 {

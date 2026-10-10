@@ -114,8 +114,8 @@ Leave these as prose, a reminder, or the table's call:
      page, never a row in Defend or the turn lists, and never faked by spending a
      resource.
    - **A rule acting on what the sheet doesn't hold** (the turn order, another
-     creature's numbers: Alert's Initiative swap) is a reminder at that moment (an info
-     row on the initiative roll), not a simulation the player types numbers into.
+     creature's numbers: Alert's Initiative swap) is a reminder at that moment (a note
+     in the initiative roll's info line, `^RollNote`), not a simulation the player types numbers into.
    - **A benefit on saves against a condition** (Dwarf's Advantage against Poisoned):
      automatic when the save's `SaveCondition` is already set up the chain (a repeat
      save sets it), otherwise an offer on the save; no question on every save.
@@ -716,7 +716,7 @@ For a `holdable` item, **equipped means held**: the `equipped` scope and `^Equip
 
 | Hook | When | Contract | For |
 |---|---|---|---|
-| `roll.before` | once, when a roll opens | `--` | **mandatory** modifiers, reminders that can end the roll, shared questions |
+| `roll.before` | once, when a roll opens | `--` | **mandatory** modifiers, rules to read (`^RollNote`), reminders that can end the roll, shared questions |
 | `roll.actions` | collected whenever the dialog changes | `-- offers`; action `--` | **optional** choices: Portent, Lucky, Heroic Inspiration |
 | `roll.after` | after **every** roll step | `--` | automatic fixes on **fresh** dice |
 | `roll.verdict` | the player picks a verdict | `verdict --` (2 crit, 1 pass or hit, 0 fail or miss) | rules that apply on a pass, a fail, a hit or a miss: a reminder (Circle of Power), state for later (the Light property's extra attack, Vex), a follow-up (Graze's damage on a miss) |
@@ -731,7 +731,10 @@ For a `holdable` item, **equipped means held**: the `equipped` scope and `^Equip
 - `roll.verdict` runs in the roll's context (Kind, Weapon, Ability…) once the verdict
   is picked, through a reminder's [Fail] (`0 ^EndRoll`) too; not when the roll is
   dismissed or ends with OK. The roll is closing: no roll verbs.
-- `roll.actions` is pure: build offers, change nothing. **One button per card**: several
+- **A rule to read is a note, not a button:** `"Topple: DC 13 CON save" ^RollNote` in
+  `roll.before` adds it to the info line under the title. Keep it short; the line wraps.
+- `roll.actions` is pure: build offers, change nothing. Its buttons are always things to
+  press, never dimmed reminders. **One button per card**: several
   options go in one offer whose action opens a `^Menu`. Gate each offer on the state of
   the dice it touches (`"value" ^DieInfo` 0 = unrolled).
 - `roll.after`: act only on dice whose `"fresh" ^DieInfo` is 1 (dice the player typed in
@@ -1089,6 +1092,7 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 | `flag ^SetFlag` | `"Advantage"`, `"Disadvantage"`, `"Crit"` (set-only); records Self as a source the player sees on [Select]. On a test whose d20 has rolled, Advantage or Disadvantage adds a second, unrolled d20: `^RollDice` rolls it, and the kept die follows the flag (Lucky) |
 | `^RollDice` | roll every unrolled die |
 | `verdict ^EndRoll` | close the innermost roll: 1 pass/hit, 0 fail/miss (from any roll hook or offer) |
+| `text ^RollNote` | append a rule to read to the innermost roll's info line, after ", " like its DC; the same text twice shows once. From `roll.before`: the dialog lays the line out as it opens |
 | `filter ^PickDie` | `-- die` (-1 cancelled, or none qualifies): the player picks a rolled die. `filter` is 0 for every rolled die, or a quote `die -- 0/1`; the dice it rejects show dimmed and can't be picked. When only one qualifies it's picked without the picker |
 | `^Dice` | `-- list` of every die index (dice are indexed from 0) |
 | `die field ^DieInfo` | `-- value`. Fields: `"value"` (0 = unrolled), `"size"`, `"fresh"` (0/1), `"group"`, `"source"` (the instance that added its group), `"type"` (its group's damage type, 0 for none), `"test"` (0/1: a test d20) |
