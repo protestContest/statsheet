@@ -696,7 +696,7 @@ kept on the instance (model.md "Durations").
   (`…rest.end: ^RemoveSelf`, their "X ends" rows, the "over 24 hours?" questions);
   the generic Spell effect's too. `10 rnd` and longer become minutes.
 
-**Visible result:** Bless cast in combat reads "1 min", then "9 rnd" after your next
+**Visible result:** Bless cast in combat reads "10 rnd", then "9 rnd" after your next
 turn, and ends after ten; out of combat Light reads "1 hr", and a short rest lists
 "Light ends" and ends it; Mage Armor (8 hr) reads "7 hr" after a short rest.
 
