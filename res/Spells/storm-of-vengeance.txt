@@ -3,7 +3,7 @@ level: 9
 school: Conjuration
 time: Action
 classes: Druid
-range: 1 mile
+range: 1 mi
 duration: 1 min
 flags: VSC
 onuse: _ SpellSaveDC "CON save DC %d; fail: damage, Deafened" ^Alert

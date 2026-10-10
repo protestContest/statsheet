@@ -142,24 +142,6 @@ static void RebuildVisible(SpellbookPage *page)
 // list ------------------------------------------------------------------
 
 
-// buf holds 16: up to 12 digits and the unit
-static char *AbbrevRange(char *range, char *buf)
-{
-  if (IsDigit(range[0])) {
-    char *cur = buf;
-    char *r = range;
-    while (IsDigit(*r) && cur < buf + 12) *cur++ = *r++;
-    while (IsDigit(*r)) r++;
-    if (*r) r++;  // the space; then "feet" or "mile"
-    *cur++ = *r == 'm' ? 'm' : 'f';
-    *cur++ = *r == 'm' ? 'i' : 't';
-    *cur = 0;
-    return buf;
-  }
-  if (StrEq(range, "Unlimited")) return "Unl";
-  return range;  // Self, Touch
-}
-
 static void TruncateTo(char *text, char *buf, u32 bufLen, i16 width)
 {
   u32 len = 0;
@@ -181,7 +163,7 @@ static void SpellListDraw(View *view)
   // right-aligned columns, packed from the right edge
   i16 colGap = 6;
   i16 attrsW = (i16)TextWidth("CR");
-  i16 rangeW = (i16)TextWidth("120ft");
+  i16 rangeW = (i16)TextWidth("120 ft");  // ranges print as written
   i16 timeW = (i16)TextWidth("10 min");
   i16 levelW = (i16)TextWidth("2");
 
@@ -228,7 +210,7 @@ static void SpellListDraw(View *view)
     MoveTo(timeX + timeW - (i16)TextWidth(time), baseline);
     Print(time);
 
-    char *range = AbbrevRange(GetString(SpellRange(spell)), buf);
+    char *range = GetString(SpellRange(spell));
     MoveTo(rangeX + rangeW - (i16)TextWidth(range), baseline);
     Print(range);
 
@@ -396,12 +378,11 @@ static void SpellMeta(Card *spell, char *left, char *right)
   }
   *cur = 0;
 
-  char buf[16];
   metaEnd = right + META_SIZE - 1;
   cur = right;
   cur = AppendPacked(cur, GetString(SpellTime(spell)));
   cur = Append(cur, " ");
-  cur = Append(cur, AbbrevRange(GetString(SpellRange(spell)), buf));
+  cur = AppendPacked(cur, GetString(SpellRange(spell)));
   cur = Append(cur, " ");
   cur = AppendPacked(cur, GetString(SpellDuration(spell)));  // "Inst", "1 min"
   cur = Append(cur, " ");

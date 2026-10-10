@@ -3,7 +3,7 @@ level: 8
 school: Divination
 time: Action
 classes: Wizard
-range: Unlimited
+range: Inf
 duration: 24 hr
 flags: VSE
 

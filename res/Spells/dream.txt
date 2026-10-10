@@ -3,7 +3,7 @@ level: 5
 school: Illusion
 time: 1 min
 classes: Bard Warlock Wizard
-range: Special
+range: Inf
 duration: 8 hr
 flags: VS
 onuse: _ "Are you the messenger?" "Other" "You" ^Confirm {"You" "Other"} \ @ "Dream" ^AddDependent

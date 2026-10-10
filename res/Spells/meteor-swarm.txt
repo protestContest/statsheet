@@ -3,7 +3,7 @@ level: 9
 school: Evocation
 time: Action
 classes: Sorcerer Wizard
-range: 1 mile
+range: 1 mi
 duration: Inst
 flags: VS
 onuse: _ SpellSaveDC "DEX save DC %d; half on a success; overlaps hit once" ^Alert

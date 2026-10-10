@@ -3,7 +3,7 @@ level: 8
 school: Conjuration
 time: 1 min
 classes: Druid
-range: 1 mile
+range: 1 mi
 duration: 6 rnd
 flags: VSC
 onuse: _ SpellSaveDC "STR save DC %d; half on success" ^Alert

@@ -3,7 +3,7 @@ level: 7
 school: Illusion
 time: Action
 classes: Bard Wizard
-range: 500 miles
+range: 500 mi
 duration: 24 hr
 flags: VSC
 material: Statuette 5

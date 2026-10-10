@@ -297,7 +297,7 @@ onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
 | `school` | `Abjuration` `Conjuration` `Divination` `Enchantment` `Evocation` `Illusion` `Necromancy` `Transmutation` |
 | `time` | a time (below): `Action`, `Bonus`, `React`, or a length: `1 min`, `10 min`, `1 hr`, `8 hr`, `12 hr`, `24 hr`. A Reaction's trigger is prose in the description |
 | `classes` | class names: `Cleric Wizard` (the class spell lists it's on) |
-| `range` | `Self`, `Touch`, `Sight`, `Unlimited`, `Special`, or a distance: `30 ft`, `1 mile` |
+| `range` | `Self`, `Touch`, `Sight`, `Inf` (any distance the description allows: Sending, Telepathy, Dream), or an integer and a unit, `in`, `ft` or `mi`: `30 ft`, `1 mi`, `500 mi`. The packer refuses anything else; the app shows it as written |
 | `duration` | a time (below): `Inst` (instantaneous), `Inf` (until dispelled, or a duration the rules leave special, Creation's), or a length: `1 rnd`, `6 rnd`, `1 min`, `10 min`, `1 hr`, `8 hr`, `24 hr`, `7 day` |
 
 **A time** (`time` and `duration` alike) is one of the keywords `Action`, `Bonus`,

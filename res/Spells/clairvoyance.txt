@@ -3,7 +3,7 @@ level: 3
 school: Divination
 time: 10 min
 classes: Bard Cleric Sorcerer Wizard
-range: 1 mile
+range: 1 mi
 duration: 10 min
 flags: VSC
 material: Jeweled Horn 100 or Glass Eye 100

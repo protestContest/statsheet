@@ -245,7 +245,7 @@ string +1
 string +2
 string +3
 string 1 hr
-string 1 mile
+string 1 mi
 string 1 min
 string 1 rnd
 string 1,000 GP

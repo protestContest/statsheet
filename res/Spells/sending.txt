@@ -3,7 +3,7 @@ level: 3
 school: Divination
 time: Action
 classes: Bard Cleric Wizard
-range: Unlimited
+range: Inf
 duration: Inst
 flags: VS
 onuse: _ "Target on another plane?" "Yes" "No" ^Confirm 0 = [] ?

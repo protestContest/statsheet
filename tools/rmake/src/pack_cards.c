@@ -174,6 +174,28 @@ static void CheckTimes(CardSrc *card, char *file)
   char *duration = FieldValue(card, "duration");
   if (time) CheckTime(time, "time", file, card->name);
   if (duration) CheckTime(duration, "duration", file, card->name);
+
+  // a range (guide §C.3): a keyword (Self, Touch, Sight, Inf), or an integer
+  // and a unit (in, ft, mi): `60 ft`, `1 mi`
+  char *range = FieldValue(card, "range");
+  if (!range) return;
+  static const char *words[] = {"Self", "Touch", "Sight", "Inf", NULL};
+  for (const char **w = words; *w; w++) {
+    if (strcmp(range, *w) == 0) return;
+  }
+  static const char *units[] = {"in", "ft", "mi"};
+  char *p = range;
+  if (*p >= '1' && *p <= '9') {
+    while (*p >= '0' && *p <= '9') p++;
+    if (*p++ == ' ') {
+      for (u32 i = 0; i < sizeof units / sizeof *units; i++) {
+        if (strcmp(p, units[i]) == 0) return;
+      }
+    }
+  }
+  fprintf(stderr, "%s: \"%s\": range \"%s\" isn't Self, Touch, Sight, Inf, or an "
+      "integer and a unit (in, ft, mi)\n", file, card->name, range);
+  exit(99);
 }
 
 // `flags` accepts a bare integer or space-separated words
