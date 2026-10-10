@@ -672,6 +672,30 @@ Medic spends a kit use.
 the message, so the Arcane Ward effect (not the feature) owns the ward; a message
 returns a number or a string. 300 host tests pass.
 
+## Stage 19. Effects count down
+
+An effect's duration is a keyword or a **ttl**: a time-to-live counter in rounds,
+kept on the instance (model.md "Durations").
+
+- **Grammar:** `rnd` only below a minute (1–9 rnd); a minute or more is `min`, `hr`
+  or `day`. The packer enforces it.
+- **The ttl:** an effect added during a cast takes the cast's Duration (upcasts
+  included); otherwise its card's `duration`. A time converts to rounds (`1 hr` is
+  600); a keyword (`Inf`) sets none. `time ^SetDuration` changes Self's the same way.
+  Saved with the effect.
+- **In combat:** each of your turns takes 1 off every ttl before `turn.start`; at 0 the
+  effect ends. The row reads "7 rnd".
+- **Out of combat:** time doesn't pass. The row reads rounds below a minute, else
+  whole minutes, hours or days, rounded up ("6 min", "1 hr"). A keyword shows as
+  written ("Inf").
+- **Rests are unchanged:** cards end their effects at rests as now (guide §K.2).
+- **Cards (Statpack):** the per-card turn countdowns go (`turns` slots, their
+  `turn.start` and " turns" labels), the generic Spell effect's too; `10 rnd` and
+  longer become minutes.
+
+**Visible result:** Bless cast in combat reads "10 rnd", then "9 rnd" after your next
+turn, and ends after ten; out of combat Light reads "1 hr".
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and
