@@ -2,7 +2,7 @@
 category: Wizard
 levels: 18
 pinned: 1
-state: { m1: 0, m2: 0 }
+state: { m1: 0, m2: 0, swap: 0 }
 setup: { { "Mastered spells" [
       { 0 1 } [ : {"m1" "m2"} \ @ \ 1 + (
         ) : ( "Choose a level %d spell (Action) from your book" ^Format
@@ -12,7 +12,13 @@ setup: { { "Mastered spells" [
         : # 0 = [ _ _ ] ? 0 @ \ ^SetState ] ^Each
       "m1" ^GetState 0 = "m2" ^GetState 0 = | 0 =
     ] [ "m1" ^GetState "m2" ^GetState : 0 = [ _ ] ? \ : 0 = [ _ ] ? \ "%s, %s" ^Format ] 1 {"m1" "m2"} } }
-longrest.rows: { { "Change Spell Mastery spells" [ 1 ] 0 1 {} } }
+longrest.rows: { { "Replace a mastered spell" [
+      "Replace which spell?" { "m1" ^GetState "m2" ^GetState } ^Menu : 0 < [ _ 0 ] ?
+      {"m1" "m2"} \ @ (
+      "Choose a replacement" { { "level" ) : ( ^GetState "level" ^SpellInfo "known" 1 "time" "Action" }
+        ^SpellQuery [ ) : ( ^GetState = 0 = ] ^Filter [ ( { ) : } ] ^Each }
+      1 {} ^Choose : # 0 = [ _ ) _ 0 ] ? 0 @ ) ^SetState 1 "swap" ^SetState 1
+    ] 0 "m1" ^GetState 0 = "m2" ^GetState 0 = | 0 = {"swap"} } }
 spells.prepared: { "m1" ^GetState "m2" ^GetState } [ 0 = 0 = ] ^Filter
 cast.methods: : "m1" ^GetState = \ "m2" ^GetState = | 0 = [ {} ] ?
   { { "Spell Mastery: at will" [ "level" ^SpellInfo ] 0 1 } }

@@ -1,7 +1,7 @@
 =F Weapon Master
 category: General Feats
 prereq: Level 3 >
-state: { asi: {}, kind: {} }
+state: { asi: {}, kind: {}, swap: 0 }
 onremove: "asi" ^GetState ^RevertStats  "kind" ^GetState [ "Mastery" \ 1 ^LoseProf ] ^Each
 setup: {
   { "Ability Score Increase" [
@@ -16,7 +16,14 @@ setup: {
       "kind" ^GetState [ "Mastery" \ 1 ^LoseProf ] ^Each
       : "kind" ^SetState [ "Mastery" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"kind"} } }
-longrest.rows: { { "Change the mastery weapon" [ 0 ] 0 0 {} } }
+longrest.rows: { { "Change the mastery weapon" [
+      "Choose a kind of weapon"
+      { {"type" "weapon"} ^ItemQuery [ "Weapon" \ ^Prof 0 > ] ^Filter [ ( { ) : } ] ^Each }
+      1 "kind" ^GetState ^Choose : # 1 = 0 = [ _ 0 ] ?
+      : 0 @ [ "kind" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] . = [ _ 0 ] ?
+      "kind" ^GetState [ "Mastery" \ 1 ^LoseProf ] ^Each
+      : "kind" ^SetState [ "Mastery" \ 1 ^GainProf ] ^Each 1 "swap" ^SetState 1
+    ] [ "kind" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"swap"} } }
 
 Prerequisite: Level 4+
 Ability Score Increase: +1 to Strength or Dexterity (max 20).

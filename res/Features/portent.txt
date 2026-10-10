@@ -2,39 +2,42 @@
 category: Wizard
 levels: 3
 pinned: 1
-state: { d1: 0, d2: 0, d3: 0, extra: 0 }
-longrest.end: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState  0 "d3" ^SetState  0 "extra" ^SetState
+state: { d1: 0, u1: 0, d2: 0, u2: 0, d3: 0, u3: 0, extra: 0 }
+onadd: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState  0 "u1" ^SetState  0 "u2" ^SetState
+longrest.end: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState  0 "u1" ^SetState  0 "u2" ^SetState
+  0 "d3" ^SetState  0 "u3" ^SetState  0 "extra" ^SetState
 longrest.rows: { { "New Portent rolls" [ 0 ] 0 0 {} } }
-msg.add: _ 20 ^Rand "d3" ^SetState  1 "extra" ^SetState 1
+msg.add: _ 20 ^Rand "d3" ^SetState  0 "u3" ^SetState  1 "extra" ^SetState 1
 roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
-  "d1" ^GetState "d2" ^GetState + "d3" ^GetState + 0 = [ {} ] ?
+  "u1" ^GetState 0 = "u2" ^GetState 0 = | "extra" ^GetState "u3" ^GetState 0 = & | 0 = [ {} ] ?
   { { "Portent" [
-    "Portent: replace the d20 with" { { "d1" ^GetState "%d" ^Format "d1" ^GetState 0 > }
-      { "d2" ^GetState "%d" ^Format "d2" ^GetState 0 > }
-      [ "extra" ^GetState [ { "d3" ^GetState "%d" ^Format "d3" ^GetState 0 > } ] ? ] . } ^Menu
+    "Portent: replace the d20 with" { { "d1" ^GetState "%d" ^Format "u1" ^GetState 0 = }
+      { "d2" ^GetState "%d" ^Format "u2" ^GetState 0 = }
+      [ "extra" ^GetState [ { "d3" ^GetState "%d" ^Format "u3" ^GetState 0 = } ] ? ] . } ^Menu
     : 0 < [ _ ] ?
-    { "d1" "d2" "d3" } \ @
-    : ^GetState : 0 = [ _ _ ] ?
-    ( 0 \ ^SetState
-    ^TestDice [ ) : ( ^SetDie ] ^Each
-    ) _ ^RollDice ] 0 1 } }
-onuse: "Portent: a creature's d20 becomes" { { "d1" ^GetState "%d" ^Format "d1" ^GetState 0 > }
-    { "d2" ^GetState "%d" ^Format "d2" ^GetState 0 > }
-    [ "extra" ^GetState [ { "d3" ^GetState "%d" ^Format "d3" ^GetState 0 > } ] ? ] . } ^Menu
+    { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @
+    : 1 @ ^GetState [ _ ] ?
+    : 1 @ 1 \ ^SetState  0 @ ^GetState
+    ( ^TestDice [ ) : ( ^SetDie ] ^Each ) _ ^RollDice ] 0 1 } }
+onuse: "u1" ^GetState "u2" ^GetState & "extra" ^GetState 0 = "u3" ^GetState | &
+    [ "No Portent rolls left" ^Alert 0 ] ?
+  "Portent: a creature's d20 becomes" { { "d1" ^GetState "%d" ^Format "u1" ^GetState 0 = }
+      { "d2" ^GetState "%d" ^Format "u2" ^GetState 0 = }
+      [ "extra" ^GetState [ { "d3" ^GetState "%d" ^Format "u3" ^GetState 0 = } ] ? ] . } ^Menu
   : 0 < [ _ 0 ] ?
-  { "d1" "d2" "d3" } \ @
-  : ^GetState : 0 = [ _ _ 0 ] ?
-  "Their d20 becomes %d; declare before the roll" ^Alert
-  0 \ ^SetState 1
+  { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @
+  : 1 @ ^GetState [ _ 0 ] ?
+  : 1 @ 1 \ ^SetState  0 @ ^GetState "Their d20 becomes %d" ^Alert 1
 onedit: "Portent: correct which roll?" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format
     [ "extra" ^GetState [ "d3" ^GetState "%d" ^Format ] ? ] . } ^Menu
   : 0 < [ _ ] ?
-  { "d1" "d2" "d3" } \ @
-  "Foretelling roll (0 = used)" 0 20 ^AskNumber : 0 < [ _ _ ] ?
-  \ ^SetState
-viewdef: [ "d1" ^GetState ] ^Value  [ "d2" ^GetState ] ^Value
-  [ "extra" ^GetState [ [ "d3" ^GetState ] ^Value ] ? ] .
+  { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @
+  "Foretelling roll" 1 20 ^AskNumber : 0 < [ _ _ ] ?
+  \ : ( 0 @ ^SetState )
+  "Used?" "Used" "Unused" ^Confirm \ 1 @ ^SetState
+viewdef: [ "d1" ^GetState "u1" ^GetState ] ^Spent  [ "d2" ^GetState "u2" ^GetState ] ^Spent
+  [ "extra" ^GetState [ [ "d3" ^GetState "u3" ^GetState ] ^Spent ] ? ] .
 
 Glimpses of the future begin to press on your awareness. Whenever you finish a Long Rest, roll two d20s and record the numbers rolled. You can replace any D20 Test made by you or a creature that you can see with one of these foretelling rolls. You must choose to do so before the roll, and you can replace a roll in this way only once per turn.
 Each foretelling roll can be used only once. When you finish a Long Rest, you lose any unused foretelling rolls.

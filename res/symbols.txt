@@ -588,6 +588,7 @@ string size
 string skill
 string spell
 string spells
+string swap
 string time
 string tool
 string turns

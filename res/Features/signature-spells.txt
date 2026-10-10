@@ -7,7 +7,7 @@ setup: { { "Signature spells" [
       "Choose two level 3 spells from your book"
       { { "level" 3 "known" 1 } ^SpellQuery [ ( { ) : } ] ^Each }
       2 { "s1" ^GetState "s2" ^GetState } [ 0 = 0 = ] ^Filter ^Choose
-      : # 2 < [ _ "Pick two spells" ^Alert 0 ] ?
+      : # 2 < [ _ 0 ] ?
       : 0 @ "s1" ^SetState 1 @ "s2" ^SetState 1
     ] [ "s1" ^GetState 0 = [ 0 ] ? "s1" ^GetState "s2" ^GetState "%s, %s" ^Format ] 1 {"s1" "s2"} } }
 spells.prepared: { "s1" ^GetState "s2" ^GetState } [ 0 = 0 = ] ^Filter

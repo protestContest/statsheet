@@ -109,7 +109,8 @@ TEST(portent_then_inspiration)
   CHECK(Transcript(seen));
   CHECK(Transcript("Arcana buttons: [Portent] [Roll]"));
   CHECK_EQ(EvalCode("\"Heroic Inspiration\" \"has\" {} ^Send"), 0);
-  CHECK_EQ(EvalAs(portent, "\"d1\" ^GetState"), 0);
+  CHECK_EQ(EvalAs(portent, "\"d1\" ^GetState"), d1);  // remembered,
+  CHECK_EQ(EvalAs(portent, "\"u1\" ^GetState"), 1);   // and marked used
 }
 
 // a guard's body in a host-called offer action returns from the action

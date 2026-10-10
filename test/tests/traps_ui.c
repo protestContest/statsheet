@@ -219,7 +219,8 @@ TEST(charges_binds_total_and_used)
 TEST(spent_binds_value_and_used)
 {
   View *v = Only(Row("[ 17 1 ] ^Spent"));
-  CHECK(IsSpentView(v));
+  u8 dummy[] = "[ 0 0 ]";
+  CHECK(SameKind(v, (View*)NewSpentView(dummy)));
   i32 value, used;
   EvalQuote2(((SpentView*)v)->binding, &value, &used);
   CHECK_EQ(value, 17);
