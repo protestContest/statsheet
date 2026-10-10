@@ -23,6 +23,8 @@ i16 ChargesWidth(i32 total)
   return (i16)(total*(ChargeCellSize() - 1) + 1);
 }
 
+#define chargesGutter 4
+
 void DrawCharges(i16 left, i16 top, i32 total, i32 used)
 {
   i16 sz = ChargeCellSize();
@@ -67,7 +69,7 @@ static void ChargesDraw(View *view)
   i16 top = view->bounds.top
       + (view->bounds.bottom - view->bounds.top - ChargeCellSize())/2;
   SetBackground(BG);
-  DrawCharges(view->bounds.left, top, total, used);
+  DrawCharges(view->bounds.left + chargesGutter, top, total, used);
 }
 
 static void ChargesDestroy(View *view) { Free(view); }
@@ -81,8 +83,9 @@ static ChargesView *NewCharges(u8 *binding, Instance *pool, u32 slot)
   i32 total, used;
   ChargesValues(charges, &total, &used);
 
+  // a leading gutter separates the pips from a label before them
   Rect bounds;
-  SetRect(&bounds, 0, 0, ChargesWidth(total), LineHeight());
+  SetRect(&bounds, 0, 0, chargesGutter + ChargesWidth(total), LineHeight());
   InitView((View*)charges, &bounds, ChargesDraw, nil, nil, ChargesDestroy);
   return charges;
 }
