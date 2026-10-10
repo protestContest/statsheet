@@ -395,9 +395,9 @@ static void RunItemMenu(ItemsPage *page)
   bool container = ItemIsContainer(def);
 
   enum { actOpen, actAttack, actUse, actEdit, actEquip, actAttune,
-         actPutIn, actTakeOut, actDrop };
-  i16 acts[10];
-  MenuItem items[10] = {0};
+         actPutIn, actTakeOut, actSell, actDrop };
+  i16 acts[11];
+  MenuItem items[11] = {0};
   u32 count = 0;
 
   if (container) {  // a container leads with Open/Close
@@ -432,12 +432,22 @@ static void RunItemMenu(ItemsPage *page)
     items[count].label = "Take out";
     acts[count++] = actTakeOut;
   }
+  // the sale price (model.md "Equipment"): half the item's own price, as the
+  // rules' "Equipment fetches half its cost when sold"; the prompt confirms
+  // it (a gem keeps its full value)
+  static char saleText[16];
+  i32 sale = (i32)item->price / 2;
+  StrAppend(NumToString(sale, saleText), saleText + sizeof saleText - 1, " GP");
+  if (!container || ContainerIsEmpty(item)) {  // a full one: empty it first
+    items[count].label = "Sell";
+    acts[count++] = actSell;
+  }
   items[count].label = "Drop";
   acts[count++] = actDrop;
 
   for (u32 i = 0; i < count; i++) {
     items[i].handler = nil;
-    items[i].detail = nil;
+    items[i].detail = acts[i] == actSell ? saleText : nil;
     items[i].disabled = false;
     // attuning is refused at the limit
     if (acts[i] == actAttune && !(item->flags & INST_ATTUNED)
@@ -460,6 +470,13 @@ static void RunItemMenu(ItemsPage *page)
   case actAttune: SetItemAttuned(n, !(item->flags & INST_ATTUNED)); break;
   case actPutIn:  RunPutItemIn(n); break;
   case actTakeOut: TakeItemOut(n); break;
+  case actSell: {
+    i32 gold = RunNumberPrompt("Sell for (GP)", sale, 0, 999999);
+    if (gold < 0) break;
+    UpdateStat(GetStat("Gold"), StatValue("Gold") + gold);
+    DropItemAt(n);  // one unit: a stack keeps the rest
+    break;
+  }
   case actDrop:
     // dropping a stateful or attuned item destroys what can't be rebuilt
     // (charges, the attunement) — those confirm; so does a non-empty
