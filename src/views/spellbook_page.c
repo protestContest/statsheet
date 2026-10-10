@@ -490,15 +490,29 @@ static void PageScroll(SpellbookPage *page, i32 dir)
   PlaceCursor(page);
 }
 
+// the page menu's entry reads what it will do: Filter Prepared, or Show All
+static char filterLabel[16] = "Filter Prepared";
+
+static void TogglePrepared(SpellbookPage *page)
+{
+  preparedOnly = !preparedOnly;
+  CopyStr(preparedOnly ? "Show All" : "Filter Prepared", filterLabel);
+  RebuildVisible(page);
+  RedrawPage();
+  PlaceCursor(page);
+}
+
+static void Filter(void) { TogglePrepared(spellbook); }
+
+// a leaf: the menus close, and the page shows its new list
+static void FilterAction(void) { SetPendingMenuLeaf(Filter); }
+
 static bool SpellbookPageInput(View *view, u16 input)
 {
   SpellbookPage *page = (SpellbookPage*)view;
 
-  if (KeyPressed(BTN_B)) {  // Show Prepared / Show All
-    preparedOnly = !preparedOnly;
-    RebuildVisible(page);
-    RedrawPage();
-    PlaceCursor(page);
+  if (KeyPressed(BTN_B)) {  // the menu's Filter Prepared / Show All
+    TogglePrepared(page);
     return false;
   }
 
@@ -654,6 +668,7 @@ void InitSpellbookPage(SpellbookPage *page)
   page->selected = 0;
   page->cursorSprite = NewSprite(&cursorDef);
   SetPageAction(&page->asView, "Learn Spell", LearnSpellAction);
+  SetPageAction(&page->asView, filterLabel, FilterAction);
   page->knownSeen = KnownVersion();
   page->visible = 0;
   page->list.bounds.left = 0;

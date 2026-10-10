@@ -376,8 +376,9 @@ shows the spent slot at once.
 The list shows every known spell plus every always-prepared spell from features
 (`spells.prepared`), sorted by level, so everything the character can cast is on the
 page. Ready spells (prepared, always-prepared, and cantrips) carry a dot in the left
-gutter. A prepared-only filter is among the page's Start-menu extras, beside Learn
-Spell.
+gutter. The page's Start-menu extras are Learn Spell and **Filter Prepared** (the
+title becomes "Prepared Spells"; the entry then reads **Show All**); [B] toggles it
+too.
 
 [A] on a spell opens its **actions menu**:
 
