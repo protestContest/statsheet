@@ -18,6 +18,5 @@ onadd: ACBonus 5 + "ACBonus" ^SetStat
 onremove: ACBonus 5 - "ACBonus" ^SetStat
 damage.before: "DamageType" ^Ask "Force" = [ _ "Shield: Magic Missile?" "Yes" "No"
   ^Confirm [ 0 ^Immune 0 ] ? 0 ] ? _ 0
-combat.end: ^RemoveSelf
 
 You have +5 AC until the start of your next turn, and take no damage from Magic Missile.

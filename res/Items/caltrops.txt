@@ -18,6 +18,5 @@ Caltrops you spread over a 5-foot square. When you enter the area yourself, use 
 category: Item Effects
 duration: 1 rnd
 onadd: 0 "Can't Move" ^AddDependent
-combat.end: ^RemoveSelf
 
 You stepped on Caltrops: your Speed is 0 until the start of your next turn.

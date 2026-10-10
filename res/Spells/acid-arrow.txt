@@ -22,6 +22,5 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .
   4 0 "Acid" ^DamageRoll 0 < 0 = ] ^WithContext : [ ^RemoveSelf ] ?
-combat.end: ^RemoveSelf
 
 Trigger at the end of the target's next turn to roll the later Acid damage (2d4, plus 1d4 per slot level above 2).

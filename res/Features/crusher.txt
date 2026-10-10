@@ -28,6 +28,5 @@ Enhanced Crit. When you score a Critical Hit that deals Bludgeoning damage to a 
 =E Crusher Crit
 category: Feature Effects
 duration: 1 rnd
-combat.end: ^RemoveSelf
 
 Attack rolls against the creature you scored a Critical Hit on (with Bludgeoning damage) have Advantage until the start of your next turn.

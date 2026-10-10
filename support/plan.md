@@ -672,7 +672,7 @@ Medic spends a kit use.
 the message, so the Arcane Ward effect (not the feature) owns the ward; a message
 returns a number or a string. 300 host tests pass.
 
-## Stage 19. Effects count down
+## Stage 19. Effects count down *(done)*
 
 An effect's duration is a keyword or a **ttl**: a time-to-live counter in rounds,
 kept on the instance (model.md "Durations").
@@ -699,6 +699,9 @@ kept on the instance (model.md "Durations").
 **Visible result:** Bless cast in combat reads "10 rnd", then "9 rnd" after your next
 turn, and ends after ten; out of combat Light reads "1 hr", and a short rest lists
 "Light ends" and ends it; Mage Armor (8 hr) reads "7 hr" after a short rest.
+
+**Done:** against Statpack d5b3b9d. Beyond the plan: combat's end ends every effect under a
+minute; effects with widgets show their time after them. 306 host tests pass.
 
 ## Where the code differs from the docs
 
