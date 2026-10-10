@@ -1,6 +1,6 @@
 =F Heroic Inspiration
 category: Other
-levels: 1
+level: 1
 pinned: 1
 state: { inspired: 0 }
 roll.actions: "inspired" ^GetState 0 = [ {} ] ?

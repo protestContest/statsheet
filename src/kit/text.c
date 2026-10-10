@@ -43,10 +43,13 @@ static i16 DoChar(char c, FontRec *rec, bool draw)
   u8 offset, width;
   i16 loc, img_width, index, first_word, last_word, leading_bits, trailing_bits;
 
-  /* find the table index for this char; default to the missing char */
+  /* find the table index for this char; default to the missing char. The
+     byte is unsigned: MacRoman's upper half (accents, curly quotes, dashes)
+     is real glyphs, not negative numbers */
+  i16 code = (u8)c;
   index = table_size - 1;
-  if (c >= rec->first_char && c <= rec->last_char) {
-    index = c - rec->first_char;
+  if (code >= rec->first_char && code <= rec->last_char) {
+    index = code - rec->first_char;
   }
 
   ow = ow_table[index];

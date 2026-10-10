@@ -39,7 +39,6 @@ bool IsRulesCard(Card *def);
 // boundary; a level-up gives parentless `levels` features their new level
 void RunPendingLevelChange(void);
 void ForgetLevel(void);  // a new or loaded character: no level reached yet
-void GrantNewLevel(i32 level);
 // an instance's id as a source — what its own grants, learns, and effects
 // tag their Source with
 u32 FeatureSourceId(Feature *feat);

@@ -281,16 +281,9 @@ bool PolicyMany(Card *def)
 }
 
 // "Name (Variant)"; a feature granted at several levels reads by its level,
-// "Feat (Level 4)"
+// "Elf (Wood Elf)": the name, and the variant when it has one
 char *InstanceLabel(Instance *inst)
 {
-  u32 n = 0;
-  if (!inst->variant && inst->def->type == 'F' && inst->level
-      && CardList(inst->def, HashStr("levels"), &n) && n > 1) {
-    char buf[12] = "Level ";
-    *NumToString(inst->level, buf + 6) = 0;
-    return VariantLabel(inst->def->id, InternString(buf, StrLen(buf)));
-  }
   return VariantLabel(inst->def->id, inst->variant);
 }
 

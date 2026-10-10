@@ -1,6 +1,6 @@
 =F Expert Divination
 category: Wizard
-levels: 6
+level: 6
 cast.after: : 2 < [ _ _ ] ? \ "school" ^SpellInfo "Divination" = 0 = [ _ ] ?
   1 - 5 ^Min ( { ) [ 1 + ] ^Times }
   [ { L1SlotsUsed L2SlotsUsed L3SlotsUsed L4SlotsUsed L5SlotsUsed } \ 1 - @ 0 > ] ^Filter

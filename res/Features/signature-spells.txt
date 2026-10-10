@@ -1,6 +1,6 @@
 =F Signature Spells
 category: Wizard
-levels: 20
+level: 20
 pinned: 1
 state: { s1: 0, s2: 0, u1: pool [1] short, u2: pool [1] short }
 setup: { { "Signature spells" [

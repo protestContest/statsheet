@@ -1,6 +1,6 @@
 =F Portent
 category: Wizard
-levels: 3
+level: 3
 pinned: 1
 state: { d1: 0, u1: 0, d2: 0, u2: 0, d3: 0, u3: 0, extra: 0 }
 onadd: 20 ^Rand "d1" ^SetState  20 ^Rand "d2" ^SetState  0 "u1" ^SetState  0 "u2" ^SetState

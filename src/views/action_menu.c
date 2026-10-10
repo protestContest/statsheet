@@ -381,7 +381,6 @@ bool RunLevelUp(void)
   UpdateStat(level, newLevel);
 
   FireHook("levelup.after");
-  GrantNewLevel(newLevel);
 
   // the level's subtree; a row that widens the grants (the level-3
   // subclass pick) grows the open tree in place. [B] asks to cancel, which

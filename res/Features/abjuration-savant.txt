@@ -1,6 +1,6 @@
 =F Abjuration Savant
 category: Wizard
-levels: 3
+level: 3
 state: { picks: {}, picks5: {}, picks7: {}, picks9: {}, picks11: {}, picks13: {}, picks15: {}, picks17: {} }
 setup: { { "Abjuration Spells" [
       "picks" ^GetState ^ForgetSpells

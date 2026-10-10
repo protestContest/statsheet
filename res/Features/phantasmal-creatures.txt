@@ -1,6 +1,6 @@
 =F Phantasmal Creatures
 category: Wizard
-levels: 6
+level: 6
 state: { beast: pool [1] long, fey: pool [1] long }
 onadd: 0 { "Summon Beast" "Summon Fey" } ^LearnSpells
 spells.prepared: { "Summon Beast" "Summon Fey" }

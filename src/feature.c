@@ -1,4 +1,5 @@
 #include "feature.h"
+#include "context.h"
 #include "effect.h"
 #include "item.h"
 #include "instance.h"
@@ -26,7 +27,7 @@ u32 NumFeatures(void) { return NumOfKind('F'); }
 
 Feature *FeatureAt(u32 n) { return NthOfKind('F', n); }
 
-static u32 hViewdef, hOnUse, hOnEdit, hOnAdd, hOnRemove, hLevels;
+static u32 hViewdef, hOnUse, hOnEdit, hOnAdd, hOnRemove, hLevel;
 
 // the OnFeatureChange observer: the open checklist, notified as grants and
 // revokes reshape the granted set mid-sitting (offers.c)
@@ -170,15 +171,8 @@ static Feature *GrantedBy(Card *def, u32 variant, u32 source, i32 level)
   return nil;
 }
 
-// the levels a card is granted at: its `levels` list or number; none: 0
-static i32 *GrantLevels(Card *def, u32 *n, i32 *one)
-{
-  i32 *levels = CardList(def, hLevels, n);
-  if (levels) return levels;
-  *one = CardInt(def, hLevels, 0);
-  *n = *one ? 1 : 0;
-  return *one ? one : nil;
-}
+// the level a card is granted at (its `level`), or 0 for none
+static i32 GrantLevel(Card *def) { return CardInt(def, hLevel, 0); }
 
 static i32 CurrentLevel(void) { return Max(1, StatValue("Level")); }
 
@@ -204,30 +198,31 @@ static Feature *GrantAt(Card *def, u32 variant, u32 source, i32 level)
   return feat;
 }
 
-// the last instance granted or already there; nil when no listed level has
-// come yet
+/*
+The level a grant records: the card's `level`; else a level checklist's
+("Level" ^Context: a feat picked on the Wizard's level-8 row is a level-8
+feature); else its parent's; a root (Character, a creation pick) level 1's,
+a card added by hand the current level's.
+*/
+static i32 GrantedLevel(Card *def, u32 source)
+{
+  i32 level = GrantLevel(def);
+  if (level) return level;
+  if (ChainField(HashStr("Level"), &level) && level > 0) return level;
+  Instance *parent = source ? InstanceById(source) : nil;
+  bool root = IsOriginCard(def) || def->id == HashStr("Character");
+  return parent && parent->level ? parent->level : root ? 1 : CurrentLevel();
+}
+
+// the instance granted or already there (per card, variant, source and
+// level: a repeatable feat taken at 4 and 8 is two); nil when its level
+// hasn't come yet
 Feature *GrantFeatureFrom(Card *def, u32 variant, u32 source)
 {
-  i32 one;
-  u32 n;
-  i32 *levels = GrantLevels(def, &n, &one);
-  if (!levels) {
-    Feature *had = GrantedBy(def, variant, source, -1);
-    if (had) return had;
-    // its parent's level; a root (Character, a creation pick) is level 1's,
-    // a card added by hand the current level's
-    Instance *parent = source ? InstanceById(source) : nil;
-    bool root = IsOriginCard(def) || def->id == HashStr("Character");
-    i32 at = parent && parent->level ? parent->level : root ? 1 : CurrentLevel();
-    return GrantAt(def, variant, source, at);
-  }
-  Feature *last = nil;
-  for (u32 i = 0; i < n; i++) {
-    if (levels[i] > CurrentLevel()) continue;
-    Feature *had = GrantedBy(def, variant, source, levels[i]);
-    last = had ? had : GrantAt(def, variant, source, levels[i]);
-  }
-  return last;
+  i32 level = GrantedLevel(def, source);
+  if (level > CurrentLevel()) return nil;
+  Feature *had = GrantedBy(def, variant, source, level);
+  return had ? had : GrantAt(def, variant, source, level);
 }
 
 // the player-driven grant: onadd, then the card's setup checklist opens
@@ -295,6 +290,8 @@ static void FireLevelDown(i32 lost)
     for (u32 h = 0; h < inst->def->numHooks; h++) {
       if (CardHookId(inst->def, h) != hook) continue;
       void *prev = SetCurrentEntity(inst);
+      Frame *frame = OpenFrame(false);  // "Level" ^Context: the lost level
+      SetField(frame, HashStr("Level"), lost);
       CalcState st;
       InitCalcState(&st);
       st.stack[st.top++] = lost;
@@ -302,6 +299,7 @@ static void FireLevelDown(i32 lost)
       Eval(&st);
       Assert(st.top == 0 && st.auxTop == 0);
       FreeContext(&st);
+      CloseFrame(frame);
       SetCurrentEntity(prev);
     }
   }
@@ -333,22 +331,6 @@ void RunPendingLevelChange(void)
 }
 
 void ForgetLevel(void) { lastLevel = 0; }
-
-void GrantNewLevel(i32 level)
-{
-  for (u32 i = 0; i < NumFeatures(); i++) {
-    Feature *f = FeatureAt(i);
-    if (f->source || f->removing) continue;
-    i32 one;
-    u32 n;
-    i32 *levels = GrantLevels(f->def, &n, &one);
-    for (u32 k = 0; k < n; k++) {
-      if (levels[k] == level && !GrantedBy(f->def, f->variant, 0, level)) {
-        GrantAt(f->def, f->variant, 0, level);
-      }
-    }
-  }
-}
 
 // the root: the engine card every character has (model.md "Granting")
 Feature *GrantCharacter(void)
@@ -399,6 +381,23 @@ void TrapGrantFeature(CalcState *state)
 void TrapRevokeGrants(CalcState *state)
 {
   CascadeBySource(CurrentSourceId());
+}
+
+/*
+variant name ^RevokeFeature: revoke the one feature Self granted with that
+name and variant at this level ("Level" ^Context: a level row's re-pick, a
+leveldown), or at any level without one; the cascade takes what it granted
+*/
+void TrapRevokeFeature(CalcState *state)
+{
+  Assert(state->top >= 2);
+  u32 name = (u32)state->stack[--state->top];
+  u32 variant = (u32)state->stack[--state->top];
+  Card *def = FindCard('F', name);
+  i32 level = -1;
+  if (!ChainField(HashStr("Level"), &level) || level <= 0) level = -1;
+  Feature *f = def ? GrantedBy(def, variant, CurrentSourceId(), level) : nil;
+  if (f) RemoveFeatureInstance(f);
 }
 
 // <variant> <name> ^Granted: is the instance granted? — a feat offer's
@@ -495,7 +494,7 @@ void InitFeatures(void)
   hOnEdit = HashStr("onedit");
   hOnAdd = HashStr("onadd");
   hOnRemove = HashStr("onremove");
-  hLevels = HashStr("levels");
+  hLevel = HashStr("level");
   // a lowered Level drops what came above it, at the flow's next boundary
   ObserveStat(HashStr("Level"), LevelChanged, nil);
 }

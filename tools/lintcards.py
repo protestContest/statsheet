@@ -90,7 +90,7 @@ TRAPS = {
     'AddEffect': (2, 0),
     'SpendTime': (1, 0), 'UseAttack': (0, 0), 'Rounds': (1, 1), 'SetTime': (1, 0), 'RollValues': (2, 1), 'WeaponAttack': (1, 1),
     'SlotsLeft': (1, 1), 'RestoreSlots': (2, 0), 'SpellQuery': (1, 1),
-    'ItemQuery': (1, 1), 'Send': (3, 1), 'SetDuration': (1, 0), 'Prof': (2, 1), 'GainProf': (3, 0), 'LoseProf': (3, 0),
+    'ItemQuery': (1, 1), 'Send': (3, 1), 'SetDuration': (1, 0), 'RevokeFeature': (2, 0), 'Prof': (2, 1), 'GainProf': (3, 0), 'LoseProf': (3, 0),
     'Variant': (0, 1), 'Rand': (1, 1), 'Min': (2, 1), 'Max': (2, 1), 'Contains': (2, 1),
     # widget traps (view expressions): each pops binding args, pushes a view
     'Label': (1, 1), 'Tile': (1, 1), 'Spacing': (0, 1), 'Value': (1, 1), 'Check': (1, 1),
@@ -524,6 +524,23 @@ KEYLINE = re.compile(
     r'|heal\.before|heal\.after|effect\.before|effect\.after|spells\.prepared|viewdef|prereq|state)'
     r'(,\s*\w+)?:')
 
+_glyphs = None
+
+def font_glyphs():
+    """the bytes res/Geneva draws: its owTable entries that aren't -1 (an
+    NFNT-style record, little-endian; src/kit/text.c reads it)"""
+    global _glyphs
+    if _glyphs is None:
+        import struct
+        d = open(os.path.join(REPO, 'res', 'Geneva'), 'rb').read()
+        h = struct.unpack('<13h', d[:26])
+        first, last, owt = h[1], h[2], h[8]
+        n = last - first + 2
+        start = (8 + owt) * 2
+        ow = struct.unpack('<%dh' % n, d[start:start + 2 * n])
+        _glyphs = {first + i for i in range(n - 1) if ow[i] != -1}
+    return _glyphs
+
 def lint_file(path):
     problems = []
     text = open(path).read()
@@ -558,11 +575,16 @@ def lint_file(path):
                 if ord(ch) > 127 and ch not in seen:
                     seen.add(ch)
                     try:
-                        ch.encode('mac_roman')
+                        byte = ch.encode('mac_roman')[0]
                     except UnicodeEncodeError:
                         problems.append(
                             f"{os.path.relpath(path, REPO)}: {cardname}: "
                             f"U+{ord(ch):04X} '{ch}' has no MacRoman form")
+                        continue
+                    if byte not in font_glyphs():
+                        problems.append(
+                            f"{os.path.relpath(path, REPO)}: {cardname}: "
+                            f"U+{ord(ch):04X} '{ch}' isn't in the ROM font (res/Geneva): it draws as a box")
 
         lines = meta.split('\n')[1:]
         # join continuations; strip comments

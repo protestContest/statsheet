@@ -1,7 +1,7 @@
 =F Wizard
 category: Class
 abilities: {8 12 13 15 14 10}
-state: { skills: {} }
+state: { skills: {}, feat4: 0, feat8: 0, feat12: 0, feat16: 0, feat19: 0 }
 onadd: {"HitDieType" 6 "SpellAbility" "INT"} ^ApplyStats
   "Save" "INT" 1 ^GainProf "Save" "WIS" 1 ^GainProf "Weapon" "Simple Weapons" 1 ^GainProf
   0 "Spellcasting" ^GrantFeature
@@ -9,10 +9,8 @@ onadd: {"HitDieType" 6 "SpellAbility" "INT"} ^ApplyStats
   0 "Ritual Adept" ^GrantFeature
   0 "Scholar" ^GrantFeature
   0 "Wizard Subclass" ^GrantFeature
-  0 "Feat" ^GrantFeature
   0 "Memorize Spell" ^GrantFeature
   0 "Spell Mastery" ^GrantFeature
-  0 "Epic Boon" ^GrantFeature
   0 "Signature Spells" ^GrantFeature
   {"Staff" "Robe" "Spellbook" "Scholar's Pack"} [ ( 0 1 ) ^AddItem _ ] ^Each
   0 2 "Dagger" ^AddItem _  Gold 5 + "Gold" ^SetStat
@@ -21,10 +19,8 @@ levelup.after: 0 "Spellcasting" ^GrantFeature
   0 "Ritual Adept" ^GrantFeature
   0 "Scholar" ^GrantFeature
   0 "Wizard Subclass" ^GrantFeature
-  0 "Feat" ^GrantFeature
   0 "Memorize Spell" ^GrantFeature
   0 "Spell Mastery" ^GrantFeature
-  0 "Epic Boon" ^GrantFeature
   0 "Signature Spells" ^GrantFeature
 onremove: {"HitDieType" 6 "SpellAbility" "INT"} ^RevertStats
   "Save" "INT" 1 ^LoseProf "Save" "WIS" 1 ^LoseProf "Weapon" "Simple Weapons" 1 ^LoseProf
@@ -44,6 +40,16 @@ setup: {
       "skills" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
       : "skills" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
     ] [ "skills" ^GetState : # 2 < [ _ 0 ] ? : 0 @ \ 1 @ "%s, %s" ^Format ] 1 {"skills"} } }
+levelup.rows: { [ "Level" ^Context {4 8 12 16 19} ^Contains 0 = [] ?
+  { [ "Level" ^Context 19 = [ "Epic Boon" ] ? "Feat" ] . [
+      [ "Level" ^Context 19 = [ "Epic Boon" ] ? "Feat" ] . 0 "Level" ^Context "feat%d" ^Format ^GetState ^ChooseFeat
+      : 0 = [ _ 0 ] ?
+      : "Level" ^Context "feat%d" ^Format ^GetState = [ _ 1 ] ?
+      [ "Level" ^Context "feat%d" ^Format ^GetState : 0 = [ _ ] ? 0 \ ^RevokeFeature ] .
+      : "Level" ^Context "feat%d" ^Format ^SetState 0 \ ^GrantFeature 1
+    ] [ "Level" ^Context "feat%d" ^Format ^GetState ] 1 { "Level" ^Context "feat%d" ^Format } } ] . }
+leveldown: : {4 8 12 16 19} ^Contains 0 = [ _ ] ?
+  "feat%d" ^Format : ^GetState : 0 = [ _ _ ] ? 0 \ ^RevokeFeature 0 \ ^SetState
 viewdef: [ "skills" ^GetState : # 2 < [ _ ] ? : 0 @ \ 1 @ "%s, %s" ^Format ^Label ] .
 
 Primary Ability: Intelligence

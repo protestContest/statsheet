@@ -1,6 +1,6 @@
 =F Overchannel
 category: Wizard
-levels: 14
+level: 14
 state: { uses: 0, slot: 0, on: 0 }
 cast.after: "slot" ^SetState "on" ^GetState = [ 0 "on" ^SetState ] ?
 turn.end: 0 "on" ^SetState

@@ -1,6 +1,6 @@
 =F Sculpt Spells
 category: Wizard
-levels: 6
+level: 6
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = & 0 = [ {} ] ?
   "Spell" ^Context : 0 = [ _ {} ] ?
   "school" ^SpellInfo "Evocation" = 0 = [ {} ] ?

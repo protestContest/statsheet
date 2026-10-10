@@ -216,6 +216,7 @@ i32 RunDiePicker(struct Roll *roll, bool *ok);  // a die with ok set: its index,
 // cast flow traps (spell_picker.c) and the generic chooser (menu.c)
 void TrapGrantFeature(CalcState *state); // <name> ^GrantFeature (feature.c)
 void TrapRevokeGrants(CalcState *state); // cascade the entity's grants (feature.c)
+void TrapRevokeFeature(CalcState *state); // variant name ^RevokeFeature: one grant (feature.c)
 void TrapGranted(CalcState *state);      // <variant> <name> -- 0/1 (feature.c)
 void TrapMenu(CalcState *state);
 // the pick traps (picks.c)

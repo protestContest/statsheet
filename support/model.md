@@ -76,8 +76,7 @@ policy and in which windows they have (equip, attune, prepare).
   `turn.end`, `combat.start`, `combat.end`, the rests' `.start` and `.end`), like
   lifecycle code, so two Banes from two casters each count down their own minute, and
   removing one leaves the other. A reminder there is a `^Remind`, shown once per card
-  per firing. A feature's level is part of its group: each level of a `levels` card is
-  its own, with its own setup rows and hooks. `name ^HasEffect` returns the instance
+  per firing. `name ^HasEffect` returns the instance
   count.
 
   **The Effects page stacks a (name, variant) group into one row with a count**
@@ -1173,28 +1172,26 @@ at creation (it grants what every character has: Heroic Inspiration), and the
 Class, Background and Species picks.
 
 **Every feature records its level:** the character level it was granted at.
-- A feature with **`levels`** (one number, or a list: the Feat slot's `levels: 4 8 12
-  16`) is granted per level: one instance for each listed level the character has
-  reached, each recording that level. A list card is `policy: many`.
-- A feature without `levels` is granted once, at its parent's level: a feat picked on
-  the level-8 Feat row is a level-8 feature even when re-picked at 12, and Sage's
-  Magic Initiate comes at level 1. The roots come at level 1; a card added by hand
-  takes the current level.
+- A feature with a **`level`** (one number: Scholar's `level: 2`) arrives when the
+  character reaches it.
+- A feature without one is granted at the level of the checklist that picked it (a
+  feat on the Wizard's level-8 row is a level-8 feature, `"Level" ^Context`), else at
+  its parent's: Sage's Magic Initiate comes at level 1. The roots come at level 1; a
+  card added by hand takes the current level.
 
 **Granting is idempotent:** `^GrantFeature` gives only what this parent hasn't
 granted yet (per card, variant and level). So a parent grants its whole list in
-`onadd` and again in `levelup.after`, with no level logic: Scholar (`levels: 2`)
-appears at level 2 and the Feat slot at 4, 8, 12 and 16, each on that level's
-checklist. A card granted late back-fills its passed levels at once: re-picking the
-subclass at level 9 grants the new subclass's level 3, 6 and 9 features.
+`onadd` and again in `levelup.after`, with no level logic: Scholar (`level: 2`)
+appears on level 2's checklist. A card granted late gets its passed levels' features
+at once: re-picking the subclass at level 9 grants the new subclass's level 3, 6 and
+9 features. `variant name ^RevokeFeature` takes back one such grant, at the level
+context's level (a level row's re-pick, a `leveldown`).
 
 ### Levels
 
 - **Level up** fires `levelup.before`, raises the Level stat, fires `levelup.after`
   (the parents grant what the new level brings; per-level automatic work, like
-  Tough's HP), then opens the level's checklist. A feature with `levels` that no card
-  granted (a scanned card, one added by hand) gets the new level's instance from the
-  engine.
+  Tough's HP), then opens the level's checklist.
 - **A level's checklist** is the features granted at that level, then the rows the
   cards you hold add for it (`levelup.rows`, run with `"Level" ^Context`: Spellcasting's
   new spells, Magic Initiate's "Swap a spell"), each under its card. A feature adds rows
@@ -1205,8 +1202,9 @@ subclass at level 9 grants the new subclass's level 3, 6 and 9 features.
   undoes that level's picks), then removes the features granted above it.
 - **Recurring choices live on their card,** one slot per level (a Wizard's "learn 2
   spells" at each level, a Savant's free spell at levels 3, 5…), not on a companion
-  feature granted at every level. Features with `levels` are for what a level grants
-  (Feat at 4, 8, 12, 16; a subclass's features), whose instance is that level's.
+  feature granted at every level: the Wizard's feats at 4, 8, 12, 16 and Epic Boon at
+  19 are its `levelup.rows`, each granting the chosen feat at that level. A `level` is
+  for a feature a level brings (a subclass's features), granted once.
 - **Lowering your level** removes every feature granted above it; the cascade removes
   what they brought.
 - **Creation** is level 1's checklist, preceded by its own steps (Name, Class,
@@ -1232,8 +1230,7 @@ branch):
 - re-picking replaces the subtree in place;
 - finished subtrees collapse to their parent row (whose value column summarizes),
   and [A] expands them to edit;
-- a card with a single row folds its header into the row ("Feat (Level 4):
-  Magic Initiate").
+- a card with a single row folds its header into the row ("Sage: Ability Scores").
 
 **Choices apply immediately.** Child rows exist because the parent's grant happened,
 and later rows read earlier results (a feat's prerequisite sees the ability bump just
@@ -1328,7 +1325,7 @@ Level 5
 …
 ──────────────────────────────────
 Level 4
-Feat (Level 4): Lucky         ■■□
+Lucky                         ■■□
 ──────────────────────────────────
 Level 3
 Portent                       14  7
@@ -1424,7 +1421,7 @@ file is a separate card that happens to share the file.
 |---|---|
 | **Display** | `category` (also marks the creation pickers: Class, Background, Species), `viewdef` (the widget row), `pinned` (features: pinned by default), `variants` (the variants a picker offers; code may add any), `variant` (the variant an instance takes when this card itself is assigned: a "Resistance (Fire)" tag is the Resistance card with `variant: Fire`) |
 | **Policy** | `policy`: `unique` (default) / `many`, on features and effects (items stack by their state). `flags`, per kind: spells V S C R E M; items wearable, attunable, holdable, container |
-| **Levels** (features) | `levels` (a number or a list: `levels: 4 8 12 16`): the levels a feature is granted at, by whatever card grants it ("Granting") |
+| **Level** (features) | `level` (one number: `level: 2`): the level a feature is granted at, by whatever card grants it ("Granting") |
 | **Spell data** | `level`, `school`, `time` (normalized: Action, Bonus Action, Reaction, or a longer duration), `range`, `duration`, `material` (the priced material components; it sets the M flag), `classes` (the class spell lists it's on) |
 | **Item data** | `price`, `time` (when its Use happens; default Action), `contains` (a manifest; a `Gold` entry adds starting gold), `weapon` (dice, damage type, simple/martial, properties), `armor` (base, DEX cap, STR requirement, Stealth), `tool` (ability, Utilize entries with DCs) |
 | **Class data** | `abilities` (the standard-array seed) |

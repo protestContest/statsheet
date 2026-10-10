@@ -1,6 +1,6 @@
 =F Wizard Subclass
 category: Wizard
-levels: 3
+level: 3
 state: { pick: 0, old: 0 }
 onadd: Subclass "old" ^SetState
 onremove: "old" ^GetState "Subclass" ^SetStat

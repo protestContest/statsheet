@@ -1,6 +1,6 @@
 =F Illusory Self
 category: Wizard
-levels: 10
+level: 10
 pinned: 1
 state: { use: pool [1] short }
 reaction.list: { { "Illusory Self" [ ^UseSelf ]

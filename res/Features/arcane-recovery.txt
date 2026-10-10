@@ -1,6 +1,6 @@
 =F Arcane Recovery
 category: Wizard
-levels: 1
+level: 1
 state: { uses: pool [1] long, done: 0 }
 shortrest.rows: { { "Arcane Recovery" [
       5 Level 1 + 2 / "Arcane Recovery" ^PickSlots

@@ -266,7 +266,8 @@ static void AddField(CardSrc *card, char *key, char *scope, char *value,
       {"viewpriority", "the Features page derives its order"},
       {"editactions", "pools and choices put themselves in the Edit menu"},
       {"repeatable", "policy: many"}, {"universal", "a level and no class"},
-      {"repeatlevels", "level takes a list"},
+      {"repeatlevels", "a card's levelup.rows"},
+      {"levels", "level, one number (a choice at several levels is a levelup.rows row)"},
       {"onunconcentrate", "Concentration is its effects' Source"},
       {"onrefresh", "nothing"}, {"type", "category"},
       {"gold", "price; an origin card's gold is \"Gold\" n in contains"},
@@ -295,10 +296,6 @@ static void AddField(CardSrc *card, char *key, char *scope, char *value,
     }
     fprintf(stderr, "%s: unknown key \"%s\" in \"%s\" (inc/cardkeys.h)\n",
             file, key, card->name);
-    exit(99);
-  } else if (card->kind == 'F' && strcmp(key, "level") == 0) {
-    fprintf(stderr, "%s: \"level\" in \"%s\" is gone: a feature's is levels\n",
-            file, card->name);
     exit(99);
   } else if (scope) {
     fprintf(stderr, "%s: scope on non-hook key \"%s\" in \"%s\"\n",
@@ -1131,10 +1128,7 @@ static void CollectCards(const char *dirPath, PayloadSrc **payloads)
     PayloadSrc p = {0};
     p.path = strdup(path);
     p.cards = ParseCardFile(path);
-    char *level = FieldValue(&p.cards[0], "level");  // a spell's
-    if (!level) level = FieldValue(&p.cards[0], "levels");  // a feature's first
-    // a list level ("4 8 12 16") sorts by its first element
-    while (level && (*level == '{' || *level == ' ')) level++;
+    char *level = FieldValue(&p.cards[0], "level");  // a spell's, a feature's
     p.level = level ? atoi(level) : 0;
     VecPush(*payloads, p);
   }

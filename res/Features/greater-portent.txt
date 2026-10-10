@@ -1,6 +1,6 @@
 =F Greater Portent
 category: Wizard
-levels: 14
+level: 14
 onadd: "Portent" "add" {} ^Send _
 longrest.end: "Portent" "add" {} ^Send _
 longrest.rows: { { "Third Portent roll" [ 0 ] 0 0 {} } }

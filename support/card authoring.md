@@ -333,7 +333,7 @@ lengths, since the expiry rules go by length (§K.2), not by the exact text.
 
 | Key | Value |
 |---|---|
-| `levels` | the levels it's granted at: one number (`levels: 2`), or a list for a choice that recurs (`levels: 4 8 12 16`). Granting it gives one instance per listed level the character has reached, each recording that level, so a list card is `policy: many`. Whether the character has it at all is up to the card that grants it (§H.6 `^GrantFeature`). Without `levels`, a feature is granted once, at its parent's level (a feat on the level-8 Feat row is a level-8 feature) |
+| `level` | the level it's granted at, one number (`level: 2`): it arrives when the character reaches it. Whether the character has it at all is up to the card that grants it (§H.6 `^GrantFeature`). Without `level`, a feature is granted at its parent's level (a feat picked at level 8 is a level-8 feature). A choice that recurs at several levels is the card's own `levelup.rows` row, not a feature granted at each (§G.9) |
 | `pinned` | `1`: pinned to the top of the Features page by default (features used outright) |
 | `abilities` | class cards: the standard-array seed `{STR DEX CON INT WIS CHA}` |
 | `prereq` | §C.2 |
@@ -421,8 +421,7 @@ stack apart, and so do a Dagger and a Dagger +1 (model.md "Items stack").
 **Only one instance of a (name, variant) group reacts to the rules hooks** (rolls,
 damage, casting, effects, equipment, the lists). Among several instances of the same
 effect (two Bless casters, Incapacitated from Paralyzed and from Stunned), the oldest
-one's hooks fire; the rest are inert until it goes (a feature's level is part of its
-group, so each level of a `levels` card reacts). The reacting instance is picked once
+one's hooks fire; the rest are inert until it goes. The reacting instance is picked once
 per firing. Only instances whose scope is open count (the oldest *equipped* Shield).
 **Time-based hooks run for every instance** (`turn.start`, `turn.end`, `combat.start`,
 `combat.end`, `shortrest.start`/`.end`, `longrest.start`/`.end`), as lifecycle code
@@ -434,7 +433,7 @@ with a count ("Poisoned ×2"); `name ^HasEffect` returns the count.
 ### D.3 Variants
 
 A variant is a string naming which version an instance is: `Resistance (Fire)`,
-`Elf (Wood Elf)`, `Feat (Level 4)`. Variant 0 means none (on Resistance, Immunity and
+`Elf (Wood Elf)`. Variant 0 means none (on Resistance, Immunity and
 Vulnerability, all damage). Read it with `^Variant`;
 pick it in a `setup` row with `^SetVariant`; add a variant with
 `"Fire" "Resistance" ^AddEffect`. It is the main way to pass one value from the code
@@ -916,21 +915,21 @@ labelled **Trigger**, which the player presses when it happens.
 | `shortrest.end` / `longrest.end` | `--` | "until you finish a long rest" expiry; resets that aren't pools |
 | `shortrest.rows` / `longrest.rows` | `-- rows` (§E.3) | rest choices (Arcane Recovery) |
 | `levelup.rows` | `-- rows` (§E.3) | a card's own choice at each level after it was gained (Spellcasting's new spells, Magic Initiate's "Swap a spell"; the level it's gained at has its `setup` rows): on every such level's checklist (a level-up's, a level reopened from the Features page) under the card's heading, after that level's features. `"Level" ^Context` is the checklist's level: keep each level's picks in its own slot and name it in the row (`{ "Level" ^Context "spells%d" ^Format }`), so the check and the reopened level read that level's picks |
-| `leveldown` | `level --` | the Level dropped past `level`: undo what the card chose there (forget `spells5`'s spells, clear the slot). Once per level lost, highest first, before the features above the new level go; a feature hears only the levels after it was gained |
+| `leveldown` | `level --` | the Level dropped past `level`: undo what the card chose there (forget `spells5`'s spells, clear the slot, `^RevokeFeature` its feat). It runs with `"Level" ^Context` = that level. Once per level lost, highest first, before the features above the new level go; a feature hears only the levels after it was gained |
 | `levelup.before` / `levelup.after` | `--` | per-level automatic work that no stat covers (a stat that scales with `Level`, like Tough's `MaxHPPerLevel`, needs none); a parent granting what the new level brings (`^GrantFeature` again) |
 | `setup` | `-- rows` | a card's first-grant choices (Magic Initiate's list and picks) |
 
-- **Level-up order:** `levelup.before` → Level +1 → `levelup.after` (parents grant;
-  the engine adds the new level's instance of a `levels` feature no card granted) →
-  the level's checklist (the features granted at that level, with their `setup` rows).
+- **Level-up order:** `levelup.before` → Level +1 → `levelup.after` (parents grant) → the level's
+  checklist (the features granted at that level with their `setup` rows, then the
+  cards' `levelup.rows`).
 - **Granting a card's children:** grant the whole list in `onadd` and in
-  `levelup.after`; `^GrantFeature` is idempotent and each child's `levels` decides
-  when it arrives. The Wizard card grants Arcane Recovery, Scholar (`levels: 2`), the
-  Feat slot (`levels: 4 8 12 16`), Wizard Subclass (`levels: 3`) and the rest; Wizard
-  Subclass grants the picked subclass's features (revoking the old pick's first).
-- **Recurring choices** ("at each level, learn two spells") are a feature with a level
-  `levels` list and `policy: many` (§C.4): each level gets a new instance with its own
-  `setup` rows and state, recording its level, so lowering the level removes its picks.
+  `levelup.after`; `^GrantFeature` is idempotent and each child's `level` decides
+  when it arrives. The Wizard card grants Arcane Recovery, Scholar (`level: 2`),
+  Wizard Subclass (`level: 3`) and the rest; Wizard Subclass grants the picked
+  subclass's features (revoking the old pick's first).
+- **Recurring choices** ("at each level, learn two spells", a feat at 4, 8, 12, 16)
+  are the card's own `levelup.rows`, each level's pick in its own slot, undone by
+  `leveldown` (§G.9).
 - **Feature pickers don't ask for a variant;** the card's own `setup` row picks it with
   `^SetVariant` (Add Effect is the one that asks, for effects). **One pick driving
   several benefits** (Resilient: +1 to an ability and its save proficiency): variants
@@ -1042,8 +1041,9 @@ itself private.
 | Trap | Effect |
 |---|---|
 | `card name args ^Send` | `-- result`: the card's `msg.<name>` (§G.11) runs as the card, with `args` (a list, `{}` for none), and its one value comes back: a number or a string, never a list. The oldest instance of that name that has the message answers (a feature, effect or item: the Arcane Ward effect, not the feature of the same name); 0 when none does |
-| `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none): one instance per level its `levels` lists that the character has reached, or once at Self's level without `levels`. Idempotent: what Self already granted (card, variant, level) isn't granted again, so a parent grants its list in both `onadd` and `levelup.after`. An unknown name alerts |
+| `variant name ^GrantFeature` | grant a feature owned by Self (variant 0 for none): at its `level` once the character has reached it, or at Self's level without one. Idempotent: what Self already granted (card, variant) isn't granted again, so a parent grants its list in both `onadd` and `levelup.after`. An unknown name alerts |
 | `^RevokeGrants` | revoke everything Self granted: features, the effects it added and the spells it learned |
+| `variant name ^RevokeFeature` | revoke the one feature Self granted with that name and variant at this level (`"Level" ^Context`: a level row's re-pick, a `leveldown`), or at any level without one; what it granted goes with it |
 | `variant name ^Granted` | `-- 0/1`: the character has that feature and variant, from any source (Projected Ward: `0 "Arcane Ward" ^Granted`) |
 | `title category current ^ChooseFeat` | `-- feat`: a picker over feat cards (category 0 = every feat category; dims feats whose `prereq` fails and held non-repeatable feats); 0 when dismissed |
 

@@ -1,6 +1,6 @@
 =F Arcane Ward
 category: Wizard
-levels: 3
+level: 3
 state: { made: pool [1] long }
 cast.after: 0 = [ _ ] ? "school" ^SpellInfo "Abjuration" = 0 = [] ?
   "Arcane Ward" ^HasEffect "made" ^Remaining 0 = | [] ?

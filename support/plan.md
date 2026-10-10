@@ -728,7 +728,7 @@ picks; lowering the Level forgets the spells learned above it.
 for the levels after it was gained (its own level's choices are its `setup`). 309 host
 tests pass.
 
-## Stage 21. One level per feature
+## Stage 21. One level per feature *(done)*
 
 With per-level choices on their cards (Stage 20), nothing needs a feature granted at
 several levels.

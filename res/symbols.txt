@@ -40,6 +40,7 @@ trap Prevent
 trap Send
 trap GrantFeature
 trap RevokeGrants
+trap RevokeFeature
 trap Granted
 trap ChooseFeat
 trap Spells
@@ -569,7 +570,6 @@ string d
 string damage
 string done
 string extra
-string feat
 string flags
 string fresh
 string hp

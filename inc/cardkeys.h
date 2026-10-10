@@ -34,7 +34,7 @@ after that the lists are append-only.
   ATTR(11, "category", STRING) \
   ATTR(12, "policy", POLICY) \
   ATTR(13, "variants", LIST) \
-  ATTR(16, "level", INTS) \
+  ATTR(16, "level", INT) \
   ATTR(17, "pinned", INT) \
   ATTR(18, "abilities", INTS) \
   ATTR(19, "school", STRING) \
@@ -50,7 +50,6 @@ after that the lists are append-only.
   ATTR(29, "armor", TEXT) \
   ATTR(30, "tool", TEXT) \
   ATTR(31, "variant", STRING) \
-  ATTR(32, "levels", INTS) \
   ATTR(33, "tags", LIST)
 
 #define CARD_HOOKS(HOOK) \

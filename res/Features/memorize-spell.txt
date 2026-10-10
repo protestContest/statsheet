@@ -1,6 +1,6 @@
 =F Memorize Spell
 category: Wizard
-levels: 5
+level: 5
 state: { done: 0 }
 shortrest.rows: { { "Memorize Spell" [
       "Replace a spell" { { "minlevel" 1 "prepared" 1 }

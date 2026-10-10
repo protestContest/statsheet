@@ -11,8 +11,8 @@
 /*
 Choices (support/model.md "Choices and variants"): ^Choose and
 ^AbilityBumps return picks, ^ApplyStats / ^RevertStats apply them, and a
-setup row stores them in its slots. A `level` list grants one instance per
-listed level.
+setup row stores them in its slots. A feature's `level` is the level it's
+granted at.
 */
 
 static Card *Need(u8 kind, char *name)
@@ -115,19 +115,19 @@ TEST(proficiency_counts_its_sources)
   CHECK_EQ(StatOf("Insight"), plain + StatOf("PB"));
 }
 
-// the class card grants its features; a `levels` list gives one instance
-// per level reached, each recording its level, and granting is idempotent
-TEST(levels_grant_one_instance_per_level)
+// the class card grants the features its level has reached, each recording
+// its level, and granting is idempotent
+TEST(features_are_granted_at_their_level)
 {
-  UpdateStat(GetStat("Level"), 8);
+  UpdateStat(GetStat("Level"), 4);
   GrantCharacter();
   Feature *wizard = Grant("Wizard");
   void *prev = SetCurrentEntity(wizard);
-  EvalCode("0 \"Feat\" ^GrantFeature");  // again: nothing new
+  EvalCode("0 \"Scholar\" ^GrantFeature");  // again: nothing new
   SetCurrentEntity(prev);
-  CHECK_EQ(Instances("Feat"), 2);
-  CHECK(AtLevel("Feat", 4) && AtLevel("Feat", 8));
+  CHECK_EQ(Instances("Scholar"), 1);
   CHECK(AtLevel("Scholar", 2));
+  CHECK(!Instances("Memorize Spell"));          // level 5: not yet
   CHECK_EQ(Instances("Heroic Inspiration"), 1);  // the Character root's
   CHECK(AtLevel("Heroic Inspiration", 1));
 }
@@ -160,7 +160,7 @@ TEST(lowering_the_level_takes_its_grants)
   CHECK(SpellKnown(HashStr("Shield")));
   UpdateStat(GetStat("Level"), 4);
   RunPendingLevelChange();
-  CHECK_EQ(Instances("Feat"), 1);
+  CHECK_EQ(Instances("Scholar"), 1);
   CHECK(!Instances("Memorize Spell"));
   CHECK_EQ(EvalOn(casting, "\"spells6\" ^GetState #"), 0);  // level 6's picks undone
   CHECK(!SpellKnown(HashStr("Shield")));
@@ -172,10 +172,10 @@ TEST(level_up_grants_the_new_level)
   Lenient(true);
   UpdateStat(GetStat("Level"), 3);
   Grant("Wizard");
-  CHECK(!Instances("Feat"));
+  CHECK(!Instances("Memorize Spell"));
   CreateSave("Test");  // a level-up starts from a checkpoint
   CHECK(RunLevelUp());
-  CHECK(AtLevel("Feat", 4));
+  CHECK(Transcript("Feat"));         // Wizard's row for level 4
   CHECK(Transcript("New Spells"));  // Spellcasting's row for level 4
 }
 
@@ -190,19 +190,6 @@ TEST(level_up_new_spells_fill_the_levels_slot)
   CreateSave("Test");
   CHECK(RunLevelUp());
   CHECK_EQ(EvalOn(Held("Spellcasting"), "\"spells5\" ^GetState #"), 2);
-}
-
-// a `levels` card with no parent (Add Feature, a scan) gets its new levels
-// from the engine
-TEST(a_parentless_levels_card_grows)
-{
-  Lenient(true);
-  UpdateStat(GetStat("Level"), 4);
-  GrantFeatureFrom(Need('F', "Feat"), 0, 0);
-  CHECK_EQ(Instances("Feat"), 1);
-  CreateSave("Test");
-  for (i32 n = 5; n <= 8; n++) CHECK(RunLevelUp());
-  CHECK(AtLevel("Feat", 8));
 }
 
 // a species' sub-option is a variant picked in a setup row, which applies

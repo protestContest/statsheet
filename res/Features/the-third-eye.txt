@@ -1,6 +1,6 @@
 =F The Third Eye
 category: Wizard
-levels: 10
+level: 10
 pinned: 1
 state: { uses: pool [1] short }
 onuse: {"Darkvision" "Greater Comprehension" "See Invisibility"} : "The Third Eye" \ ^Menu

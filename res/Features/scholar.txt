@@ -1,6 +1,6 @@
 =F Scholar
 category: Wizard
-levels: 2
+level: 2
 state: { skill: {} }
 setup: { { "Expertise" [
       "skill" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each

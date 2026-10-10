@@ -142,6 +142,7 @@ static TrapDef trapDefs[] = {
   {"UnprepareSpells", TrapUnprepareSpells},
   {"GrantFeature", TrapGrantFeature},
   {"RevokeGrants", TrapRevokeGrants},
+  {"RevokeFeature", TrapRevokeFeature},
   {"Granted", TrapGranted},
   {"SetVariant", TrapSetVariant},
   {"AbilityBumps", TrapAbilityBumps},

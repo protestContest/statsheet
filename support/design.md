@@ -200,7 +200,9 @@ The game receives the tag's payload verbatim: one resource data block (res archi
   outer block compressed or stored, whichever is smaller.
 - **Text is MacRoman.** Sources stay UTF-8; the packer transcodes names, literals and
   descriptions to MacRoman (the ROM font's encoding), hashes the stored bytes, and fails
-  the build on a character with no MacRoman form.
+  the build on a character with no MacRoman form. The font (Geneva, a classic Mac
+  bitmap font) draws MacRoman up to 0xD9 (ASCII, accents, curly quotes, dashes, "…");
+  the linter fails a card on any character past it ("·", "€" draw as a box).
 - **Capacity:** about 870 bytes usable on NTAG216 (the default tag), up to about 3.4KB
   on MIFARE Classic 4K. Table-heavy items (a Wand of Wonder's d100 table) can need the
   larger card.

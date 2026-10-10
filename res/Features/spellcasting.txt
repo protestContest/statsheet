@@ -1,6 +1,6 @@
 =F Spellcasting
 category: Wizard
-levels: 1
+level: 1
 state: { cantrips1: {}, cantrips4: {}, cantrips10: {}, spells1: {}, spells2: {}, spells3: {}, spells4: {}, spells5: {}, spells6: {}, spells7: {}, spells8: {}, spells9: {}, spells10: {}, spells11: {}, spells12: {}, spells13: {}, spells14: {}, spells15: {}, spells16: {}, spells17: {}, spells18: {}, spells19: {}, spells20: {}, swap: 0, old: 0, new: 0 }
 setup: {
   { "Cantrips" [
@@ -43,7 +43,7 @@ viewdef: "cantrips1" ^GetState # "cantrips4" ^GetState # + "cantrips10" ^GetStat
   3 Level 3 > + Level 9 > +
   0 Level 20 ^Min [ 1 + "spells%d" ^Format ^GetState # + ] ^Times
   Level 20 ^Min 2 * 4 +
-  "%d/%d · %d/%d" ^Format ^Label
+  "Cantrips %d/%d  Spells %d/%d" ^Format ^Label
 longrest.rows: { { "Replace a cantrip" [
       "Replace a cantrip"
       { {"cantrips1" "cantrips4" "cantrips10"} [ ^GetState [ ( { ) : } ] ^Each ] ^Each }

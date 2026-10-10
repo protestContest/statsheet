@@ -317,9 +317,7 @@ bool RunItemDefDetailButton(Card *def, char *button)
 static char *FeatureMeta(Card *def, char *buf, u32 size)
 {
   u32 category = CardStringHash(def, HashStr("category"));
-  u32 n = 0;
-  i32 *levels = CardList(def, HashStr("levels"), &n);
-  i32 level = levels ? levels[0] : CardInt(def, HashStr("levels"), 0);
+  i32 level = CardInt(def, HashStr("level"), 0);
   char *end = buf + size - 1;
   char *cur = StrAppend(buf, end, category ? GetString(category) : "");
   if (level > 0) {

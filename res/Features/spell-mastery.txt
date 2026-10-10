@@ -1,6 +1,6 @@
 =F Spell Mastery
 category: Wizard
-levels: 18
+level: 18
 pinned: 1
 state: { m1: 0, m2: 0, swap: 0 }
 setup: { { "Mastered spells" [

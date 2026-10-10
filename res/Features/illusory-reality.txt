@@ -1,6 +1,6 @@
 =F Illusory Reality
 category: Wizard
-levels: 14
+level: 14
 state: { spell: 0 }
 cast.after: : 0 > ( \ : "school" ^SpellInfo "Illusion" = ) & [ "spell" ^SetState _ ] ?
   "flags" ^SpellInfo 4 & 0 = [ _ ] ? _
