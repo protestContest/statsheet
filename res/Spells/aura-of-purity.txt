@@ -19,6 +19,6 @@ roll.before: "Kind" ^Context "Save" = 0 = [] ?
   ^Contains [ "Advantage" ^SetFlag ] ?
 roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ? "SaveCondition" ^Context [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ? ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo [ {} ] ?
-  { { "Aura of Purity: Advantage" [ "Advantage" ^SetFlag ] 0 1 } }
+  { { "Aura of Purity" [ "Advantage" ^SetFlag ] 0 1 } }
 
 In the 30-ft aura you have Resistance to Poison damage, and Advantage on saves to avoid or end Blinded, Charmed, Deafened, Frightened, Paralyzed, Poisoned or Stunned (automatic when the save names the condition, otherwise an offer on the save).

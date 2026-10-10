@@ -1,8 +1,8 @@
 =I Bedroll
 category: Adventuring Gear
 price: 1
-roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "CON" = & 0 = [ {} ] ?
-  "Concentration" ^Applied [ {} ] ?
-  { { "Bedroll: extreme cold saves pass" [ ] 0 0 } }
+roll.before: "Kind" ^Context "Save" = "Ability" ^Context "CON" = & 0 = [] ?
+  "Concentration" ^Applied [] ?
+  "Bedroll: extreme cold passes" ^RollNote
 
 Sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold.

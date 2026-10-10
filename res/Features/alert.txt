@@ -2,9 +2,9 @@
 category: Origin Feats
 onadd: "Check" "Initiative" 1 ^GainProf
 onremove: "Check" "Initiative" 1 ^LoseProf
-roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Initiative" = & 0 = [ {} ] ?
-  "Incapacitated" ^HasEffect [ {} ] ?
-  { { "Alert: Initiative Swap" [ ] 0 0 } }
+roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Initiative" = & 0 = [] ?
+  "Incapacitated" ^HasEffect [] ?
+  "Alert: may swap Initiative" ^RollNote
 
 You gain the following benefits.
 Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll.

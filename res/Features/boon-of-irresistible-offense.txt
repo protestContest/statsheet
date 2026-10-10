@@ -9,11 +9,12 @@ setup: { { "Ability Score" [
   ] [ "asi" ^GetState : # 0 = [ _ 0 ] ? 0 @ "STRBase" = [ "STR" ] ? "DEX" ]
     1 {"asi"} } }
 onremove: "asi" ^GetState ^RevertStats
+roll.before: "Kind" ^Context "Damage" = 0 = [] ?
+  ^Dice [ "type" ^DieInfo {"Bludgeoning" "Piercing" "Slashing"} ^Contains ] ^Filter #
+  "AttackType" ^Context "unarmed" = | 0 = [] ?
+  "Overcome Defenses: ignores Resistance" ^RollNote
 roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
-  { [ ^Dice [ "type" ^DieInfo {"Bludgeoning" "Piercing" "Slashing"} ^Contains ] ^Filter #
-      "AttackType" ^Context "unarmed" = | 0 = [] ?
-      { "Overcome Defenses: ignores Resistance" [ ] 0 0 } ] .
-    [ "Attack" ^Context 0 = 0 = "Crit" ^HasFlag & "asi" ^GetState # 0 > &
+  { [ "Attack" ^Context 0 = 0 = "Crit" ^HasFlag & "asi" ^GetState # 0 > &
       "Overwhelming Strike" ^Applied 0 = & 0 = [] ?
       { "Overwhelming Strike" [ "Overwhelming Strike" ^SetApplied
         0 0 { STR DEX } "asi" ^GetState 0 @ "DEXBase" = @

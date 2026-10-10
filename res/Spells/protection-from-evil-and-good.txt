@@ -22,7 +22,7 @@ roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
   "Charmed" ^HasEffect "Frightened" ^HasEffect + 0 = [ {} ] ?
   "SaveCondition" ^Context : 0 = \ {"Charmed" "Frightened"} ^Contains | 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
-  { { "Prot. from Evil and Good" [ "Advantage" ^SetFlag
+  { { "Prot. Evil & Good" [ "Advantage" ^SetFlag
     ^TestDice 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] 0 1 } }
 
 Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage to attack you and can't possess, charm or frighten you. If one of them already has you Charmed or Frightened, you have Advantage on a new save against it (an offer on the save). Lasts 10 minutes, or until the caster's Concentration ends.

@@ -21,7 +21,7 @@ onadd: ^CaptureContext "origin" ^SetState
 roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "STR" = & 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo 0 > [ {} ] ?
-  { { "Conjure Animals: Advantage" [ "Advantage" ^SetFlag ] 0 1 } }
+  { { "Conjure Animals" [ "Advantage" ^SetFlag ] 0 1 } }
 onuse: "origin" ^GetState [ SpellSaveDC "DEX save DC %d; no damage on a success" ^Alert
   "CastLevel" ^Context [ : 0 = [ _ 3 ] ? ] . 10 0 "Slashing" ^DamageRoll _ ] ^WithContext 1
 

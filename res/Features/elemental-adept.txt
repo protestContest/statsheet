@@ -17,9 +17,9 @@ setup: {
     ] [ "type" ^GetState ] 1 {"type"} } }
 onadd: ^Variant "type" ^SetState
 onremove: "asi" ^GetState ^RevertStats
-roll.actions: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & ^Variant 0 = 0 = & 0 = [ {} ] ?
-  ^Dice [ "type" ^DieInfo ^Variant = ] ^Filter # 0 = [ {} ] ?
-  { { ^Variant "Elemental Adept: ignores %s Resistance" ^Format [ ] 0 0 } }
+roll.before: "Kind" ^Context "Damage" = "Spell" ^Context 0 = 0 = & ^Variant 0 = 0 = & 0 = [] ?
+  ^Dice [ "type" ^DieInfo ^Variant = ] ^Filter # 0 = [] ?
+  ^Variant "Elemental Adept: ignores %s Resistance" ^Format ^RollNote
 roll.after: "Spell" ^Context 0 = ^Variant 0 = | [] ?
   ^Dice [ : "fresh" ^DieInfo \ : "value" ^DieInfo 1 = \ "type" ^DieInfo ^Variant = & & ]
   ^Filter [ 2 ^SetDie ] ^Each

@@ -1,7 +1,7 @@
 =F Mastery: Sap
 category: Rules
-roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
-  "Weapon" ^Context : "mastery" ^ItemInfo "Sap" = \ "mastered" ^ItemInfo & 0 = [ {} ] ?
-  { { "Sap: its next attack has Disadvantage" [ ] 0 0 } }
+roll.before: "Kind" ^Context "Damage" = 0 = [] ?
+  "Weapon" ^Context : "mastery" ^ItemInfo "Sap" = \ "mastered" ^ItemInfo & 0 = [] ?
+  "Sap: its next attack has Disadvantage" ^RollNote
 
 Weapon mastery property (Flail, Longsword, Mace, Morningstar, Spear, War Pick), for the weapon kinds whose mastery you have. If you hit a creature with this weapon, that creature has Disadvantage on its next attack roll before the start of your next turn. The damage roll after such a hit reminds you.

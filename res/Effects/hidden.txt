@@ -4,6 +4,5 @@ onadd: 0 "Invisible" ^AddDependent
 roll.after: "Kind" ^Context "Attack" = [ ^RemoveSelf ] ?
 cast.after: _ "flags" ^SpellInfo 1 & "NoVerbal" ^Applied 0 = &
   [ ^RemoveSelf ] ?
-combat.end: "Remove Hidden?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 
 You are Unseen and Unheard. Your attack rolls have Advantage. You are revealed if you make a sound louder than a whisper, attack, or cast a spell with a Verbal component.
