@@ -55,8 +55,8 @@ obvious.
   rather than doing nothing.
 - **No confirm on visible, reversible state.** Heroic Inspiration's Use just toggles
   its checkbox.
-- **What stays is terse:** about 50 characters, fragments rather than sentences ("CON
-  save DC 15; fail: Blinded").
+- **What stays is terse:** fragments rather than sentences ("CON save DC 15; fail:
+  Blinded"), within the room its surface has (§E.10).
 - **No alerts during a level-up or a rest** (`levelup.*`, `…rest.start`, `…rest.end`)
   unless the player must act on it right then. What a rest or level does goes in its
   checklist: an info row (`enabled` 0) under Passive effects, or a row to choose from.
@@ -464,7 +464,7 @@ and `spells.prepared`, whose shapes are in their rows:
 
 | Field | Value |
 |---|---|
-| `label` | button or menu text: a string (a literal or a `^Format` result). **Same-label offers collapse** to one, so give companion offers labels distinct from their spell ("Witch Bolt: arc", not "Witch Bolt") |
+| `label` | button or menu text: a string (a literal or a `^Format` result), as short as its surface needs (§E.10). **Same-label offers collapse** to one, so give companion offers labels distinct from their spell ("Witch Bolt: arc", not "Witch Bolt") |
 | `action` | a quote run when picked; its contract depends on the hook (§G). In `attack.list` it may instead be an attack record (§E.5) |
 | `detail` | dim right-column text (a string), or 0 |
 | `enabled` | optional, default 1; 0 shows the offer dimmed and unselectable: an entry that can't be taken right now (a Luck Point with none left). Rows are never reminders, except a rest's **info rows** (§E.3) |
@@ -617,6 +617,39 @@ a reminder: the attack doesn't add its bonus.
 
 A spell is referred to by its **name hash** (`"Fire Bolt"`). Spell ids and name hashes
 are the same thing.
+
+### E.10 Where text shows
+
+The screen is 240 px wide, in Geneva: 4.8 px a character on average (lowercase 5, `i l`
+and space 3, digits 6, `m w M W` 8). "Chars" below is that average; plan on fewer for
+capitals and digits. Every surface has one job: a **button** or **menu item** is
+something to press, a **row** is something to pick or a state to read, and **rules to
+read** go in the roll's info line, the effect's text (Effects page) or the card detail
+([Select]).
+
+| Surface | Shape | Room | Chars | Past it |
+|---|---|---|---|---|
+| Roll dialog title | title bar | 234 px | 48 | runs over the frame |
+| Roll info line (`^RollNote`, the DC) | wrapped text under the title | 220 px a line: **1 line** on a check, save or attack (", DC 15" included), 3 on the others | 45 a line | the last line that fits ends in "..." |
+| Roll buttons (`roll.actions`) | buttons in one row, 8 px apart, 222 px in all | each `max(44, label + 14)` px; beside Pass and Fail (96 px) one button fits a 104 px label, two fit 41 px each; beside Roll or OK (44 px), one 156 px, two 67 px each | 21 alone, 8 for two | **every** offer collapses into one "Use Feature" button that opens a menu |
+| Roll, OK, Pass, Fail, Hit, Miss | buttons | 44 px | — | — |
+| Menus: Defend, the Action, Bonus Action and React lists, the attack list, `cast.methods`, `^Menu`, "Use Feature" | menu items: label, then the detail right-aligned | label + 10 + detail ≤ 199 px (194 when it scrolls) | 36 together | the label ends in "..." (at most 36 characters show); the **detail is never cut**, so a long one squeezes the label |
+| Menu title | title bar | 199 px | 40 | the box widens to 224 px, then runs over |
+| Checklists: `setup`, rest and level rows, Passive effects, `turn.rows`, `^Choose` | rows: label, then the value column right-aligned | label + 10 + value ≤ 185 px (180 when it scrolls), less 6 px a nesting level: a card's rows under its feature have 179 | 37 together | the label ends in "..."; the value is never cut |
+| Checklist title | title bar | 208 px | 43 | — |
+| Features page row | label, then the `viewdef` widgets | 217 px in all: a checkbox 10, a number 20, a pool `9 × uses + 5`, a fraction or label its text + 8 | 45 less the widgets (a 5-use pool leaves 34) | the label is never cut: it pushes the widgets off the right edge |
+| `^Alert` | wrapped text | 200 px a line, 7 lines, 255 characters | 41 a line | lines past 7 are dropped |
+| `^Confirm` | text, `\n` for a new line | 220 px a line | 45 a line | cut at the screen edge |
+
+Rules of thumb:
+- **A roll button's label is a name, a word or two** ("Lucky", "Portent"): longer
+  labels push every offer into "Use Feature".
+- **A detail or value is a few characters** ("2/3", "INT", "1d8+3"): it's never cut,
+  so a long one hides its label.
+- **A note on a check, save or attack shares one line with the DC:** about 35
+  characters for all of a roll's notes ("Topple: DC 13 CON save").
+- **`enabled` 0 dims something pressable** that can't be pressed now; it is never a way
+  to show text (§E.2).
 
 ## F. Context
 
