@@ -557,10 +557,19 @@ static void DrawInfo(RollView *d)
   i16 left = d->asView.bounds.left + 10;
   i16 y = d->infoTop;
   SetColor(BLACK);
-  for (char *p = d->roll->info; *p; y += lh) {
+  // the lines the window has room for; a last line with more after it ends
+  // in "..."
+  char *p = d->roll->info;
+  for (i16 n = 1; *p && n <= d->infoLines; n++, y += lh) {
+    bool last = n == d->infoLines;
     char *end = InfoLineEnd(p, infoWidth);
+    char *rest = end;
+    while (*rest == ' ') rest++;
+    bool cut = last && *rest;
+    if (cut) end = InfoLineEnd(p, infoWidth - (i16)TextWidth("..."));
     MoveTo(left, y + fontInfo.ascent);
     for (; p < end; p++) DrawChar(*p);
+    if (cut) for (char *e = "..."; *e; e++) DrawChar(*e);
     while (*p == ' ') p++;
   }
 }
@@ -1152,15 +1161,22 @@ static void LayoutDialog(RollView *d)
 {
   i16 lh = LineHeight();
   i16 oInfoTop = 3 + DialogTitleHeight() + 3;
-  d->infoLines = d->roll->info ? CountInfoLines(d->roll->info) : 0;
-  i16 oTop = 3 + DialogTitleHeight() + 4 + d->infoLines*lh + (d->infoLines ? 2 : 0);
-  i16 oDieY = oTop;
-  i16 oNatTop = oDieY + dieSize + 3;
-  i16 oLeftBottom = oNatTop + (d->roll->test ? lh + 3 : 0);
-  i16 oRowsTop = oTop + 4;
   // the buttons and results sit at the bottom; the rows take what's between
   i16 oButtonTop = SCREEN_H - 8 - 18;
   i16 oResultsTop = oButtonTop - 3 - (lh + 4);
+  // the info line takes the lines the die column leaves room for (one on a
+  // test roll, whose natural roll sits under the die)
+  d->infoLines = d->roll->info ? CountInfoLines(d->roll->info) : 0;
+  i16 oTop, oDieY, oNatTop, oLeftBottom;
+  for (;;) {
+    oTop = 3 + DialogTitleHeight() + 4 + d->infoLines*lh + (d->infoLines ? 2 : 0);
+    oDieY = oTop;
+    oNatTop = oDieY + dieSize + 3;
+    oLeftBottom = oNatTop + (d->roll->test ? lh + 3 : 0);
+    if (oLeftBottom <= oResultsTop - 3 || d->infoLines <= 1) break;
+    d->infoLines--;
+  }
+  i16 oRowsTop = oTop + 4;
   i16 rows = (oResultsTop - 3 - checkPitch - 6 - oRowsTop)/fieldPitch;
   i16 oChecksTop = oRowsTop + rows*fieldPitch + 2 + 4;
   Assert(oLeftBottom <= oResultsTop - 3);

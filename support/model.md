@@ -448,8 +448,9 @@ The character is either in combat or not.
   Initiative and enters combat mode; cards react through `combat.start` (Skulker,
   Alert).
 - **End Combat** leaves it, clears the turn state, and fires `combat.end`, where
-  combat-only states (Dodging, Hidden, cover) remove themselves or offer to. Timed
-  effects don't end with combat: a fight can be shorter than their duration.
+  combat-only states (Dodging, cover) remove themselves or offer to. A timed
+  effect with under a minute left ends with it; a longer one keeps its time
+  ("Durations").
 
 ### The Combat menu
 
