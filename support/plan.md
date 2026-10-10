@@ -688,13 +688,17 @@ kept on the instance (model.md "Durations").
 - **Out of combat:** time doesn't pass. The row reads rounds below a minute, else
   whole minutes, hours or days, rounded up ("6 min", "1 hr"). A keyword shows as
   written ("Inf").
-- **Rests are unchanged:** cards end their effects at rests as now (guide §K.2).
+- **Rests pass time:** a short rest takes 600 (1 hr) off every ttl, a long rest 4800
+  (8 hr), before the rest's `.end` hooks; effects reaching 0 end. The rest's Passive
+  effects lists them ("Light ends") on its own.
 - **Cards (Statpack):** the per-card turn countdowns go (`turns` slots, their
-  `turn.start` and " turns" labels), the generic Spell effect's too; `10 rnd` and
-  longer become minutes.
+  `turn.start` and " turns" labels), and so do the rest expiries a duration now covers
+  (`…rest.end: ^RemoveSelf`, their "X ends" rows, the "over 24 hours?" questions);
+  the generic Spell effect's too. `10 rnd` and longer become minutes.
 
-**Visible result:** Bless cast in combat reads "10 rnd", then "9 rnd" after your next
-turn, and ends after ten; out of combat Light reads "1 hr".
+**Visible result:** Bless cast in combat reads "1 min", then "9 rnd" after your next
+turn, and ends after ten; out of combat Light reads "1 hr", and a short rest lists
+"Light ends" and ends it; Mage Armor (8 hr) reads "7 hr" after a short rest.
 
 ## Where the code differs from the docs
 
