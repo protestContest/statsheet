@@ -16,18 +16,13 @@ You touch a willing creature and choose a damage type: Acid, Bludgeoning, Cold, 
 
 =E Resistance (Cantrip)
 category: Spell Effects
+duration: 1 min
 policy: many
 variants: {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic" "Piercing" "Poison" "Radiant" "Slashing" "Thunder"}
-state: { used: pool [1] turn, turns: 10 }
+state: { used: pool [1] turn }
 damage.before: "DamageType" ^Ask ^Variant = 0 = [ _ 0 ] ?
   "used" ^Remaining 1 < [ _ 0 ] ?
   { { 1 4 0 } } "Resistance: less damage" ^RollPool : 1 < [ _ _ 0 ] ?
   1 "used" ^Spend _ ^Min 0 \ -
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Resistance (Cantrip) ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Resistance (Cantrip) ends" [ 0 ] 0 0 {} } }
 
-Damage of the chosen type is reduced by 1d4, once per turn. Lasts 1 minute (10 of your turns in combat; out of combat, until your next rest), or until the caster's Concentration ends.
+Damage of the chosen type is reduced by 1d4, once per turn. Lasts 1 minute, or until the caster's Concentration ends.

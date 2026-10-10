@@ -20,9 +20,5 @@ onadd: 0 "Invisible" ^AddDependent "CastLevel" ^Context 3 < "solo" ^SetState
 roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | 0 = [] ?
   "solo" ^GetState [ ^EndSpell ] ? ^RemoveSelf
 cast.after: _ _ "solo" ^GetState [ ^EndSpell ] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Invisibility ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Invisibility ends" [ 0 ] 0 0 {} } }
 
-You have the Invisible condition. It ends right after you make an attack roll, deal damage, or cast a spell, or after 1 hour (at your next rest).
+You have the Invisible condition. It ends right after you make an attack roll, deal damage, or cast a spell, or after 1 hour.

@@ -1,6 +1,6 @@
 =E Dodging
 category: Combat
-turn.start: ^RemoveSelf
+duration: 1 rnd
 combat.end: ^RemoveSelf
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & 0 = [] ?
   Speed 1 < "Incapacitated" ^HasEffect 0 > | [ ^RemoveSelf ] ?  "Advantage" ^SetFlag

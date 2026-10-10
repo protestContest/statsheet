@@ -25,9 +25,5 @@ policy: many
 variants: {"STR" "DEX" "INT" "WIS" "CHA"}
 roll.before: "Kind" ^Context "Check" = "Ability" ^Context ^Variant = &
   [ "Advantage" ^SetFlag ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Enhance Ability ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Enhance Ability ends" [ 0 ] 0 0 {} } }
 
-You have Advantage on ability checks using the chosen ability. Lasts 1 hour (until your next rest).
+You have Advantage on ability checks using the chosen ability. Lasts 1 hour.

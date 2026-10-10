@@ -1370,8 +1370,8 @@ gets another instance, a `unique` one opens its row's menu.
 
 | Rules text | Idiom |
 |---|---|
-| "until the start of your next turn", "1 round" | `turn.start: ^RemoveSelf`, and `combat.end` too, so it can't outlast a combat you took no turn in |
-| "until the end of your next turn" | a flag set at `turn.start`; `turn.end` removes when the flag is set; `combat.end` removes it too |
+| "until the start of your next turn", "1 round" | `duration: 1 rnd`: your next turn's start ends it (the ttl drops before `turn.start`). `combat.end: ^RemoveSelf` too, so it can't sit out of combat, where time stands still |
+| "until the end of your next turn" | `duration: 2 rnd` (it must outlast the next turn's start), a flag set at `turn.start`, and `turn.end` removes it when the flag is set; `combat.end` removes it too |
 | "on each of your later turns" | a flag set at `turn.start` (so not the turn you cast it), gating the offer (Witch Bolt's arc) |
 | any length of time (a `duration` on the card, or its spell's) | nothing: the effect's ttl counts down in combat and at rests and ends it (model.md "Durations"); its row shows the time left |
 | a `many` group that all ends at once | each instance removes itself (time-based hooks run for every instance) |

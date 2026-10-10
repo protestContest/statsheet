@@ -58,12 +58,9 @@ Powerful Build. You have Advantage on any ability check you make to end the Grap
 
 =E Large Form
 category: Feature Effects
+duration: 10 min
 onadd: SpeedBonus 10 + "SpeedBonus" ^SetStat
 onremove: SpeedBonus 10 - "SpeedBonus" ^SetStat
 roll.before: "Kind" ^Context "Check" = "Ability" ^Context "STR" = & [ "Advantage" ^SetFlag ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Large Form ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Large Form ends" [ 0 ] 0 0 {} } }
 
 You are Large for 10 minutes or until you end it (no action required). You have Advantage on Strength checks, and your Speed increases by 10 feet.

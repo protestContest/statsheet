@@ -20,9 +20,5 @@ state: { d: 0 }
 onadd: 60 FlySpeed - 0 ^Max : "d" ^SetState FlySpeed + "FlySpeed" ^SetStat
 onremove: FlySpeed "d" ^GetState - "FlySpeed" ^SetStat
   "Rest" ^Context [] ? "Fly: if aloft, you fall" ^Alert
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Fly ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Fly ends" [ 0 ] 0 0 {} } }
 
-You have a Fly Speed of 60 feet and can hover. When it ends, you fall if you're still aloft. Lasts up to 10 minutes (until your next rest).
+You have a Fly Speed of 60 feet and can hover. When it ends, you fall if you're still aloft. Lasts up to 10 minutes.

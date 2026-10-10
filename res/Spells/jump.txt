@@ -15,12 +15,6 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Jump
 category: Spell Effects
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Jump ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Jump ends" [ 0 ] 0 0 {} } }
+duration: 1 min
 
-Once on each of your turns, you can jump up to 30 feet by spending 10 feet of movement. Lasts 1 minute: 10 of your turns (out of combat, until removed or your next rest).
+Once on each of your turns, you can jump up to 30 feet by spending 10 feet of movement. Lasts 1 minute.

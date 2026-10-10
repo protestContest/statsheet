@@ -17,14 +17,8 @@ Reduce. The target's size decreases by one category—from Medium to Small, for 
 
 =E Enlarge/Reduce
 category: Spell Effects
+duration: 1 min
 variants: {"Enlarge" "Reduce"}
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Enlarge/Reduce ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Enlarge/Reduce ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context "Damage" = [
     "AttackType" ^Context : "weapon" = \ "unarmed" = | 0 = [] ?
     ^Variant "Enlarge" = [
@@ -37,4 +31,4 @@ roll.after: ^Variant "Reduce" = "Kind" ^Context "Damage" = & 0 = [] ?
   ^Dice [ : "source" ^DieInfo ^Self = \ "fresh" ^DieInfo & ] ^Filter # 0 = [] ?
   1 ^RollValue - : 0 > [ 0 \ 0 \ 0 ^AddDice ] ? _
 
-Enlarge: one size larger, Advantage on Strength checks and saves, +1d4 damage with weapons and Unarmed Strikes. Reduce: one size smaller, Disadvantage on Strength checks and saves, -1d4 damage with them (minimum 1). Lasts 1 minute: 10 of your turns in combat, or until your next rest.
+Enlarge: one size larger, Advantage on Strength checks and saves, +1d4 damage with weapons and Unarmed Strikes. Reduce: one size smaller, Disadvantage on Strength checks and saves, -1d4 damage with them (minimum 1). Lasts 1 minute.

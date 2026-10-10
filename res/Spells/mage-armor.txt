@@ -20,7 +20,5 @@ state: { on: 0 }
 onadd: ArmorType 0 = [ ArmorBase 3 + "ArmorBase" ^SetStat 1 "on" ^SetState ] ?
 onremove: "on" ^GetState [ ArmorBase 3 - "ArmorBase" ^SetStat ] ?
 equip.after: _ _ ArmorType 0 > [ ^RemoveSelf ] ?
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Mage Armor ends" [ 0 ] 0 0 {} } }
 
-Your base AC is 13 plus your Dexterity modifier while you wear no armor. Ends if you don armor, or after 8 hours (at your next long rest).
+Your base AC is 13 plus your Dexterity modifier while you wear no armor. Ends if you don armor, or after 8 hours.

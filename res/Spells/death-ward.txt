@@ -18,7 +18,5 @@ category: Spell Effects
 duration: 8 hr
 damage.zero: _ 1 ^RemoveSelf
 onuse: ^RemoveSelf 1
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Death Ward ends" [ 0 ] 0 0 {} } }
 
-The first time you would drop to 0 Hit Points, you drop to 1 instead and the ward ends. Trigger it when it negates an effect that would kill you instantly without dealing damage; that ends it too. Lasts 8 hours (until your next long rest).
+The first time you would drop to 0 Hit Points, you drop to 1 instead and the ward ends. Trigger it when it negates an effect that would kill you instantly without dealing damage; that ends it too. Lasts 8 hours.

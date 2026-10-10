@@ -13,15 +13,9 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Bane
 category: Spell Effects
+duration: 1 min
 policy: many
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Bane ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Bane ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context : "Attack" = \ : "Save" = \ "DeathSave" = | |
   [ 0 1 - 4 0 0 ^AddDice ] ?
 
-Someone's Bane is on you (add it by hand): you subtract 1d4 from your attack rolls and saving throws. It lasts 1 minute (10 of your turns), or until the caster's Concentration ends: remove it then.
+Someone's Bane is on you (add it by hand): you subtract 1d4 from your attack rolls and saving throws. It lasts 1 minute, or until the caster's Concentration ends: remove it then.

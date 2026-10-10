@@ -16,8 +16,8 @@ Parry: holding a Finesse weapon, use your Reaction when a creature hits you with
 
 =E Parry
 category: Feature Effects
-turn.start: ^RemoveSelf
-combat.end: ^RemoveSelf
+duration: 1 rnd
 defend.list: { { AC PB + "Parry: AC %d against melee attacks" ^Format [ 0 ] 0 0 } }
+combat.end: ^RemoveSelf
 
 Parry (Defensive Duelist): +PB to AC against melee attacks. Ends when your next turn starts.

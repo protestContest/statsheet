@@ -16,8 +16,6 @@ Minor physical damage to the stone doesn't harm you, but its partial destruction
 category: Spell Effects
 duration: 8 hr
 onadd: 0 "Can't Move" ^AddDependent
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Meld into Stone ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Perception" = & 0 = [] ?
   "ReliesOn" ^Ask {"Hearing" "Both"} ^Contains [ "Disadvantage" ^SetFlag ] ?
 onuse: "Meld into Stone" {"Leave the stone" "Expelled: stone damaged" "Expelled: stone destroyed"} ^Menu

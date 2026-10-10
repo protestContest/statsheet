@@ -22,7 +22,5 @@ turn.start: "Faithful Hound: enemy within 5 ft?" "Bite" "No" ^Confirm 0 = [] ?
   "origin" ^GetState [ SpellSaveDC "DEX save DC %d; success: no damage" ^Alert
     4 8 0 "Force" ^DamageRoll _ ] ^WithContext
 action.list: { { "Move Faithful Hound" [ 1 ] 0 1 } }
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Faithful Hound ends" [ 0 ] 0 0 {} } }
 
-Your phantom watchdog barks at intruders who don't speak the password. At the start of your turns it bites an enemy within 5 ft (DEX save or 4d8 Force). Magic action: move it up to 30 ft. Ends after 8 hours (at your next long rest).
+Your phantom watchdog barks at intruders who don't speak the password. At the start of your turns it bites an enemy within 5 ft (DEX save or 4d8 Force). Magic action: move it up to 30 ft. Ends after 8 hours.

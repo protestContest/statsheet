@@ -17,16 +17,10 @@ A Disintegrate spell targeting the globe destroys it without harming anything in
 
 =E Resilient Sphere
 category: Spell Effects
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
 damage.before: _ 0 ^Immune 0
 roll.before: "Kind" ^Context "Damage" =
   [ "In the sphere: nothing outside it takes this damage" ^Alert ] ?
 defend.list: { { "Resilient Sphere: attacks from outside deal you no damage" [ 0 ] 0 0 } }
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Resilient Sphere ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Resilient Sphere ends" [ 0 ] 0 0 {} } }
 
-You're enclosed: nothing outside can damage you (the damage confirm lets you take damage from inside), and you can't damage anything outside. An action rolls the sphere up to half your Speed. Lasts 1 minute (10 of your turns in combat; out of combat, until your next rest), or until the caster's Concentration ends.
+You're enclosed: nothing outside can damage you (the damage confirm lets you take damage from inside), and you can't damage anything outside. An action rolls the sphere up to half your Speed. Lasts 1 minute, or until the caster's Concentration ends.

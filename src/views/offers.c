@@ -280,9 +280,11 @@ void PushRestPassive(char **lines, u32 numLines)
   if (numLines || VecCount(restInfo)) PushHeading(nil, "Passive effects", 0);
   for (u32 i = 0; i < numLines; i++) PushInfo(nil, lines[i], nil, 1);
   for (u32 i = 0; i < VecCount(restInfo); i++) {
+    bool dup = false;  // a card saying what the engine's line already does
+    for (u32 k = 0; k < numLines; k++) dup = dup || StrEq(lines[k], restInfo[i].text);
     char text[40];
     StrAppend(text, text + sizeof text - 1, restInfo[i].text);
-    PushInfo(restInfo[i].owner, text, restInfo[i].value, 1);
+    if (!dup) PushInfo(restInfo[i].owner, text, restInfo[i].value, 1);
     FreeVec(restInfo[i].slots);
   }
   FreeVec(restInfo);

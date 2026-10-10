@@ -17,17 +17,11 @@ You touch a willing creature and choose a skill. Until the spell ends, the creat
 
 =E Guidance
 category: Spell Effects
+duration: 1 min
 variants: { "Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
   "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance"
   "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival" }
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Guidance ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Guidance ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context "Check" = "Skill" ^Context ^Variant = & ^Variant 0 = 0 = &
   [ 1 4 0 0 ^AddDice ] ?
 
-You add 1d4 to ability checks using the chosen skill. Lasts 1 minute: 10 of your turns in combat, or until your next rest.
+You add 1d4 to ability checks using the chosen skill. Lasts 1 minute.

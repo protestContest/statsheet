@@ -18,18 +18,16 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 
 =E Freezing Sphere
 category: Spell Effects
+duration: 1 min
 policy: many
-state: { origin: {}, turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+state: { origin: {}, done: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] .
   SpellSaveDC "Globe: CON save DC %d; half on success" ^Alert
-  4 + 6 0 "Cold" ^DamageRoll ] ^WithContext 0 < [ 0 ] ? ^RemoveSelf 1
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ?
-  ^UseSelf _ ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Freezing Sphere (held globe) ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Freezing Sphere (held globe) ends" [ 0 ] 0 0 {} } }
+  4 + 6 0 "Cold" ^DamageRoll ] ^WithContext 0 < [ 0 ] ? 1 "done" ^SetState ^RemoveSelf 1
+onremove: "done" ^GetState "Rest" ^Context | [] ? "Globe explodes: roll it?" "Skip" "Roll" ^Confirm [] ?
+  "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] .
+  SpellSaveDC "Globe: CON save DC %d; half on success" ^Alert
+  4 + 6 0 "Cold" ^DamageRoll _ ] ^WithContext
 
-A held globe. Throw it (40 ft) or sling it, and Trigger when it shatters: the spell's normal effect. It explodes on its own 1 minute after the casting (10 of your turns, counted on the row; out of combat, until removed or your next rest).
+A held globe. Throw it (40 ft) or sling it, and Trigger when it shatters: the spell's normal effect. It explodes on its own 1 minute after the casting, when the row ends.

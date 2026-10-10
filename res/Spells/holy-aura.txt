@@ -13,21 +13,16 @@ For the duration, you emit an aura in a 30-foot Emanation. While in the aura, cr
 
 =E Holy Aura
 category: Spell Effects
-state: { dc: 0, turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
+state: { dc: 0 }
 onadd: "Spell" ^Context [ SpellSaveDC "dc" ^SetState ] ?
 setup: { { "Caster's spell save DC" [ "Caster's spell save DC" 1 30 ^AskNumber
     : 1 < [ _ 0 ] ? "dc" ^SetState 1 ]
     [ "dc" ^GetState : 0 = [ _ 0 ] ? "DC %d" ^Format ] 1 {"dc"} } }
 defend.list: { { "Holy Aura: attackers have Disadvantage" [ 0 ] 0 0 } }
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Holy Aura ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Holy Aura ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context : "Save" = \ "DeathSave" = | [ "Advantage" ^SetFlag ] ?
 damage.after: _ "DamageAttack" ^Ask "Melee" = 0 = [] ?
   "dc" ^GetState : 0 = [ _ "Holy Aura: if Fiend/Undead, CON save (caster's DC) or Blinded" ^Alert ] ?
   "Holy Aura: if Fiend/Undead, CON save DC %d or Blinded" ^Alert
 
-You have Advantage on saving throws, and attack rolls against you have Disadvantage. A Fiend or Undead that hits you with a melee attack must save against the caster's DC or be Blinded (when someone else cast it on you, adding the row asks their DC). Up to 1 minute: 10 of your turns, or until a rest.
+You have Advantage on saving throws, and attack rolls against you have Disadvantage. A Fiend or Undead that hits you with a melee attack must save against the caster's DC or be Blinded (when someone else cast it on you, adding the row asks their DC). Up to 1 minute.

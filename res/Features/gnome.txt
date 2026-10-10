@@ -38,7 +38,6 @@ Rock Gnome. You know the Mending and Prestidigitation cantrips. In addition, you
 category: Feature Effects
 policy: many
 variants: {"Sensory Effect" "Fire Play" "Clean or Soil" "Minor Sensation" "Magic Mark" "Minor Creation"}
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Clockwork devices fall apart" [ 0 ] 0 0 {} } }
+duration: 8 hr
 
 A Tiny clockwork device (AC 5, 1 HP) you built with Prestidigitation. It produces its one Prestidigitation effect whenever a creature takes a Bonus Action to activate it with a touch. It falls apart 8 hours after its creation, or when you dismantle it with a touch as a Utilize action. You can have three at a time.

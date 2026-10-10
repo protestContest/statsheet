@@ -20,8 +20,8 @@ Nimble. When you take the Dash action, Opportunity Attacks have Disadvantage aga
 
 =E Nimble
 category: Feature Effects
-turn.start: ^RemoveSelf
-combat.end: ^RemoveSelf
+duration: 1 rnd
 defend.list: { { "Nimble: Opportunity Attacks have Disadvantage" [ 0 ] 0 0 } }
+combat.end: ^RemoveSelf
 
 Opportunity Attacks have Disadvantage against you until the start of your next turn (Boon of Speed: you took the Dash action).

@@ -32,9 +32,9 @@ Necrotic Shroud. Your eyes briefly become pools of darkness, and flightless wing
 
 =E Celestial Revelation
 category: Feature Effects
+duration: 1 min
 variants: {"Heavenly Wings" "Inner Radiance" "Necrotic Shroud"}
-state: { fly: 0, extra: pool [1] turn, turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+state: { fly: 0, extra: pool [1] turn }
 onadd: ^Variant "Heavenly Wings" = [ Speed FlySpeed - 0 ^Max : "fly" ^SetState
     FlySpeed + "FlySpeed" ^SetStat ] ?
   ^Variant "Necrotic Shroud" = [ PB ModCHA 8 + +
@@ -46,13 +46,8 @@ roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
   { { "Celestial Revelation" [ 1 "extra" ^Spend 0 = [] ?
       0 0 PB [ ^Variant "Necrotic Shroud" = [ "Necrotic" ] ? "Radiant" ] . ^AddDice ]
     PB "+%d" ^Format "extra" ^Remaining 0 > } }
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 turn.end: ^Variant "Inner Radiance" = [ PB
   "Each creature in 10 ft takes %d Radiant" ^Remind ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Celestial Revelation ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Celestial Revelation ends" [ 0 ] 0 0 {} } }
 
 Your Aasimar transformation, for 1 minute or until you end it. Once on each of your turns, when you deal damage to a target with an attack or a spell, you can deal extra damage equal to your Proficiency Bonus (Necrotic for Necrotic Shroud, Radiant otherwise).
 Heavenly Wings: you have a Fly Speed equal to your Speed.

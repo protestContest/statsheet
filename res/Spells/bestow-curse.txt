@@ -10,7 +10,8 @@ cast.before, prepared: \ "Bestow Curse" = 0 = [ _ ] ?
   "Curse" {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
   ^Menu : 0 < [ _ _ ^Prevent ] ?
   {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"} \ @ "curse" ^SetContext
-  : 4 = [ _ "10 min" "Duration" ^SetContext ] ? 4 > [ "NoConcentration" ^SetApplied ] ?
+  : 4 = [ _ "10 min" "Duration" ^SetContext ] ? : 4 > 0 = [ _ ] ? "NoConcentration" ^SetApplied
+  : 9 = [ _ ] ? 7 < [ "8 hr" "Duration" ^SetContext ] ? "24 hr" "Duration" ^SetContext
 onuse: ( SpellSaveDC "WIS save DC %d; did it fail?" "Cursed" "Saved" ^Confirm
   0 = [ ) 5 < [ ^EndSpell ] ? ] ?
   ) "curse" ^Context \ [ 8 > [ "Permanent Curse" ] ? "Bestow Curse" ] . ^AddDependent
@@ -27,20 +28,13 @@ category: Spell Effects
 duration: 1 min
 policy: many
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
-state: { lvl: 0 }
-onadd: "CastLevel" ^Context "lvl" ^SetState
-shortrest.end: "lvl" ^GetState 5 < [ ^RemoveSelf ] ?
-longrest.end: "lvl" ^GetState 7 < [ ^RemoveSelf ] ?
-  "Bestow Curse: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
-shortrest.rows: "lvl" ^GetState 5 < 0 = [ {} ] ? { { "Bestow Curse ends" [ 0 ] 0 0 {} } }
-longrest.rows: "lvl" ^GetState 7 < 0 = [ {} ] ? { { "Bestow Curse ends" [ 0 ] 0 0 {} } }
 roll.actions: ^Variant "Necrotic" = "Kind" ^Context "Damage" = & 0 = [ {} ] ?
   "Bestow Curse" ^Applied [ {} ] ?
   { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] 0 1 } }
 defend.list: ^Variant "Attacks vs you" = 0 = [ {} ] ?
   { { "Bestow Curse: the cursed creature has Disadvantage" [ 0 ] 0 0 } }
 
-You've cursed a creature with the effect named on this row. An ability: it has Disadvantage on that ability's checks and saves. Attacks vs you: it has Disadvantage on attack rolls against you. Dodge: in combat, it makes a Wisdom save at the start of each of its turns or takes the Dodge action. Necrotic: your attack rolls and spells that damage it deal an extra 1d8 Necrotic (an offer on your damage rolls). It ends with your Concentration, or (cast with a level 5+ slot) at a rest: 8 hours at a long rest, 24 hours when you say so.
+You've cursed a creature with the effect named on this row. An ability: it has Disadvantage on that ability's checks and saves. Attacks vs you: it has Disadvantage on attack rolls against you. Dodge: in combat, it makes a Wisdom save at the start of each of its turns or takes the Dodge action. Necrotic: your attack rolls and spells that damage it deal an extra 1d8 Necrotic (an offer on your damage rolls). It ends with your Concentration, or (cast with a level 5+ slot) after 8 hours, 24 from a level 7+ slot.
 
 =E Permanent Curse
 category: Spell Effects

@@ -34,9 +34,5 @@ onuse: "origin" ^GetState [
   : 5 = [ _ SpellSaveDC "DEX save DC %d; fail: Restrained; CON saves: 3 fails Petrify" ^Alert 1 ] ?
   ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
   12 6 0 { "Fire" "Acid" "Lightning" "Poison" "Cold" } ) @ ^DamageRoll 0 < 0 = ] ^WithContext
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Prismatic Wall ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Prismatic Wall ends" [ 0 ] 0 0 {} } }
 
 Your seven-layered wall. Trigger for each layer a creature passes through, in order from red to violet, or for a creature caught by its glare.

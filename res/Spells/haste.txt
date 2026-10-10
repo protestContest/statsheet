@@ -14,25 +14,20 @@ When the spell ends, the target is Incapacitated and has a Speed of 0 until the 
 
 =E Haste
 category: Spell Effects
-state: { spd: 0, turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
+state: { spd: 0 }
 onadd: ACBonus 2 + "ACBonus" ^SetStat  SpeedBonus 30 + 0 ^Max : "spd" ^SetState SpeedBonus + "SpeedBonus" ^SetStat
 turn.start: SpeedBonus "spd" ^GetState - : 30 + 0 ^Max : "spd" ^SetState + "SpeedBonus" ^SetStat
-  "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Haste ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Haste ends" [ 0 ] 0 0 {} } }
 onremove: ACBonus 2 - "ACBonus" ^SetStat  SpeedBonus "spd" ^GetState - "SpeedBonus" ^SetStat
   "Rest" ^Context [] ? 0 "Lethargic" ^AddEffect
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & [ "Advantage" ^SetFlag ] ?
 turn.rows: { { "Action (Haste)" {"Attack" "Dash" "Disengage" "Hide" "Utilize"} } }
 
-Speed doubled, +2 AC, Advantage on DEX saves, and an extra limited action each turn (the Action (Haste) row). Lethargic when it ends. Lasts up to 1 minute (10 of your turns; out of combat, until removed or your next rest).
+Speed doubled, +2 AC, Advantage on DEX saves, and an extra limited action each turn (the Action (Haste) row). Lethargic when it ends. Lasts up to 1 minute.
 
 =E Lethargic
 category: Spell Effects
-duration: 1 rnd
+duration: 2 rnd
 state: { on: 0 }
 onadd: 0 "Incapacitated" ^AddDependent  0 "Can't Move" ^AddDependent
 turn.start: 1 "on" ^SetState

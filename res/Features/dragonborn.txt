@@ -45,13 +45,10 @@ Draconic Flight. When you reach character level 5, you can channel draconic magi
 
 =E Draconic Flight
 category: Feature Effects
+duration: 10 min
 state: { fly: 0 }
 onadd: Speed FlySpeed - 0 ^Max : "fly" ^SetState FlySpeed + "FlySpeed" ^SetStat
 onremove: FlySpeed "fly" ^GetState - "FlySpeed" ^SetStat
 effect.after: _ "Incapacitated" = [ ^RemoveSelf ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Draconic Flight ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Draconic Flight ends" [ 0 ] 0 0 {} } }
 
 Spectral wings: you have a Fly Speed equal to your Speed for 10 minutes, until you retract the wings (no action required), or until you have the Incapacitated condition.

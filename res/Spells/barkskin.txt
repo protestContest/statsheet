@@ -18,9 +18,5 @@ duration: 1 hr
 state: { d: 0 }
 onadd: 17 ACFloor - 0 ^Max : "d" ^SetState ACFloor + "ACFloor" ^SetStat
 onremove: ACFloor "d" ^GetState - "ACFloor" ^SetStat
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Barkskin ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Barkskin ends" [ 0 ] 0 0 {} } }
 
-Your AC can't be lower than 17. Ends after 1 hour (at your next rest).
+Your AC can't be lower than 17. Ends after 1 hour.

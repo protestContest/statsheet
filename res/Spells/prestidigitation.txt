@@ -29,9 +29,5 @@ state: { t: 0 }
 turn.start: 1 "t" ^SetState
 turn.end: "t" ^GetState ^Variant "Minor Creation" = & [ ^RemoveSelf ] ?
 combat.end: ^Variant "Minor Creation" = [ ^RemoveSelf ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Prestidigitation effects end" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Prestidigitation effects end" [ 0 ] 0 0 {} } }
 
-A lasting Prestidigitation effect: a sensation or mark lasts 1 hour (until your next rest), a creation until the end of your next turn. Up to three at a time.
+A lasting Prestidigitation effect: a sensation or mark lasts 1 hour, a creation until the end of your next turn. Up to three at a time.

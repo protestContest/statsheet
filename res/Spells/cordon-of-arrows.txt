@@ -14,6 +14,7 @@ Using a Higher-Level Spell Slot. The amount of ammunition that can be affected i
 
 =E Cordon of Arrows
 category: Spell Effects
+duration: 8 hr
 state: { origin: {}, n: 4 }
 onadd: ^CaptureContext "origin" ^SetState
   "CastLevel" ^Context 2 - 0 ^Max 2 * 4 + "n" ^SetState
@@ -22,7 +23,5 @@ onuse: "origin" ^GetState [ SpellSaveDC "DEX save DC %d; 2d4 Piercing on a failu
   2 4 0 "Piercing" ^DamageRoll _ ] ^WithContext
   "n" ^GetState 1 - : "n" ^SetState 1 < [ ^RemoveSelf 1 ] ? 1
 onedit: "Ammunition left" 0 20 ^AskNumber : 0 < [ _ ] ? "n" ^SetState
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Cordon of Arrows ends" [ 0 ] 0 0 {} } }
 
-Trigger when a piece of ammunition strikes a creature: shows your DC, rolls the damage and counts the piece off. Ends when none remain, or at your next long rest (8 hours).
+Trigger when a piece of ammunition strikes a creature: shows your DC, rolls the damage and counts the piece off. Ends when none remain, or after 8 hours.

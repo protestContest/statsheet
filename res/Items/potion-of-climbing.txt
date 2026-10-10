@@ -9,6 +9,7 @@ This potion is separated into brown, silver, and gray layers resembling bands of
 
 =E Potion of Climbing
 category: Item Effects
+duration: 1 hr
 state: { d: 0 }
 onadd: Speed ClimbSpeed - 0 ^Max : "d" ^SetState ClimbSpeed + "ClimbSpeed" ^SetStat
 onremove: ClimbSpeed "d" ^GetState - "ClimbSpeed" ^SetStat
@@ -20,9 +21,5 @@ turn.start: ClimbSpeed "d" ^GetState - : ( Speed \ - 0 ^Max : "d" ^SetState ) + 
 equip.after: _ _ ClimbSpeed "d" ^GetState - : ( Speed \ - 0 ^Max : "d" ^SetState ) + "ClimbSpeed" ^SetStat
 effect.after: _ _ ClimbSpeed "d" ^GetState - : ( Speed \ - 0 ^Max : "d" ^SetState ) + "ClimbSpeed" ^SetStat
 onedit: ClimbSpeed "d" ^GetState - : ( Speed \ - 0 ^Max : "d" ^SetState ) + "ClimbSpeed" ^SetStat
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Potion of Climbing ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Potion of Climbing ends" [ 0 ] 0 0 {} } }
 
 For 1 hour, you have a Climb Speed equal to your Speed and Advantage on Strength (Athletics) checks to climb.

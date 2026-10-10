@@ -27,16 +27,10 @@ Take the Magic action (Action list) on each of your later turns, or the spell en
 
 =E Maddened
 category: Spell Effects
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
 onadd: 0 "Charmed" ^AddDependent
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > 0 = [ ^RemoveSelf ] ?
-  "Before moving: melee attack the caster's pick" ^Remind
+turn.start: "Before moving: melee attack the caster's pick" ^Remind
 turn.end: {"SaveSource" "Spell" "SaveCondition" "Charmed"}
   [ "WIS" 0 "Crown of Madness: repeat the save" ^SaveRoll ] ^WithContext 1 = [ ^RemoveSelf ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Maddened ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Maddened ends" [ 0 ] 0 0 {} } }
 
 Someone's Crown of Madness (add it by hand when you fail its save): you're Charmed, and on each of your turns you must use your action, before moving, to make a melee attack against a creature the caster mentally picks; with no pick or nobody in reach, you act normally. At the end of each of your turns, a WIS save ends it. Lasts 1 minute.

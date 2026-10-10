@@ -15,15 +15,9 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Bless
 category: Spell Effects
+duration: 1 min
 policy: many
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Bless ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Bless ends" [ 0 ] 0 0 {} } }
 roll.before: "Kind" ^Context : "Attack" = \ : "Save" = \ "DeathSave" = | |
   [ 1 4 0 0 ^AddDice ] ?
 
-You add 1d4 to your attack rolls and saving throws. Added by hand (someone else blessed you), it lasts 1 minute (10 of your turns) or until the caster's Concentration ends.
+You add 1d4 to your attack rolls and saving throws. Added by hand (someone else blessed you), it lasts 1 minute or until the caster's Concentration ends.

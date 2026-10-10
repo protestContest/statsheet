@@ -13,13 +13,12 @@ If a target is in cloud form and flying when the effect ends, the target descend
 
 =E Wind Walk
 category: Spell Effects
+duration: 8 hr
 state: { form: 1, d: 0 }
 onadd: 300 FlySpeed - 0 ^Max : "d" ^SetState FlySpeed + "FlySpeed" ^SetStat
 onremove: FlySpeed "d" ^GetState - "FlySpeed" ^SetStat
   "Rest" ^Context "form" ^GetState 1 = 0 = | [] ?
   "Cloud form ends: descend 60 ft a round, land safely" ^Alert
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Wind Walk ends" [ 0 ] 0 0 {} } }
 damage.before: _ "form" ^GetState 1 = 0 = [ 0 ] ?
   "Bludgeoning" ^Resist "Piercing" ^Resist "Slashing" ^Resist 0
 effect.before: _ "Prone" = "form" ^GetState 1 = & [ "Cloud form: immune to Prone. Add?"

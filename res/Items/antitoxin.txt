@@ -8,6 +8,7 @@ As a Bonus Action, you can drink a vial of Antitoxin to gain Advantage on saving
 
 =E Antitoxin
 category: Item Effects
+duration: 1 hr
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
   "SaveCondition" ^Context "Poisoned" = [ "Advantage" ^SetFlag ] ?
 roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
@@ -15,9 +16,5 @@ roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   { { "Antitoxin: Advantage" [ "Advantage" ^SetFlag ^TestDice 0 @ "value" ^DieInfo [ ^RollDice ] ? ]
     0 1 } }
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Antitoxin ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Antitoxin ends" [ 0 ] 0 0 {} } }
 
 For 1 hour after drinking Antitoxin, you have Advantage on saving throws to avoid or end the Poisoned condition.

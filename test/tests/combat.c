@@ -96,15 +96,16 @@ TEST(combat_context_field)
   CHECK_EQ(EvalCode("\"Combat\" ^Context"), 0);
 }
 
-// the generic row of an 8-hour spell goes at the long rest's end, not a short rest's
+// the generic row of an 8-hour spell outlasts a short rest (an hour) and
+// ends with the long rest's eight
 TEST(spell_row_expires_by_duration)
 {
   Lenient(true);
   EvalCode("\"Alarm\" 1 ^CastAt");
   CHECK_EQ(EffectCount(HashStr("Spell")), 1);
-  FireHook("shortrest.end");
+  PassTime(600);
   CHECK_EQ(EffectCount(HashStr("Spell")), 1);
-  FireHook("longrest.end");
+  PassTime(4800);
   CHECK_EQ(EffectCount(HashStr("Spell")), 0);
 }
 

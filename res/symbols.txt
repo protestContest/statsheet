@@ -239,7 +239,6 @@ stat Dying
 stat Attacks
 stat GrappleDC
 stat ShoveDC
-string  turns
 string %d left
 string %s, %s
 string +1
@@ -563,6 +562,7 @@ string class
 string classes
 string d
 string damage
+string done
 string extra
 string feat
 string flags
@@ -595,7 +595,6 @@ string spells
 string swap
 string time
 string tool
-string turns
 string type
 string unarmed
 string used

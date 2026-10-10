@@ -7,14 +7,11 @@ Comes in a 4-ounce vial. For 1 hour after applying it to yourself, you have Adva
 
 =E Perfume
 category: Item Effects
+duration: 1 hr
 roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Persuasion" = & 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
   { { "Perfume" [ "Advantage" ^SetFlag ] 0 1 } }
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Perfume ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Perfume ends" [ 0 ] 0 0 {} } }
 
 For 1 hour after applying Perfume, you have Advantage on Charisma (Persuasion) checks to influence an Indifferent Humanoid within 5 feet.

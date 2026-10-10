@@ -32,9 +32,5 @@ roll.before: "Kind" ^Context "Save" = "Ability" ^Context : "STR" = \ : "DEX" = \
   [ "Advantage" ^SetFlag ] ?
 action.list: { { "End Gaseous Form" [ ^RemoveSelf 1 ] 0 1 }
   { "Gaseous Form: can't attack or cast" [ 0 ] 0 0 } }
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Gaseous Form ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Gaseous Form ends" [ 0 ] 0 0 {} } }
 
-You're a misty cloud: Fly Speed 10 feet (hover) and no other movement; Resistance to Bludgeoning, Piercing and Slashing; immune to Prone; Advantage on STR, DEX and CON saves. You can't talk, attack, cast spells or use objects. Ends at 0 HP, or as a Magic action; lasts 1 hour (until your next rest).
+You're a misty cloud: Fly Speed 10 feet (hover) and no other movement; Resistance to Bludgeoning, Piercing and Slashing; immune to Prone; Advantage on STR, DEX and CON saves. You can't talk, attack, cast spells or use objects. Ends at 0 HP, or as a Magic action; lasts 1 hour.

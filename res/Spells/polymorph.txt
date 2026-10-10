@@ -23,9 +23,5 @@ state: { hp: 0 }
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent "pmHP" ^Context "hp" ^SetState
 damage.after: _ TmpHP 0 = [ ^EndSpell ] ?
 onremove: "hp" ^GetState : TmpHP < \ 0 = 0 = & [] ? 0 "TmpHP" ^SetStat
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Polymorph ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Polymorph ends" [ 0 ] 0 0 {} } }
 
-You're in Beast form: use its stat block, but keep your Hit Points; its Hit Points are your Temporary HP. You can't speak or cast spells, and your gear melds into the form. The spell ends when those Temporary HP are gone, and any left vanish when it ends. Lasts 1 hour (until your next rest).
+You're in Beast form: use its stat block, but keep your Hit Points; its Hit Points are your Temporary HP. You can't speak or cast spells, and your gear melds into the form. The spell ends when those Temporary HP are gone, and any left vanish when it ends. Lasts 1 hour.

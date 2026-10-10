@@ -14,16 +14,10 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Blindness/Deafness
 category: Spell Effects
+duration: 1 min
 variants: {"Blinded" "Deafened"}
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: ^Variant : [ 0 \ ^AddDependent ] ? _
 turn.end: {"SaveSource" "Spell" "SaveCondition" ^Variant}
   [ "CON" 0 "Blindness/Deafness: repeat the save" ^SaveRoll ] ^WithContext 1 = [ ^RemoveSelf ] ?
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Blindness/Deafness ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Blindness/Deafness ends" [ 0 ] 0 0 {} } }
 
-Someone's Blindness/Deafness is on you (add it by hand, Blinded or Deafened as the variant). At the end of each of your turns, make a CON save; a success ends it. Lasts 1 minute (10 of your turns).
+Someone's Blindness/Deafness is on you (add it by hand, Blinded or Deafened as the variant). At the end of each of your turns, make a CON save; a success ends it. Lasts 1 minute.

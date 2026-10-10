@@ -20,9 +20,5 @@ onedit: "Spell level" 1 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState
 damage.after: _ [ "DamageAttack" ^Ask "Melee" = [ "lvl" ^GetState 5 *
   "Attacker takes %d Cold damage" ^Alert ] ? ] .
   TmpHP 0 = [ ^RemoveSelf ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Armor of Agathys ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Armor of Agathys ends" [ 0 ] 0 0 {} } }
 
-You have Temporary Hit Points, and a creature that hits you with a melee attack takes Cold damage. Ends when the Temporary Hit Points are gone, or after 1 hour (at your next rest).
+You have Temporary Hit Points, and a creature that hits you with a melee attack takes Cold damage. Ends when the Temporary Hit Points are gone, or after 1 hour.

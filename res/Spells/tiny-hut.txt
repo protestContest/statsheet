@@ -16,7 +16,5 @@ The spell ends early if you leave the Emanation or if you cast it again.
 =E Tiny Hut
 category: Spell Effects
 duration: 8 hr
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Tiny Hut ends" [ 0 ] 0 0 {} } }
 
-A 10-foot dome around you for 8 hours (until your next long rest). Ends early if you leave it or cast it again.
+A 10-foot dome around you for 8 hours. Ends early if you leave it or cast it again.

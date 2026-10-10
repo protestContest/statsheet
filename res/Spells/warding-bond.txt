@@ -17,9 +17,5 @@ category: Spell Effects
 duration: 1 hr
 onuse: "Damage taken" 1 999 ^AskNumber : 1 < [ _ 0 ] ? 0 0 ^Damage 1
 damage.after: _ HP 1 < [ ^RemoveSelf ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Warding Bond ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Warding Bond ends" [ 0 ] 0 0 {} } }
 
-You're bonded to a creature (+1 AC and saves, Resistance to all damage within 60 feet). Trigger each time it takes damage: you take the same amount. Ends if you drop to 0 HP, or after 1 hour (at your next rest).
+You're bonded to a creature (+1 AC and saves, Resistance to all damage within 60 feet). Trigger each time it takes damage: you take the same amount. Ends if you drop to 0 HP, or after 1 hour.

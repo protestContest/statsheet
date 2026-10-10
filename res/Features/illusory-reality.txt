@@ -16,13 +16,7 @@ After casting an Illusion spell with a spell slot, while it lasts you can take a
 
 =E Illusory Reality
 category: Feature Effects
+duration: 1 min
 policy: many
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Illusory Reality ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Illusory Reality ends" [ 0 ] 0 0 {} } }
 
 Made real from an Illusion spell (the variant): one object, for 1 minute. It deals no damage and causes no conditions.

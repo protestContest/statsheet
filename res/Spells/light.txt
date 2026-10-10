@@ -14,9 +14,5 @@ Covering the object with something opaque blocks the light. The spell ends if yo
 =E Light
 category: Spell Effects
 duration: 1 hr
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Light ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Light ends" [ 0 ] 0 0 {} } }
 
-An object sheds Bright Light in 20 ft and Dim Light for 20 ft more. Ends after 1 hour (at your next rest) or when you cast Light again.
+An object sheds Bright Light in 20 ft and Dim Light for 20 ft more. Ends after 1 hour or when you cast Light again.

@@ -27,12 +27,11 @@ duration: 1 hr
 variants: {"Until dispelled"}
 state: { kept: 0 }
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent
+  ^Variant 0 = 0 = [ "Inf" ^SetDuration ] ?
 onuse: ^Variant 0 = 0 = [ "Already permanent" ^Alert 0 ] ?
   "Held Concentration the full hour?" "Cancel" "Keep the form" ^Confirm [ 0 ] ?
   1 "kept" ^SetState ^EndSpell "Until dispelled" "True Polymorph" ^AddEffect 1
 onremove: "kept" ^GetState [] ? 0 "TmpHP" ^SetStat
-shortrest.end: ^Variant 0 = [ ^RemoveSelf ] ?
-longrest.end: ^Variant 0 = [ ^RemoveSelf ] ?
 shortrest.rows: ^Variant 0 = 0 = [ {} ] ?
   { { "True Polymorph may become permanent" [ ^UseSelf ] 0 1 {} } }
 longrest.rows: ^Variant 0 = 0 = [ {} ] ?

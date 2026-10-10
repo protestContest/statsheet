@@ -14,20 +14,14 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Hideous Laughter
 category: Spell Effects
+duration: 1 min
 policy: many
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: 0 "Prone" ^AddDependent  0 "Incapacitated" ^AddDependent
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 turn.end: {"SaveSource" "Spell" "SaveCondition" "Incapacitated"}
   [ "WIS" 0 "Hideous Laughter: repeat the save" ^SaveRoll ] ^WithContext 1 = [ ^RemoveSelf ] ?
 damage.after: _ {"SaveSource" "Spell" "SaveCondition" "Incapacitated"}
   [ "Hideous Laughter" ^SetApplied "WIS" 0 "Hideous Laughter: save (you took damage)" ^SaveRoll ]
   ^WithContext 1 = [ ^RemoveSelf ] ?
 roll.before: "Kind" ^Context "Save" = "Hideous Laughter" ^Applied & [ "Advantage" ^SetFlag ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Hideous Laughter ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Hideous Laughter ends" [ 0 ] 0 0 {} } }
 
-Another creature's Hideous Laughter has you laughing: you have the Prone and Incapacitated conditions, and can't end Prone yourself. You repeat the Wisdom save at the end of each of your turns, and each time you take damage (with Advantage); a success ends it. Lasts up to 1 minute (10 of your turns; out of combat, until removed or your next rest).
+Another creature's Hideous Laughter has you laughing: you have the Prone and Incapacitated conditions, and can't end Prone yourself. You repeat the Wisdom save at the end of each of your turns, and each time you take damage (with Advantage); a success ends it. Lasts up to 1 minute.

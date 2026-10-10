@@ -23,7 +23,5 @@ onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC
   "WIS save DC %d (fail: no rest benefit). Failed?"
   "Failed" "Saved" ^Confirm 0 = [] ? 3 6 0 "Psychic" ^DamageRoll _ ] ^WithContext 1
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Dream ends" [ 0 ] 0 0 {} } }
 
 A dream messenger (you, or a creature you touched) is in a trance; as the messenger you're Incapacitated with Speed 0. Remove this row when the messenger emerges, ending the spell. Trigger: a terrifying message (WIS save, 3d6 Psychic on waking).

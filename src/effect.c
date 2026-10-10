@@ -203,21 +203,27 @@ static void DrawTTLView(View *view)
   Print(text);
 }
 
-static View *DurationRow(Effect *effect)
+static View *NewTTLView(Effect *effect)
 {
   TTLView *ttl = Alloc(sizeof(TTLView));
   Rect size = {0, 0, (i16)TextWidth("000 min"), LineHeight()};  // rigid: the widest
   InitView((View*)ttl, &size, DrawTTLView, nil, nil, nil);
   ttl->effect = effect;
+  return (View*)ttl;
+}
+
+static View *DurationRow(Effect *effect)
+{
   HStack *row = NewHStack(0);
   HStackAdd(row, NewSpacer());
-  HStackAdd(row, (View*)ttl);
+  HStackAdd(row, NewTTLView(effect));
   return (View*)row;
 }
 
 /*
-(Re)build the row as this instance: the def's viewdef; else its pools; else
-its duration on the right (the ttl as time, or a keyword).
+(Re)build the row as this instance: the def's viewdef (its time left after
+it, while it has a ttl); else its pools; else its duration on the right (the
+ttl as time, or a keyword).
 */
 static void BuildEffectView(Effect *effect)
 {
@@ -229,8 +235,13 @@ static void BuildEffectView(Effect *effect)
     return;
   }
   void *prev = SetCurrentEntity(effect);
-  effect->view = (View*)BuildWidgetRow(nil, viewDef);
+  HStack *row = BuildWidgetRow(nil, viewDef);
   SetCurrentEntity(prev);
+  if (effect->ttl) {
+    HStackAdd(row, (View*)NewLabelView(" "));
+    HStackAdd(row, NewTTLView(effect));
+  }
+  effect->view = (View*)row;
 }
 
 // state changed: the viewdef is a pure function of state, so rebuild the

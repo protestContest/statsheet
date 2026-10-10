@@ -15,20 +15,15 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Heroism
 category: Spell Effects
-state: { thp: {}, turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
+state: { thp: {} }
 onadd: "Frightened" ^HasEffect "Frightened" ^RemoveEffect
   "Spell" ^Context [ { SpellMod 0 ^Max } "thp" ^SetState ] ?
 setup: { { "Caster's modifier" [ "Caster's modifier" 0 10 ^AskNumber
     : 0 < [ _ 0 ] ? ( { ) } "thp" ^SetState 1 ]
     [ "thp" ^GetState : # 0 = [ _ 0 ] ? 0 @ "%d" ^Format ] 1 {"thp"} } }
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > 0 = [ ^RemoveSelf ] ?
-  "thp" ^GetState : # 0 = [ _ ] ? 0 @ ^GainTempHP
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Heroism ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Heroism ends" [ 0 ] 0 0 {} } }
+turn.start: "thp" ^GetState : # 0 = [ _ ] ? 0 @ ^GainTempHP
 effect.before: _ "Frightened" = [ "Heroism: immune to Frightened. Add anyway?" "Add" "Immune"
   ^Confirm 0 = [ ^Prevent ] ? ] ?
 
-You're immune to the Frightened condition, and gain Temporary Hit Points equal to the caster's spellcasting ability modifier at the start of each of your turns (when someone else cast it on you, adding the row asks their modifier). Lasts up to 1 minute (10 of your turns; out of combat, until removed or your next rest).
+You're immune to the Frightened condition, and gain Temporary Hit Points equal to the caster's spellcasting ability modifier at the start of each of your turns (when someone else cast it on you, adding the row asks their modifier). Lasts up to 1 minute.

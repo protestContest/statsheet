@@ -15,16 +15,10 @@ On a failed save, a target also has muddled thoughts for 1 minute. During that t
 
 =E Muddled Thoughts
 category: Spell Effects
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
 roll.before: "Kind" ^Context : "Attack" = \ "Check" = | [ 0 1 - 6 0 0 ^AddDice ] ?
   "Concentration" ^Applied [ 0 1 - 6 0 0 ^AddDice ] ?
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 turn.end: {"SaveSource" "Spell" "SaveCondition" 0} [ "INT" 0 "Muddled Thoughts: repeat the save" ^SaveRoll ]
   ^WithContext 1 = [ ^RemoveSelf ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Muddled Thoughts ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Muddled Thoughts ends" [ 0 ] 0 0 {} } }
 
 Someone's Synaptic Static muddled you (add this by hand): subtract 1d6 from your attack rolls, ability checks and Concentration saves. At the end of each of your turns, repeat the INT save; a success ends it. Lasts 1 minute.

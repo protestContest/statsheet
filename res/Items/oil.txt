@@ -14,16 +14,10 @@ Can be thrown (replace one attack; on a failed DC 8 plus Dex and PB save the tar
 
 =E Oiled Target
 category: Item Effects
+duration: 1 min
 policy: many
 roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
   ^Dice [ "type" ^DieInfo "Fire" = ] ^Filter # 0 = [ {} ] ?
   { { "Burning oil: +5 Fire" [ 0 0 5 "Fire" ^AddDice ^RemoveSelf ] 0 1 } }
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Oiled Target ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Oiled Target ends" [ 0 ] 0 0 {} } }
 
 A creature you doused with Oil. The next time it takes Fire damage within 1 minute, it takes an extra 5 Fire damage: pick the offer on a Fire damage roll against it.

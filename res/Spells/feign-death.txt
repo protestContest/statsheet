@@ -21,9 +21,5 @@ onadd: 0 "Blinded" ^AddDependent  0 "Incapacitated" ^AddDependent  0 "Can't Move
 damage.before: _ "DamageType" ^Ask "Psychic" = [ 0 ] ? 0 ^Resist 0
 effect.before: _ "Poisoned" = [ "Immune to Poisoned. Add anyway?" "Add" "Immune"
   ^Confirm 0 = [ ^Prevent ] ? ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Feign Death ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Feign Death ends" [ 0 ] 0 0 {} } }
 
-You appear dead. You're Blinded and Incapacitated, your Speed is 0, you have Resistance to all damage except Psychic, and you're immune to Poisoned. Ends after 1 hour (at your next rest).
+You appear dead. You're Blinded and Incapacitated, your Speed is 0, you have Resistance to all damage except Psychic, and you're immune to Poisoned. Ends after 1 hour.

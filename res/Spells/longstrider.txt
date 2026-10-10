@@ -18,9 +18,5 @@ category: Spell Effects
 duration: 1 hr
 onadd: SpeedBonus 10 + "SpeedBonus" ^SetStat
 onremove: SpeedBonus 10 - "SpeedBonus" ^SetStat
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Longstrider ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Longstrider ends" [ 0 ] 0 0 {} } }
 
-Your Speed is 10 feet higher. Ends after 1 hour (at your next rest).
+Your Speed is 10 feet higher. Ends after 1 hour.

@@ -19,9 +19,5 @@ roll.before: "Kind" ^Context "Save" = 0 = [] ?
 roll.verdict: "Kind" ^Context "Save" = 0 = [ _ ] ? 1 = 0 = [] ?
   "SaveSource" ^Ask "Nonmagical" = [] ?
   "Circle of Power: no damage instead of half" ^Alert
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Circle of Power ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Circle of Power ends" [ 0 ] 0 0 {} } }
 
-You and allies in the 30-foot aura have Advantage on saves against spells and magical effects. When you pass such a save that halves the damage, you take none: the save's Pass reminds you. Lasts 10 minutes (ends at your next rest).
+You and allies in the 30-foot aura have Advantage on saves against spells and magical effects. When you pass such a save that halves the damage, you take none: the save's Pass reminds you. Lasts 10 minutes.

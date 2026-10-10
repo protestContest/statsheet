@@ -22,16 +22,10 @@ Tremors. You cause harmless tremors in the ground for 1 minute.
 
 =E Thaumaturgy
 category: Spell Effects
+duration: 1 min
 policy: many
 variants: {"Booming Voice" "Altered Eyes" "Fire Play" "Tremors"}
 roll.before: "Skill" ^Context "Intimidation" = ^Variant "Booming Voice" = &
   [ "Advantage" ^SetFlag ] ?
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Thaumaturgy ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Thaumaturgy ends" [ 0 ] 0 0 {} } }
 
-A 1-minute minor wonder (10 of your turns in combat; out of combat, until your next rest). Booming Voice gives you Advantage on Charisma (Intimidation) checks.
+A 1-minute minor wonder. Booming Voice gives you Advantage on Charisma (Intimidation) checks.

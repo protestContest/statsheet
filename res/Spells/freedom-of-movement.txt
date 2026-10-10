@@ -32,9 +32,5 @@ turn.start: "c" ^GetState 0 = [] ? "src" ^GetState ^HasEffect [] ? SpeedBonus "c
 onuse: "Grappled" ^HasEffect "Grappled" ^RemoveEffect "Restrained" ^HasEffect 0 = [ 1 ] ?
   "Also end Restrained?" "Escape" "Keep" ^Confirm
   [ "Restrained" ^HasEffect "Restrained" ^RemoveEffect 1 ] ? 1
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Freedom of Movement ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Freedom of Movement ends" [ 0 ] 0 0 {} } }
 
-Magic can't Paralyze or Restrain you or reduce your Speed; Difficult Terrain doesn't slow you; Swim Speed equal to your Speed. Trigger (5 ft of movement): escape a grapple or nonmagical restraints. Ends after 1 hour (at your next rest).
+Magic can't Paralyze or Restrain you or reduce your Speed; Difficult Terrain doesn't slow you; Swim Speed equal to your Speed. Trigger (5 ft of movement): escape a grapple or nonmagical restraints. Ends after 1 hour.

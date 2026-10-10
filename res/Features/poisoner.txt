@@ -27,14 +27,8 @@ Brew Poison: proficiency with the Poisoner's Kit. 1 hour with the kit and 50 GP 
 
 =E Poisoned Weapon
 category: Feature Effects
+duration: 1 min
 policy: many
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Poisoned Weapon ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Poisoned Weapon ends" [ 0 ] 0 0 {} } }
 roll.actions: "Kind" ^Context "Damage" = "AttackType" ^Context "weapon" = & 0 = [ {} ] ?
   "Poisoned Weapon" ^Applied [ {} ] ?
   { { "Poisoned Weapon" [ "Poisoned Weapon" ^SetApplied ^RemoveSelf

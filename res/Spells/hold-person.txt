@@ -13,16 +13,10 @@ Using a Higher-Level Spell Slot. You can target one additional Humanoid for each
 
 =E Hold Person
 category: Spell Effects
+duration: 1 min
 policy: many
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: 0 "Paralyzed" ^AddDependent
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 turn.end: {"SaveSource" "Spell" "SaveCondition" "Paralyzed"}
   [ "WIS" 0 "Hold Person: repeat the save" ^SaveRoll ] ^WithContext 1 = [ ^RemoveSelf ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Hold Person ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Hold Person ends" [ 0 ] 0 0 {} } }
 
-Cast on you by another creature: you're Paralyzed, and repeat the WIS save at the end of each of your turns (a success ends it). Up to 1 minute: 10 of your turns, or until a rest.
+Cast on you by another creature: you're Paralyzed, and repeat the WIS save at the end of each of your turns (a success ends it). Up to 1 minute.

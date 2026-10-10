@@ -17,9 +17,5 @@ category: Spell Effects
 duration: 1 hr
 turn.start: 1 ^Heal
 onuse: "Rounds outside combat" 1 600 ^AskNumber : 1 < [ _ 0 ] ? ^Heal 1
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Regenerate ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Regenerate ends" [ 0 ] 0 0 {} } }
 
-You regain 1 Hit Point at the start of each of your turns (Trigger: 1 HP per round passed outside combat), and severed body parts regrow after 2 minutes. Lasts 1 hour (until your next rest).
+You regain 1 Hit Point at the start of each of your turns (Trigger: 1 HP per round passed outside combat), and severed body parts regrow after 2 minutes. Lasts 1 hour.

@@ -16,9 +16,5 @@ Until the spell ends, one willing creature you touch has Resistance to Bludgeoni
 category: Spell Effects
 duration: 1 hr
 damage.before: _ "Bludgeoning" ^Resist "Piercing" ^Resist "Slashing" ^Resist 0
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Stoneskin ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Stoneskin ends" [ 0 ] 0 0 {} } }
 
-You have Resistance to Bludgeoning, Piercing, and Slashing damage. Lasts up to 1 hour (ends at your next rest).
+You have Resistance to Bludgeoning, Piercing, and Slashing damage. Lasts up to 1 hour.

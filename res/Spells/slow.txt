@@ -14,20 +14,15 @@ An affected target repeats the save at the end of each of its turns, ending the 
 
 =E Slow
 category: Spell Effects
-state: { d: 0, a: 0, turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
+state: { d: 0, a: 0 }
 onadd: 30 SpeedBonus + 1 + 2 / : "d" ^SetState SpeedBonus \ - "SpeedBonus" ^SetStat
   ACBonus 2 - "ACBonus" ^SetStat
   Attacks 1 - 0 ^Max : "a" ^SetState Attacks \ - "Attacks" ^SetStat
 onremove: SpeedBonus "d" ^GetState + "SpeedBonus" ^SetStat ACBonus 2 + "ACBonus" ^SetStat
   Attacks "a" ^GetState + "Attacks" ^SetStat
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
 turn.end: {"SaveSource" "Spell" "SaveCondition" 0} [ "WIS" 0 "Slow: repeat the save" ^SaveRoll ]
   ^WithContext 1 = [ ^RemoveSelf ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Slow ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Slow ends" [ 0 ] 0 0 {} } }
 action.list: { { "Slowed: an action or a Bonus Action" [ 0 ] 0 0 } }
 bonusaction.list: { { "Slowed: an action or a Bonus Action" [ 0 ] 0 0 } }
 reaction.list: { { "Slowed: no reactions" [ 0 ] 0 0 } }

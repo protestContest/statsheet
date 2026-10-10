@@ -13,6 +13,7 @@ Any enemy that moves to a space within 10 feet of the guardian for the first tim
 
 =E Guardian of Faith
 category: Spell Effects
+duration: 8 hr
 state: { origin: {}, dealt: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 viewdef: "Dealt" ^Label [ 60 "dealt" ^GetState ] ^Fraction
@@ -21,7 +22,5 @@ onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext
   : 0 < [ _ 0 ] ? "dealt" ^GetState + : "dealt" ^SetState
   59 > [ ^RemoveSelf 1 ] ? 1
 onedit: "Damage dealt" 0 60 ^AskNumber : 0 < [ _ ] ? "dealt" ^SetState
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Guardian of Faith ends" [ 0 ] 0 0 {} } }
 
-Trigger when an enemy comes within 10 ft of the guardian or starts its turn there: DEX save, 20 Radiant (half on a success). The guardian vanishes after dealing 60 in all, or after 8 hours (at your next long rest).
+Trigger when an enemy comes within 10 ft of the guardian or starts its turn there: DEX save, 20 Radiant (half on a success). The guardian vanishes after dealing 60 in all, or after 8 hours.

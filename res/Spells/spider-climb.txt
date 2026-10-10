@@ -19,9 +19,5 @@ duration: 1 hr
 state: { d: 0 }
 onadd: Speed ClimbSpeed - 0 ^Max : "d" ^SetState ClimbSpeed + "ClimbSpeed" ^SetStat
 onremove: ClimbSpeed "d" ^GetState - "ClimbSpeed" ^SetStat
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Spider Climb ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Spider Climb ends" [ 0 ] 0 0 {} } }
 
-You can move up, down and across vertical surfaces and along ceilings with your hands free, and your Climb Speed equals your Speed. Lasts up to 1 hour (ends at your next rest).
+You can move up, down and across vertical surfaces and along ceilings with your hands free, and your Climb Speed equals your Speed. Lasts up to 1 hour.

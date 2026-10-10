@@ -17,9 +17,5 @@ category: Spell Effects
 duration: 10 min
 onadd: ACBonus 2 + "ACBonus" ^SetStat
 onremove: ACBonus 2 - "ACBonus" ^SetStat
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Shield of Faith ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Shield of Faith ends" [ 0 ] 0 0 {} } }
 
-You have a +2 bonus to AC. Lasts up to 10 minutes (ends at your next rest).
+You have a +2 bonus to AC. Lasts up to 10 minutes.

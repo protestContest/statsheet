@@ -16,9 +16,7 @@ Until the spell ends, one willing creature you touch has Immunity to Psychic dam
 category: Spell Effects
 duration: 24 hr
 onadd: "Psychic" "Immunity" ^AddDependent "Charmed" ^HasEffect "Charmed" ^RemoveEffect
-longrest.end: "Mind Blank: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
-longrest.rows: { { "Mind Blank may end" [ 0 ] 0 0 {} } }
 effect.before: _ "Charmed" = [ "Mind Blank: immune to Charmed. Add anyway?" "Add" "Immune"
   ^Confirm 0 = [ ^Prevent ] ? ] ?
 
-Immunity to Psychic damage and the Charmed condition. Nothing can sense your emotions, read your thoughts, locate, observe or control your mind. Lasts 24 hours: each long rest asks whether it has run out.
+Immunity to Psychic damage and the Charmed condition. Nothing can sense your emotions, read your thoughts, locate, observe or control your mind. Lasts 24 hours.

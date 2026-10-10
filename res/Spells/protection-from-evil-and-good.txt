@@ -25,9 +25,5 @@ roll.actions: "Kind" ^Context "Save" = 0 = [ {} ] ?
   { { "Prot. from Evil and Good" [ "Advantage" ^SetFlag
     ^TestDice 0 @ "value" ^DieInfo 0 > [ ^RollDice ] ? ] 0 1 } }
 defend.list: { { "Prot. from Evil and Good: Disadvantage for its types" [ 0 ] 0 0 } }
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Protection from Evil and Good ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Protection from Evil and Good ends" [ 0 ] 0 0 {} } }
 
-Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage to attack you and can't possess, charm or frighten you. If one of them already has you Charmed or Frightened, you have Advantage on a new save against it (an offer on the save). Lasts 10 minutes (until your next rest), or until the caster's Concentration ends.
+Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage to attack you and can't possess, charm or frighten you. If one of them already has you Charmed or Frightened, you have Advantage on a new save against it (an offer on the save). Lasts 10 minutes, or until the caster's Concentration ends.

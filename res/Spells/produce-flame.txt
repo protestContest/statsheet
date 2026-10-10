@@ -19,9 +19,5 @@ state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "Produce Flame" "ranged" CantripBonus 8 0 "Fire" ^SpellAttack 0 < 0 = ] ^WithContext
 action.list: { { "Produce Flame: hurl" [ ^UseSelf ] 0 1 } }
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Produce Flame ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Produce Flame ends" [ 0 ] 0 0 {} } }
 
 A flame in your hand: Bright Light 20 ft, Dim Light 20 ft more. Magic action (or Trigger): hurl it, a ranged spell attack for 1d8 Fire (more at levels 5, 11, 17). Lasts 10 minutes; casting again replaces it.

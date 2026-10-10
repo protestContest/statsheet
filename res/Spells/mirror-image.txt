@@ -14,8 +14,9 @@ A creature is unaffected by this spell if it has the Blinded condition, Blindsig
 
 =E Mirror Image
 category: Spell Effects
-state: { dups: 3, turns: 10 }
-viewdef: [ 3 3 "dups" ^GetState - ] ^Charges [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
+state: { dups: 3 }
+viewdef: [ 3 3 "dups" ^GetState - ] ^Charges
 onuse: "dups" ^GetState : 1 < [ _ ^RemoveSelf 0 ] ?
   ( { { ) 6 0 } } "Mirror Image: any 3+ is hit instead" ^RollValues
   : 0 = [ _ 0 ] ?
@@ -25,10 +26,5 @@ onuse: "dups" ^GetState : 1 < [ _ ^RemoveSelf 0 ] ?
 defend.list: { { "dups" ^GetState "Mirror Image (%d left)" ^Format [ ^UseSelf ]
   0 1 } }
 onedit: "Duplicates left" 0 3 ^AskNumber : 0 < [ _ ] ? "dups" ^SetState
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Mirror Image ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Mirror Image ends" [ 0 ] 0 0 {} } }
 
-Three duplicates protect you. When an attack hits you, use Defend (or Trigger): it rolls a d6 per duplicate left, and if any rolls 3 or higher a duplicate is hit and destroyed instead of you. Attackers that are Blinded or have Blindsight or Truesight ignore them. Edit sets how many are left. Lasts 1 minute (10 of your turns in combat; out of combat, until your next rest), or until the last duplicate is destroyed.
+Three duplicates protect you. When an attack hits you, use Defend (or Trigger): it rolls a d6 per duplicate left, and if any rolls 3 or higher a duplicate is hit and destroyed instead of you. Attackers that are Blinded or have Blindsight or Truesight ignore them. Edit sets how many are left. Lasts 1 minute, or until the last duplicate is destroyed.

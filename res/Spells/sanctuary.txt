@@ -16,16 +16,10 @@ The spell ends if the warded creature makes an attack roll, casts a spell, or de
 
 =E Sanctuary
 category: Spell Effects
-state: { turns: 10 }
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
+duration: 1 min
 roll.before: "Kind" ^Context : "Attack" = \ "Damage" = |
   [ ^EndSpell ] ?
 cast.after: _ _ ^EndSpell
 defend.list: { { "Sanctuary: the attacker makes a WIS save" [ 0 ] 0 0 } }
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Sanctuary ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Sanctuary ends" [ 0 ] 0 0 {} } }
 
 A creature that targets you with an attack roll or a damaging spell makes a WIS save against the caster's DC or must choose a new target or lose it (not areas of effect). Ends if you make an attack roll, cast a spell or deal damage.

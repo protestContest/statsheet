@@ -21,10 +21,7 @@ You can use this Bonus Action a number of times equal to your Proficiency Bonus,
 
 =E Stonecunning
 category: Feature Effects
+duration: 10 min
 onadd: "60 ft" "Tremorsense" ^AddDependent
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Stonecunning ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Stonecunning ends" [ 0 ] 0 0 {} } }
 
 You have Tremorsense with a range of 60 feet for 10 minutes. You must be on or touching a stone surface (natural or worked) to use it.

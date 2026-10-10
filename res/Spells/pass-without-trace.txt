@@ -14,9 +14,5 @@ You radiate a concealing aura in a 30-foot Emanation for the duration. While in 
 category: Spell Effects
 duration: 1 hr
 roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Stealth" = & [ 0 0 10 0 ^AddDice ] ?
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Pass without Trace ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Pass without Trace ends" [ 0 ] 0 0 {} } }
 
-You and the creatures you choose in your 30-foot aura have +10 to Dexterity (Stealth) checks and leave no tracks. Lasts 1 hour (until your next rest), or until the caster's Concentration ends.
+You and the creatures you choose in your 30-foot aura have +10 to Dexterity (Stealth) checks and leave no tracks. Lasts 1 hour, or until the caster's Concentration ends.

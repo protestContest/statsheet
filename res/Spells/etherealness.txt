@@ -18,9 +18,7 @@ Using a Higher-Level Spell Slot. You can target up to three willing creatures (i
 =E Etherealness
 category: Spell Effects
 duration: 8 hr
-longrest.end: ^RemoveSelf
-longrest.rows: { { "Etherealness ends" [ 0 ] 0 0 {} } }
 onremove: "Feet shunted" 0 999 ^AskNumber
   : 1 < [ _ ] ? 2 * "Force" 0 ^Damage
 
-You are in the Border Ethereal: you affect and are affected only by things on the Ethereal Plane, and see only 60 ft into the plane you left. Moving up or down costs double. When it ends (after 8 hours: your next long rest), you return; being shunted out of an occupied space deals 2 Force damage per foot.
+You are in the Border Ethereal: you affect and are affected only by things on the Ethereal Plane, and see only 60 ft into the plane you left. Moving up or down costs double. When it ends (after 8 hours), you return; being shunted out of an occupied space deals 2 Force damage per foot.

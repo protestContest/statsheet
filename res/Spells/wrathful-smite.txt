@@ -20,16 +20,11 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 
 =E Wrathful Smite
 category: Spell Effects
-state: { origin: {}, turns: 10 }
+duration: 1 min
+state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC
   "Target: WIS save DC %d. Succeeded?" "Yes, end it" "No"
   ^Confirm [ ^EndSpell ] ? ] ^WithContext 1
-viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
-turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > [] ? ^RemoveSelf
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Wrathful Smite ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Wrathful Smite ends" [ 0 ] 0 0 {} } }
 
-The target is Frightened of you for 1 minute (10 of your turns in combat; out of combat, until your next rest). Trigger at the end of each of its turns: it repeats its WIS save; a success ends the spell.
+The target is Frightened of you for 1 minute. Trigger at the end of each of its turns: it repeats its WIS save; a success ends the spell.

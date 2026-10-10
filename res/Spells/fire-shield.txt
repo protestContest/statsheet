@@ -23,9 +23,5 @@ onadd: ^CaptureContext "origin" ^SetState
 damage.after: _ "DamageAttack" ^Ask "Melee" = 0 = [] ?
   "origin" ^GetState [ [ ^Variant "Warm" = [ "Fire" ] ? "Cold" ] .
     ( 2 8 0 ) ^DamageRoll _ ] ^WithContext
-shortrest.end: ^RemoveSelf
-longrest.end: ^RemoveSelf
-shortrest.rows: { { "Fire Shield ends" [ 0 ] 0 0 {} } }
-longrest.rows: { { "Fire Shield ends" [ 0 ] 0 0 {} } }
 
-Warm: Resistance to Cold, and a creature within 5 ft that hits you with a melee attack takes 2d8 Fire. Chill: Resistance to Fire, and it takes 2d8 Cold. Lasts 10 minutes (until a rest).
+Warm: Resistance to Cold, and a creature within 5 ft that hits you with a melee attack takes 2d8 Fire. Chill: Resistance to Fire, and it takes 2d8 Cold. Lasts 10 minutes.
