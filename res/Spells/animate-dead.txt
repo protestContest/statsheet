@@ -22,7 +22,7 @@ category: Spell Effects
 policy: many
 state: { n: 1 }
 onadd: "undead" ^Context : 0 = [ _ ] ? "n" ^SetState
-onedit: "Undead under your control" 1 99 ^AskNumber : 0 < [ _ ] ? "n" ^SetState
+onedit: "Undead controlled" 1 99 ^AskNumber : 0 < [ _ ] ? "n" ^SetState
 viewdef: "Undead" ^Label [ "n" ^GetState ] ^Value
 longrest.end: "n" ^GetState "Animate Dead (%d Undead): over 24 hours?" "Remove" "Keep"
   ^Confirm [ ^RemoveSelf ] ?

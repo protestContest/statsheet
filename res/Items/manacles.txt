@@ -10,7 +10,7 @@ category: Item Effects
 variants: {"Unchained" "Chained"}
 onadd: ^Variant "Chained" = [ 0 "Restrained" ^AddDependent ] ?
 roll.before: "Kind" ^Context "Attack" = [ "Disadvantage" ^SetFlag ] ?
-onuse: "Manacles: escape or burst them?" {"Escape (DC 20 Sleight of Hand)" "Burst (DC 25 Athletics)"}
+onuse: "Manacles" {"Escape (DC 20 Sleight of Hand)" "Burst (DC 25 Athletics)"}
   ^Menu : 0 < [ _ 0 ] ?
   : {"SleightOfHand" "Athletics"} \ @ \ {20 25} \ @ "Manacles" ^CheckRoll
   : 1 = [ ^RemoveSelf ] ? 0 < 0 =

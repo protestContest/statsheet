@@ -8,14 +8,14 @@ setup: { { "Ability Score" [
     : "asi" ^SetState ^ApplyStats 1
   ] 0 1 {"asi"} }
   { "Damage Types" [
-    "Choose two damage types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"
+    "Damage Types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"
       "Psychic" "Radiant" "Thunder"} ( { ) [ ( { ) : } ] ^Each } 2 "types" ^GetState ^Choose
     : # 2 = 0 = [ _ 0 ] ? "types" ^GetState [ _ "Resistance" ^RemoveDependent ] ^Each
     : "types" ^SetState [ "Resistance" ^AddDependent ] ^Each 1
   ] 0 1 {"types"} } }
 onremove: "asi" ^GetState ^RevertStats
 longrest.rows: { { "Change resistance types" [
-    "Choose two damage types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"
+    "Change resistance types" {"Acid" "Cold" "Fire" "Lightning" "Necrotic" "Poison"
       "Psychic" "Radiant" "Thunder"} ( { ) [ ( { ) : } ] ^Each } 2 "types" ^GetState ^Choose
     : # 2 = 0 = [ _ 0 ] ? "types" ^GetState [ _ "Resistance" ^RemoveDependent ] ^Each
     : "types" ^SetState [ "Resistance" ^AddDependent ] ^Each 1 ]

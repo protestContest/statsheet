@@ -36,7 +36,7 @@ onremove: {"HitDieType" 6 "SpellAbility" "INT"} ^RevertStats
   Gold 5 - 0 ^Max "Gold" ^SetStat
 setup: {
   { "Skill Proficiencies" [
-      "Choose two skills" { {"Arcana" "History" "Insight" "Investigation" "Medicine" "Nature"
+      "Skill Proficiencies" { {"Arcana" "History" "Insight" "Investigation" "Medicine" "Nature"
           "Religion"}
         [ : : "Skill" \ ^Prof 0 = \ "skills" ^GetState ^Contains | ( : ( ( { ) ) ) } ] ^Each }
         2 "skills" ^GetState ^Choose

@@ -7,7 +7,7 @@ setup: {
   { "Fiendish Legacy" [
       [ ^Variant 0 = "spells" ^GetState # | [ "Fiendish Legacy" {"Abyssal" "Chthonic" "Infernal"} ^Menu ] ?
         0 3 [ : {"Abyssal" "Chthonic" "Infernal"} \ @ ^Variant = [ \ _ ] ? _ ] ^Times ] . : 0 < [ _ 0 ] ?
-      "Spellcasting ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
+      "Spellcasting Ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
       {"INT" "WIS" "CHA"} \ @ "ability" ^SetState
       "learned" ^GetState ^ForgetSpells  {} "learned" ^SetState
       "Resistance" ^RemoveDependent

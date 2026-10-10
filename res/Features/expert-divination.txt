@@ -6,7 +6,7 @@ cast.after: : 2 < [ _ _ ] ? \ "school" ^SpellInfo "Divination" = 0 = [ _ ] ?
   [ { L1SlotsUsed L2SlotsUsed L3SlotsUsed L4SlotsUsed L5SlotsUsed } \ 1 - @ 0 > ] ^Filter
   : # 0 = [ _ ] ?
   [ : # 1 = [ 0 @ ] ?
-    : ( { ) [ "Level %d" ^Format ] ^Each } "Expert Divination: regain a slot" \ ^Menu
+    : ( { ) [ "Level %d" ^Format ] ^Each } "Regain a slot" \ ^Menu
     : 0 < [ _ _ 0 ] ? @ ] .
   : 0 = [ _ ] ?
   1 \ ^RestoreSlots

@@ -7,7 +7,7 @@ range: Touch
 duration: 1 min
 flags: VSC
 cast.before: \ "Dragon's Breath" = 0 = [ _ ] ? _
-  {"Acid" "Cold" "Fire" "Lightning" "Poison"} "Dragon's Breath: damage type" \ : ( \ ) ^Menu
+  {"Acid" "Cold" "Fire" "Lightning" "Poison"} "Damage type" \ : ( \ ) ^Menu
   : 0 < [ _ _ ^Prevent ] ? @ "DBType" ^SetContext
 onuse: [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ 1 + SpellSaveDC \ "DBType" ^Context

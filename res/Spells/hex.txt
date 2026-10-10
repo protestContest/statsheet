@@ -9,7 +9,7 @@ flags: VSC
 cast.before: \ "Hex" = 0 = [ _ ] ?
   [ : 2 < [] ? : 3 < [ "4 hr" "Duration" ^SetContext ] ? : 5 < [ "8 hr" "Duration" ^SetContext ] ?
     "24 hr" "Duration" ^SetContext ] . _
-  "Hex: Disadvantage on checks with" {"STR" "DEX" "CON" "INT" "WIS" "CHA"} ^Menu : 0 < [ _ ^Prevent ] ?
+  "Ability" {"STR" "DEX" "CON" "INT" "WIS" "CHA"} ^Menu : 0 < [ _ ^Prevent ] ?
   {"STR" "DEX" "CON" "INT" "WIS" "CHA"} \ @ "ability" ^SetContext
 onuse: _ "ability" ^Context "Hex" ^AddDependent
 

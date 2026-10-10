@@ -8,7 +8,7 @@ duration: 1 min
 flags: VSC
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   {"Acid" "Bludgeoning" "Cold" "Fire" "Lightning" "Necrotic" "Piercing" "Poison"
-  "Radiant" "Slashing" "Thunder"} : "Resistance: which type?" \ ^Menu
+  "Radiant" "Slashing" "Thunder"} : "Damage type" \ ^Menu
   : 0 < [ _ _ ] ?
   @ "Resistance (Cantrip)" ^AddDependent
 

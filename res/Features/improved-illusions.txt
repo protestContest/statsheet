@@ -6,7 +6,7 @@ onadd: "Minor Illusion" "known" ^SpellInfo "had" ^SetState
   0 { "Minor Illusion" } ^LearnSpells
 setup: "had" ^GetState 0 = [ {} ] ?
   { { "Extra Cantrip" [ "alt" ^GetState ^ForgetSpells
-      "You know Minor Illusion: choose another Wizard cantrip"
+      "Extra Cantrip"
       { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       1 "alt" ^GetState ^Choose : "alt" ^SetState 0 \ ^LearnSpells 1
     ] [ "alt" ^GetState : # [ 0 @ ] ? _ 0 ] 1 {"alt"} } }

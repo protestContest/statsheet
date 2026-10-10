@@ -28,7 +28,7 @@ turn.end: "pass" ^GetState 3 < "fail" ^GetState 3 < & 0 = [] ?
   ^WithContext : 0 < [ _ ] ?
   : [ _ "pass" ^GetState 1 + : "pass" ^SetState 3 < [] ? ^RemoveSelf ] ? _
   "fail" ^GetState 1 + "fail" ^SetState
-onedit: "Contagion: saves passed" 0 3 ^AskNumber : 0 < [ _ ] ? "pass" ^SetState
-  "Contagion: saves failed" 0 3 ^AskNumber : 0 < [ _ ] ? "fail" ^SetState
+onedit: "Saves passed" 0 3 ^AskNumber : 0 < [ _ ] ? "pass" ^SetState
+  "Saves failed" 0 3 ^AskNumber : 0 < [ _ ] ? "fail" ^SetState
 
 Someone's Contagion (add it by hand when you fail its save; the variant is the ability they chose): you're Poisoned, and while Poisoned you have Disadvantage on saves with that ability. At the end of each of your turns you repeat the CON save: three successes end it, three failures make it last 7 days (remove it by hand). While it lasts, an effect that would end your Poisoned condition works only if you pass a CON save.

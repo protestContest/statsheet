@@ -19,7 +19,7 @@ state: { thp: {}, turns: 10 }
 viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label
 onadd: "Frightened" ^HasEffect "Frightened" ^RemoveEffect
   "Spell" ^Context [ { SpellMod 0 ^Max } "thp" ^SetState ] ?
-setup: { { "Caster's modifier" [ "Caster's spellcasting modifier" 0 10 ^AskNumber
+setup: { { "Caster's modifier" [ "Caster's modifier" 0 10 ^AskNumber
     : 0 < [ _ 0 ] ? ( { ) } "thp" ^SetState 1 ]
     [ "thp" ^GetState : # 0 = [ _ 0 ] ? 0 @ "%d" ^Format ] 1 {"thp"} } }
 turn.start: "turns" ^GetState 1 - : "turns" ^SetState 0 > 0 = [ ^RemoveSelf ] ?

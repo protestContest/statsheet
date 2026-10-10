@@ -32,7 +32,7 @@ onuse: "origin" ^GetState [ "turn" ^GetState
     10 6 0 "Lightning" ^DamageRoll 0 < 0 = ] ?
   4 = [ 2 6 0 "Bludgeoning" ^DamageRoll 0 < 0 = ] ?
   1 6 0 "Cold" ^DamageRoll 0 < 0 = ] ^WithContext
-onedit: "Storm of Vengeance: which turn is it? (1 = the casting turn)" 1 10 ^AskNumber
+onedit: "Current turn" 1 10 ^AskNumber
   : 1 < [ _ ] ? "turn" ^SetState
 viewdef: "Turn" ^Label [ "turn" ^GetState ] ^Value
 

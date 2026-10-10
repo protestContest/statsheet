@@ -8,7 +8,7 @@ duration: Inf
 flags: VS
 material: Statuette 5000
 cast.before: _ "Imprisonment" = 0 = [] ?
-  "Imprisonment: the restraint" { "Burial" "Chaining" "Hedged Prison" "Minimus Containment" "Slumber" } ^Menu
+  "Restraint" { "Burial" "Chaining" "Hedged Prison" "Minimus Containment" "Slumber" } ^Menu
   : 0 < [ _ ^Prevent ] ?
   { "Burial" "Chaining" "Hedged Prison" "Minimus Containment" "Slumber" } \ @ "restraint" ^SetContext
 onuse: _ SpellSaveDC "WIS save DC %d" "Failed" "Saved" ^Confirm 0 = [] ?

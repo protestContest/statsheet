@@ -15,7 +15,7 @@ A creature you touch regains 4d8 + 15 Hit Points. For the duration, the target r
 =E Regenerate
 category: Spell Effects
 turn.start: 1 ^Heal
-onuse: "Rounds passed outside combat (1 HP each)" 1 600 ^AskNumber : 1 < [ _ 0 ] ? ^Heal 1
+onuse: "Rounds outside combat" 1 600 ^AskNumber : 1 < [ _ 0 ] ? ^Heal 1
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Regenerate ends" [ 0 ] 0 0 {} } }

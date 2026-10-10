@@ -7,22 +7,22 @@ levelup.after: 0 "Spellcasting Cantrip" ^GrantFeature 0 "Spellcasting Spells" ^G
 setup: {
   { "Cantrips" [
       "cantrips" ^GetState ^ForgetSpells
-      "Choose three Wizard cantrips" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
+      "Cantrips" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       3 "cantrips" ^GetState ^Choose
       : # 3 = 0 = [ _ "cantrips" ^GetState "INT" \ ^LearnSpells 0 ] ?
       : "cantrips" ^SetState "INT" \ ^LearnSpells 1
     ] [ "cantrips" ^GetState # "%d/3" ^Format ] 1 {"cantrips"} }
   { "Spellbook" [
       "book" ^GetState ^ForgetSpells
-      "Choose six level 1 Wizard spells" { { "level" 1 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
+      "Spellbook" { { "level" 1 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       6 "book" ^GetState ^Choose
       : # 6 = 0 = [ _ "book" ^GetState "INT" \ ^LearnSpells 0 ] ?
       : "book" ^SetState "INT" \ ^LearnSpells 1
     ] [ "book" ^GetState # "%d/6" ^Format ] 1 {"book"} } }
 longrest.rows: { { "Replace a cantrip" [
-      "Replace which cantrip?" { "cantrips" ^GetState [ ( { ) : } ] ^Each } 1 {} ^Choose
+      "Replace a cantrip" { "cantrips" ^GetState [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ 0 ] ? 0 @
-      "Choose a Wizard cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
+      "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ _ 0 ] ? 0 @
       : ( "INT" { ) } ^LearnSpells
       ( : ( { ) } ^ForgetSpells
@@ -31,11 +31,11 @@ longrest.rows: { { "Replace a cantrip" [
     ] 0 1 {"swap"} } }
 onuse: "Spellbook" {"Copy a found spell (2 hr, 50 GP/level)" "Copy to another book (1 hr, 10 GP/level)"} ^Menu
   : 0 < [ _ 0 ] ?
-  0 = [ "Copy which spell into your book?" { { "minlevel" 1 "maxlevel" MaxSpellLevel "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
+  0 = [ "Copy a found spell" { { "minlevel" 1 "maxlevel" MaxSpellLevel "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
     : # 0 = [ _ 0 ] ? 0 @
     : "level" ^SpellInfo 50 * ^Pay 0 = [ _ 0 ] ?
     ( "INT" { ) } ^LearnSpells 1 ] ?
-  "Copy which spell?" { { "minlevel" 1 "known" 1 } ^SpellQuery [ ( { ) : } ] ^Each }
+  "Copy to another book" { { "minlevel" 1 "known" 1 } ^SpellQuery [ ( { ) : } ] ^Each }
   1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @ "level" ^SpellInfo 10 * ^Pay
 
 As a student of arcane magic, you have learned to cast spells. See chapter 7 for the rules on spellcasting. The information below details how you use those rules with Wizard spells, which appear in the Wizard spell list later in the class's description.
@@ -63,11 +63,11 @@ policy: many
 state: { cantrip: {}, swap: 0 }
 setup: { { "New cantrip" [
       "cantrip" ^GetState ^ForgetSpells
-      "Choose a Wizard cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
+      "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       1 "cantrip" ^GetState ^Choose : "cantrip" ^SetState "INT" \ ^LearnSpells 1
     ] 0 1 {"cantrip"} } }
 longrest.rows: { { [ "cantrip" ^GetState : # 0 = [ _ "Replace a cantrip" ] ? 0 @ "Replace %s" ^Format ] . [
-      "Choose a Wizard cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
+      "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       1 {} ^Choose : # 0 = [ _ 0 ] ?
       "cantrip" ^GetState ^ForgetSpells
       : "cantrip" ^SetState "INT" \ ^LearnSpells  1 "swap" ^SetState 1
@@ -80,9 +80,9 @@ category: Wizard
 levels: 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
 policy: many
 state: { spells: {} }
-setup: { { "Spellbook: two new spells" [
+setup: { { "New Spells" [
       "spells" ^GetState ^ForgetSpells
-      "Choose two Wizard spells of levels you have slots for" { { "minlevel" 1 "maxlevel" MaxSpellLevel "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
+      "New Spells" { { "minlevel" 1 "maxlevel" MaxSpellLevel "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
       2 "spells" ^GetState ^Choose
       : # 2 = 0 = [ _ "spells" ^GetState "INT" \ ^LearnSpells 0 ] ?
       : "spells" ^SetState "INT" \ ^LearnSpells 1

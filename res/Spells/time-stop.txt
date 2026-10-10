@@ -19,7 +19,7 @@ onadd: "turns" ^Context "left" ^SetState
 turn.start: "left" ^GetState 1 - 0 ^Max "left" ^SetState
 turn.end: "left" ^GetState 0 = [ ^RemoveSelf ] ?
 combat.end: ^RemoveSelf
-onedit: "Time Stop: turns left after this one" 0 5 ^AskNumber : 0 < [ _ ] ? "left" ^SetState
+onedit: "Turns left" 0 5 ^AskNumber : 0 < [ _ ] ? "left" ^SetState
 viewdef: "Turns left" ^Label [ "left" ^GetState ] ^Value
 
 Time is stopped for everyone but you: take your extra turns with End Turn. It ends early if anything you do, or any effect you create, affects another creature or something worn or carried by someone else, or if you move more than 1,000 feet from where you cast it.

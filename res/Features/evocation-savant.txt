@@ -6,7 +6,7 @@ onadd: 0 "Evocation Savant Spell" ^GrantFeature
 levelup.after: 0 "Evocation Savant Spell" ^GrantFeature
 setup: { { "Evocation Spells" [
       "picks" ^GetState ^ForgetSpells
-      "Choose two level 1-2 Evocation spells"
+      "Evocation Spells"
       { { "minlevel" 1 "maxlevel" 2 "school" "Evocation" "class" "Wizard" "known" 0 } ^SpellQuery
         [ ( { ) : } ] ^Each }
       2 "picks" ^GetState ^Choose
@@ -25,7 +25,7 @@ policy: many
 state: { picks: {} }
 setup: { { "Evocation Spell" [
       "picks" ^GetState ^ForgetSpells
-      "Choose a Evocation spell"
+      "Evocation Spell"
       { { "minlevel" 1 "maxlevel" MaxSpellLevel "school" "Evocation" "class" "Wizard" "known" 0 } ^SpellQuery
         [ ( { ) : } ] ^Each }
       1 "picks" ^GetState ^Choose

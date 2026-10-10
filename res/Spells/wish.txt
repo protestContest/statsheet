@@ -11,16 +11,16 @@ cast.before, prepared: _ "Wish" = "lost" ^GetState & 0 = [] ?
   "Wish is lost to Stress. Cast anyway?" "Cast" "Cancel" ^Confirm
   0 = [ ^Prevent ] ?
 onedit: "Can you still cast Wish?" "Yes" "No (lost to Stress)" ^Confirm 0 = "lost" ^SetState
-onuse: _ "Wish: which use?" { "Duplicate a spell" "Instant Health" "Resistance" "Another effect" } ^Menu
+onuse: _ "Wish" { "Duplicate a spell" "Instant Health" "Resistance" "Another effect" } ^Menu
   : 0 < [ _ ] ?
-  : 0 = [ _ "Duplicate which spell?" { { "maxlevel" 8 } ^SpellQuery
+  : 0 = [ _ "Duplicate a spell" { { "maxlevel" 8 } ^SpellQuery
       [ ( { ) : } ] ^Each } 1 {} ^Choose
     : # 0 = [ _ ] ? 0 @ "NoMaterial" ^SetApplied : "level" ^SpellInfo ^CastAt _ ] ?
   [ : 1 = [ _ MaxHP HP - ^Heal "Charmed" ^HasEffect "Charmed" ^RemoveEffect "Petrified" ^HasEffect "Petrified" ^RemoveEffect
       "Exhaustion" "reduce" {1} ^Send _ "End curses and stat or HP max reductions by hand" ^Alert ] ?
     : 2 = [ _ "Include you in the ten?" "No" "Yes" ^Confirm [] ?
       { "Acid" "Bludgeoning" "Cold" "Fire" "Force" "Lightning" "Necrotic" "Piercing"
-        "Poison" "Psychic" "Radiant" "Slashing" "Thunder" } : "Wish: Resistance to which type?" \ ^Menu
+        "Poison" "Psychic" "Radiant" "Slashing" "Thunder" } : "Resistance" \ ^Menu
       : 0 < [ _ _ ] ? @ "Resistance" ^AddEffect ] ?
     _ ] .
   { { 2 4 0 } } "Wish Stress: days your Strength is 3" ^RollPool
@@ -55,7 +55,7 @@ longrest.end: 1 "rested" ^SetState
   "Wish Stress: rested all day?" "Rested" "No" ^Confirm 1 +
   "days" ^GetState \ - : "days" ^SetState
   1 < [ ^RemoveSelf ] ?
-onedit: "Wish Stress: days left" 0 8 ^AskNumber : 0 < [ _ ] ? "days" ^SetState
+onedit: "Days left" 0 8 ^AskNumber : 0 < [ _ ] ? "days" ^SetState
 viewdef: "Days left" ^Label [ "days" ^GetState ] ^Value
 
 Until you finish a Long Rest, each spell you cast deals 1d10 Necrotic damage per spell level to you, which can't be reduced or prevented. Your Strength is 3 for 2d4 days; each day spent resting counts as 2. Each long rest asks how the day was spent.

@@ -17,7 +17,7 @@ onuse: "Poisoner's Kit" ^HasItem 0 = [ "Needs a Poisoner's Kit" ^Alert 0 ] ?
   50 ^Pay 0 = [ 0 ] ?
   "doses" ^GetState PB + "doses" ^SetState
   1
-onedit: "Doses of poison" 0 99 ^AskNumber : 0 < [ _ ] ? "doses" ^SetState
+onedit: "Doses" 0 99 ^AskNumber : 0 < [ _ ] ? "doses" ^SetState
 viewdef: [ "doses" ^GetState ] ^Value " doses" ^Label
 
 Prerequisite: Level 4+

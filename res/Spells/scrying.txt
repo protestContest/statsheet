@@ -9,9 +9,9 @@ flags: VSC
 material: Crystal Ball 1000 or Mirror 1000 or Font 1000
 onuse: _ "Scry what?" "Location" "Creature" ^Confirm
   [] ?
-  "Scrying: how well you know the target" {"Secondhand (+5)" "Firsthand (+0)" "Extensive (-5)"} ^Menu
+  "Knowledge" {"Secondhand (+5)" "Firsthand (+0)" "Extensive (-5)"} ^Menu
   : 0 < [ _ ] ? { 5 0 0 5 - } \ @
-  "Scrying: your connection to it" {"None (+0)" "Likeness (-2)" "Possession (-4)" "Body part (-10)"} ^Menu
+  "Connection" {"None (+0)" "Likeness (-2)" "Possession (-4)" "Body part (-10)"} ^Menu
   : 0 < [ _ _ ] ? { 0 0 2 - 0 4 - 0 10 - } \ @ + ( SpellSaveDC )
   "Target: WIS save DC %d, %+d to it. Saved?" "Saved" "Failed" ^Confirm [ ^EndSpell ] ?
 

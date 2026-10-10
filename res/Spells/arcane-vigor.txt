@@ -10,7 +10,7 @@ cast.before, prepared: _ "Arcane Vigor" = NumHitDie 1 < & 0 = [] ?
   "No Hit Point Dice. Cast anyway?" "Cast" "Cancel"
   ^Confirm 0 = [ ^Prevent ] ?
 onuse: NumHitDie ^Min : 1 < [ _ ] ?
-  ( "Arcane Vigor: Hit Point Dice to roll" 1 ) ^AskNumber : 1 < [ _ ] ?
+  ( "Hit Point Dice" 1 ) ^AskNumber : 1 < [ _ ] ?
   : HitDieType SpellMod "You" ^HealRoll 0 < [ _ ] ?
   NumHitDie \ - "NumHitDie" ^SetStat
 

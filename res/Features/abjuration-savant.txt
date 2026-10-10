@@ -6,7 +6,7 @@ onadd: 0 "Abjuration Savant Spell" ^GrantFeature
 levelup.after: 0 "Abjuration Savant Spell" ^GrantFeature
 setup: { { "Abjuration Spells" [
       "picks" ^GetState ^ForgetSpells
-      "Choose two level 1-2 Abjuration spells"
+      "Abjuration Spells"
       { { "minlevel" 1 "maxlevel" 2 "school" "Abjuration" "class" "Wizard" "known" 0 } ^SpellQuery
         [ ( { ) : } ] ^Each }
       2 "picks" ^GetState ^Choose
@@ -25,7 +25,7 @@ policy: many
 state: { picks: {} }
 setup: { { "Abjuration Spell" [
       "picks" ^GetState ^ForgetSpells
-      "Choose a Abjuration spell"
+      "Abjuration Spell"
       { { "minlevel" 1 "maxlevel" MaxSpellLevel "school" "Abjuration" "class" "Wizard" "known" 0 } ^SpellQuery
         [ ( { ) : } ] ^Each }
       1 "picks" ^GetState ^Choose

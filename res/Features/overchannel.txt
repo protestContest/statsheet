@@ -21,7 +21,7 @@ roll.actions: "Kind" ^Context "Damage" = 0 = [ {} ] ?
 roll.after: "Kind" ^Context "Damage" = 0 = [] ?
   "on" ^GetState : 0 = [ _ ] ? "Spell" ^Context = 0 = [] ?
   ^Dice [ "fresh" ^DieInfo ] ^Filter [ : "size" ^DieInfo ^SetDie ] ^Each
-onedit: "Overchannel uses since your last Long Rest" 0 20 ^AskNumber : 0 < [ _ ] ?
+onedit: "Uses since Long Rest" 0 20 ^AskNumber : 0 < [ _ ] ?
   "uses" ^SetState
 viewdef: [ "uses" ^GetState ] ^Value
 

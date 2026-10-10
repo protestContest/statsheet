@@ -7,7 +7,7 @@ range: 90 ft
 duration: 1 hr
 flags: VSC
 material: Platinum-Inlaid Vial 400
-onuse: _ {"Beholderkin" "Mind Flayer" "Slaad"} : "Summon Aberration: kind" \ ^Menu : 0 < [ _ _ 0 "Summon Aberration" ^AddDependent ] ?
+onuse: _ {"Beholderkin" "Mind Flayer" "Slaad"} : "Kind" \ ^Menu : 0 < [ _ _ 0 "Summon Aberration" ^AddDependent ] ?
   @ "Summon Aberration" ^AddDependent
 
 You call forth an aberrant spirit. It manifests in an unoccupied space that you can see within range and uses the Aberrant Spirit stat block. When you cast the spell, choose Beholderkin, Mind Flayer, or Slaad. The creature resembles an Aberration of that kind, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.

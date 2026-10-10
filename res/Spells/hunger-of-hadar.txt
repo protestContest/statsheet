@@ -19,7 +19,7 @@ category: Spell Effects
 variants: {"Cold" "Acid"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "Hunger of Hadar: a creature" {"Starts its turn in it: Cold" "Ends its turn in it: Acid"} ^Menu
+onuse: "Hunger of Hadar" {"Starts its turn in it: Cold" "Ends its turn in it: Acid"} ^Menu
   : 0 < [ _ 0 ] ?
   {"Cold" "Acid"} \ @ "origin" ^GetState [
     [ : "Acid" = [ SpellSaveDC "DEX save DC %d; success: no damage" ^Alert ] ? ] .

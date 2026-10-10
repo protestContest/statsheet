@@ -7,7 +7,7 @@ range: 90 ft
 duration: 1 hr
 flags: VSC
 material: Gilded Flower 300
-onuse: _ {"Fuming" "Mirthful" "Tricksy"} : "Summon Fey: mood" \ ^Menu : 0 < [ _ _ 0 "Summon Fey" ^AddDependent ] ?
+onuse: _ {"Fuming" "Mirthful" "Tricksy"} : "Mood" \ ^Menu : 0 < [ _ _ 0 "Summon Fey" ^AddDependent ] ?
   @ "Summon Fey" ^AddDependent
 
 You call forth a Fey spirit. It manifests in an unoccupied space that you can see within range and uses the Fey Spirit stat block. When you cast the spell, choose a mood: Fuming, Mirthful, or Tricksy. The creature resembles a Fey creature of your choice marked by the chosen mood, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.

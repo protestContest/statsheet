@@ -7,7 +7,7 @@ range: 90 ft
 duration: 1 hr
 flags: VSC
 material: Bloody Vial 600
-onuse: _ {"Demon" "Devil" "Yugoloth"} : "Summon Fiend: type" \ ^Menu : 0 < [ _ _ 0 "Summon Fiend" ^AddDependent ] ?
+onuse: _ {"Demon" "Devil" "Yugoloth"} : "Type" \ ^Menu : 0 < [ _ _ 0 "Summon Fiend" ^AddDependent ] ?
   @ "Summon Fiend" ^AddDependent
 
 You call forth a fiendish spirit. It manifests in an unoccupied space that you can see within range and uses the Fiendish Spirit stat block. When you cast the spell, choose Demon, Devil, or Yugoloth. The creature resembles a Fiend of the chosen type, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.

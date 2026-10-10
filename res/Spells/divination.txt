@@ -13,7 +13,7 @@ onuse: _ "casts" ^GetState 1 + : "casts" ^SetState
   : "Divination: no answer on %d or lower" ^Format { { 1 100 0 } } \ ^RollPool
   _ _
 longrest.end, assigned: 0 "casts" ^SetState
-onedit: "Divination casts since your last Long Rest" 0 9 ^AskNumber : 0 < [ _ ] ? "casts" ^SetState
+onedit: "Casts since Long Rest" 0 9 ^AskNumber : 0 < [ _ ] ? "casts" ^SetState
 
 This spell puts you in contact with a god or a god's servants. You ask one question about a specific goal, event, or activity to occur within 7 days. The DM offers a truthful reply, which might be a short phrase or cryptic rhyme. The spell doesn't account for circumstances that might change the answer, such as the casting of other spells.
 If you cast the spell more than once before finishing a Long Rest, there is a cumulative 25 percent chance for each casting after the first that you get no answer.

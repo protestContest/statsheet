@@ -18,7 +18,7 @@ setup: {
       "Skill" \ : 0 @ \ 1 @ ^GainProf 1
     ] 0 1 {"skill"} } }
 bonusaction.list: { { "Quick Search" [ {"Insight" "Medicine" "Perception" "Survival"}
-      "Search (Bonus Action)" { Insight "Insight %+d" ^Format Medicine "Medicine %+d" ^Format
+      "Quick Search" { Insight "Insight %+d" ^Format Medicine "Medicine %+d" ^Format
         Perception "Perception %+d" ^Format Survival "Survival %+d" ^Format } ^Menu
       : 0 < [ _ _ 0 ] ? @ 0 "Search" ^CheckRoll 0 < 0 = ] 0 1 } }
 

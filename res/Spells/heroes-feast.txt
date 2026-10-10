@@ -23,7 +23,7 @@ onadd: "Poison" "Resistance" ^AddDependent
   "bonus" ^Context [ : 1 < [ _ 10 ^Rand 10 ^Rand + ] ? ] . : "hp" ^SetState
   : MaxHPBonus + "MaxHPBonus" ^SetStat ^Heal
 onremove: MaxHPBonus "hp" ^GetState - "MaxHPBonus" ^SetStat
-onedit: "Hit Point maximum increase" 2 20 ^AskNumber : 0 < [ _ ] ?
+onedit: "Max HP increase" 2 20 ^AskNumber : 0 < [ _ ] ?
   : "hp" ^GetState - : MaxHPBonus + "MaxHPBonus" ^SetStat 0 ^Max ^Heal "hp" ^SetState
 effect.before: _ : "Frightened" = \ "Poisoned" = | [ "Immune to Frightened and Poisoned. Add anyway?"
   "Add" "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?

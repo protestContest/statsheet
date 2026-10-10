@@ -16,7 +16,7 @@ If you maintain your Concentration on this spell for the entire possible duratio
 =E Flesh to Stone
 category: Spell Effects
 state: { s: 0, f: 0 }
-onuse: "Flesh to Stone: the target's save" {"Saved" "Failed"} ^Menu : 0 < [ _ 0 ] ?
+onuse: "Target's save" {"Saved" "Failed"} ^Menu : 0 < [ _ 0 ] ?
   : ( {"s" "f"} \ @ : ^GetState 1 + : ( \ ^SetState ) 3 < [ ) _ 1 ] ?
   ) [ "Target Petrified" ^Alert 1 ] ?
   ^EndSpell 1

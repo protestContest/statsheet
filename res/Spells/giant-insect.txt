@@ -6,7 +6,7 @@ classes: Druid
 range: 60 ft
 duration: 10 min
 flags: VSC
-onuse: _ {"Centipede" "Spider" "Wasp"} "Giant Insect: which form?" \ : ( \ ) ^Menu 0 ^Max @
+onuse: _ {"Centipede" "Spider" "Wasp"} "Form" \ : ( \ ) ^Menu 0 ^Max @
   "Giant Insect" ^AddDependent
 
 You summon a giant centipede, spider, or wasp (chosen when you cast the spell). It manifests in an unoccupied space you can see within range and uses the Giant Insect stat block. The form you choose determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.

@@ -4,7 +4,7 @@ levels: 2
 state: { skill: {} }
 setup: { { "Expertise" [
       "skill" ^GetState [ "Skill" \ 2 ^LoseProf ] ^Each
-      "Choose a skill you're proficient in"
+      "Expertise"
         { {"Arcana" "History" "Investigation" "Medicine" "Nature" "Religion"}
           [ "Skill" \ ^Prof ] ^Filter [ ( { ) : } ] ^Each }
         1 "skill" ^GetState ^Choose

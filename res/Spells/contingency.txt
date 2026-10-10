@@ -8,7 +8,7 @@ duration: 10 day
 flags: VS
 material: Gem-Encrusted Statuette 1500
 cast.before, prepared: _ "Contingency" = 0 = [] ?
-  "Contingent spell (level 5 or lower, an Action to cast)" { { "maxlevel" 5 "castable" 1 "time" "Action" }
+  "Contingent spell" { { "maxlevel" 5 "castable" 1 "time" "Action" }
     ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
   : # 0 = [ _ ^Prevent ] ? 0 @ "contingent" ^SetContext
 onuse: _ "contingent" ^Context : 0 = [ _ ] ?

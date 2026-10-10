@@ -7,7 +7,7 @@ range: Touch
 duration: 1 min
 flags: VSC
 cast.before, prepared: \ "Bestow Curse" = 0 = [ _ ] ?
-  "Bestow Curse: choose the curse" {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
+  "Curse" {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
   ^Menu : 0 < [ _ _ ^Prevent ] ?
   {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"} \ @ "curse" ^SetContext
   : 4 = [ _ "10 min" "Duration" ^SetContext ] ? 4 > [ "NoConcentration" ^SetApplied ] ?

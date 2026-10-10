@@ -22,7 +22,7 @@ setup: {
   { "Tool Proficiency" [
       "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
       "tool" ^GetState [ 1 "Gaming Set" ^RemoveItem ] ^Each
-      "Choose a Gaming Set" { {"parent" "Gaming Set"} ^ItemQuery
+      "Tool Proficiency" { {"parent" "Gaming Set"} ^ItemQuery
         [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
         1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
       "tool" ^GetState [ 1 "Gaming Set" ^AddItem _ ] ^Each 1

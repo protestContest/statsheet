@@ -18,7 +18,7 @@ setup: {
   { "Tool Proficiency" [
       "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
       "tool" ^GetState [ ( 0 1 ) ^RemoveItem ] ^Each
-      "Choose Artisan's Tools" { {"tag" "Artisan's Tools"} ^ItemQuery
+      "Tool Proficiency" { {"tag" "Artisan's Tools"} ^ItemQuery
         [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
         1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
       "tool" ^GetState [ ( 0 1 ) ^AddItem _ ] ^Each 1

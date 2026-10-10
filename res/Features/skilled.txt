@@ -8,7 +8,7 @@ onremove: "picks" ^GetState [ : {"Acrobatics" "Animal Handling" "Arcana" "Athlet
         "Survival"}
         ^Contains [ "Skill" \ 1 ^LoseProf ] ? "Tool" \ 1 ^LoseProf ] ^Each
 setup: { { "Skills and Tools" [
-      "Choose three skills or tools"
+      "Skills and Tools"
         { {"Acrobatics" "Animal Handling" "Arcana" "Athletics"
           "Deception" "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature"
           "Perception" "Performance" "Persuasion" "Religion" "Sleight of Hand" "Stealth"

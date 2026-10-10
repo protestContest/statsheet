@@ -27,7 +27,7 @@ viewdef: "AC" ^Label [ "lvl" ^GetState 14 + ] ^Value
 onuse: "origin" ^GetState [ "lvl" ^GetState 2 /
   [ _ "Rend" "melee" 1 6 "lvl" ^GetState 4 + "Piercing" ^SpellAttack _ ] ^Times
   SpellSaveDC "Breath Weapon: DEX save DC %d; half on success" ^Alert
-  2 6 0 ^Variant [ : 0 = [ _ {"Acid" "Cold" "Fire" "Lightning" "Poison"} : "Breath Weapon: damage type" \ ^Menu
+  2 6 0 ^Variant [ : 0 = [ _ {"Acid" "Cold" "Fire" "Lightning" "Poison"} : "Damage type" \ ^Menu
     : 0 < [ _ _ 0 ] ? @ : ^SetVariant ] ? ] . ^DamageRoll _ 1 ] ^WithContext
 
 Your Draconic Spirit, its Breath Weapon's damage type on this row: AC 14 plus the spell's level; HP 50 plus 10 per spell level above 5. Trigger on its turn for its Multiattack: Rend attacks equal to half the spell's level, with your spell attack modifier, each dealing 1d6 + 4 + the spell's level Piercing, then its Breath Weapon (a 30-foot Cone, DEX save against your spell save DC, 2d6, half on a success). While it lasts, you have Resistance to the damage type you chose (its Shared Resistances).

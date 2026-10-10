@@ -20,7 +20,7 @@ cast.after: : 0 = [ _ _ ] ? \ "school" ^SpellInfo "Abjuration" = 0 = [ _ ] ?
   2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState
 bonusaction.list: { { "Recharge Arcane Ward" [
       { MaxSpellLevel [ 1 + ] ^Times } [ ^SlotsLeft 0 > ] ^Filter # 0 = [ 0 ] ?
-      "Arcane Ward: expend a slot"
+      "Recharge Arcane Ward"
       { MaxSpellLevel [ 1 + : "Level %d slot" ^Format \ ^SlotsLeft 0 > ( ( { ) ) } ] ^Times } ^Menu
       : 0 < [ _ 0 ] ? 1 + : ^ExpendSlot 0 = [ _ 0 ] ?
       2 * "hp" ^GetState + Level 2 * ModINT + ^Min "hp" ^SetState 1 ]

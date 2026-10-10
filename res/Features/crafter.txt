@@ -3,7 +3,7 @@ category: Origin Feats
 state: { tools: {}, made: 0, Crafter: 0 }
 onremove: "tools" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
 setup: { { "Artisan's Tools" [
-      "Choose three Artisan's Tools"
+      "Artisan's Tools"
         { {"tag" "Artisan's Tools"} ^ItemQuery [ ( { ) : } ] ^Each }
         3 "tools" ^GetState ^Choose
       : # 3 < [ _ 0 ] ?

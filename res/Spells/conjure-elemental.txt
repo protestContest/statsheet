@@ -7,7 +7,7 @@ range: 60 ft
 duration: 10 min
 flags: VSC
 cast.before, prepared: _ "Conjure Elemental" = 0 = [] ?
-  "Conjure Elemental: element" {"Air: Lightning" "Earth: Thunder" "Fire: Fire" "Water: Cold"} ^Menu
+  "Element" {"Air: Lightning" "Earth: Thunder" "Fire: Fire" "Water: Cold"} ^Menu
   : 0 < [ _ ^Prevent ] ? {"Air" "Earth" "Fire" "Water"} \ @ "element" ^SetContext
 onuse: _ "element" ^Context "Conjure Elemental" ^AddDependent
 
@@ -20,7 +20,7 @@ category: Spell Effects
 variants: {"Air" "Earth" "Fire" "Water"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "Conjure Elemental: which save?" {"Engulf (8d8)" "Restrained, fails again (4d8)"} ^Menu
+onuse: "Save" {"Engulf (8d8)" "Restrained, fails again (4d8)"} ^Menu
   : 0 < [ _ 0 ] ?
   "origin" ^GetState [ 0 = 4 * 4 + "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] . 5 - + 8 0
   [ ^Variant : "Air" = [ _ "Lightning" ] ? : "Earth" = [ _ "Thunder" ] ? : "Water" = [ _ "Cold" ] ? _ "Fire" ] .

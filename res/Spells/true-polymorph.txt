@@ -8,7 +8,7 @@ duration: 1 hr
 flags: VSC
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] .
   [ SpellSaveDC "Unwilling: WIS save DC %d" ^Alert ] ?
-  "Hit Points of your new form" 1 999 ^AskNumber : 1 < [ _ 0 "True Polymorph" ^AddDependent ] ?
+  "New form HP" 1 999 ^AskNumber : 1 < [ _ 0 "True Polymorph" ^AddDependent ] ?
   0 "TmpHP" ^SetStat ^GainTempHP 0 "True Polymorph" ^AddDependent
 
 Choose one creature or nonmagical object that you can see within range. The creature shape-shifts into a different creature or a nonmagical object, or the object shape-shifts into a creature (the object must be neither worn nor carried). The transformation lasts for the duration or until the target dies or is destroyed, but if you maintain Concentration on this spell for the full duration, the spell lasts until dispelled.

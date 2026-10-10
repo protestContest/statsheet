@@ -19,7 +19,7 @@ setup: {
   { "Tool Proficiency" [
       "tool" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
       "tool" ^GetState [ 1 "Musical Instrument" ^RemoveItem ] ^Each
-      "Choose a Musical Instrument" { {"parent" "Musical Instrument"} ^ItemQuery
+      "Tool Proficiency" { {"parent" "Musical Instrument"} ^ItemQuery
         [ ( { ) : : "Tool" \ ^Prof 0 = } ] ^Each }
         1 "tool" ^GetState ^Choose : "tool" ^SetState [ "Tool" \ 1 ^GainProf ] ^Each
       "tool" ^GetState [ 1 "Musical Instrument" ^AddItem _ ] ^Each 1

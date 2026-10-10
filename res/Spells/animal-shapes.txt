@@ -8,7 +8,7 @@ duration: 24 hr
 flags: VS
 onuse: _ "Are you one of the targets?" "No" "Yes" ^Confirm
   [ "Animal Shapes" "Spell" ^AddDependent ] ?
-  "Your Beast form's Hit Points (gained as Temporary HP)" 0 999 ^AskNumber 0 ^Max ^GainTempHP
+  "Beast form HP" 0 999 ^AskNumber 0 ^Max ^GainTempHP
   0 "Animal Shapes" ^AddDependent
 
 Choose any number of willing creatures that you can see within range. Each target shape-shifts into a Large or smaller Beast of your choice that has a Challenge Rating of 4 or lower. You can choose a different form for each target. On later turns, you can take a Magic action to transform the targets again.

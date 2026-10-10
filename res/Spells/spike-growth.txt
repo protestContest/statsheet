@@ -16,7 +16,7 @@ The transformation of the ground is camouflaged to look natural. Any creature th
 category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
-onuse: "origin" ^GetState [ "Feet moved in the spikes" 5 300 ^AskNumber
+onuse: "origin" ^GetState [ "Feet moved" 5 300 ^AskNumber
   : 0 < [ _ 0 ] ? 5 / 2 * 4 0 "Piercing" ^DamageRoll 0 < 0 = ] ^WithContext
 
 Spiky Difficult Terrain fills a 20-foot-radius Sphere. Trigger when a creature moves in it: rolls 2d4 Piercing for every 5 feet it travels.

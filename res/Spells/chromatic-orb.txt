@@ -10,7 +10,7 @@ material: Diamond 50
 state: { type: 0, left: 0, leap: 0, vals: {} }
 attack.list, prepared: { { "Chromatic Orb" {"spell" "Chromatic Orb"} 0 1 } }
 cast.before, prepared: _ "Chromatic Orb" = 0 = [] ?
-  "Chromatic Orb: damage type" {"Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder"} ^Menu
+  "Damage type" {"Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder"} ^Menu
   : 0 < [ _ ^Prevent ] ?
   {"Acid" "Cold" "Fire" "Lightning" "Poison" "Thunder"} \ @ "orbtype" ^SetContext
 onuse: "left" ^SetState "orbtype" ^Context "type" ^SetState

@@ -7,7 +7,7 @@ range: 30 ft
 duration: Inst
 flags: VS
 cast.before: _ "Find Steed" = 0 = [] ?
-  "Find Steed: the steed's creature type" {"Celestial" "Fey" "Fiend"} ^Menu : 0 < [ _ ^Prevent ] ?
+  "Creature type" {"Celestial" "Fey" "Fiend"} ^Menu : 0 < [ _ ^Prevent ] ?
   {"Celestial" "Fey" "Fiend"} \ @ "type" ^SetContext
 onuse: "Steed stat block: level %d" ^Alert
   "type" ^Context "Find Steed" ^AddDependent

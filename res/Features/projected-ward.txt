@@ -1,7 +1,7 @@
 =F Projected Ward
 category: Wizard
 levels: 6
-reaction.list: { { "Projected Ward" [ "Damage the other creature takes" 0 999 ^AskNumber : 0 < [ _ 0 ] ?
+reaction.list: { { "Projected Ward" [ "Damage taken" 0 999 ^AskNumber : 0 < [ _ 0 ] ?
       : ( "Arcane Ward" "absorb" { ) } ^Send - "The creature takes %d" ^Alert 1 ]
     "Arcane Ward" "hp" {} ^Send "%d HP" ^Format "Arcane Ward" "hp" {} ^Send 0 > } }
 

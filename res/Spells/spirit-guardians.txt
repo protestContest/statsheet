@@ -7,9 +7,9 @@ range: Self
 duration: 10 min
 flags: VSC
 state: { type: 0 }
-onuse: _ "type" ^GetState [ : 0 = [ _ "Spirit Guardians: damage type" {"Radiant" "Necrotic"} ^Menu
+onuse: _ "type" ^GetState [ : 0 = [ _ "Damage type" {"Radiant" "Necrotic"} ^Menu
   0 ^Max {"Radiant" "Necrotic"} \ @ : "type" ^SetState ] ? ] . "Spirit Guardians" ^AddDependent
-onedit: "Spirit Guardians: damage type" {"Radiant" "Necrotic"} ^Menu : 0 < [ _ ] ?
+onedit: "Damage type" {"Radiant" "Necrotic"} ^Menu : 0 < [ _ ] ?
   {"Radiant" "Necrotic"} \ @ "type" ^SetState
 
 Protective spirits flit around you in a 15-foot Emanation for the duration. If you are good or neutral, their spectral form appears angelic or fey (your choice). If you are evil, they appear fiendish.

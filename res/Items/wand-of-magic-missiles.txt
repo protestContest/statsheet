@@ -6,7 +6,7 @@ state: { charges: pool [7] long [6 ^Rand 1 +] }
 onuse: [ ^Equipped [ 1 ] ? "Not holding the wand: use anyway?" "Use" "Cancel" ^Confirm ] .
   0 = [ 0 1 - ] ?
   "charges" ^Remaining 0 = [ "No charges" ^Alert 0 1 - ] ?
-  "Charges to expend (spell level)" 1 "charges" ^Remaining 3 ^Min ^AskNumber
+  "Charges" 1 "charges" ^Remaining 3 ^Min ^AskNumber
   : 1 < [ _ 0 1 - ] ?
   : "Magic Missile" \ ^CastAt 0 < [ _ 0 1 - ] ?
   "charges" ^Spend _

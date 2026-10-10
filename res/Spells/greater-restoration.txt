@@ -9,7 +9,7 @@ flags: VS
 material: Diamond Dust 100 consumed
 cast.before: \ "Greater Restoration" = 0 = [ _ ] ? _
   "Cast on yourself?" "Other" "You" ^Confirm [] ?
-  "Greater Restoration: remove which?" {"1 Exhaustion level" "Charmed" "Petrified" "Curse or reduction"} ^Menu
+  "Remove" {"1 Exhaustion level" "Charmed" "Petrified" "Curse or reduction"} ^Menu
   : 0 < [ _ ^Prevent ] ? 1 + "GRPick" ^SetContext
 onuse: _ "GRPick" ^Context 1 -
   : 1 = [ _ "Charmed" ^HasEffect "Charmed" ^RemoveEffect ] ?

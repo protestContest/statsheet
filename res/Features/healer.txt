@@ -2,7 +2,7 @@
 category: Origin Feats
 action.list: { { "Battle Medic" [ ^UseSelf ] 0 "Healer's Kit" ^HasItem 0 > } }
 onuse: "Healer's Kit" ^HasItem 0 = [ "Needs a Healer's Kit" ^Alert 0 ] ?
-  "Battle Medic: whose Hit Die?" { {"Yourself" NumHitDie 0 >} "d6" "d8" "d10" "d12"} ^Menu : 0 < [ _ 0 ] ?
+  "Battle Medic" { {"Yourself" NumHitDie 0 >} "d6" "d8" "d10" "d12"} ^Menu : 0 < [ _ 0 ] ?
   "Healer's Kit" "use" {} ^Send 0 = [ _ "No kit uses left" ^Alert 0 ] ?
   : 0 = [ _ 0 [ "Battle Medic" ^SetApplied ^SpendHitDie ] ^WithContext _ 1 ] ?
   {0 6 8 10 12} \ @ 1 \ PB "Other" ^HealRoll _ 1

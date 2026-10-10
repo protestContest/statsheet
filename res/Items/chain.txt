@@ -9,7 +9,7 @@ As a Utilize action, wrap it around a Grappled, Incapacitated, or Restrained cre
 =E Chained
 category: Item Effects
 onadd: 0 "Restrained" ^AddDependent
-onuse: "Chain: escape or burst it?" {"Escape (DC 18 Acrobatics)" "Burst (DC 20 Athletics)"} ^Menu
+onuse: "Chain" {"Escape (DC 18 Acrobatics)" "Burst (DC 20 Athletics)"} ^Menu
   : 0 < [ _ 0 ] ?
   : {"Acrobatics" "Athletics"} \ @ \ {18 20} \ @ "Chain" ^CheckRoll
   : 1 = [ ^RemoveSelf ] ? 0 < 0 =

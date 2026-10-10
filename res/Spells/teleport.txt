@@ -6,7 +6,7 @@ classes: Bard Sorcerer Wizard
 range: 10 ft
 duration: Inst
 flags: V
-onuse: _ [ "Teleport: the DM's result" {"On Target" "Off Target" "Similar Area" "Mishap"} ^Menu
+onuse: _ [ "Result" {"On Target" "Off Target" "Similar Area" "Mishap"} ^Menu
     : 1 = [ _ { { 2 12 0 } } "Off Target: miles from the destination (2d12)" ^RollPool _
       { { 1 8 0 } } "Direction: 1 E, 2 SE, 3 S, 4 SW, 5 W, 6 NW, 7 N, 8 NE" ^RollPool _ ] ?
     3 = 0 = [] ?

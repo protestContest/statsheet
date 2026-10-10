@@ -8,7 +8,7 @@ duration: 24 hr
 flags: VS
 material: Silver Rod 10
 onuse: _ {"Dancing Lights" "Magic Mouth" "Stinking Cloud" "Gust of Wind" "Suggestion"}
-  "Guards and Wards: the other spell effect" \ : ( \ ) ^Menu
+  "Spell effect" \ : ( \ ) ^Menu
   : 0 < [ _ _ 0 "Guards and Wards" ^AddDependent ] ?
   @ "Guards and Wards" ^AddDependent
 

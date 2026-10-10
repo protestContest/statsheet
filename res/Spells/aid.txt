@@ -19,7 +19,7 @@ state: { hp: 0 }
 onadd: "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] . 1 - 5 * : "hp" ^SetState
   : MaxHPBonus + "MaxHPBonus" ^SetStat ^Heal
 onremove: MaxHPBonus "hp" ^GetState - "MaxHPBonus" ^SetStat
-onedit: "Aid: Hit Point increase" 5 40 ^AskNumber : 0 < [ _ ] ?
+onedit: "HP increase" 5 40 ^AskNumber : 0 < [ _ ] ?
   : "hp" ^GetState - : MaxHPBonus + "MaxHPBonus" ^SetStat 0 ^Max ^Heal "hp" ^SetState
 longrest.end: ^RemoveSelf
 longrest.rows: { { "Aid ends" [ 0 ] 0 0 {} } }

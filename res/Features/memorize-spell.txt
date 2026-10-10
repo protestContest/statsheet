@@ -3,12 +3,12 @@ category: Wizard
 levels: 5
 state: { done: 0 }
 shortrest.rows: { { "Memorize Spell" [
-      "Replace which prepared spell?" { { "minlevel" 1 "prepared" 1 }
+      "Replace a spell" { { "minlevel" 1 "prepared" 1 }
         ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ 0 ] ?
       : ^UnprepareSpells
       : 0 @ "prepared" ^SpellInfo [ 0 @ "%s is always prepared" ^Alert 0 ] ?
-      "Prepare which spell from your book?" { { "minlevel" 1 "maxlevel" MaxSpellLevel "known" 1 "prepared" 0 }
+      "New spell" { { "minlevel" 1 "maxlevel" MaxSpellLevel "known" 1 "prepared" 0 }
         ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
       : # 0 = [ _ ^PrepareSpells 0 ] ?
       ^PrepareSpells _  1 "done" ^SetState 1

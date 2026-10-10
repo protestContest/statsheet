@@ -6,7 +6,7 @@ classes: Cleric Druid Wizard
 range: 300 ft
 duration: 10 min
 flags: VSC
-onuse: _ "Control Water: effect" {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} ^Menu
+onuse: _ "Effect" {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} ^Menu
   : 0 < [ _ 0 "Control Water" ^AddDependent ] ?
   {"Flood" "Part Water" "Redirect Flow" "Whirlpool"} \ @ "Control Water" ^AddDependent
 

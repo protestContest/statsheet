@@ -26,7 +26,7 @@ category: Spell Effects
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [
-  "Prismatic Wall: which layer?" { "Red" "Orange" "Yellow" "Green" "Blue" "Indigo" "Violet" "Glare (within 20 ft)" } ^Menu
+  "Layer" { "Red" "Orange" "Yellow" "Green" "Blue" "Indigo" "Violet" "Glare (within 20 ft)" } ^Menu
   : 0 < [ _ 0 ] ?
   : 7 = [ _ SpellSaveDC "CON save DC %d; fail: Blinded 1 min" ^Alert 1 ] ?
   : 6 = [ _ SpellSaveDC "DEX save DC %d; fail: Blinded, then WIS save or banished" ^Alert 1 ] ?

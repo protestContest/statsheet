@@ -8,7 +8,7 @@ duration: Inf
 flags: VS
 material: Powdered Diamond 1000 consumed
 onuse: _ SpellSaveDC "Noticing the glyph: WIS (Perception) DC %d" ^Alert
-  {"Death" "Discord" "Fear" "Pain" "Sleep" "Stunning"} : "Symbol: the glyph's effect" \ ^Menu 0 ^Max @
+  {"Death" "Discord" "Fear" "Pain" "Sleep" "Stunning"} : "Glyph effect" \ ^Menu 0 ^Max @
   "Symbol" ^AddDependent
 
 You inscribe a harmful glyph either on a surface (such as a section of floor or wall) or within an object that can be closed (such as a book or chest). The glyph can cover an area no larger than 10 feet in diameter. If you choose an object, it must remain in place; if it is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.

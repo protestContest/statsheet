@@ -9,7 +9,7 @@ flags: VSC
 onuse: _ [ "Stored" ^Context [ 0 ] ? "Cast on yourself?" "Other" "You" ^Confirm ] . [] ?
   { "Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception" "History" "Insight"
     "Intimidation" "Investigation" "Medicine" "Nature" "Perception" "Performance"
-    "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival" } "Guidance: which skill?" \ : ( \ ) ^Menu
+    "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival" } "Skill" \ : ( \ ) ^Menu
   : 0 < [ _ _ ] ?
   @ "Guidance" ^AddDependent
 

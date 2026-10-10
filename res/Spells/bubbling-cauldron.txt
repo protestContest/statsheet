@@ -8,7 +8,7 @@ duration: 10 min
 flags: VS
 material: Gilded Ladle 500
 cast.before, prepared: _ "Bubbling Cauldron" = 0 = [] ?
-  "Bubbling Cauldron: which potion?" {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" "Another potion"}
+  "Potion" {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" "Another potion"}
   ^Menu : 0 < [ _ ^Prevent ] ?
   {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing" 0} \ @ "potion" ^SetContext
 onuse: _ {"Potion of Healing" "Potion of Greater Healing" "Potion of Climbing"} [ ( "Cauldron" 99 ) ^RemoveItem ] ^Each

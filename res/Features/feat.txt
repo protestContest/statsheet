@@ -4,7 +4,7 @@ levels: 4 8 12 16
 policy: many
 state: { feat: 0 }
 setup: { { "Feat" [
-      "Choose a feat" 0 "feat" ^GetState ^ChooseFeat
+      "Feat" 0 "feat" ^GetState ^ChooseFeat
       : 0 = [ _ 0 ] ?
       : "feat" ^GetState = [ _ 1 ] ?
       ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1

@@ -5,7 +5,7 @@ variants: {"Strength" "Dexterity" "Constitution" "Intelligence" "Wisdom" "Charis
 state: { asi: {}, save: {} }
 onremove: "save" ^GetState [ "Save" \ 1 ^LoseProf ] ^Each  "asi" ^GetState ^RevertStats
 setup: { { "Ability" [
-    [ ^Variant 0 = "save" ^GetState # | [ "Resilient: which ability?" {
+    [ ^Variant 0 = "save" ^GetState # | [ "Ability" {
         {"Strength" "Save" "STR" ^Prof 0 = "STR" "save" ^GetState ^Contains |}
         {"Dexterity" "Save" "DEX" ^Prof 0 = "DEX" "save" ^GetState ^Contains |}
         {"Constitution" "Save" "CON" ^Prof 0 = "CON" "save" ^GetState ^Contains |}

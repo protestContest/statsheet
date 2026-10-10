@@ -8,7 +8,7 @@ onremove: SpeedBonus "lvl" ^GetState 5 * + "SpeedBonus" ^SetStat
 effect.before: _ "Exhaustion" = 0 = [] ? ^Prevent
   "lvl" ^GetState 1 + : "lvl" ^SetState  SpeedBonus 5 - "SpeedBonus" ^SetStat
   5 > [ ^Die ] ?
-onedit: "Exhaustion level (0 ends it)" 0 6 ^AskNumber : 0 < [ _ ] ? : 0 = [ _ ^RemoveSelf ] ?
+onedit: "Exhaustion level" 0 6 ^AskNumber : 0 < [ _ ] ? : 0 = [ _ ^RemoveSelf ] ?
   : "lvl" ^GetState - 5 * SpeedBonus \ - "SpeedBonus" ^SetStat
   : "lvl" ^SetState 5 > [ ^Die ] ?
 msg.reduce: 0 @ "lvl" ^GetState \ - : 1 < [ _ ^RemoveSelf 0 ] ?

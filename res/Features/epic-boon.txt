@@ -3,7 +3,7 @@ category: Wizard
 levels: 19
 state: { feat: 0 }
 setup: { { "Epic Boon" [
-      "Choose an Epic Boon or another feat" 0 "feat" ^GetState ^ChooseFeat
+      "Epic Boon" 0 "feat" ^GetState ^ChooseFeat
       : 0 = [ _ 0 ] ?
       : "feat" ^GetState = [ _ 1 ] ?
       ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1

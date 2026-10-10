@@ -24,7 +24,7 @@ turn.end: "moved" ^GetState 0 = [] ?
   "dice" ^GetState : 1 < [ _ ^EndSpell ] ? 1 - "dice" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "STR save DC %d" ^Alert
   "dice" ^GetState : 1 < [ _ 0 ] ? 10 0 "Bludgeoning" ^DamageRoll 0 < 0 = ] ^WithContext
-onedit: "Tsunami damage dice (d10)" 0 5 ^AskNumber : 0 < [ _ ] ? "dice" ^SetState
+onedit: "Damage dice (d10)" 0 5 ^AskNumber : 0 < [ _ ] ? "dice" ^SetState
 viewdef: [ "dice" ^GetState ] ^Value "d10" ^Label
 
 The moving wall. At the start of each of your turns it moves 50 ft; Trigger rolls its damage (5d10, 1d10 less each round; Edit corrects it). After the round it deals 0d10, the spell ends. Moving in the wall takes a STR (Athletics) check against your spell save DC.

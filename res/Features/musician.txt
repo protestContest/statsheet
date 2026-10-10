@@ -3,7 +3,7 @@ category: Origin Feats
 state: { inst: {}, sung: 0 }
 onremove: "inst" ^GetState [ "Tool" \ 1 ^LoseProf ] ^Each
 setup: { { "Musical Instruments" [
-      "Choose three Musical Instruments"
+      "Musical Instruments"
         { {"parent" "Musical Instrument"} ^ItemQuery [ ( { ) : } ] ^Each }
         3 "inst" ^GetState ^Choose
       : # 3 = 0 = [ _ 0 ] ?

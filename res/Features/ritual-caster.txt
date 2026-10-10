@@ -19,7 +19,7 @@ setup: {
     ] 0 1 {"asi"} }
   { "Ritual Spells" [
       "spells" ^GetState ^ForgetSpells
-      "Choose two level 1 Ritual spells" { { "level" 1 "ritual" 1 }
+      "Ritual Spells" { { "level" 1 "ritual" 1 }
         ^SpellQuery [ ( { ) : } ] ^Each } 2 "spells" ^GetState ^Choose
       : # 2 = 0 = [ _ "ab" ^GetState "spells" ^GetState ^LearnSpells 0 ] ?
       : "spells" ^SetState "ab" ^GetState \ ^LearnSpells 1
@@ -40,9 +40,9 @@ category: Other
 levels: 5 9 13 17
 policy: many
 state: { spell: {} }
-setup: { { "Ritual Caster: a new Ritual spell" [
+setup: { { "Ritual Spell" [
       "spell" ^GetState ^ForgetSpells
-      "Choose a level 1 Ritual spell" { { "level" 1 "ritual" 1 "known" 0 }
+      "Ritual Spell" { { "level" 1 "ritual" 1 "known" 0 }
         ^SpellQuery [ ( { ) : } ] ^Each } 1 "spell" ^GetState ^Choose
       : # 1 = 0 = [ _ ^Variant "spell" ^GetState ^LearnSpells 0 ] ?
       : "spell" ^SetState ^Variant \ ^LearnSpells 1

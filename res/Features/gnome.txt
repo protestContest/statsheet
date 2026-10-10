@@ -6,7 +6,7 @@ onadd: "60 ft" "Darkvision" ^AddDependent
 setup: { { "Gnomish Lineage" [
       [ ^Variant 0 = "lineage" ^GetState | [ "Gnomish Lineage" {"Forest Gnome" "Rock Gnome"} ^Menu ] ?
         ^Variant "Rock Gnome" = ] . : 0 < [ _ 0 ] ?
-      "Lineage spellcasting ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
+      "Spellcasting Ability" {"INT" "WIS" "CHA"} ^Menu : 0 < [ _ _ 0 ] ?
       {"INT" "WIS" "CHA"} \ @ "ability" ^SetState
       "learned" ^GetState ^ForgetSpells  {} "learned" ^SetState
       {"Forest Gnome" "Rock Gnome"} \ @ : "lineage" ^SetState
@@ -26,7 +26,7 @@ cast.methods: "Speak with Animals" = ^Variant "Forest Gnome" = & 0 = [ {} ] ?
 onuse: ^Variant "Rock Gnome" = 0 = [ "Rock Gnome only" ^Alert 0 ] ?
   "Clockwork Device" ^HasEffect 2 > [ "Three devices already" ^Alert 0 ] ?
   {"Sensory Effect" "Fire Play" "Clean or Soil" "Minor Sensation" "Magic Mark" "Minor Creation"}
-  : "Clockwork Device: its effect" \ ^Menu : 0 < [ _ _ 0 ] ? @ "Clockwork Device" ^AddDependent 1
+  : "Clockwork Device" \ ^Menu : 0 < [ _ _ 0 ] ? @ "Clockwork Device" ^AddDependent 1
 
 Darkvision. You have Darkvision with a range of 60 feet.
 Gnomish Cunning. You have Advantage on Intelligence, Wisdom, and Charisma saving throws.

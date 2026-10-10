@@ -6,7 +6,7 @@ classes: Bard Cleric Druid Paladin Ranger Sorcerer Warlock Wizard
 range: 120 ft
 duration: Inst
 flags: VS
-onuse: ( [ "Dispel Magic: level of a spell on the target (back out when done)" 1 9 ^AskNumber
+onuse: ( [ "Spell level" 1 9 ^AskNumber
     : 0 < [ _ ] ?
     : ) : ( >
     [ 0 = [ 1 ] ? : : "Dispel a level %d spell" ^Format ( 10 + "Ability" ^Context \ ) ^CheckRoll ] .

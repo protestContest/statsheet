@@ -6,7 +6,7 @@ classes: Bard Cleric
 range: 60 ft
 duration: Inst
 flags: V
-onuse: _ "Divide 120 Temporary HP among up to six creatures. Your share (0 = none)?" 0 120 ^AskNumber
+onuse: _ "Your Temp HP share" 0 120 ^AskNumber
   : 1 < [ _ ] ? ^GainTempHP
 
 You fortify up to six creatures you can see within range. The spell bestows 120 Temporary Hit Points, which you divide among the spell's recipients.

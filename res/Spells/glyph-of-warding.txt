@@ -8,12 +8,12 @@ duration: Inf
 flags: VS
 material: Diamond Dust 200 consumed
 cast.before: \ "Glyph of Warding" = 0 = [ _ ] ?
-  ( "Glyph of Warding: what does it hold?" {"Explosive Rune: Acid" "Explosive Rune: Cold"
+  ( "Glyph" {"Explosive Rune: Acid" "Explosive Rune: Cold"
     "Explosive Rune: Fire" "Explosive Rune: Lightning" "Explosive Rune: Thunder" "Spell Glyph"} ^Menu
   : 0 < [ _ ) _ ^Prevent ] ?
   : 1 + "GlyphKind" ^SetContext
   5 = 0 = [ ) _ ] ?
-  "Glyph: store which prepared spell?" { { "maxlevel" ) : ( "prepared" 1 } ^SpellQuery
+  "Stored spell" { { "maxlevel" ) : ( "prepared" 1 } ^SpellQuery
     [ ( { ) : } ] ^Each } 1 {} ^Choose
   : # 0 = [ _ ) _ ^Prevent ] ?
   0 @ "GlyphSpell" ^SetContext ) _

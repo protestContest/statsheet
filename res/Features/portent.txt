@@ -12,7 +12,7 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 > [ {} ] ?
   "u1" ^GetState 0 = "u2" ^GetState 0 = | "extra" ^GetState "u3" ^GetState 0 = & | 0 = [ {} ] ?
   { { "Portent" [
-    "Portent: replace the d20 with" { { "d1" ^GetState "%d" ^Format "u1" ^GetState 0 = }
+    "Portent" { { "d1" ^GetState "%d" ^Format "u1" ^GetState 0 = }
       { "d2" ^GetState "%d" ^Format "u2" ^GetState 0 = }
       [ "extra" ^GetState [ { "d3" ^GetState "%d" ^Format "u3" ^GetState 0 = } ] ? ] . } ^Menu
     : 0 < [ _ ] ?
@@ -22,14 +22,14 @@ roll.actions: ^TestDice : # 0 = [ _ {} ] ?
     ( ^TestDice [ ) : ( ^SetDie ] ^Each ) _ ^RollDice ] 0 1 } }
 onuse: "u1" ^GetState "u2" ^GetState & "extra" ^GetState 0 = "u3" ^GetState | &
     [ "No Portent rolls left" ^Alert 0 ] ?
-  "Portent: a creature's d20 becomes" { { "d1" ^GetState "%d" ^Format "u1" ^GetState 0 = }
+  "Portent" { { "d1" ^GetState "%d" ^Format "u1" ^GetState 0 = }
       { "d2" ^GetState "%d" ^Format "u2" ^GetState 0 = }
       [ "extra" ^GetState [ { "d3" ^GetState "%d" ^Format "u3" ^GetState 0 = } ] ? ] . } ^Menu
   : 0 < [ _ 0 ] ?
   { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @
   : 1 @ ^GetState [ _ 0 ] ?
   : 1 @ 1 \ ^SetState  0 @ ^GetState "Their d20 becomes %d" ^Alert 1
-onedit: "Portent: correct which roll?" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format
+onedit: "Correct a roll" { "d1" ^GetState "%d" ^Format  "d2" ^GetState "%d" ^Format
     [ "extra" ^GetState [ "d3" ^GetState "%d" ^Format ] ? ] . } ^Menu
   : 0 < [ _ ] ?
   { {"d1" "u1"} {"d2" "u2"} {"d3" "u3"} } \ @

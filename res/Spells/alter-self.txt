@@ -7,7 +7,7 @@ range: Self
 duration: 1 hr
 flags: VSC
 cast.before, prepared: _ "Alter Self" = 0 = [] ?
-  "Alter Self: choose an option" {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
+  "Alteration" {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
   ^Menu : 0 < [ _ ^Prevent ] ?
   {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"} \ @ "form" ^SetContext
 onuse: _ "form" ^Context "Alter Self" ^AddDependent
@@ -26,7 +26,7 @@ onadd: ^CaptureContext "origin" ^SetState
     SwimSpeed + "SwimSpeed" ^SetStat ] ?
 onremove: SwimSpeed "swim" ^GetState - "SwimSpeed" ^SetStat
 action.list: { { "Alter Self: change option" [
-    "Alter Self: new option" {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
+    "Alter Self: change option" {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
     ^Menu : 0 < [ _ 0 ] ?
     {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"} \ @ ^SetVariant
     SwimSpeed "swim" ^GetState - "SwimSpeed" ^SetStat 0 "swim" ^SetState

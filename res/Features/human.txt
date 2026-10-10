@@ -7,14 +7,14 @@ longrest.rows: { { "Gain Heroic Inspiration" [ 0 ] 0 0 {} } }
 setup: {
   { "Skillful" [
       "skill" ^GetState [ "Skill" \ 1 ^LoseProf ] ^Each
-      "Choose a skill" { {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
+      "Skillful" { {"Acrobatics" "Animal Handling" "Arcana" "Athletics" "Deception"
           "History" "Insight" "Intimidation" "Investigation" "Medicine" "Nature" "Perception"
           "Performance" "Persuasion" "Religion" "Sleight of Hand" "Stealth" "Survival"}
         [ ( { ) : : "Skill" \ ^Prof 0 = } ] ^Each }
         1 "skill" ^GetState ^Choose : "skill" ^SetState [ "Skill" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"skill"} }
   { "Versatile" [
-      "Choose an Origin feat" "Origin Feats" "feat" ^GetState ^ChooseFeat
+      "Versatile" "Origin Feats" "feat" ^GetState ^ChooseFeat
       : 0 = [ _ 0 ] ?
       : "feat" ^GetState = [ _ 1 ] ?
       ^RevokeGrants : "feat" ^SetState 0 \ ^GrantFeature 1

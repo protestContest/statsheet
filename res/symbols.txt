@@ -320,11 +320,9 @@ string Carpenter's Tools
 string Cast
 string Cast on yourself?
 string CastLevel
+string Casts since Long Rest
 string Charmed
 string Check
-string Choose a Gaming Set
-string Choose a Wizard cantrip
-string Choose a skill
 string Claws
 string ClimbSpeed
 string Club
@@ -345,6 +343,7 @@ string DEX save DC %d; half on success
 string DEXBase
 string Dagger
 string Damage
+string Damage type
 string DamageAttack
 string DamageType
 string Damaged: WIS save DC %d. Saved?
@@ -366,6 +365,7 @@ string End
 string Epic Boons
 string Evocation
 string Exhaustion
+string Expertise
 string Faerie Fire
 string Fail
 string Failed
@@ -377,6 +377,7 @@ string Fire Play
 string FlySpeed
 string Forbiddance
 string Force
+string Form
 string Frightened
 string Gaming Set
 string Gem
@@ -439,6 +440,7 @@ string Nature
 string Navigator's Tools
 string Necromancy
 string Necrotic
+string New spell
 string No
 string NoConcentration
 string NoMaterial
@@ -510,6 +512,7 @@ string Spell
 string Spell Effects
 string Spell level
 string Spellbook
+string Spellcasting Ability
 string Stealth
 string Stinking Cloud
 string Stored

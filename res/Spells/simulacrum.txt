@@ -16,7 +16,7 @@ The simulacrum lasts until it drops to 0 Hit Points, at which point it reverts t
 
 =E Simulacrum
 category: Spell Effects
-longrest.rows: { { "Repair simulacrum" [ "Hit Points to restore (100 GP each)" 1 999 ^AskNumber
+longrest.rows: { { "Repair simulacrum" [ "HP to restore" 1 999 ^AskNumber
     : 1 < [ _ 0 ] ? 100 * ^Pay ] 0 1 {} } }
 
 Your simulacrum: a Construct copy at half the original's Hit Point maximum that obeys you. It regains Hit Points only by repair during your Long Rest, within 5 feet of you (100 GP per HP). It melts at 0 Hit Points; casting the spell again destroys it (this row is replaced).

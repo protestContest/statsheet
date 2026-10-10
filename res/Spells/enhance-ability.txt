@@ -8,11 +8,11 @@ duration: 1 hr
 flags: VSC
 cast.before: \ "Enhance Ability" = 0 = [ _ ] ?
   1 - "Up to %d targets. Are you one?" "No" "Yes" ^Confirm [] ?
-  {"STR" "DEX" "INT" "WIS" "CHA"} "Enhance Ability: your ability" \ : ( \ ) ^Menu
+  {"STR" "DEX" "INT" "WIS" "CHA"} "Ability" \ : ( \ ) ^Menu
   : 0 < [ _ _ ^Prevent ] ? @ "EAAbility" ^SetContext
 onuse: _ "EAAbility" ^Context : [ "Enhance Ability" ^AddDependent ] ? _
   "Stored" ^Context 0 = [] ?
-  {"STR" "DEX" "INT" "WIS" "CHA"} "Enhance Ability: your ability" \ : ( \ ) ^Menu
+  {"STR" "DEX" "INT" "WIS" "CHA"} "Ability" \ : ( \ ) ^Menu
   : 0 < [ _ _ ] ? @ "Enhance Ability" ^AddDependent
 
 You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target has Advantage on ability checks using the chosen ability.

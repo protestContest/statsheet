@@ -6,7 +6,7 @@ onadd: 0 "Illusion Savant Spell" ^GrantFeature
 levelup.after: 0 "Illusion Savant Spell" ^GrantFeature
 setup: { { "Illusion Spells" [
       "picks" ^GetState ^ForgetSpells
-      "Choose two level 1-2 Illusion spells"
+      "Illusion Spells"
       { { "minlevel" 1 "maxlevel" 2 "school" "Illusion" "class" "Wizard" "known" 0 } ^SpellQuery
         [ ( { ) : } ] ^Each }
       2 "picks" ^GetState ^Choose
@@ -25,7 +25,7 @@ policy: many
 state: { picks: {} }
 setup: { { "Illusion Spell" [
       "picks" ^GetState ^ForgetSpells
-      "Choose a Illusion spell"
+      "Illusion Spell"
       { { "minlevel" 1 "maxlevel" MaxSpellLevel "school" "Illusion" "class" "Wizard" "known" 0 } ^SpellQuery
         [ ( { ) : } ] ^Each }
       1 "picks" ^GetState ^Choose

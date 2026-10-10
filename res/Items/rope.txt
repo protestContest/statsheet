@@ -1,7 +1,7 @@
 =I Rope
 category: Adventuring Gear
 price: 1
-onuse: "Rope: which check?" {"Tie a knot (DC 10 Sleight of Hand)" "Burst (DC 20 Athletics)" "Escape (DC 15 Acrobatics)"} ^Menu
+onuse: "Rope" {"Tie a knot (DC 10 Sleight of Hand)" "Burst (DC 20 Athletics)" "Escape (DC 15 Acrobatics)"} ^Menu
   : 0 < [ _ 0 1 - ] ?
   : {"SleightOfHand" "Athletics" "Acrobatics"} \ @ \ {10 20 15} \ @ "Rope" ^CheckRoll
   0 < [ 0 1 - ] ? 0

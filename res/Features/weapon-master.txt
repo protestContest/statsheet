@@ -10,14 +10,14 @@ setup: {
       : "asi" ^SetState ^ApplyStats 1
     ] 0 1 {"asi"} }
   { "Mastery Property" [
-      "Choose a kind of weapon"
+      "Mastery Property"
       { {"type" "weapon"} ^ItemQuery [ "Weapon" \ ^Prof 0 > ] ^Filter [ ( { ) : } ] ^Each }
       1 "kind" ^GetState ^Choose : # 1 = 0 = [ _ 0 ] ?
       "kind" ^GetState [ "Mastery" \ 1 ^LoseProf ] ^Each
       : "kind" ^SetState [ "Mastery" \ 1 ^GainProf ] ^Each 1
     ] 0 1 {"kind"} } }
 longrest.rows: { { "Change the mastery weapon" [
-      "Choose a kind of weapon"
+      "Change the mastery weapon"
       { {"type" "weapon"} ^ItemQuery [ "Weapon" \ ^Prof 0 > ] ^Filter [ ( { ) : } ] ^Each }
       1 "kind" ^GetState ^Choose : # 1 = 0 = [ _ 0 ] ?
       : 0 @ [ "kind" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] . = [ _ 0 ] ?
