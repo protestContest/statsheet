@@ -1325,7 +1325,8 @@ Heroic Inspiration            [■]
   `onuse` or a widget) first, then passive features, then origin cards (class,
   background, species); ties keep grant order. No `viewpriority`.
 - **Pinned** is a per-instance flag, saved, toggled with the Pin / Unpin button on the
-  feature's card detail ([Select], then [A]). A pinned feature appears in the Pinned section at the top *and* in its level;
+  feature's card detail ([Select], then [Left] to the button and [A]; OK, selected
+  first, just closes). A pinned feature appears at the top *and* in its level;
   both rows are the same instance.
 - **Default pins** come from a card attribute (`pinned: 1`) on features used outright
   (Heroic Inspiration, Portent, Arcane Ward, Lucky). Only 13 of 129 feature cards have

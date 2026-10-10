@@ -375,10 +375,11 @@ static bool FeaturePageInput(View *view, u16 input)
     }
   }
   SyncRows(page);  // the activation may have granted or revoked
-  // [Select] reads the card; its [Start] pins or unpins the feature
+  // [Select] reads the card; its Pin / Unpin button (beside OK, the default)
+  // pins or unpins the feature
   if (KeyPressed(BTN_SELECT) && page->selected < VecCount(page->rows) && page->rows[page->selected]) {
     Feature *feat = page->rows[page->selected];
-    if (RunFeatureDefDetailButton(feat->def, feat->flags & INST_PINNED ? "Unpin" : "Pin")) {
+    if (RunFeatureDefDetailChoice(feat->def, feat->flags & INST_PINNED ? "Unpin" : "Pin")) {
       feat->flags ^= INST_PINNED;
       LayoutRows(page);
       for (u32 i = 0; i < VecCount(page->rows); i++) {

@@ -18,7 +18,9 @@ text.
 
 The footer variant (RunCardDetailButton) adds a single button under the
 scroll area — the scan preview's "Add" — reported as the run's result:
-true for the button, false for [B].
+true for the button, false for [B]. With OK beside it (the Features page's
+Pin), OK is selected, so [A] alone just closes: [Left]/[Right] pick between
+them, and [Up]/[Down] still scroll.
 
 Descriptions are stored compressed — ROM resources and scanned-card blocks
 alike — so the caller fetches the text for display and this view frees it
@@ -36,7 +38,9 @@ typedef struct {
   CardActionFn action;  // optional [Start] hook (the spell actions menu)
   void *actionCtx;
   char *button;         // optional footer button label; nil = none
-  bool pressed;         // the footer button is held down
+  bool withOK;          // an OK button right of it, the default
+  i16 sel;              // with OK: 0 the button, 1 OK
+  bool pressed;         // the selected footer button is held down
   bool chose;           // the run ended on the footer button, not [B]
   View content;
   TextView text;
@@ -47,14 +51,24 @@ typedef struct {
 #define detailPad 6
 #define buttonH   18
 
-// the footer button, bottom-right inside the border (the confirm
-// dialog's button, singular — always selected, [A] presses it)
-static void FooterRect(CardDetail *d, Rect *out)
+#define okGap     12  // between the button and OK, room for the rings
+
+static char *FooterLabel(CardDetail *d, i16 i) { return i == 1 ? "OK" : d->button; }
+
+// a footer button, bottom-right inside the border: the button (0), and OK
+// (1) rightmost when there is one
+static void FooterRect(CardDetail *d, i16 i, Rect *out)
 {
-  i16 w = Max(44, (i16)TextWidth(d->button) + 14);
   i16 right = d->asView.bounds.right - detailPad - 2;
   i16 top = d->asView.bounds.bottom - detailPad - buttonH;
+  if (d->withOK && i == 0) right -= Max(44, (i16)TextWidth("OK") + 14) + okGap;
+  i16 w = Max(44, (i16)TextWidth(FooterLabel(d, i)) + 14);
   SetRect(out, right - w, top, right, top + buttonH);
+}
+
+static i16 FooterH(CardDetail *d)
+{
+  return d->button ? (i16)(detailPad + buttonH + (d->withOK ? 4 : 0)) : 0;
 }
 
 static void DrawFooter(CardDetail *d)
@@ -66,20 +80,25 @@ static void DrawFooter(CardDetail *d)
 
   // the rule separating the footer strip from the scroll area (the
   // strip's top edge, just past the scroll bounds)
-  i16 top = (i16)(b->bottom - 3 - detailPad - buttonH);
+  i16 top = (i16)(b->bottom - 3 - FooterH(d));
   SetColor(DK_GRAY);
   MoveTo(b->left + 3, top);
   LineTo(b->right - 3, top);
 
-  // the sole button needs no selection ring: [A] always presses it
-  Rect r;
-  FooterRect(d, &r);
-  DrawButtonFrame(&r, d->pressed);
-  MoveTo((r.left + r.right)/2 - (i16)TextWidth(d->button)/2,
-      (r.top + r.bottom)/2 - LineHeight()/2 + info.ascent);
-  if (d->pressed) Move(0, -1);
-  SetColor(WHITE);
-  Print(d->button);
+  // a sole button needs no selection ring: [A] always presses it
+  for (i16 i = 0; i < (d->withOK ? 2 : 1); i++) {
+    Rect r;
+    FooterRect(d, i, &r);
+    bool down = d->pressed && (!d->withOK || i == d->sel);
+    DrawButtonFrame(&r, down);
+    if (d->withOK) DrawButtonSelect(&r, i == d->sel, WIN_BG);
+    char *label = FooterLabel(d, i);
+    MoveTo((r.left + r.right)/2 - (i16)TextWidth(label)/2,
+        (r.top + r.bottom)/2 - LineHeight()/2 + info.ascent);
+    if (down) Move(0, -1);
+    SetColor(WHITE);
+    Print(label);
+  }
 }
 
 static i16 HeaderLines(CardDetail *d)
@@ -142,8 +161,18 @@ static bool DetailInput(View *view, u16 input)
 
   if (KeyFired(BTN_UP)) ScrollBy(&d->scroll, -LineHeight());
   if (KeyFired(BTN_DOWN)) ScrollBy(&d->scroll, LineHeight());
-  if (KeyFired(BTN_LEFT)) ScrollBy(&d->scroll, -viewH);
-  if (KeyFired(BTN_RIGHT)) ScrollBy(&d->scroll, viewH);
+  if (d->withOK) {  // [Left]/[Right] pick a button
+    i16 sel = d->sel;
+    if (KeyFired(BTN_LEFT)) sel = 0;
+    if (KeyFired(BTN_RIGHT)) sel = 1;
+    if (sel != d->sel) {
+      d->sel = sel;
+      DrawFooter(d);
+    }
+  } else {
+    if (KeyFired(BTN_LEFT)) ScrollBy(&d->scroll, -viewH);
+    if (KeyFired(BTN_RIGHT)) ScrollBy(&d->scroll, viewH);
+  }
 
   if (KeyPressed(BTN_START) && d->action) d->action(d->actionCtx);
 
@@ -153,7 +182,7 @@ static bool DetailInput(View *view, u16 input)
       DrawFooter(d);
     }
     if (KeyReleased(BTN_A) && d->pressed) {
-      d->chose = true;
+      d->chose = !d->withOK || d->sel == 0;  // OK just closes
       return true;
     }
   }
@@ -166,7 +195,7 @@ static bool DetailInput(View *view, u16 input)
 // reports how the dialog closed
 static bool RunDetail(char *title, char *metaLeft, char *metaRight,
     char *meta2, char *desc, CardActionFn action, void *actionCtx,
-    char *button)
+    char *button, bool withOK)
 {
   // one per run, so a detail opened from another's [Start] action can't
   // clobber the outer one
@@ -183,6 +212,8 @@ static bool RunDetail(char *title, char *metaLeft, char *metaRight,
   d->action = action;
   d->actionCtx = actionCtx;
   d->button = button && button[0] ? button : nil;
+  d->withOK = withOK && d->button;
+  d->sel = 1;  // OK, when there is one
   d->pressed = false;
   d->chose = false;
 
@@ -192,7 +223,7 @@ static bool RunDetail(char *title, char *metaLeft, char *metaRight,
   internal: the content view's children are inset in content coordinates.
   A footer button claims its strip from the bottom.
   */
-  i16 footerH = d->button ? (i16)(detailPad + buttonH) : 0;
+  i16 footerH = FooterH(d);
   Rect scrollBounds;
   SetRect(&scrollBounds, b.left + 3, b.top + 3 + DialogTitleHeight(),
       b.right - 3, (i16)(b.bottom - 3 - footerH));
@@ -226,7 +257,7 @@ static bool RunDetail(char *title, char *metaLeft, char *metaRight,
 void RunCardDetail(char *title, char *metaLeft, char *metaRight,
     char *meta2, char *desc, CardActionFn action, void *actionCtx)
 {
-  RunDetail(title, metaLeft, metaRight, meta2, desc, action, actionCtx, nil);
+  RunDetail(title, metaLeft, metaRight, meta2, desc, action, actionCtx, nil, false);
 }
 
 // the footer-button presentation (the scan preview's "Add"): true when
@@ -234,7 +265,7 @@ void RunCardDetail(char *title, char *metaLeft, char *metaRight,
 bool RunCardDetailButton(char *title, char *metaLeft, char *metaRight,
     char *meta2, char *desc, char *button)
 {
-  return RunDetail(title, metaLeft, metaRight, meta2, desc, nil, nil, button);
+  return RunDetail(title, metaLeft, metaRight, meta2, desc, nil, nil, button, false);
 }
 
 // the kind details -----------------------------------------------------
@@ -312,6 +343,14 @@ bool RunFeatureDefDetailButton(Card *def, char *button)
   char meta[44];
   return RunCardDetailButton(VariantLabel(def->id, CardVariant(def)), FeatureMeta(def, meta, sizeof meta),
       nil, nil, DefDescription(def), button);
+}
+
+// the Features page's detail: the button (Pin) and OK, OK the default
+bool RunFeatureDefDetailChoice(Card *def, char *button)
+{
+  char meta[44];
+  return RunDetail(VariantLabel(def->id, CardVariant(def)), FeatureMeta(def, meta, sizeof meta),
+      nil, nil, DefDescription(def), nil, nil, button, true);
 }
 
 // the effect header: its category (Conditions, Senses…), as the other

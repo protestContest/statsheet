@@ -320,7 +320,7 @@ ends.
 ## 11. Pages and the Start menu
 
 **11.1 Features page.** *Prereq:* Level 4 Diviner.
-1. Scroll the Features page; open Portent's detail → [Start] Unpin; open another
+1. Scroll the Features page; open Portent's detail → [Left] to Unpin, [A] (OK is selected first); open another
    feature's detail → Pin.
 2. [A] on the Level 3 header.
 

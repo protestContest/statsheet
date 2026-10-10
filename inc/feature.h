@@ -80,3 +80,4 @@ void RunFeatureDefDetail(Card *def);  // the card detail (card_detail.c)
 // the scan preview's presentation: the feature detail with a footer
 // button; true when the button closed it
 bool RunFeatureDefDetailButton(Card *def, char *button);
+bool RunFeatureDefDetailChoice(Card *def, char *button);  // [button] [OK], OK the default
