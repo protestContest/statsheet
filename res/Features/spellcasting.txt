@@ -1,34 +1,59 @@
 =F Spellcasting
 category: Wizard
 levels: 1
-state: { cantrips: {}, book: {}, swap: 0 }
-onadd: 0 "Spellcasting Cantrip" ^GrantFeature 0 "Spellcasting Spells" ^GrantFeature
-levelup.after: 0 "Spellcasting Cantrip" ^GrantFeature 0 "Spellcasting Spells" ^GrantFeature
+state: { cantrips1: {}, cantrips4: {}, cantrips10: {}, spells1: {}, spells2: {}, spells3: {}, spells4: {}, spells5: {}, spells6: {}, spells7: {}, spells8: {}, spells9: {}, spells10: {}, spells11: {}, spells12: {}, spells13: {}, spells14: {}, spells15: {}, spells16: {}, spells17: {}, spells18: {}, spells19: {}, spells20: {}, swap: 0, old: 0, new: 0 }
 setup: {
   { "Cantrips" [
-      "cantrips" ^GetState ^ForgetSpells
+      "cantrips1" ^GetState ^ForgetSpells
       "Cantrips" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
-      3 "cantrips" ^GetState ^Choose
-      : # 3 = 0 = [ _ "cantrips" ^GetState "INT" \ ^LearnSpells 0 ] ?
-      : "cantrips" ^SetState "INT" \ ^LearnSpells 1
-    ] [ "cantrips" ^GetState # "%d/3" ^Format ] 1 {"cantrips"} }
+      3 "cantrips1" ^GetState ^Choose
+      : # 3 = 0 = [ _ "cantrips1" ^GetState "INT" \ ^LearnSpells 0 ] ?
+      : "cantrips1" ^SetState "INT" \ ^LearnSpells 1
+    ] [ "cantrips1" ^GetState # "%d/3" ^Format ] 1 {"cantrips1"} }
   { "Spellbook" [
-      "book" ^GetState ^ForgetSpells
+      "spells1" ^GetState ^ForgetSpells
       "Spellbook" { { "level" 1 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
-      6 "book" ^GetState ^Choose
-      : # 6 = 0 = [ _ "book" ^GetState "INT" \ ^LearnSpells 0 ] ?
-      : "book" ^SetState "INT" \ ^LearnSpells 1
-    ] [ "book" ^GetState # "%d/6" ^Format ] 1 {"book"} } }
-viewdef: "cantrips" ^GetState # 3 "book" ^GetState # 6 "%d/%d · %d/%d" ^Format ^Label
+      6 "spells1" ^GetState ^Choose
+      : # 6 = 0 = [ _ "spells1" ^GetState "INT" \ ^LearnSpells 0 ] ?
+      : "spells1" ^SetState "INT" \ ^LearnSpells 1
+    ] [ "spells1" ^GetState # "%d/6" ^Format ] 1 {"spells1"} } }
+levelup.rows: {
+  [ "Level" ^Context {4 10} ^Contains 0 = [] ?
+    { "New Cantrip" [
+        "Level" ^Context "cantrips%d" ^Format ^GetState ^ForgetSpells
+        "New Cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
+        1 "Level" ^Context "cantrips%d" ^Format ^GetState ^Choose
+        : # 1 = 0 = [ _ "Level" ^Context "cantrips%d" ^Format ^GetState "INT" \ ^LearnSpells 0 ] ?
+        : "Level" ^Context "cantrips%d" ^Format ^SetState "INT" \ ^LearnSpells 1
+      ] [ "Level" ^Context "cantrips%d" ^Format ^GetState : # 0 = [ _ 0 ] ? 0 @ ]
+      1 { "Level" ^Context "cantrips%d" ^Format } } ] .
+  { "New Spells" [
+      "Level" ^Context "spells%d" ^Format ^GetState ^ForgetSpells
+      "New Spells" { { "minlevel" 1 "maxlevel" "Level" ^Context 1 + 2 / 9 ^Min "class" "Wizard" "known" 0 }
+        ^SpellQuery [ ( { ) : } ] ^Each }
+      2 "Level" ^Context "spells%d" ^Format ^GetState ^Choose
+      : # 2 = 0 = [ _ "Level" ^Context "spells%d" ^Format ^GetState "INT" \ ^LearnSpells 0 ] ?
+      : "Level" ^Context "spells%d" ^Format ^SetState "INT" \ ^LearnSpells 1
+    ] [ "Level" ^Context "spells%d" ^Format ^GetState # "%d/2" ^Format ]
+    1 { "Level" ^Context "spells%d" ^Format } } }
+leveldown: : "spells%d" ^Format : ^GetState ^ForgetSpells {} \ ^SetState
+  : {4 10} ^Contains 0 = [ _ ] ?
+  "cantrips%d" ^Format : ^GetState ^ForgetSpells {} \ ^SetState
+viewdef: "cantrips1" ^GetState # "cantrips4" ^GetState # + "cantrips10" ^GetState # +
+  3 Level 3 > + Level 9 > +
+  0 Level 20 ^Min [ 1 + "spells%d" ^Format ^GetState # + ] ^Times
+  Level 20 ^Min 2 * 4 +
+  "%d/%d · %d/%d" ^Format ^Label
 longrest.rows: { { "Replace a cantrip" [
-      "Replace a cantrip" { "cantrips" ^GetState [ ( { ) : } ] ^Each } 1 {} ^Choose
-      : # 0 = [ _ 0 ] ? 0 @
-      "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each } 1 {} ^Choose
-      : # 0 = [ _ _ 0 ] ? 0 @
-      : ( "INT" { ) } ^LearnSpells
-      ( : ( { ) } ^ForgetSpells
-      ( { "cantrips" ^GetState [ ) : ( = 0 = ] ^Filter [] ^Each ) _ ) }
-      "cantrips" ^SetState 1 "swap" ^SetState 1
+      "Replace a cantrip"
+      { {"cantrips1" "cantrips4" "cantrips10"} [ ^GetState [ ( { ) : } ] ^Each ] ^Each }
+      1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @ "old" ^SetState
+      "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
+      1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @ "new" ^SetState
+      { "old" ^GetState } ^ForgetSpells "INT" { "new" ^GetState } ^LearnSpells
+      {"cantrips1" "cantrips4" "cantrips10"}
+        [ : ( { ) ^GetState [ : "old" ^GetState = [ _ "new" ^GetState ] ? ] ^Each } \ ^SetState ] ^Each
+      1 "swap" ^SetState 1
     ] 0 1 {"swap"} } }
 onuse: "Spellbook" {"Copy a found spell (2 hr, 50 GP/level)" "Copy to another book (1 hr, 10 GP/level)"} ^Menu
   : 0 < [ _ 0 ] ?
@@ -38,6 +63,7 @@ onuse: "Spellbook" {"Copy a found spell (2 hr, 50 GP/level)" "Copy to another bo
     ( "INT" { ) } ^LearnSpells 1 ] ?
   "Copy to another book" { { "minlevel" 1 "known" 1 } ^SpellQuery [ ( { ) : } ] ^Each }
   1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @ "level" ^SpellInfo 10 * ^Pay
+
 
 As a student of arcane magic, you have learned to cast spells. See chapter 7 for the rules on spellcasting. The information below details how you use those rules with Wizard spells, which appear in the Wizard spell list later in the class's description.
 Cantrips. You know three Wizard cantrips of your choice. Light, Mage Hand, and Ray of Frost are recommended. Whenever you finish a Long Rest, you can replace one of your cantrips from this feature with another Wizard cantrip of your choice.
@@ -56,39 +82,3 @@ Expanding and Replacing a Spellbook. The spells you add to your spellbook as you
 Copying a Spell into the Book. When you find a level 1+ Wizard spell, you can copy it into your spellbook if it's of a level you can prepare and if you have time to copy it. For each level of the spell, the transcription takes 2 hours and costs 50 GP. Afterward you can prepare the spell like the other spells in your spellbook.
 Copying the Book. You can copy a spell from your spellbook into another book. This is like copying a new spell into your spellbook but faster, since you already know how to cast the spell. You need spend only 1 hour and 10 GP for each level of the copied spell.
 If you lose your spellbook, you can use the same procedure to transcribe the Wizard spells that you have prepared into a new spellbook. Filling out the remainder of the new book requires you to find new spells to do so. For this reason, many wizards keep a backup spellbook.
-
-=F Spellcasting Cantrip
-category: Wizard
-levels: 4 10
-policy: many
-state: { cantrip: {}, swap: 0 }
-setup: { { "New cantrip" [
-      "cantrip" ^GetState ^ForgetSpells
-      "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
-      1 "cantrip" ^GetState ^Choose : "cantrip" ^SetState "INT" \ ^LearnSpells 1
-    ] [ "cantrip" ^GetState : # 0 = [ _ 0 ] ? 0 @ ] 1 {"cantrip"} } }
-viewdef: [ 1 "cantrip" ^GetState # ] ^Fraction
-longrest.rows: { { [ "cantrip" ^GetState : # 0 = [ _ "Replace a cantrip" ] ? 0 @ "Replace %s" ^Format ] . [
-      "New cantrip" { { "level" 0 "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
-      1 {} ^Choose : # 0 = [ _ 0 ] ?
-      "cantrip" ^GetState ^ForgetSpells
-      : "cantrip" ^SetState "INT" \ ^LearnSpells  1 "swap" ^SetState 1
-    ] [ 0 "cantrip" ^GetState [ \ _ ] ^Each ] "cantrip" ^GetState # 0 > {"swap"} } }
-
-At Wizard levels 4 and 10 you learn another Wizard cantrip of your choice.
-
-=F Spellcasting Spells
-category: Wizard
-levels: 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
-policy: many
-state: { spells: {} }
-setup: { { "New Spells" [
-      "spells" ^GetState ^ForgetSpells
-      "New Spells" { { "minlevel" 1 "maxlevel" MaxSpellLevel "class" "Wizard" "known" 0 } ^SpellQuery [ ( { ) : } ] ^Each }
-      2 "spells" ^GetState ^Choose
-      : # 2 = 0 = [ _ "spells" ^GetState "INT" \ ^LearnSpells 0 ] ?
-      : "spells" ^SetState "INT" \ ^LearnSpells 1
-    ] [ "spells" ^GetState # "%d/2" ^Format ] 1 {"spells"} } }
-viewdef: [ 2 "spells" ^GetState # ] ^Fraction
-
-Gaining a Wizard level: add two Wizard spells of your choice, each of a level for which you have spell slots, to your spellbook.

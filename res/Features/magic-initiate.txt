@@ -2,7 +2,8 @@
 category: Origin Feats
 policy: many
 variants: {"Cleric" "Druid" "Wizard"}
-state: { list: 0, abil: 0, cants: {}, spell: {}, swap: {}, free: pool [1] long }
+state: { list: 0, abil: 0, cants: {}, spell: {}, swap2: {}, swap3: {}, swap4: {}, swap5: {}, swap6: {}, swap7: {}, swap8: {}, swap9: {}, swap10: {}, swap11: {}, swap12: {}, swap13: {}, swap14: {}, swap15: {}, swap16: {}, swap17: {}, swap18: {}, swap19: {}, swap20: {},
+  free: pool [1] long }
 setup: { [ ^Variant 0 = "list" ^GetState 0 = 0 = | 0 = [] ? { "Spell List" [
         "Spell List"
         { {"Cleric" "Druid" "Wizard"} [ : : "Magic Initiate" ^Granted 0 = \ ^Variant = | ( ( { ) ) } ] ^Each }
@@ -50,7 +51,7 @@ levelup.rows: { { "Swap a spell" [
       "Swap a spell"
       { "cants" ^GetState [ ( { ) : } ] ^Each "spell" ^GetState [ ( { ) : } ] ^Each }
       1 {} ^Choose : # 0 = [ _ 0 ] ? 0 @
-      [ "swap" ^GetState # 0 = [] ? : "swap" ^GetState 1 @ = [ _ "swap" ^GetState 0 @ ] ? ] .
+      [ "Level" ^Context "swap%d" ^Format ^GetState # 0 = [] ? : "Level" ^Context "swap%d" ^Format ^GetState 1 @ = [ _ "Level" ^Context "swap%d" ^Format ^GetState 0 @ ] ? ] .
       ( "New spell"
       { { "class" ^Variant "level" ) : ( "level" ^SpellInfo [ : 0 = [ "known" 0 ] ? ] . }
         ^SpellQuery [ ) : ( = 0 = ] ^Filter [ ( { ) : } ] ^Each }
@@ -60,11 +61,11 @@ levelup.rows: { { "Swap a spell" [
         : "level" ^SpellInfo 0 = [
           ( ( { "cants" ^GetState [ ) : ( = 0 = ] ^Filter [] ^Each ) _ ) } "cants" ^SetState ] ?
         \ _ ( { ) } "spell" ^SetState ] (
-      [ "swap" ^GetState # 0 = [] ? "swap" ^GetState : 1 @ \ 0 @ ) : ( . ] .
-      ( ( { ) ) } "swap" ^SetState
-      "swap" ^GetState : 0 @ \ 1 @ ) . 1
-    ] [ "swap" ^GetState : # 0 = [ _ 0 ] ? 1 @ ]
-    ^Variant 0 = "abil" ^GetState 0 = | 0 = {"swap"} } }
+      [ "Level" ^Context "swap%d" ^Format ^GetState # 0 = [] ? "Level" ^Context "swap%d" ^Format ^GetState : 1 @ \ 0 @ ) : ( . ] .
+      ( ( { ) ) } "Level" ^Context "swap%d" ^Format ^SetState
+      "Level" ^Context "swap%d" ^Format ^GetState : 0 @ \ 1 @ ) . 1
+    ] [ "Level" ^Context "swap%d" ^Format ^GetState : # 0 = [ _ 0 ] ? 1 @ ]
+    ^Variant 0 = "abil" ^GetState 0 = | 0 = { "Level" ^Context "swap%d" ^Format } } }
 
 You gain the following benefits.
 Two Cantrips. You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).

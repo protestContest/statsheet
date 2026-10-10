@@ -127,22 +127,43 @@ TEST(levels_grant_one_instance_per_level)
   SetCurrentEntity(prev);
   CHECK_EQ(Instances("Feat"), 2);
   CHECK(AtLevel("Feat", 4) && AtLevel("Feat", 8));
-  CHECK_EQ(Instances("Spellcasting Spells"), 7);
   CHECK(AtLevel("Scholar", 2));
   CHECK_EQ(Instances("Heroic Inspiration"), 1);  // the Character root's
   CHECK(AtLevel("Heroic Inspiration", 1));
 }
 
-// lowering the level removes the features granted above it
+static Feature *Held(char *name)
+{
+  for (u32 i = 0; i < NumFeatures(); i++) {
+    if (FeatureAt(i)->def->id == HashStr(name)) return FeatureAt(i);
+  }
+  return nil;
+}
+
+static i32 EvalOn(Feature *f, char *code)
+{
+  void *prev = SetCurrentEntity(f);
+  i32 v = EvalCode(code);
+  SetCurrentEntity(prev);
+  return v;
+}
+
+// lowering the level removes the features granted above it, and the cards
+// undo the levels' picks (leveldown)
 TEST(lowering_the_level_takes_its_grants)
 {
   UpdateStat(GetStat("Level"), 8);
+  RunPendingLevelChange();
   Grant("Wizard");
+  Feature *casting = Held("Spellcasting");
+  EvalOn(casting, "{\"Shield\"} : \"spells6\" ^SetState \"INT\" \\ ^LearnSpells");
+  CHECK(SpellKnown(HashStr("Shield")));
   UpdateStat(GetStat("Level"), 4);
   RunPendingLevelChange();
   CHECK_EQ(Instances("Feat"), 1);
-  CHECK_EQ(Instances("Spellcasting Spells"), 3);
   CHECK(!Instances("Memorize Spell"));
+  CHECK_EQ(EvalOn(casting, "\"spells6\" ^GetState #"), 0);  // level 6's picks undone
+  CHECK(!SpellKnown(HashStr("Shield")));
 }
 
 // a level-up: the parents grant the new level's features in levelup.after
@@ -155,7 +176,20 @@ TEST(level_up_grants_the_new_level)
   CreateSave("Test");  // a level-up starts from a checkpoint
   CHECK(RunLevelUp());
   CHECK(AtLevel("Feat", 4));
-  CHECK(AtLevel("Spellcasting Spells", 4));
+  CHECK(Transcript("New Spells"));  // Spellcasting's row for level 4
+}
+
+// played through: a level-up's "New Spells" row learns two spells into that
+// level's slot (the card's per-level picks, "Level" ^Context)
+TEST(level_up_new_spells_fill_the_levels_slot)
+{
+  AutoPlay(true);
+  UpdateStat(GetStat("Level"), 4);
+  RunPendingLevelChange();
+  Grant("Wizard");
+  CreateSave("Test");
+  CHECK(RunLevelUp());
+  CHECK_EQ(EvalOn(Held("Spellcasting"), "\"spells5\" ^GetState #"), 2);
 }
 
 // a `levels` card with no parent (Add Feature, a scan) gets its new levels
@@ -214,26 +248,17 @@ TEST(subclass_repick_replaces_its_features)
   CHECK_EQ(Instances("Spellcasting"), 1);
 }
 
-// Ritual Caster's extra picks: its companion's `levels` (5 9 13 17) back-fill
-// when the feat is taken late and grow at level-up, each instance a pick
+// Ritual Caster's extra picks: a levelup.rows row at levels 5, 9, 13, 17,
+// only after the level it was taken at
 TEST(ritual_caster_picks_grow_with_level)
 {
   Lenient(true);
   UpdateStat(GetStat("Level"), 12);
-  Feature *rc = Grant("Ritual Caster");
-  void *prev = SetCurrentEntity(rc);
-  EvalCode("\"INT\" \"ab\" ^SetState  \"ab\" ^GetState \"Ritual Caster Spell\" ^GrantFeature");
-  SetCurrentEntity(prev);
-  CHECK(AtLevel("Ritual Caster Spell", 5) && AtLevel("Ritual Caster Spell", 9));
-  CHECK_EQ(Instances("Ritual Caster Spell"), 2);  // with the feat's own 2: PB 4
+  RunPendingLevelChange();
+  Grant("Ritual Caster");
   CreateSave("Test");
-  CHECK(RunLevelUp());
-  CHECK(AtLevel("Ritual Caster Spell", 13));
-  CHECK_EQ(Instances("Ritual Caster Spell"), 3);
-  for (u32 i = 0; i < NumFeatures(); i++) {
-    Feature *f = FeatureAt(i);
-    if (f->def->id == HashStr("Ritual Caster Spell")) CHECK_EQ(f->variant, HashStr("INT"));
-  }
+  CHECK(RunLevelUp());  // to 13
+  CHECK(Transcript("Ritual Caster"));
 }
 
 // a held card's levelup.rows join a level checklist under its heading, with
@@ -272,4 +297,25 @@ TEST(leveldown_per_level_lost)
   void *prev = SetCurrentEntity(rower);
   CHECK_EQ(EvalCode("\"down\" ^GetState"), 3);  // 5, 4, then 3: the last
   SetCurrentEntity(prev);
+}
+
+// played through: one "Replace a cantrip" long-rest row swaps a cantrip in
+// whichever level's slot holds it, the count unchanged
+TEST(long_rest_replaces_a_cantrip)
+{
+  AutoPlay(true);
+  UpdateStat(GetStat("Level"), 4);
+  RunPendingLevelChange();
+  Grant("Wizard");
+  Feature *casting = Held("Spellcasting");
+  EvalOn(casting, "{\"Light\" \"Mage Hand\" \"Ray of Frost\"} : \"cantrips1\" ^SetState \"INT\" \\ ^LearnSpells");
+  CreateSave("Test");  // a rest ends at a checkpoint
+  RunLongRest();
+  CHECK(Transcript("Replace a cantrip"));
+  CHECK(!Transcript("Replace Light"));  // no second row (the old level-4 card's)
+  CHECK(Transcript("New cantrip"));  // the row ran: old, then new
+  CHECK_EQ(EvalOn(casting, "\"cantrips1\" ^GetState #"), 3);
+  CHECK_EQ(EvalOn(casting, "\"Light\" \"cantrips1\" ^GetState ^Contains"
+      " \"Mage Hand\" \"cantrips1\" ^GetState ^Contains +"
+      " \"Ray of Frost\" \"cantrips1\" ^GetState ^Contains +"), 2);  // one swapped
 }

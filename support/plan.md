@@ -703,7 +703,7 @@ turn, and ends after ten; out of combat Light reads "1 hr", and a short rest lis
 **Done:** against Statpack d5b3b9d. Beyond the plan: combat's end ends every effect under a
 minute; effects with widgets show their time after them. 306 host tests pass.
 
-## Stage 20. Level rows on the card
+## Stage 20. Level rows on the card *(done)*
 
 A card's per-level choices live on the card, one state slot per level, instead of a
 companion feature granted at every level (model.md "Levels").
@@ -723,6 +723,10 @@ companion feature granted at every level (model.md "Levels").
 **Visible result:** the Features page has no "Spellcasting Spells (Level N)" rows; a
 level-up offers "New Spells" under Spellcasting; reopening level 4 shows level 4's
 picks; lowering the Level forgets the spells learned above it.
+
+**Done:** against Statpack 28a8803. Beyond the plan: a feature's level rows and `leveldown` are
+for the levels after it was gained (its own level's choices are its `setup`). 309 host
+tests pass.
 
 ## Where the code differs from the docs
 

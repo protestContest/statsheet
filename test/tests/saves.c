@@ -159,7 +159,6 @@ static void LoadBuilt(void *arg)
   CHECK_EQ(Count("Sage"), 1);
   CHECK_EQ(Count("Human"), 1);
   CHECK_EQ(Count("Heroic Inspiration"), 1);
-  CHECK_EQ(Count("Spellcasting Spells"), 4);  // levels 2 to 5
   CHECK_EQ(StatOf("HitDieType"), 6);           // the Wizard card's onadd
   CHECK(StatOf("HP") > 0 && StatOf("HP") == StatOf("MaxHP"));
 }

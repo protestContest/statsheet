@@ -240,6 +240,7 @@ stat Attacks
 stat GrappleDC
 stat ShoveDC
 string %d left
+string %d/%d
 string %d/2
 string %s, %s
 string %s, %s, %s
@@ -417,6 +418,7 @@ string Jewel
 string Keep
 string Kind
 string Lamp
+string Level
 string Light
 string Light Crossbow
 string Lightning
@@ -588,6 +590,7 @@ string on
 string origin
 string parent
 string picks
+string picks%d
 string prepared
 string ranged
 string school
