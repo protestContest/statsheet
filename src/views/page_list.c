@@ -42,6 +42,7 @@ static bool PageListInput(View *view, u16 input)
 
   if (KeyPressed(BTN_START)) {
     RunActionMenu();
+    SyncCombatPage();  // Begin Combat or End Combat ran
     return false;
   }
 
@@ -90,6 +91,43 @@ void InitPageList(void)
 void AddPage(View *page)
 {
   VecPush(pageList.pages, page);
+}
+
+// a page that comes and goes (the Combat page), shown as it arrives
+void InsertPage(u32 at, View *page)
+{
+  Assert(at <= VecCount(pageList.pages));
+  VecPush(pageList.pages, page);
+  for (u32 i = VecCount(pageList.pages) - 1; i > at; i--) pageList.pages[i] = pageList.pages[i - 1];
+  pageList.pages[at] = page;
+  if (pageList.curPage >= at) pageList.curPage++;
+  SelectPage(at);
+}
+
+// takes the page out; the page after it (or the last) shows when it was showing
+void RemovePage(View *page)
+{
+  i32 at = PageIndex(page);
+  if (at < 0) return;
+  bool current = pageList.curPage == (u32)at;
+  if (current) {
+    ActivateView(page, false);
+    ShownView(page, false);
+  }
+  VecDelete(pageList.pages, (u32)at);
+  if (pageList.curPage > (u32)at) pageList.curPage--;
+  if (!current) return;
+  u32 next = Min((u32)at, VecCount(pageList.pages) - 1);
+  pageList.curPage = next;
+  ShownView(pageList.pages[next], true);
+  ActivateView(pageList.pages[next], true);
+  RedrawPage();
+}
+
+i32 PageIndex(View *page)
+{
+  for (u32 i = 0; i < VecCount(pageList.pages); i++) if (pageList.pages[i] == page) return (i32)i;
+  return -1;
 }
 
 void SelectPage(u32 pageNum)

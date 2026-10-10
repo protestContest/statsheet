@@ -12,7 +12,7 @@ bool InCombat(void);
 void BeginCombat(void);        // turn state cleared, Initiative, combat mode, combat.start
 void EndCombat(void);          // turn state cleared, `turn` pools, combat.end
 bool StartTurnIfFresh(void);   // a fresh turn: used stats cleared, pools, turn.start, death save
-void EndTurn(void);            // turn.end; the next Take Turn is fresh
+void EndTurn(void);            // turn.end; the next Start Turn is fresh
 bool TurnOpen(void);           // turn.start fired and End Turn hasn't
 bool ActionUsed(void);
 bool SlotSpentThisTurn(void);  // a spell slot already cast on your turn

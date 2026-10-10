@@ -1,5 +1,6 @@
--- Combat mode: Begin Combat (Initiative), the turn checklist, Dodge from
--- the Action list, and End Combat removing Dodging.
+-- Combat mode: Begin Combat (Initiative) lands on the Combat page; Start
+-- Turn, the Action list beside the rail, Dodge; End Turn, Defend's list; End
+-- Combat lands on Effects, Dodging gone.
 run(function()
   wait(300)
   press("A")            -- New Game
@@ -29,17 +30,21 @@ run(function()
   combat(0)                                 -- Begin Combat: Initiative
   shot("initiative")
   press("A") wait(90)                       -- Roll
-  press("A") wait(40)                       -- OK
-  combat(0)                                 -- Take Turn
+  press("A") wait(60)                       -- OK: the Combat page
+  shot("page")
+  press("A") wait(40)                       -- Start Turn: the turn's rows
   shot("turn")
-  press("DOWN") press("A") wait(30)         -- Action: the list
+  press("DOWN") wait(30)                    -- Action: its list beside the rail
   shot("action-list")
+  press("RIGHT") wait(20)                   -- into the list
   for _ = 1, 4 do press("DOWN") wait(5) end
-  press("A") wait(40)                       -- Dodge
+  press("A") wait(40)                       -- Dodge: Action checked
   shot("dodged")
-  press("B") wait(30)
-  press("R") wait(30)                       -- the Effects page
-  shot("effects")
-  combat(4)                                 -- End Combat (after Defend, React)
+  press("DOWN") press("DOWN") wait(10)      -- End Turn
+  press("A") wait(40)
+  press("DOWN") wait(30)                    -- Defend: its list
+  shot("defend")
+  press("DOWN") press("DOWN") wait(10)      -- End Combat
+  press("A") wait(60)                       -- the Effects page, Dodging gone
   shot("ended")
 end)

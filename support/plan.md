@@ -742,6 +742,27 @@ several levels.
 **Visible result:** level 4 on the Features page shows the chosen feat, with no "Feat
 (Level 4)" row; reopening level 4 changes it.
 
+## Stage 22. The Combat page *(done)*
+
+In combat, a Combat page sits between Features and Effects: combat stops being a menu
+you open and becomes a page you stay on.
+
+- **Two columns under the header.** The left is a rail like creation's: between turns
+  Start Turn, Defend, React and End Combat; during a turn the turn checklist (Movement,
+  Action, Bonus Action, the cards' `turn.rows`, End Turn), its marks the turn's state.
+  The right shows what the rail's selected row opens, following the cursor: the Action,
+  Bonus Action or extra row's list, Defend's list (then Take Damage), React's.
+  [A] or [Right] moves into it, [B] or [Left] comes back; a pick runs and returns to the
+  rail. A used row's [A] asks Take another / Mark unused, as now.
+- **In and out.** Begin Combat adds the page and shows it; End Combat (the page's row or
+  the menu's) removes it and shows the Effects page.
+- **The Combat menu:** Begin Combat, Attack, Defend, React out of combat; Attack, Defend,
+  React, End Combat in it. Take Turn goes (the page's Start Turn).
+
+**Visible result:** Begin Combat lands on the Combat page; moving over Action shows the
+Action list beside the rail; Dodge from it checks Action; End Turn returns the rail to
+Start Turn; End Combat lands on Effects.
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and

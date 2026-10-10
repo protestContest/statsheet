@@ -79,7 +79,7 @@ void EndCombat(void)
   FireHook("combat.end");
 }
 
-// the first Take Turn, or the first after End Turn
+// Start Turn: a turn opens once, until End Turn
 bool StartTurnIfFresh(void)
 {
   if (turnOpen) return false;

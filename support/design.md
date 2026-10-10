@@ -318,9 +318,14 @@ There are three basic kinds of view: pages, dialogs and menus.
 ### Pages
 
 The root view is the **page list**, which delegates the screen to the selected page.
-[L] and [R] cycle the pages: **Features, Effects, Items, Spellbook, Stats**. Each page
+[L] and [R] cycle the pages: **Features, Combat (in combat), Effects, Items, Spellbook,
+Stats**. Each page
 draws its own title bar through the shared page shell. [Start] opens the Start menu;
 all other input goes to the page. Page rows are one line tall.
+
+**Combat page.** Only in combat (model.md "The Combat page"): a rail on the left, drawn
+like creation's, and beside it the list its selected row opens. The rail has its own
+cursor; [Right] or [A] moves it into the list, [B] or [Left] back.
 
 **Features page.** Grouped by level (the level each feature came at), newest first,
 below the pinned features (no header) and above a Character section, a line above each section's header (what the `Character` card grants

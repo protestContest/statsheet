@@ -635,7 +635,9 @@ read** go in the roll's info line, the effect's text (Effects page) or the card 
 | Roll, OK, Pass, Fail, Hit, Miss | buttons | 44 px | — | — |
 | Menus: Defend, the Action, Bonus Action and React lists, the attack list, `cast.methods`, `^Menu`, "Use Feature" | menu items: label, then the detail right-aligned | label + 10 + detail ≤ 199 px (194 when it scrolls) | 36 together | the label ends in "..." (at most 36 characters show); the **detail is never cut**, so a long one squeezes the label |
 | Menu title | title bar | 199 px | 40 | the box widens to 224 px, then runs over |
-| Checklists: `setup`, rest and level rows, Passive effects, `turn.rows`, `^Choose` | rows: label, then the value column right-aligned | label + 10 + value ≤ 185 px (180 when it scrolls), less 6 px a nesting level: a card's rows under its feature have 179 | 37 together | the label ends in "..."; the value is never cut |
+| Combat page rail: the turn's rows, `turn.rows` | rows: label, then the value | the rail is fitted to its widest row, at most 130 px | 23 for a `turn.rows` label | the label ends in "..." |
+| Combat page lists: Action, Bonus Action, Defend, React beside the rail | rows: label, then the detail right-aligned | label + 10 + detail ≤ about 105 px (the screen less the rail) | 21 together | the label ends in "..."; the detail is never cut |
+| Checklists: `setup`, rest and level rows, Passive effects, `^Choose` | rows: label, then the value column right-aligned | label + 10 + value ≤ 185 px (180 when it scrolls), less 6 px a nesting level: a card's rows under its feature have 179 | 37 together | the label ends in "..."; the value is never cut |
 | Checklist title | title bar | 208 px | 43 | — |
 | Features page row | label, then the `viewdef` widgets | 217 px in all: a checkbox 10, a number 20, a pool `9 × uses + 5`, a fraction or label its text + 8 | 45 less the widgets (a 5-use pool leaves 34) | the label is never cut: it pushes the widgets off the right edge |
 | `^Alert` | wrapped text | 200 px a line, 7 lines, 255 characters | 41 a line | lines past 7 are dropped |
@@ -934,7 +936,7 @@ Nothing is refused for being spent: spending one already spent warns and goes ah
 `time ^SpendTime` (§H.2), never sets the stat. The lists are part of combat mode;
 outside it, use the card's Use or the spellbook.
 
-**Take Turn starts your turn** (`turn.start`) and End Turn ends it (`turn.end`), in
+**Start Turn starts your turn** (`turn.start`) and End Turn ends it (`turn.end`), in
 combat only (out of combat there are no turns); the
 app can't tell otherwise when your turn begins. At the start the engine clears
 `ReactionUsed` and `BonusActionUsed`, refills `turn` pools, then runs `turn.start` (so a
@@ -1240,7 +1242,7 @@ some rolls is a `roll.before` group (Pass without Trace's +10 to Stealth checks)
 | Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card; 0 without a Spellcasting or Pact Magic feature, which is how a feat's prerequisite tests for one: `SpellAbility 0 = 0 =`), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk` (positive = something stops your movement), `WieldingShield` (positive = a shield is equipped; the engine keeps it) |
 | Resources | `Gold`, `MaxAttuned` (Heroic Inspiration is its card's own state: `"Heroic Inspiration" "gain" {} ^Send`, §G.11) |
-| Turn | `ReactionUsed`, `BonusActionUsed` (1 once spent: read them to gate; spend with `^SpendTime`; Take Turn and Begin Combat clear them) |
+| Turn | `ReactionUsed`, `BonusActionUsed` (1 once spent: read them to gate; spend with `^SpendTime`; Start Turn and Begin Combat clear them) |
 | Death | `DeathFails`, `DeathPasses` (the tallies, which death-save riders read), `Dying` |
 
 - **Deltas, not sets.** `onadd` adds, `onremove` subtracts the same amount.

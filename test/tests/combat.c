@@ -200,3 +200,31 @@ TEST(defend_offers_take_damage)
   CHECK(Transcript("Take Damage"));
   CHECK_EQ(StatOf("HP"), 15);
 }
+
+// the Combat page's rail and lists: Start Turn opens the turn's rows, the
+// Action row's list picks Dodge, which checks Action; End Turn clears it
+TEST(turn_rows_and_their_lists)
+{
+  Lenient(true);
+  BeginCombat();
+  StartTurn();
+  CHECK_EQ(NumTurnRows(), 4);
+  CHECK(StrEq(TurnRowLabel(1), "Action"));
+  u32 extra;
+  CHECK_EQ(TurnRowList(1, &extra), LIST_ACTION);
+  CHECK_EQ(TurnRowList(0, &extra), LIST_NONE);
+  CombatList l;
+  BuildCombatList(&l, LIST_ACTION, 0);
+  u32 dodge = 0;
+  while (dodge < VecCount(l.items) && !StrEq(l.items[dodge].label, "Dodge")) dodge++;
+  CHECK(dodge < VecCount(l.items));
+  CHECK(PickCombatList(&l, dodge, false));
+  FreeCombatList(&l);
+  CHECK(TurnRowDone(1));
+  CHECK(EffectCount(HashStr("Dodging")) == 1);
+  SetTurnRowDone(1, false);
+  CHECK(!TurnRowDone(1));
+  EndTurn();
+  CHECK(!TurnOpen());
+  EndCombat();
+}

@@ -14,6 +14,12 @@ typedef struct {
 void InitPageList(void);
 void AddPage(View *page);
 void SelectPage(u32 pageNum);
+void InsertPage(u32 at, View *page);  // and shows it
+void RemovePage(View *page);  // the next page shows if it was showing
+i32 PageIndex(View *page);    // -1 when it isn't in the list
+// the Combat page (combat_page.c) is in the page list exactly while in
+// combat: added and shown as combat begins, gone to Effects as it ends
+void SyncCombatPage(void);
 View *GetPageList(void);
 bool PageIsCurrent(View *page);
 void RedrawPage(void);
@@ -88,6 +94,32 @@ void (*TakePendingMenuLeaf(void))(void);
 void SetPendingMenuLeaf(void (*fn)(void));
 void RunCombatMenu(void);  // the Combat menu (combat_menu.c)
 void ClearTurnRows(void);  // the turn's extra rows start unused (End Turn)
+
+// the combat lists (combat_menu.c): what a turn row, Defend or React opens
+enum { LIST_ACTION, LIST_BONUS, LIST_EXTRA, LIST_DEFEND, LIST_REACT, LIST_NONE };
+typedef struct {
+  u32 kind, extra;   // a LIST_ kind; LIST_EXTRA's turn row
+  MenuItem *items;   // vec: the rows
+  void *offers;      // vec: the hook's offers, after the list's own rows
+  char *names[12];   // the rows before the offers: standard actions, Magic
+  u32 numNames;
+  void *spells[16], *uses[16];  // React: Reaction spells, item Uses
+  u32 numSpells, numUses;
+} CombatList;
+void BuildCombatList(CombatList *l, u32 kind, u32 extra);
+bool PickCombatList(CombatList *l, u32 row, bool again);  // whether it went ahead
+void FreeCombatList(CombatList *l);
+char *DefendTitle(void);  // "AC 15"
+// the turn's rows (the Combat page's rail): Movement, Action, Bonus Action,
+// the cards' turn.rows, End Turn
+void StartTurn(void);        // opens a fresh turn if none is, and reads turn.rows
+void RefreshTurnRows(void);  // reads turn.rows again
+u32 NumTurnRows(void);
+char *TurnRowLabel(u32 i);
+char *TurnRowDetail(u32 i);  // Movement's Speed, the Action's attacks
+bool TurnRowDone(u32 i);
+void SetTurnRowDone(u32 i, bool on);
+u32 TurnRowList(u32 i, u32 *extra);  // LIST_NONE for Movement and End Turn
 void InitMenuTitled(Menu *menu, char *title, MenuItem *items, u32 numItems);
 void InitMenuMsg(Menu *menu, char *title, char *info, MenuItem *items,
     u32 numItems);

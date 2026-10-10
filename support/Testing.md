@@ -299,20 +299,22 @@ Parchment…); moving works. The tools' Use lists "Write forgery-proof flourishe
 
 **10.1 A turn.** *Prereq:* Fresh Wizard.
 1. Combat → Begin Combat (roll Initiative).
-2. Combat → Take Turn. Action → Dodge. [B]. Take Turn again.
+2. On the Combat page: Start Turn. Move over Action; Dodge from its list. [L] to
+   Features and [R] back.
 3. Bonus Action → Magic (needs a Bonus Action spell: learn Misty Step).
-4. React → Shield; React again.
-5. End Turn; Take Turn.
-6. Add Cover; Combat → End Combat.
+4. End Turn; React → Shield; React again.
+5. Start Turn.
+6. Add Cover; End Combat.
 
-*Expected:* Begin Combat swaps the menu to Take Turn / End Combat. The checklist keeps
-its marks when reopened. Dodge adds Dodging and checks Action. Misty Step checks Bonus
+*Expected:* Begin Combat lands on the Combat page (Start Turn, Defend, React, End
+Combat), and the Combat menu swaps Begin Combat for End Combat. Each row's list shows
+beside the rail as the cursor reaches it. The rail keeps its marks across pages. Dodge adds Dodging and checks Action. Misty Step checks Bonus
 Action. Shield raises AC by 5 and spends the reaction; the second React warns. The new
 turn clears the reaction and Bonus Action, and Dodging and Shield end. End Combat runs
-`combat.end` offers (Cover asks to go).
+`combat.end` offers (Cover asks to go), then lands on the Effects page.
 
 **10.2 Extra actions.** *Prereq:* Level 5 Wizard; Haste learned.
-1. In combat, cast Haste on yourself; Take Turn.
+1. In combat, cast Haste on yourself; Start Turn.
 
 *Expected:* an "Action (Haste)" row offering only the hasted actions; it goes when Haste
 ends.
@@ -352,7 +354,7 @@ hardware: mGBA stops in sleep.)
 
 ## 12. Saves
 
-**12.1 The full round trip.** *Prereq:* Level 5 Diviner, mid-combat (Take Turn opened),
+**12.1 The full round trip.** *Prereq:* Level 5 Diviner, mid-combat (a turn started),
 with Exhaustion ×2, concentrating on Bless with its row, a part-spent Lucky, Magic
 Weapon cast at 3rd on the Quarterstaff (+2), a filled Backpack, a pinned feature.
 1. System → Save; power-cycle; Continue.

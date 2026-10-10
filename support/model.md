@@ -456,19 +456,32 @@ The character is either in combat or not.
 
 | Entry | When |
 |---|---|
-| **Begin Combat** | not in combat |
-| **Take Turn** | in combat: the turn checklist (below) |
+| **Begin Combat** | not in combat: rolls Initiative, then shows the Combat page |
 | **Attack** | always: the attack list |
 | **Defend** | always: what applies when you're attacked (below) |
 | **React** | always: the reactions |
 | **End Combat** | in combat |
+
+### The Combat page
+
+In combat a **Combat page** sits between Features and Effects; it arrives showing as
+combat begins, and as combat ends (its row or the menu's) it goes and the Effects page
+shows. Under the header, the left is a **rail** like creation's:
+
+- **between turns:** Start Turn, Defend, React, End Combat;
+- **during a turn:** the turn's rows (below), checked as they're used.
+
+The right shows **what the rail's selected row opens**, following the cursor: the
+Action, Bonus Action or extra row's list, Defend's list (then Take Damage), React's.
+[A] or [Right] moves into it and [B] or [Left] comes back; a pick that goes ahead
+returns to the rail. Movement, Start Turn, End Turn and End Combat act on [A].
 
 ### Reactions
 
 **React** lists the `reaction.list` offers from cards, spells whose casting time is a
 Reaction (Shield, Counterspell, Feather Fall), and Opportunity Attack. In combat mode
 one **reaction per round** is the `ReactionUsed` stat: React sets it, a card spending a
-reaction from a hook spends it the same way (`"React" ^SpendTime`), and Take Turn
+reaction from a hook spends it the same way (`"React" ^SpendTime`), and Start Turn
 clears it. Spending it again warns and goes ahead, since the player judges.
 
 **Being attacked: Defend.** The DM asks "does a 14 hit you?" before any damage. The AC
@@ -491,22 +504,21 @@ shape as Contingency, paying now and resolving later.
 
 ### Taking a turn
 
-A checklist (the same view rests and level-up use). It has fixed rows, plus rows
-that cards add through `turn.rows` (below):
+The Combat page's rail during your turn. It has fixed rows, plus rows that cards add
+through `turn.rows` (below):
 
 | Row | [A] does | Checked when |
 |---|---|---|
 | **Movement** | toggles; its detail is your current Speed ("30 ft", "0 ft" when you can't move; "30 ft, Fly 60") | the player checks it |
-| **Action** | opens the action list; its detail shows attacks left in an Attack action ("Attack 1/2") | a chosen action goes ahead; the player can also toggle it by hand |
+| **Action** | opens the action list beside the rail; its detail shows attacks left in an Attack action ("Attack 1/2") | a chosen action goes ahead; the player can also toggle it by hand |
 | **Bonus Action** | opens the bonus-action list | same |
-| **End Turn** | fires `turn.end`, then resets the checklist | — |
+| **End Turn** | fires `turn.end`; the rail goes back to Start Turn | — |
 
-- **Take Turn is how a turn starts.** Opening a fresh turn (the first Take Turn, or
-  the first after End Turn) fires `turn.start`, resets the Action, Bonus Action and
+- **Start Turn is how a turn starts.** It fires `turn.start`, resets the Action, Bonus Action and
   reaction, and refills `turn` pools. The app can't tell otherwise when your turn
   begins, so spending something already spent only warns.
-- **Turn state persists** while the checklist is closed. Only End Turn resets it,
-  so backing out by mistake doesn't lose the turn.
+- **Turn state persists** while you're on other pages. Only End Turn resets it, so
+  wandering off doesn't lose the turn.
 - **Everything can be overridden.** The DM can grant an extra action, so every row
   can be toggled by hand.
 - **An entry spends when it goes ahead,** like any checklist row: backing out of Magic,
@@ -637,7 +649,7 @@ They turn a whole category of "no trigger, no reminder" rules into automated one
 The 2024 rule that a turn can spend only one spell slot can be reminded from the
 turn state.
 
-Turn events only fire when the player uses Take Turn. Anything that depends on them
+Turn events only fire when the player uses Start Turn and End Turn. Anything that depends on them
 (Shield expiring, Heroism's temp HP) falls back to manual if the player doesn't.
 While you're dying, the death-save screen's Roll is your turn (see "Death saves").
 
@@ -1383,8 +1395,7 @@ Start
 │   ├─ Saving Throw
 │   └─ Roll Dice
 ├─ Combat
-│   ├─ Begin Combat     (not in combat: rolls Initiative)
-│   ├─ Take Turn        (in combat)
+│   ├─ Begin Combat     (not in combat: rolls Initiative, shows the Combat page)
 │   ├─ Attack
 │   ├─ Defend           (what applies when you're attacked)
 │   ├─ React
@@ -1563,7 +1574,7 @@ every `start` an `end`. Lists are named for what they list. `setup` and
 | `equip.before`, `equip.after` | Equipment | an item is about to be equipped or unequipped (can confirm or veto); one was |
 | `turn.start`, `turn.end` | Combat | turn boundaries |
 | `combat.start`, `combat.end` | Combat | entering and leaving combat mode |
-| `turn.rows` | Combat | extra rows on the turn checklist (Haste's extra action) |
+| `turn.rows` | Combat | extra rows on the turn's rail (Haste's extra action) |
 | `attack.list`, `action.list`, `bonusaction.list`, `reaction.list` | Combat | entries for the attack, Action, Bonus Action and React lists |
 | `defend.list` | Combat | Defend: entries for being attacked |
 | `msg.<name>` | Messages | another card sent this one `<name>` (`^Send`) |
