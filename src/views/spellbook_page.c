@@ -322,6 +322,12 @@ static void RunSpellActions(Card *spell)
   // a known cantrip is always ready (2024: known, not prepared), and a
   // claimed spell prepares regardless — neither toggles here
   items[1].disabled = SpellLocked(spell->id) || SpellLevel(spell) == 0;
+  // the count it moves: prepared spells against the PreparedSpells stat
+  static char prepared[16];
+  char *c = NumToString((i32)NumPreparedOfKind(false), prepared);
+  *c++ = '/';
+  *NumToString(StatValue("PreparedSpells"), c) = 0;
+  items[1].detail = prepared;
   items[2].label = "Forget";
   items[2].disabled = !SpellKnown(spell->id);
   // Edit corrects the learned spell's state (Augury's casts), as on the
