@@ -27,7 +27,7 @@ ClimbSpeed = 0
 SwimSpeed = 0
 PB = Level 1 - 4 / 2 +
 PasvPercep = 10 Perception +
-Initiative = ModDEX InitiativeProf 0 > PB * +
+Initiative = ModDEX "Check" "Initiative" ^Prof PB * +
 
 MeleeAttackMod = ModSTR PB +
 RangeAttackMod = ModDEX PB +
@@ -88,8 +88,6 @@ Religion = ModINT "Skill" "Religion" ^Prof PB * +
 SleightOfHand = ModDEX "Skill" "Sleight of Hand" ^Prof PB * +
 Stealth = ModDEX "Skill" "Stealth" ^Prof PB * +
 Survival = ModWIS "Skill" "Survival" ^Prof PB * +
-
-InitiativeProf = 0
 
 KnownCantrips = 3 Level 3 > + Level 9 > +
 PreparedSpells =

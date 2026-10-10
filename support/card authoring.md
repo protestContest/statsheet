@@ -1196,7 +1196,7 @@ some rolls is a `roll.before` group (Pass without Trace's +10 to Stealth checks)
 | Skills | `Acrobatics` `AnimalHandling` `Arcana` `Athletics` `Deception` `History` `Insight` `Intimidation` `Investigation` `Medicine` `Nature` `Perception` `Performance` `Persuasion` `Religion` `SleightOfHand` `Stealth` `Survival` (from the `Skill` rows, §I.1) |
 | AC | `AC` = `max(ArmorBase + min(ModDEX, ArmorDexCap) + ACBonus, ACFloor)`; `ArmorBase` (10 unarmored), `ArmorDexCap`, `ACBonus`, `ACFloor`; `ArmorType` (the worn armor: 0 none, 1 light, 2 medium, 3 heavy) |
 | Movement | `Speed` (30 plus `SpeedBonus`, never below 0; it reads 0 while `CantWalk` is above 0, so a card that doubles Speed computes `30 SpeedBonus +`); `SpeedBonus` (Exhaustion −5 a level, Speedy +10); `FlySpeed`, `ClimbSpeed`, `SwimSpeed` (0 = none); counter `CantWalk` (only the Can't Move effect changes it; while it's above 0, every speed shows 0) |
-| Combat | `Initiative` (adds PB while the `InitiativeProf` counter is above 0: Alert's Initiative Proficiency, a stat, not a row), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod`; `Attacks` (attacks per Attack action, 1 by default; sources don't add: Extra Attack raises it to 2 while it works, Three Extra Attacks to 4, as with the speeds; a limit like Slow's "one attack" lowers it by a stored delta) |
+| Combat | `Initiative` (adds PB with the `Check` row "Initiative": Alert's Initiative Proficiency, §I.1), not a row), `PasvPercep`, `GrappleDC`, `ShoveDC`, `MeleeAttackMod`, `RangeAttackMod`, `FinesseMod`, `FinesseAttackMod`; `Attacks` (attacks per Attack action, 1 by default; sources don't add: Extra Attack raises it to 2 while it works, Three Extra Attacks to 4, as with the speeds; a limit like Slow's "one attack" lowers it by a stored delta) |
 | Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card; 0 without a Spellcasting or Pact Magic feature, which is how a feat's prerequisite tests for one: `SpellAbility 0 = 0 =`), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk` (positive = something stops your movement), `WieldingShield` (positive = a shield is equipped; the engine keeps it) |
 | Resources | `Gold`, `MaxAttuned`, `HeroicInspiration` |
@@ -1247,11 +1247,13 @@ Proficiency isn't a stat: it's the character's set of rows (model.md
 | `Tool` | a tool card's name, or a variant's (`"Lute"`, `"Dice"`) |
 | `Language` | any name: `"Common"`, `"Common Sign"`, `"Draconic"`, `"Dwarvish"`, `"Elvish"`, `"Giant"`, `"Gnomish"`, `"Goblin"`, `"Halfling"`, `"Orc"` (creation's), and any other a card grants |
 | `Mastery` | a weapon card's name: you can use its mastery property |
+| `Check` | `"Initiative"` (Alert's Initiative Proficiency) |
 
 - **Grants count:** each source grants once (`onadd: "Tool" "Thieves' Tools" 1
   ^GainProf`) and takes its grant back (`onremove: … ^LoseProf`), so two sources of
-  one skill survive losing one. Tier 2 is an expertise grant; "proficiency, or
-  Expertise if you already have it" reads `^Prof` first.
+  one skill survive losing one. Tier 2 is an expertise grant, for skills only (the
+  rules' Expertise is a skill's); "proficiency, or Expertise if you already have it"
+  reads `^Prof` first.
 - **The parent:** `^Prof` also reads a weapon's category, an armor's type and a tool
   variant's card, so ask about the item itself (`"Weapon" "Longsword" ^Prof`). A
   homebrew category isn't one of them: such a card checks both rows.

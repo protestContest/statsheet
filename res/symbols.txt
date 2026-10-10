@@ -202,7 +202,6 @@ stat Religion
 stat SleightOfHand
 stat Stealth
 stat Survival
-stat InitiativeProf
 stat KnownCantrips
 stat PreparedSpells
 stat L1Slots

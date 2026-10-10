@@ -108,7 +108,7 @@ stat lives (an ASI's +2, spent slots, Gold, HP). An unknown id is ignored.
 | Size | Field |
 |---|---|
 | 1 | count |
-| 1 | each: kind (0 Skill, 1 Save, 2 Weapon, 3 Armor, 4 Tool, 5 Language, 6 Mastery) |
+| 1 | each: kind (0 Skill, 1 Save, 2 Weapon, 3 Armor, 4 Tool, 5 Language, 6 Mastery, 7 Check) |
 | … | name, NUL-terminated text (at most 63 bytes are kept) |
 | 1 + 1 | proficiency grants, expertise grants |
 | 1 | hand offset (i8) |

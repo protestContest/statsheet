@@ -1,7 +1,7 @@
 =F Alert
 category: Origin Feats
-onadd: {"InitiativeProf" 1} ^ApplyStats
-onremove: {"InitiativeProf" 1} ^RevertStats
+onadd: "Check" "Initiative" 1 ^GainProf
+onremove: "Check" "Initiative" 1 ^LoseProf
 roll.actions: "Kind" ^Context "Check" = "Skill" ^Context "Initiative" = & 0 = [ {} ] ?
   "Incapacitated" ^HasEffect [ {} ] ?
   { { "Alert: Initiative Swap" [ ] 0 0 } }

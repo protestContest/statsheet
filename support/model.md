@@ -1246,12 +1246,13 @@ Proficiency is its own set, not stats: rows of a **kind**, a **name** and a **ti
 | `Tool` | a tool's name, or a variant's (`"Lute"`) |
 | `Language` | any language (`"Common"`, `"Draconic"`, `"Thieves' Cant"`) |
 | `Mastery` | a weapon's name: you can use its mastery property |
+| `Check` | `"Initiative"`: Alert's Initiative Proficiency |
 
 - **Names are names,** so a tool, weapon or language the ROM doesn't know (a scanned or
   homebrew card) works with no ROM change.
 - **The tier:** each row counts its proficiency grants and its expertise grants. It's
   2 (expertise) with any expertise grant, else 1 (proficient) with any proficiency
-  grant, else 0. Two sources granting one skill survive losing one.
+  grant, else 0. Expertise is a skill's only (the rules' Expertise). Two sources granting one skill survive losing one.
 - **Fixed parents:** `kind name ^Prof` reads the row, or its parent's when higher. A
   weapon's parent is its category (`"Longsword"` → `"Martial Weapons"`), an armor's its
   type (`"Chain Mail"` → `"Heavy Armor"`), a tool variant's its card (`"Lute"` →
@@ -1264,7 +1265,9 @@ Proficiency is its own set, not stats: rows of a **kind**, a **name** and a **ti
   take it back with `^LoseProf` in `onremove`.
 - **The player judges:** the Stats page edits any row's tier (an offset on top of its
   grants, as a stat's adjustment sits on its formula, so later grants and reverts still
-  count) and adds rows by name.
+  count): a skill's -/P/E and a save's -/P in their sections, and the rest in one
+  Proficiencies list (name and kind; Add... adds one by kind and name, [A] on one
+  removes it).
 - **Choices list items with `^ItemQuery`,** not by hand, so a scanned weapon or tool
   appears in them (Weapon Master's weapons, the backgrounds' tools).
 

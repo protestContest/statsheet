@@ -37,9 +37,10 @@ typedef struct StatCell {
   bool toggle;       // an on/off stat or proficiency row: [A] flips it
   char *statName;    // observed for repaint, or nil
   char *statName2;   // second observed stat, or nil
-  u8 profKind;       // a proficiency row's cell (statName nil): its kind…
+  u8 profKind;       // a proficiency's cell: its kind…
   u32 profName;      // …and name
-  u8 addKind;        // an Add row: the kind it adds (PROF_*) + 1, else 0
+  bool profRow;      // a Proficiencies row: [A] opens its menu (Remove)
+  bool addProf;      // the Proficiencies section's Add row
   bool rename;       // the Name row: [A] opens the keyboard
   void *owned;       // freed with the cell (a selector's ProfRef)
 } StatCell;
@@ -212,7 +213,8 @@ static void RunCellEditor(StatPage *page, StatCell *cell)
 
 static void SyncCells(StatPage *page);
 static void Observe(StatPage *page, bool on);
-static u32 RunAddProf(u32 kind);
+static u32 RunAddProf(u32 *kind);
+static void RunProfMenu(u32 kind, u32 name);
 
 static bool StatPageInput(View *view, u16 input)
 {
@@ -252,26 +254,22 @@ static bool StatPageInput(View *view, u16 input)
     if (cell->toggle && cell->statName) {
       Stat *s = GetStat(cell->statName);
       UpdateStat(s, StatEffective(s) > 0 ? 0 : 1);
-    } else if (cell->toggle) {
-      // a proficiency row: unchecked with no grants, it leaves the list
-      SetProfTier(cell->profKind, cell->profName,
-          ProfRowTier(cell->profKind, cell->profName) > 0 ? 0 : 1);
-      Rect r = cell->view->bounds;
-      Rect *sb = &page->scroll.asView.bounds;
-      OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
-      InvalRect(&r);
     } else if (cell->rename) {
       char name[16];
       CopyStr(CharacterName(), name);
       if (RunKeyboard("Character Name", name, 15) && name[0]) RenameCharacter(name);
       RedrawPage();
-    } else if (cell->addKind) {
-      u32 kind = cell->addKind - 1;
-      u32 name = RunAddProf(kind);
+    } else if (cell->profRow) {
+      RunProfMenu(cell->profKind, cell->profName);
+      SyncCells(page);
+      MoveSelection(page, Min(page->selected, VecCount(page->cells) - 1));
+    } else if (cell->addProf) {
+      u32 kind = 0;
+      u32 name = RunAddProf(&kind);
       SyncCells(page);
       for (u32 i = 0; name && i < VecCount(page->cells); i++) {
         StatCell *c = &page->cells[i];
-        if (c->profName == name && c->profKind == kind) { page->selected = i; break; }
+        if (c->profRow && c->profName == name && c->profKind == kind) { page->selected = i; break; }
       }
       MoveSelection(page, page->selected);
     } else if (cell->editor) {
@@ -343,7 +341,11 @@ static const SelectOption dieOptions[] = {
 };
 
 static const SelectOption profOptions[] = {
-  {"-", 0}, {"P", 1}, {"E", 2},
+  {"-", 0}, {"P", 1}, {"E", 2},  // a skill: expertise is skills only
+};
+
+static const SelectOption saveOptions[] = {
+  {"-", 0}, {"P", 1},
 };
 
 // builders -----------------------------------------------------------------
@@ -427,32 +429,57 @@ static void AddCheckCell(StatPage *page, u32 row, Rect *bounds, char *label, cha
   VecPush(page->cells, cell);
 }
 
-// a proficiency row's check cell (statName nil): [A] flips its tier between 0
-// and 1
-static void AddProfCheckCell(StatPage *page, u32 row, Rect *bounds, char *label,
-    u32 kind, u32 name)
+/*
+The Proficiencies section's rows (model.md "Proficiencies"): the name, its
+kind on the right. Holding it is the row; [A] opens its menu.
+*/
+static char *profKindLabels[NUM_PROF_KINDS] = {
+  "Skill", "Save", "Weapon", "Armor", "Tool", "Language", "Mastery", "Check",
+};
+
+typedef struct {
+  View asView;
+  u8 kind;
+  u32 name;
+} ProfRowView;
+
+static void DrawProfRowView(View *view)
+{
+  ProfRowView *v = (ProfRowView*)view;
+  FontInfo info;
+  GetFontInfo(&info);
+  SetColor(BLACK);
+  MoveTo(view->bounds.left, view->bounds.top + info.ascent);
+  char *name = LookupString(v->name);
+  Print(name ? name : "?");
+  char *type = profKindLabels[v->kind];
+  SetColor(GRAY);
+  MoveTo(view->bounds.right - (i16)TextWidth(type) - 2, view->bounds.top + info.ascent);
+  Print(type);
+  SetColor(BLACK);
+}
+
+static void AddProfRowCell(StatPage *page, u32 row, Rect *bounds, u32 kind, u32 name)
 {
   StatCell cell = {0};
   cell.row = (u16)row;
-  cell.toggle = true;
+  cell.profRow = true;
   cell.profKind = (u8)kind;
   cell.profName = name;
-  CheckStatView *v = Alloc(sizeof(CheckStatView));
-  InitView((View*)v, bounds, DrawCheckStatView, nil, nil, nil);
-  v->label = label;
-  v->stat = nil;
-  v->kind = kind;
+  ProfRowView *v = Alloc(sizeof(ProfRowView));
+  InitView((View*)v, bounds, DrawProfRowView, nil, nil, nil);
+  v->kind = (u8)kind;
   v->name = name;
   cell.view = (View*)v;
   VecPush(page->cells, cell);
 }
 
-// a section's Add row: [A] offers that kind's names
-static void AddAddCell(StatPage *page, u32 row, Rect *bounds, u32 kind)
+// the section's Add row: [A] asks the kind, then the name
+static void AddAddCell(StatPage *page, u32 row, Rect *bounds)
 {
   StatCell cell = {0};
   cell.row = (u16)row;
-  cell.addKind = (u8)(kind + 1);
+  cell.addProf = true;
   LabelView *v = NewLabelView("Add...");
   v->asView.bounds = *bounds;
   cell.view = (View*)v;
@@ -622,59 +649,50 @@ static void ProfSel(StatPage *page, u32 row, Rect *r, u32 kind, char *name, char
   ProfRef *ref = Alloc(sizeof(ProfRef));
   ref->kind = kind;
   ref->name = InternString(name, StrLen(name));
+  bool skill = kind == PROF_SKILL;  // expertise is skills only
   NewSelCell(page, row, r, ProfGet, ProfSet, ref, stat, nil,
-      profOptions, (i16)ArrayCount(profOptions));
+      skill ? profOptions : saveOptions,
+      skill ? (i16)ArrayCount(profOptions) : (i16)ArrayCount(saveOptions));
   StatCell *cell = &page->cells[VecCount(page->cells) - 1];
   cell->owned = ref;
   cell->profKind = (u8)kind;
   cell->profName = ref->name;
 }
 
+// the kinds the Proficiencies section lists, in its order (skills and
+// saves have their own sections)
+static const u8 listedKinds[] = {PROF_WEAPON, PROF_ARMOR, PROF_MASTERY, PROF_TOOL, PROF_LANGUAGE,
+    PROF_CHECK};
+
 /*
-A kind's section (model.md "Proficiencies"): the rows held, in the order they
-were made (a tool's with its tier, the rest a box), then an Add row.
+The Proficiencies section: every row held (tier above 0) of the listed
+kinds, a full-width row each, by kind then in the order they were made; then
+one Add row.
 */
-static void ProfSection(Layout *l, u32 kind, char *title)
+static void ProfList(Layout *l)
 {
-  Header(l, title);
-  for (u32 i = 0; i < NumProfRows(); i++) {
-    ProfRow *row = ProfRowAt(i);
-    if (row->kind != kind) continue;
-    char *label = LookupString(row->name);
-    if (!label) label = "?";
-    Rect r;
-    if (kind == PROF_TOOL) {
-      bool wide = (i16)TextWidth(label) + 14 + 6 > l->pairW;
-      u32 cellRow = wide && l->col ? l->row + 1 : l->row;
-      Place(l, wide, &r);
-      ProfRef *ref = Alloc(sizeof(ProfRef));
-      *ref = (ProfRef){kind, row->name};
-      AddLabeledSelCell(l->page, cellRow, &r, label, 14, ProfGet, ProfSet, ref, nil, nil,
-          profOptions, (i16)ArrayCount(profOptions));
-      StatCell *cell = &l->page->cells[VecCount(l->page->cells) - 1];
-      cell->owned = ref;
-      cell->profKind = (u8)kind;
-      cell->profName = row->name;
-      continue;
+  Header(l, "Proficiencies");
+  for (u32 k = 0; k < ArrayCount(listedKinds); k++) {
+    for (u32 i = 0; i < NumProfRows(); i++) {
+      ProfRow *row = ProfRowAt(i);
+      if (row->kind != listedKinds[k] || RowTier(row) <= 0) continue;
+      Rect r;
+      u32 cellRow = l->col ? l->row + 1 : l->row;
+      Place(l, true, &r);
+      AddProfRowCell(l->page, cellRow, &r, row->kind, row->name);
     }
-    bool wide = (i16)TextWidth(label) + LineHeight() + 4 > l->pairW;
-    u32 cellRow = wide && l->col ? l->row + 1 : l->row;
-    Place(l, wide, &r);
-    AddProfCheckCell(l->page, cellRow, &r, label, kind, row->name);
   }
   Rect r;
-  u32 cellRow = l->row;
-  Place(l, false, &r);
-  AddAddCell(l->page, cellRow, &r, kind);
+  u32 cellRow = l->col ? l->row + 1 : l->row;
+  Place(l, true, &r);
+  AddAddCell(l->page, cellRow, &r);
 }
 
 // the Add row's names: a kind's known names not already held
 static void PushName(char ***names, u32 kind, char *name)
 {
   u32 h = InternString(name, StrLen(name));
-  for (u32 i = 0; i < NumProfRows(); i++) {
-    if (ProfRowAt(i)->kind == kind && ProfRowAt(i)->name == h) return;
-  }
+  if (ProfRowTier(kind, h) > 0) return;
   for (u32 i = 0; i < VecCount(*names); i++) {
     if ((*names)[i] == GetString(h)) return;
   }
@@ -696,6 +714,7 @@ static void KnownNames(u32 kind, char ***names)
   if (kind == PROF_LANGUAGE) {
     for (u32 i = 0; i < NUM_STD_LANGUAGES; i++) PushName(names, kind, stdLanguages[i]);
   }
+  if (kind == PROF_CHECK) PushName(names, kind, "Initiative");
   for (u32 i = 0; i < NumCardsOfType('I'); i++) {
     Card *c = CardOfTypeAt('I', i);
     WeaponData w;
@@ -711,32 +730,49 @@ static void KnownNames(u32 kind, char ***names)
   }
 }
 
-// [A] on an Add row: a menu of the kind's names, or Other to type one;
-// the pick becomes a row at tier 1 (a hand edit). Its name, or 0.
-static u32 RunAddProf(u32 kind)
+// [A] on the Add row: the kind, then a menu of its names not held, or Other
+// to type one; the pick becomes a row at tier 1 (a hand edit). Its name (and
+// *kind), or 0.
+static u32 RunAddProf(u32 *kind)
 {
+  MenuItem kinds[ArrayCount(listedKinds)] = {0};
+  for (u32 i = 0; i < ArrayCount(listedKinds); i++) kinds[i].label = profKindLabels[listedKinds[i]];
+  Menu kindMenu;
+  InitMenuTitled(&kindMenu, "Add...", kinds, ArrayCount(listedKinds));
+  i32 k = RunMenu(&kindMenu);
+  if (k < 0) return 0;
+  *kind = listedKinds[k];
   char **names = 0;
-  KnownNames(kind, &names);
+  KnownNames(*kind, &names);
   u32 n = VecCount(names);
   MenuItem *items = NewMenuItems(n + 1);
   for (u32 i = 0; i < n; i++) items[i].label = names[i];
   items[n].label = "Other...";
   Menu menu;
-  InitMenuTitled(&menu, profKinds[kind], items, n + 1);
+  InitMenuTitled(&menu, profKindLabels[*kind], items, n + 1);
   i32 pick = RunMenu(&menu);
   u32 name = 0;
   if (pick >= 0 && (u32)pick < n) {
     name = HashStr(names[pick]);
   } else if (pick == (i32)n) {
     char text[24] = {0};
-    if (RunKeyboard(profKinds[kind], text, sizeof text - 1) && text[0]) {
+    if (RunKeyboard(profKindLabels[*kind], text, sizeof text - 1) && text[0]) {
       name = InternString(text, StrLen(text));
     }
   }
   Free(items);
   FreeVec(names);
-  if (name) SetProfTier(kind, name, 1);
+  if (name) SetProfTier(*kind, name, 1);
   return name;
+}
+
+// [A] on a row: Remove (a hand edit to tier 0, so it leaves the list)
+static void RunProfMenu(u32 kind, u32 name)
+{
+  MenuItem items[1] = {{.label = "Remove"}};
+  Menu menu;
+  InitMenuTitled(&menu, GetString(name), items, 1);
+  if (RunMenu(&menu) == 0) SetProfTier(kind, name, 0);
 }
 
 /*
@@ -854,7 +890,6 @@ static void BuildCells(StatPage *page)
   }
   Num(l, "Pasv Percep", "PasvPercep", false);
   Num(l, "Initiative", "Initiative", true);
-  Check(l, "Initiative prof", "InitiativeProf");
 
   Header(l, "Combat");
   Num(l, "Melee Atk", "MeleeAttackMod", true);
@@ -904,11 +939,7 @@ static void BuildCells(StatPage *page)
   }
   l->y += lineHeight; l->row++;  // the odd ninth level half-fills the last row
 
-  ProfSection(l, PROF_WEAPON, "Weapon proficiencies");
-  ProfSection(l, PROF_ARMOR, "Armor training");
-  ProfSection(l, PROF_MASTERY, "Weapon masteries");
-  ProfSection(l, PROF_TOOL, "Tool proficiencies");
-  ProfSection(l, PROF_LANGUAGE, "Languages");
+  ProfList(l);
   EndRow(l);
 
   SetRect(&page->grid.asView.bounds, 0, 0, W, l->y);

@@ -8,7 +8,7 @@ static ProfRow *rows = 0;
 static u32 version = 0;
 
 char *profKinds[NUM_PROF_KINDS] = {
-  "Skill", "Save", "Weapon", "Armor", "Tool", "Language", "Mastery",
+  "Skill", "Save", "Weapon", "Armor", "Tool", "Language", "Mastery", "Check",
 };
 
 // the standard languages: Common (every character's), then the ones

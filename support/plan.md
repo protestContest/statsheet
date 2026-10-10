@@ -682,10 +682,6 @@ returns a number or a string. 300 host tests pass.
 
 ## Open questions
 
-- **Initiative:** `InitiativeProf` (the Alert feat adds the Proficiency Bonus to
-  Initiative) isn't a proficiency kind. It could stay a stat, or join the set as a
-  `Check` kind.
-
 - **Harness scope:** C scenario files are the least work. A small script format would
   let card tests sit next to the cards. Start with C; revisit after stage 6.
 - **Stage 6's size:** it may need two halves (the roll core, then the new contract). If

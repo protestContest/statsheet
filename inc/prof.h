@@ -9,7 +9,7 @@ else 1 with any proficiency grant, else 0, plus a hand edit's offset, clamped
 to 0-2. Kinds are fixed; names are any names, so a homebrew tool works by name.
 */
 enum { PROF_SKILL, PROF_SAVE, PROF_WEAPON, PROF_ARMOR, PROF_TOOL, PROF_LANGUAGE,
-       PROF_MASTERY, NUM_PROF_KINDS };
+       PROF_MASTERY, PROF_CHECK, NUM_PROF_KINDS };
 
 typedef struct {
   u8 kind;    // PROF_*

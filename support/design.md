@@ -44,14 +44,15 @@ any time.
 | Skills | each skill with its tier, Passive Perception, Initiative |
 | Combat | the attack modifiers, Grapple and Shove DCs, Attacks, reaction and Bonus Action used, save bonus |
 | Spellcasting | spellcasting ability, spell attack, save DC and modifier, L1–L9 slots used/max, highest spell level, cantrips known, prepared spells, cantrip dice |
-| Weapon proficiencies, Armor training, Weapon masteries, Tool proficiencies, Languages | the proficiency rows held of that kind, then Add... |
+| Proficiencies | every proficiency held but skills and saves (weapons, armor, masteries, tools, languages, Initiative): one row each, its name and its kind; then Add... |
 
 On/off stats show as checkboxes. Counters show their count: editing one is how a
-desync gets fixed when a card's own Edit can't. Skill and save tiers, and a tool's,
-are selectors (-/P/E); the other rows are checkboxes. Unchecking a row with no
-grants removes it. Add... offers the kind's names not yet held (every weapon, tool
-and mastery card, the categories, the standard languages) and Other..., which types
-a name; it becomes a row at tier 1, a hand edit like any other.
+desync gets fixed when a card's own Edit can't. A skill's tier is a selector (-/P/E),
+a save's (-/P). In Proficiencies, a row's presence is the proficiency: [A] on it
+offers Remove (a hand edit to tier 0). Add... asks the kind, then offers its names
+not yet held (every weapon, tool and mastery card, the categories, the standard
+languages, Initiative) and Other..., which types a name; it becomes a row at tier 1,
+a hand edit like any other.
 
 ### Stat calculation
 
