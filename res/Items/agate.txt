@@ -1,5 +1,5 @@
 =I Agate
-category: Adventuring Gear
+category: Treasure
 price: 1000
 tags: {"Gem" "Jewel"}
 

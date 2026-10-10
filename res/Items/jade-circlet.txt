@@ -1,5 +1,5 @@
 =I Jade Circlet
-category: Adventuring Gear
+category: Treasure
 price: 1500
 flags: wearable
 

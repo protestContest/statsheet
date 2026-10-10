@@ -1,5 +1,5 @@
 =I Diamond Dust
-category: Adventuring Gear
+category: Treasure
 variants: {"25 GP" "100 GP" "200 GP" "1,000 GP"}
 price: 25 100 200 1000
 tags: {"Powdered Diamond"}

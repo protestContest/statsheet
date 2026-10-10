@@ -1,5 +1,5 @@
 =I Gilded Ladle
-category: Adventuring Gear
+category: Treasure
 price: 500
 
 A gilded ladle used as a spell component. Bubbling Cauldron needs one worth 500+ GP.

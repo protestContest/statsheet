@@ -1,5 +1,5 @@
 =I Silver Bar
-category: Adventuring Gear
+category: Treasure
 price: 100
 
 A bar of silver used as a spell component. Astral Projection needs one silver bar worth 100+ GP (and one jacinth worth 1,000+ GP) for each of its targets, all consumed by the spell.

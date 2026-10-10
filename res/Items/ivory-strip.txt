@@ -1,5 +1,5 @@
 =I Ivory Strip
-category: Adventuring Gear
+category: Treasure
 price: 50
 tags: {"Ivory Strips"}
 

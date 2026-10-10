@@ -536,6 +536,7 @@ string Tools
 string Touch
 string Transmutation
 string Traveler's Clothes
+string Treasure
 string Truesight
 string Unconscious
 string Up to %d targets. Are you one?

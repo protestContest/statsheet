@@ -1,5 +1,5 @@
 =I Gem
-category: Adventuring Gear
+category: Treasure
 variants: {"500 GP" "1,000 GP"}
 price: 500 1000
 tags: {"Jewel"}

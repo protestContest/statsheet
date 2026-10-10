@@ -1,5 +1,5 @@
 =I Diamond
-category: Adventuring Gear
+category: Treasure
 variants: {"50 GP" "300 GP" "500 GP" "1,000 GP" "5,000 GP" "25,000 GP"}
 price: 50 300 500 1000 5000 25000
 tags: {"Gem" "Jewel"}

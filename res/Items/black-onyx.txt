@@ -1,5 +1,5 @@
 =I Black Onyx
-category: Adventuring Gear
+category: Treasure
 price: 150
 tags: {"Black Onyx Stone" "Gem" "Jewel"}
 

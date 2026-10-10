@@ -1,5 +1,5 @@
 =I Jade Dust
-category: Adventuring Gear
+category: Treasure
 variants: {"10 GP" "25 GP"}
 price: 10 25
 

@@ -1,5 +1,5 @@
 =I Dragon Engraving
-category: Adventuring Gear
+category: Treasure
 price: 500
 tags: {"Dragon-Engraved Object"}
 
