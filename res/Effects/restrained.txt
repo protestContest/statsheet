@@ -5,7 +5,6 @@ onadd: 0 "Can't Move" ^AddDependent
 roll.before: "Kind" ^Context "Attack" =
   "Kind" ^Context "Save" = "Ability" ^Context "DEX" = & |
   [ "Disadvantage" ^SetFlag ] ?
-defend.list: { { "Restrained: attackers have Advantage" [ 0 ] 0 0 } }
 
 While you have the Restrained condition, you experience the following effects.
 Speed 0. Your Speed is 0 and can't increase.

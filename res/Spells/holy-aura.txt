@@ -19,7 +19,6 @@ onadd: "Spell" ^Context [ SpellSaveDC "dc" ^SetState ] ?
 setup: { { "Caster's spell save DC" [ "Caster's spell save DC" 1 30 ^AskNumber
     : 1 < [ _ 0 ] ? "dc" ^SetState 1 ]
     [ "dc" ^GetState : 0 = [ _ 0 ] ? "DC %d" ^Format ] 1 {"dc"} } }
-defend.list: { { "Holy Aura: attackers have Disadvantage" [ 0 ] 0 0 } }
 roll.before: "Kind" ^Context : "Save" = \ "DeathSave" = | [ "Advantage" ^SetFlag ] ?
 damage.after: _ "DamageAttack" ^Ask "Melee" = 0 = [] ?
   "dc" ^GetState : 0 = [ _ "Holy Aura: if Fiend/Undead, CON save (caster's DC) or Blinded" ^Alert ] ?

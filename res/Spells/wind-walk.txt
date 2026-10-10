@@ -28,10 +28,7 @@ onuse: "form" ^GetState : 2 = [ _ "Stunned" ^RemoveDependent 0 "form" ^SetState 
     2 "form" ^SetState 0 "Stunned" ^AddDependent
     FlySpeed "d" ^GetState - "FlySpeed" ^SetStat 0 "d" ^SetState 1 ] ?
   1 "form" ^SetState 300 FlySpeed - 0 ^Max : "d" ^SetState FlySpeed + "FlySpeed" ^SetStat 1
-action.list: "form" ^GetState 1 = [
-    { { "Wind Walk: only Dash, or a Magic action to change form" [ 0 ] 0 0 }
-      { "Wind Walk: change form" [ ^UseSelf ] 0 1 } } ] ?
-  { { "Wind Walk: change form" [ ^UseSelf ] 0 "form" ^GetState 2 = 0 = } }
+action.list: { { "Wind Walk: change form" [ ^UseSelf ] 0 "form" ^GetState 2 = 0 = } }
 viewdef: {"Normal" "Cloud" "Reverting"} [ "form" ^GetState ] ^Options
 
 Cloud form: Fly Speed 300 feet (hover), Immunity to Prone, Resistance to Bludgeoning, Piercing and Slashing; your only actions are Dash or a Magic action to change form (Trigger outside combat). Reverting takes 1 minute while Stunned: Trigger when it's done. Returning to cloud form takes 1 minute.

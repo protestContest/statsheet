@@ -23,6 +23,5 @@ Using a Higher-Level Spell Slot. The duration increases by 1 hour for each spell
 =E Magic Circle
 category: Spell Effects
 duration: 1 hr
-defend.list: { { "Magic Circle: its creature types have Disadvantage vs targets inside" [ 0 ] 0 0 } }
 
 Your Magic Circle, lasting 1 hour, plus 1 for each slot level above 3. The chosen creature types have Disadvantage on attack rolls against targets inside, and can't possess, charm or frighten them.

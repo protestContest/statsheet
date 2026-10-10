@@ -26,8 +26,5 @@ turn.start: { {1 10 0} } "Confused: this turn" ^RollPool : 1 < [ _ ] ?
   9 < [ "No move; melee attack a random creature in reach" ^Remind ] ?
 turn.end: {"SaveSource" "Spell" "SaveCondition" 0} [ "WIS" 0 "Confusion: repeat the save" ^SaveRoll ] ^WithContext
   1 = [ ^RemoveSelf ] ?
-bonusaction.list: { { "Confused: no Bonus Actions" [ 0 ] 0 0 } }
-reaction.list: { { "Confused: no Reactions" [ 0 ] 0 0 } }
-defend.list: { { "Confused: no Reactions" [ 0 ] 0 0 } }
 
 Someone's Confusion (add it by hand when you fail its save): you can't take Bonus Actions or Reactions. At the start of each of your turns, a d10 decides what you do (1: no action, move all your Speed in a random direction; 2-6: no move, no action; 7-8: no move, one melee attack against a random creature in reach; 9-10: your choice). At the end of each of your turns, a WIS save ends it. Lasts 1 minute.

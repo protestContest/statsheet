@@ -3,7 +3,6 @@ category: Conditions
 policy: many
 roll.before: "Kind" ^Context "Attack" = "Kind" ^Context "Check" = "Skill" ^Context
   "Initiative" = & | [ "Advantage" ^SetFlag ] ?
-defend.list: { { "Invisible: attackers have Disadvantage" [ 0 ] 0 0 } }
 
 While you have the Invisible condition, you experience the following effects.
 Surprise. If you're Invisible when you roll Initiative, you have Advantage on the roll.

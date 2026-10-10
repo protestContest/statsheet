@@ -10,7 +10,6 @@ setup: { { "Ability Score Increase" [
       : "asi" ^SetState ^ApplyStats 1
     ] [ { {"DEXBase" "DEX"} {"CONBase" "CON"} }
         [ 0 @ "asi" ^GetState ^Contains ] ^Filter : # 0 = [ _ 0 ] ? 0 @ 1 @ ] 1 {"asi"} } }
-defend.list: { { "Speedy: Opportunity Attacks have Disadvantage" [ 0 ] 0 0 } }
 
 Prerequisite: Level 4+, Dexterity or Constitution 13+
 You gain the following benefits.

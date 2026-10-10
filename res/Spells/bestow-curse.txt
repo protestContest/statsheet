@@ -31,8 +31,6 @@ variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necroti
 roll.actions: ^Variant "Necrotic" = "Kind" ^Context "Damage" = & 0 = [ {} ] ?
   "Bestow Curse" ^Applied [ {} ] ?
   { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] 0 1 } }
-defend.list: ^Variant "Attacks vs you" = 0 = [ {} ] ?
-  { { "Bestow Curse: the cursed creature has Disadvantage" [ 0 ] 0 0 } }
 
 You've cursed a creature with the effect named on this row. An ability: it has Disadvantage on that ability's checks and saves. Attacks vs you: it has Disadvantage on attack rolls against you. Dodge: in combat, it makes a Wisdom save at the start of each of its turns or takes the Dodge action. Necrotic: your attack rolls and spells that damage it deal an extra 1d8 Necrotic (an offer on your damage rolls). It ends with your Concentration, or (cast with a level 5+ slot) after 8 hours, 24 from a level 7+ slot.
 
@@ -44,8 +42,6 @@ variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necroti
 roll.actions: ^Variant "Necrotic" = "Kind" ^Context "Damage" = & 0 = [ {} ] ?
   "Bestow Curse" ^Applied [ {} ] ?
   { { "Bestow Curse" [ "Bestow Curse" ^SetApplied 1 8 0 "Necrotic" ^AddDice ] 0 1 } }
-defend.list: ^Variant "Attacks vs you" = 0 = [ {} ] ?
-  { { "Bestow Curse: the cursed creature has Disadvantage" [ 0 ] 0 0 } }
 
 You've cursed a creature with the effect named on this row. An ability: it has Disadvantage on that ability's checks and saves. Attacks vs you: it has Disadvantage on attack rolls against you. Dodge: in combat, it makes a Wisdom save at the start of each of its turns or takes the Dodge action. Necrotic: your attack rolls and spells that damage it deal an extra 1d8 Necrotic (an offer on your damage rolls). Cast with a level 9 slot, it lasts until dispelled: remove it by hand.
 

@@ -6,7 +6,6 @@ roll.before: "Kind" ^Context "Save" =
   "Ability" ^Context : "STR" = \ "DEX" = | &
   [ "Stunned: STR/DEX saves auto-fail" "Roll anyway" "Fail" ^Confirm
     0 = [ 0 ^EndRoll ] ? ] ?
-defend.list: { { "Stunned: attackers have Advantage" [ 0 ] 0 0 } }
 
 While you have the Stunned condition, you experience the following effects.
 Incapacitated. You have the Incapacitated condition.

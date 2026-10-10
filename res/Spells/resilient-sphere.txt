@@ -21,6 +21,5 @@ duration: 1 min
 damage.before: _ 0 ^Immune 0
 roll.before: "Kind" ^Context "Damage" =
   [ "In the sphere: nothing outside it takes this damage" ^Alert ] ?
-defend.list: { { "Resilient Sphere: attacks from outside deal you no damage" [ 0 ] 0 0 } }
 
 You're enclosed: nothing outside can damage you (the damage confirm lets you take damage from inside), and you can't damage anything outside. An action rolls the sphere up to half your Speed. Lasts 1 minute, or until the caster's Concentration ends.

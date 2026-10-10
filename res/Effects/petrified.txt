@@ -9,7 +9,6 @@ roll.before: "Kind" ^Context "Save" =
     0 = [ 0 ^EndRoll ] ? ] ?
 effect.before: _ "Poisoned" = [ "Petrified: immune to Poisoned" "Add"
   "Immune" ^Confirm 0 = [ ^Prevent ] ? ] ?
-defend.list: { { "Petrified: attackers have Advantage" [ 0 ] 0 0 } }
 
 While you have the Petrified condition, you experience the following effects.
 Turned to Inanimate Substance. You are transformed, along with any nonmagical objects you are wearing and carrying, into a solid inanimate substance (usually stone). Your weight increases by a factor of ten, and you cease aging.

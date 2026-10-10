@@ -18,6 +18,5 @@ category: Spell Effects
 duration: 8 hr
 roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ : "Attack" = \ "DeathSave" = | | |
   [ "Advantage" ^SetFlag ] ?
-defend.list: { { "Foresight: attackers have Disadvantage" [ 0 ] 0 0 } }
 
 You have Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against you. Ends after 8 hours, or if the caster casts Foresight again.

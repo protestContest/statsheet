@@ -7,7 +7,6 @@ roll.before: "Kind" ^Context "Attack" = [ "Disadvantage" ^SetFlag ] ?
   "ReliesOn" ^Ask : "Sight" = \ "Both" = |
   [ "Blinded: check auto-fails" "Roll anyway" "Fail"
     ^Confirm 0 = [ 0 ^EndRoll ] ? ] ?
-defend.list: { { "Blinded: attackers have Advantage" [ 0 ] 0 0 } }
 
 While you have the Blinded condition, you experience the following effects.
 Can't See. You can't see and automatically fail any ability check that requires sight.

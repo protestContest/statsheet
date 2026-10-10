@@ -23,10 +23,6 @@ onremove: SpeedBonus "d" ^GetState + "SpeedBonus" ^SetStat ACBonus 2 + "ACBonus"
   Attacks "a" ^GetState + "Attacks" ^SetStat
 turn.end: {"SaveSource" "Spell" "SaveCondition" 0} [ "WIS" 0 "Slow: repeat the save" ^SaveRoll ]
   ^WithContext 1 = [ ^RemoveSelf ] ?
-action.list: { { "Slowed: an action or a Bonus Action" [ 0 ] 0 0 } }
-bonusaction.list: { { "Slowed: an action or a Bonus Action" [ 0 ] 0 0 } }
-reaction.list: { { "Slowed: no reactions" [ 0 ] 0 0 } }
-defend.list: { { "Slowed: no reactions" [ 0 ] "-2 AC" 0 } }
 roll.before: "Kind" ^Context "Save" = "Ability" ^Context "DEX" = &
   [ 0 0 0 2 - 0 ^AddDice ] ?
 cast.before: _ "flags" ^SpellInfo 2 & 0 = [] ?
