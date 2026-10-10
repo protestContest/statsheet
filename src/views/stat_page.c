@@ -317,6 +317,36 @@ static void SelStatSet(View *view, i32 value)
   UpdateStat(GetStat((char*)sv->data), value);
 }
 
+/*
+An ability's score cell shows the score (STR: the higher of your own and any
+item's floor) but edits your own (STRBase): that's the score you mean.
+*/
+static char *abilities[] = {"STR", "DEX", "CON", "INT", "WIS", "CHA"};
+static char *abilityBases[] = {"STRBase", "DEXBase", "CONBase", "INTBase", "WISBase", "CHABase"};
+static char *abilityFloors[] = {"STRFloor", "DEXFloor", "CONFloor", "INTFloor", "WISFloor", "CHAFloor"};
+
+static char *BaseOf(View *view)
+{
+  char *score = (char*)((EditNumView*)view)->data;
+  for (u32 i = 0; i < ArrayCount(abilities); i++) {
+    if (StrEq(score, abilities[i])) return abilityBases[i];
+  }
+  return score;
+}
+
+static i32 AbilityBaseGet(View *view) { return StatValue(BaseOf(view)); }
+static void AbilityBaseSet(View *view, i32 value) { UpdateStat(GetStat(BaseOf(view)), value); }
+
+// the floors in force, one bit each: a change rebuilds the page's rows
+static u32 FloorsMask(void)
+{
+  u32 mask = 0;
+  for (u32 i = 0; i < ArrayCount(abilityFloors); i++) {
+    if (StatValue(abilityFloors[i]) > 0) mask |= 1u << i;
+  }
+  return mask;
+}
+
 // a proficiency selector: data is the row's kind and name; the value is
 // its tier (0 none, 1 proficient, 2 expertise), set as a hand edit
 typedef struct {
@@ -850,19 +880,19 @@ static void BuildCells(StatPage *page)
     i16 left = Col(l, col);
     SetRect(&r, left, l->y, left + pairW - 44, l->y + lineHeight);
     AddNumCell(page, l->row, &r, abl[i].label, abl[i].score, false);
+    EditNumView *score = &((EditStatView*)page->cells[VecCount(page->cells) - 1].view)->numView;
+    score->getEditValue = AbilityBaseGet;  // shows the score, edits your own
+    score->setValue = AbilityBaseSet;
     SetRect(&r, left + pairW - 42, l->y, left + pairW - 22, l->y + lineHeight);
     AddNumCell(page, l->row, &r, "", abl[i].mod, true);
     SetRect(&r, left + pairW - 14, l->y, left + pairW, l->y + lineHeight);
     ProfSel(page, l->row, &r, PROF_SAVE, abl[i].label, saves[i]);
     if (col == 1) { l->y += lineHeight; l->row++; }
   }
-  static char *bases[] = {"STRBase", "DEXBase", "CONBase", "INTBase", "WISBase", "CHABase"};
-  static char *floors[] = {"STRFloor", "DEXFloor", "CONFloor", "INTFloor", "WISFloor", "CHAFloor"};
-  static char *baseLabels[] = {"STR base", "DEX base", "CON base", "INT base", "WIS base", "CHA base"};
+  // a floor only while something sets one (an item's "your Strength is 21")
   static char *floorLabels[] = {"STR floor", "DEX floor", "CON floor", "INT floor", "WIS floor", "CHA floor"};
   for (u32 i = 0; i < 6; i++) {
-    Num(l, baseLabels[i], bases[i], false);
-    Num(l, floorLabels[i], floors[i], false);
+    if (StatValue(abilityFloors[i]) > 0) Num(l, floorLabels[i], abilityFloors[i], false);
   }
 
   // skills: total + proficiency tier, two to a row
@@ -949,6 +979,7 @@ static void BuildCells(StatPage *page)
   if (page->scroll.offset > maxOffset) page->scroll.offset = maxOffset;
   if (page->selected >= VecCount(page->cells)) page->selected = VecCount(page->cells) - 1;
   page->profsSeen = ProfsVersion();
+  page->floorsSeen = FloorsMask();
 }
 
 static void Observe(StatPage *page, bool on)
@@ -980,7 +1011,7 @@ static void FreeCells(StatPage *page)
 // the proficiency set changed since the cells were built: build them again
 static void SyncCells(StatPage *page)
 {
-  if (page->profsSeen == ProfsVersion()) return;
+  if (page->profsSeen == ProfsVersion() && page->floorsSeen == FloorsMask()) return;
   if (page->observing) Observe(page, false);
   FreeCells(page);
   BuildCells(page);

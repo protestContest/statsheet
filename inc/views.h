@@ -268,6 +268,7 @@ typedef struct StatPage {
   struct StatCell *cells;  // vec, rebuilt when the proficiencies change
   View **headers;          // vec: the section labels, drawn between the cells
   u32 profsSeen;           // ProfsVersion() the cells were built at
+  u32 floorsSeen;          // the ability floors in force then (shown only when set)
   bool observing;          // shown: the cells observe their stats
   u32 selected;
   u32 cursorSprite;

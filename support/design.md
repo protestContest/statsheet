@@ -40,7 +40,7 @@ any time.
 | Health | HP, Max HP, Temp HP, Hit Dice and die, the Max HP bonuses, the death-save tallies, Dying |
 | Defense | AC and its parts: armor base, DEX cap, AC bonus, AC floor, armor type, wielding a shield |
 | Movement | Speed and its bonus, Fly, Climb, Swim, CantWalk |
-| Abilities | each score with its modifier, save and save tier, base score and floor |
+| Abilities | each score with its modifier and save tier; editing a score edits your own (the base: the score shown is the higher of it and any item's floor); a floor shows only while an item sets one |
 | Skills | each skill with its tier, Passive Perception, Initiative |
 | Combat | the attack modifiers, Grapple and Shove DCs, Attacks, reaction and Bonus Action used, save bonus |
 | Spellcasting | spellcasting ability, spell attack, save DC and modifier, L1–L9 slots used/max, highest spell level, cantrips known, prepared spells, cantrip dice |
