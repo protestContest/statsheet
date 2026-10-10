@@ -191,7 +191,10 @@ Backing out of the checklist interrupts the rest: no recharges.
 The engine's lines in a rest's Passive effects node: what finishing it will
 do (model.md "Resting"), the cards whose uses come back last.
 */
-static char restLines[8][40];
+static char restLines[16][40];
+
+#define shortRestRounds 600   // 1 hour
+#define longRestRounds  4800  // 8 hours
 
 static void RestLine(u32 n, char *a, char *b)
 {
@@ -219,6 +222,17 @@ static u32 RestLines(bool longRest)
     }
     if (back) RestLine(n++, InstanceLabel(inst), ": uses back");
   }
+  // the effects whose time runs out during the rest, once per label
+  u32 rounds = longRest ? longRestRounds : shortRestRounds;
+  for (u32 i = 0; i < NumActiveEffects() && n < ArrayCount(restLines); i++) {
+    Effect *e = ActiveEffectAt(i);
+    if (!e->ttl || e->ttl > rounds || e->removing) continue;
+    char line[40] = {0};
+    StrAppend(StrAppend(line, line + sizeof line - 1, InstanceLabel(e)), line + sizeof line - 1, " ends");
+    bool dup = false;
+    for (u32 k = 0; k < n; k++) dup = dup || StrEq(restLines[k], line);
+    if (!dup) RestLine(n++, line, "");
+  }
   return n;
 }
 
@@ -245,6 +259,7 @@ static void ShortRest(void)
   PushPassive(false);
   if (!RunOfferChecklist("Short Rest")) return;
   RefillPools(1u << POOL_SHORT);
+  PassTime(shortRestRounds);  // an hour passes (model.md "Durations")
   FireHook("shortrest.end");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }
@@ -288,6 +303,7 @@ static void LongRest(void)
     UpdateStat(GetStat(name), 0);
   }
   RefillPools((1u << POOL_SHORT) | (1u << POOL_LONG));
+  PassTime(longRestRounds);  // 8 hours pass (model.md "Durations")
   FireHook("longrest.end");
   SaveGame();  // a completed rest is a save checkpoint (design.md "Data Cards")
 }

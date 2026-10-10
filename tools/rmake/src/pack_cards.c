@@ -146,8 +146,11 @@ static bool IsDurationText(char *s)
   static const char *units[] = {"sec", "min", "hr", "day", "rnd"};
   char *p = s;
   if (*p < '1' || *p > '9') return false;
-  while (*p >= '0' && *p <= '9') p++;
+  u32 n = 0;
+  while (*p >= '0' && *p <= '9') n = n*10 + (u32)(*p++ - '0');
   if (*p++ != ' ') return false;
+  // rounds only below a minute: 10 rnd and longer are minutes
+  if (strcmp(p, "rnd") == 0) return n < 10;
   for (u32 i = 0; i < sizeof units / sizeof *units; i++) {
     if (strcmp(p, units[i]) == 0) return true;
   }
@@ -162,7 +165,7 @@ static void CheckTime(char *value, char *what, char *file, char *card)
   }
   if (IsDurationText(value)) return;
   fprintf(stderr, "%s: \"%s\": %s \"%s\" isn't Action, Bonus, React, Inst, Inf, or an "
-      "integer and a unit (sec, min, hr, day, rnd)\n", file, card, what, value);
+      "integer and a unit (sec, min, hr, day; rnd below 10)\n", file, card, what, value);
   exit(99);
 }
 

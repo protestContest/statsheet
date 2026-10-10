@@ -302,3 +302,33 @@ TEST(effect_duration_shows_on_its_row)
   Effect *e = AddEffect(HashStr("Timed Effect"), 0, 0);
   CHECK(e && e->view != nil);
 }
+
+// an effect's ttl: its card's duration in rounds; time passing ends it at 0
+TEST(effect_ttl_counts_down)
+{
+  LoadTestCard("timed-effect");
+  Effect *e = AddEffect(HashStr("Timed Effect"), 0, 0);
+  CHECK_EQ(e->ttl, 600);  // 1 hr
+  char buf[16];
+  FormatTTL(e->ttl, buf);
+  CHECK(StrEq(buf, "1 hr"));
+  PassTime(545);
+  FormatTTL(e->ttl, buf);
+  CHECK(StrEq(buf, "6 min"));  // 55 rounds, rounded up
+  PassTime(50);
+  FormatTTL(e->ttl, buf);
+  CHECK(StrEq(buf, "5 rnd"));
+  PassTime(5);
+  CHECK_EQ(EffectCount(HashStr("Timed Effect")), 0);
+}
+
+// a spell's effects take its duration (the generic Spell row)
+TEST(spell_effect_ttl_from_its_spell)
+{
+  Effect *e = AddEffect(HashStr("Spell"), HashStr("Light"), 0);
+  CHECK_EQ(e->ttl, 600);
+  EvalAs(e, "\"10 min\" ^SetDuration");
+  CHECK_EQ(e->ttl, 100);
+  EvalAs(e, "\"Inf\" ^SetDuration");
+  CHECK_EQ(e->ttl, 0);
+}

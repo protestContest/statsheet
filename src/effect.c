@@ -7,6 +7,8 @@
 #include "spells.h"
 #include "stats.h"
 #include "views.h"
+#include "combat.h"
+#include "context.h"
 
 /*
 Effect definitions are 'E' cards, loaded by the card layer (the ROM set —
@@ -141,34 +143,89 @@ static bool AddVetoed(u32 nameHash, u32 variant)
   return EndVeto(saved);
 }
 
-// a row showing a duration ("1 hr") on the right
-static View *DurationRow(u32 duration)
+/*
+Durations (model.md "Durations"): an effect's is a keyword (Inf) or a ttl, its
+time to live in rounds. A spell's effects (their variant names the spell:
+Concentration, the generic Spell row) take the cast's Duration, else the
+spell's; any other effect takes its card's `duration`, the cast's Duration
+instead when one is set (an upcast). A keyword sets no ttl.
+*/
+static u32 OwnDuration(Effect *effect)
 {
+  u32 own = CardStringHash(effect->def, HashStr("duration"));
+  Card *spell = effect->variant ? FindSpell(effect->variant) : nil;
+  return own ? own : spell ? SpellDuration(spell) : 0;
+}
+
+static u32 InitialTTL(Effect *effect)
+{
+  u32 duration = OwnDuration(effect);
+  if (!duration) return 0;
+  u32 cast = (u32)CastField(HashStr("Duration"));
+  return (u32)TimeRounds(cast ? cast : duration);
+}
+
+// "7 rnd" in combat or below a minute; else whole minutes, hours or days,
+// rounded up ("6 min", "1 hr")
+void FormatTTL(u32 ttl, char *buf)
+{
+  u32 n = ttl;
+  char *unit = " rnd";
+  u32 minutes = (ttl + 9) / 10, hours = (minutes + 59) / 60;
+  if (InCombat() || ttl < 10) {
+  } else if (minutes < 60) {
+    n = minutes, unit = " min";
+  } else if (hours < 24) {
+    n = hours, unit = " hr";
+  } else {
+    n = (hours + 23) / 24, unit = " day";
+  }
+  StrAppend(NumToString((i32)n, buf), buf + 15, unit);
+}
+
+// the row's right side: the ttl as time, read at each draw, or a keyword
+typedef struct {
+  View asView;
+  Effect *effect;
+} TTLView;
+
+static void DrawTTLView(View *view)
+{
+  Effect *effect = ((TTLView*)view)->effect;
+  char buf[16];
+  char *text = buf;
+  if (effect->ttl) FormatTTL(effect->ttl, buf);
+  else text = GetString(OwnDuration(effect));
+  FontInfo info;
+  GetFontInfo(&info);
+  SetColor(BLACK);
+  MoveTo(view->bounds.right - (i16)TextWidth(text), view->bounds.top + info.ascent);
+  Print(text);
+}
+
+static View *DurationRow(Effect *effect)
+{
+  TTLView *ttl = Alloc(sizeof(TTLView));
+  Rect size = {0, 0, (i16)TextWidth("000 min"), LineHeight()};  // rigid: the widest
+  InitView((View*)ttl, &size, DrawTTLView, nil, nil, nil);
+  ttl->effect = effect;
   HStack *row = NewHStack(0);
   HStackAdd(row, NewSpacer());
-  HStackAdd(row, (View*)NewLabelView(GetString(duration)));
+  HStackAdd(row, (View*)ttl);
   return (View*)row;
 }
 
 /*
 (Re)build the row as this instance: the def's viewdef; else its pools; else
-its `duration` ("1 hr") on the right. The generic "Spell (Name)" row shows
-its spell's duration, keyed by the instance's variant (the spell id); a spell
-no longer in the database shows none.
+its duration on the right (the ttl as time, or a keyword).
 */
 static void BuildEffectView(Effect *effect)
 {
   effect->view = nil;
-  if (effect->def == genericSpellDef && effect->variant) {
-    Card *spell = FindSpell(effect->variant);
-    if (spell && SpellDuration(spell)) effect->view = DurationRow(SpellDuration(spell));
-    return;
-  }
   char *viewDef = CardCode(effect->def, hViewdef);
-  if (!viewDef) {
-    u32 duration = CardStringHash(effect->def, HashStr("duration"));
+  if (!viewDef || effect->def == genericSpellDef) {
     if (HasPools(effect->def)) effect->view = PoolRow(effect, nil);
-    else if (duration) effect->view = DurationRow(duration);
+    else if (effect->ttl || OwnDuration(effect)) effect->view = DurationRow(effect);
     return;
   }
   void *prev = SetCurrentEntity(effect);
@@ -211,6 +268,7 @@ Effect *AddEffect(u32 nameHash, u32 variant, u32 source)
   }
   Effect *effect = NewInstance(def, variant, source);
   u32 id = effect->id;
+  effect->ttl = InitialTTL(effect);
   BuildEffectView(effect);
   RunInstanceCode(effect, CardCode(def, hOnAdd));
   FillPools(effect);
@@ -397,4 +455,38 @@ void InitEffects(void)
   concentrationDef = FindCard('E', HashStr("Concentration"));
   genericSpellDef = FindCard('E', HashStr("Spell"));
   Assert(concentrationDef && genericSpellDef);
+}
+
+/*
+Time passes (model.md "Durations"): every effect's ttl drops by `rounds`;
+those reaching 0 end. A turn of yours in combat is 1; a short rest 600, a
+long rest 4800.
+*/
+void PassTime(u32 rounds)
+{
+  u32 *ended = 0;
+  for (u32 i = 0; i < NumActiveEffects(); i++) {
+    Effect *e = ActiveEffectAt(i);
+    if (!e->ttl || e->removing) continue;
+    if (e->ttl <= rounds) VecPush(ended, e->id);
+    else e->ttl -= rounds;
+  }
+  for (u32 i = 0; i < VecCount(ended); i++) {
+    Effect *e = EffectById(ended[i]);
+    if (e) RemoveEffectInstance(e);
+  }
+  FreeVec(ended);
+  NotifyEffects();
+}
+
+// time ^SetDuration: Self's duration, as an effect's added one would be: a
+// time sets its ttl, a keyword (Inf) none
+void TrapSetDuration(CalcState *state)
+{
+  Assert(state->top >= 1);
+  u32 time = (u32)state->stack[--state->top];
+  Instance *self = SelfInstance();
+  if (!self || self->def->type != 'E') return;
+  self->ttl = (u32)TimeRounds(time);
+  NotifyEffects();
 }

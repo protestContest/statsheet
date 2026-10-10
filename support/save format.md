@@ -140,6 +140,7 @@ Each instance:
 | 2 | flags |
 | 2 | count: a stack's size (items, stacked effects); 0 reads as 1 |
 | 1 | level: the character level a feature was granted at (the Features page groups by it, and lowering the level removes the features above it); 0 for the other kinds |
+| 4 | effects only (kind `E`): ttl, its time to live in rounds, 0 for none (model.md "Durations"); the other kinds omit it |
 | 4 | items only (kind `I`): price, the item's own value in whole GP (set from its card's `price` when added, editable); the other kinds omit it |
 | 1 | items only: time, the item's own Use time (0 Action, 1 Bonus Action, 2 Reaction; set from its card's `time` when added, changed by `^SetTime`); the other kinds omit it |
 | 1 | slot count |

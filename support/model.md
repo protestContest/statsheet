@@ -855,20 +855,35 @@ ask "Cast on yourself?": on You the spell's effect card is added; on Other the
 generic row is, so a lasting spell cast on someone else still leaves a row.
 Instantaneous and 1-round spells leave no row.
 
-**A spell ends by its `duration`:** the generic row for a spell without
-Concentration, and the Concentration itself for a concentration spell (taking
-everything the spell added), by its length (a `duration` is a keyword or an integer
-and a unit: `sec`, `rnd`, `min`, `hr`, `day`). Up to 1 minute (10 rounds): in combat,
-after that many of your turns (1 round: at the start of your next turn; the row shows
-the turns left); out of combat, at the next rest or by hand; End Combat doesn't end
-it, since a fight can be shorter. Up to 1 hour: at the next rest. Up to 8 hours: at
-the next long rest. Up to 24 hours: the long rest asks whether it's over (Keep
-pre-selected). Longer, or `Inf`: by hand. Concentration always ends at a
-long rest, since you're Unconscious while you sleep through it. A
-spell that lasts longer when upcast (Hunter's Mark at level 3+) sets the cast's
-`Duration` field in `cast.before`, and that's the duration used. A non-Concentration
-spell's effects take the row as their Source, so they end with it (Darkvision's 8
-hours).
+**A spell ends by its `duration`** (see "Durations"): the generic row for a spell
+without Concentration, and the Concentration itself for a concentration spell (taking
+everything the spell added), each counting down its ttl. Concentration also always
+ends at a long rest, since you're Unconscious while you sleep through it. A spell
+that lasts longer when upcast (Hunter's Mark at level 3+) sets the cast's `Duration`
+field in `cast.before`, and that's the duration used. A non-Concentration spell's
+effects take the row as their Source, so they end with it (Darkvision's 8 hours).
+
+### Durations
+
+An effect's duration is a keyword (`Inf`: until removed) or a **ttl**: its time to
+live, in rounds, kept and saved on the instance.
+
+- **Where it comes from:** a spell's effects (Concentration, the generic Spell row:
+  their variant names the spell) take the cast's `Duration`, else the spell's
+  `duration`; any other effect its card's `duration`, or the cast's `Duration` when one
+  is set (an upcast). A time converts to rounds (`1 min` is 10, `1 hr` 600, `1 day`
+  14400); `time ^SetDuration` sets Self's the same way.
+- **Time passes three ways:** each of your turns in combat takes 1 off every ttl (before
+  `turn.start`); a short rest takes 600 (an hour) and a long rest 4800 (eight hours),
+  before their `.end` hooks. A ttl reaching 0 ends its effect. Nothing else passes
+  time: out of combat the clock stands still between rests, and the player removes by
+  hand what ran out.
+- **The row shows it:** in combat in rounds ("7 rnd"); out of combat in rounds below a
+  minute, else whole minutes, hours or days, rounded up ("6 min", "1 hr"). A keyword
+  shows as written. A rest's Passive effects lists the effects it will end ("Light
+  ends").
+- **Grammar:** a `duration` is a keyword or an integer and a unit (`sec`, `min`, `hr`,
+  `day`, or `rnd` below a minute: `6 rnd`, never `10 rnd`).
 
 **The cast opens a context** holding Spell, CastLevel and Ability. `cast.after` hooks, the
 spell's `onuse` and any roll it starts see them, and so does the `onadd` of any

@@ -302,8 +302,8 @@ onunattune: ACBonus 1 - "ACBonus" ^SetStat  SaveBonus 1 - "SaveBonus" ^SetStat
 
 **A time** (`time` and `duration` alike) is one of the keywords `Action`, `Bonus`,
 `React`, `Inst`, `Inf`, or **a length**: a positive integer, a space and one unit:
-`sec`, `rnd` (a round, 6 seconds), `min`, `hr`, `day`, never plural (`7 min`, `3 hr`,
-`6 rnd`, `10 day`). The packer refuses anything else. A card passes the same keywords
+`sec`, `rnd` (a round, 6 seconds; below a minute only: `6 rnd`, never `10 rnd`),
+`min`, `hr`, `day`, never plural (`7 min`, `3 hr`, `10 day`). The packer refuses anything else. A card passes the same keywords
 to verbs and compares them in context fields (`"Bonus" ^SpendTime`). `text ^Rounds` reads any length in rounds (§H.7); it's how a card compares
 lengths, since the expiry rules go by length (§K.2), not by the exact text.
 | `flags` | letters: `V` verbal, `S` somatic, `C` concentration, `R` ritual (the engine offers a ritual cast while prepared, out of combat), `E` leaves the generic Spell row. `M` isn't written: the packer sets it from `material`, so only a spell with a priced material shows it |
@@ -361,7 +361,7 @@ traits are code on that card, or features/effects it grants.
 
 | Key | Value |
 |---|---|
-| `duration` | a time (§C.3): how long the effect lasts, shown on the right of its Effects page row (`duration: 1 hr`) when it has no `viewdef` (a countdown it draws itself, "8 turns", says more). How it ends is still its code's (§K.2) |
+| `duration` | a time (§C.3): how long the effect lasts. It sets the effect's ttl, which counts down in combat and at rests and ends it (model.md "Durations"), and the row shows the time left on the right when the card has no `viewdef`. A spell's own effects take the cast's duration instead (an upcast's) |
 
 ## D. State, policy, variants
 
@@ -1004,6 +1004,7 @@ itself private.
 | `kind name ^Prof` | `-- tier`: your proficiency (0 none, 1 proficient, 2 expertise; §I.1). `kind` is `"Skill"`, `"Save"`, `"Weapon"`, `"Armor"`, `"Tool"`, `"Language"` or `"Mastery"`. The row's tier, or its parent's when higher: a weapon's category (`"Longsword"` reads `"Martial Weapons"` too), an armor's type (`"Chain Mail"` reads `"Heavy Armor"`), a tool variant's card (`"Lute"` reads `"Musical Instrument"`) |
 | `kind name tier ^GainProf` | one grant: tier 1 proficiency, 2 expertise. `onremove` (or a re-pick) takes it back with `^LoseProf` |
 | `kind name tier ^LoseProf` | revert one `^GainProf` with the same arguments |
+| `time ^SetDuration` | Self's (an effect's) duration from now: a time sets its ttl (model.md "Durations"), a keyword (`Inf`) clears it |
 | `time ^SpendTime` | spend `"Action"`, `"Bonus"` or `"React"` in combat mode: warns when it's already spent, then marks it (out of combat it does nothing). A card spending a reaction from a hook uses this, never `^SetStat` |
 
 ### H.3 Instance state
@@ -1372,22 +1373,14 @@ gets another instance, a `unique` one opens its row's menu.
 | "until the start of your next turn", "1 round" | `turn.start: ^RemoveSelf`, and `combat.end` too, so it can't outlast a combat you took no turn in |
 | "until the end of your next turn" | a flag set at `turn.start`; `turn.end` removes when the flag is set; `combat.end` removes it too |
 | "on each of your later turns" | a flag set at `turn.start` (so not the turn you cast it), gating the offer (Witch Bolt's arc) |
-| up to 1 minute (2 to 10 rounds) | that many of your turns (10 for a minute; counted at your `turn.start`s, so a reaction cast on another creature's turn starts counting at yours): `state: { turns: 10 }`, `turn.start` counts down and removes at 0, a widget shows what's left (`viewdef: [ "turns" ^GetState ] ^Value " turns" ^Label`); out of combat it lasts until removed or the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`). End Combat doesn't end it: a fight can be shorter than a minute |
-| over 1 minute, up to 1 hour ("10 minutes", "1 hour", "7 min") | removed at the next rest (`shortrest.end` and `longrest.end: ^RemoveSelf`), or by hand |
-| over 1 hour, up to 8 hours | removed at the next long rest (`longrest.end: ^RemoveSelf`), or by hand |
-| over 8 hours, up to 24 hours | a long rest takes 8, so it often survives one (Goodberry cast before resting): `longrest.end` asks "Over 24 hours old?" (the length's own words) [Remove] [Keep], Keep pre-selected |
-| longer than 24 hours, `Inf` | by hand |
+| any length of time (a `duration` on the card, or its spell's) | nothing: the effect's ttl counts down in combat and at rests and ends it (model.md "Durations"); its row shows the time left |
 | a `many` group that all ends at once | each instance removes itself (time-based hooks run for every instance) |
 | "until you finish a long/short rest" | `longrest.end` / `shortrest.end` |
 | "once per turn" | a `turn` pool: `used: pool [1] turn`. It refills when your turn starts and when combat ends; on other creatures' turns, or out of combat, the player corrects it by Edit |
 | a state that only exists in a fight (Hidden, Cover, Dodging) | `combat.end`: remove it, or offer to (`"Combat over: remove Hidden?"`) |
 
-In rounds (`^Rounds`): up to 10, turns; up to 600, the next rest; up to 4800, the
-next long rest; up to 14400, the long rest asks; more, or 0 (a keyword), by hand.
-The generic Spell row follows this table by its spell's `duration`, by itself: the
-card's own `duration`. So does **Concentration**: a concentration spell's duration ends
-its Concentration, which takes everything the spell added with it; the spell's own
-effects need no expiry of their own. Concentration also always ends at a long rest:
+**Concentration** counts down its spell's duration, and ending it takes everything
+the spell added with it; the spell's own effects need no expiry of their own. Concentration also always ends at a long rest:
 you sleep through one, and "during sleep, you have the Unconscious condition"
 (free rules, Long Rest). **A spell that lasts longer when upcast** (Hunter's
 Mark: 8 hours at levels 3–4, 24 at 5+; Magic Circle) sets `Duration` on its cast in

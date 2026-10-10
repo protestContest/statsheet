@@ -1,4 +1,5 @@
 #include "combat.h"
+#include "effect.h"
 #include "damage.h"
 #include "hooks.h"
 #include "instance.h"
@@ -84,6 +85,7 @@ bool StartTurnIfFresh(void)
   ClearTurn();
   turnOpen = true;
   RefillPools(1u << POOL_TURN);
+  PassTime(1);  // a round has passed: every ttl drops by 1 (model.md "Durations")
   FireHook("turn.start");
   if (StatValue("Dying")) RunDeathSave();
   return true;

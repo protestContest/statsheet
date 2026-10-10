@@ -152,6 +152,7 @@ static Instance *MakeInstance(Card *def, u32 id, u32 variant, u32 source)
   inst->level = 0;
   inst->time = 0;
   inst->price = 0;
+  inst->ttl = 0;
   inst->flags = 0;
   inst->count = 1;
   inst->state = 0;

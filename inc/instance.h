@@ -32,6 +32,7 @@ typedef struct Instance {
   u8 level;       // a feature's: the character level it was granted at
   u8 time;        // an item's own Use time (ITEM_TIME_*)
   u32 price;      // an item's own price in Gold
+  u32 ttl;        // an effect's time to live in rounds, 0 = none (model.md "Durations")
   i32 *state;     // vec, parallel to def->slots
   View *view;     // the built row, or nil
   bool removing;  // its removal has begun: lookups and hooks skip it

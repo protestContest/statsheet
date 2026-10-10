@@ -43,9 +43,9 @@ static void Describe(char *out)
   }
   for (u32 i = 0; i < NumInstances(); i++) {
     Instance *inst = InstanceAt(i);
-    out = Append(out, end, "%c %s id %u v %u src %u flags %u count %u state",
+    out = Append(out, end, "%c %s id %u v %u src %u flags %u count %u ttl %u state",
         inst->def->type, InstanceLabel(inst), inst->id, inst->variant,
-        inst->source, inst->flags, inst->count);
+        inst->source, inst->flags, inst->count, inst->ttl);
     for (u32 n = 0; n < inst->def->numSlots; n++) out = Append(out, end, " %d", inst->state[n]);
     if (inst->def->type == 'S') out = Append(out, end, " prepared %d", SpellPrepared(inst->def->id));
     out = Append(out, end, "\n");
@@ -77,6 +77,8 @@ static void SaveSide(void *arg)
   AddEffect(Need('E', "Exhaustion")->id, 0, 0);
   AddEffect(Need('E', "Exhaustion")->id, 0, 0);
   AddEffect(Need('E', "Cover")->id, HashStr("Half"), 0);
+  AddEffect(Need('E', "Spell")->id, HashStr("Light"), 0);  // a ttl of 600
+  PassTime(7);
   AddItem(Need('I', "Dagger")->id, 2, 0);
   AddItem(Need('I', "Wand of Magic Missiles")->id, 1, 0);
   AddItem(Need('I', "Dart")->id, 5, 0);

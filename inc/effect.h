@@ -65,3 +65,7 @@ void TrapHasEffect(CalcState *state);
 void TrapRemoveEffect(CalcState *state);
 void TrapEndSpell(CalcState *state);  // ^EndSpell
 void TrapUseSelf(CalcState *state);   // ^UseSelf
+
+void PassTime(u32 rounds);  // every ttl drops by rounds; those reaching 0 end
+void FormatTTL(u32 ttl, char *buf);  // "7 rnd", "6 min", "1 hr" (16 bytes)
+void TrapSetDuration(CalcState *state);  // time ^SetDuration

@@ -238,7 +238,7 @@ static void LoadStrings(void)
 /*
 The instance list (model.md "The save"): u16 count, then each instance in
 id order — u8 kind, u32 def, u32 id, u32 source, u32 variant, u16 flags,
-u16 count, u8 level, [u32 price, u8 time: items], u8 slots, then per slot u32 name hash, u8 n, n values. Slots
+u16 count, u8 level, [u32 price, u8 time: items], [u32 ttl: effects], u8 slots, then per slot u32 name hash, u8 n, n values. Slots
 match by name on restore, so a slot added to a card gets its default and a
 removed slot is dropped.
 */
@@ -268,6 +268,7 @@ static void SaveInstances(void)
     PutU16(flags);
     PutU16(inst->count);
     PutByte(inst->level);
+    if (def->type == 'E') PutU32(inst->ttl);
     if (def->type == 'I') {
       PutU32(inst->price);
       PutByte(inst->time);
@@ -294,6 +295,7 @@ typedef struct {
   u16 flags, count;
   u8 level, numSlots, time;
   u32 price;
+  u32 ttl;
   u32 names[MAX_STATE];
   i32 *values[MAX_STATE];  // vecs: one word, or a list's elements
   bool skip;
@@ -319,6 +321,7 @@ static void LoadInstances(void)
     s->flags = GetU16();
     s->count = GetU16();
     s->level = GetByte();
+    s->ttl = s->kind == 'E' ? GetU32() : 0;
     if (s->kind == 'I') {
       s->price = GetU32();
       s->time = GetByte();
@@ -363,6 +366,7 @@ static void LoadInstances(void)
     inst->level = s->level;
     inst->price = s->price;
     inst->time = s->time;
+    inst->ttl = s->ttl;
     for (u8 k = 0; k < s->numSlots; k++) {
       i32 slot = SlotIndex(inst, s->names[k]);
       if (slot < 0) continue;  // a slot the card dropped
