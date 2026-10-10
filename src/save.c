@@ -522,6 +522,22 @@ char *SaveNameAt(u32 n)
   return dir[n].name;
 }
 
+static bool WriteAll(void);
+
+char *CharacterName(void)
+{
+  return current >= 0 ? dir[current].name : "";
+}
+
+void RenameCharacter(char *name)
+{
+  if (current < 0 || !name[0]) return;
+  u32 i = 0;
+  for (; name[i] && i < NAME_BYTES - 1; i++) dir[current].name[i] = name[i];
+  dir[current].name[i] = 0;
+  WriteAll();
+}
+
 // free SRAM beyond the pool, every record, and the terminator
 u32 SaveSpaceFree(void)
 {

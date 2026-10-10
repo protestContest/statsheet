@@ -6,6 +6,7 @@
 #include "gear.h"
 #include "item.h"
 #include "prof.h"
+#include "save.h"
 
 #define cursorTile  512
 #define cellMargin  10
@@ -39,6 +40,7 @@ typedef struct StatCell {
   u8 profKind;       // a proficiency row's cell (statName nil): its kind…
   u32 profName;      // …and name
   u8 addKind;        // an Add row: the kind it adds (PROF_*) + 1, else 0
+  bool rename;       // the Name row: [A] opens the keyboard
   void *owned;       // freed with the cell (a selector's ProfRef)
 } StatCell;
 
@@ -258,6 +260,11 @@ static bool StatPageInput(View *view, u16 input)
       Rect *sb = &page->scroll.asView.bounds;
       OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
       InvalRect(&r);
+    } else if (cell->rename) {
+      char name[16];
+      CopyStr(CharacterName(), name);
+      if (RunKeyboard("Character Name", name, 15) && name[0]) RenameCharacter(name);
+      RedrawPage();
     } else if (cell->addKind) {
       u32 kind = cell->addKind - 1;
       u32 name = RunAddProf(kind);
@@ -449,6 +456,30 @@ static void AddAddCell(StatPage *page, u32 row, Rect *bounds, u32 kind)
   LabelView *v = NewLabelView("Add...");
   v->asView.bounds = *bounds;
   cell.view = (View*)v;
+  VecPush(page->cells, cell);
+}
+
+// the character's name, from the save: [A] renames it
+static void DrawNameView(View *view)
+{
+  FontInfo info;
+  GetFontInfo(&info);
+  SetColor(BLACK);
+  MoveTo(view->bounds.left, view->bounds.top + info.ascent);
+  Print("Name");
+  char *name = CharacterName();
+  MoveTo(view->bounds.right - (i16)TextWidth(name) - 2, view->bounds.top + info.ascent);
+  Print(name);
+}
+
+static void AddNameCell(StatPage *page, u32 row, Rect *bounds)
+{
+  StatCell cell = {0};
+  cell.row = (u16)row;
+  cell.rename = true;
+  View *v = Alloc(sizeof(View));
+  InitView(v, bounds, DrawNameView, nil, nil, nil);
+  cell.view = v;
   VecPush(page->cells, cell);
 }
 
@@ -722,6 +753,8 @@ static void BuildCells(StatPage *page)
   Rect r;
 
   Header(l, "Character");
+  Place(l, true, &r);
+  AddNameCell(page, l->row - 1, &r);
   Num(l, "Level", "Level", false);
   Num(l, "Prof Bonus", "PB", true);
   Num(l, "Gold", "Gold", false);

@@ -36,7 +36,7 @@ any time.
 
 | Section | Stats |
 |---|---|
-| Character | Level, Class, Subclass, Species, Background, Proficiency Bonus, Heroic Inspiration, Gold, max attuned |
+| Character | the name ([A] renames it, saved at once), Level, Class, Subclass, Species, Background, Proficiency Bonus, Gold, max attuned |
 | Health | HP, Max HP, Temp HP, Hit Dice and die, the Max HP bonuses, the death-save tallies, Dying |
 | Defense | AC and its parts: armor base, DEX cap, AC bonus, AC floor, armor type, wielding a shield |
 | Movement | Speed and its bonus, Fly, Climb, Swim, CantWalk |

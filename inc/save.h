@@ -10,6 +10,8 @@ checkpoints (compact-on-write).
 void InitSaves(void);        // verify magic, load the pool, walk the directory
 u32  NumSaves(void);
 char *SaveNameAt(u32 n);     // the Continue menu's labels
+char *CharacterName(void);   // the loaded character's name, or "" (creating)
+void RenameCharacter(char *name);  // the loaded character's, saved now
 bool LoadSaveAt(u32 n);      // restore that character; false on version mismatch
 void DeleteSaveAt(u32 n);    // remove + compact (not the loaded character)
 void CreateSave(char *name); // register the finished new character + first write
