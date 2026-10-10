@@ -1,5 +1,6 @@
 =F Level Rower
-state: { n: 0 }
-levelup.rows: { { "Bump" [ 1 "n" ^SetState 1 ] 0 1 {"n"} } }
+state: { n: 0, down: 0 }
+levelup.rows: { { "Bump" [ "Level" ^Context "n" ^SetState 1 ] [ "Level" ^Context "L%d" ^Format ] 1 {"n"} } }
+leveldown: "down" ^SetState
 
-A test feature that offers a row on every level-up.
+A test feature that offers a row on every level checklist and notes the levels it loses.

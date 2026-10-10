@@ -189,7 +189,6 @@ bool RunOfferChecklist(char *title);
 // a rest's rows: the cards' rows that act, then the flow's built-in steps,
 // then PushRestPassive's Passive effects node (lines, then the cards' info rows)
 void CollectRestRows(char *hook);
-void OfferLevelUpRows(bool live);  // a level-up's tree takes the held cards' levelup.rows
 void PushRestPassive(char **lines, u32 numLines);
 bool RunFeatureSetup(void *owner, char *title);
 // the EDIT presentation: setup rows ∪ "editactions" extras as a plain

@@ -488,7 +488,7 @@ a fifth field, the **slots** the row remembers its answer in:
   ("INT", "Fire"), a count ("1/2"), or nothing. What a row can do or why it's dimmed
   belongs in its dialog or its card detail, not "Up to 1 slot levels" or "Used until a
   Long Rest".
-- Slots in `shortrest.rows` / `longrest.rows` are cleared at each `.start`, and `levelup.rows`' when a level-up starts. A row's slots
+- Slots in `shortrest.rows` / `longrest.rows` are cleared at each `.start`; `levelup.rows`' never are (each level has its own). A row's slots
   are declared in `state`. A row gated on what it spends (Arcane Recovery's use) keeps a
   slot set, so it stays shown, checked; a one-time benefit a row arms uses values (1
   ready, 2 used) so the row stays checked.
@@ -915,7 +915,8 @@ labelled **Trigger**, which the player presses when it happens.
 | `shortrest.start` / `longrest.start` | `--` | rarely needed |
 | `shortrest.end` / `longrest.end` | `--` | "until you finish a long rest" expiry; resets that aren't pools |
 | `shortrest.rows` / `longrest.rows` | `-- rows` (§E.3) | rest choices (Arcane Recovery) |
-| `levelup.rows` | `-- rows` (§E.3) | a choice a card you already hold offers whenever you gain a level (Magic Initiate's "Swap a spell"): on the level-up's checklist under the card's heading, after the new level's features; not on a level reopened later |
+| `levelup.rows` | `-- rows` (§E.3) | a card's own choice at each level (Spellcasting's new spells, Magic Initiate's "Swap a spell"): on every level checklist (creation's level 1, a level-up's, a level reopened from the Features page) under the card's heading, after that level's features. `"Level" ^Context` is the checklist's level: keep each level's picks in its own slot and name it in the row (`{ "Level" ^Context "spells%d" ^Format }`), so the check and the reopened level read that level's picks |
+| `leveldown` | `level --` | the Level dropped past `level`: undo what the card chose there (forget `spells5`'s spells, clear the slot). Once per level lost, highest first, before the features above the new level go |
 | `levelup.before` / `levelup.after` | `--` | per-level automatic work that no stat covers (a stat that scales with `Level`, like Tough's `MaxHPPerLevel`, needs none); a parent granting what the new level brings (`^GrantFeature` again) |
 | `setup` | `-- rows` | a card's first-grant choices (Magic Initiate's list and picks) |
 

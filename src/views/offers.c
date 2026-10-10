@@ -3,6 +3,7 @@
 #include "hooks.h"
 #include "feature.h"
 #include "instance.h"
+#include "context.h"
 #include "stats.h"
 #include "card.h"
 #include "traps.h"
@@ -490,28 +491,33 @@ static void NoteChangedStats(void)
 }
 
 /*
-A level-up's rows from the cards already held (model.md "Levels"):
+A level checklist's rows from the cards held (model.md "Levels"):
 `levelup.rows`, each card's under its heading, after the level's own
-features. Only on the level-up itself, not a reopened level; slots clear
-when the level-up starts, as a rest's do.
+features, in every level checklist (creation's, a level-up's, a reopened
+one). They run with "Level" ^Context, the checklist's level, so a row names
+that level's slot and its check reads it; nothing is cleared.
 */
-static bool levelRowsLive, levelRowsClear;
-
-void OfferLevelUpRows(bool live)
+static Frame *OpenLevelFrame(void)
 {
-  levelRowsLive = live;
-  levelRowsClear = live;
+  if (treeLevel <= 0) return nil;
+  Frame *frame = OpenFrame(false);
+  SetField(frame, HashStr("Level"), treeLevel);
+  return frame;
+}
+
+static void CloseLevelFrame(Frame *frame)
+{
+  if (frame) CloseFrame(frame);
 }
 
 static void PushLevelUpRows(void)
 {
-  if (!levelRowsLive) return;
   for (u32 i = 0; i < NumInstances(); i++) {
     Instance *inst = InstanceAt(i);
     if (inst->removing) continue;
     u32 header = VecCount(run->entries);
     PushHeading(inst, InstanceLabel(inst), 0);
-    CollectRecords("levelup.rows", inst, false, levelRowsClear);
+    CollectRecords("levelup.rows", inst, false, false);
     if (VecCount(run->entries) == header + 1) {
       VecTrunc(run->entries, header);  // no rows from this card
       continue;
@@ -522,11 +528,11 @@ static void PushLevelUpRows(void)
       Indent(&run->entries[k], text, 1);
     }
   }
-  levelRowsClear = false;
 }
 
 static void BuildTree(void)
 {
+  Frame *frame = OpenLevelFrame();
   VecTrunc(passiveCards, 0);
   PushStatsNode();
   PushSubtree(nil, 0);
@@ -538,6 +544,7 @@ static void BuildTree(void)
     run->entries[VecCount(run->entries) - 1].passive = true;
     run->entries[VecCount(run->entries) - 1].value = count;
   }
+  CloseLevelFrame(frame);
 }
 
 // the Passive features row: the cards with nothing to choose, each card's
@@ -813,7 +820,17 @@ static void RefreshRows(void)
   run->entries = kept;
 }
 
+static void RunEntryIn(u32 i);
+
+// a level checklist's row runs with its level ("Level" ^Context)
 static void RunEntry(u32 i)
+{
+  Frame *frame = OpenLevelFrame();
+  RunEntryIn(i);
+  CloseLevelFrame(frame);
+}
+
+static void RunEntryIn(u32 i)
 {
   Checklist *cl = &run->cl;
   if (run->entries[i].isDone) {

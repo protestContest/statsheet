@@ -38,6 +38,7 @@ bool IsRulesCard(Card *def);
 // Levels: a lowered Level drops the features above it at the flow's next
 // boundary; a level-up gives parentless `levels` features their new level
 void RunPendingLevelChange(void);
+void ForgetLevel(void);  // a new or loaded character: no level reached yet
 void GrantNewLevel(i32 level);
 // an instance's id as a source — what its own grants, learns, and effects
 // tag their Source with

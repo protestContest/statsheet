@@ -312,8 +312,9 @@ static void AnswerChecklist(Checklist *cl)
     char prompt[2048];
     int n = snprintf(prompt, sizeof prompt, "%s:", cl->title ? cl->title : "checklist");
     for (u32 i = 0; i < cl->numItems && n < (int)sizeof prompt - 1; i++) {
-      n += snprintf(prompt + n, sizeof prompt - n, " [%s%s]",
-          cl->done[i] ? "x " : "", cl->items[i].label ? cl->items[i].label : "");
+      n += snprintf(prompt + n, sizeof prompt - n, " [%s%s%s%s]",
+          cl->done[i] ? "x " : "", cl->items[i].label ? cl->items[i].label : "",
+          cl->items[i].detail ? " | " : "", cl->items[i].detail ? cl->items[i].detail : "");
     }
     HarnessLog("checklist", prompt);
     i32 idx = NextAnswer(prompt, (i32)cl->numItems - 1);

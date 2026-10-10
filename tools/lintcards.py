@@ -134,6 +134,7 @@ CONTRACTS = {
     ('*', 'shortrest.rows'): (0, {1}),
     ('*', 'longrest.rows'): (0, {1}),
     ('*', 'levelup.rows'): (0, {1}),
+    ('*', 'leveldown'): (1, {0}),
     # `type -- action label | 0`: an exit leaves 0 (a declined offer, net 0)
     # or `action label` (net +1) — the latter now reached as a guard abandon
     ('*', 'roll.before'): (0, {0}), ('*', 'roll.after'): (0, {0}),

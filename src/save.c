@@ -657,6 +657,7 @@ void ResetCharacter(void)
   ResetSpellbook();
   ResetStatAdjustments();
   ClearProfs();
+  ForgetLevel();
 }
 
 /*

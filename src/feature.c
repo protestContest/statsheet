@@ -279,14 +279,31 @@ static void DropFeaturesAbove(i32 level)
   }
 }
 
-static void LevelChanged(void *ctx) { levelPending = true; }
+/*
+The level's fall (model.md "Levels"): `leveldown` fires once per level lost,
+highest first, with that level, so a card undoes what it chose there (its
+per-level slots); then the features above the new level go. A rise is
+noted at once, so a later fall knows the levels it crosses.
+*/
+static i32 lastLevel;
+
+static void LevelChanged(void *ctx)
+{
+  levelPending = true;
+  lastLevel = Max(lastLevel, StatValue("Level"));
+}
 
 void RunPendingLevelChange(void)
 {
   if (!levelPending) return;
   levelPending = false;
-  DropFeaturesAbove(StatValue("Level"));
+  i32 level = StatValue("Level");
+  for (i32 lost = lastLevel; lost > level; lost--) FireHook1("leveldown", lost);
+  lastLevel = level;
+  DropFeaturesAbove(level);
 }
+
+void ForgetLevel(void) { lastLevel = 0; }
 
 void GrantNewLevel(i32 level)
 {

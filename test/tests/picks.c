@@ -236,8 +236,8 @@ TEST(ritual_caster_picks_grow_with_level)
   }
 }
 
-// a held card's levelup.rows join the level-up's checklist, under its
-// heading; a reopened level doesn't show them
+// a held card's levelup.rows join a level checklist under its heading, with
+// the checklist's level as "Level" ^Context
 TEST(levelup_rows_from_held_cards)
 {
   Lenient(true);
@@ -248,8 +248,25 @@ TEST(levelup_rows_from_held_cards)
   CreateSave("Test");
   CHECK(RunLevelUp());
   CHECK(Transcript("Level Rower"));
-  CHECK(Transcript("Bump"));
+  CHECK(Transcript("L4"));  // the row's detail read its level
   void *prev = SetCurrentEntity(rower);
   CHECK_EQ(EvalCode("\"n\" ^GetState"), 0);  // shown, not run
+  SetCurrentEntity(prev);
+}
+
+// lowering the Level fires leveldown once per level lost, highest first
+TEST(leveldown_per_level_lost)
+{
+  Lenient(true);
+  UpdateStat(GetStat("Level"), 1);
+  RunPendingLevelChange();
+  LoadTestCard("level-rower");
+  Feature *rower = Grant("Level Rower");  // at level 1: it stays
+  UpdateStat(GetStat("Level"), 5);
+  RunPendingLevelChange();
+  UpdateStat(GetStat("Level"), 2);
+  RunPendingLevelChange();
+  void *prev = SetCurrentEntity(rower);
+  CHECK_EQ(EvalCode("\"down\" ^GetState"), 3);  // 5, 4, then 3: the last
   SetCurrentEntity(prev);
 }

@@ -387,19 +387,16 @@ bool RunLevelUp(void)
   // subclass pick) grows the open tree in place. [B] asks to cancel, which
   // restores the checkpoint, Level and all
   bool completed;
-  OfferLevelUpRows(true);
   for (;;) {
     OfferReset();
     PushLevelTree(newLevel, true);
     completed = RunOfferChecklist(title);
     if (completed) break;
     if (RunConfirm("Cancel level up?", "Cancel Level Up", "Keep Going")) {
-      OfferLevelUpRows(false);
       RestoreCheckpoint();
       return false;
     }
   }
-  OfferLevelUpRows(false);
 
   // new vitality arrives as current HP too: whatever Max HP the whole
   // flow gained (the level's own points, a CON bump, Tough's +2) heals
