@@ -188,8 +188,44 @@ static void ItemsListDraw(View *view)
   }
 }
 
+/*
+The attunement strip, like the spellbook's slots: "Attuned" and a pip per
+slot (MaxAttuned), filled for each item attuned, between the title and the
+list, with a rule under it. Only while the character carries something that
+takes attunement.
+*/
+static bool HasAttunable(void)
+{
+  for (u32 i = 0; i < NumItems(); i++) {
+    if (ItemFlags(ItemAt(i)->def) & ITEM_ATTUNABLE) return true;
+  }
+  return false;
+}
+
+static i16 ContentTop(void) { return LineHeight() + 2; }
+static i16 StripHeight(void) { return HasAttunable() ? (i16)(LineHeight() + 4) : 0; }
+
+static void DrawAttunedStrip(void)
+{
+  i16 h = StripHeight();
+  if (!h) return;
+  FontInfo info;
+  GetFontInfo(&info);
+  i16 y = ContentTop() + 1;
+  SetColor(BLACK);
+  MoveTo(sideMargin, y + info.ascent);
+  Print("Attuned");
+  SetBackground(BG);  // DrawCharges erases its frame to the background
+  DrawCharges(sideMargin + (i16)TextWidth("Attuned") + 6,
+      y + (LineHeight() - ChargeCellSize())/2, StatValue("MaxAttuned"), (i32)NumAttuned());
+  Rect rule = {0, (i16)(ContentTop() + h - 1), SCREEN_W, (i16)(ContentTop() + h)};
+  FillRect(&rule, DK_GRAY);
+}
+
 static void LayoutList(ItemsPage *page)
 {
+  // the list starts under the attunement strip when there is one
+  page->scroll.asView.bounds.top = (i16)(ContentTop() + StripHeight());
   RebuildVisible();
   for (u32 v = 0; v < NumVisible(); v++) {
     u32 r = rowFirstItem + v;
@@ -285,6 +321,7 @@ static void ItemsPageDraw(View *view)
 {
   ItemsPage *page = (ItemsPage*)view;
   DrawPageShell("Items");
+  DrawAttunedStrip();
   DrawView((View*)&page->scroll);
 }
 
@@ -464,8 +501,7 @@ static bool ItemsPageInput(View *view, u16 input)
   u32 last = LastSelectable();
   u32 sel = page->selected;
 
-  // autokey stops at the ends; wrapping around takes a fresh press.
-  // The attunement row is display only: the cursor steps over it.
+  // autokey stops at the ends; wrapping around takes a fresh press
   if (KeyFired(BTN_UP)) {
     if (sel == rowFirstItem) MoveSelection(page, rowGold);
     else if (sel > rowFirstItem) MoveSelection(page, sel - 1);
