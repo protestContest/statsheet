@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. If you use a level 7 or 8 spell slot, the durat
 
 =E Geas
 category: Spell Effects
+duration: 30 day
 policy: many
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState

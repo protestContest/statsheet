@@ -15,6 +15,7 @@ You touch a willing creature who isn't wearing armor. Until the spell ends, the 
 
 =E Mage Armor
 category: Spell Effects
+duration: 8 hr
 state: { on: 0 }
 onadd: ArmorType 0 = [ ArmorBase 3 + "ArmorBase" ^SetStat 1 "on" ^SetState ] ?
 onremove: "on" ^GetState [ ArmorBase 3 - "ArmorBase" ^SetStat ] ?

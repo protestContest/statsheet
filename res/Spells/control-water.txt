@@ -19,6 +19,7 @@ Whirlpool. You cause a whirlpool to form in the center of the area, which must b
 
 =E Control Water
 category: Spell Effects
+duration: 10 min
 variants: {"Flood" "Part Water" "Redirect Flow" "Whirlpool"}
 state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState

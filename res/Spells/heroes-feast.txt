@@ -17,6 +17,7 @@ A creature that partakes gains several benefits, which last for 24 hours. The cr
 
 =E Heroes' Feast
 category: Spell Effects
+duration: 24 hr
 state: { hp: 0 }
 onadd: "Poison" "Resistance" ^AddDependent
   {"Frightened" "Poisoned"} [ : ^HasEffect \ ^RemoveEffect ] ^Each

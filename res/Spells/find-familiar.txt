@@ -18,6 +18,7 @@ One Familiar Only. You can't have more than one familiar at a time. If you cast 
 
 =E Find Familiar
 category: Spell Effects
+duration: Inf
 bonusaction.list: { { "Familiar's senses" [ 1 ] 0 1 } }
 
 You have a familiar. Within 100 feet you speak to it telepathically, and it can deliver your touch spells with its Reaction. As a Bonus Action, you see and hear through it until your next turn.

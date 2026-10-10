@@ -15,6 +15,7 @@ When you cast the spell and as a Bonus Action until it ends, you can make two at
 
 =E Swift Quiver
 category: Spell Effects
+duration: 1 min
 onuse: [ "name" ^ItemInfo {"Longbow" "Shortbow" "Light Crossbow" "Heavy Crossbow" "Hand Crossbow"} ^Contains ]
   ^PickAttack : 0 = [ _ 0 ] ? : ^Attack 0 < [ _ 0 ] ? ^Attack _ 1
 bonusaction.list: { { "Swift Quiver: two attacks" [ ^UseSelf ] 0

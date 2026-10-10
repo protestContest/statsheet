@@ -19,6 +19,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slo
 
 =E Call Lightning
 category: Spell Effects
+duration: 10 min
 variants: {"Storm"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState

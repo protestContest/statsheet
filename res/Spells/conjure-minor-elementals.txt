@@ -14,6 +14,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot
 
 =E Conjure Minor Elementals
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?

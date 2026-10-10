@@ -18,6 +18,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot
 
 =E Spirit Guardians
 category: Spell Effects
+duration: 10 min
 variants: {"Radiant" "Necrotic"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState

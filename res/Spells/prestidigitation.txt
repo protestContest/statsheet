@@ -22,6 +22,7 @@ Minor Creation. You create a nonmagical trinket or an illusory image that can fi
 
 =E Prestidigitation
 category: Spell Effects
+duration: 1 hr
 policy: many
 variants: {"Minor Sensation" "Magic Mark" "Minor Creation"}
 state: { t: 0 }

@@ -15,6 +15,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slo
 
 =E Conjure Animals
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 roll.actions: "Kind" ^Context "Save" = "Ability" ^Context "STR" = & 0 = [ {} ] ?

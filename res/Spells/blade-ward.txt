@@ -12,6 +12,7 @@ Whenever a creature makes an attack roll against you before the spell ends, the 
 
 =E Blade Ward
 category: Spell Effects
+duration: 1 min
 onuse: { {1 4 0} } "Blade Ward: the attacker subtracts this" ^RollPool 0 < 0 =
 defend.list: { { "Blade Ward: attackers subtract 1d4" [ 0 ] 0 0 } }
 

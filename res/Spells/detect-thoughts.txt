@@ -16,6 +16,7 @@ As a Magic action on your next turn, you can try to probe deeper into the target
 
 =E Detect Thoughts
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC :

@@ -14,6 +14,7 @@ Using a Higher-Level Spell Slot. The damage increases by 2d4 for each spell slot
 
 =E Cloud of Daggers
 category: Spell Effects
+duration: 1 min
 state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .

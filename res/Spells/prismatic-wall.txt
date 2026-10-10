@@ -23,6 +23,7 @@ Prismatic Layers:
 
 =E Prismatic Wall
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [

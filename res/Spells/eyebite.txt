@@ -17,6 +17,7 @@ Sickened. The target has the Poisoned condition.
 
 =E Eyebite
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 action.list: { { "Eyebite: new target" [ "origin" ^GetState [ SpellSaveDC ] ^WithContext

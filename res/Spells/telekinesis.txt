@@ -17,6 +17,7 @@ You can exert fine control on objects with your telekinetic grip, such as manipu
 
 =E Telekinesis
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC

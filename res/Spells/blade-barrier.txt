@@ -14,6 +14,7 @@ Any creature in the wall's space makes a Dexterity saving throw, taking 6d10 For
 
 =E Blade Barrier
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert

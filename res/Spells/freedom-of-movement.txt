@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Freedom of Movement
 category: Spell Effects
+duration: 1 hr
 state: { d: 0, spd: 0, c: 0, src: 0 }
 onadd: Speed SwimSpeed - 0 ^Max : "d" ^SetState SwimSpeed + "SwimSpeed" ^SetStat
 onremove: SwimSpeed "d" ^GetState - "SwimSpeed" ^SetStat SpeedBonus "c" ^GetState - "SpeedBonus" ^SetStat

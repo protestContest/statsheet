@@ -16,6 +16,7 @@ Ending the Effect. If the Frightened or Charmed creature ends its turn more than
 
 =E Antipathy/Sympathy
 category: Spell Effects
+duration: 10 day
 policy: many
 variants: { "Antipathy" "Sympathy" }
 state: { origin: {} }

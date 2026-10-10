@@ -15,6 +15,7 @@ The cloud moves 10 feet away from you in a direction you choose at the start of 
 
 =E Incendiary Cloud
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: "Incendiary Cloud moves 10 ft" ^Remind

@@ -14,6 +14,7 @@ You can see through its eyes and hear through its ears as if you were located wh
 
 =E Mislead
 category: Spell Effects
+duration: 1 hr
 onadd: 0 "Invisible" ^AddDependent
 roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | [ "Invisible" ^RemoveDependent ] ?
 cast.after: _ _ "Invisible" ^RemoveDependent

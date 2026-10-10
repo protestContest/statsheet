@@ -24,6 +24,7 @@ Using a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d
 
 =E Arcane Hand
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] .

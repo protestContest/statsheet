@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. The creature's Slam damage increases by 1d4 (Me
 
 =E Animate Objects
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 bonusaction.list: { { "Command objects" [ 1 ] "500 ft" 1 } }

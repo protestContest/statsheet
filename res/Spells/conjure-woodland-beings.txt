@@ -14,6 +14,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot
 
 =E Conjure Woodland Beings
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "WIS save DC %d; half damage on a success" ^Alert

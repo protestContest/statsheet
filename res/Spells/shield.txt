@@ -13,6 +13,7 @@ An imperceptible barrier of magical force protects you. Until the start of your 
 
 =E Shield
 category: Spell Effects
+duration: 1 rnd
 onadd: ACBonus 5 + "ACBonus" ^SetStat
 onremove: ACBonus 5 - "ACBonus" ^SetStat
 turn.start: ^RemoveSelf

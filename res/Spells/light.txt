@@ -13,6 +13,7 @@ Covering the object with something opaque blocks the light. The spell ends if yo
 
 =E Light
 category: Spell Effects
+duration: 1 hr
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf
 shortrest.rows: { { "Light ends" [ 0 ] 0 0 {} } }

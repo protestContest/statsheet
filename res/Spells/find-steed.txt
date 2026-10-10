@@ -20,6 +20,7 @@ Using a Higher-Level Spell Slot. Use the spell slot's level for the spell's leve
 
 =E Find Steed
 category: Spell Effects
+duration: Inf
 variants: {"Celestial" "Fey" "Fiend"}
 
 You have an otherworldly steed (Otherworldly Steed stat block, of this creature type). It disappears at 0 Hit Points or if you die; casting the spell again replaces it.

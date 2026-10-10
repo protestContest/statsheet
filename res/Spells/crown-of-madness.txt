@@ -15,6 +15,7 @@ On your later turns, you must take the Magic action to maintain control of the t
 
 =E Crown of Madness
 category: Spell Effects
+duration: 1 min
 state: { due: 0 }
 turn.start: 1 "due" ^SetState
 action.list: { { "Crown of Madness: maintain" [ 0 "due" ^SetState 1 ] 0 "due" ^GetState } }

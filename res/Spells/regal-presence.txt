@@ -12,6 +12,7 @@ You surround yourself with unearthly majesty in a 10-foot Emanation. Whenever th
 
 =E Regal Presence
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC

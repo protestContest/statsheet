@@ -15,6 +15,7 @@ You can make the messenger terrifying to the target. If you do so, the messenger
 
 =E Dream
 category: Spell Effects
+duration: 8 hr
 variants: {"You" "Other"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState

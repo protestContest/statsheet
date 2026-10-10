@@ -19,6 +19,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 
 =E Ensnaring Strike
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 1 ] ? ] .

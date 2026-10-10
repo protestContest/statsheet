@@ -14,6 +14,7 @@ The spell ends if you drop to 0 Hit Points or if you and the target become separ
 
 =E Warding Bond
 category: Spell Effects
+duration: 1 hr
 onuse: "Damage taken" 1 999 ^AskNumber : 1 < [ _ 0 ] ? 0 0 ^Damage 1
 damage.after: _ HP 1 < [ ^RemoveSelf ] ?
 shortrest.end: ^RemoveSelf

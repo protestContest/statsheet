@@ -15,6 +15,7 @@ A Restrained creature can take an action to make a Strength (Athletics) check ag
 
 =E Black Tentacles
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "STR save DC %d; fail: damage, Restrained" ^Alert

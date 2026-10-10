@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. Both types of damage increase by 1d8 for each s
 
 =E Wall of Thorns
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] . 1 +

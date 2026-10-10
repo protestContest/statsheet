@@ -15,6 +15,7 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Fly
 category: Spell Effects
+duration: 10 min
 state: { d: 0 }
 onadd: 60 FlySpeed - 0 ^Max : "d" ^SetState FlySpeed + "FlySpeed" ^SetStat
 onremove: FlySpeed "d" ^GetState - "FlySpeed" ^SetStat

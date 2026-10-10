@@ -34,6 +34,7 @@ Wind:
 
 =E Control Weather
 category: Spell Effects
+duration: 8 hr
 onuse: { { 1 4 0 } } "Control Weather: tens of minutes until it takes effect" ^RollPool 0 < 0 =
 
 You control the weather within 5 miles. Use to change it again once the last change has taken effect. The spell ends if you go indoors.

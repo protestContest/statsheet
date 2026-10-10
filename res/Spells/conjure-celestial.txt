@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. The healing and damage increase by 1d12 for eac
 
 =E Conjure Celestial
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "Light" {"Healing Light" "Searing Light"} ^Menu : 0 < [ _ 0 ] ?

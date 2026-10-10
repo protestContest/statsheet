@@ -15,6 +15,7 @@ You touch a willing creature and bestow a limited ability to see into the immedi
 
 =E Foresight
 category: Spell Effects
+duration: 8 hr
 roll.before: "Kind" ^Context : "Check" = \ : "Save" = \ : "Attack" = \ "DeathSave" = | | |
   [ "Advantage" ^SetFlag ] ?
 defend.list: { { "Foresight: attackers have Disadvantage" [ 0 ] 0 0 } }

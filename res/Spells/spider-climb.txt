@@ -15,6 +15,7 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Spider Climb
 category: Spell Effects
+duration: 1 hr
 state: { d: 0 }
 onadd: Speed ClimbSpeed - 0 ^Max : "d" ^SetState ClimbSpeed + "ClimbSpeed" ^SetStat
 onremove: ClimbSpeed "d" ^GetState - "ClimbSpeed" ^SetStat

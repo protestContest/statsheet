@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. The initial damage increases by 2d4 for each sp
 
 =E Vitriolic Sphere
 category: Spell Effects
+duration: 1 rnd
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ 5 4 0 "Acid" ^DamageRoll ] ^WithContext 0 < [ 0 ] ? ^RemoveSelf 1

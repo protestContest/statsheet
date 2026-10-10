@@ -14,6 +14,7 @@ A shimmering field surrounds a creature of your choice within range, granting it
 
 =E Shield of Faith
 category: Spell Effects
+duration: 10 min
 onadd: ACBonus 2 + "ACBonus" ^SetStat
 onremove: ACBonus 2 - "ACBonus" ^SetStat
 shortrest.end: ^RemoveSelf

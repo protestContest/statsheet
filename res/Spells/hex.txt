@@ -19,6 +19,7 @@ Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell
 
 =E Hex
 category: Spell Effects
+duration: 1 hr
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA"}
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = & 0 = [ {} ] ?
   "Hex" ^Applied [ {} ] ?

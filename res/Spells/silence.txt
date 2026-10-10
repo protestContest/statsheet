@@ -13,6 +13,7 @@ For the duration, no sound can be created within or pass through a 20-foot-radiu
 
 =E Silence
 category: Spell Effects
+duration: 10 min
 state: { in: 0 }
 onadd: "in" ^Context [ 1 "in" ^SetState 0 "Deafened" ^AddDependent 0 "Can't Speak" ^AddDependent ] ?
 onuse: "in" ^GetState [ 0 "in" ^SetState "Deafened" ^RemoveDependent "Can't Speak" ^RemoveDependent 1 ] ?

@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. The damage (both initial and later) increases b
 
 =E Acid Arrow
 category: Spell Effects
+duration: 1 rnd
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 2 ] ? ] .

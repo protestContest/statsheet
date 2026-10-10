@@ -13,6 +13,7 @@ Using a Higher-Level Spell Slot. The Temporary Hit Points and the Cold damage bo
 
 =E Armor of Agathys
 category: Spell Effects
+duration: 1 hr
 state: { lvl: 1 }
 onadd: "CastLevel" ^Context 1 ^Max : "lvl" ^SetState 5 * ^GainTempHP
 onedit: "Spell level" 1 9 ^AskNumber : 0 < [ _ ] ? "lvl" ^SetState

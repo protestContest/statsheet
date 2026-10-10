@@ -14,6 +14,7 @@ If you command the servant to perform a task that would move it more than 60 fee
 
 =E Unseen Servant
 category: Spell Effects
+duration: 1 hr
 bonusaction.list: { { "Unseen Servant: command" [ 1 ] 0 1 } }
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

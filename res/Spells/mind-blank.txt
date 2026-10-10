@@ -14,6 +14,7 @@ Until the spell ends, one willing creature you touch has Immunity to Psychic dam
 
 =E Mind Blank
 category: Spell Effects
+duration: 24 hr
 onadd: "Psychic" "Immunity" ^AddDependent "Charmed" ^HasEffect "Charmed" ^RemoveEffect
 longrest.end: "Mind Blank: over 24 hours old?" "Remove" "Keep" ^Confirm [ ^RemoveSelf ] ?
 longrest.rows: { { "Mind Blank may end" [ 0 ] 0 0 {} } }

@@ -20,6 +20,7 @@ Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell
 
 =E Dominate Beast
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext

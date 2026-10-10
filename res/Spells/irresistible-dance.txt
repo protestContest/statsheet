@@ -13,6 +13,7 @@ On a failed save, the target has the Charmed condition for the duration. While C
 
 =E Irresistible Dance
 category: Spell Effects
+duration: 1 min
 roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo [ {} ] ?

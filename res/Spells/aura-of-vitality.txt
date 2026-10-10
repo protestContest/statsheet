@@ -12,6 +12,7 @@ An aura radiates from you in a 30-foot Emanation for the duration. When you crea
 
 =E Aura of Vitality
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ 2 6 0 0 ^HealRoll 0 < 0 = ] ^WithContext

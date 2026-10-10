@@ -14,6 +14,7 @@ Using a Higher-Level Spell Slot. You can target one additional creature for each
 
 =E Invisibility
 category: Spell Effects
+duration: 1 hr
 state: { solo: 0 }
 onadd: 0 "Invisible" ^AddDependent "CastLevel" ^Context 3 < "solo" ^SetState
 roll.after: "Kind" ^Context : "Attack" = \ "Damage" = | 0 = [] ?

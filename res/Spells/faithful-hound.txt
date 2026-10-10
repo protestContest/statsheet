@@ -15,6 +15,7 @@ On your later turns, you can take a Magic action to move the hound up to 30 feet
 
 =E Faithful Hound
 category: Spell Effects
+duration: 8 hr
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: "Faithful Hound: enemy within 5 ft?" "Bite" "No" ^Confirm 0 = [] ?

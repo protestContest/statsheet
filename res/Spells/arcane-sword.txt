@@ -16,6 +16,7 @@ On your later turns, you can take a Bonus Action to move the sword up to 30 feet
 
 =E Arcane Sword
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 bonusaction.list: { { "Arcane Sword: attack" [ "origin" ^GetState [

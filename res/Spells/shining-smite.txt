@@ -19,6 +19,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 
 =E Shining Smite
 category: Spell Effects
+duration: 1 min
 roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ?
   0 @ "value" ^DieInfo 0 = [ {} ] ?

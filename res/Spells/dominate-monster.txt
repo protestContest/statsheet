@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. Your Concentration can last longer with a level
 
 =E Dominate Monster
 category: Spell Effects
+duration: 1 hr
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext

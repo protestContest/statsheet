@@ -32,6 +32,7 @@ Speed doubled, +2 AC, Advantage on DEX saves, and an extra limited action each t
 
 =E Lethargic
 category: Spell Effects
+duration: 1 rnd
 state: { on: 0 }
 onadd: 0 "Incapacitated" ^AddDependent  0 "Can't Move" ^AddDependent
 turn.start: 1 "on" ^SetState

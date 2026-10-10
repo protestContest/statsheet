@@ -19,6 +19,7 @@ Natural Weapons. You grow claws (Slashing), fangs (Piercing), horns (Piercing), 
 
 =E Alter Self
 category: Spell Effects
+duration: 1 hr
 variants: {"Aquatic Adaptation" "Change Appearance" "Claws" "Fangs" "Horns" "Hooves"}
 state: { origin: {}, swim: 0 }
 onadd: ^CaptureContext "origin" ^SetState

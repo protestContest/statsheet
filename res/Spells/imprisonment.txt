@@ -26,6 +26,7 @@ A Dispel Magic spell can end the spell only if it is cast with a level 9 spell s
 
 =E Imprisonment
 category: Spell Effects
+duration: Inf
 policy: many
 variants: { "Burial" "Chaining" "Hedged Prison" "Minimus Containment" "Slumber" }
 

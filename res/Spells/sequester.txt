@@ -18,6 +18,7 @@ You can set a condition for the spell to end early. The condition can be anythin
 
 =E Sequester
 category: Spell Effects
+duration: Inf
 onadd: 0 "Invisible" ^AddDependent 0 "Unconscious" ^AddDependent
 damage.after: _ ^EndSpell
 

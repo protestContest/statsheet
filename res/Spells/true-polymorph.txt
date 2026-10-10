@@ -23,6 +23,7 @@ Creature into Object. If you turn a creature into an object, it transforms along
 
 =E True Polymorph
 category: Spell Effects
+duration: 1 hr
 variants: {"Until dispelled"}
 state: { kept: 0 }
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent

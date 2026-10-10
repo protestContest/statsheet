@@ -18,6 +18,7 @@ Using a Higher-Level Spell Slot. The damage the wall deals when it appears incre
 
 =E Wall of Ice
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 6 ] ? ] . 1 -

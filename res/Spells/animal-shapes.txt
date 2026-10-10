@@ -17,6 +17,7 @@ The target gains a number of Temporary Hit Points equal to the Hit Points of the
 
 =E Animal Shapes
 category: Spell Effects
+duration: 24 hr
 onadd: 0 "Can't Cast" ^AddDependent
 onremove: 0 "TmpHP" ^SetStat
 action.list: { { "Animal Shapes: transform again" [ "New forms; no new Temp HP" ^Alert 1 ] 0 1 } }

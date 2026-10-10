@@ -15,6 +15,7 @@ If the spell is still in effect when the target is subjected to an effect that w
 
 =E Death Ward
 category: Spell Effects
+duration: 8 hr
 damage.zero: _ 1 ^RemoveSelf
 onuse: ^RemoveSelf 1
 longrest.end: ^RemoveSelf

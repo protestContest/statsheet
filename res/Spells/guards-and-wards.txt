@@ -27,6 +27,7 @@ Suggestion in one 5-foot square; any creature that enters that square receives t
 
 =E Guards and Wards
 category: Spell Effects
+duration: 24 hr
 variants: {"Dancing Lights" "Magic Mouth" "Stinking Cloud" "Gust of Wind" "Suggestion"}
 state: { origin: {}, permanent: 0 }
 onadd: ^CaptureContext "origin" ^SetState

@@ -26,6 +26,7 @@ Stunning. Each target must succeed on a Wisdom saving throw or have the Stunned 
 
 =E Symbol
 category: Spell Effects
+duration: Inf
 policy: many
 variants: {"Death" "Discord" "Fear" "Pain" "Sleep" "Stunning"}
 state: { origin: {} }

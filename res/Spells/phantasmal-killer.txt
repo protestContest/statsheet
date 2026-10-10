@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slo
 
 =E Phantasmal Killer
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC ] ^WithContext

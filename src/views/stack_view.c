@@ -121,9 +121,10 @@ View *NewSpacer(void)
 /*
 Runs a widget expression: each widget trap pops its arguments, builds a
 view, and pushes it; the views left on the stack become the children of a
-new HStack row, after `label` and a gap when there is one (a feature's row
-is its name, then its widgets). Feature rows and effect rows are both built
-this way.
+new HStack row, right-aligned: after `label` and a spacer when there is one
+(a feature's row is its name, then its widgets), else after a spacer alone
+(effect and item rows, whose pages draw the name). Feature, effect and item
+rows are all built this way.
 */
 HStack *BuildWidgetRow(char *label, char *viewDef)
 {
@@ -133,11 +134,11 @@ HStack *BuildWidgetRow(char *label, char *viewDef)
   Eval(&state);
   Assert(state.auxTop == 0);
 
+  // the widgets sit right-aligned: after the label, or (a page that draws
+  // the name itself: effects, items) from the row's left edge
   HStack *row = NewHStack(0);
-  if (label) {
-    HStackAdd(row, (View*)NewLabelView(label));
-    HStackAdd(row, NewSpacer());
-  }
+  if (label) HStackAdd(row, (View*)NewLabelView(label));
+  HStackAdd(row, NewSpacer());
   for (u32 i = 0; i < state.top; i++) {
     HStackAdd(row, (View*)state.stack[i]);
   }

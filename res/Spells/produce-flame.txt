@@ -14,6 +14,7 @@ Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (
 
 =E Produce Flame
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "Produce Flame" "ranged" CantripBonus 8 0 "Fire" ^SpellAttack 0 < 0 = ] ^WithContext

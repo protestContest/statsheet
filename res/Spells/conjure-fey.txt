@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d12 for each spell slo
 
 =E Conjure Fey
 category: Spell Effects
+duration: 10 min
 state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: 1 "later" ^SetState

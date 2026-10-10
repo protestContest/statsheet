@@ -163,10 +163,11 @@ static HStack *Row(char *viewDef)
   return BuildWidgetRow(nil, viewDef);
 }
 
+// the row's one widget, after the spacer that right-aligns it
 static View *Only(HStack *row)
 {
-  CHECK_EQ(VecCount(row->children), 1);
-  return row->children[0];
+  CHECK_EQ(VecCount(row->children), 2);
+  return row->children[1];
 }
 
 // the same kind of widget: views of one kind share a draw function

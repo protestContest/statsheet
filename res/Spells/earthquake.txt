@@ -19,6 +19,7 @@ A creature within a distance from a collapsing structure equal to half the struc
 
 =E Earthquake
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 turn.end: "origin" ^GetState [ SpellSaveDC "Earthquake: DEX save DC %d or Prone; structures: 50" ^Remind ] ^WithContext

@@ -18,5 +18,6 @@ Using a Higher-Level Spell Slot. The spell lasts until dispelled, without requir
 
 =E Major Image
 category: Spell Effects
+duration: 10 min
 
 Your Major Image, cast with a level 4+ slot: it lasts until dispelled, without Concentration.

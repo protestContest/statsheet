@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot
 
 =E Conjure Elemental
 category: Spell Effects
+duration: 10 min
 variants: {"Air" "Earth" "Fire" "Water"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState

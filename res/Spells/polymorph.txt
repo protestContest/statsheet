@@ -18,6 +18,7 @@ The target's gear melds into the new form. The creature can't use or otherwise b
 
 =E Polymorph
 category: Spell Effects
+duration: 1 hr
 state: { hp: 0 }
 onadd: 0 "Can't Speak" ^AddDependent 0 "Can't Cast" ^AddDependent "pmHP" ^Context "hp" ^SetState
 damage.after: _ TmpHP 0 = [ ^EndSpell ] ?

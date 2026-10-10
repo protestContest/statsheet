@@ -15,6 +15,7 @@ Dispel Magic has no effect on the aura, and the auras created by different Antim
 
 =E Antimagic Field
 category: Spell Effects
+duration: 1 hr
 onadd: 0 "Can't Cast" ^AddDependent
 
 You're inside your 10-ft antimagic aura: you can't cast spells or take Magic actions, your magic items' properties don't work, and other spells and magical effects on you are suppressed.

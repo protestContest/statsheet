@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell
 
 =E Hunter's Mark
 category: Spell Effects
+duration: 1 hr
 roll.actions: "Kind" ^Context "Damage" = "Attack" ^Context 0 = 0 = &
   [ "Hunter's Mark" ^Applied [ {} ] ?
     { { "Hunter's Mark" [ "Hunter's Mark" ^SetApplied 1 6 0 "Force" ^AddDice ] 0 1 } } ] ?

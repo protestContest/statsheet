@@ -21,6 +21,7 @@ The contingent spell takes effect only on you, even if it can normally target ot
 
 =E Contingency
 category: Spell Effects
+duration: 10 day
 state: { lvl: 0 }
 onadd: "lvl" ^Context "lvl" ^SetState
 onuse: ^Variant 0 = [ "No spell stored" ^Alert 0 ] ?

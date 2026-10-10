@@ -15,6 +15,7 @@ If another creature is holding or carrying the object, crushing the sapphire doe
 
 =E Instant Summons
 category: Spell Effects
+duration: Inf
 policy: many
 onuse: ^EndSpell 1
 action.list: { { "Crush the sapphire" [ ^UseSelf ] "Instant Summons" 1 } }

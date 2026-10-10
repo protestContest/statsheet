@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. The bonus increases to +2 with a level 3-5 spel
 
 =E Magic Weapon
 category: Spell Effects
+duration: 1 hr
 variants: {"+1" "+2" "+3"}
 state: { item: 0 }
 onadd: "mwItem" ^Context "item" ^SetState

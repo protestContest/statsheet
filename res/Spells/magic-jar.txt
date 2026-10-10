@@ -19,6 +19,7 @@ When the spell ends, the container is destroyed.
 
 =E Magic Jar
 category: Spell Effects
+duration: Inf
 state: { jar: 1 }
 onadd: 0 "Can't Move" ^AddDependent
 onremove: "Body dead or over 100 ft away: you die" ^Alert

@@ -16,6 +16,7 @@ The target also has Resistance to all damage except Psychic damage, and it has I
 
 =E Feign Death
 category: Spell Effects
+duration: 1 hr
 onadd: 0 "Blinded" ^AddDependent  0 "Incapacitated" ^AddDependent  0 "Can't Move" ^AddDependent
 damage.before: _ "DamageType" ^Ask "Psychic" = [ 0 ] ? 0 ^Resist 0
 effect.before: _ "Poisoned" = [ "Immune to Poisoned. Add anyway?" "Add" "Immune"

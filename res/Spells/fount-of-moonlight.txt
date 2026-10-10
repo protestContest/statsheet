@@ -14,6 +14,7 @@ In addition, immediately after you take damage from a creature you can see withi
 
 =E Fount of Moonlight
 category: Spell Effects
+duration: 10 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState "Radiant" "Resistance" ^AddDependent
 roll.before: "Kind" ^Context "Damage" = "AttackKind" ^Context "melee" = &

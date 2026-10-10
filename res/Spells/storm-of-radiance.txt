@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. The Radiant and Thunder damage increase by 1d10
 
 =E Storm of Radiance
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "CON save DC %d; half on success" ^Alert

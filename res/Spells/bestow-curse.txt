@@ -24,6 +24,7 @@ Using a Higher-Level Spell Slot. If you cast this spell using a level 4 spell sl
 
 =E Bestow Curse
 category: Spell Effects
+duration: 1 min
 policy: many
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
 state: { lvl: 0 }
@@ -43,6 +44,7 @@ You've cursed a creature with the effect named on this row. An ability: it has D
 
 =E Permanent Curse
 category: Spell Effects
+duration: Inf
 policy: many
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks vs you" "Dodge" "Necrotic"}
 roll.actions: ^Variant "Necrotic" = "Kind" ^Context "Damage" = & 0 = [ {} ] ?
@@ -55,6 +57,7 @@ You've cursed a creature with the effect named on this row. An ability: it has D
 
 =E Cursed
 category: Spell Effects
+duration: 1 min
 policy: many
 variants: {"STR" "DEX" "CON" "INT" "WIS" "CHA" "Attacks" "Dodge" "Necrotic"}
 roll.before: "Kind" ^Context : "Check" = \ "Save" = | "Ability" ^Context ^Variant = &

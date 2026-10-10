@@ -14,6 +14,7 @@ Attack rolls against an affected creature or object have Advantage if the attack
 
 =E Faerie Fire
 category: Spell Effects
+duration: 1 min
 roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   "Advantage" ^HasFlag [ {} ] ?
   ^TestDice : # 0 = [ _ {} ] ? 0 @ "value" ^DieInfo [ {} ] ?

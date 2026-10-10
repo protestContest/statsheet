@@ -14,6 +14,7 @@ A Frightened target makes a Wisdom saving throw at the end of each of its turns.
 
 =E Weird
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ SpellSaveDC "WIS save DC %d; a success ends it" ^Alert

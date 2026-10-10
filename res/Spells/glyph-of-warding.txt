@@ -34,6 +34,7 @@ Using a Higher-Level Spell Slot. The damage of an explosive rune increases by 1d
 
 =E Glyph of Warding
 category: Spell Effects
+duration: Inf
 policy: many
 variants: {"Acid" "Cold" "Fire" "Lightning" "Thunder" "Spell"}
 state: { origin: {}, spell: 0, slvl: 0 }

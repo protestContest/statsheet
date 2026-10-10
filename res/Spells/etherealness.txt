@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. You can target up to three willing creatures (i
 
 =E Etherealness
 category: Spell Effects
+duration: 8 hr
 longrest.end: ^RemoveSelf
 longrest.rows: { { "Etherealness ends" [ 0 ] 0 0 {} } }
 onremove: "Feet shunted" 0 999 ^AskNumber

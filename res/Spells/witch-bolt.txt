@@ -17,6 +17,7 @@ Using a Higher-Level Spell Slot. The initial damage increases by 1d12 for each s
 
 =E Witch Bolt
 category: Spell Effects
+duration: 1 min
 state: { origin: {}, wait: 1 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: 0 "wait" ^SetState

@@ -12,6 +12,7 @@ Until the spell ends, when you make a Charisma check, you can replace the number
 
 =E Glibness
 category: Spell Effects
+duration: 1 hr
 roll.after: "Kind" ^Context "Check" = "Ability" ^Context "CHA" = & 0 = [] ?
   ^TestDice [ : "fresh" ^DieInfo \ "value" ^DieInfo 15 < & ] ^Filter [ 15 ^SetDie ] ^Each
 shortrest.end: ^RemoveSelf

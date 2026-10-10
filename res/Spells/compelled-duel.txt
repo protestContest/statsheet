@@ -14,6 +14,7 @@ The spell ends if you make an attack roll against a creature other than the targ
 
 =E Compelled Duel
 category: Spell Effects
+duration: 1 min
 roll.actions: "Kind" ^Context "Attack" = 0 = [ {} ] ?
   { { "End Compelled Duel" [ ^EndSpell ] 0 1 } }
 cast.after: _ "flags" ^SpellInfo 4 & [] ?

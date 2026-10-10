@@ -12,6 +12,7 @@ An aura radiates from you in a 30-foot Emanation for the duration. While in the 
 
 =E Aura of Life
 category: Spell Effects
+duration: 10 min
 state: { own: 0 }
 onadd: "Necrotic" "Resistance" ^AddDependent  "Spell" ^Context 0 = 0 = "own" ^SetState
 turn.start: "own" ^GetState [] ? HP 0 = [ 1 ^Heal ] ?

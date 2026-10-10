@@ -12,6 +12,7 @@ Your body becomes blurred. For the duration, any creature has Disadvantage on at
 
 =E Blur
 category: Spell Effects
+duration: 1 min
 defend.list: { { "Blur: attackers have Disadvantage" [ 0 ] 0 0 } }
 
 Any creature has Disadvantage on attack rolls against you, unless it perceives you with Blindsight or Truesight.

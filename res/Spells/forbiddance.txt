@@ -17,6 +17,7 @@ The spell's area can't overlap with the area of another Forbiddance spell. If yo
 
 =E Forbiddance
 category: Spell Effects
+duration: 24 hr
 policy: many
 variants: {"Radiant" "Necrotic"}
 state: { origin: {} }
@@ -31,6 +32,7 @@ Your ward against teleportation and planar travel. Trigger when a creature of a 
 
 =E Permanent Forbiddance
 category: Spell Effects
+duration: Inf
 policy: many
 variants: {"Radiant" "Necrotic"}
 onuse: 5 10 0 ^Variant ^DamageRoll 0 < 0 =

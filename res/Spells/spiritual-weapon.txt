@@ -15,6 +15,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d8 for every slot leve
 
 =E Spiritual Weapon
 category: Spell Effects
+duration: 1 min
 state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 turn.start: 1 "later" ^SetState

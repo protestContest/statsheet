@@ -13,5 +13,6 @@ You must designate a location, such as a temple, as a sanctuary by casting this 
 
 =E Word of Recall
 category: Spell Effects
+duration: Inf
 
 You have designated a sanctuary for Word of Recall.

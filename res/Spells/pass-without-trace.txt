@@ -12,6 +12,7 @@ You radiate a concealing aura in a 30-foot Emanation for the duration. While in 
 
 =E Pass without Trace
 category: Spell Effects
+duration: 1 hr
 roll.before: "Kind" ^Context "Check" = "Skill" ^Context "Stealth" = & [ 0 0 10 0 ^AddDice ] ?
 shortrest.end: ^RemoveSelf
 longrest.end: ^RemoveSelf

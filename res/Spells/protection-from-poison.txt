@@ -14,6 +14,7 @@ You touch a creature and end the Poisoned condition on it. For the duration, the
 
 =E Protection from Poison
 category: Spell Effects
+duration: 1 hr
 onadd: "Poison" "Resistance" ^AddDependent
 roll.before: "Kind" ^Context "Save" = 0 = [] ?
   "SaveCondition" ^Context "Poisoned" = [ "Advantage" ^SetFlag ] ?

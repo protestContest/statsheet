@@ -18,6 +18,7 @@ Using a Higher-Level Spell Slot. The number of creatures the vine can grapple in
 
 =E Grasping Vine
 category: Spell Effects
+duration: 1 min
 state: { origin: {}, later: 0 }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [

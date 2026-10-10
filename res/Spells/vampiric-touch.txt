@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot
 
 =E Vampiric Touch
 category: Spell Effects
+duration: 1 min
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "Vampiric Touch" "melee" "CastLevel" ^Context

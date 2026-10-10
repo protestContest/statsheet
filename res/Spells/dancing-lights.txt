@@ -13,6 +13,7 @@ As a Bonus Action, you can move the lights up to 60 feet to a space within range
 
 =E Dancing Lights
 category: Spell Effects
+duration: 1 min
 bonusaction.list: { { "Move Dancing Lights" [ 1 ] 0 1 } }
 
 Up to four lights (or one Medium form), each shedding Dim Light in 10 ft. Bonus Action: move them up to 60 ft.

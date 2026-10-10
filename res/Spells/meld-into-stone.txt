@@ -14,6 +14,7 @@ Minor physical damage to the stone doesn't harm you, but its partial destruction
 
 =E Meld into Stone
 category: Spell Effects
+duration: 8 hr
 onadd: 0 "Can't Move" ^AddDependent
 longrest.end: ^RemoveSelf
 longrest.rows: { { "Meld into Stone ends" [ 0 ] 0 0 {} } }

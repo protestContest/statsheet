@@ -16,6 +16,7 @@ Using a Higher-Level Spell Slot. The Cold or Acid damage (your choice) increases
 
 =E Hunger of Hadar
 category: Spell Effects
+duration: 1 min
 variants: {"Cold" "Acid"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState

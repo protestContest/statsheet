@@ -15,6 +15,7 @@ In addition, whenever a creature within 5 feet of you hits you with a melee atta
 
 =E Fire Shield
 category: Spell Effects
+duration: 10 min
 variants: {"Warm" "Chill"}
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState

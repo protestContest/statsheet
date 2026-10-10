@@ -16,6 +16,7 @@ A creature that sees the sensor (such as a creature benefiting from See Invisibi
 
 =E Clairvoyance
 category: Spell Effects
+duration: 10 min
 variants: {"Seeing" "Hearing"}
 onuse: {"Seeing" "Hearing"} ^Variant "Seeing" = @ ^SetVariant 1
 bonusaction.list: { { "Clairvoyance: switch" [ ^UseSelf ] 0 1 } }
