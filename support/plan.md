@@ -20,8 +20,8 @@ How the current engine migrates to the model (`support/model.md`, with exact for
   - `make test` passing: the host harness and the strict card linter;
   - the stage's manual checks in mGBA;
   - a commit.
-- **Save format.** The version stays 1 until the first release; after that, bump it
-  whenever the layout changes. Old saves are refused, as now. There's no migration code.
+- **Save format.** Every change keeps version 1 saves loading ("save format.md",
+  "Compatibility"); a layout change bumps the version and converts older records on load.
 - **BUGS.md:** each bug is fixed in the stage that rewrites its code. Each stage lists
   the bugs it closes.
 

@@ -39,11 +39,8 @@ SRAM is touched only at checkpoints, so the full rewrite is fine.
 #define MAGIC1 'S'
 #define MAGIC2 'Q'
 #define MAGIC3 '3'      // 3: checksums
-#define SAVE_VERSION 1  // stays 1 until the first release
-                         // 14: a pool slot holds the uses spent
-                         // 13: ability bases and floors, class numbers
-                         // 11: one instance list for every kind
-                         // 10: record checksums. 3: multi-record + pool
+#define SAVE_VERSION 1  // a bump converts older records on load (save
+                        // format.md "Compatibility")
 #define NAME_BYTES 16    // 15 chars + NUL
 #define RECORD_HEAD (2 + 1 + NAME_BYTES + 4)  // length, version, name, checksum
 
@@ -484,9 +481,9 @@ static void LoadPool(void)
 
 /*
 Boot: verify the magic, decompress the pool into the card arena, and walk
-the records into the directory. An old-format or blank chip reads as
-empty - the no-migration rule; unknown-version records stay in the
-directory (their bytes survive rewrites) but refuse to load.
+the records into the directory. A blank chip reads as empty;
+unknown-version records stay in the directory (their bytes survive
+rewrites) but refuse to load.
 */
 void InitSaves(void)
 {
@@ -680,7 +677,7 @@ static void BuildCharacter(void)
 bool LoadSaveAt(u32 n)
 {
   Assert(n < VecCount(dir));
-  if (dir[n].version != SAVE_VERSION) return false;  // no migration
+  if (dir[n].version != SAVE_VERSION) return false;  // not one we know
   pos = dir[n].offset + RECORD_HEAD - 4;
   u32 checksum = GetU32();
   u32 len = dir[n].length - RECORD_HEAD;

@@ -1451,6 +1451,10 @@ else reads `Duration` for it.
 - Asking the player for a DC only so a roll can be judged (§H.8).
 - Setting `ReactionUsed` or `BonusActionUsed` yourself: `^SpendTime`.
 - Your own Pass button on a roll: act on the verdict (`roll.verdict`).
+- **Breaking a character who already has the card.** Saves know cards, variants and state
+  slots by name, and keep what the card already did ("save format.md", "Compatibility").
+  Renaming or removing any of these, changing what a slot's value means, or changing an
+  amount `onremove` takes back, needs a conversion in the engine first.
 
 ---
 

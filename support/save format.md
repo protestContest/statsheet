@@ -198,10 +198,27 @@ left to fill. HP is set to Max HP, and the next save writes the full record.
   combat; `ReactionUsed` and `BonusActionUsed` are stats and are kept),
   and open dialogs.
 
-## Versions
+## Compatibility
 
-The record version (1; it stays 1 until the first release) covers the payload's layout and meaning. After the
-first release, a change to either bumps it, and the app then refuses older records: there's no
-migration. The magic covers the image's outer layout (the pool and the
-record header) and changes with it, and the app then reads the chip as
-empty.
+Every app loads every save since record version 1.
+
+- **The version** (1) covers the payload's layout and meaning. A change to either bumps
+  it, and load converts the older versions' records. A record keeps the version it was
+  written with until its character next saves.
+- **The magic** covers the image's outer layout (the pool and the record header). A
+  change to it also converts the old image.
+- **Names are for good.** A save knows cards, state slots, variants and stats by the hash
+  of their names. A card that's gone or renamed takes its instances, and everything they
+  granted, out of the save; a slot loses its value; a stat, its adjustment. So a rename or
+  removal comes with a conversion on load.
+- **Numbers are for good:** the instance flags, proficiency kinds and Use times above; and,
+  since the pool holds packed cards, the card payload version, key and hook numbers
+  (`inc/cardkeys.h`) and the symbol table's order (`res/symbols.txt`, append-only).
+- **What a card gave stays given.** Load runs no card code, so a changed `onadd` reaches
+  only new copies, while a changed `onremove` runs on old ones too: an amount that changes
+  in both leaves the stat off by the difference when an old copy goes. A changed stat
+  default or formula moves every character.
+
+`make test` checks this: `test/saves/v1.sav`, a version 1 save, must load whole (each
+new version adds its own file), and `tools/savecheck.py` lists the names the
+working tree loses from the last commit.

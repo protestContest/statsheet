@@ -41,7 +41,7 @@ make test VERBOSE=1                # list every result, print transcripts of fai
 | File | Covers |
 |---|---|
 | tests/baseline.c | every card loads; adding and removing every feature, effect, item and spell restores every stat (with a list of known exceptions) |
-| tests/saves.c | a character saved by one process loads identically in another |
+| tests/saves.c | a character saved by one process loads identically in another; an old save (`saves/v1.sav`) loads whole |
 | tests/data.c | untrusted data: scanned card payloads and save memory |
 | tests/execution.c | code runs as its own instance; two-phase removal |
 | tests/instances.c | the instance store, `unique`/`many`, variants |
@@ -52,9 +52,10 @@ make test VERBOSE=1                # list every result, print transcripts of fai
 | tests/bugs.c | reproductions of BUGS.md items |
 | tests/smoke.c | the engine boots |
 
-`make test` then runs the card linter and `tools/cardcheck.py`, which packs every
+`make test` then runs the card linter; `tools/cardcheck.py`, which packs every
 card alone (as for a tag), compares it with the ROM's copy, and checks that the
-disassembled text packs back to the same bytes.
+disassembled text packs back to the same bytes; and `tools/savecheck.py`, which lists
+the card, state slot and stat names the working tree loses from the last commit.
 
 ## Emulator sessions
 

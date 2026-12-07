@@ -148,6 +148,7 @@ test: $(BUILD_DIR)/Resources
 		make -s -f test/Makefile TESTS="$(TESTS)"
 	@python3 tools/lintcards.py
 	@python3 tools/cardcheck.py
+	@python3 tools/savecheck.py
 
 # a scripted emulator session: mGBA's headless frontend (test/emu/Dockerfile)
 # runs the ROM under test/emu/sessions/$(SESSION).lua, with fresh save memory

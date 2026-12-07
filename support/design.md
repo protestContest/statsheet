@@ -241,7 +241,7 @@ SRAM holds one shared card-definition pool and up to three characters:
    once and compressed as one block;
 3. the character records, walked sequentially. Each starts with `u16 length` (the
    whole record), `u8 version` and `char name[16]` (up to 15 characters). An unknown
-   version is skipped by length; older records refuse to load (no migration). An
+   version is skipped by length; an older one is converted as it loads. An
    erased or zero length terminates the walk.
 
 The record's payload (stat adjustments, the shared instance counter, modes, strings and

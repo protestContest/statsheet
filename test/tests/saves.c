@@ -8,6 +8,7 @@
 #include "spells.h"
 #include "save.h"
 #include "instance.h"
+#include "roll.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -169,5 +170,39 @@ TEST(an_empty_record_is_built_on_load)
   char *msg = Isolated(SaveUnbuilt, 0);
   if (msg) Fail(__FILE__, __LINE__, "saving: %s", msg);
   msg = Isolated(LoadBuilt, 0);
+  if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
+}
+
+/*
+Saves from each record version still load whole (save format.md
+"Compatibility"). test/saves/v1.sav is a played level 20 Wizard with a
+scanned card in the pool (test/cards/roll-noter.txt), as version 1 first wrote
+it; never regenerate it.
+*/
+static void LoadV1(void *arg)
+{
+  Lenient(true);
+  InitSaves();
+  CHECK_EQ(NumSaves(), 1);
+  CHECK(LoadSaveAt(0));
+  CHECK_EQ(NumInstances(), 118);
+  CHECK_EQ(StatOf("Level"), 20);
+  CHECK_EQ(StatOf("HP"), 125);
+  CHECK_EQ(StatOf("Gold"), 2750);
+  CHECK_EQ(NumKnown(), 54);
+  CHECK_EQ(NumProfRows(), 12);
+  // the scanned card's packed code still names the same traps
+  CheckRoll(HashStr("Athletics"), 12, 0);
+  CHECK(Transcript("Topple: DC 13, Push"));
+}
+
+TEST(version_1_saves_load)
+{
+  EraseSaveMemory();
+  FILE *f = fopen("test/saves/v1.sav", "rb");
+  if (!f) Fail(__FILE__, __LINE__, "no test/saves/v1.sav");
+  for (int b, i = 0; (b = fgetc(f)) != EOF; i++) SAVE_DATA[i] = (u8)b;
+  fclose(f);
+  char *msg = Isolated(LoadV1, 0);
   if (msg) Fail(__FILE__, __LINE__, "loading: %s", msg);
 }

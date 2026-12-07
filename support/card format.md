@@ -214,12 +214,12 @@ always be shown as source.
 
 ## The symbol table
 
-The table is fixed for a card format version: it changes only with the
-version (`PAYLOAD_VERSION`), so a card packed once stays valid. Its source
+The table only grows within a card format version (`PAYLOAD_VERSION`), so a
+card packed once stays valid. Its source
 of truth is **`res/symbols.txt`**, which external tools read: one entry per
 line, `trap Name`, `stat Name` or `string text` (UTF-8; `#` lines are
 comments), an entry's number being its position among the entries, from 0.
-`tools/gensymbols.py` generates it; the packer only reads it, and packs it
+`tools/gensymbols.py` adds new entries to it; the packer only reads it, and packs it
 into the ROM resource `Symbols`.
 
 | Entry kind | Number | Holds | Taken from |
@@ -234,8 +234,8 @@ NUL-terminated texts (strings and stat names). The interpreter resolves a
 reference by index: a trap is dispatched by its hash, a stat fetched by its
 hash, a string pushed as its hash. Its text is registered at boot.
 
-**The table is append-only.** Tags store indices, so an entry's index never
-changes and entries are never removed. Renumbering bumps the format version.
+**The table is append-only.** Tags and the save's scanned cards store indices, so an
+entry's index never changes and entries are never removed. Renumbering bumps the format version.
 New entries come from new cards, traps and stats; a scanned card made against
 an older table still loads, and one made against a newer table carries its
 unknown strings inline (the write tool packs against the table it was given).
