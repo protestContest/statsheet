@@ -385,7 +385,7 @@ static void DrawChecks(RollView *d)
     EraseRect(&row);
     char *label = d->roll->test ? (i == 0 ? "Adv" : "Disadv") : "Crit";
     bool on = (d->roll->flags & CheckBit(d, i)) != 0;
-    i16 boxTop = row.top + 1 + (info.ascent - sz)/2;
+    i16 boxTop = row.top + 2 + (info.ascent - sz)/2;
     Rect box;
     SetRect(&box, row.left + 3, boxTop, row.left + 3 + sz, boxTop + sz);
     SetColor(Locked(d) ? DK_GRAY : BLACK);

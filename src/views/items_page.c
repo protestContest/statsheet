@@ -223,6 +223,13 @@ static void DrawAttunedStrip(void)
   FillRect(&rule, DK_GRAY);
 }
 
+// the highest selectable row: the last visible entry, or gold when empty
+static u32 LastSelectable(void)
+{
+  return NumVisible() ? rowFirstItem + NumVisible() - 1 : rowGold;
+}
+
+// the rows, the selection kept among them and in view
 static void LayoutList(ItemsPage *page)
 {
   // the list starts under the attunement strip when there is one
@@ -247,19 +254,10 @@ static void LayoutList(ItemsPage *page)
   i16 contentHeight = topPad + (rowFirstItem + NumVisible())*rowPitch + topPad;
   SetRect(&page->list.bounds, 0, 0, SCREEN_W - SCROLL_BAR_WIDTH, contentHeight);
   page->scroll.contentHeight = contentHeight;
-  i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
-  if (page->scroll.offset > contentHeight - viewH) page->scroll.offset = 0;
-}
-
-// the highest selectable row: the last visible entry, or gold when empty
-static u32 LastSelectable(void)
-{
-  return NumVisible() ? rowFirstItem + NumVisible() - 1 : rowGold;
-}
-
-static void ClampSelection(ItemsPage *page)
-{
   if (page->selected > LastSelectable()) page->selected = LastSelectable();
+  Rect row = RowRect(page->selected);
+  InsetRect(&row, 0, -topPad);
+  ScrollSettle(&page->scroll, &row);
 }
 
 // positions the cursor sprite without surfacing it — safe from the
@@ -324,13 +322,13 @@ static void ItemsPageDraw(View *view)
   DrawPageShell("Items");
   DrawAttunedStrip();
   DrawView((View*)&page->scroll);
+  if (!NumVisible()) DrawEmptyMessage(&page->scroll, "No items");
 }
 
 static void RefreshItemsPage(ItemsPage *page)
 {
   page->itemsSeen = ItemsVersion();
   LayoutList(page);
-  ClampSelection(page);
   RedrawPage();
   PlaceCursor(page);
 }
@@ -553,7 +551,6 @@ static void ItemsChanged(void)
   if (!page || !PageIsCurrent(&page->asView)) return;
   page->itemsSeen = ItemsVersion();
   LayoutList(page);
-  ClampSelection(page);
   InvalRect(&page->scroll.asView.bounds);
   MoveCursor(page);
 }
@@ -671,7 +668,6 @@ static void ItemsPageActivate(View *view, bool active)
   if (page->itemsSeen != ItemsVersion() || strip) {
     page->itemsSeen = ItemsVersion();
     LayoutList(page);
-    ClampSelection(page);
     RedrawPage();
   }
   PlaceCursor(page);

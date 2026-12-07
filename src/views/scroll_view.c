@@ -84,6 +84,29 @@ void ScrollTo(ScrollView *view, i16 offset)
   DrawScrollBar(view);
 }
 
+// after the content changed: keeps the offset in range and the content-space
+// rect in view, without drawing (the caller repaints)
+void ScrollSettle(ScrollView *view, Rect *rect)
+{
+  i16 viewHeight = view->asView.bounds.bottom - view->asView.bounds.top;
+  i16 offset = view->offset;
+  if (rect->bottom > offset + viewHeight) offset = rect->bottom - viewHeight;
+  if (rect->top < offset) offset = rect->top;
+  view->offset = Max(0, Min(offset, Max(0, view->contentHeight - viewHeight)));
+}
+
+// an empty page's message, centered over the (empty) list
+void DrawEmptyMessage(ScrollView *view, char *text)
+{
+  FontInfo info;
+  GetFontInfo(&info);
+  Rect *b = &view->asView.bounds;
+  SetColor(BLACK);
+  MoveTo((b->left + b->right - SCROLL_BAR_WIDTH - (i16)TextWidth(text))/2,
+      (b->top + b->bottom - LineHeight())/2 + info.ascent);
+  Print(text);
+}
+
 void ScrollBy(ScrollView *view, i16 delta)
 {
   ScrollTo(view, view->offset + delta);

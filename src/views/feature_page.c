@@ -93,7 +93,7 @@ static void RebuildRows(FeaturePage *page)
   Feature **fs = Alloc((n ? n : 1) * sizeof(Feature*));
   u8 *rank = Alloc(n ? n : 1);
   bool *core = Alloc((n ? n : 1) * sizeof(bool));
-  i32 top = 0;
+  i32 top = StatValue("Level");
   u32 shown = 0;
   for (u32 i = 0; i < n; i++) {
     Feature *f = FeatureAt(i);
@@ -110,14 +110,12 @@ static void RebuildRows(FeaturePage *page)
     if (IsCharacterRoot(fs[i]) || !(fs[i]->flags & INST_PINNED)) continue;
     PushRow(page, fs[i], 0);
   }
-  // each level, newest first, under its header
+  // each level, newest first, under its header, whatever it brought
   for (i32 l = top; l >= 0; l--) {
-    bool header = false;
+    if (l > 0) PushRow(page, nil, l);
     for (u32 r = 0; r < 3; r++) {
       for (u32 i = 0; i < n; i++) {
         if (fs[i]->level != l || rank[i] != r || IsCharacterRoot(fs[i]) || core[i]) continue;
-        if (!header && l > 0) PushRow(page, nil, l);
-        header = true;
         PushRow(page, fs[i], 0);
       }
     }
@@ -225,7 +223,7 @@ static void PlaceCursor(FeaturePage *page)
 static void ScrollSelectionVisible(FeaturePage *page)
 {
   Rect r = page->rowRects[page->selected];
-  r.top -= topPad;
+  r.top = page->selected <= 1 && !IsStop(page, 0) ? 0 : r.top - topPad;  // a label above shows too
   r.bottom += topPad;
   ScrollToVisible(&page->scroll, &r);
 }
@@ -321,6 +319,7 @@ static void FeaturePageDraw(View *view)
   FeaturePage *page = (FeaturePage*)view;
   DrawPageShell("Features");
   DrawView((View*)&page->scroll);
+  if (!VecCount(page->rows)) DrawEmptyMessage(&page->scroll, "No features");
 }
 
 static bool FeaturePageInput(View *view, u16 input)

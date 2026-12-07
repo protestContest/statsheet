@@ -286,6 +286,8 @@ void InitScrollView(ScrollView *view, Rect *bounds, View *child, i16 contentHeig
 void ScrollTo(ScrollView *view, i16 offset);
 void ScrollBy(ScrollView *view, i16 delta);
 void ScrollToVisible(ScrollView *view, Rect *rect);
+void ScrollSettle(ScrollView *view, Rect *rect);
+void DrawEmptyMessage(ScrollView *view, char *text);
 
 struct StatPage;
 

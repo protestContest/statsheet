@@ -500,6 +500,6 @@ void RunActionMenu(void)
     // once its RunMenu returns), so the pop-time reactivation saw stale
     // state — activate again so the page rebuilds before the repaint
     ActivateView(GetPageList(), true);
+    RedrawPage();  // whatever the flow changed; closing the menus alone repaints their hole
   }
-  RedrawPage();  // whatever the menus and flows covered
 }

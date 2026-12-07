@@ -111,6 +111,7 @@ static void MoveSelection(StatPage *page, u32 selected)
   Rect r = *SelectedBounds(page);
   r.top -= 4;     // inflate by the content padding: keep a sliver of the
   r.bottom += 4;  // neighboring row in view past the selection
+  if (page->cells[selected].row == 0) r.top = 0;  // the first header too
   ScrollToVisible(&page->scroll, &r);
   PlaceCursor(page);
 }

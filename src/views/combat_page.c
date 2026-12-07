@@ -34,6 +34,7 @@ typedef struct {
   bool again;        // the list was opened by Take another
   CombatList list;   // the right column: what the rail's row opens
   u32 listSel, listOffset;
+  u32 shown;         // what the rail and the list showed when last painted (Contents)
   u32 cursorSprite;
   bool added;        // in the page list
   bool inited;
@@ -95,6 +96,7 @@ static i16 ListLeft(void) { return RailWidth(); }
 static i16 ListRowTop(u32 row) { return (i16)(Top() + topPad + (i16)row*LineHeight()); }
 static u32 ListVisible(void) { return (u32)((SCREEN_H - Top() - 2*topPad)/LineHeight()); }
 static bool ListScrolls(CombatPage *p) { return VecCount(p->list.items) > ListVisible(); }
+static i16 ListRight(CombatPage *p) { return SCREEN_W - (ListScrolls(p) ? SCROLL_BAR_WIDTH : 0); }
 
 static void PlaceCursor(CombatPage *p)
 {
@@ -130,6 +132,14 @@ static void DrawRail(CombatPage *p)
   }
 }
 
+// the scroll bar: the right edge, flush with the title bar and the screen
+static void DrawBar(CombatPage *p)
+{
+  if (!ListScrolls(p)) return;
+  Rect bar = {ListRight(p), Top(), SCREEN_W, SCREEN_H};
+  DrawListScrollbar(&bar, VecCount(p->list.items), ListVisible(), p->listOffset);
+}
+
 static void DrawList(CombatPage *p)
 {
   FontInfo info;
@@ -137,19 +147,16 @@ static void DrawList(CombatPage *p)
   Rect area = {ListLeft(), Top(), SCREEN_W, SCREEN_H};
   FillRect(&area, BG);
   u32 n = VecCount(p->list.items);
-  i16 right = SCREEN_W - listPad - (ListScrolls(p) ? SCROLL_BAR_WIDTH + 2 : 0);
+  i16 right = ListRight(p) - listPad;
   u32 last = Min(p->listOffset + ListVisible(), n);
   for (u32 i = p->listOffset; i < last; i++) {
     MenuItem *m = &p->list.items[i];
+    Rect row = {area.left, ListRowTop(i - p->listOffset), area.right, ListRowTop(i - p->listOffset + 1)};
+    if (!RectVisible(&row)) continue;
     DrawListRow(ListLeft() + listGutter, right, ListRowTop(i - p->listOffset) + info.ascent,
         m->label, m->detail, m->disabled, false);
   }
-  if (ListScrolls(p)) {
-    Rect bar;
-    SetRect(&bar, SCREEN_W - 3 - SCROLL_BAR_WIDTH, Top() + topPad, SCREEN_W - 3,
-        ListRowTop(ListVisible()));
-    DrawListScrollbar(&bar, n, ListVisible(), p->listOffset);
-  }
+  DrawBar(p);
 }
 
 static void CombatPageDraw(View *view)
@@ -160,18 +167,62 @@ static void CombatPageDraw(View *view)
   DrawList(p);
 }
 
+static u32 Mix(u32 h, u32 n) { return h*33 + n; }
+
+// a hash of everything the rail and the list show
+static u32 Contents(CombatPage *p)
+{
+  u32 h = Mix(NumRail(), Turn());
+  for (u32 i = 0; i < NumRail(); i++) {
+    char *d = RailDetail(i);
+    h = Mix(Mix(Mix(h, HashStr(RailLabel(i))), d ? HashStr(d) : 0), RailDone(i));
+  }
+  for (u32 i = 0; i < VecCount(p->list.items); i++) {
+    MenuItem *m = &p->list.items[i];
+    h = Mix(Mix(Mix(h, HashStr(m->label)), m->detail ? HashStr(m->detail) : 0), m->disabled);
+  }
+  return Mix(h, p->listOffset);
+}
+
+// repaints what's under the title bar, only when what it shows changed
 static void Repaint(CombatPage *p)
 {
-  RedrawPage();
+  u32 now = Contents(p);
+  if (now != p->shown) {
+    Rect r = {0, Top(), SCREEN_W, SCREEN_H};
+    InvalRect(&r);
+  }
+  p->shown = now;
   PlaceCursor(p);
 }
 
+// the list alone (the rail's cursor moved to another row)
+static void RepaintList(CombatPage *p)
+{
+  u32 now = Contents(p);
+  if (now != p->shown) {
+    Rect r = {ListLeft(), Top(), SCREEN_W, SCREEN_H};
+    InvalRect(&r);
+  }
+  p->shown = now;
+  PlaceCursor(p);
+}
+
+// the list's rows scroll as pixels, the exposed ones repainted
 static void MoveListSel(CombatPage *p, u32 sel)
 {
+  u32 old = p->listOffset;
   p->listSel = sel;
   if (sel < p->listOffset) p->listOffset = sel;
   if (sel >= p->listOffset + ListVisible()) p->listOffset = sel - ListVisible() + 1;
-  Repaint(p);
+  if (p->listOffset != old) {
+    Rect rows = {ListLeft(), ListRowTop(0), ListRight(p), ListRowTop(ListVisible())};
+    ScrollRect(&rows, 0, (i16)(((i32)old - (i32)p->listOffset)*LineHeight()));
+    UpdateScreen();
+    DrawBar(p);
+    p->shown = Contents(p);
+  }
+  PlaceCursor(p);
 }
 
 // a used row: Take another (the DM granted one) or Mark unused; true to
@@ -241,6 +292,7 @@ static void ListPress(CombatPage *p)
   if (p->listSel >= VecCount(p->list.items) || p->list.items[p->listSel].disabled) return;
   CombatList l = p->list;
   p->list = (CombatList){.kind = LIST_NONE};
+  RebuildList(p);  // its own copy to show meanwhile
   bool done = PickCombatList(&l, p->listSel, p->again);
   FreeCombatList(&l);
   if (!InCombat()) {  // a flow ended combat
@@ -289,7 +341,7 @@ static bool CombatPageInput(View *view, u16 input)
     p->railSel = sel;
     p->listSel = p->listOffset = 0;
     RebuildList(p);
-    Repaint(p);
+    RepaintList(p);
   }
   u32 extra;
   bool hasList = RailList(p->railSel, &extra) != LIST_NONE;
@@ -308,8 +360,7 @@ static void CombatPageActivate(View *view, bool active)
   Refresh(p);
   if (p->inList && !VecCount(p->list.items)) p->inList = false;
   if (p->listSel >= p->listOffset + ListVisible()) p->listOffset = 0;
-  InvalRect(&view->bounds);
-  PlaceCursor(p);
+  Repaint(p);
 }
 
 static void InitCombatPage(CombatPage *p)

@@ -107,9 +107,19 @@ static Card *VisibleSpell(u32 n)
 // the prepared ones
 static bool preparedOnly;
 
-// rebuilds the listed spells for the filter, resizing the scroll content
+static Rect SelectedRow(SpellbookPage *page)
+{
+  Rect row;
+  SetRect(&row, sideMargin, page->selected*rowHeight,
+      SCREEN_W - SCROLL_BAR_WIDTH - sideMargin, (page->selected + 1)*rowHeight);
+  return row;
+}
+
+// rebuilds the listed spells for the filter, resizing the scroll content;
+// the selected spell stays selected (or, gone, the next one), and in view
 static void RebuildVisible(SpellbookPage *page)
 {
+  u32 was = page->selected < VisibleCount() ? page->visible[page->selected] : 0;
   FreeVec(page->visible);
   page->visible = 0;
   // the book, plus the claims (a claimed spell is in the prepared union),
@@ -130,13 +140,15 @@ static void RebuildVisible(SpellbookPage *page)
   page->preparedSeen = PreparedVersion();
 
   u32 count = VecCount(page->visible);
-  if (page->selected >= count) page->selected = count ? count - 1 : 0;
+  page->selected = 0;
+  while (page->selected + 1 < count && page->visible[page->selected] < was) page->selected++;
 
   i16 contentH = (i16)count*rowHeight + 4;  // a little bottom padding
-  i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
   page->list.bounds.bottom = contentH;
   page->scroll.contentHeight = contentH;
-  if (page->scroll.offset > contentH - viewH) page->scroll.offset = 0;
+  Rect row = SelectedRow(page);
+  InsetRect(&row, 0, -4);
+  ScrollSettle(&page->scroll, &row);
 }
 
 // list ------------------------------------------------------------------
@@ -223,20 +235,17 @@ static void SpellListDraw(View *view)
   }
 }
 
-static Rect SelectedRow(SpellbookPage *page)
-{
-  Rect row;
-  SetRect(&row, sideMargin, page->selected*rowHeight,
-      SCREEN_W - SCROLL_BAR_WIDTH - sideMargin, (page->selected + 1)*rowHeight);
-  return row;
-}
-
 static void PlaceCursor(SpellbookPage *page)
 {
+  if (!VisibleCount()) {
+    HideSprite(page->cursorSprite);
+    return;
+  }
   Rect r = SelectedRow(page);
   Rect *sb = &page->scroll.asView.bounds;
   OffsetRect(&r, sb->left, sb->top - page->scroll.offset);
   PlaceSprite(page->cursorSprite, r.left - 10, (r.top + r.bottom)/2 - 3);
+  ShowSprite(page->cursorSprite);
 }
 
 // detail ----------------------------------------------------------------
@@ -444,6 +453,7 @@ static void SpellbookPageDraw(View *view)
   DrawPageShell(preparedOnly ? "Prepared Spells" : "Spellbook");
   DrawSlotHeader();
   DrawView((View*)&page->scroll);
+  if (!VisibleCount()) DrawEmptyMessage(&page->scroll, preparedOnly ? "No prepared spells" : "No spells");
 }
 
 static void MoveSelection(SpellbookPage *page, u32 selected)
@@ -636,9 +646,8 @@ static void SpellbookPageActivate(View *view, bool active)
     RebuildVisible(page);
     RedrawPage();
   }
-  if (active && NumSpells() > 0) {
+  if (active) {
     PlaceCursor(page);
-    ShowSprite(page->cursorSprite);
   } else {
     HideSprite(page->cursorSprite);
   }

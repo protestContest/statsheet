@@ -102,6 +102,16 @@ static void EffectsListDraw(View *view)
   }
 }
 
+static Rect SelectedRow(EffectsPage *page)
+{
+  Rect row;
+  SetRect(&row, sideMargin, topPad + page->selected*rowPitch,
+      SCREEN_W - SCROLL_BAR_WIDTH - sideMargin,
+      topPad + (page->selected + 1)*rowPitch);
+  return row;
+}
+
+// the rows, the selection kept among them and in view
 static void LayoutList(EffectsPage *page)
 {
   RebuildRows();
@@ -120,17 +130,11 @@ static void LayoutList(EffectsPage *page)
   i16 contentHeight = topPad + NumRows()*rowPitch + topPad;
   SetRect(&page->list.bounds, 0, 0, SCREEN_W - SCROLL_BAR_WIDTH, contentHeight);
   page->scroll.contentHeight = contentHeight;
-  i16 viewH = page->scroll.asView.bounds.bottom - page->scroll.asView.bounds.top;
-  if (page->scroll.offset > contentHeight - viewH) page->scroll.offset = 0;
-}
-
-static Rect SelectedRow(EffectsPage *page)
-{
-  Rect row;
-  SetRect(&row, sideMargin, topPad + page->selected*rowPitch,
-      SCREEN_W - SCROLL_BAR_WIDTH - sideMargin,
-      topPad + (page->selected + 1)*rowPitch);
-  return row;
+  u32 count = NumRows();
+  if (page->selected >= count) page->selected = count ? count - 1 : 0;
+  Rect row = SelectedRow(page);
+  InsetRect(&row, 0, -topPad);
+  ScrollSettle(&page->scroll, &row);
 }
 
 // positions the cursor sprite without surfacing it — safe from the
@@ -169,14 +173,13 @@ static void EffectsPageDraw(View *view)
   EffectsPage *page = (EffectsPage*)view;
   DrawPageShell("Effects");
   DrawView((View*)&page->scroll);
+  if (!NumRows()) DrawEmptyMessage(&page->scroll, "No effects");
 }
 
 static void RefreshEffectsPage(EffectsPage *page)
 {
   page->effectsSeen = EffectsVersion();
   LayoutList(page);
-  u32 count = NumRows();
-  if (page->selected >= count) page->selected = count ? count - 1 : 0;
   RedrawPage();
   PlaceCursor(page);
 }
@@ -253,8 +256,6 @@ static void EffectsChanged(void)
   if (!page || !PageIsCurrent(&page->asView)) return;
   page->effectsSeen = EffectsVersion();
   LayoutList(page);
-  u32 count = NumRows();
-  if (page->selected >= count) page->selected = count ? count - 1 : 0;
   InvalRect(&page->scroll.asView.bounds);
   MoveCursor(page);  // covers removals with no reactivation to follow
 }
@@ -392,8 +393,6 @@ static void EffectsPageActivate(View *view, bool active)
   if (page->effectsSeen != EffectsVersion()) {
     page->effectsSeen = EffectsVersion();
     LayoutList(page);
-    u32 count = NumRows();
-    if (page->selected >= count) page->selected = count ? count - 1 : 0;
     RedrawPage();
   }
   PlaceCursor(page);
