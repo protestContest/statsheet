@@ -483,6 +483,7 @@ i32 RunNumberPrompt(char *title, i32 initial, i32 min, i32 max);
 // a modal yes/no confirm (confirm.c): a message over two buttons, the no
 // button rightmost and pre-selected as the safe out. True for yes.
 bool RunConfirm(char *text, char *yesLabel, char *noLabel);
+i32 RunButtons(char *text, char **labels, u32 num);  // the button chosen, -1 for [B]
 
 // the card-scan flow (scan_dialog.c): scan dialog -> preview -> commit,
 // looping until dismissed (design.md "Data Cards")

@@ -658,6 +658,7 @@ bool UseItemAt(u32 n)
   if (!ItemOnUse(item->def) && ItemIsTool(item->def)) return UseTool(item);
   if (!ItemOnUse(item->def)) return false;
   u32 id = item->id;
+  if (!MayAct(ItemTime(item))) return false;
   BeginEntry(ItemTime(item));
   i32 consumed = RunItemUse(item);
   EndEntry(consumed >= 0);

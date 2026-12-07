@@ -18,7 +18,8 @@ turn.start, then the death save when dying) and persists until End Turn.
 What a flow spends is marked wherever it starts: an entry chosen from a turn
 list spends its list's action once it goes ahead, and a flow outside any
 entry (a cast from the spellbook or a hook, an attack, an item's Use) spends
-its own time. Spending an already-used action warns but never blocks.
+its own time. A flow asks before it starts: an already-used action is
+performed anyway or not at all, and between turns whether to start one.
 */
 
 static bool inCombat;
@@ -101,14 +102,6 @@ void EndTurn(void)
   ClearTurnRows();
 }
 
-static void Warn(char *what)
-{
-  static char msg[48];
-  char *c = StrAppend(msg, msg + sizeof msg - 1, "You've already used your ");
-  StrAppend(c, msg + sizeof msg - 1, what);
-  Alert(msg);
-}
-
 static u32 TimeOf(u32 time) { return time ? time : HashStr("Action"); }
 
 static bool Spent(u32 time)
@@ -119,16 +112,30 @@ static bool Spent(u32 time)
   return ActionUsed();
 }
 
-static void WarnSpent(u32 time)
+static char *SpentMessage(u32 time)
 {
+  static char msg[48];
   time = TimeOf(time);
-  if (!Spent(time) || takingAnother) return;
-  Warn(time == HashStr("Bonus") ? "Bonus Action"
+  char *c = StrAppend(msg, msg + sizeof msg - 1, "You've already used your ");
+  StrAppend(c, msg + sizeof msg - 1, time == HashStr("Bonus") ? "Bonus Action"
      : time == HashStr("React") ? "reaction this round" : "Action");
+  return msg;
+}
+
+static bool PerformAnyway(u32 time)
+{
+  return RunConfirm(SpentMessage(time), "Perform anyway", "Cancel");
+}
+
+// between turns only the reaction is tracked
+static bool Tracked(u32 time)
+{
+  return inCombat && (turnOpen || TimeOf(time) == HashStr("React"));
 }
 
 static void Mark(u32 time)
 {
+  if (!Tracked(time)) return;
   time = TimeOf(time);
   if (time == HashStr("Bonus")) UpdateStat(GetStat("BonusActionUsed"), 1);
   else if (time == HashStr("React")) UpdateStat(GetStat("ReactionUsed"), 1);
@@ -157,17 +164,46 @@ static bool Paid(void)
   return false;
 }
 
+bool MaySpend(u32 time)
+{
+  if (!Tracked(time) || takingAnother || Paid() || !Spent(time)) return true;
+  return PerformAnyway(time);
+}
+
+// the player's own action, not one inside another: a hook's, an entry's or a roll's
+static bool Outermost(void)
+{
+  if (entryDepth || HookRunning()) return false;
+  for (Frame *f = CurrentFrame(); f; f = f->parent) {
+    for (u32 i = 0; i < VecCount(f->keys); i++) {
+      if (f->keys[i] == HashStr("Kind")) return false;
+    }
+  }
+  return true;
+}
+
+bool MayStart(void)
+{
+  if (!inCombat || turnOpen || !Outermost()) return true;
+  static char *labels[] = {"Yes", "No"};
+  i32 pick = RunButtons("Start turn?", labels, 2);
+  if (pick == 0) StartTurn();
+  return pick == 1;
+}
+
+bool MayAct(u32 time)
+{
+  return MayStart() && MaySpend(time);
+}
+
 void SpendTime(u32 time)
 {
-  if (!inCombat || Paid()) return;
-  WarnSpent(time);
-  Mark(time);
+  if (!Paid()) Mark(time);
 }
 
 void SpendTimeNow(u32 time)
 {
-  if (!inCombat) return;
-  WarnSpent(time);
+  if (Tracked(time) && Spent(time) && !takingAnother) Alert(SpentMessage(time));
   Mark(time);
 }
 
@@ -181,27 +217,31 @@ void BeginEntry(u32 time)
   e->time = time;
   e->paidOuter = paidOuter;
   if (time == HashStr("Bonus")) SetField(e->frame, HashStr("AttackFrom"), (i32)time);
-  if (inCombat && time && !paidOuter) WarnSpent(time);
 }
 
 void EndEntry(bool done)
 {
   Assert(entryDepth > 0);
   Entry *e = &entries[--entryDepth];
-  if (inCombat && done && e->time && !e->paidOuter) Mark(e->time);
+  if (done && e->time && !e->paidOuter) Mark(e->time);
   CloseFrame(e->frame);
 }
 
 static i32 PerAction(void) { return Max(1, StatValue("Attacks")); }
 
-void AttackWarn(void)
+static bool AttackSpent(void)
 {
-  if (inCombat && attacksUsed % PerAction() == 0 && ActionUsed() && !takingAnother) Warn("Action");
+  return TurnOpen() && attacksUsed % PerAction() == 0 && ActionUsed() && !takingAnother;
+}
+
+bool MayAttack(void)
+{
+  return !AttackSpent() || PerformAnyway(HashStr("Action"));
 }
 
 void AttackMade(void)
 {
-  if (!inCombat) return;
+  if (!TurnOpen()) return;
   if (!ActionUsed()) attacksUsed = 0;  // unchecked on the Stats page: afresh
   if (attacksUsed % PerAction() == 0) SetActionUsed(true);  // a new Attack action
   attacksUsed++;
@@ -216,12 +256,12 @@ i32 AttacksInAction(void)
 i32 CombatField(void) { return inCombat ? 1 : 0; }
 
 // ^UseAttack: a rule that replaces one of the Attack action's attacks with
-// something that isn't an attack roll (Breath Weapon): it warns and counts
-// like one
+// something that isn't an attack roll (Breath Weapon): it counts like one,
+// with an alert when the Action was already used
 void TrapUseAttack(CalcState *state)
 {
   (void)state;
-  AttackWarn();
+  if (AttackSpent()) Alert(SpentMessage(HashStr("Action")));
   AttackMade();
 }
 

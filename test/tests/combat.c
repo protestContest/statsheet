@@ -31,6 +31,14 @@ static i32 EvalAs(Instance *inst, char *code)
   return v;
 }
 
+static i32 AllSlotsUsed(void)
+{
+  i32 n = 0;
+  char name[] = "L0SlotsUsed";
+  for (char l = '1'; l <= '9'; l++) { name[1] = l; n += StatOf(name); }
+  return n;
+}
+
 // Shield ends at the start of your next turn, which also clears the reaction
 TEST(shield_ends_at_your_next_turn)
 {
@@ -50,7 +58,7 @@ TEST(shield_ends_at_your_next_turn)
   EndCombat();
 }
 
-// a Bonus Action spell uses up the Bonus Action; a second warns. ^CastAt
+// a Bonus Action spell uses up the Bonus Action; a second asks first. ^CastAt
 // spends no time: its caller pays
 TEST(bonus_action_spell_spends_it)
 {
@@ -63,11 +71,17 @@ TEST(bonus_action_spell_spends_it)
   Answer(1);  // cast it unprepared
   EvalCode("\"Misty Step\" ^Cast");
   CHECK_EQ(StatOf("BonusActionUsed"), 1);
+  i32 used = AllSlotsUsed();
+  Answer(0);  // Cancel: nothing is paid
+  EvalCode("\"Misty Step\" ^Cast");
+  CHECK(Transcript("already used your Bonus Action"));
+  CHECK_EQ(AllSlotsUsed(), used);
+  Answer(1);  // Perform anyway
   Answer(0);
   Answer(1);  // a second slot this turn
   Answer(1);
   EvalCode("\"Misty Step\" ^Cast");
-  CHECK(Transcript("already used your Bonus Action"));
+  CHECK_EQ(AllSlotsUsed(), used + 1);
   EndCombat();
   CHECK_EQ(StatOf("BonusActionUsed"), 0);  // End Combat clears the turn state
 }
@@ -126,14 +140,6 @@ TEST(second_slot_in_a_turn_confirms)
   EndCombat();
 }
 
-static i32 AllSlotsUsed(void)
-{
-  i32 n = 0;
-  char name[] = "L0SlotsUsed";
-  for (char l = '1'; l <= '9'; l++) { name[1] = l; n += StatOf(name); }
-  return n;
-}
-
 // a spell paid for inside another cast (Contingency's stored spell) is part
 // of that cast: the second slot doesn't confirm
 TEST(a_nested_pay_is_one_cast)
@@ -182,6 +188,60 @@ TEST(attack_action_counts_attacks)
   CHECK_EQ(AttacksInAction(), 2);
   EvalCode("^UseAttack");  // a third: a new Attack action, whose Action is spent
   CHECK(Transcript("already used your Action"));
+  EndCombat();
+}
+
+/*
+Between turns an action asks "Start turn?": Yes starts it and calls the action
+off, No performs it untracked (a reaction still counts), [B] calls it off.
+*/
+TEST(action_between_turns_asks_to_start)
+{
+  Lenient(true);
+  LearnSpell(HashStr("Mage Armor"), 0);
+  PrepareSpell(HashStr("Mage Armor"));
+  LearnSpell(HashStr("Shield"), 0);
+  PrepareSpell(HashStr("Shield"));
+  BeginCombat();
+  i32 used = AllSlotsUsed();
+  Answer(-1);
+  CHECK_EQ(Cast(FindSpell(HashStr("Mage Armor"))), -1);
+  CHECK(!TurnOpen());
+  Answer(0);  // Yes
+  CHECK_EQ(Cast(FindSpell(HashStr("Mage Armor"))), -1);
+  CHECK(TurnOpen());
+  CHECK_EQ(AllSlotsUsed(), used);
+  EndTurn();
+  Answer(1);  // No
+  Answer(0);  // a level 1 slot
+  CHECK_EQ(Cast(FindSpell(HashStr("Mage Armor"))), 1);
+  CHECK(!ActionUsed());
+  CHECK(!TurnOpen());
+  Answer(1);  // No
+  Answer(0);
+  CHECK_EQ(Cast(FindSpell(HashStr("Shield"))), 1);
+  CHECK_EQ(StatOf("ReactionUsed"), 1);
+  CHECK_EQ(TranscriptCount("Start turn?"), 4);
+  EndCombat();
+}
+
+// inside another action (a hook's, an entry's) nothing asks to start a turn
+TEST(reaction_list_does_not_ask_to_start)
+{
+  Lenient(true);
+  LearnSpell(HashStr("Shield"), 0);
+  PrepareSpell(HashStr("Shield"));
+  BeginCombat();
+  CombatList l;
+  BuildCombatList(&l, LIST_REACT, 0);
+  u32 row = 0;
+  while (row < VecCount(l.items) && !StrEq(l.items[row].label, "Shield")) row++;
+  CHECK(row < VecCount(l.items));
+  Answer(0);  // a level 1 slot
+  CHECK(PickCombatList(&l, row, false));
+  FreeCombatList(&l);
+  CHECK(!Transcript("Start turn?"));
+  CHECK_EQ(StatOf("ReactionUsed"), 1);
   EndCombat();
 }
 

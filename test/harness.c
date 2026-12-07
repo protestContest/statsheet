@@ -206,6 +206,18 @@ bool __wrap_RunConfirm(char *text, char *yesLabel, char *noLabel)
   return NextAnswer(text, autoPlay) != 0;
 }
 
+// the button's index (-1 = [B]); the last one, unscripted
+i32 __wrap_RunButtons(char *text, char **labels, u32 num)
+{
+  char prompt[512];
+  int n = snprintf(prompt, sizeof prompt, "%s", text);
+  for (u32 i = 0; i < num && n < (int)sizeof prompt - 1; i++) {
+    n += snprintf(prompt + n, sizeof prompt - n, " [%s]", labels[i]);
+  }
+  HarnessLog("buttons", prompt);
+  return NextAnswer(prompt, autoPlay ? 0 : (i32)num - 1);
+}
+
 i32 __wrap_RunNumberPrompt(char *title, i32 initial, i32 min, i32 max)
 {
   HarnessLog("number", title);

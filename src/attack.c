@@ -368,7 +368,7 @@ static bool RunAttackOffer(AttackOffer *o, u32 from)
 {
   bool counted = from == HashStr("Attack") && CountsAsAttack(o);
   u32 own = CountsAsAttack(o) ? from : 0;  // a spell's or quote's attack isn't the list's
-  if (counted) AttackWarn();
+  if (counted && !MayAttack()) return false;
   bool done;
   if (o->builtin) {
     done = o->builtin(own);
@@ -448,6 +448,7 @@ bool ChooseAttack(void)
 // against `Attacks`; a spell in it pays its own casting time
 void RunChosenAttack(void)
 {
+  if (!MayStart()) return;
   BeginEntry(0);
   RunAttackOffer(&chosenAttack, HashStr("Attack"));
   EndEntry(false);

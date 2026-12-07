@@ -3,11 +3,12 @@
 #include "views.h"
 
 /*
-A modal yes/no confirm: a message over two buttons. [Left]/[Right] select,
-[A] chooses, [B] declines. RunConfirm returns true for the yes button. The
-no button sits rightmost and starts selected — the caller words yes as the
-action being confirmed ("Cast") and no as the safe out ("Don't Cast"), so
-a reflexive [A] never commits the risky path.
+A modal question: a message over a row of buttons. [Left]/[Right] select,
+[A] chooses, [B] backs out. RunButtons returns the chosen button, or -1 for
+[B], starting on the first. RunConfirm is two of them: yes, and rightmost,
+no, where it starts — the caller words yes as the action being confirmed
+("Cast") and no as the safe out ("Don't Cast"), so a reflexive [A] never
+commits the risky path.
 */
 
 #define windowPad 8
@@ -16,10 +17,11 @@ a reflexive [A] never commits the risky path.
 typedef struct {
   View asView;
   char *text;
-  char *labels[2];  // 0 = yes (left), 1 = no (right, default)
+  char **labels;    // left to right
+  i16 num;
   i16 sel;          // selected button
   bool pressed;
-  bool choseYes;
+  i32 chosen;       // -1: backed out
 } ConfirmDialog;
 
 static i16 ButtonW(ConfirmDialog *d, i16 n)
@@ -30,7 +32,7 @@ static i16 ButtonW(ConfirmDialog *d, i16 n)
 static void ButtonRect(ConfirmDialog *d, i16 n, Rect *out)
 {
   i16 right = d->asView.bounds.right - windowPad - 2;
-  if (n == 0) right -= ButtonW(d, 1) + 8;
+  for (i16 i = d->num - 1; i > n; i--) right -= ButtonW(d, i) + 8;
   i16 top = d->asView.bounds.bottom - windowPad - buttonH;
   SetRect(out, right - ButtonW(d, n), top, right, top + buttonH);
 }
@@ -41,7 +43,7 @@ static void DrawConfirmButtons(ConfirmDialog *d)
   GetFontInfo(&info);
   SetBackground(WIN_BG);
 
-  for (i16 n = 0; n < 2; n++) {
+  for (i16 n = 0; n < d->num; n++) {
     Rect r;
     ButtonRect(d, n, &r);
     bool sel = d->sel == n;
@@ -99,9 +101,10 @@ static bool ConfirmInput(View *view, u16 input)
 {
   ConfirmDialog *d = (ConfirmDialog*)view;
 
-  if ((KeyPressed(BTN_LEFT) && d->sel == 1)
-      || (KeyPressed(BTN_RIGHT) && d->sel == 0)) {
-    d->sel = 1 - d->sel;
+  i16 move = KeyPressed(BTN_LEFT) && d->sel > 0 ? -1
+      : KeyPressed(BTN_RIGHT) && d->sel + 1 < d->num ? 1 : 0;
+  if (move) {
+    d->sel += move;
     d->pressed = false;
     DrawConfirmButtons(d);
   }
@@ -110,27 +113,25 @@ static bool ConfirmInput(View *view, u16 input)
     DrawConfirmButtons(d);
   }
   if (KeyReleased(BTN_A) && d->pressed) {
-    d->choseYes = d->sel == 0;
+    d->chosen = d->sel;
     return true;
   }
-  if (KeyPressed(BTN_B)) {
-    d->choseYes = false;
-    return true;
-  }
+  if (KeyPressed(BTN_B)) return true;
   return false;
 }
 
-bool RunConfirm(char *text, char *yesLabel, char *noLabel)
+static i32 RunDialog(char *text, char **labels, u32 num, u32 start)
 {
   ConfirmDialog d;
   d.text = text;
-  d.labels[0] = yesLabel;
-  d.labels[1] = noLabel;
-  d.sel = 1;  // the safe out starts selected
+  d.labels = labels;
+  d.num = (i16)num;
+  d.sel = (i16)start;
   d.pressed = false;
-  d.choseYes = false;
+  d.chosen = -1;
 
-  i16 buttonsW = ButtonW(&d, 0) + 8 + ButtonW(&d, 1);
+  i16 buttonsW = -8;
+  for (i16 i = 0; i < d.num; i++) buttonsW += ButtonW(&d, i) + 8;
   i16 width = Max(WidestLine(text) + 4, buttonsW + 4) + 2*windowPad;
   width = Min(width, SCREEN_W);
   i16 height = windowPad + (i16)NumLines(text)*LineHeight() + 6 + buttonH + windowPad;
@@ -143,5 +144,16 @@ bool RunConfirm(char *text, char *yesLabel, char *noLabel)
   InitView(&d.asView, &bounds, ConfirmDraw, ConfirmInput, nil, nil);
 
   Run(&d.asView);
-  return d.choseYes;
+  return d.chosen;
+}
+
+i32 RunButtons(char *text, char **labels, u32 num)
+{
+  return RunDialog(text, labels, num, 0);
+}
+
+bool RunConfirm(char *text, char *yesLabel, char *noLabel)
+{
+  char *labels[] = {yesLabel, noLabel};
+  return RunDialog(text, labels, 2, 1) == 0;
 }

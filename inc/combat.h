@@ -20,15 +20,26 @@ void NoteSlotSpent(void);
 void SetActionUsed(bool on);
 bool Moved(void);
 void SetMoved(bool on);
-// a flow's own cost (a cast, an item's Use): in combat, warn when already
-// spent and mark it; nothing inside an entry that paid already
+/*
+Asked before an action goes ahead and pays anything; false calls it off.
+MayStart: between turns, "Start turn?" (Yes starts the turn and calls the
+action off, No performs it untracked, [B] calls it off), but not inside
+another action (a hook's, an entry's, a roll's). MaySpend: a time already
+spent, "Perform anyway"; nothing inside an entry that paid, or for a row taken
+again. MayAct: both.
+*/
+bool MayStart(void);
+bool MaySpend(u32 time);
+bool MayAct(u32 time);
+// a flow's own cost (a cast, an item's Use): in combat, mark it (between
+// turns, only a reaction); nothing inside an entry that paid already
 void SpendTime(u32 time);
-// a card's explicit spend (^SpendTime): always warns and marks, in combat
+// a card's explicit spend (^SpendTime): marks it, with an alert when it was
+// already spent
 void SpendTimeNow(u32 time);
 /*
-A turn-list entry (or an item's Use): Begin warns when its time is already
-spent (unless the player chose to take another), opens the entry's frame and
-runs; End marks the time when the entry went ahead. Inside an entry that paid
+A turn-list entry (or an item's Use), once MaySpend lets it: Begin opens the
+entry's frame; End marks the time when the entry went ahead. Inside an entry that paid
 (time nonzero), the flows spend nothing more, unless nested in a roll (a
 smite cast from an attack's damage roll). A Bonus Action entry's frame holds
 AttackFrom "Bonus".
@@ -38,11 +49,11 @@ void EndEntry(bool done);
 void SetTakingAnother(bool on);  // the turn row's "Take another": no warning
 /*
 The Attack action holds `Attacks` attacks: an attack from it (AttackFrom
-"Attack") warns before it rolls when it would start a new Attack action with
+"Attack") asks before it rolls when it would start a new Attack action with
 the Action already used, and counts once it went ahead (the first spends the
 Action).
 */
-void AttackWarn(void);
+bool MayAttack(void);
 void AttackMade(void);
 i32 AttacksInAction(void);  // attacks made in the current Attack action, 0 for none
 i32 CombatField(void);         // "Combat" ^Context

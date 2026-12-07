@@ -267,7 +267,7 @@ its own casting time).
   ^SpendTime, or its Reaction spell's cast does.
 - React: reaction.list's offers, your prepared Reaction spells, the Uses of
   items whose own time is Reaction, and an Opportunity Attack (the attack
-  list). The pick spends the reaction; spending it again warns.
+  list). The pick spends the reaction; spending it again asks first.
 */
 
 typedef struct { char label[24]; i32 allowed[12]; u32 numAllowed; bool used; } ExtraRow;
@@ -354,6 +354,7 @@ static ListOffer *RowOffer(CombatList *l, u32 row)
 static bool PickReact(CombatList *l, u32 row, ListOffer *o)
 {
   u32 at = row - VecCount((ListOffer*)l->offers);
+  if (!MaySpend(HashStr("React"))) return false;
   BeginEntry(HashStr("React"));
   bool done;
   if (o) done = RunListOffer(o);
@@ -390,6 +391,10 @@ bool PickCombatList(CombatList *l, u32 row, bool again)
   bool before = ActionUsed();
   bool attack = !o && l->kind != LIST_BONUS && StrEq(l->names[row], "Attack");
   SetTakingAnother(again || extra);
+  if (!attack && !MaySpend(time)) {
+    SetTakingAnother(false);
+    return false;
+  }
   BeginEntry(attack ? 0 : time);
   bool done = o ? RunListOffer(o) : l->kind == LIST_BONUS ? MagicPick(time) : RunStandard(l->names[row]);
   EndEntry(done);

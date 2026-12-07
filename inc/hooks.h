@@ -46,6 +46,7 @@ void SetHookOwnerIdFn(u32 (*fn)(void *owner));
 // firing callback's owner.
 void *SetCurrentEntity(void *entity);
 void *CurrentEntity(void);
+bool HookRunning(void);  // inside a hook's firing
 
 // Fire a hook with 0/1/2 scalar inputs; callbacks leave nothing. Firing
 // snapshots the callback list, so a callback may unregister hooks (an

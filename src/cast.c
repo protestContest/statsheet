@@ -453,6 +453,7 @@ static void ResolveIn(Card *spell, Instance *self, i16 level)
 
 static i16 RunCast(Card *spell, i16 maxLevel, bool resolve)
 {
+  if (resolve && !MayAct(SpellTime(spell))) return -1;
   CastScope c = OpenCast(spell);
   Method m;
   i32 level = -1;

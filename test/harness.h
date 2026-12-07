@@ -39,7 +39,7 @@ void Fail(char *file, u32 line, char *fmt, ...);
   } while (0)
 
 // Scripted answers, consumed in order by the dialogs:
-//   RunConfirm: nonzero = yes; RunMenu: the item index (-1 = cancel);
+//   RunConfirm: nonzero = yes; RunButtons: the button's index (-1 = [B]); RunMenu: the item index (-1 = cancel);
 //   RunNumberPrompt: the number; RunMultiChoose: a bitmask of checked rows
 //   (-1 = cancel); RunKeyboard: ignored (the text is "Test");
 //   RunAbilityBumps: one answer per ability, its points (-1 first = cancel);

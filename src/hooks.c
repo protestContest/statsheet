@@ -196,8 +196,12 @@ HookSnap *SnapshotHookVec(u32 hookId)
 
 // one snapshot entry, run with args; a callback that answers (result)
 // leaves one value
+static u32 running;
+bool HookRunning(void) { return running > 0; }
+
 static i32 RunEntry(HookEntry *e, i32 *args, u32 numArgs, bool result)
 {
+  running++;
   CalcState state;
   InitCalcState(&state);
   for (u32 i = 0; i < numArgs; i++) {
@@ -211,6 +215,7 @@ static i32 RunEntry(HookEntry *e, i32 *args, u32 numArgs, bool result)
   Assert(state.auxTop == 0);
   i32 value = result ? state.stack[--state.top] : 0;
   FreeContext(&state);
+  running--;
   return value;
 }
 
