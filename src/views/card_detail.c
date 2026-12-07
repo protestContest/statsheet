@@ -411,3 +411,46 @@ void ShowCardDetail(void *entity)
   Card *spell = SpellForEntity(entity);
   if (spell) RunSpellDetail(spell);
 }
+
+// the card of a kind a row's label names, its variant apart ("Magic
+// Initiate (Wizard)"), or nil
+static Card *LabeledCard(u8 kind, char *label)
+{
+  Card *card = FindCard(kind, HashStr(label));
+  if (card) return card;
+  char name[40];
+  u32 n = 0;
+  while (label[n] && n < sizeof name - 1 && !(label[n] == ' ' && label[n + 1] == '(')) {
+    name[n] = label[n];
+    n++;
+  }
+  name[n] = 0;
+  return label[n] ? FindCard(kind, HashStr(name)) : nil;
+}
+
+/*
+[Select] on a list's row, by its label: the card it names. Cards of two kinds
+can share a name (Shield), so the kind that names the most of the list wins.
+*/
+void ShowRowCard(MenuItem *items, u32 num, u32 row)
+{
+  static const u8 kinds[] = {'S', 'F', 'E', 'I'};
+  Card *card = nil;
+  u32 best = 0;
+  for (u32 k = 0; k < ArrayCount(kinds); k++) {
+    Card *c = LabeledCard(kinds[k], items[row].label);
+    if (!c) continue;
+    u32 named = 0;
+    for (u32 i = 0; i < num; i++) named += LabeledCard(kinds[k], items[i].label) != nil;
+    if (named <= best) continue;
+    best = named;
+    card = c;
+  }
+  if (!card) return;
+  switch (card->type) {
+  case 'S': RunSpellDetail(card); break;
+  case 'F': RunFeatureDefDetail(card); break;
+  case 'E': RunEffectDefDetail(card); break;
+  case 'I': RunItemDefDetail(card); break;
+  }
+}

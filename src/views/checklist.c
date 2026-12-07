@@ -232,10 +232,11 @@ static bool ChecklistInput(View *view, u16 input)
       PlaceCursor(cl);
     }
   }
-  if (KeyPressed(BTN_SELECT) && cl->onSelect) {
+  if (KeyPressed(BTN_SELECT)) {
     // the covered pixels are the run stack's problem on pop; nothing of
     // ours changed, so no redraw here
-    cl->onSelect(cl->selected);
+    if (cl->onSelect) cl->onSelect(cl->selected);
+    else ShowRowCard(cl->items, cl->numItems, cl->selected);
   }
   if (KeyPressed(BTN_A)) {
     if (cl->toggle) {

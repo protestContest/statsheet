@@ -110,6 +110,7 @@ typedef struct {
 void BuildCombatList(CombatList *l, u32 kind, u32 extra);
 bool PickCombatList(CombatList *l, u32 row, bool again);  // whether it went ahead
 void FreeCombatList(CombatList *l);
+void ShowCombatRow(CombatList *l, u32 row);  // [Select]: its card
 char *DefendTitle(void);  // "AC 15"
 // the turn's rows (the Combat page's rail): Movement, Action, Bonus Action,
 // the cards' turn.rows, End Turn
@@ -586,6 +587,7 @@ void RunCardDetail(char *title, char *metaLeft, char *metaRight,
 bool RunCardDetailButton(char *title, char *metaLeft, char *metaRight,
     char *meta2, char *desc, char *button);
 void ShowCardDetail(void *entity);  // resolve the kind, show its card
+void ShowRowCard(MenuItem *items, u32 num, u32 row);  // the card a list row names
 
 // Preparing past the maximum offers a swap: choose a prepared spell of the
 // same kind to unprepare in its place. Shared by the spellbook detail and

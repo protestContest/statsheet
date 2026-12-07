@@ -195,8 +195,9 @@ static bool MenuInput(View *view, u16 input)
       PlaceMenuCursor(menu);
     }
   }
-  if (KeyPressed(BTN_SELECT) && menu->onSelect) {
-    menu->onSelect(menu, menu->selected);
+  if (KeyPressed(BTN_SELECT)) {
+    if (menu->onSelect) menu->onSelect(menu, menu->selected);
+    else ShowRowCard(menu->items, menu->numItems, menu->selected);
     if (menu->close) return true;  // the callback dismissed us (cancelled)
     DrawItems(menu);
     DrawScrollbar(menu);

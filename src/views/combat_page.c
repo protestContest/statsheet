@@ -320,7 +320,8 @@ static bool CombatPageInput(View *view, u16 input)
       if (p->listSel + 1 < n) MoveListSel(p, p->listSel + 1);
       else if (KeyPressed(BTN_DOWN)) MoveListSel(p, 0);
     }
-    if (KeyPressed(BTN_A)) ListPress(p);
+    if (KeyPressed(BTN_SELECT) && p->listSel < n) ShowCombatRow(&p->list, p->listSel);
+    else if (KeyPressed(BTN_A)) ListPress(p);
     else if (KeyPressed(BTN_B) || KeyPressed(BTN_LEFT)) {
       p->inList = false;
       Repaint(p);

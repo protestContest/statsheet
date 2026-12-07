@@ -401,6 +401,18 @@ bool PickCombatList(CombatList *l, u32 row, bool again)
   return done;
 }
 
+// [Select] on a row: the offering card, or the spell or item it names
+void ShowCombatRow(CombatList *l, u32 row)
+{
+  ListOffer *o = RowOffer(l, row);
+  if (o) ShowCardDetail(o->owner);
+  else ShowRowCard(l->items, VecCount(l->items), row);
+}
+
+static CombatList *menuList;  // the open menu's list
+
+static void CombatMenuSelect(Menu *menu, i32 row) { ShowCombatRow(menuList, (u32)row); }
+
 // a list as a menu: whether its pick went ahead
 static bool RunCombatList(char *title, u32 kind, u32 extra, bool again)
 {
@@ -408,6 +420,8 @@ static bool RunCombatList(char *title, u32 kind, u32 extra, bool again)
   BuildCombatList(&l, kind, extra);
   Menu menu;
   InitMenuTitled(&menu, title, l.items, VecCount(l.items));
+  menuList = &l;
+  menu.onSelect = CombatMenuSelect;
   i32 pick = RunMenu(&menu);
   bool done = pick >= 0 && PickCombatList(&l, (u32)pick, again);
   FreeCombatList(&l);

@@ -317,6 +317,8 @@ static void FeatureListDraw(View *view)
 static void FeaturePageDraw(View *view)
 {
   FeaturePage *page = (FeaturePage*)view;
+  // granted under a dialog: the rows moved, so all of them repaint
+  if (page->featuresSeen != FeaturesVersion()) InvalRect(&page->scroll.asView.bounds);
   DrawPageShell("Features");
   DrawView((View*)&page->scroll);
   if (!VecCount(page->rows)) DrawEmptyMessage(&page->scroll, "No features");
@@ -617,6 +619,7 @@ static void FeaturePageActivate(View *view, bool active)
   }
 
   // the granted list is dynamic: lay it out fresh each activation
+  if (page->featuresSeen != FeaturesVersion()) InvalRect(&page->scroll.asView.bounds);
   LayoutRows(page);
   u32 count = VecCount(page->rows);
   if (page->selected >= count) page->selected = count ? count - 1 : 0;
