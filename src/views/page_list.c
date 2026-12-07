@@ -29,6 +29,7 @@ static bool PageListInput(View *view, u16 input)
   PageList *list = (PageList*)view;
   if (VecCount(list->pages) == 0) return false;
   AutoSave();
+  SyncEffectsPage();
 
   View *page = list->pages[list->curPage];
   if (VecCount(list->pages) > 1) {

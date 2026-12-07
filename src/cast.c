@@ -397,26 +397,8 @@ static void Announce(Frame *frame, Card *spell, i16 level, i16 slotLevel)
   FireHook2("cast.after", (i32)spell->id, slotLevel);
 }
 
-/*
-Resolve: Concentration first (unless the NoConcentration mark is set), then
-the generic Spell row for a lasting spell (E flag), then onuse. Instances
-the spell's code creates take the Concentration as their Source, or else the
-Spell row, so ending either ends them; otherwise their Source is the spell.
-^EndSpell in onuse ends that holder once onuse returns.
-*/
-static void ResolveIn(Card *spell, Instance *self, i16 level)
+static void RunOnUse(Card *spell, Instance *self, i16 level, char *onUse, u32 holder)
 {
-  u32 holder = 0;
-  if ((SpellAttrs(spell) & SPELL_CONC) && !MarkedUpChain(HashStr("NoConcentration"))) {
-    Effect *e = AddEffect(HashStr("Concentration"), spell->id, 0);
-    holder = e ? e->id : 0;
-  }
-  if (SpellAttrs(spell) & SPELL_EFFECT) {
-    Effect *row = AddEffect(HashStr("Spell"), spell->id, holder);
-    if (!holder && row) holder = row->id;
-  }
-  char *onUse = CardCode(spell, HashStr("onuse"));
-  if (!onUse) return;
   // a temporary instance runs as the spell's card, which SelfInstance maps
   // back to it, so names and hooks read as the spell's
   void *entity = self->id ? (void*)self : (void*)spell;
@@ -440,6 +422,33 @@ static void ResolveIn(Card *spell, Instance *self, i16 level)
   SetCurrentEntity(prev);
   Instance *h = holder ? InstanceById(holder) : nil;
   if (end && h) RemoveInstance(h);
+}
+
+/*
+Resolve: Concentration first (unless the NoConcentration mark is set), then
+the generic Spell row for a lasting spell (E flag), then onuse. Instances
+the spell's code creates take the Concentration as their Source, or else the
+Spell row, so ending either ends them; otherwise their Source is the spell.
+^EndSpell in onuse ends that holder once onuse returns.
+*/
+static void ResolveIn(Card *spell, Instance *self, i16 level)
+{
+  u32 firstNew = PeekNextInstanceId();
+  u32 holder = 0;
+  if ((SpellAttrs(spell) & SPELL_CONC) && !MarkedUpChain(HashStr("NoConcentration"))) {
+    Effect *e = AddEffect(HashStr("Concentration"), spell->id, 0);
+    holder = e ? e->id : 0;
+  }
+  if (SpellAttrs(spell) & SPELL_EFFECT) {
+    Effect *row = AddEffect(HashStr("Spell"), spell->id, holder);
+    if (!holder && row) holder = row->id;
+  }
+  char *onUse = CardCode(spell, HashStr("onuse"));
+  if (onUse) RunOnUse(spell, self, level, onUse, holder);
+  for (u32 i = 0; i < NumActiveEffects(); i++) {  // it left an effect: show it
+    Effect *e = ActiveEffectAt(i);
+    if (e->id >= firstNew && !e->removing) ShowEffectsPage();
+  }
 }
 
 static i16 RunCast(Card *spell, i16 maxLevel, bool resolve)

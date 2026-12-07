@@ -24,6 +24,8 @@ View *GetPageList(void);
 bool PageIsCurrent(View *page);
 void RedrawPage(void);
 void UpdateSaveIcon(void);
+void ShowEffectsPage(void);  // once the pages have control again (a spell left an effect)
+void SyncEffectsPage(void);  // the page list: shows it, if asked to
 void DrawPageShell(char *title);
 
 /*

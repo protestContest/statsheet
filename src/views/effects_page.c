@@ -380,6 +380,17 @@ static void AddEffectAction(void)
   }
 }
 
+static bool showSoon;
+
+void ShowEffectsPage(void) { showSoon = true; }
+
+void SyncEffectsPage(void)
+{
+  if (!showSoon) return;
+  showSoon = false;
+  if (!PageIsCurrent(&effectsPage->asView)) SelectPage((u32)PageIndex(&effectsPage->asView));
+}
+
 static void EffectsPageActivate(View *view, bool active)
 {
   EffectsPage *page = (EffectsPage*)view;
