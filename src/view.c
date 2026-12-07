@@ -1,5 +1,6 @@
 #include "view.h"
 #include "ui.h"
+#include "views.h"
 
 static View **runStack = 0;
 
@@ -116,6 +117,7 @@ void Run(View *view)
   ActivateView(view, true);
   DrawView(view);
   do {
+    UpdateSaveIcon();
     UpdateScreen();
     VSync();
     input = GetInput();

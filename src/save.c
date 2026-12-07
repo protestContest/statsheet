@@ -60,7 +60,15 @@ typedef struct {
 } SaveDir;
 
 static SaveDir *dir = 0;    // vec: the walked directory
+#define AUTOSAVE_TICKS  (30*60)  // 30 seconds
+#define SAVE_ICON_TICKS 60       // 1 second
+
 static i32 current = -1;    // the loaded character's dir index
+static u32 poolBlocks;      // the card blocks the pool in SRAM was written from
+static bool everSaved;      // the save icon has a time to count from
+static u32 savedAt;         // when the last save was written
+static u32 triedAt;         // when the last one was tried, or the character loaded
+static bool autoSaving, fullTold;  // a full chip is told once while auto-saving
 static u32 poolEnd = 4;     // SRAM offset just past the def pool
 
 // The byte cursor. Writes always go to a heap image of the whole save
@@ -406,6 +414,10 @@ before the splash menu, so the def index is whole for any character.
 static void SavePool(void)
 {
   u32 n = NumCardBlocks();
+  if (n && n == poolBlocks) {  // nothing scanned since the last save: the same pool
+    for (u32 i = pos; i < poolEnd; i++) PutByte(SAVE_DATA[i]);
+    return;
+  }
   PutU32(n);
   if (n == 0) return;
 
@@ -600,7 +612,12 @@ static bool WriteAll(void)
   PutU16(0);  // terminator
 
   bool saved = !overflow;
+  triedAt = TickCount();
   if (saved) {
+    everSaved = true;
+    fullTold = false;
+    savedAt = triedAt;
+    poolBlocks = NumCardBlocks();
     for (u32 b = 0; b < pos; b++) SAVE_DATA[b] = wout[b];
     poolEnd = newPoolEnd;
     for (u32 i = 0; i < n; i++) {
@@ -608,7 +625,8 @@ static bool WriteAll(void)
       dir[i].length = (u16)lengths[i];
       if ((i32)i == current) dir[i].version = SAVE_VERSION;
     }
-  } else {
+  } else if (!autoSaving || !fullTold) {
+    fullTold = true;
     Alert("Save memory is full. The game wasn't saved.");
   }
   Free(wout);
@@ -629,6 +647,18 @@ void SaveGame(void)
   Assert(current >= 0);  // checkpoints only fire with a character loaded
   WriteAll();
 }
+
+// called each frame the pages have control (so never inside a flow: a Level
+// Up's checkpoint stands until it finishes)
+void AutoSave(void)
+{
+  if (current < 0 || TickCount() - triedAt < AUTOSAVE_TICKS) return;
+  autoSaving = true;
+  WriteAll();
+  autoSaving = false;
+}
+
+bool JustSaved(void) { return everSaved && TickCount() - savedAt < SAVE_ICON_TICKS; }
 
 // registers the finished new character as a record and writes it - the
 // creation flow's final step (nothing persists before this)
@@ -689,6 +719,7 @@ bool LoadSaveAt(u32 n)
   LoadInstances();
   RunPendingLevelChange();  // the restored Level is no change
   current = (i32)n;
+  triedAt = TickCount();
   if (NumInstances() == 0) BuildCharacter();
   return true;
 }

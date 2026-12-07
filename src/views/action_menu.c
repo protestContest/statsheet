@@ -331,19 +331,13 @@ static void BattleAction(void)
   RunCombatMenu();
 }
 
-static void SaveAction(void)
-{
-  SaveGame();
-  Alert("Game saved");
-}
-
 static void LevelUpAction(void);
 
 static void SystemAction(void)
 {
   MenuItem items[3] = {0};
   items[0].label = "Save";
-  items[0].handler = SaveAction;
+  items[0].handler = SaveGame;
   items[0].leaf = true;
   items[1].label = "Level Up";
   items[1].handler = LevelUpAction;

@@ -23,6 +23,7 @@ void SyncCombatPage(void);
 View *GetPageList(void);
 bool PageIsCurrent(View *page);
 void RedrawPage(void);
+void UpdateSaveIcon(void);
 void DrawPageShell(char *title);
 
 /*

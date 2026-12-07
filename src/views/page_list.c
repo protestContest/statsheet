@@ -1,11 +1,14 @@
 #include "kit.h"
 #include "sprite.h"
+#include "save.h"
 #include "stats.h"
 #include "ui.h"
 #include "views.h"
 
 #define heartTile   514
 #define shieldTile  515
+#define saveTile    526
+#define saveX       136
 
 static PageList pageList;
 
@@ -25,6 +28,7 @@ static bool PageListInput(View *view, u16 input)
 {
   PageList *list = (PageList*)view;
   if (VecCount(list->pages) == 0) return false;
+  AutoSave();
 
   View *page = list->pages[list->curPage];
   if (VecCount(list->pages) > 1) {
@@ -152,6 +156,16 @@ bool PageIsCurrent(View *page)
   return pageList.pages[pageList.curPage] == page;
 }
 
+// each frame: the title bar's save icon comes with a save and goes a second later
+void UpdateSaveIcon(void)
+{
+  static bool shown;
+  if (JustSaved() == shown) return;
+  shown = !shown;
+  Rect r = {saveX, 0, saveX + 8, LineHeight()};
+  InvalRect(&r);
+}
+
 void RedrawPage(void)
 {
   Rect screen = {0, 0, SCREEN_W, SCREEN_H};
@@ -190,6 +204,7 @@ void DrawPageShell(char *title)
   NumToString(hp, numStr);
   numStr[hpLen] = '/';
   NumToString(maxHP, numStr+hpLen+1);
+  if (JustSaved()) DrawTile(saveTile, saveX, 2);
   DrawTile(heartTile, 150, 2);
   MoveTo(160, info.ascent);
   Print(numStr);
