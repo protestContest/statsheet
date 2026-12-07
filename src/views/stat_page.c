@@ -371,6 +371,10 @@ static const SelectOption dieOptions[] = {
   {"-", 0}, {"d4", 4}, {"d6", 6}, {"d8", 8}, {"d10", 10}, {"d12", 12},
 };
 
+static const SelectOption armorOptions[] = {
+  {"None", ARMOR_NONE}, {"Light", ARMOR_LIGHT}, {"Medium", ARMOR_MEDIUM}, {"Heavy", ARMOR_HEAVY},
+};
+
 static const SelectOption profOptions[] = {
   {"-", 0}, {"P", 1}, {"E", 2},  // a skill: expertise is skills only
 };
@@ -409,6 +413,72 @@ static void DrawCheckStatView(View *view)
     MoveTo(box.left + 1, box.top + 1); LineTo(box.right - 2, box.bottom - 2);
     MoveTo(box.right - 2, box.top + 1); LineTo(box.left + 1, box.bottom - 2);
   }
+}
+
+/*
+A charges cell: its label and a strip of squares, the spent ones filled. A
+stat that counts what's left (Hit Dice) has its formula as the total; the
+others count what's filled, of `total`. [A] edits the strip in place.
+*/
+typedef struct {
+  View asView;
+  EditNumView strip;  // edits the filled count
+  char *label;
+  char *stat;
+  i16 total;          // 0: the stat counts what's left
+} ChargeStatView;
+
+static i32 ChargeTotal(ChargeStatView *v)
+{
+  return v->total ? v->total : Max(0, GetStat(v->stat)->value);
+}
+
+static i32 ChargesFilled(View *view)
+{
+  ChargeStatView *v = ((EditNumView*)view)->data;
+  i32 value = StatValue(v->stat);
+  i32 total = ChargeTotal(v);
+  return Max(0, Min(total, v->total ? value : total - value));
+}
+
+static void SetChargesFilled(View *view, i32 filled)
+{
+  ChargeStatView *v = ((EditNumView*)view)->data;
+  UpdateStat(GetStat(v->stat), v->total ? filled : ChargeTotal(v) - filled);
+}
+
+static void DrawChargeStrip(View *view)
+{
+  EditNumView *strip = (EditNumView*)view;
+  i32 total = ChargeTotal(strip->data);
+  strip->editValue = Max(0, Min(total, strip->editValue));
+  SetBackground(BG);
+  if (total) {
+    DrawChargesSized(view->bounds.left, view->bounds.top, total,
+        strip->editing ? strip->editValue : ChargesFilled(view), view->bounds.bottom - view->bounds.top);
+  }
+}
+
+// the strip against the right edge, its squares shrunk to fit a long one
+static void DrawChargeStatView(View *view)
+{
+  ChargeStatView *v = (ChargeStatView*)view;
+  FontInfo info;
+  GetFontInfo(&info);
+  SetColor(BLACK);
+  MoveTo(view->bounds.left, view->bounds.top + info.ascent);
+  Print(v->label);
+  if (v->strip.editing) return;  // it draws itself, over the page
+  i32 total = ChargeTotal(v);
+  i16 space = view->bounds.right - view->bounds.left - (i16)TextWidth(v->label) - 8;
+  i16 sz = ChargeCellSize();
+  while (sz > 4 && total*(sz - 1) + 1 > space) sz--;
+  Rect r;
+  SetRect(&r, view->bounds.right - 2 - (i16)(total*(sz - 1) + 1), view->bounds.top, view->bounds.right - 2,
+      view->bounds.top + sz);
+  OffsetRect(&r, 0, (LineHeight() - sz)/2);
+  v->strip.asView.bounds = r;
+  DrawChargeStrip((View*)&v->strip);
 }
 
 // a name-valued stat (Class, Species, the spellcasting ability): read-only
@@ -457,6 +527,26 @@ static void AddCheckCell(StatPage *page, u32 row, Rect *bounds, char *label, cha
   v->label = label;
   v->stat = stat;
   cell.view = (View*)v;
+  VecPush(page->cells, cell);
+}
+
+static void AddChargeCell(StatPage *page, u32 row, Rect *bounds, char *label, char *stat, i16 total)
+{
+  StatCell cell = {0};
+  cell.row = (u16)row;
+  cell.statName = stat;
+  ChargeStatView *v = Alloc(sizeof(ChargeStatView));
+  InitView((View*)v, bounds, DrawChargeStatView, nil, nil, nil);
+  v->label = label;
+  v->stat = stat;
+  v->total = total;
+  InitEditNumView(&v->strip, bounds);
+  v->strip.asView.draw = DrawChargeStrip;
+  v->strip.getDisplayValue = v->strip.getEditValue = ChargesFilled;
+  v->strip.setValue = SetChargesFilled;
+  v->strip.data = v;
+  cell.view = (View*)v;
+  cell.editor = (View*)&v->strip;
   VecPush(page->cells, cell);
 }
 
@@ -656,6 +746,15 @@ static void Num(Layout *l, char *label, char *stat, bool sign)
   AddNumCell(l->page, row, &r, label, stat, sign);
 }
 
+// one of a list of values
+static void Selector(Layout *l, char *label, i16 width, char *stat, const SelectOption *options, i16 n)
+{
+  Rect r;
+  u32 row = l->row;
+  Place(l, false, &r);
+  AddLabeledSelCell(l->page, row, &r, label, width, SelStatGet, SelStatSet, stat, stat, nil, options, n);
+}
+
 static void Check(Layout *l, char *label, char *stat)
 {
   Rect r;
@@ -835,16 +934,20 @@ static void BuildCells(StatPage *page)
   Num(l, "HP", "HP", false);
   Num(l, "Max HP", "MaxHP", false);
   Num(l, "Temp HP", "TmpHP", false);
-  Num(l, "Hit Dice", "NumHitDie", false);
-  Place(l, false, &r);
-  AddLabeledSelCell(page, l->col ? l->row : l->row - 1, &r, "Hit Die", 26,
-      SelStatGet, SelStatSet, "HitDieType", "HitDieType", nil,
-      dieOptions, (i16)ArrayCount(dieOptions));
-  Num(l, "HP / level", "MaxHPPerLevel", false);
   Num(l, "Max HP bonus", "MaxHPBonus", false);
-  Num(l, "Death passes", "DeathPasses", false);
-  Num(l, "Death fails", "DeathFails", false);
-  Check(l, "Dying", "Dying");
+  Num(l, "HP / level", "MaxHPPerLevel", false);
+  Selector(l, "Hit Die", 26, "HitDieType", dieOptions, (i16)ArrayCount(dieOptions));
+  Place(l, true, &r);
+  AddChargeCell(page, l->row - 1, &r, "Hit Dice", "NumHitDie", 0);
+  i16 third = (i16)((l->fullW - 2*cellMargin)/3);
+  SetRect(&r, cellMargin, l->y, cellMargin + third, l->y + lineHeight);
+  AddCheckCell(page, l->row, &r, "Dying", "Dying");
+  OffsetRect(&r, third + cellMargin, 0);
+  AddChargeCell(page, l->row, &r, "Pass", "DeathPasses", 3);
+  OffsetRect(&r, third + cellMargin, 0);
+  AddChargeCell(page, l->row, &r, "Fail", "DeathFails", 3);
+  l->y += lineHeight;
+  l->row++;
 
   Header(l, "Defense");
   Num(l, "AC", "AC", false);
@@ -852,7 +955,8 @@ static void BuildCells(StatPage *page)
   Num(l, "DEX cap", "ArmorDexCap", false);
   Num(l, "AC bonus", "ACBonus", true);
   Num(l, "AC floor", "ACFloor", false);
-  Num(l, "Armor type", "ArmorType", false);
+  Selector(l, "Armor type", (i16)(TextWidth("Medium") + 6), "ArmorType", armorOptions,
+      (i16)ArrayCount(armorOptions));
   Num(l, "Shields", "WieldingShield", false);
 
   Header(l, "Movement");
@@ -931,8 +1035,9 @@ static void BuildCells(StatPage *page)
   Num(l, "Shove DC", "ShoveDC", false);
   Num(l, "Attacks", "Attacks", false);
   Num(l, "Save bonus", "SaveBonus", true);
-  Check(l, "Reaction used", "ReactionUsed");
+  Check(l, "Action used", "ActionUsed");
   Check(l, "Bonus Act used", "BonusActionUsed");
+  Check(l, "Reaction used", "ReactionUsed");
 
   // spellcasting: the numbers, then slots as used/max per level, two levels
   // to a row (used edits the raw count, max an adjustment on the formula)

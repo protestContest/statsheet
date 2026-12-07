@@ -27,10 +27,14 @@ i16 ChargesWidth(i32 total)
 
 void DrawCharges(i16 left, i16 top, i32 total, i32 used)
 {
-  i16 sz = ChargeCellSize();
+  DrawChargesSized(left, top, total, used, ChargeCellSize());
+}
 
+// with squares of another size (a strip too long for its row)
+void DrawChargesSized(i16 left, i16 top, i32 total, i32 used, i16 sz)
+{
   Rect frame;
-  SetRect(&frame, left, top, left + ChargesWidth(total), top + sz);
+  SetRect(&frame, left, top, left + (i16)(total*(sz - 1) + 1), top + sz);
   SetColor(BLACK);
   EraseRect(&frame);
   FrameRect(&frame);

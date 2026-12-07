@@ -51,20 +51,20 @@ static bool EditNumInput(View *view, u16 input)
 
   if (KeyFired(BTN_LEFT)) {
     enView->editValue--;
-    DrawEditNumView(view);
+    DrawView(view);
   }
   if (KeyFired(BTN_RIGHT)) {
     enView->editValue++;
-    DrawEditNumView(view);
+    DrawView(view);
   }
   // coarse adjustment for big swings (damage amounts, HP)
   if (KeyFired(BTN_UP)) {
     enView->editValue += 5;
-    DrawEditNumView(view);
+    DrawView(view);
   }
   if (KeyFired(BTN_DOWN)) {
     enView->editValue -= 5;
-    DrawEditNumView(view);
+    DrawView(view);
   }
   if (KeyPressed(BTN_A)) {
     enView->setValue(view, enView->editValue);

@@ -469,6 +469,7 @@ OptionsView *NewOptionsView(i32 *labels, u32 numLabels, u8 *binding);
 i16 ChargeCellSize(void);
 i16 ChargesWidth(i32 total);
 void DrawCharges(i16 left, i16 top, i32 total, i32 used);
+void DrawChargesSized(i16 left, i16 top, i32 total, i32 used, i16 sz);
 
 // the slot-recovery dialog (slot_dialog.c)
 void TrapPickSlots(CalcState *state);

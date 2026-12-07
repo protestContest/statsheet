@@ -23,7 +23,7 @@ its own time. Spending an already-used action warns but never blocks.
 
 static bool inCombat;
 static bool turnOpen;   // the current turn has started (turn.start fired)
-static bool actionUsed, moved;
+static bool moved;
 static bool slotSpent;  // a spell slot cast on your turn (one per turn, 2024)
 static i32 attacksUsed; // attacks made in Attack actions this turn
 static bool takingAnother;  // the turn row's "Take another": no warning
@@ -38,7 +38,7 @@ bool InCombat(void) { return inCombat; }
 bool TurnOpen(void) { return inCombat && turnOpen; }
 bool SlotSpentThisTurn(void) { return inCombat && turnOpen && slotSpent; }
 void NoteSlotSpent(void) { if (inCombat && turnOpen) slotSpent = true; }
-bool ActionUsed(void) { return actionUsed; }
+bool ActionUsed(void) { return StatValue("ActionUsed") != 0; }
 bool Moved(void) { return moved; }
 void SetMoved(bool on) { moved = on; }
 void SetTakingAnother(bool on) { takingAnother = on; }
@@ -46,14 +46,14 @@ void SetTakingAnother(bool on) { takingAnother = on; }
 // marking the Action unused (the turn row) starts its Attack action afresh
 void SetActionUsed(bool on)
 {
-  actionUsed = on;
+  UpdateStat(GetStat("ActionUsed"), on);
   if (!on) attacksUsed = 0;
 }
 
 static void ClearTurn(void)
 {
-  actionUsed = moved = slotSpent = false;
-  attacksUsed = 0;
+  moved = slotSpent = false;
+  SetActionUsed(false);
   turnOpen = false;
   UpdateStat(GetStat("ReactionUsed"), 0);
   UpdateStat(GetStat("BonusActionUsed"), 0);
@@ -95,8 +95,8 @@ bool StartTurnIfFresh(void)
 void EndTurn(void)
 {
   FireHook("turn.end");
-  actionUsed = moved = slotSpent = false;
-  attacksUsed = 0;
+  moved = slotSpent = false;
+  SetActionUsed(false);
   turnOpen = false;
   ClearTurnRows();
 }
@@ -116,7 +116,7 @@ static bool Spent(u32 time)
   time = TimeOf(time);
   if (time == HashStr("Bonus")) return StatValue("BonusActionUsed") != 0;
   if (time == HashStr("React")) return StatValue("ReactionUsed") != 0;
-  return actionUsed;
+  return ActionUsed();
 }
 
 static void WarnSpent(u32 time)
@@ -132,7 +132,7 @@ static void Mark(u32 time)
   time = TimeOf(time);
   if (time == HashStr("Bonus")) UpdateStat(GetStat("BonusActionUsed"), 1);
   else if (time == HashStr("React")) UpdateStat(GetStat("ReactionUsed"), 1);
-  else actionUsed = true;
+  else SetActionUsed(true);
 }
 
 /*
@@ -196,13 +196,14 @@ static i32 PerAction(void) { return Max(1, StatValue("Attacks")); }
 
 void AttackWarn(void)
 {
-  if (inCombat && attacksUsed % PerAction() == 0 && actionUsed && !takingAnother) Warn("Action");
+  if (inCombat && attacksUsed % PerAction() == 0 && ActionUsed() && !takingAnother) Warn("Action");
 }
 
 void AttackMade(void)
 {
   if (!inCombat) return;
-  if (attacksUsed % PerAction() == 0) actionUsed = true;  // a new Attack action
+  if (!ActionUsed()) attacksUsed = 0;  // unchecked on the Stats page: afresh
+  if (attacksUsed % PerAction() == 0) SetActionUsed(true);  // a new Attack action
   attacksUsed++;
 }
 

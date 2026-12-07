@@ -11,6 +11,7 @@ TmpHP = 0
 NumHitDie = Level
 HitDieType = 0
 SpellAbility = 0
+ActionUsed = 0
 ReactionUsed = 0
 BonusActionUsed = 0
 SaveBonus = 0

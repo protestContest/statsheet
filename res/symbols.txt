@@ -608,3 +608,4 @@ string uses
 string value
 string w
 string weapon
+stat ActionUsed
