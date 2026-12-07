@@ -302,14 +302,15 @@ Parchment…); moving works. The tools' Use lists "Write forgery-proof flourishe
 2. On the Combat page: Start Turn. Move over Action; Dodge from its list. [L] to
    Features and [R] back.
 3. Bonus Action → Magic (needs a Bonus Action spell: learn Misty Step).
-4. End Turn; React → Shield; React again.
-5. Start Turn.
+4. Cast Fire Bolt from the Spellbook; Cancel. End Turn; React → Shield; React again.
+5. Cast Fire Bolt from the Spellbook; Yes.
 6. Add Cover; End Combat.
 
 *Expected:* Begin Combat lands on the Combat page (Start Turn, Defend, React, End
 Combat), and the Combat menu swaps Begin Combat for End Combat. Each row's list shows
 beside the rail as the cursor reaches it. The rail keeps its marks across pages. Dodge adds Dodging and checks Action. Misty Step checks Bonus
-Action. Shield raises AC by 5 and spends the reaction; the second React warns. The new
+Action. Fire Bolt asks (the Action is spent), with Perform anyway. Shield raises AC by 5 and spends the reaction; the second React asks. Between
+turns Fire Bolt asks "Start turn?"; Yes starts it and casts nothing. The new
 turn clears the reaction and Bonus Action, and Dodging and Shield end. End Combat runs
 `combat.end` offers (Cover asks to go), then lands on the Effects page.
 

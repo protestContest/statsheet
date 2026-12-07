@@ -310,6 +310,35 @@ static void CollectOnce(void)
   FreeVec(oldUnion);
 }
 
+/*
+The spells a hook's cards list, together (vec; the caller frees): spells.show
+(listed with the prepared ones) and spells.hide (left out of them).
+*/
+u32 *HookSpells(char *hook)
+{
+  u32 *found = 0;
+  u32 hookId = HashStr(hook);
+  HookSnap *snap = SnapshotHookVec(hookId);
+  for (u32 n = 0; n < VecCount(snap); n++) {
+    if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
+    void *prev = SetCurrentEntity(snap[n].owner);
+    CalcState st;
+    InitCalcState(&st);
+    st.pc = snap[n].code;
+    Eval(&st);
+    Assert(st.top == 1 && st.auxTop == 0);
+    i32 *ids = ClaimList(&st, st.stack[--st.top]);
+    for (u32 i = 0; i < VecCount(ids); i++) {
+      if (!InList(found, (u32)ids[i])) VecPush(found, (u32)ids[i]);
+    }
+    FreeVec(ids);
+    FreeContext(&st);
+    SetCurrentEntity(prev);
+  }
+  FreeVec(snap);
+  return found;
+}
+
 bool SpellPrepared(u32 id)
 {
   if (!unionValid) CollectPrepared();

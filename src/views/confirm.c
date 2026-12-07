@@ -5,7 +5,7 @@
 /*
 A modal question: a message over a row of buttons. [Left]/[Right] select,
 [A] chooses, [B] backs out. RunButtons returns the chosen button, or -1 for
-[B], starting on the first. RunConfirm is two of them: yes, and rightmost,
+[B], starting on the one given. RunConfirm is two of them: yes, and rightmost,
 no, where it starts — the caller words yes as the action being confirmed
 ("Cast") and no as the safe out ("Don't Cast"), so a reflexive [A] never
 commits the risky path.
@@ -13,6 +13,8 @@ commits the risky path.
 
 #define windowPad 8
 #define buttonH   18
+#define rowPitch  (buttonH + 6)
+#define maxTextW  (SCREEN_W - 2*windowPad - 8)
 
 typedef struct {
   View asView;
@@ -29,12 +31,23 @@ static i16 ButtonW(ConfirmDialog *d, i16 n)
   return Max(44, (i16)TextWidth(d->labels[n]) + 14);
 }
 
-static void ButtonRect(ConfirmDialog *d, i16 n, Rect *out)
+// the buttons' row from the bottom right, wrapping to rows above it when
+// there are too many; returns button n's row, up from 0
+static i16 ButtonRect(ConfirmDialog *d, i16 n, Rect *out)
 {
-  i16 right = d->asView.bounds.right - windowPad - 2;
-  for (i16 i = d->num - 1; i > n; i--) right -= ButtonW(d, i) + 8;
-  i16 top = d->asView.bounds.bottom - windowPad - buttonH;
+  i16 edge = d->asView.bounds.right - windowPad - 2;
+  i16 left = d->asView.bounds.left + windowPad;
+  i16 right = edge, row = 0;
+  for (i16 i = d->num - 1; i > n; i--) {
+    right -= ButtonW(d, i) + 8;
+    if (right - ButtonW(d, i - 1) < left) {
+      right = edge;
+      row++;
+    }
+  }
+  i16 top = d->asView.bounds.bottom - windowPad - buttonH - row*rowPitch;
   SetRect(out, right - ButtonW(d, n), top, right, top + buttonH);
+  return row;
 }
 
 static void DrawConfirmButtons(ConfirmDialog *d)
@@ -101,8 +114,8 @@ static bool ConfirmInput(View *view, u16 input)
 {
   ConfirmDialog *d = (ConfirmDialog*)view;
 
-  i16 move = KeyPressed(BTN_LEFT) && d->sel > 0 ? -1
-      : KeyPressed(BTN_RIGHT) && d->sel + 1 < d->num ? 1 : 0;
+  i16 move = KeyPressed(BTN_LEFT | BTN_UP) && d->sel > 0 ? -1
+      : KeyPressed(BTN_RIGHT | BTN_DOWN) && d->sel + 1 < d->num ? 1 : 0;
   if (move) {
     d->sel += move;
     d->pressed = false;
@@ -120,8 +133,33 @@ static bool ConfirmInput(View *view, u16 input)
   return false;
 }
 
-static i32 RunDialog(char *text, char **labels, u32 num, u32 start)
+// the text with its long lines broken at a space
+static void WrapText(char *text, char *buf, u32 size)
 {
+  u32 n = 0;
+  char *line = buf, *space = nil;
+  for (; *text && n < size - 1; text++) {
+    buf[n++] = *text;
+    buf[n] = 0;
+    char *at = &buf[n - 1];
+    if (*at == '\n') {
+      line = at + 1;
+      space = nil;
+    } else if (*at == ' ') {
+      space = at;
+    } else if (space && (i16)TextWidth(line) > maxTextW) {
+      *space = '\n';
+      line = space + 1;
+      space = nil;
+    }
+  }
+  buf[n] = 0;
+}
+
+static i32 RunDialog(char *rawText, char **labels, u32 num, u32 start)
+{
+  char text[256];
+  WrapText(rawText, text, sizeof text);
   ConfirmDialog d;
   d.text = text;
   d.labels = labels;
@@ -134,12 +172,14 @@ static i32 RunDialog(char *text, char **labels, u32 num, u32 start)
   for (i16 i = 0; i < d.num; i++) buttonsW += ButtonW(&d, i) + 8;
   i16 width = Max(WidestLine(text) + 4, buttonsW + 4) + 2*windowPad;
   width = Min(width, SCREEN_W);
-  i16 height = windowPad + (i16)NumLines(text)*LineHeight() + 6 + buttonH + windowPad;
-
-  Rect bounds;
+  Rect bounds, first;
   bounds.left = SCREEN_W/2 - width/2;
-  bounds.top = SCREEN_H/2 - height/2;
   bounds.right = bounds.left + width;
+  bounds.bottom = 0;
+  d.asView.bounds = bounds;
+  i16 rows = ButtonRect(&d, 0, &first);
+  i16 height = windowPad + (i16)NumLines(text)*LineHeight() + 6 + rows*rowPitch + buttonH + windowPad;
+  bounds.top = SCREEN_H/2 - height/2;
   bounds.bottom = bounds.top + height;
   InitView(&d.asView, &bounds, ConfirmDraw, ConfirmInput, nil, nil);
 
@@ -147,9 +187,9 @@ static i32 RunDialog(char *text, char **labels, u32 num, u32 start)
   return d.chosen;
 }
 
-i32 RunButtons(char *text, char **labels, u32 num)
+i32 RunButtons(char *text, char **labels, u32 num, u32 start)
 {
-  return RunDialog(text, labels, num, 0);
+  return RunDialog(text, labels, num, start);
 }
 
 bool RunConfirm(char *text, char *yesLabel, char *noLabel)

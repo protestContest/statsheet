@@ -267,6 +267,9 @@ packer error.
 | | | | | 38 | `msg` |
 | | | | | 39 | `levelup.rows` |
 | | | | | 40 | `leveldown` |
+| | | | | 41 | `spells.show` |
+| | | | | 42 | `spells.hide` |
+| | | | | 43 | `save.actions` |
 
 **Messages:** a card's `msg.<name>: code` entries pack as one hook, number 38, scope
 `assigned` (a message takes no scope word), at the first one's place. Its pool entry

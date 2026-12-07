@@ -721,7 +721,7 @@ up to max and the count drops to 1.
 
 ### Potion of Healing
 *Prereq:* Fresh Wizard below max HP; Add Item Potion of Healing.
-1. Use; answer Someone else.
+1. Use; "Are you a target?" No.
 
 *Expected:* administered to another creature, it regains 2d4 + 2: a 2d4+2 heal roll;
 your HP don't change and the potion is used up.
@@ -765,7 +765,7 @@ level"; a failure uses the scroll up with nothing cast; a pass casts Fireball at
 scroll's numbers ("DEX save DC 15", 8d6 Fire), no slot, and the scroll crumbles.
 Re-editing keeps the scroll's level: the picker still lists only 3rd-level spells. A
 spell off your class's list is unintelligible: Cure Wounds asks "Not on your spell
-list: read anyway?" (Stop preselected); Stop keeps it; Read asks "Heal whom?" and
+list: read anyway?" (Stop preselected); Stop keeps it; Read asks "Are you a target?" and
 rolls 2d8 + INT mod with no slot, using the scroll up.
 *Covers:* `setup` (level filter, cancel), `onuse` (no spell, class confirm both ways,
 above-level check pass/fail/within level, DC/attack table, `^CastAt`).

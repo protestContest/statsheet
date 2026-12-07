@@ -20,11 +20,11 @@ make test VERBOSE=1                # list every result, print transcripts of fai
 - **Each test runs in its own process,** forked from a booted engine, so a crash or
   a failed assert ends only that test. `Isolated(fn, arg)` does the same inside a
   test (the round-trip tests run each card that way).
-- **Dialogs are scripted.** `RunConfirm`, `RunMenu` (any menu, recognized by its
+- **Dialogs are scripted.** `RunConfirm`, `RunButtons`, `RunMenu` (any menu, recognized by its
   view), checklists (each answer runs a row, until one closes it), `RunMultiChoose`,
   `RunNumberPrompt` and `RunKeyboard` take their answers from `Answer(n)`, in order;
   -1 is [B]. With nothing queued a dialog fails the test, unless the test called
-  `Lenient(true)` (then: no, the first item, a checklist's Done, cancel). Any other
+  `Lenient(true)` (then: no, the last button, the first item, a checklist's Done, cancel). Any other
   modal view is dismissed at once.
 - **Rolls are scripted too.** The roll dialog's answer picks among its offers, then
   Roll (while a die is unrolled) or the verdicts (Fail/Pass, Miss/Hit) or OK; the

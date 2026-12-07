@@ -67,7 +67,7 @@ Each card reaches the highest **tier** its rules text allows:
 | Tier | Meaning | Example |
 |---|---|---|
 | **Automate** | the app performs the mechanic | Bless adds 1d4 to your attack rolls and saves |
-| **Assist** | the app computes, rolls or prompts; the table decides | Fireball shows your save DC and rolls 8d6 Fire |
+| **Assist** | the app computes, rolls or prompts; the table decides | Fireball asks for the save, rolls 8d6 Fire and gives both results |
 | **Track** | the app leaves a visible row or reminder | Arcane Lock leaves a "Spell (Arcane Lock)" row |
 
 **Every card reaches at least Track.** Anything lasting must leave a row, including a
@@ -153,8 +153,9 @@ range: 150 ft
 duration: Inst
 flags: VS
 classes: Sorcerer Wizard
-onuse: ( SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
-  ) 5 + 6 0 "Fire" ^DamageRoll _
+onuse: "DEX" SpellSaveDC ^SaveNote 5 + 6 0 "Fire" ^DamageRoll
+  : 0 < [ _ ] ?
+  : 2 / "DC Fail: %d damage\n\nDC Pass: %d damage" ^Alert
 
 A bright streak flashes from you to a point you choose within range…
 ```
@@ -247,6 +248,7 @@ adds 1d4 only on saves.
   PB SpellSaveDC "Up to %d creatures, DC %d" ^Alert
   ```
   shows "Up to 3 creatures, DC 15".
+- `\n` in a text is a line break.
 - Any string you write becomes displayable automatically.
 
 ## C. Attribute keys
@@ -456,7 +458,7 @@ temporary; `^SetState` stores a copy of a list's values.
 ### E.2 Offers
 
 Every list hook (§G) returns a **list of offers**, possibly `{}`, except `turn.rows`
-and `spells.prepared`, whose shapes are in their rows:
+and the `spells.` hooks, whose shapes are in their rows:
 
 ```
 { label action detail enabled }
@@ -641,7 +643,7 @@ read** go in the roll's info line, the effect's text (Effects page) or the card 
 | Checklist title | title bar | 208 px | 43 | — |
 | Features page row | label, then the `viewdef` widgets | 217 px in all: a checkbox 10, a number 20, a pool `9 × uses + 5`, a fraction or label its text + 8 | 45 less the widgets (a 5-use pool leaves 34) | the label is never cut: it pushes the widgets off the right edge |
 | `^Alert` | wrapped text | 200 px a line, 7 lines, 255 characters | 41 a line | lines past 7 are dropped |
-| `^Confirm` | text, `\n` for a new line | 220 px a line | 45 a line | cut at the screen edge |
+| `^Confirm` | wrapped text | 216 px a line, 255 characters | 44 a line | the rest is dropped |
 
 Rules of thumb:
 - **A roll button's label is a name, a word or two** ("Lucky", "Portent"): longer
@@ -754,6 +756,7 @@ For a `holdable` item, **equipped means held**: the `equipped` scope and `^Equip
 | `roll.before` | once, when a roll opens | `--` | **mandatory** modifiers, rules to read (`^RollNote`), reminders that can end the roll, shared questions |
 | `roll.actions` | collected whenever the dialog changes | `-- offers`; action `--` | **optional** choices: Portent, Lucky, Heroic Inspiration |
 | `roll.after` | after **every** roll step | `--` | automatic fixes on **fresh** dice |
+| `save.actions` | another creature saves against you: in `^TargetSave`'s question, and beside `roll.actions` in a damage roll after `^SaveNote` (§K.4) | `-- offers`; action `--` | **optional** choices about their save: Portent replaces its d20 |
 | `roll.verdict` | the player picks a verdict | `verdict --` (2 crit, 1 pass or hit, 0 fail or miss) | rules that apply on a pass, a fail, a hit or a miss: a reminder (Circle of Power), state for later (the Light property's extra attack, Vex), a follow-up (Graze's damage on a miss) |
 
 - **Every check and save ends with Pass or Fail,** whether or not the app knows the
@@ -931,8 +934,9 @@ started (a hook's `^Cast`, an item's Use that casts, the spellbook in combat mod
 spends its spell's casting time: a Reaction spell cast from `damage.after` sets
 `ReactionUsed`. A cast inside something that already paid (an entry, an item's Use)
 doesn't spend again. An entry spends when it goes ahead: backing out spends nothing.
-Nothing is refused for being spent: spending one already spent warns and goes ahead
-(the DM may grant another). A card spending one itself (a reaction from a hook) calls
+Nothing is refused for being spent: before a cast, an attack or an item's Use that
+takes one already spent, the app asks, with a Perform anyway button (the DM may grant
+another). A card spending one itself (a reaction from a hook) calls
 `time ^SpendTime` (§H.2), never sets the stat. The lists are part of combat mode;
 outside it, use the card's Use or the spellbook.
 
@@ -992,11 +996,13 @@ labelled **Trigger**, which the player presses when it happens.
 - **Say what your rest hook does** with an info row (§E.3): the rest checklist's
   Passive effects node lists it before the player finishes.
 
-### G.10 Spells prepared
+### G.10 The spell list
 
 | Hook | Contract |
 |---|---|
 | `spells.prepared` | `-- list` of spells that are always prepared (features that grant spells) |
+| `spells.show` | `-- list` of spells to list with the prepared ones without preparing them (Ritual Adept: the rituals in the book). Their mark is hollow |
+| `spells.hide` | `-- list` of spells to leave out of the prepared ones' list. It runs after every `spells.show`, so a spell in both is hidden |
 
 ### G.11 Messages
 
@@ -1113,7 +1119,7 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 | `skill dc info ^CheckRoll` | `-- verdict`, as `^SaveRoll`. `skill` a skill stat name (`"SleightOfHand"`) or an ability (`"STR"`); the roll's `Skill` field holds the display name (`"Sleight of Hand"`) |
 | `num die mod type ^DamageRoll` | `-- total` (-1 dismissed): a damage roll of one type, titled with Self's card name (a damage roll that opens by itself inside Take Damage says whose it is) |
 | `{ {num die mod type} … } ^DamageRolls` | `-- total` (-1 dismissed): one damage roll of several types, a group per record (Ice Storm) |
-| `num die mod target ^HealRoll` | `-- total` (-1 dismissed). `target` `"You"`, `"Other"`, `"Both"` or 0 to ask; You and Both heal you |
+| `num die mod target ^HealRoll` | `-- total` (-1 dismissed). `target` `"You"`, `"Other"`, `"Both"`, or 0 to ask "Are you a target?" (Yes is You, No is Other); You and Both heal you |
 | `groups title ^RollPool` | `-- total` (-1 dismissed): generic dice, no riders. Keep titles short (they share a GBA line): "Blink (4-6: Ethereal)" |
 | `groups title ^RollValues` | `-- {values}` (0 dismissed): the same roll, shown to the player, returning each die's value, for rules that read the dice ("if any d6 rolls 3 or higher": Mirror Image) |
 | `name kind num die mod type ^SpellAttack` | `-- verdict` (2 crit, 1 hit, 0 miss, -1 dismissed). On a hit it rolls the damage (num 0 = no damage roll). `name` is the attack's name (the roll's title, the Attack field): usually the spell's, but an effect's own attack names itself (Alter Self's Natural Weapons). `kind` is `"melee"` or `"ranged"` (`AttackKind`). To act on the damage (Vampiric Touch heals half), offer on the damage roll and read `^RollValue` |
@@ -1128,6 +1134,8 @@ With no roll open, ^RollValue and ^HasFlag give 0 and ^Dice `{}`; the roll verbs
 | `^RollDice` | roll every unrolled die |
 | `verdict ^EndRoll` | close the innermost roll: 1 pass/hit, 0 fail/miss (from any roll hook or offer) |
 | `text ^RollNote` | append a rule to read to the innermost roll's info line, after ", " like its DC; the same text twice shows once. From `roll.before`: the dialog lays the line out as it opens |
+| `ability dc ^TargetSave` | `-- result` (1 passed, 0 failed, -1 dismissed): ask for another creature's save ("Target: WIS save, DC 15") with Fail and Pass buttons, which the player reports, and the cards' `save.actions` (§K.4) |
+| `ability dc ^SaveNote` | the next damage roll is for another creature's save: its info line asks for it ("Target: WIS save, DC 15"), and the cards' `save.actions` join its buttons (§K.4) |
 | `filter ^PickDie` | `-- die` (-1 cancelled, or none qualifies): the player picks a rolled die. `filter` is 0 for every rolled die, or a quote `die -- 0/1`; the dice it rejects show dimmed and can't be picked. When only one qualifies it's picked without the picker |
 | `^Dice` | `-- list` of every die index (dice are indexed from 0) |
 | `die field ^DieInfo` | `-- value`. Fields: `"value"` (0 = unrolled), `"size"`, `"fresh"` (0/1), `"group"`, `"source"` (the instance that added its group), `"type"` (its group's damage type, 0 for none), `"test"` (0/1: a test d20) |
@@ -1242,7 +1250,7 @@ some rolls is a `roll.before` group (Pass without Trace's +10 to Stealth checks)
 | Spellcasting | `SpellAbility` (the class's spellcasting ability, `"INT"`…, set by the class card; 0 without a Spellcasting or Pact Magic feature, which is how a feat's prerequisite tests for one: `SpellAbility 0 = 0 =`), `SpellAttackMod`, `SpellSaveDC`, `SpellMod` (from `SpellAbility`; inside a cast, from the cast's Ability), `KnownCantrips`, `PreparedSpells`, `CantripBonus` (1/2/3/4 at levels 1/5/11/17), `MaxSpellLevel` (the highest level you have slots of; 0 for no slots), `L1Slots`…`L9Slots`, `L1SlotsUsed`…`L9SlotsUsed` |
 | Counters | `CantWalk` (positive = something stops your movement), `WieldingShield` (positive = a shield is equipped; the engine keeps it) |
 | Resources | `Gold`, `MaxAttuned` (Heroic Inspiration is its card's own state: `"Heroic Inspiration" "gain" {} ^Send`, §G.11) |
-| Turn | `ReactionUsed`, `BonusActionUsed` (1 once spent: read them to gate; spend with `^SpendTime`; Start Turn and Begin Combat clear them) |
+| Turn | `ActionUsed`, `BonusActionUsed`, `ReactionUsed` (1 once spent: read them to gate; spend with `^SpendTime`; Start Turn and Begin Combat clear them) |
 | Death | `DeathFails`, `DeathPasses` (the tallies, which death-save riders read), `Dying` |
 
 - **Deltas, not sets.** `onadd` adds, `onremove` subtracts the same amount.
@@ -1449,12 +1457,31 @@ else reads `Duration` for it.
   asking about falling damage, Circle of Power asking about damage after a passed
   save).
 - Asking the player for a DC only so a roll can be judged (§H.8).
-- Setting `ReactionUsed` or `BonusActionUsed` yourself: `^SpendTime`.
+- Setting `ActionUsed`, `BonusActionUsed` or `ReactionUsed` yourself: `^SpendTime`.
+- A save DC in an `^Alert`: §K.4.
 - Your own Pass button on a roll: act on the verdict (`roll.verdict`).
 - **Breaking a character who already has the card.** Saves know cards, variants and state
   slots by name, and keep what the card already did ("save format.md", "Compatibility").
   Renaming or removing any of these, changing what a slot's value means, or changing an
   amount `onremove` takes back, needs a conversion in the engine first.
+
+### K.4 Another creature's save
+
+The creature rolls at the table; the card asks for the save and says what comes of it.
+
+- **With damage:** ask in the damage roll (`^SaveNote`), then alert both results with
+  their numbers, a failure first. Regal Presence's Use:
+  ```
+  "WIS" SpellSaveDC ^SaveNote
+  4 6 0 "Psychic" ^DamageRoll : 0 < [ _ 0 ] ?
+  : 2 / "DC Fail: %d damage, Prone. You may push 10 ft\n\nDC Pass: %d damage" ^Alert 1
+  ```
+- **Without damage:** `^TargetSave`, then do what its answer means: add the effect,
+  alert the result, or nothing.
+  ```
+  "WIS" SpellSaveDC ^TargetSave 0 = [ "Frightened for 1 minute" ^Alert ] ?
+  ```
+- The results say what the save does, in fragments (§E.10), never the DC again.
 
 ---
 
@@ -1577,8 +1604,9 @@ damage.before: _ ^Variant ^Resist 0
 ```
 state: { uses: pool [PB] long }
 onuse: 1 "uses" ^Spend 0 = [ 0 ] ?
-  SpellSaveDC "DEX save DC %d; half damage on a success" ^Alert
-  CantripBonus 10 0 "Fire" ^DamageRoll _ 1
+  "DEX" SpellSaveDC ^SaveNote CantripBonus 10 0 "Fire" ^DamageRoll
+  : 0 < [ _ 1 ] ?
+  : 2 / "DC Fail: %d damage\n\nDC Pass: %d damage" ^Alert 1
 ```
 (A refused `^Spend` alerts and backs out: done 0.)
 
@@ -1632,14 +1660,16 @@ Piercing" is `^Dice [ "type" ^DieInfo "Piercing" = ] ^Filter # 0 >`.
 =S Cloudkill
 …
 flags: VSC
-onuse: ( SpellSaveDC "CON save DC %d; half damage on a success" ^Alert
-  ) 8 0 "Poison" ^DamageRoll _  0 "Cloudkill" ^AddDependent
+onuse: "CON" SpellSaveDC ^SaveNote 8 0 "Poison" ^DamageRoll
+  [ : 0 < [ _ ] ? : 2 / "DC Fail: %d damage\n\nDC Pass: %d damage" ^Alert ] .
+  0 "Cloudkill" ^AddDependent
 
 =E Cloudkill
 state: { origin: {} }
 onadd: ^CaptureContext "origin" ^SetState
 onuse: "origin" ^GetState [ "CastLevel" ^Context [ : 0 = [ _ 5 ] ? ] .
-  SpellSaveDC "CON save DC %d" ^Alert 8 0 "Poison" ^DamageRoll _ 1 ] ^WithContext
+  "CON" SpellSaveDC ^SaveNote 8 0 "Poison" ^DamageRoll : 0 < [ _ 0 ] ?
+  : 2 / "DC Fail: %d damage\n\nDC Pass: %d damage" ^Alert 1 ] ^WithContext
 ```
 
 **Smite cast after a hit (Searing Smite):**

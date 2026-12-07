@@ -609,3 +609,5 @@ string value
 string w
 string weapon
 stat ActionUsed
+trap TargetSave
+trap SaveNote

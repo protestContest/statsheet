@@ -37,16 +37,17 @@ any time.
 | Section | Stats |
 |---|---|
 | Character | the name ([A] renames it, saved at once), Level, Class, Subclass, Species, Background, Proficiency Bonus, Gold, max attuned |
-| Health | HP, Max HP, Temp HP, Hit Dice and die, the Max HP bonuses, the death-save tallies, Dying |
+| Health | HP, Max HP, Temp HP, Hit Dice (charges: the dice, spent ones filled) and die, the Max HP bonuses, Dying with the death-save tallies beside it (Pass and Fail, three charges each) |
 | Defense | AC and its parts: armor base, DEX cap, AC bonus, AC floor, armor type, wielding a shield |
 | Movement | Speed and its bonus, Fly, Climb, Swim, CantWalk |
 | Abilities | each score with its modifier and save tier; editing a score edits your own (the base: the score shown is the higher of it and any item's floor); a floor shows only while an item sets one |
 | Skills | each skill with its tier, Passive Perception, Initiative |
-| Combat | the attack modifiers, Grapple and Shove DCs, Attacks, reaction and Bonus Action used, save bonus |
+| Combat | the attack modifiers, Grapple and Shove DCs, Attacks, Action, Bonus Action and reaction used, save bonus |
 | Spellcasting | spellcasting ability, spell attack, save DC and modifier, L1–L9 slots used/max, highest spell level, cantrips known, prepared spells, cantrip dice |
 | Proficiencies | every proficiency held but skills and saves (weapons, armor, masteries, tools, languages, Initiative): one row each, its name and its kind; then Add... |
 
-On/off stats show as checkboxes. Counters show their count: editing one is how a
+On/off stats show as checkboxes, and the armor type is a list (None, Light, Medium,
+Heavy). Counters show their count: editing one is how a
 desync gets fixed when a card's own Edit can't. A skill's tier is a selector (-/P/E),
 a save's (-/P). In Proficiencies, a row's presence is the proficiency: [A] on it
 offers Remove (a hand edit to tier 0). Add... asks the kind, then offers its names
@@ -134,7 +135,8 @@ one structure, resolved against whichever block holds them (card format.md).
 ### Card interactions in the UI
 
 - **[Select] reads the card.** Anywhere a card surfaces (a page row, a menu entry, an
-  offer button, a checklist node), [Select] opens its card detail view.
+  offer button, a checklist node, a row of any menu or picker named for one), [Select]
+  opens its card detail view.
 - **Use and Edit.** A card that declares `onuse` gets a **Use** entry and one that
   declares `onedit` an **Edit** entry, in the kind's menu (an effect's row menu, the
   item menu, a spell's actions menu). Where [A] invokes a card directly (a feature row),
@@ -269,8 +271,8 @@ SRAM is touched only at checkpoints.
 
 The save writes when play naturally pauses: finishing character creation (the record's
 birth), finishing a rest, finishing a Level Up, committing a scan, and the explicit
-**Save** entry (Start → System), for powering off mid-scene. The SRAM bus is never
-touched on a hot path.
+**Save** entry (Start → System). It also saves **every 30 seconds** while a page has
+control, never inside a flow. Any save shows a floppy in the title bar for a second.
 
 ## System limits
 
@@ -321,14 +323,16 @@ The root view is the **page list**, which delegates the screen to the selected p
 [L] and [R] cycle the pages: **Features, Combat (in combat), Effects, Items, Spellbook,
 Stats**. Each page
 draws its own title bar through the shared page shell. [Start] opens the Start menu;
-all other input goes to the page. Page rows are one line tall.
+all other input goes to the page. Page rows are one line tall. An empty page says so,
+centered ("No effects"). Moving past a list's end wraps to its other end, the top with
+its header.
 
 **Combat page.** Only in combat (model.md "The Combat page"): a rail on the left, drawn
 like creation's, and beside it the list its selected row opens. The rail has its own
 cursor; [Right] or [A] moves it into the list, [B] or [Left] back.
 
 **Features page.** Grouped by level (the level each feature came at), newest first,
-below the pinned features (no header) and above a Character section, a line above each section's header (what the `Character` card grants
+every level with its header, empty or not, below the pinned features (no header) and above a Character section, a line above each section's header (what the `Character` card grants
 every character; `Rules` cards, core rules, never show);
 see model.md "The Features page". [A] on a feature row is the Use / Edit dispatch
 above; [A] on a level header reopens that level's checklist.
@@ -389,7 +393,8 @@ shows the spent slot at once.
 The list shows every known spell plus every always-prepared spell from features
 (`spells.prepared`), sorted by level, so everything the character can cast is on the
 page. Ready spells (prepared, always-prepared, and cantrips) carry a dot in the left
-gutter. The page's Start-menu extras are Learn Spell and **Filter Prepared** (the
+gutter; what cards list with them (`spells.show`) has a hollow one. The page's
+Start-menu extras are Learn Spell and **Filter Prepared** (the
 title becomes "Prepared Spells"; the entry then reads **Show All**); [B] toggles it
 too.
 
@@ -430,7 +435,8 @@ pre-selected, so a reflexive [A] never takes the risky path; [B] declines. Confi
 guard only what is surprising or destructive without a correction: a Long Rest (it
 applies at once and saves), dropping a stateful item or a non-empty container,
 forgetting a spell, deleting a save, and the gates cards and flows raise through
-`^Confirm`. Everything reversible stays one press.
+`^Confirm`. Everything reversible stays one press. A question whose [B] isn't one of its
+answers ("Start turn?") has the same dialog with more buttons, wrapping to more rows.
 
 A **checklist** walks a set of steps: level-up and creation (model.md "The checklist is
 a tree"), rests, and the combat turn. Rows are offers with slots (model.md "Offers",

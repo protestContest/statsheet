@@ -334,6 +334,7 @@ provisional.
 | `^RollDice` | roll every unrolled die (phase 4) | the Roll button; Lucky after adding its d20 |
 | `verdict ^EndRoll` | close the roll with a verdict, from any roll hook or offer | Boon of Combat Prowess, Mage Slayer's Guarded Mind, a reminder's [Fail] |
 | `text ^RollNote` | add a rule to read to the info line (from `roll.before`) | Topple's save, Alert's Initiative swap |
+| `ability dc ^SaveNote` | before a damage roll: its info line asks for the target's save | Fireball |
 | `filter ^PickDie` | the player picks a rolled die; a filter quote dims the rest | Heroic Inspiration |
 
 **Readers** (usable in any hook or action):
@@ -406,6 +407,18 @@ you take: a spell attack is both a spell and an attack, so they're two questions
 - Riders gate on it: Beacon of Hope only on healing you receive; Healer on healing
   you give either way.
 
+### Another creature's save
+
+The target rolls at the table, so the app asks and the player reports:
+
+- **with damage** (Fireball), `^SaveNote` puts "Target: DEX save, DC 15" on the damage
+  roll's info line, and the card then alerts what a failure and a success each do, with
+  their numbers;
+- **without** (Hold Person), `^TargetSave` asks in a dialog with Fail and Pass.
+
+Both carry the offers of `save.actions`, for cards that change another creature's roll.
+In the dialog an offer runs and the question stays.
+
 ### Return
 
 A roll returns its **value** and **verdict** (pass, fail or none), or **dismissed**.
@@ -425,6 +438,8 @@ the sheet applies damage dealt: the total is read to the table.
   whose menu lists the two foretold dice ("14", "7"). Picking one sets the d20 to
   it, marks that die used, then calls `^RollDice` for the rest. With Advantage, both
   d20s are set.
+  In `save.actions` (another creature's save), the same menu says what their d20
+  becomes.
 - **Heroic Inspiration:** `roll.actions`, once anything has been rolled: pick a die,
   unroll it, spend Inspiration. The dialog returns to "Roll", and Portent is offered
   again because the d20 is unrolled.
@@ -482,7 +497,7 @@ returns to the rail. Movement, Start Turn, End Turn and End Combat act on [A].
 Reaction (Shield, Counterspell, Feather Fall), and Opportunity Attack. In combat mode
 one **reaction per round** is the `ReactionUsed` stat: React sets it, a card spending a
 reaction from a hook spends it the same way (`"React" ^SpendTime`), and Start Turn
-clears it. Spending it again warns and goes ahead, since the player judges.
+clears it. Spending it again asks first, with **Perform anyway**, since the player judges.
 
 **Being attacked: Defend.** The DM asks "does a 14 hit you?" before any damage. The AC
 on screen already includes every bonus (Shield of Faith, cover, a Shield already
@@ -517,7 +532,12 @@ through `turn.rows` (below):
 
 - **Start Turn is how a turn starts.** It fires `turn.start`, resets the Action, Bonus Action and
   reaction, and refills `turn` pools. The app can't tell otherwise when your turn
-  begins, so spending something already spent only warns.
+  begins, so spending something already spent asks rather than refuses.
+- **Between turns, an action asks "Start turn?"** (a cast, an item's Use or an attack
+  begun on another page or the Combat menu). **Yes** starts the turn, and the player
+  begins the action again: a busy start of turn may have changed their mind. **No** goes
+  ahead untracked, but for a reaction. [B] cancels. React and Defend are for between
+  turns, so they don't ask.
 - **Turn state persists** while you're on other pages. Only End Turn resets it, so
   wandering off doesn't lose the turn.
 - **Everything can be overridden.** The DM can grant an extra action, so every row
@@ -528,17 +548,17 @@ through `turn.rows` (below):
   the Combat menu or the turn), an Action-time spell (from the spellbook or the
   Magic action) or an item Use takes the Action (an item's `time` says otherwise: a
   potion is a Bonus Action); a Bonus Action spell takes the Bonus
-  Action; a Reaction spell takes the reaction (the `BonusActionUsed` and `ReactionUsed`
-  stats, so cards can gate on them). An entry chosen from a list spends
+  Action; a Reaction spell takes the reaction (the `ActionUsed`, `BonusActionUsed` and
+  `ReactionUsed` stats, so cards can gate on them). An entry chosen from a list spends
   what that list spends, whatever it does (a Bonus Action offer that casts an
   Action spell spends the Bonus Action); a cast inside something that already paid
-  (an entry, an item's Use) doesn't spend again. Spending an already-used one warns
-  but never blocks.
+  (an entry, an item's Use) doesn't spend again. Spending an already-used one asks
+  first: **Perform anyway** or Cancel. A card's own `^SpendTime` only says so.
 
 **The Action list:**
 - **Attack:** the attack list (below), the same as Combat → Attack. One Attack action
   holds `Attacks` attacks (1, or more with Extra Attack): the first spends the Action,
-  the rest don't warn until they're used up.
+  the rest don't ask until they're used up.
 - **Magic:** cast a spell whose casting time is an Action, or use a magic item (a
   `Magical` one, or one that takes attunement).
 - **The standard actions:**
@@ -859,8 +879,8 @@ scroll's Sorcerous Burst still explodes.
 **Casting spends the casting time** in combat mode unless something that already
 paid started the cast (a turn-list entry spends its list's action; an item's Use, a
 scroll, spends the item's time). `^CastAt` and `^Resolve` never spend it: their caller
-pays, and a glyph or Contingency going off spends nothing of yours. a Reaction spell cast from a hook sets
-`ReactionUsed`. The tracker records; it never refuses.
+pays, and a glyph or Contingency going off spends nothing of yours. A Reaction spell cast from a hook sets
+`ReactionUsed`. A cast that leaves an effect then shows the Effects page. The tracker records; it never refuses.
 
 **An item's own numbers:** a cast inside a context holding `SpellSaveDC` and
 `SpellAttackMod` reads those values (a Spell Scroll's DC 13 and +5).
@@ -964,7 +984,7 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 |---|---|
 | **Ritual** | a built-in cast offer for a prepared ritual spell, out of combat (a ritual takes too long for a fight); a feature can add more, gated the same way (Ritual Adept: rituals in the book, prepared or not) |
 | **Spell scroll** | the item's `onuse`: if the spell is above your castable level, a spellcasting-ability check vs DC 10 + spell level first; then `^CastAt` the scroll's level |
-| **Prepare / unprepare** | the user list plus always-prepared spells from features (`spells.prepared`), with a swap when full. Allowed anytime, since the DM decides |
+| **Prepare / unprepare** | the user list plus always-prepared spells from features (`spells.prepared`), with a swap when full. Allowed anytime, since the DM decides. The prepared list also shows what cards add to it (`spells.show`: Ritual Adept's rituals), less what they take out (`spells.hide`) |
 | **Learn** | level-up picks, scans, `^LearnSpells`, with the learner's spellcasting ability as the variant |
 | **Forget** | a spell's actions menu offers Forget (behind a confirm), cantrips included, to correct mistakes. A learned spell is an instance whose Source is the feature that learned it (none when learned by hand), so forgetting removes the instance and that feature's learn row shows one pick fewer |
 | **Slots** | spent by casts and `^ExpendSlot`; recovered by a long rest and the slot-recovery dialog (Arcane Recovery, Natural Recovery) |
@@ -977,7 +997,7 @@ damage on a hit, Chromatic Orb's leap on matching dice.
 - `cast.before`
 - `cast.after`
 - `onuse`
-- `spells.prepared`
+- `spells.prepared`, `spells.show`, `spells.hide`
 - `attack.list` (attack spells; see "Combat")
 
 **Verbs:**
@@ -1004,8 +1024,8 @@ to the roll flow.
 - `{ {num die mod type} … } ^DamageRolls`: one damage roll of several types (Ice
   Storm, Meteor Swarm, Flame Strike, Storm of Radiance).
 - `amount type flags ^Damage`: the unpreventable and ignores-resistance flags.
-- `^HealRoll` takes a target; the heal target question gains **You + others**
-  (apply to you, show the total for the rest).
+- `^HealRoll` takes a target, or asks **"Are you a target?"**: Yes applies the total to
+  you too, No only shows it.
 
 ## Resting
 
@@ -1356,7 +1376,8 @@ Heroic Inspiration            [■]
 - **Pinned features first**, with no header; each also shows in its own level.
 - **A line divides each section** from the one above it.
 
-- **Grouped by level (each feature's level), newest first.** [A] on a level header
+- **Grouped by level (each feature's level), newest first.** Every level has its header,
+  even with no features to show. [A] on a level header
   reopens that level's checklist, with every choice remembered, to fix a forgotten row or change a
   pick.
 - **A Character section** closes the page, below Level 1: what the `Character` card
@@ -1502,7 +1523,10 @@ record: length, version, name
   a tool): the engine grants `Character` and the Class, Background and Species cards
   its stats name, as creation does, and their grants fill in everything up to its
   Level, with setup rows left to fill and HP set to Max HP.
-- Combat mode and the turn aren't saved: a loaded character is out of combat.
+- Combat mode and the turn aren't saved: a loaded character is out of combat. What's been
+  used of the turn is (the stats).
+- **It saves itself** every 30 seconds, between flows, besides the checkpoints (design.md
+  "Checkpoints").
 - Every app loads every older save, converting it if the format changed ("save
   format.md", "Compatibility").
 
@@ -1551,11 +1575,11 @@ offers, the turn lists, rest, level-up and setup rows), they use one record:
   is checked when they're set.
 
 **Every list hook returns a list of offers,** possibly empty, except `turn.rows`
-(`{label {allowed}}` rows) and `spells.prepared` (a spell list). A card answers a roll
+(`{label {allowed}}` rows) and the `spells.` hooks (spell lists). A card answers a roll
 with at most one offer.
 
 Collection, collapsing, dimming and [Select] are implemented once for all list hooks:
-`roll.actions`, `attack.list`, `cast.methods`, `action.list`, `bonusaction.list`, `reaction.list`,
+`roll.actions`, `save.actions`, `attack.list`, `cast.methods`, `action.list`, `bonusaction.list`, `reaction.list`,
 `defend.list`, `setup`, `shortrest.rows`, `longrest.rows`.
 
 ## Hook index
@@ -1569,6 +1593,7 @@ every `start` an `end`. Lists are named for what they list. `setup` and
 |---|---|---|
 | `roll.before`, `roll.after` | The roll flow | roll setup (once); after each roll step |
 | `roll.actions` | The roll flow | the roll dialog's offer buttons |
+| `save.actions` | The roll flow | another creature's save: offers beside its question |
 | `roll.verdict` | The roll flow | the player picked a verdict (`verdict --`) |
 | `cast.before`, `cast.after` | Spellcasting | the gate; a spell was cast |
 | `cast.methods` | Spellcasting | the ways to cast a spell (slot levels, Ritual, free casts, charges) |
@@ -1590,6 +1615,7 @@ every `start` an `end`. Lists are named for what they list. `setup` and
 | `levelup.before`, `levelup.after` | Character building | before Level increments; per-level automatic work |
 | `setup` | Character building | a card's first-grant choices |
 | `spells.prepared` | Spellcasting | the prepared set (a data answer, not offers) |
+| `spells.show`, `spells.hide` | Spellcasting | spells listed with the prepared ones; spells left out of them (data answers) |
 
 Not hooks, but code attributes on the card:
 - **Lifecycle edges** (per instance): `onadd`, `onremove`, `onequip`, `onunequip`,
@@ -1609,7 +1635,7 @@ provisional.
 | **Loops and math** | `list quote ^Each`, `n quote ^Times`, `list quote ^Filter -- list'`; `a b ^Min`, `a b ^Max`, `x list ^Contains` |
 | **Context** | `key ^Context`; `value key ^SetContext` (a spell's own fields, for its effects); marks `key ^SetApplied`, `key ^Applied` (context fields); `^Self` → the current instance; `^CaptureContext -- {key value …}`, `context quote ^WithContext` |
 | **Stats** | `^SetStat`, `^GetStat`; `time ^SpendTime` (spend the Action, Bonus Action or reaction: warns when spent, marks it) |
-| **Roll builders** | `groups title ^RollPool` (generic); `groups title ^RollValues` → each die's value; `^SaveRoll`; `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `name kind num die mod type ^SpellAttack` → hit / miss / crit; `^SpendHitDie`; `record ^Attack` (weapon records carry item and ability); `filter ^PickAttack` (0, or a quote choosing which weapons); `item ^WeaponAttack` (one weapon's record) |
+| **Roll builders** | `groups title ^RollPool` (generic); `groups title ^RollValues` → each die's value; `^SaveRoll`; `ability dc ^TargetSave` (another creature's, reported); `ability dc ^SaveNote` (on the next damage roll); `skill dc info ^CheckRoll`; `num die mod type ^DamageRoll`; `{ {num die mod type} … } ^DamageRolls` (several types in one roll); `^HealRoll` with a target; `name kind num die mod type ^SpellAttack` → hit / miss / crit; `^SpendHitDie`; `record ^Attack` (weapon records carry item and ability); `filter ^PickAttack` (0, or a quote choosing which weapons); `item ^WeaponAttack` (one weapon's record) |
 | **Roll actions** | `num die mod type ^AddDice`; `die value ^SetDie`; `die ^UnrollDie`; `flag ^SetFlag`; `^RollDice`; `verdict ^EndRoll`; `text ^RollNote`; `filter ^PickDie` |
 | **Roll readers** | `^Dice`, `die field ^DieInfo` (value, size, fresh, group, source, type, test), `^TestDice`, `flag ^HasFlag`, `^RollValue` (the interpreted value) |
 | **Casting** | `spell ^Cast`; `spell level ^CastAt`, `spell maxLevel ^Prepay`, `spell level ^Resolve`, `level ^ExpendSlot`; `level ^SlotsLeft`; `n level ^RestoreSlots`; `^PickSlots`. Slot offers are built in; the `NoConcentration` mark skips Concentration |

@@ -303,8 +303,8 @@ offers to create it.
 *Expected:* `time` puts each spell in its turn list (§C.3): Action → Magic lists the
 prepared Action spells (not Shield, Misty Step or Identify); Bonus Action → Magic lists
 Misty Step; React lists Shield (and Opportunity Attack). Mage Armor cast from the
-spellbook in combat spends its casting time, the Action, already used: a warning, not a
-refusal (§G.8). It is also the turn's second slot: the cast gate reminds of the
+spellbook in combat spends its casting time, the Action, already used: it asks, with
+Perform anyway (§G.8). It is also the turn's second slot: the cast gate reminds of the
 one-slot-per-turn rule (model.md "The cast pipeline", Gate). Identify, a 1-minute
 casting time, is in no turn list and marks none of Action, Bonus Action or reaction.
 Out of combat nothing is marked and nothing warns.
@@ -544,8 +544,8 @@ two rows (a `container` is never `many`).
 list holds the Potion of Healing; the Action list holds the Healer's Kit (Magic is for
 "a magic item"; the kit, by its description "a Utilize action", belongs under Utilize:
 model.md "Taking a turn"), not the potion. Using the potion from the Items page spends
-the Bonus Action (model.md: "a potion is a Bonus Action"); the second warns that it's
-already used. Out of combat nothing is marked.
+the Bonus Action (model.md: "a potion is a Bonus Action"); the second asks, with Perform
+anyway. Out of combat nothing is marked.
 
 ### `price`
 *Card:* Arcane Focus (`price: 10 20 10 5 10` per variant), Scholar's Pack (40),

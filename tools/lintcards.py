@@ -77,7 +77,7 @@ TRAPS = {
     'Attack': (1, 1), 'SpellAttack': (6, 1), 'PickAttack': (1, 1),
     'Equipped': (0, 1), 'Attuned': (0, 1),
     'AddDice': (4, 0), 'SetDie': (2, 0), 'UnrollDie': (1, 0), 'SetFlag': (1, 0),
-    'RollDice': (0, 0), 'EndRoll': (1, 0), 'RollNote': (1, 0), 'Dice': (0, 1), 'DieInfo': (2, 1),
+    'RollDice': (0, 0), 'EndRoll': (1, 0), 'RollNote': (1, 0), 'SaveNote': (2, 0), 'TargetSave': (2, 1), 'Dice': (0, 1), 'DieInfo': (2, 1),
     'TestDice': (0, 1), 'HasFlag': (1, 1), 'RollValue': (0, 1),
     'DamageRoll': (4, 1), 'DamageRolls': (1, 1), 'SaveRoll': (3, 1), 'CheckRoll': (3, 1),
     'HealRoll': (4, 1), 'RollPool': (2, 1),
@@ -138,7 +138,7 @@ CONTRACTS = {
     # `type -- action label | 0`: an exit leaves 0 (a declined offer, net 0)
     # or `action label` (net +1) — the latter now reached as a guard abandon
     ('*', 'roll.before'): (0, {0}), ('*', 'roll.after'): (0, {0}),
-    ('*', 'roll.actions'): (0, {1}),
+    ('*', 'roll.actions'): (0, {1}), ('*', 'save.actions'): (0, {1}),
     # (record, label, description), or the bare 0 no-offer answer
     ('*', 'attack.list'): (0, {1}),
     ('*', 'equip.before'): (2, {-2}), ('*', 'equip.after'): (2, {-2}),
@@ -147,6 +147,7 @@ CONTRACTS = {
     ('*', 'cast.methods'): (1, {0}),
     ('*', 'cast.before'): (2, {-2}), ('*', 'cast.after'): (2, {-2}),
     ('*', 'spells.prepared'): (0, {1}),
+    ('*', 'spells.show'): (0, {1}), ('*', 'spells.hide'): (0, {1}),
     # damage.before `amount type -- delta`, damage.absorb `amount --
     # absorbed`, damage.zero `leftover -- saved`, damage.after `taken --`,
     # heal.before `amount -- delta`, heal.after `healed --`

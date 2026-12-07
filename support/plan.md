@@ -763,6 +763,21 @@ you open and becomes a page you stay on.
 Action list beside the rail; Dodge from it checks Action; End Turn returns the rail to
 Start Turn; End Combat lands on Effects.
 
+## Stage 23. A playtest's fixes *(done)*
+
+- **Combat:** an action between turns asks "Start turn?"; one that's spent asks, with
+  Perform anyway. `ActionUsed` is a stat.
+- **Another creature's save:** `^TargetSave` and `^SaveNote`, with the `save.actions` hook.
+- **The spell list:** the `spells.show` and `spells.hide` hooks, and the hollow mark.
+- **Saving** every 30 seconds, with a floppy in the title bar.
+- **Pages:** a cast that leaves an effect shows Effects; empty pages say so; every level
+  has its header; Hit Dice and the death saves are charges; armor type is a list;
+  [Select] reads any row's card; redraw and scrolling fixes.
+- **Healing** asks "Are you a target?"
+
+The cards' side is Statpack's: Ritual Adept, Portent, Invisibility, and the cards that
+alert a save DC (card authoring.md §K.4).
+
 ## Where the code differs from the docs
 
 - **Self** is one global, the current entity (`curEntity` in `src/hooks.c`), set and

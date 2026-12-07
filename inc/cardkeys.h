@@ -92,7 +92,10 @@ after that the lists are append-only.
   HOOK(37, "defend.list") \
   HOOK(38, "msg") \
   HOOK(39, "levelup.rows") \
-  HOOK(40, "leveldown")
+  HOOK(40, "leveldown") \
+  HOOK(41, "spells.show") \
+  HOOK(42, "spells.hide") \
+  HOOK(43, "save.actions")
 
 
 // attribute and slot value types (the record's type byte)

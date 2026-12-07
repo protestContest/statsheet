@@ -129,20 +129,63 @@ TEST(healroll_heals_you_not_others)
   CHECK_EQ(StatOf("HP"), 11);
 }
 
-// target 0 asks; Both heals you
+// target 0 asks whether you're one
 TEST(healroll_asks_the_target)
 {
   Lenient(true);
   UpdateStat(GetStat("MaxHP"), 20);
   UpdateStat(GetStat("HP"), 5);
-  Answer(2);  // You and others
+  Answer(0);  // Yes
   RollAs(3);
   CHECK_EQ(EvalCode("1 4 0 0 ^HealRoll"), 3);
-  CHECK(Transcript("Heal whom?"));
+  CHECK(Transcript("Are you a target?"));
+  CHECK_EQ(StatOf("HP"), 8);
+  Answer(1);  // No
+  RollAs(2);
+  CHECK_EQ(EvalCode("1 4 0 0 ^HealRoll"), 2);
   CHECK_EQ(StatOf("HP"), 8);
   Answer(-1);
   CHECK_EQ(EvalCode("1 4 0 0 ^HealRoll"), -1);
   CHECK_EQ(StatOf("HP"), 8);
+}
+
+/*
+A target's save: Fail and Pass, after the cards' save.actions, which run and
+leave the question standing. ^SaveNote puts the save on the next damage roll,
+with the same offers; the roll after that has neither.
+*/
+TEST(target_saves)
+{
+  Lenient(true);
+  LoadTestCard("save-probe");
+  GrantFeature(FindCard('F', HashStr("Save Probe")));
+  Answer(1);  // [Foretell] [Fail] [Pass]
+  CHECK_EQ(EvalCode("\"WIS\" 15 ^TargetSave"), 0);
+  CHECK(Transcript("Target: WIS save, DC 15"));
+  Answer(0);  // Foretell, and asked again
+  Answer(2);
+  CHECK_EQ(EvalCode("\"WIS\" 15 ^TargetSave"), 1);
+  CHECK_EQ(TranscriptCount("Their d20 becomes 14"), 1);
+  Answer(-1);
+  CHECK_EQ(EvalCode("\"WIS\" 15 ^TargetSave"), -1);
+
+  RollAs(4);
+  Answer(0);  // Foretell
+  Answer(1);  // Roll
+  Answer(1);  // OK
+  CHECK_EQ(EvalCode("\"DEX\" 13 ^SaveNote 2 6 0 \"Fire\" ^DamageRoll"), 8);
+  CHECK(Transcript("info \"Target: DEX save, DC 13\""));
+  CHECK_EQ(TranscriptCount("Their d20 becomes 14"), 2);
+  u32 before = TranscriptCount("[Foretell]");
+  EvalCode("2 6 0 \"Fire\" ^DamageRoll");
+  CHECK_EQ(TranscriptCount("[Foretell]"), before);
+}
+
+// "\n" in a card's text is a line break
+TEST(card_texts_break_lines)
+{
+  EvalCode("7 3 \"DC Fail: %d damage\\n\\nDC Pass: %d damage\" ^Alert 0");
+  CHECK(Transcript("DC Fail: 7 damage  DC Pass: 3 damage"));  // logged as spaces
 }
 
 // generic dice: Bless, a rider on saves and attacks, adds nothing

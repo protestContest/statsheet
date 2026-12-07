@@ -186,7 +186,7 @@ bool MayStart(void)
 {
   if (!inCombat || turnOpen || !Outermost()) return true;
   static char *labels[] = {"Yes", "No"};
-  i32 pick = RunButtons("Start turn?", labels, 2);
+  i32 pick = RunButtons("Start turn?", labels, 2, 0);
   if (pick == 0) StartTurn();
   return pick == 1;
 }

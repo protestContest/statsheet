@@ -292,3 +292,23 @@ TEST(readied_spell_pays_now_and_resolves_on_react)
   CHECK_EQ(StatOf("L3SlotsUsed"), 1);
   EndCombat();
 }
+
+// spells.show and spells.hide each list spells, every card's together
+TEST(shown_and_hidden_spells)
+{
+  Lenient(true);
+  u32 *none = HookSpells("spells.show");
+  CHECK_EQ(VecCount(none), 0);
+  LoadTestCard("save-probe");
+  GrantFeature(FindCard('F', HashStr("Save Probe")));
+  LearnSpell(HashStr("Alarm"), 0);
+  LearnSpell(HashStr("Magic Missile"), 0);
+  u32 *show = HookSpells("spells.show");  // the known rituals
+  CHECK_EQ(VecCount(show), 1);
+  CHECK_EQ(show[0], HashStr("Alarm"));
+  u32 *hide = HookSpells("spells.hide");
+  CHECK_EQ(VecCount(hide), 1);
+  CHECK_EQ(hide[0], HashStr("Alarm"));
+  FreeVec(show);
+  FreeVec(hide);
+}

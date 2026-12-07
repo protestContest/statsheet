@@ -32,6 +32,49 @@ static Roll *Innermost(void)
   return top;
 }
 
+/*
+ability dc ^SaveNote: the next damage roll is for the target's save. Its info
+line asks for it, and the cards' save.actions join its offers. It lapses with
+the flow that asked (its frame).
+*/
+static char *saveNote;
+static Frame *saveNoteFrame;
+
+static char *SaveText(char *prefix, u32 ability, i32 dc)
+{
+  char buf[96];
+  char *end = buf + sizeof buf - 1;
+  char *c = StrAppend(buf, end, prefix);
+  c = StrAppend(StrAppend(c, end, GetString(ability)), end, " save, DC ");
+  c = NumToString(dc, c);
+  return GetString(InternString(buf, (u32)(c - buf)));
+}
+
+void TrapSaveNote(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i32 dc = Pop(state);
+  saveNote = SaveText("Target: ", (u32)Pop(state), dc);
+  saveNoteFrame = CurrentFrame();
+}
+
+void DropSaveNote(Frame *frame)
+{
+  if (saveNoteFrame == frame) saveNote = nil;
+}
+
+static void TakeSaveNote(Roll *roll)
+{
+  if (!saveNote) return;
+  Frame *f = CurrentFrame();
+  while (f && f != saveNoteFrame) f = f->parent;
+  if (f == saveNoteFrame) {
+    roll->info = saveNote;
+    roll->targetSave = true;
+  }
+  saveNote = nil;
+}
+
 Roll *OpenRoll(u32 kind, char *title)
 {
   if (depth >= maxRollDepth) {
@@ -47,6 +90,7 @@ Roll *OpenRoll(u32 kind, char *title)
   roll->verdict = -1;
   roll->test = kind == HashStr("Check") || kind == HashStr("Save")
             || kind == HashStr("Attack") || kind == HashStr("DeathSave");
+  if (kind == HashStr("Damage")) TakeSaveNote(roll);
   roll->frame = OpenFrame(true);
   SetField(roll->frame, HashStr("Kind"), (i32)kind);
   SetField(roll->frame, HashStr("Source"), (i32)CurrentSourceId());
@@ -232,14 +276,13 @@ void RollDiceNow(Roll *roll)
 }
 
 /*
-roll.actions: each callback answers a list of offers {label action detail
-enabled}, possibly {}. Same-label offers collapse to one (the first); the
-owner is the card that answered.
+roll.actions, save.actions: each callback answers a list of offers {label
+action detail enabled}, possibly {}. Same-label offers collapse to one (the
+first); the owner is the card that answered.
 */
-void CollectRollOffers(Roll *roll)
+static void GatherOffers(char *hook, RollOffer **offers)
 {
-  VecTrunc(roll->offers, 0);
-  u32 hookId = HashStr("roll.actions");
+  u32 hookId = HashStr(hook);
   HookSnap *snap = SnapshotHookVec(hookId);
   for (u32 n = 0; n < VecCount(snap); n++) {
     if (!HookStillLive(hookId, snap[n].code, snap[n].owner)) continue;
@@ -256,16 +299,23 @@ void CollectRollOffers(Roll *roll)
       RollOffer offer = {(u32)rec[0], (u8*)rec[1], VecCount(rec) >= 3 ? (u32)rec[2] : 0,
           VecCount(rec) >= 4 ? rec[3] != 0 : true, snap[n].owner, hookId, snap[n].code};
       bool dup = false;
-      for (u32 k = 0; k < VecCount(roll->offers); k++) {
-        if (roll->offers[k].label == offer.label) dup = true;
+      for (u32 k = 0; k < VecCount(*offers); k++) {
+        if ((*offers)[k].label == offer.label) dup = true;
       }
-      if (!dup) VecPush(roll->offers, offer);
+      if (!dup) VecPush(*offers, offer);
     }
     st.top = 0;
     FreeContext(&st);
     SetCurrentEntity(prev);
   }
   FreeVec(snap);
+}
+
+void CollectRollOffers(Roll *roll)
+{
+  VecTrunc(roll->offers, 0);
+  GatherOffers("roll.actions", &roll->offers);
+  if (roll->targetSave) GatherOffers("save.actions", &roll->offers);
 }
 
 // an offer's action runs as its owner (still assigned, or it's stale)
@@ -540,6 +590,48 @@ i32 SaveRoll(u32 ability, i32 dc, u32 info)
   return Judged(roll);
 }
 
+/*
+ability dc ^TargetSave -- result: a save another creature makes. The player
+reports it, Pass or Fail, with the cards' save.actions beside (Portent
+replaces the d20); an offer runs and the question stands.
+*/
+i32 TargetSave(u32 ability, i32 dc)
+{
+  char *card = EntityCardName(CurrentEntity());
+  char text[96];
+  char *end = text + sizeof text - 1;
+  text[0] = 0;
+  char *c = text;
+  if (card) c = StrAppend(StrAppend(c, end, card), end, "\n");
+  StrAppend(c, end, SaveText("Target: ", ability, dc));
+  for (;;) {
+    RollOffer *offers = 0;
+    GatherOffers("save.actions", &offers);
+    char *labels[8];
+    u32 at[8], n = 0;
+    for (u32 i = 0; i < VecCount(offers) && n < ArrayCount(labels) - 2; i++) {
+      if (!offers[i].enabled) continue;
+      at[n] = i;
+      labels[n++] = GetString(offers[i].label);
+    }
+    labels[n] = "Fail";
+    labels[n + 1] = "Pass";
+    i32 pick = RunButtons(text, labels, n + 2, n);
+    bool offered = pick >= 0 && (u32)pick < n;
+    if (offered) RunRollOffer(nil, &offers[at[pick]]);
+    FreeVec(offers);
+    if (!offered) return pick < 0 ? -1 : pick - (i32)n;
+  }
+}
+
+void TrapTargetSave(CalcState *state)
+{
+  Assert(state->top >= 2);
+  i32 dc = Pop(state);
+  u32 ability = (u32)Pop(state);
+  Push(state, TargetSave(ability, dc));
+}
+
 // a death save: a d20 against DC 10 (riders read the tallies from the stats)
 i32 DeathSaveRoll(i32 *nat)
 {
@@ -627,20 +719,16 @@ static i32 Pooled(Roll *roll)
 
 /*
 A heal roll always has a target: the caller's, or the player's answer
-before it opens. You and Both apply the total to you; Other only shows it.
+before it opens: whether they're one of its targets. You and Both apply the
+total to you; Other only shows it.
 */
 i32 HealRoll(i16 num, i16 die, i16 mod, u32 target, u32 source)
 {
   if (!target) {
-    MenuItem items[3] = {0};
-    items[0].label = "You";
-    items[1].label = "Someone else";
-    items[2].label = "You and others";
-    Menu menu;
-    InitMenuTitled(&menu, "Heal whom?", items, 3);
-    i32 pick = RunMenu(&menu);
+    static char *labels[] = {"Yes", "No"};
+    i32 pick = RunButtons("Are you a target?", labels, 2, 0);
     if (pick < 0) return -1;
-    target = HashStr(pick == 0 ? "You" : pick == 1 ? "Other" : "Both");
+    target = HashStr(pick == 0 ? "You" : "Other");
   }
   char *title = source == HashStr("HitDie") ? "Hit Die" : EntityCardName(CurrentEntity());
   Roll *roll = OpenRoll(HashStr("Heal"), title ? title : "Healing");

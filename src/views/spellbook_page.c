@@ -107,6 +107,16 @@ static Card *VisibleSpell(u32 n)
 // the prepared ones
 static bool preparedOnly;
 
+// the unprepared spells the cards list with the prepared ones (spells.show,
+// less spells.hide): their mark is hollow
+static u32 *shownSpells;  // vec
+
+static bool Listed(u32 *ids, u32 id)
+{
+  for (u32 i = 0; i < VecCount(ids); i++) if (ids[i] == id) return true;
+  return false;
+}
+
 static Rect SelectedRow(SpellbookPage *page)
 {
   Rect row;
@@ -128,12 +138,20 @@ static void RebuildVisible(SpellbookPage *page)
   for (u32 i = 0; i < NumKnown(); i++) HashMapSet(&known, KnownSpellAt(i), 1);
   u32 *ids = PreparedUnion();
   for (u32 i = 0; i < VecCount(ids); i++) HashMapSet(&prepared, ids[i], 1);
+  u32 *show = HookSpells("spells.show"), *hide = HookSpells("spells.hide");
+  VecTrunc(shownSpells, 0);
+  for (u32 i = 0; i < VecCount(show); i++) {
+    if (!HashMapContains(&prepared, show[i]) && !Listed(hide, show[i])) VecPush(shownSpells, show[i]);
+  }
+  FreeVec(show);
   for (u32 i = 0; i < NumSpells(); i++) {
     u32 id = GetSpellAt(i)->id;
-    bool isPrepared = HashMapContains(&prepared, id);
-    if (!isPrepared && (preparedOnly || !HashMapContains(&known, id))) continue;
+    bool ready = (HashMapContains(&prepared, id) && !(preparedOnly && Listed(hide, id)))
+        || Listed(shownSpells, id);
+    if (!ready && (preparedOnly || !(HashMapContains(&known, id) || HashMapContains(&prepared, id)))) continue;
     VecPush(page->visible, i);
   }
+  FreeVec(hide);
   DestroyHashMap(&known);
   DestroyHashMap(&prepared);
   page->knownSeen = KnownVersion();
@@ -195,13 +213,13 @@ static void SpellListDraw(View *view)
     // every row draws black; READY (prepared, claimed, or a known cantrip
     // — the prepared union carries all three) marks with a small dot in
     // the left gutter, where the cursor's arrow covers it whole: its
-    // three widest rows
+    // three widest rows. One the cards list with them (spells.show: a
+    // ritual you needn't prepare) has a hollow one
     SetColor(BLACK);
-    if (SpellPrepared(spell->id)) {
-      Rect dot = { (i16)(row.left - 7), (i16)(baseline - 4),
-                   (i16)(row.left - 4), (i16)(baseline - 1) };
-      FillRect(&dot, BLACK);
-    }
+    Rect dot = { (i16)(row.left - 7), (i16)(baseline - 4),
+                 (i16)(row.left - 4), (i16)(baseline - 1) };
+    if (SpellPrepared(spell->id)) FillRect(&dot, BLACK);
+    else if (Listed(shownSpells, spell->id)) FrameRect(&dot);
 
     i16 nameX = row.left;
 

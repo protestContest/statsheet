@@ -1,6 +1,7 @@
 #include "context.h"
 #include "combat.h"
 #include "kit.h"
+#include "roll.h"
 #include "ui.h"
 #include "views.h"
 
@@ -22,6 +23,7 @@ void CloseFrame(Frame *frame)
 {
   Assert(frame == current);
   current = frame->parent;
+  DropSaveNote(frame);
   FreeVec(frame->keys);
   FreeVec(frame->values);
   FreeVec(frame->marks);

@@ -103,6 +103,8 @@ static TrapDef trapDefs[] = {
   {"RollDice", TrapRollDice},
   {"EndRoll", TrapEndRoll},
   {"RollNote", TrapRollNote},
+  {"SaveNote", TrapSaveNote},
+  {"TargetSave", TrapTargetSave},
   {"Dice", TrapDice},
   {"DieInfo", TrapDieInfo},
   {"TestDice", TrapTestDice},
@@ -269,7 +271,9 @@ static char *FormatArgs(CalcState *state, u32 fmtHash, bool *allocated)
   char *fmt = GetString(fmtHash);
   u32 numItems = 0;
   u32 fmtLen = 0;
+  bool breaks = false;
   for (char *cur = fmt; *cur != 0; cur++) {
+    if (cur[0] == '\\' && cur[1] == 'n') breaks = true;
     if (*cur == '%') {
       cur++;
       if (*cur == '+') cur++;  // %+d: signed number ("+3", "-1")
@@ -280,7 +284,7 @@ static char *FormatArgs(CalcState *state, u32 fmtHash, bool *allocated)
     }
   }
 
-  if (numItems == 0) {
+  if (numItems == 0 && !breaks) {
     *allocated = false;
     return fmt;
   }
@@ -307,7 +311,10 @@ static char *FormatArgs(CalcState *state, u32 fmtHash, bool *allocated)
   item = firstItem;
   char *dst = msg;
   for (char *src = fmt; *src != 0; src++) {
-    if (*src == '%') {
+    if (src[0] == '\\' && src[1] == 'n') {  // a line break
+      *dst++ = '\n';
+      src++;
+    } else if (*src == '%') {
       src++;
       i32 value = state->stack[item++];
       if (*src == '+') {
@@ -324,7 +331,7 @@ static char *FormatArgs(CalcState *state, u32 fmtHash, bool *allocated)
       *dst++ = *src;
     }
   }
-  msg[fmtLen + itemsLen] = 0;
+  *dst = 0;
   state->top -= numItems;
 
   *allocated = true;

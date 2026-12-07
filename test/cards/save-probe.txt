@@ -1,0 +1,6 @@
+=F Save Probe
+save.actions: { { "Foretell" [ 14 "Their d20 becomes %d" ^Alert ] 0 1 } }
+spells.show: { "ritual" 1 "known" 1 } ^SpellQuery
+spells.hide: { "Alarm" }
+
+A probe.

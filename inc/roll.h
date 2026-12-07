@@ -65,6 +65,7 @@ typedef struct Roll {
   u8 judge;          // JUDGE_*
   bool test;         // a d20 test: group 0 holds the test die
   bool ended;        // closed: by ^EndRoll or a verdict
+  bool targetSave;   // ^SaveNote's: save.actions' offers join it
   bool dismissed;    // closed without a verdict ([B])
   i32 verdict;       // 1 pass/hit, 0 fail/miss, 2 a hit with a natural 20; -1 none
   bool inAfter;      // roll.after is running
@@ -116,6 +117,8 @@ i32 RunAttackSpec(AttackSpec *a);
 i32 RunAttack(char *name, i16 toHit, i16 num, i16 die, i16 mod, u32 type,
     u32 attackType, u32 attackKind);
 i32 SaveRoll(u32 ability, i32 dc, u32 info);
+// another creature's save, which the player reports: 1 passed, 0 failed, -1 [B]
+i32 TargetSave(u32 ability, i32 dc);
 i32 DeathSaveRoll(i32 *nat);  // the verdict; *nat the kept d20 (0 if dismissed)
 i32 CheckRoll(u32 skill, i32 dc, u32 info);
 i32 HealRoll(i16 num, i16 die, i16 mod, u32 target, u32 source);
@@ -131,6 +134,9 @@ void TrapSetFlag(CalcState *state);
 void TrapRollDice(CalcState *state);
 void TrapEndRoll(CalcState *state);
 void TrapRollNote(CalcState *state);
+void TrapSaveNote(CalcState *state);
+void DropSaveNote(Frame *frame);  // it lapses with the frame it was made in
+void TrapTargetSave(CalcState *state);
 void TrapPickDie(CalcState *state);
 void TrapDice(CalcState *state);
 void TrapDieInfo(CalcState *state);

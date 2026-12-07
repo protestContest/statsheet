@@ -7,7 +7,8 @@ save", "Instances") and "card authoring.md" (§D state, §I stats).
 
 As a file it's the `.sav` mGBA loads from the ROM's folder: `<rom name>.sav`,
 exactly 32 KB. The build writes starter saves, one character each, to
-`dist/saves/` (`make test`, test/tests/savesize.c).
+`dist/saves/` (`make test`, test/tests/savesize.c). The app rewrites it every 30 seconds
+of play, so a tool should change a save only while the game isn't running.
 
 ## Conventions
 
@@ -195,7 +196,7 @@ does: it grants `Character` and the cards those three stats name (running
 their `onadd`), and their grants fill in everything up to `Level`, setup rows
 left to fill. HP is set to Max HP, and the next save writes the full record.
 - **Not stored:** combat mode and the turn (a loaded character is out of
-  combat; `ReactionUsed` and `BonusActionUsed` are stats and are kept),
+  combat; `ActionUsed`, `BonusActionUsed` and `ReactionUsed` are stats and are kept),
   and open dialogs.
 
 ## Compatibility
