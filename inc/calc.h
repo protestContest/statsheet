@@ -42,7 +42,7 @@ come in two scopes: eval-private (created and freed with one evaluation —
 the default when no flow is open, and always for widget bindings and stat
 calculations) and flow-shared (a flow such as the roll dialog opens one;
 every evaluation inside attaches to it, nested flows inherit it, and it
-frees when the outermost flow closes). See statlang.md "Flow contexts".
+frees when the outermost flow closes). See statlang.md "Arenas".
 */
 
 typedef struct {

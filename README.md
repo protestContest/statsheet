@@ -14,11 +14,12 @@ Requires the ARM EABI toolchain (`arm-none-eabi-gcc`) and Python 3.
 
 ```sh
 make        # build the ROM to dist/statsheet.gba
-make test   # run the engine tests (needs Docker); TESTS="name ..." picks some
+make test   # run the engine tests (needs Docker); TESTS="name ..." picks some.
+            # Also writes starter saves to dist/saves/
 make emu SESSION=boot  # run the ROM in headless mGBA under a script (needs Docker)
 make lint   # check every card's stack effects
 make run    # build and open the ROM (macOS)
-make clean  # remove build artifacts
+make clean  # remove build/ and dist/, any saves there included
 ```
 
 ## Layout
@@ -35,6 +36,10 @@ tools/
   rmake/        resource packer (cards, stats, images)
   romfix/       writes a valid ROM header
   lintcards.py  card stack-effect linter
+  cardcheck.py  checks that every card packs and unpacks unchanged
+  savecheck.py  checks that old saves still find their cards and stats
+  gensymbols.py adds new names to res/symbols.txt
+  sideload.py   adds test cards to a copy of the ROM
 hardware/       the NFC card reader and write station
 support/        docs
 ```
@@ -48,10 +53,13 @@ support/        docs
 | `support/design.md` | platform and UI: stats, strings, storage, scanning, views |
 | `support/statlang.md` | the card language and its host interface |
 | `support/card format.md` | the binary card format |
+| `support/save format.md` | the save file format, and keeping old saves working |
 | `res/symbols.txt`, `inc/cardkeys.h` | the symbol table and the key and hook numbers, for tools that read or write cards |
 | `support/res archive.md` | the resource archive format |
-| `support/plan.md` | the migration plan to the model |
+| `support/plan.md` | the migration plan to the model, stage by stage |
 | `support/Testing.md` | the manual test checklist |
+| `support/card tests/` | manual tests, card by card |
+| `test/README.md` | the engine test harness |
 | `hardware/DESIGN.md` | the card reader hardware and link protocol |
 
 ## How the ROM is built
@@ -72,7 +80,7 @@ packs them into one archive, which becomes the `.res` section.
 
 ```
 PB = Level 1 - 4 / 2 +
-SpellSaveDC = 8 ModINT + PB +
+SpellSaveDC = 8 SpellMod + PB +
 ```
 
 Each stat's value is its formula plus an adjustment the player or a card can change.

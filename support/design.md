@@ -91,7 +91,7 @@ display string can never crash the table.
 **Formatted strings** are the second kind. `^Format` takes a format hash with `%d`,
 `%+d` and `%s` placeholders plus their values, registers the formatted text under its
 hash in the evaluation context's strings arena, and pushes the hash. So every display
-parameter takes a hash. A format with no placeholders allocates nothing. The text is
+parameter takes a hash. A format with no placeholders or line breaks allocates nothing. The text is
 freed with the arena; every use nests inside the evaluation or flow that built it.
 
 ### Lists
@@ -117,8 +117,8 @@ Statlang has no loop op. `$` jumps back to the start of the enclosing quote: a
 tail-recursive loop in constant call-stack depth. The **auxiliary stack** (`(` parks
 the top value, `)` restores it) is per-evaluation and LIFO, so combinators can keep
 bookkeeping off the data stack while a called quote runs. Together they let `times`,
-`while` and `dip` be written in statlang. Full semantics: statlang.md "Recursion and the
-auxiliary stack".
+`while` and `dip` be written in statlang. Full semantics: statlang.md "Recursion" and
+"The aux stack".
 
 There are **no variables**: a bare symbol is always a stat, and an unknown symbol is an
 error. That keeps dependency scans exact. Expression-local scratch is the aux stack;

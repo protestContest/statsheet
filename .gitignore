@@ -9,4 +9,4 @@ tools/rmake/res-extract
 *.dSYM
 *__pycache__
 .history/
-.claude/settings.local.json
+.claude/

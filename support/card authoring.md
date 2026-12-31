@@ -191,7 +191,7 @@ Top of stack is on the right; `a b -- c` pops b, then a, and pushes c.
 
 | Op | Effect | Op | Effect |
 |---|---|---|---|
-| `+` `-` `*` `/` `%` | `a b -- a∘b` (integer division) | `:` | `a -- a a` |
+| `+` `-` `*` `/` `%` | `a b -- a∘b` (integer division; by zero gives 0) | `:` | `a -- a a` |
 | `&` `\|` `~` | bitwise and, or, not | `_` | `a --` |
 | `=` `<` `>` | `a b -- 0/1` | `\` | `a b -- b a` |
 | `?` | `cond quote --` guard | `;` | `a b c -- b c a` |
@@ -241,14 +241,14 @@ adds 1d4 only on saves.
 
 ### B.5 Text
 
-- `^Alert`, `^Confirm` and `^Format` take a format string with `%d` (a number), `%+d`
+- `^Alert`, `^Remind`, `^Confirm` and `^Format` take a format string with `%d` (a number), `%+d`
   (a signed number, "+3") and `%s` (a string hash). **Arguments fill placeholders in push order:** the first value
   pushed fills the first placeholder.
   ```
   PB SpellSaveDC "Up to %d creatures, DC %d" ^Alert
   ```
   shows "Up to 3 creatures, DC 15".
-- `\n` in a text is a line break.
+- `\n` in a format string is a line break.
 - Any string you write becomes displayable automatically.
 
 ## C. Attribute keys

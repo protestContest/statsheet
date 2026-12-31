@@ -36,9 +36,9 @@ negative: test "is set" with `0 = 0 =`, not `0 >`.
 Lexical rules:
 - Space, newline, tab and CR are separators. Card attributes join continuation lines
   with newlines.
-- A string runs to the next `"`; there are no escapes.
-- Bracket matching (`[`, `]`, `$`) scans raw bytes and does not skip strings, so a
-  string inside a quote must not contain `[` or `]`.
+- A string runs to the next `"`; there are no escapes (the formatter gives `\n` its
+  meaning, see "Strings").
+- Bracket matching (`[`, `]`, `$`) skips strings, so a string may contain `[` or `]`.
 - A reference is always `'` plus exactly two characters, so it needs no separator.
 
 ## References
@@ -65,7 +65,7 @@ Stack effects use `--` between before and after; top of stack is on the right.
 | Op | Effect | Description |
 |---|---|---|
 | `+` `-` `*` | `a b -- c` | add, subtract, multiply |
-| `/` `%` | `a b -- c` | integer divide, remainder (C semantics; no zero check) |
+| `/` `%` | `a b -- c` | integer divide, remainder (C semantics; dividing by zero gives 0) |
 | `&` `\|` | `a b -- c` | bitwise and, or |
 | `~` | `a -- ~a` | bitwise not. There is no logical not: use `0 =` |
 | `=` `<` `>` | `a b -- 0/1` | equal, less than, greater than (signed) |
@@ -95,7 +95,8 @@ including stat writes (`value "Name" ^SetStat`), is a trap.
 ## Quotes
 
 A quote is an address into resident code. `[` pushes it; `.` calls it, pushing a
-return frame; `]` returns to the top frame. A `]` with no frame left ends the
+return frame; `]` returns to the top frame. Running a value that isn't a quote's
+address is an error. A `]` with no frame left ends the
 evaluation (it jumps to the halt).
 
 A `.` immediately followed by `]` pushes no frame (a tail call): the callee's `]`
@@ -176,9 +177,9 @@ text when it executes (a known string costs nothing, a new one is copied).
 string takes `%d` (number), `%+d` (signed number, "+3") and `%s` (string hash);
 arguments fill placeholders in push order. The result is a **string hash** like any
 other: the formatted text is registered under its hash in the evaluation's arena and
-is resolvable as long as the arena lives. A format with no placeholders returns its
-own hash.
-`^Alert` and `^Confirm` share the formatter.
+is resolvable as long as the arena lives. `\n` in the format is a line break. A format
+with neither placeholders nor breaks returns its own hash.
+`^Alert`, `^Remind` and `^Confirm` share the formatter.
 
 ## Loops
 
@@ -216,7 +217,8 @@ The interpreter doesn't know what symbols or traps mean.
 | Detach; free the arena if private | `FreeContext` |
 
 `EvalQuote` and `EvalQuote2` run a binding quote in a private arena and return its one
-or two values. `CurrentEvalCode` returns the start of the innermost running `Eval`, for
+or two values. `CallQuote` runs a quote on the caller's own stacks until it returns (the
+loop traps, `^WithContext`). `CurrentEvalCode` returns the start of the innermost running `Eval`, for
 crash diagnostics. `ScanSymbols` calls back for every symbol in an expression, inside
 quotes too, skipping strings and trap names.
 
@@ -244,9 +246,11 @@ through traps.
   - **marks:** `key ^SetApplied` sets a set-only field on the innermost open roll or
     cast, and `key ^Applied -- 0/1` reads it; marks end with that frame and are never
     saved;
-  - **shared-question answers** (`question ^Ask`, guide §G.3).
+  - **shared-question answers** (`question ^Ask`, guide §G.3);
+  - **a cast's own fields:** `value key ^SetContext` sets a field on the innermost
+    cast's frame, for what the spell adds (guide §F.3). Setting a flow's key is an error.
 - **Capture and replay.** `^CaptureContext -- {key value …}` returns the **enclosing
-  cast's** scalar fields (Spell, CastLevel, Source), never a roll's or an attack's, as
+  cast's** scalar fields (Spell, CastLevel, Ability, Source), never a roll's or an attack's, as
   a flat list a card stores in a plain slot. `list quote ^WithContext` pushes that
   frame onto the current chain and calls the quote on the same stacks; a roll the
   quote opens is innermost, so lookups find the roll, then the replayed frame, then
@@ -272,7 +276,7 @@ past its arena; store values (a list's contents through `^SetState`, a hash, a n
 
 | Code | Self | Flow context | Arena | Contract |
 |---|---|---|---|---|
-| Stat formulas (`res/Stats.txt`) | none | none | private | a pure function of stats: symbols and ops only. Leaves exactly one value. References become dependencies at pack time; missing and circular ones are rejected |
+| Stat formulas (`res/Stats.txt`) | none | none | private | a pure function of stats and proficiencies: symbols, ops, and the traps `^Min`, `^Max` and `^Prof`. Leaves exactly one value. References become dependencies at pack time; missing and circular ones are rejected |
 | Widget rows (`viewdef`) and their binding quotes | the row's instance | none | private | the row leaves its widgets on the stack; a binding returns the values its widget takes (guide §H.14), evaluated per draw |
 | Lifecycle code (`onadd`, `onremove`, `onequip`, `onunequip`, `onattune`, `onunattune`) and verbs (`onuse`, `onedit`) | the instance | the flow that triggered it, if any | the flow's, else private | guide §C.2 |
 | `prereq` | none: it checks a definition | not used | private | `-- 0/1` |
